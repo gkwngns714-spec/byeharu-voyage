@@ -358,18 +358,3 @@ function Board({
     </>
   )
 }
-
-/** The place, as a right-aligned figure so the names line up whatever the number's width. */
-function Place({ position, mine = false }: { position: number; mine?: boolean }) {
-  return <Figure value={formatInt(position)} tone={mine ? 'accent' : 'faint'} className="w-7 justify-end" />
-}
-
-/** The second line of a row: the flag, and whether the place is shared. 0025 ranks by competition,
- *  so two houses level are BOTH second and the next is fourth — "tied" is what stops the missing
- *  number after them reading as a gap. */
-function Standing({ nation, tied }: { nation: string | null; tied: boolean }) {
-  const t = useT()
-  const text = [nation, tied ? t('rank.tied') : null].filter(Boolean).join(' · ')
-  if (text === '') return null
-  return <span className="block text-t-caption text-ink-faint">{text}</span>
-}
