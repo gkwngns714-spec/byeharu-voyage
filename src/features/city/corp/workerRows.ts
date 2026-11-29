@@ -51,6 +51,8 @@ export type WorkerAction =
   | { kind: 'fixed'; good: string; buy: string; sell: string; end: 'sell' | 'store' }
   /** 0481 `land`: she carries the Land's goods to a yard. */
   | { kind: 'haul'; to: string | null }
+  /** 0519 a job of rounds: the work's code and the base (a port CODE). */
+  | { kind: 'round'; work: string; base: string }
   /** No standing job: a voyage sent by hand. */
   | { kind: 'sail'; to: string | null }
   /** The party's job: the good, and the land it is worked on (null: at home). */
@@ -104,6 +106,9 @@ export interface WorkerRow {
   /** 0497: her job is NOT stopped but waits (its run would leave no profit now): the served code, its sentence, and when the server
    *  asks it again. Null when she does not wait for a price. */
   wait: { code: string; sentence: string; retryMs: number } | null
+  /** 0516: stopped by her own settings (a stop she set): the server's sentence, said on her row in place of the action (its press may be
+   *  Repair, which opens no sheet). Null for every other stop. */
+  stopSaid: string | null
 }
 
 export type LitLand = Extract<LandView, { company: true }>
@@ -115,6 +120,7 @@ function actionOf(a: ServedAction | null, w: ServedRow): WorkerAction {
   if (a.id === 'sea:best') return { kind: 'best' }
   if (a.id === 'sea:near') return { kind: 'near', base: a.base ?? null }
   if (a.id.startsWith('sea:fixed:') && a.good && a.buy && a.sell) return { kind: 'fixed', good: a.good, buy: a.buy, sell: a.sell, end: a.end === 'store' ? 'store' : 'sell' }
+  if (a.id.startsWith('round:')) return { kind: 'round', work: a.id.split(':')[1], base: a.id.split(':')[2] }
   if (a.id.startsWith('sea:haul:')) return { kind: 'haul', to: a.sell ?? null }
   if (a.id.startsWith('land:') && a.good) return { kind: 'land', good: a.good, region: a.home ? null : (a.region ?? null) }
   return { kind: 'none' }
@@ -174,6 +180,7 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
     captain: seat ? { code: seat.code, name: seat.name, grade: seat.grade } : null,
     // the server's sentence, else its code's plain words (dict/codes.ts); never the code itself
     why: w.stop ? (w.stop.sentence ?? translateMaybe('en', 'codes', w.stop.code) ?? null) : null,
+    stopSaid: w.stop?.code === 'E_STOP_DAMAGE' || w.stop?.code === 'E_STOP_PROFIT' ? w.stop.sentence : null,
     wait: w.wait && instantMs(w.wait.retry_at) !== null ? { code: w.wait.code, sentence: w.wait.sentence, retryMs: instantMs(w.wait.retry_at)! } : null,
     // the one press that mends it, from the served stop's code (`fixOf`); a repair or a hire only while she lies docked
     // 0497: and where no code names one, the press her own served state asks for (a wreck in a port; a towed hull at a yard)
@@ -203,7 +210,7 @@ export function sortWorkers(rows: readonly WorkerRow[]): WorkerRow[] {
 
 /** The state's word. A job that waits for a price (0497's `low`) says so: "Prices low". */
 export function stateWord(r: Pick<WorkerRow, 'state' | 'waiting' | 'wait'>): TKey {
-  return r.state === 'idle' ? 'corp.idle' : r.state === 'stopped' ? 'corp.stopped' : r.wait?.code === 'low' ? 'corp.pricesLow' : r.waiting ? 'corp.waiting' : 'corp.working'
+  return r.state === 'idle' ? 'corp.idle' : r.state === 'stopped' ? 'corp.stopped' : r.wait?.code === 'low' ? 'corp.pricesLow' : r.wait?.code === 'range' ? 'corp.outOfRange' : r.waiting ? 'corp.waiting' : 'corp.working'
 }
 
 /** The names an action is said with: a good's, a harbour's and a land's, each the catalogue's. */
@@ -222,6 +229,8 @@ export function actionWord(a: WorkerAction, t: (key: TKey, vars?: Record<string,
       return a.base ? t('corp.nearOf', { port: n.port(a.base) }) : t('corp.near')
     case 'fixed':
       return `${n.good(a.good)} · ${n.port(a.buy)} → ${n.port(a.sell)} · ${t(a.end === 'store' ? 'corp.store' : 'corp.sell')}`
+    case 'round':
+      return `${t(a.work === 'pirates' ? 'corp.combat' : 'corp.expedition')} · ${n.port(a.base)}`
     case 'haul':
       return a.to ? `${t('corp.haul')} · ${n.port(a.to)}` : t('corp.haul')
     case 'sail':
