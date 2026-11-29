@@ -86,7 +86,8 @@ begin
         r := cmd.round_send(v_f, 'pirates', '{"days": 0}');
         m2 := extract(epoch from clock_timestamp() - t) * 1000;
         v_txt := v_txt || format(' %s x%s: %s ms, kept %s ms;', c.code, n, round(m), round(m2, 1));
-        if m > 500 or m2 > 40 then   -- the first Send is one cold wall-clock sample on a shared runner (309 ms seen for 8 xebecs while 8 San Martins took 84): 500 for it; the kept cost stays at 40 v_bad := v_bad || format(' %s x%s', c.code, n); end if;
+        -- the first Send is one cold wall-clock sample on a shared runner (309 ms seen for 8 xebecs while 8 San Martins took 84): 500 for it; the kept cost stays at 40
+        if m > 500 or m2 > 40 then v_bad := v_bad || format(' %s x%s', c.code, n); end if;
         raise exception using errcode = 'ZP225', message = 'rolled back';
       exception when sqlstate 'ZP225' then null;
       end;
