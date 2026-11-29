@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  PremiumRows,
   Button,
   Clip,
   Figure,
@@ -15,6 +16,7 @@ import {
 import { useWorld } from './worldStore'
 import { formatInt } from '../lib/format'
 import { cmdForgeGood, type FleetView, type ForgeRecipe, type ForgeView, type Refusal } from '../lib/rpc'
+import { WrecksLine } from './WrecksLine'
 import { useT, t as tNow } from '../lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -107,6 +109,7 @@ export function PortForge({
 
   return (
     <div data-testid="port-forge">
+      <WrecksLine />
       {!fleet && (
         <Note tone="warning" className="mb-3">
           {t('city.forgeNoFleet')}
@@ -180,6 +183,7 @@ export function PortForge({
           {goodByCode[open.product]?.class != null && (
             <Row label={t('codex.class')} value={<GoodClassMark goodClass={goodByCode[open.product]?.class} withWord />} data-testid="forge-class-row" />
           )}
+          <PremiumRows premium={open.premium} />
           {open.ingredients.map((i, idx) => (
             <Row
               key={i.good}

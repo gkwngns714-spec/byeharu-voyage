@@ -1,17 +1,23 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { Bar, Button, Countdown, DetailPage, Figure, GroupHeading, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
+import { Bar, Button, Countdown, DetailPage, Figure, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
 import { openHq, type HqAsk } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
-import { formatDucats, formatDucatsDelta, formatInt, formatRealShort, formatRelative, instantMs } from '../../../lib/format'
+import { formatDucats, formatDucatsDelta, formatInt, formatRealShort, formatRelative, instantMs, formatMiles } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
-import { cmdLandHome, cmdLandSend, type FleetJobParams, type FleetView, type Refusal, type WorkerAction as ServedAction } from '../../../lib/rpc'
+import { cmdLandHome, cmdLandSend, sentenceCase, type FleetJobParams, type FleetView, type Refusal, type WorkerAction as ServedAction } from '../../../lib/rpc'
 import { clearFleetJob, setFleetJob, useJobEdits } from '../../../live/useAwayReport'
+import { litRounds, useRounds } from '../../../live/useRounds'
 import { litRoles, useShipRoles } from '../../../live/useShipRoles'
-import { litActions, useActionsRead, useWorkEdits, type LitActions } from '../../../live/useWorkers'
+import { litActions, litWorkers, useActionsRead, useWorkEdits, useWorkersRead, type LitActions } from '../../../live/useWorkers'
 import { useWorld } from '../../../live/worldStore'
 import { RoleControl } from '../board/RoleControl'
 import { WorkerFixButton } from '../../../live/FixButton'
+import { JobSettings } from './JobSettings'
+import { draftOf, settingsOf, type JobSettingsDraft } from './settingsDraft'
+import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
+import { RoundAssign } from './RoundAssign'
+import { RoundCard } from './RoundCard'
 import { PARTY, actionWord, figureWord, rateWords, servedId, stateWord, useWorkers, type ActionNames, type WorkerRow } from './workerRows'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -54,45 +60,6 @@ type AssignAsk = Extract<HqAsk, { sheet: 'assign' }>
 /** The step back that closes the sheet (useBackLayer: the close comes through the one door). */
 const stepBack = () => window.history.back()
 
-/** A step's heading and its choices. */
-function Step({ word, children }: { word: string; children: ReactNode }) {
-  return (
-    <div className="mb-4">
-      <GroupHeading>{word}</GroupHeading>
-      {children}
-    </div>
-  )
-}
-
-/** One line of the foot: what it is, and its figure at the edge. */
-function FootLine({ word, figure }: { word: ReactNode; figure: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="min-w-0 break-words text-t-body text-ink">{word}</span>
-      <span className="shrink-0">{figure}</span>
-    </div>
-  )
-}
-
-/** The foot: the figures, the refusal's place and the press, standing under the choices on every glass. */
-function Foot({ figures, refusal, press }: { figures: ReactNode; refusal: Refusal | null; press: ReactNode }) {
-  return (
-    <div className="sticky -bottom-6 -mx-gutter bg-bg px-gutter pb-6 pt-3" data-testid="corp-assign-foot">
-      <div className="flex min-h-[5.25rem] flex-col justify-center gap-0.5" data-testid="corp-assign-figures">
-        {figures}
-      </div>
-      <div className="min-h-6">
-        {refusal && (
-          <Note tone="danger" code={refusal.code} figures={refusal.figures} data-testid="corp-assign-refusal">
-            {refusal.sentence}
-          </Note>
-        )}
-      </div>
-      {press}
-    </div>
-  )
-}
-
 /** A served coin an hour, toned by its sign. */
 function Rate({ perHour, text }: { perHour: number; text: string }) {
   return (
@@ -110,10 +77,28 @@ export function AssignSheet({ ask, onClose }: { ask: AssignAsk; onClose: () => v
   // THE ONE READ OF THE SHEET, asked once when it opens
   const read = useActionsRead(servedId(ask.worker))
   const view = litActions(read.view)
+  // COMBAT, EXPEDITION OR TRADING (slide 5): the served works of rounds (0518 on) give a fleet the first two; dark, trading is the sheet as it was
+  const rounds = litRounds(useRounds(fleet?.id ?? null, fleet !== null).view)
+  const kinds = (['combat', 'sea'] as const).filter((k) => rounds?.works.some((w) => w.kind === k))
+  const [asked, setAct] = useState<'trading' | 'combat' | 'sea'>('trading')
+  const act = fleet !== null && asked !== 'trading' && kinds.includes(asked) ? asked : 'trading'
   const title = ask.worker === PARTY ? t('corp.party') : (fleet?.name ?? '')
   return (
     <DetailPage title={t('corp.assign')} word={title} onClose={onClose} data-testid="hq-sheet-assign">
-      {!view ? (
+      {fleet !== null && kinds.length > 0 && (
+        <Step word={t('corp.action')}>
+          <Segmented<'trading' | 'combat' | 'sea'>
+            segments={[{ id: 'trading', label: t('corp.trading') }, ...kinds.map((k) => ({ id: k, label: t(k === 'combat' ? 'corp.combat' : 'corp.expedition') }))]}
+            value={act}
+            onChange={setAct}
+            label={t('corp.action')}
+            columns={(kinds.length + 1) as 2 | 3}
+          />
+        </Step>
+      )}
+      {fleet !== null && act !== 'trading' && rounds ? (
+        <RoundAssign key={act} fleet={fleet} kind={act} lit={rounds} names={names} onDone={stepBack} />
+      ) : !view ? (
         read.loading || read.view === null ? (
           <Skeleton className="h-28 w-full" />
         ) : (
@@ -207,7 +192,13 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
   const [count, setCount] = useState(2)
   const end: End = loads.length > 0 ? endAsked : 'sell'
   const many: Runs = countOpen ? runsAsked : 'repeat'
-  const list = end === 'store' ? loads : runs
+  const all = end === 'store' ? loads : runs
+  // A RUN THAT LOSES is listed only when asked for (or when a card named it)
+  // (a run that brings goods home sells nothing: its coin is a cost, not a loss)
+  const losers = end === 'store' ? [] : all.filter((o) => (o.per_hour ?? o.net ?? 0) < 0)
+  const [lossAsked, setLoss] = useState(false)
+  const withLoss = lossAsked || losers.some((o) => o.id === picked)
+  const list = withLoss ? all : all.filter((o) => !losers.includes(o))
   const option = mode === 'fixed' ? (list.find((o) => o.id === picked) ?? null) : null
 
   // the run a card filled in may stand far down the list: it is brought into view once, when the list first stands
@@ -218,8 +209,16 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
     el.scrollIntoView({ block: 'center' })
   }, [])
 
+  // 0516: the settings of a fixed run, drawn while the server says they are open; they start as her running job has them
+  const room = litWorkers(useWorkersRead().view)?.settings?.[fleet.id] ?? null
+  const settingsOpen = room !== null
+  const { jobs } = useWorkers()
+  const [edited, setEdited] = useState<JobSettingsDraft | null>(null)
+  const draft = edited ?? draftOf(jobs?.get(fleet.id)?.params)
+  const settings = settingsOpen && mode === 'fixed' ? settingsOf(draft, end === 'sell') : {}
+
   const times = many === 'repeat' ? null : many === 'once' ? 1 : count
-  const choiceOf = (n: number | null) => `${mode}:${picked}:${end}:${n}`
+  const choiceOf = (n: number | null) => `${mode}:${picked}:${end}:${n}:${JSON.stringify(settings)}`
   const choice = choiceOf(times)
   const refusal = !pending && tried === choice ? refused : null
   const send = async () => {
@@ -230,7 +229,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
     else if (option?.job) {
       // the served job as it stands; a count rides only when she chose one (0492), and a counted sale names its end
       const counted = times === null ? {} : end === 'store' ? { times } : { end, times }
-      ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted }, key)
+      ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted, ...settings }, key)
     }
     if (ok) return stepBack()
     // the door says counts are not open: they leave the sheet, and its sentence stands over the plain choice
@@ -287,7 +286,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
               <Step word={`${t('corp.run')}${view.at ? ` · ${names.port(view.at)}` : ''}`}>
                 {list.length === 0 ? (
                   <Note tone="neutral" data-testid="corp-assign-norun">
-                    {t('corp.noRun')}
+                    {t(losers.length > 0 ? 'corp.noRunPays' : 'corp.noRun')}
                   </Note>
                 ) : (
                   <div className="flex flex-col gap-1" data-testid="corp-assign-runs" data-end={end}>
@@ -295,13 +294,11 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                       const on = o.id === picked
                       const losing = (o.per_hour ?? o.net ?? 0) < 0
                       return (
-                        <button
+                        <ChoiceRow
                           key={o.id}
                           ref={o.id === asked && on ? showFilled : undefined}
-                          type="button"
-                          aria-pressed={on}
+                          on={on}
                           onClick={() => setPicked(o.id)}
-                          className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-control px-3 text-left transition ${on ? 'bg-accent-soft ring-1 ring-inset ring-accent' : 'bg-surface hover:bg-surface-2'}`}
                           data-testid="corp-assign-run"
                           data-id={o.id}
                           data-good={o.good}
@@ -318,6 +315,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                             <span className="min-w-0 break-words">{end === 'store' ? names.good(o.good ?? '') : `${names.good(o.good ?? '')} → ${names.port(o.sell ?? '')}`}</span>
                           </span>
                           <span className="flex shrink-0 items-center gap-3 text-t-caption tabular-nums">
+                            {losing && <span className="text-danger">{t('ui.loss')}</span>}
                             <span className="text-ink-muted">{timeOf(o)}</span>
                             {end === 'store' ? (
                               <span className="text-ink">{formatInt(o.units ?? 0)}</span>
@@ -325,10 +323,15 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                               <span className={losing ? 'text-danger' : 'text-success'}>{t('corp.perHour', { n: formatDucatsDelta(o.per_hour) })}</span>
                             ) : null}
                           </span>
-                        </button>
+                        </ChoiceRow>
                       )
                     })}
                   </div>
+                )}
+                {losers.length > 0 && (
+                  <FoldPress open={withLoss} onToggle={() => setLoss(!lossAsked)} testid="corp-assign-losses">
+                    <span>{t(withLoss ? 'corp.hideLosses' : 'corp.showLosses', { n: formatInt(losers.length) })}</span>
+                  </FoldPress>
                 )}
               </Step>
               {countOpen && (
@@ -347,7 +350,15 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                   {many === 'count' && <Stepper className="mt-2" value={count} onChange={setCount} min={2} max={MAX_RUNS} label={t('corp.count')} data-testid="corp-assign-count" />}
                 </Step>
               )}
+              {room && <JobSettings draft={draft} room={room} onChange={setEdited} sells={end === 'sell'} />}
             </>
+          )}
+          {mode !== 'fixed' && (
+            <p className="mb-4 text-t-body text-ink-muted" data-testid="corp-assign-what">
+              {mode === 'near' && near
+                ? t('corp.nearWhat', { city: names.port(near.base ?? ''), miles: formatMiles(near.within ?? 0) })
+                : t(mode === 'best' ? 'corp.bestWhat' : 'corp.haulWhat')}
+            </p>
           )}
           <FleetRoles fleet={fleet.id} />
         </>
@@ -598,7 +609,7 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
             const w = figureWord(f)
             return <Row key={f.key} label={t(w.word)} value={<span className="tabular-nums">{w.text}</span>} />
           })}
-          {last && lastAt !== null && last.ok && last.to && (
+          {last && lastAt !== null && last.ok && last.to && last.from !== last.to && (
             <Row
               label={t('corp.last')}
               value={last.profit !== undefined ? <Figure tone={last.profit < 0 ? 'danger' : 'success'} value={formatDucatsDelta(last.profit)} /> : undefined}
@@ -609,7 +620,14 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
               </span>
             </Row>
           )}
+          {row.kind === 'fleet' && <RoundCard fleet={worker} nowMs={nowMs} />}
           {row.kind === 'fleet' && <FleetRoles fleet={worker} />}
+          {/* 0498, 0516: a job that waits (not stopped) says why, in the server's words */}
+          {row.wait && !row.why && (
+            <Note tone="neutral" data-testid="corp-sheet-wait" data-wait={row.wait.code}>
+              {sentenceCase(row.wait.sentence)}
+            </Note>
+          )}
           {row.why && (
             <Note tone="danger" data-testid="corp-sheet-why">
               {row.why}

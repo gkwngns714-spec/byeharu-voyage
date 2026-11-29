@@ -2263,7 +2263,7 @@ export interface PlayerHouse {
 export interface HqCard {
   at: string | null
   list: { slot: number; port: string; since: string }[]
-  next: { slot: number; total_level: number; ducats: number; reputation: number } | null
+  next: { slot: number; total_level: number | null; ducats: number | null; reputation: number | null } | null
 }
 
 /** 0509 — `public.restart_card`. `refusal` null: she may restart now; else why not, in the server's words. `nations`: codes. */
@@ -3850,6 +3850,29 @@ export interface FleetJobParams {
   times?: number | null
   /** 0492: the runs still to start, as served (counted down from `times`). */
   left?: number | null
+  /** 0516 (passive_settings_enabled): buy under, sell over, the crew and the days of stores to hold, stop under a profit, stop over a
+   *  damage in per cent. Absent: not set. */
+  under?: number
+  over?: number
+  crew?: number
+  days?: number
+  stop_profit?: number
+  stop_damage?: number
+  /** 0519: a job of rounds: the work, the base (a port CODE), what she takes, when she stops, and what then. */
+  work?: string
+  base?: string
+  ammo?: number
+  stop?: RoundStop
+  then?: 'repeat' | 'home'
+}
+
+/** 0516: one fleet's room for a job's settings, as served: her hold, what is left of it, and the least and most crew. */
+export interface JobRoom {
+  hold: number
+  left: number
+  crew: number
+  crew_min: number
+  crew_max: number
 }
 
 /** 0518: the stop rule a run is sent with: the least hands, the days of stores kept, the rounds. */
@@ -3871,6 +3894,8 @@ export interface RoundTerms {
   /** 0520: units of Gunpowder and of Shot and Ball a round; 0521: the mean share of her hull a combat round costs. */
   ammo?: number
   hull?: number
+  /** 0521: her guns' attack in a combat quote (0: none). */
+  guns?: number
   min: number
   days: number
   /** 0535: the hull, in per cent, a combat run ends under (hers, or the server's); null at sea: no limit. */
@@ -4105,7 +4130,7 @@ export interface WorkerRow {
 /** `world.workers()` (0496). Ask no more than once in `ask_s` seconds, and once after a command or when a stamp passes. */
 export type WorkersView =
   | { company: false; workers: [] }
-  | { company: true; now: string; ask_s: number; away_cap_hours: number; workers: WorkerRow[] }
+  | { company: true; now: string; ask_s: number; away_cap_hours: number; workers: WorkerRow[]; /** 0516: a fixed job may carry settings (absent: dark). */ settings?: Record<string, JobRoom> }
 
 /** `world.actions(worker)` (0496): only what the server would take. Ask when the Assign sheet opens, never on a timer. */
 export type WorkerActionsView =

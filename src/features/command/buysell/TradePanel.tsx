@@ -19,6 +19,7 @@ import { useDeskPlan } from '../plans/planDraft'
 import { PlanVoyage } from '../plans/PlanVoyage'
 import { useTripGo } from '../plans/useTripGo'
 import type { useTripBoard } from '../plans/useTripBoard'
+import { BargainPress } from './BargainPress'
 import { DayChange } from './TradeBoard'
 import { dayLine } from '../../../domain/market'
 import type { TradeDone } from './tradeDone'
@@ -149,6 +150,8 @@ function Frame({
   choices = null,
   onChoose,
   units,
+  deal,
+  taxIn = null,
   sale,
   pair,
   total,
@@ -171,6 +174,10 @@ function Frame({
   sellAt?: string | null
   /** The units row: the stepper, or why there is none. */
   units: ReactNode
+  /** 0506: the bargain's line, pinned over the big button (docked only). */
+  deal?: ReactNode
+  /** 0507: the tax inside a purchase's cost, as the dry run counted it; null or 0: none. */
+  taxIn?: number | null
   /** 0490: a sale's lines (Bought, Sells for, the costs, Profit): above the units on a sale, under them on a buy-and-sell trip;
    *  before the chart either way. */
   sale?: ReactNode
@@ -196,6 +203,10 @@ function Frame({
   const trend = usePriceSeries(portId, good.good_id)
   const day = usePriceSeries(portId, good.good_id, '1d')
   const line = dayLine(day.series, side, price)
+  // SIGN AND COLOUR ARE ONE RULE (2026-11-26): a figure that can go either way is signed, green over nought and red under; a sum of coin is
+  // plain ink. A SALE'S OWN FIGURE IS WHAT IT LEAVES (Profit or Loss), and what it pays stands over it once, as Sells for: the sum stood
+  // here with a plus sign, in red on a loss.
+  const outcome = side === 'sell' && profit !== undefined ? profit : null
   const why = usePriceWhy(portId, good.good_id)
   return (
     <Tray
@@ -223,13 +234,13 @@ function Frame({
               <span className="inline-flex items-baseline gap-1.5">
                 <span className="text-ink-muted">{t('trade.bought')}</span>
                 <span className="font-semibold tabular-nums text-ink" data-testid="sale-pair-bought">
-                  {pair.bought === null ? '—' : formatPriceFigure(pair.bought)}
+                  {pair.bought === null ? '—' : formatPrice(pair.bought)}
                 </span>
               </span>
               <span className="inline-flex items-baseline gap-1.5">
                 <span className="text-ink-muted">{t('trade.sellsFor')}</span>
                 <span className="font-semibold tabular-nums text-ink" data-testid="sale-pair-sells">
-                  {pair.sells === null ? '—' : formatPriceFigure(pair.sells)}
+                  {pair.sells === null ? '—' : formatPrice(pair.sells)}
                 </span>
               </span>
             </div>
@@ -237,23 +248,35 @@ function Frame({
           <Row
             // the word whole (2026-11-22 second play-test: in the 1,280 desk's pane the figure and the profit left "Cost" 16 px, and it
             // stood as "Co / st"); whole, the line still fits that pane (measured 286 of 286 px, nothing past the row)
-            label={<span className="whitespace-nowrap">{total === null ? t('desk.total') : moneyWord(side === 'buy' ? 'cost' : 'total', total)}</span>}
+            label={<span className="whitespace-nowrap">{outcome !== null ? moneyWord('profit', outcome) : total === null ? t('desk.total') : moneyWord(side === 'buy' ? 'cost' : 'total', total)}</span>}
             value={
-              <span className="inline-flex items-baseline gap-2">
-                <Figure value={total === null ? '—' : moneyFigure(side === 'buy' ? 'cost' : 'total', total)} size="figure" tone={total === null ? 'faint' : total >= 0 ? 'success' : 'ink'} />
-                {profit !== undefined && (
-                  <span className="inline-flex items-baseline gap-1" data-testid="trade-profit">
-                    <span className="text-t-caption text-ink-muted">{t('desk.profit')}</span>
-                    <span className={`font-semibold tabular-nums ${profit === null ? 'text-ink-faint' : profit >= 0 ? 'text-success' : 'text-danger'}`}>
-                      {profit !== null ? formatPriceDelta(profit) : '—'}
+              outcome !== null ? (
+                <span data-testid="trade-profit">
+                  <Figure value={moneyFigure('profit', outcome)} size="figure" tone={outcome < 0 ? 'danger' : 'success'} />
+                </span>
+              ) : (
+                <span className="inline-flex items-baseline gap-2">
+                  <Figure value={total === null ? '—' : moneyFigure(side === 'buy' ? 'cost' : 'total', total)} size="figure" tone={total === null ? 'faint' : 'ink'} />
+                  {taxIn !== null && taxIn > 0 && (
+                    <span className="text-t-caption text-ink-muted" data-testid="buy-tax">
+                      {t('desk.taxIn', { n: formatPrice(taxIn) })}
                     </span>
-                  </span>
-                )}
-              </span>
+                  )}
+                  {profit !== undefined && (
+                    <span className="inline-flex items-baseline gap-1" data-testid="trade-profit">
+                      <span className="text-t-caption text-ink-muted">{t('desk.profit')}</span>
+                      <span className={`font-semibold tabular-nums ${profit === null ? 'text-ink-faint' : profit >= 0 ? 'text-success' : 'text-danger'}`}>
+                        {profit !== null ? formatPriceDelta(profit) : '—'}
+                      </span>
+                    </span>
+                  )}
+                </span>
+              )
             }
             hairline={false}
             data-testid="good-detail-total"
           />
+          {deal}
           {button}
         </>
       }
@@ -266,6 +289,9 @@ function Frame({
       <div className={`${WRAP_ROW_CLASS} pt-1`}>
         <span className="text-t-caption text-ink-muted" data-testid="good-detail-city">
           <PortFlag code={city} /> {portNameOf(portByCode, city)}
+        </span>
+        <span className="text-t-caption tabular-nums text-ink-muted" data-testid="good-detail-aboard">
+          {t('desk.aboardLabel')} {formatInt(fleetCargoByCode(fleet)[good.code] ?? 0)}
         </span>
         <GoodKind category={good.category} rarity={good.rarity} goodClass={good.class} />
       </div>
@@ -282,7 +308,6 @@ function Frame({
         }
         data-testid="good-detail-price"
       />
-      <Row label={t('desk.aboardLabel')} value={<Figure value={formatInt(fleetCargoByCode(fleet)[good.code] ?? 0)} />} data-testid="good-detail-aboard" />
       {/* 0348: before the units (and their Max), when no sale pays */}
       {warn && (
         <Note tone="warning" className="mt-2" data-testid="trade-no-gain">
@@ -416,7 +441,7 @@ function DockedAct({
       warn={side === 'buy' && noGain}
       total={chosen > 0 ? total : null}
       profit={side === 'sell' ? (act.previewLoading ? null : (sale?.trip_net ?? null)) : undefined}
-      pair={side === 'sell' ? { bought: sale?.basis ?? null, sells: sale?.avg_price ?? null } : undefined}
+      pair={side === 'sell' ? { bought: sale?.cost ?? null, sells: sale?.total ?? null } : undefined}
       units={
         ceiling > 0 ? (
           <div className="py-3">
@@ -443,13 +468,14 @@ function DockedAct({
           />
         )
       }
+      taxIn={side === 'buy' && chosen > 0 ? (act.preview?.tax_total ?? null) : null}
+      deal={chosen > 0 ? <BargainPress key={`${good.code}:${side}`} fleet={fleet.id} goodId={good.good_id} code={good.code} side={side} /> : undefined}
       sale={
         side === 'sell' && chosen > 0 ? (
             <SaleLines
               boughtEach={sale?.basis ?? null}
               cost={sale?.cost ?? null}
               sellEach={sale?.avg_price ?? null}
-              proceeds={sale?.total ?? null}
               tax={sale?.tax ?? null}
               wages={sale?.wages ?? null}
               dockFee={sale?.dock_fee ?? null}
@@ -562,7 +588,7 @@ function SailAct({
       onChoose={onChoose}
       total={mine ? total : null}
       profit={sells ? profit : undefined}
-      pair={sells ? { bought: side === 'sell' ? paidPerTun(fleet, good.code) : (go.buyRow?.price_each ?? null), sells: go.sellRow?.price_each ?? null } : undefined}
+      pair={sells ? { bought: go.sellRow?.cost ?? null, sells: go.sellRow?.proceeds ?? null } : undefined}
       sale={
         sells && mine ? (
           // 0490: the trip's sale, as the served sell row counts it (supplies on their own row below, as before)
@@ -570,7 +596,6 @@ function SailAct({
             boughtEach={side === 'sell' ? paidPerTun(fleet, good.code) : (go.buyRow?.price_each ?? null)}
             cost={go.sellRow?.cost ?? null}
             sellEach={go.sellRow?.price_each ?? null}
-            proceeds={go.sellRow?.proceeds ?? null}
             tax={go.sellRow?.profit_tax ?? null}
             wages={go.sellRow?.wages ?? null}
             dockFee={go.sellRow ? dockFeeOf(go.sellRow) : null}
@@ -697,7 +722,6 @@ function SaleLines({
   boughtEach,
   cost,
   sellEach,
-  proceeds,
   tax,
   wages,
   dockFee,
@@ -708,7 +732,6 @@ function SaleLines({
   boughtEach: number | null
   cost: number | null
   sellEach: number | null
-  proceeds: number | null
   tax: number | null
   wages: number | null
   dockFee: number | null
@@ -719,20 +742,16 @@ function SaleLines({
   dim?: boolean
 }) {
   const t = useT()
-  const pair = (each: number | null, sum: number | null) => (
-    <span className="inline-flex flex-wrap items-baseline justify-end gap-x-1.5 tabular-nums">
-      <span className="text-t-caption text-ink-muted">{each === null ? '—' : formatPriceFigure(each)}</span>
-      <Figure value={sum === null ? '—' : formatPrice(sum)} />
-    </span>
-  )
+  // ONE PLACE A FIGURE (2026-11-25): the sums (what it cost, what it sells for) ride with the button; here stand the two unit prices
+  const unit = (n: number | null) => <Figure value={n === null ? '—' : formatPriceFigure(n)} />
   const cut = (n: number | null, label: string, testid: string, note: string | null = null) =>
     n !== null && n !== 0 ? (
       <Row label={label} value={<Figure value={note ? `${formatPriceDelta(-n)} · ${note}` : formatPriceDelta(-n)} />} data-testid={testid} />
     ) : null
   return (
     <div className={`pb-1 transition-opacity ${dim ? 'opacity-60' : ''}`} data-testid="sale-lines" data-profit={profit ?? undefined}>
-      <Row label={t('trade.bought')} value={pair(boughtEach, cost)} data-testid="sale-bought" data-each={boughtEach ?? undefined} />
-      <Row label={t('trade.sellsFor')} value={pair(sellEach, proceeds)} data-testid="sale-sells" data-each={sellEach ?? undefined} />
+      <Row label={t('trade.boughtEach')} value={unit(boughtEach)} data-testid="sale-bought" data-each={boughtEach ?? undefined} />
+      <Row label={t('trade.sellsEach')} value={unit(sellEach)} data-testid="sale-sells" data-each={sellEach ?? undefined} />
       {cut(tax, t('desk.tax'), 'sale-tax')}
       {cut(wages, t('desk.wages'), 'sale-wages')}
       {cut(dockFee, t('desk.dockFee'), 'sale-dock', dockNote)}
