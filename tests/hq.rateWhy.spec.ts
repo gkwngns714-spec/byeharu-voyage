@@ -37,6 +37,9 @@ const OWNERS_DAY = `
 /** 0501, lit: the owner's day, and she also bought cargo for 25,654 that she still holds (a probe row squares her purse). */
 const CARGO_DAY = `${OWNERS_DAY}
   update public.world_config set value = 'true'::jsonb where key = 'cargo_at_cost_enabled';
+  -- 0501's deploy time, pinned to the spec's own hour: the world image is built once and kept for days, and 24 hours after it was built
+  -- the window would be "exact" and the since line gone (a clock bomb, red on #871 on 2026-11-29).
+  update public.world_config set value = to_jsonb(now() - interval '1 hour') where key = 'cargo_at_cost_since';
   create function public.spec_cargo_day() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
   begin
     if not new.is_npc then
