@@ -114,7 +114,7 @@ begin
   raise notice 'PASS: MG_EARN - one sail of her job to %: Management 5, one grant, the level on the page', v_sell;
   if (v_out #>> '{false,moved}')::numeric <> 0 or (v_out #>> '{true,moved}')::numeric <> 0 or v_out #> '{false,sold}' is distinct from v_out #> '{true,sold}'
      or (v_out #>> '{true,tax}')::numeric >= (v_out #>> '{false,tax}')::numeric or (v_out #>> '{true,wage}')::numeric <> round(v_w0 * 0.9, 4)
-     or (v_out #>> '{true,wages}')::numeric > (v_out #>> '{false,wages}')::numeric
+     -- (no compare of the wage SUMS: they grow with the wall clock each run takes; the day's wage, 0.9 of it, is held on the line above)
      or (v_out #>> '{true,hers}')::numeric - (v_out #>> '{false,hers}')::numeric
         <> (v_out #>> '{false,tax}')::numeric - (v_out #>> '{true,tax}')::numeric + (v_out #>> '{false,wages}')::numeric - (v_out #>> '{true,wages}')::numeric then
     raise exception 'MG_SUM: %', v_out;
