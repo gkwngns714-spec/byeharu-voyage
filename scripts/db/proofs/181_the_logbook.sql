@@ -95,6 +95,8 @@ begin
   update public.port_treasury set ducats = 5000000, reserve = 0;
   update public.world_config set value = 'true'::jsonb
    where key in ('economy_closed', 'city_treasury_enabled', 'reputation_on') and value is distinct from 'true'::jsonb;
+  -- no weather: every trip here must ARRIVE (a storm's day, a dice roll, once sent her home and LB_FOUND read no logbook: #872, 2026-11-29)
+  update public.world_config set value = '0'::jsonb where key = 'hazard_p_max';
   select p.id into v_far from public.ports p where p.kind = 'HARBOUR' and p.region_id is distinct from v_reg order by p.code limit 1;
   -- two goods Setubal trades, of one kind (the kind the second finishes)
   select g.id, g.category into v_g1, v_kind
