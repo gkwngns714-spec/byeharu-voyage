@@ -17,6 +17,8 @@ This block is the current state. The hand-off blocks further down (2026-11-13 an
 8. `sea-asks-more`, section 3: hull and gear figures and the reachability proof first; dark.
 `hq-cities`: build dark, numbers are the owner's (R2). Every deploy rule, gate and after-check in CLAUDE.md stands. Anything marked default or PROPOSED: build it as data, say "decided by default".
 
+**UPDATE 2026-11-30 07:15 UTC.** Owner: "my HQ city (LISBON) must be shown, like in when my fleet is in there": #881 LIVE (Pages 07:15): a chart port role `hq`, drawn and named as a port her fleet lies in (filled brass mark, brass name, a fleet's port's label priority), fleet there or not. #880 MERGED: one spec helper opens Assign's "Show losses" fold (hq.join, passive.settings; main red on #878). NEXT: row 391 the whole-game review; the minute-0 deadlock.
+
 **UPDATE 2026-11-30 06:28 UTC.** Owner: "there aren't light on map on my city - HQ": #879 LIVE (Pages 06:28): her HQ city carries its own brass light (bloom, glow, core) in the HQ layer, day or night (the Sun does not put it out), every zoom, never under 30 px.
 
 **UPDATE 2026-11-30 05:12 UTC.** Owner: "in map, my HQ should be visible on map": #878 LIVE (Pages 05:11): each HQ city wears a brass ring and a pennant in its own layer over the cities (map-hqs), at every zoom, named above capitals; Map and Trade maps (src/live/useHqPorts.ts). Also on #878: passive.settings.drive opens "Show losses" when no run pays (#875's fold, as #876). Owner's HQ: slot 1 Lisbon (since 2026-08-22); HQ 2 at Kollam refused only on coin (43,755 / 50,000; total level 99). OWNER TO DECIDE: the HQ step figures (placeholders), whether the FIRST HQ may be any city (spec says the capital).
