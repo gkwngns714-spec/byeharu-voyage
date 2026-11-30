@@ -199,7 +199,9 @@ function Frame({
 }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
-  const [detent, setDetent] = useState<TrayDetent>('half')
+  // A SHORT GLASS OPENS IT WHOLE (2026-11-30, the phone review): at 320 x 640 the half-raised sheet is its head and its pinned money and
+  // button, and the units, the price and the kind stood in a 36-px window between them (the stepper was not on the glass at all).
+  const [detent, setDetent] = useState<TrayDetent>(() => (typeof window !== 'undefined' && window.innerHeight < SHORT_GLASS_PX ? 'full' : 'half'))
   const price = good.price
   const trend = usePriceSeries(portId, good.good_id)
   const day = usePriceSeries(portId, good.good_id, '1d')
@@ -364,6 +366,9 @@ function Chart({ name, trend, portId, goodId }: { name: string; trend: ReturnTyp
     </div>
   )
 }
+
+/** Under this many CSS px of glass height a trade's sheet opens full (a 640-px phone); a 667-px one keeps the half sheet. */
+const SHORT_GLASS_PX = 660
 
 /** THE ONE BIG BUTTON — same place, same size, same colour on all four acts. */
 function BigButton({ act, label, disabled, busy, onClick }: { act: string; label: string; disabled: boolean; busy: boolean; onClick: () => void }) {
