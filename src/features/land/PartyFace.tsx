@@ -70,6 +70,9 @@ export function PartyFace({ v }: { v: Lit }) {
   // where it stands in this trip, as a fill of the served figures (`u` of `trip`); called home or at home, none
   const fill = out && pr.state === 'out' && pr.u !== undefined && pr.trip ? (pr.u / pr.trip) * 100 : out ? 100 : 0
   const homeAt = pr.state === 'returning' ? pr.home_at : pr.next_home_at
+  // nothing has come home to collect: Collect is not lit for nothing (the review of 2026-11-30: it stood lit at "To collect 0")
+  // (only with no job: a job's Collect may also end it, book its experience or give a make's inputs back)
+  const nothingWaits = p.action === null && pr.new + p.waiting === 0 && p.xp_due === 0 && Object.keys(p.found_waiting).length === 0
   const make = !!terms?.take   // 0461: a make job, at home
   const site = make ? v.home.name : siteWord(locale, p.region ?? v.home.region, terms?.skill === 'woodcutting' ? 'woods' : 'mines', v.regions)
 
@@ -141,7 +144,7 @@ export function PartyFace({ v }: { v: Lit }) {
         <Button
           variant="primary"
           busy={busy === 'collect'}
-          disabled={busy !== null}
+          disabled={busy !== null || nothingWaits}
           onClick={() => press('collect', () => cmdLandCollect())}
           data-testid="land-collect"
         >
@@ -253,7 +256,8 @@ export function PartyFace({ v }: { v: Lit }) {
               : t('land.packsN', { n: formatInt(v.packs.now) })}
           </span>
         </Row>
-        <p className="mt-1 text-t-caption text-ink-faint">
+        <p className="mt-1 text-t-caption text-ink-faint" data-testid="land-purse">
+          {`${t('land.purse')} `}
           <Figure value={formatDucats(v.purse)} />
         </p>
       </Card>

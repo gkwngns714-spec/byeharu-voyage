@@ -95,6 +95,8 @@ export const landDict = defineDict({
     off: 'Off',
     mules: 'Mules',
     full: 'All bought',
+    /** the Tools card's foot: her money, what a tool or a mule is bought with (the figure stood there with no word) */
+    purse: 'Money',
     packsTo: 'Packs {a} → {b}',
     packsN: 'Packs {n}',
     finds: 'Finds',
