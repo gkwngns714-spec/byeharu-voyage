@@ -38,11 +38,8 @@ for (const size of [
       if (await worker.count()) await worker.getByTestId('corp-sheet-change').click()
       await expect(sheet).toBeVisible({ timeout: 60_000 })
       const run = sheet.locator('[data-testid="corp-assign-runs"][data-end="sell"] [data-testid="corp-assign-run"]').first()
-      // A RUN THAT LOSES IS FOLDED (#875): when no run pays on this world's clock the sheet offers "Show losses · n" (as tests/hq.corp.spec.ts, #876)
-      const losses = sheet.getByTestId('corp-assign-losses')
-      await expect(run.or(losses).first()).toBeVisible({ timeout: 180_000 })
-      if ((await run.count()) === 0) await losses.click()
-      await expect(run).toBeVisible({ timeout: 60_000 })
+      // a losing run is folded (#875), a slow read offers Try again: the one helper waits through both
+      await assignRunsShown(sheet, 'a sell run on Assign', 180_000, run)
       await run.click()
       if ((await sheet.getByTestId('corp-settings').count()) === 0) await sheet.getByTestId('corp-settings-open').click()
     }
