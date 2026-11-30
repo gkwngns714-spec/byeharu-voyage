@@ -1,3 +1,4 @@
+import { useHqPorts } from '../../../live/useHqPorts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { openingBounds, portFogState, SmallChart, type PathStop } from '../../../chart'
 import { useCompanyFog } from '../../../live/useChartFog'
@@ -221,10 +222,13 @@ export function TradeMap({
     if (pickKey && scrollOnPick) boxRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }, [pickKey, scrollOnPick])
 
+  // her HQ cities wear a flag on this map too (owner 2026-11-30)
+  const hqPorts = useHqPorts()
   return (
     <section ref={boxRef} className={face ? 'relative h-full' : 'mb-4 scroll-mt-28'} data-testid={face ? 'trade-face-map' : 'trade-map'} data-cities={only ? only.join(' ') : '*'}>
       <SmallChart
         ports={snapshot?.ports ?? []}
+        hqs={hqPorts}
         // PLACES ONLY until an order is pressed (owner 2026-11-25: "showing no NPCs but only locations"): no ship is drawn
         // on the map of places, hers included; her own ship and course are drawn with the order, the voyage or the route pressed
         fleets={planMap || !pick ? NO_FLEETS : [fleet]}
