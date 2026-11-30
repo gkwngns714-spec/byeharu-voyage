@@ -28,8 +28,13 @@ test('(2) an HQ city is drawn and named at the widest span, above a capital and 
   const model = buildChartModel([], PORTS)
   const drawn = visiblePorts(PORTS, model.portRoles, view, minTierForSpan(view.width))
   for (const code of ['LIS', 'KOL']) expect(drawn.some((p) => p.code === code), `${code} drawn furthest out`).toBe(true)
+  // the owner, 2026-11-30: "my HQ city (LISBON) must be shown, like when my fleet is in there": with NO fleet anywhere, both HQ cities
+  // hold the `hq` role (drawn in brass, as a port her fleet lies in) and are named at a fleet's port's priority
+  expect(model.portRoles.get('LIS')).toBe('hq')
+  expect(model.portRoles.get('KOL')).toBe('hq')
   const asks = mapLabelRequests(model, drawn, null, true)
-  expect(asks.find((r) => r.id === 'port:KOL')?.priority).toBe(LABEL_PRIORITY.hq)
+  expect(asks.find((r) => r.id === 'port:KOL')?.priority).toBe(LABEL_PRIORITY.anchorage)
+  expect(asks.find((r) => r.id === 'port:KOL')?.tone).toBe('port-active')
 })
 
 for (const glass of [
@@ -50,6 +55,9 @@ for (const glass of [
       // the flag stands in its own layer over the cities (each city's own group stays its dot or mark: tests/map.sun.spec.ts)
       await expect(page.locator(`[data-testid="map-hqs"] [data-testid="map-port-hq"][data-hq-port="${code}"][data-hq-slot="1"]`), 'and it wears the HQ flag').toHaveCount(1)
       await expect(page.locator('[data-testid="map-port-hq"]')).toHaveCount(1)
+      // and the city itself is drawn as a port her fleet lies in: the full mark, filled brass
+      await expect(hq).toHaveAttribute('data-port-mark', 'full')
+      expect(await hq.locator('path').first().getAttribute('class'), 'her HQ city is filled brass').toContain('fill-accent')
       // HER CITY'S LIGHT IS ALWAYS ON (owner 2026-11-30: "there aren't light on map on my city - HQ"): three brass circles, none of
       // them the Sun's (no bv-sun-light class), so day or night it burns
       const light = page.locator(`[data-testid="map-hqs"] [data-hq-port="${code}"] [data-hq-light]`)

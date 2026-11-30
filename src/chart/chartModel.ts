@@ -81,7 +81,9 @@ export interface FleetOnChart {
  *
  * A port with no role is quiet.
  */
-export type PortRole = 'anchorage' | 'destination' | 'route'
+/** `hq`: one of HER HQ CITIES (the owner, 2026-11-30: "my HQ city (LISBON) must be shown, like when my fleet is in there"): drawn and named
+ *  as a port her fleet lies in, whether or not one does. */
+export type PortRole = 'anchorage' | 'destination' | 'route' | 'hq'
 
 /**
  * A MERCHANT FLEET, resolved to ink (0099, docs/NPC_TRADERS.md §8.2) — placed by the SAME code as
@@ -214,7 +216,7 @@ export function buildChartModel(
 
   // An anchorage outranks a route port, and a destination outranks both: a port can be one end of
   // one fleet's leg AND be another's destination, and it should read as the louder of the two.
-  const RANK: Record<PortRole, number> = { route: 0, anchorage: 1, destination: 2 }
+  const RANK: Record<PortRole, number> = { route: 0, hq: 1, anchorage: 2, destination: 3 }
   const setRole = (code: string, role: PortRole) => {
     const current = roles.get(code)
     if (!current || RANK[role] > RANK[current]) roles.set(code, role)
@@ -340,6 +342,9 @@ export function buildChartModel(
     focus.push(at)
     motion.push(at)
   }
+
+  // HER HQ CITIES (MapPort.hq) read as a port her fleet lies in (owner 2026-11-30); a fleet's own role there outranks it
+  for (const port of ports) if (port.hq !== undefined) setRole(port.code, 'hq')
 
   return {
     fleets: drawn,
