@@ -1,6 +1,6 @@
 -- 0537 NAMES ARE WHOLE, AFTER. A PROD CHECK: read-only, ONE statement, the gate first.
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/names-whole/after.sql
--- Expect: head 20260818000537; cut {fleets 0, routes 0}; over_24 14 (the three names made whole); the checks at 32.
+-- Expect: head 20260818000537; cut {fleets 0, routes 0}; over_24 0; the checks still at 24 (whole: Droga Sanlucar, Course Hull, Voyage Hull).
 begin transaction read only;
 select json_build_object(
   'at', now(),
