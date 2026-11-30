@@ -91,9 +91,9 @@ export function RateWhy({ board }: { board: Board }) {
         data-testid="hq-bridge-rate"
         data-span="24h"
         data-per-hour={rate.per_hour}
-        className="-mx-1 flex h-11 min-w-0 items-center gap-2 rounded-control px-1 text-left tabular-nums transition hover:bg-surface-2"
+        className="-mx-1 flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-control px-1 text-left tabular-nums transition hover:bg-surface-2"
       >
-        <span className={`flex items-center gap-1 text-t-figure ${fresh ? 'text-ink-muted' : toneOf(rate.per_hour)}`} data-testid="hq-rate-figure" data-fresh={fresh}>
+        <span className={`flex items-center gap-1 whitespace-nowrap text-t-figure ${fresh ? 'text-ink-muted' : toneOf(rate.per_hour)}`} data-testid="hq-rate-figure" data-fresh={fresh}>
           {fresh ? t('hq.measuring') : t('hq.perHour', { n: formatDucatsDelta(rate.per_hour) })}
           <Icon name="chevron" size={14} aria-hidden />
         </span>
@@ -209,7 +209,8 @@ function Group({ testid, heading, total, perHour, lines }: { testid: string; hea
         </div>
       ))}
       <div className={`${ROW} border-t border-edge text-t-caption font-semibold`} data-testid={`${testid}-sum`}>
-        <span />
+        {/* the group's sum says what it is (an unnamed row of figures stood under the lines) */}
+        <span className="text-ink">{t('desk.total')}</span>
         <span className={`text-right ${perHour === null ? '' : tone(perHour)}`}>{perHour === null ? '' : signed(perHour)}</span>
         <span className={`text-right ${tone(total)}`}>{signed(total)}</span>
       </div>

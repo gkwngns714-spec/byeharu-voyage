@@ -120,7 +120,7 @@ export function MoveCard({
         onClick={() => onPress(d)}
         disabled={pending}
         aria-busy={pending || undefined}
-        className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 rounded-tile p-3 text-left disabled:opacity-60 ${slot ? 'min-h-full content-start' : ''} ${tileToneClass(inline)}`}
+        className={`grid w-full grid-cols-[auto_minmax(min-content,1fr)_auto] items-start gap-x-3 gap-y-1.5 rounded-tile p-3 text-left disabled:opacity-60 ${slot ? 'min-h-full content-start' : ''} ${tileToneClass(inline)}`}
         data-testid="hq-move"
         data-kind={move.kind}
         data-served="true"
@@ -141,10 +141,12 @@ export function MoveCard({
             {title}
           </span>
         </span>
+        {/* THE TITLE KEEPS ITS WORDS, THE FIGURE GIVES WAY (a 320-px glass: "Quicksilver" stood under "+27,583 / hour"): the title's column is
+            never under its longest word, and the hour's figure turns at its space when the card is narrow */}
         <span className="flex flex-col items-end self-center" data-testid="hq-move-figure">
           {headline !== null && <Figure value={headline} tone={tone} />}
           {move.perHour !== null && (
-            <span className="whitespace-nowrap text-t-caption tabular-nums text-success">{t('hq.perHour', { n: formatDucatsDelta(move.perHour) })}</span>
+            <span className="text-right text-t-caption tabular-nums text-success">{t('hq.perHour', { n: formatDucatsDelta(move.perHour) })}</span>
           )}
         </span>
         <span className="col-span-3 flex flex-wrap gap-1.5" data-testid="hq-move-needs">
