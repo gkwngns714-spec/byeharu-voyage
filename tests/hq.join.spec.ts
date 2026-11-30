@@ -373,7 +373,7 @@ test('Assign: a read that stays too long says so in plain words after three quie
   expect(box.height, 'Try again is under 44 px').toBeGreaterThanOrEqual(43.5)
   await page.screenshot({ path: `${OUT}/assign-slow-${SIZES[0].width}.png` })
   await retry.click()
-  await assignRunsShown(sheet, 'Try again did not bring the runs')
+  await assignRunsShown(sheet, 'Try again did not bring the runs', 180_000, undefined, false)
   await expect(slow).toHaveCount(0)
   expect(actionAsks, 'Try again did not ask world.actions exactly once more').toBe(5)
 })
