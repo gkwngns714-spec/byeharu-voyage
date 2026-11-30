@@ -184,8 +184,11 @@ for (const size of SIZES) {
     await assignRunsShown(sheet)
     await expect(sheet.getByRole('tab', { name: 'Bring home' }), 'Bring home is offered at home').toHaveCount(0)
     // she sails ONE run to the nearest sale, the shortest the server offers, and lies there
-    // (the runs that lose are listed when asked for: the nearest may be one of them)
-    if ((await sheet.getByTestId('corp-assign-losses').count()) > 0) await sheet.getByTestId('corp-assign-losses').click()
+    // (the runs that lose are listed when asked for: the nearest may be one of them; assignRunsShown above opened the fold when no run paid,
+    // and a second press would close it again, so it is opened here only while it is shut)
+    if ((await sheet.getByTestId('corp-assign-losses').count()) > 0 && (await sheet.getByTestId('corp-assign-losses').getAttribute('aria-expanded')) !== 'true')
+      await sheet.getByTestId('corp-assign-losses').click()
+    await expect(sheet.getByTestId('corp-assign-run').first()).toBeVisible({ timeout: 60_000 })
     const spans = await sheet.getByTestId('corp-assign-run').evaluateAll((els) => els.map((el) => Number(el.getAttribute('data-interval'))))
     const order = spans.map((v, i) => ({ v, i })).sort((x, y) => x.v - y.v)
     let away = false
@@ -341,9 +344,10 @@ test('Assign: a read that took too long once is asked again by itself, and nothi
   const sheet = page.getByTestId('hq-sheet-assign')
   const waiting = sheet.getByTestId('corp-assign-waiting')
   const runs = sheet.getByTestId('corp-assign-run')
-  await expect(waiting.or(runs.first())).toBeVisible({ timeout: 180_000 })
+  await expect(waiting.or(runs.first()).or(sheet.getByTestId('corp-assign-losses')).first()).toBeVisible({ timeout: 180_000 })
   await expect(sheet.getByTestId('corp-assign-closed')).toHaveCount(0)
-  await expect(runs.first(), 'the quiet retry did not bring the runs').toBeVisible({ timeout: 180_000 })
+  // (no press of Try again here: the retry under test is the sheet's own; a losing world opens its fold)
+  await assignRunsShown(sheet, 'the quiet retry did not bring the runs', 180_000, undefined, false)
   await expect(sheet.getByTestId('corp-assign-slow')).toHaveCount(0)
   expect(actionAsks, 'asked once, and once more by itself').toBe(2)
 })
