@@ -172,5 +172,6 @@ export function goodIcon(code: string, category: string): IconName {
  * naval stores with a hyphen because it is a code; a person reading a picker should not have to.
  */
 export function categoryLabel(category: string): string {
-  return properName('category', category, category === 'ship-supplies' ? 'ship supplies' : category)
+  const name = properName('category', category, category === 'ship-supplies' ? 'ship supplies' : category)
+  return name.charAt(0).toUpperCase() + name.slice(1)
 }
