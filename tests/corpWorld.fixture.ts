@@ -1,3 +1,4 @@
+import { expect, type Locator } from '@playwright/test'
 import { patchedWorldImage } from './worldImage.fixture'
 
 // THE HQ COMPANY'S WORLD (tests/hq.corp.spec.ts, tests/hq.join.spec.ts): the shipped image with the switches production runs lit,
@@ -153,3 +154,16 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
         create constraint trigger spec_tick_repaired after update of status on public.fleets deferrable initially deferred
           for each row execute function public.spec_tick_repaired();`)
   })
+
+/**
+ * ASSIGN'S RUNS, SHOWN (#875 folds a run that loses under "Show losses · n"; on a world's clock where no run pays the sheet lists none
+ * and says "No run pays now"). Waits for a run or the fold, opens the fold when no run is listed, then holds a run visible. One helper
+ * for every drive that presses a run (main's reds of 2026-11-30: hq.corp, passive.settings, hq.join).
+ */
+export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000): Promise<void> {
+  const runs = sheet.getByTestId('corp-assign-run')
+  const losses = sheet.getByTestId('corp-assign-losses')
+  await expect(runs.first().or(losses).first(), message).toBeVisible({ timeout })
+  if ((await runs.count()) === 0) await losses.click()
+  await expect(runs.first(), message).toBeVisible({ timeout: 60_000 })
+}

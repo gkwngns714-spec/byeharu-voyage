@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { ready, reachable } from './appReady.fixture'
-import { corpWorld } from './corpWorld.fixture'
+import { assignRunsShown, corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -181,7 +181,7 @@ for (const size of SIZES) {
     // AT HOME the server offers no Bring home (there is nothing to bring home from home), so the sheet offers none; Once is offered
     const row0 = fleetRow(page)
     await row0.click()
-    await expect(sheet.getByTestId('corp-assign-run').first()).toBeVisible({ timeout: 180_000 })
+    await assignRunsShown(sheet)
     await expect(sheet.getByRole('tab', { name: 'Bring home' }), 'Bring home is offered at home').toHaveCount(0)
     // she sails ONE run to the nearest sale, the shortest the server offers, and lies there
     // (the runs that lose are listed when asked for: the nearest may be one of them)
@@ -206,7 +206,7 @@ for (const size of SIZES) {
     const said: string[] = []
     await row0.click()
     await page.getByTestId('hq-sheet-worker').getByTestId('corp-sheet-change').click()
-    await expect(sheet.getByTestId('corp-assign-run').first()).toBeVisible({ timeout: 180_000 })
+    await assignRunsShown(sheet)
     await sheet.getByRole('tab', { name: 'Bring home' }).click()
     const loads = sheet.locator('[data-testid="corp-assign-runs"][data-end="store"] [data-testid="corp-assign-run"]')
     await expect(loads.first(), 'the server offers nothing to bring home away from home').toBeVisible({ timeout: 60_000 })
@@ -319,7 +319,7 @@ testUnless('Assign: where the server serves no near round, Trade nearby is not d
   await open(page, SIZES[0], false)
   await fleetRow(page).click()
   const sheet = page.getByTestId('hq-sheet-assign')
-  await expect(sheet.getByTestId('corp-assign-run').first()).toBeVisible({ timeout: 180_000 })
+  await assignRunsShown(sheet)
   await expect(sheet.getByRole('tab', { name: 'Trade nearby' })).toHaveCount(0)
   await expect(sheet.getByRole('tab').first()).toHaveText('Sea trade')
   await expect(page.locator('[data-testid="corp-worker"][data-wait]'), 'a row says it waits for a price though the server serves no wait').toHaveCount(0)
@@ -373,7 +373,7 @@ test('Assign: a read that stays too long says so in plain words after three quie
   expect(box.height, 'Try again is under 44 px').toBeGreaterThanOrEqual(43.5)
   await page.screenshot({ path: `${OUT}/assign-slow-${SIZES[0].width}.png` })
   await retry.click()
-  await expect(sheet.getByTestId('corp-assign-run').first(), 'Try again did not bring the runs').toBeVisible({ timeout: 180_000 })
+  await assignRunsShown(sheet, 'Try again did not bring the runs')
   await expect(slow).toHaveCount(0)
   expect(actionAsks, 'Try again did not ask world.actions exactly once more').toBe(5)
 })
