@@ -118,11 +118,16 @@ function HarbourLight({ code, x, y, tier, unitsPerPx }: { code: string; x: numbe
  * drawn at every zoom (a dot or a full mark), so her HQ cities read from across the world. Brass is "yours" on this chart.
  * `slot` 1 is her first HQ (her capital). Sizes are screen pixels, like every glyph here.
  */
-function HqFlag({ code, x, y, base, slot, px }: { code: string; x: number; y: number; base: number; slot: number; px: (n: number) => number }) {
+function HqFlag({ code, x, y, base, slot, px, unitsPerPx }: { code: string; x: number; y: number; base: number; slot: number; px: (n: number) => number; unitsPerPx: number }) {
   const foot = y - px(base)
   const top = foot - px(20)
   return (
     <g data-testid="map-port-hq" data-hq-port={code} data-hq-slot={slot} pointerEvents="none">
+      {/* HER CITY'S LIGHT, ALWAYS ON (the owner, 2026-11-30: "there aren't light on map on my city - HQ"): a brass light, a great harbour's
+          size and half again and never under 30 px, that the Sun does not put out (a city's own light, ./HarbourLight, burns on the night side only) */}
+      <circle cx={x} cy={y} r={Math.max(harbourLightHalo(5, unitsPerPx) * 1.5, px(30))} className="fill-accent/20" data-hq-light="bloom" />
+      <circle cx={x} cy={y} r={Math.max(harbourLightGlow(5, unitsPerPx) * 1.5, px(15))} className="fill-accent/40" data-hq-light="glow" />
+      <circle cx={x} cy={y} r={px(GLYPH.portDotRadius * 1.6)} className="fill-accent" data-hq-light="core" />
       {/* the ring: brass round the city, read from across the sheet before the flag is */}
       <circle cx={x} cy={y} r={px(11)} className="fill-accent/15 stroke-accent" strokeWidth={2} vectorEffect="non-scaling-stroke" />
       <line x1={x} y1={foot} x2={x} y2={top} className="stroke-ink" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -306,7 +311,7 @@ export const PortsLayer = memo(function PortsLayer({
         const { x, y } = project(port)
         const full = hasMark && !dotsOnly && !quiet?.has(port.code)
         const base = full ? (portRoles.has(port.code) ? GLYPH.loudPortHeight : GLYPH.quietPortHeight) * portMarkScale(port.sizeTier) * GLYPH.markGrowth * 0.5 : GLYPH.portDotRadius
-        return <HqFlag key={port.code} code={port.code} x={x} y={y} base={base} slot={port.hq} px={px} />
+        return <HqFlag key={port.code} code={port.code} x={x} y={y} base={base} slot={port.hq} px={px} unitsPerPx={unitsPerPx} />
       })}
     </g>
     </>
