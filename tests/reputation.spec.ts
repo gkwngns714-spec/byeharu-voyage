@@ -39,7 +39,7 @@ const WORDS = {
     name: 'Reputation',
     earned: /^\+([\d,]+) Reputation$/,
     today: (a: number) => `Day cap ${a} / 600`,
-    track: { trading: 'Trading', exploration: 'Exploration', combat: 'Combat' },
+    track: { trading: 'Trading', exploration: 'Exploration', combat: 'Combat', weather: 'Weather' },
     level: (track: string, n: number, rep: number) => `${track} level ${n} · +${rep} Reputation`,
     next: (n: number) => `Next +${n}`,
   },
@@ -173,10 +173,10 @@ for (const size of SIZES) {
           .toEqual({ off: 0, afterArrival: true, tradingUnpaid: 0 })
         const gifts = await levelGifts()
         for (const line of await page.getByTestId('arrival-level').all()) {
-          const track = (await line.getAttribute('data-track')) as 'trading' | 'exploration' | 'combat'
+          const track = (await line.getAttribute('data-track')) ?? ''   // the Weather track came later (src/lib/i18n/dict/command.ts lvWeather)
           const level = Number(await line.getAttribute('data-level'))
           const rep = Number(await line.getAttribute('data-reputation'))
-          expect((await line.innerText()).trim(), 'a level line is the dictionary sentence').toBe(words.level(words.track[track], level, rep))
+          expect((await line.innerText()).trim(), 'a level line is the dictionary sentence').toBe(words.level((words.track as Record<string, string>)[track], level, rep))
           // the gift is 10 x each level crossed: from the level paid at the quay (Trading) or from 1 (a new house's other tracks)
           expect(rep, `${track} level ${level} gave ${rep}`).toBe(giftsTo(level) - (track === 'trading' ? giftsTo(quayLevel) : 0))
         }
