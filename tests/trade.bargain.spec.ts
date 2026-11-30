@@ -165,7 +165,10 @@ for (const size of SIZES) {
     await expect(card).toBeVisible({ timeout: 120_000 })
     await card.getByTestId('trade-sell').click()
     await expect(page.getByTestId('trade-act')).toBeEnabled({ timeout: 60_000 })
-    await page.waitForTimeout(1500)
+    // the sale's served figure is its dry run (cmd.preview), which lands after the button is ready: until then Sells for reads "—",
+    // and a fixed wait read that dash as 0 (main's Acceptance 46318583090, both sizes). Wait for the figure itself.
+    await expect(page.getByTestId('sale-pair-sells'), 'the sale was never quoted').toHaveText(/\d/, { timeout: 60_000 })
+    await expect(page.getByTestId('trade-profit')).toContainText(/\d/, { timeout: 60_000 })
     const got = await sells(page)
     const normal = figure((await page.getByTestId('good-detail-price').innerText()).split('\n').find((x) => /\d/.test(x)) ?? '')
     await page.screenshot({ path: `${OUT}/${size.width}-premium-sell.png` })

@@ -102,7 +102,15 @@ for (const size of SIZES)
         const go = sheet.getByTestId('corp-assign-go')
         await expect(go, 'Assign is open before anything is chosen').toBeDisabled()
         const runs = sheet.getByTestId('corp-assign-run')
-        await expect(runs.first()).toBeVisible({ timeout: 180_000 })
+        // A RUN THAT LOSES IS FOLDED (2026-11-25, #875): when no run pays on this world's clock the sheet says "No run pays now" and
+        // offers "Show losses · n" (main's Acceptance 46318583090 @1440: all eight runs lost). The fold opened, every served run stands.
+        const losses = sheet.getByTestId('corp-assign-losses')
+        await expect(runs.first().or(losses).first()).toBeVisible({ timeout: 180_000 })
+        if ((await runs.count()) === 0) {
+          await expect(sheet.getByTestId('corp-assign-norun')).toBeVisible()
+          await losses.click()
+        }
+        await expect(runs.first()).toBeVisible({ timeout: 60_000 })
         // THE RUNS ARE THE SERVER'S: one ask for the sheet, the best served coin an hour first, each within her purse
         const purse = Number(digits(await page.getByTestId('purse').innerText()))
         const served = await runs.evaluateAll((els) =>
