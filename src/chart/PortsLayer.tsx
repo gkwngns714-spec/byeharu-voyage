@@ -118,11 +118,11 @@ function HarbourLight({ code, x, y, tier, unitsPerPx }: { code: string; x: numbe
  * drawn at every zoom (a dot or a full mark), so her HQ cities read from across the world. Brass is "yours" on this chart.
  * `slot` 1 is her first HQ (her capital). Sizes are screen pixels, like every glyph here.
  */
-function HqFlag({ x, y, base, slot, px }: { x: number; y: number; base: number; slot: number; px: (n: number) => number }) {
+function HqFlag({ code, x, y, base, slot, px }: { code: string; x: number; y: number; base: number; slot: number; px: (n: number) => number }) {
   const foot = y - px(base)
   const top = foot - px(20)
   return (
-    <g data-testid="map-port-hq" data-hq-slot={slot} pointerEvents="none">
+    <g data-testid="map-port-hq" data-hq-port={code} data-hq-slot={slot} pointerEvents="none">
       {/* the ring: brass round the city, read from across the sheet before the flag is */}
       <circle cx={x} cy={y} r={px(11)} className="fill-accent/15 stroke-accent" strokeWidth={2} vectorEffect="non-scaling-stroke" />
       <line x1={x} y1={foot} x2={x} y2={top} className="stroke-ink" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -157,6 +157,7 @@ export const PortsLayer = memo(function PortsLayer({
   const ordered = [...marks].sort((a, b) => Number(portRoles.has(a.port.code)) - Number(portRoles.has(b.port.code)))
 
   return (
+    <>
     <g data-testid="map-ports">
       {ordered.map(({ port, full: hasMark }) => {
         const { x, y } = project(port)
@@ -173,7 +174,6 @@ export const PortsLayer = memo(function PortsLayer({
           return (
             <g key={port.code} data-port-code={port.code} data-port-tier={port.sizeTier} data-port-kind={port.kind} data-port-capital={port.capital ? 'yes' : undefined} data-port-hq={port.hq} data-port-mark="quiet" data-port-x={x} data-port-y={y} style={night}>
               <circle cx={x} cy={y} r={px(GLYPH.portDotRadius)} className="bv-sun-core bv-sun-day-dot fill-harbour-light" pointerEvents="none" />
-              {port.hq !== undefined && <HqFlag x={x} y={y} base={GLYPH.portDotRadius} slot={port.hq} px={px} />}
             </g>
           )
         }
@@ -213,7 +213,6 @@ export const PortsLayer = memo(function PortsLayer({
                 className="bv-sun-core bv-sun-day-dot fill-harbour-light"
                 pointerEvents="none"
               />
-              {port.hq !== undefined && <HqFlag x={x} y={y} base={GLYPH.portDotRadius} slot={port.hq} px={px} />}
             </g>
           )
         }
@@ -285,8 +284,6 @@ export const PortsLayer = memo(function PortsLayer({
               />
             )}
 
-            {port.hq !== undefined && <HqFlag x={x} y={y} base={(active ? GLYPH.loudPortHeight : GLYPH.quietPortHeight) * scale * 0.5} slot={port.hq} px={px} />}
-
             {selected && (
               <circle
                 cx={x}
@@ -302,5 +299,16 @@ export const PortsLayer = memo(function PortsLayer({
         )
       })}
     </g>
+    {/* HER HQ CITIES (owner 2026-11-30), a layer of their own over the cities: each city's own group stays its dot or its mark */}
+    <g data-testid="map-hqs">
+      {ordered.map(({ port, full: hasMark }) => {
+        if (port.hq === undefined) return null
+        const { x, y } = project(port)
+        const full = hasMark && !dotsOnly && !quiet?.has(port.code)
+        const base = full ? (portRoles.has(port.code) ? GLYPH.loudPortHeight : GLYPH.quietPortHeight) * portMarkScale(port.sizeTier) * GLYPH.markGrowth * 0.5 : GLYPH.portDotRadius
+        return <HqFlag key={port.code} code={port.code} x={x} y={y} base={base} slot={port.hq} px={px} />
+      })}
+    </g>
+    </>
   )
 })
