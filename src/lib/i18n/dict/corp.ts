@@ -105,6 +105,8 @@ export const corpDict = defineDict({
     needsLevel: 'Needs level {n}',
     mustDock: 'Dock first',
     needGuns: 'She has no guns. Fit guns first.',
+    /** the press under it: the Gear face, where Starter Guns are sold at every harbour (0424) */
+    buyGuns: 'Buy guns',
     notSet: 'Not set',
     showLosses: 'Show losses · {n}',
     hideLosses: 'Hide losses',
