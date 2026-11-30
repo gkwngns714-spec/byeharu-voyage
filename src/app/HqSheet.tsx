@@ -135,9 +135,9 @@ function AskSheet({ ask, onClose, onDone }: { ask: HqAsk; onClose: () => void; o
     case 'moves':
       return (
         <DetailPage title={t('hq.moves')} onClose={onClose} data-testid="hq-sheet-moves">
-          <PageBody>
-            <AllMoves />
-          </PageBody>
+          {/* the page's whole width, not PageBody's 672 px (the review of 2026-11-30: at 1,440 two narrow columns turned "Quicksilver to
+              Sanlucar de Barrameda" on three lines beside 330 px of empty glass each side); the cards stand as HQ's Best moves do */}
+          <AllMoves />
         </DetailPage>
       )
     case 'yard':

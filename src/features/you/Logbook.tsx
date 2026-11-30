@@ -44,19 +44,23 @@ function TotalRings({ v, size }: { v: Ready; size: number }) {
     { key: 'sets', icon: 'laurel', word: t('logbook.sets'), n: v.sets.done, of: v.sets.of },
   ]
   return (
-    <span className="grid grid-cols-3 gap-x-1 gap-y-3 sm:grid-cols-6" data-testid="logbook-totals">
-      {cells.map((c) => (
-        <span key={c.key} className="flex min-w-0 flex-col items-center gap-1" data-testid={`logbook-total-${c.key}`} data-n={c.n} data-of={c.of}>
-          <Ring pct={fill(c.n, c.of)} size={size} label={t('logbook.ring', { what: c.word, n: formatInt(c.n), of: formatInt(c.of) })}>
-            <span className={c.n > 0 ? 'text-accent' : 'text-ink-faint'}>
-              <Icon name={c.icon} size={Math.round(size * 0.45)} />
-            </span>
-          </Ring>
-          <span className="text-t-title leading-none tabular-nums text-ink">{formatInt(c.n)}</span>
-          <span className="text-t-caption leading-none tabular-nums text-ink-muted">/ {formatInt(c.of)}</span>
-          <span className="max-w-full break-words text-center text-t-caption text-ink-muted">{c.word}</span>
-        </span>
-      ))}
+    // SIX ACROSS ONLY WHERE THE BLOCK HAS THE ROOM (24 rem), asked of the block and not of the glass (the review of 2026-11-30: in You's side
+    // column at 1,440 six cells were 53 px each and "Harbours" broke as "Harbour / s"); the page's own wide body still draws six.
+    <span className="@container block">
+      <span className="grid grid-cols-3 gap-x-1 gap-y-3 @sm:grid-cols-6" data-testid="logbook-totals">
+        {cells.map((c) => (
+          <span key={c.key} className="flex min-w-0 flex-col items-center gap-1" data-testid={`logbook-total-${c.key}`} data-n={c.n} data-of={c.of}>
+            <Ring pct={fill(c.n, c.of)} size={size} label={t('logbook.ring', { what: c.word, n: formatInt(c.n), of: formatInt(c.of) })}>
+              <span className={c.n > 0 ? 'text-accent' : 'text-ink-faint'}>
+                <Icon name={c.icon} size={Math.round(size * 0.45)} />
+              </span>
+            </Ring>
+            <span className="text-t-title leading-none tabular-nums text-ink">{formatInt(c.n)}</span>
+            <span className="text-t-caption leading-none tabular-nums text-ink-muted">/ {formatInt(c.of)}</span>
+            <span className="max-w-full break-words text-center text-t-caption text-ink-muted">{c.word}</span>
+          </span>
+        ))}
+      </span>
     </span>
   )
 }

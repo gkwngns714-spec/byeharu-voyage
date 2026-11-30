@@ -179,7 +179,7 @@ export function AllMoves() {
       {shown.length === 0 ? (
         <p className="text-t-label text-ink-muted">{board.source === 'off' ? t('hq.boardOff') : board.asking ? ' ' : t('hq.none')}</p>
       ) : (
-        <ol className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+        <ol className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
           {shown.map((m) => (
             <li key={m.id} className="min-w-0">
               <MoveCard move={m} onPress={press} />

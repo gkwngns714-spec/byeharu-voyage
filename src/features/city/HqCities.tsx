@@ -1,10 +1,11 @@
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, DetailPage, Icon, KEEP_WORDS_CLASS, Row } from '../../components/ui'
+import { Button, DetailPage, Icon, KEEP_WORDS_CLASS, Note, Row } from '../../components/ui'
 import { PortFlag } from '../../live/PortFlag'
 import { useWorld } from '../../live/worldStore'
 import { formatDucats, formatInt } from '../../lib/format'
 import { useT } from '../../lib/i18n'
-import type { HqCard, SnapshotPort } from '../../lib/rpc'
+import { cmdOpenHq, worldHqOpen, type HqCard, type HqOpenView, type Refusal, type SnapshotPort } from '../../lib/rpc'
 
 // HQ'S CITY NAME IS THE SWITCH (0509; the owner's specification, 2026-11-25: "by clicking the city name, you can change cities that have
 // your HQ. The whole HQ screen will change"). The list is the server's (`world.player().hq`); choosing one writes the address (`?port=`),
@@ -77,6 +78,78 @@ export function HqCitiesPage({ here, onClose }: { here: string; onClose: () => v
           <span className="block text-t-caption text-ink-muted">{t('hq.nextHqAsks', { level: formatInt(next.total_level ?? 0), rep: formatInt(next.reputation ?? 0), coin: formatDucats(next.ducats ?? 0) })}</span>
         </Row>
       )}
+      {next && !list.some((h) => h.port === here) && <OpenHqHere port={here} />}
     </DetailPage>
+  )
+}
+
+/**
+ * OPEN AN HQ IN THE CITY SHOWN (0512's door, cmd.open_hq, had no press in the client: the review of 2026-11-30). HQ shows any city
+ * (`?port=`, the desk's City view); in one that is not hers, this page carries what her next HQ asks there, each need against what she
+ * has (`world.hq_open`), the server's reason when she cannot (a fleet must lie there; the level, the gold, the Reputation), and Open.
+ * The server judges every need: nothing here decides one.
+ */
+function OpenHqHere({ port }: { port: string }) {
+  const t = useT()
+  const refresh = useWorld((s) => s.refresh)
+  const name = useWorld((s) => s.portByCode[port]?.name ?? port)
+  const [view, setView] = useState<HqOpenView | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState<Refusal | null>(null)
+  const [asked, setAsked] = useState(0)
+  useEffect(() => {
+    let live = true
+    void worldHqOpen(port).then((r) => {
+      if (live) setView(r.ok ? r.value : null)
+    })
+    return () => {
+      live = false
+    }
+  }, [port, asked])
+  if (!view || !view.on || !view.set) return null
+  const why = view.refusal
+  const open = () => {
+    if (busy) return
+    setBusy(true)
+    setRefusal(null)
+    void (async () => {
+      const r = await cmdOpenHq(port)
+      if (r.ok) await refresh()
+      else setRefusal(r.refusal)
+      setAsked((n) => n + 1)
+      setBusy(false)
+    })()
+  }
+  const need = (k: 'level' | 'ducats' | 'reputation') => {
+    const n = view.needs[k]
+    const f = k === 'ducats' ? formatDucats : formatInt
+    return `${f(n.have)} / ${f(n.need ?? 0)}`
+  }
+  return (
+    <div className="mt-4 flex flex-col gap-2" data-testid="hq-open">
+      <Row
+        label={
+          <span className="flex items-center gap-2">
+            <PortFlag code={port} />
+            {t('hq.openHere', { city: name })}
+          </span>
+        }
+        hairline={false}
+        value={
+          <Button variant="primary" busy={busy} disabled={busy || why !== null} onClick={open} data-testid="hq-open-press">
+            {t('hq.open')}
+          </Button>
+        }
+      >
+        <span className="block text-t-caption tabular-nums text-ink-muted" data-testid="hq-open-needs">
+          {t('hq.openNeeds', { level: need('level'), rep: need('reputation'), coin: need('ducats') })}
+        </span>
+      </Row>
+      {(refusal ?? why) && (
+        <Note tone={refusal ? 'danger' : 'neutral'} code={(refusal ?? why)!.code} figures={(refusal ?? why)!.figures} data-testid="hq-open-why">
+          {(refusal ?? why)!.sentence}
+        </Note>
+      )}
+    </div>
   )
 }

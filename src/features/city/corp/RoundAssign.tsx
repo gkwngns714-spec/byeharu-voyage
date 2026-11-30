@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Button, Note, Segmented } from '../../../components/ui'
 import { formatFixed, formatInt, formatMiles, formatRealShort } from '../../../lib/format'
 import { useT, type TKey } from '../../../lib/i18n'
@@ -28,6 +29,7 @@ const numbers = (d: Record<string, string>): Record<string, number> => Object.fr
 
 export function RoundAssign({ fleet, kind, lit, names, onDone }: { fleet: FleetView; kind: Kind; lit: LitRounds; names: ActionNames; onDone: () => void }) {
   const t = useT()
+  const navigate = useNavigate()
   const key = `rounds:${fleet.id}:${kind}`
   const pending = useJobEdits((s) => s.pending !== null)
   const refused = useJobEdits((s) => s.refused[key] ?? null)
@@ -59,7 +61,8 @@ export function RoundAssign({ fleet, kind, lit, names, onDone }: { fleet: FleetV
     if (ok) onDone()
     else setTried(choice)
   }
-  const shut = !work ? t('corp.noWork') : !work.open ? t('corp.needsLevel', { n: formatInt(work.level) }) : seas.length === 0 ? t('corp.mustDock') : kind === 'combat' && terms !== null && terms.guns === 0 ? t('corp.needGuns') : null
+  const noGuns = kind === 'combat' && terms !== null && terms.guns === 0
+  const shut = !work ? t('corp.noWork') : !work.open ? t('corp.needsLevel', { n: formatInt(work.level) }) : seas.length === 0 ? t('corp.mustDock') : noGuns ? t('corp.needGuns') : null
   const cells: { word: TKey; text: string; key: string }[] = terms
     ? [
         { key: 'food', word: 'corp.food', text: small(terms.food) },
@@ -75,7 +78,13 @@ export function RoundAssign({ fleet, kind, lit, names, onDone }: { fleet: FleetV
           {shut}
         </Note>
       )}
-      {work?.open && seas.length > 0 && !(kind === 'combat' && terms !== null && terms.guns === 0) && (
+      {/* NO GUNS IS NOT A DEAD END (the review of 2026-11-30): the Gear face sells Starter Guns at every harbour (0424), one press away */}
+      {noGuns && work?.open && seas.length > 0 && (
+        <Button variant="secondary" className="mt-2" onClick={() => navigate('/office?face=city&building=gear')} data-testid="round-gear">
+          {t('corp.buyGuns')}
+        </Button>
+      )}
+      {work?.open && seas.length > 0 && !noGuns && (
         <>
           <Step word={t('corp.sea')}>
             <div className="flex flex-col gap-1" data-testid="round-seas">
