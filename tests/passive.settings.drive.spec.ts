@@ -2,7 +2,7 @@
 import { readdirSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { corpWorld } from './corpWorld.fixture'
+import { assignRunsShown, corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 
 // THE PASSIVE SETTINGS, DRIVEN (0516): the Assign sheet sets buy under, sell over, crew, days, a count and the two stops; a run out of its
@@ -53,7 +53,7 @@ for (const size of [
 
     // every press and box is 44 px, the space left is the served figure, a bad number is refused in place
     await hers.click({ position: { x: 30, y: 24 } })
-    await expect(sheet.getByTestId('corp-assign-run').first()).toBeVisible({ timeout: 180_000 })
+    await assignRunsShown(sheet)
     await expect(sheet.getByTestId('corp-settings-open'), 'lit, the boxes are not drawn').toBeVisible()
     await sheet.getByTestId('corp-assign-run').first().click()
     await sheet.getByTestId('corp-settings-open').click()
