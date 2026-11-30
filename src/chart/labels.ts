@@ -760,6 +760,8 @@ const PORT_PRIORITY: Record<PortRole, number> = {
   destination: LABEL_PRIORITY.destination,
   anchorage: LABEL_PRIORITY.anchorage,
   route: LABEL_PRIORITY.route,
+  // her HQ city is named as the port her fleet lies in (owner 2026-11-30)
+  hq: LABEL_PRIORITY.anchorage,
 }
 
 /**
