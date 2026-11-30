@@ -40,7 +40,9 @@ export function TrayTitle({
 }) {
   return (
     <span className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="min-w-min flex-1">
+      {/* basis-36: the name and its line keep 144 px at least, and a control that leaves them less goes under them (on a 320-px glass a
+          city's line stood one word a row beside "Send fleet" and "HQ here") */}
+      <span className="min-w-min flex-1 basis-36">
         <Clip data-testid={testId}>
           {name}
         </Clip>

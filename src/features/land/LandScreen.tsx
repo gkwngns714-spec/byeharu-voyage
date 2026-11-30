@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Note, Segmented, Sheet, Skeleton } from '../../components/ui'
+import { Note, Segmented, Sheet, Skeleton, useWide } from '../../components/ui'
 import { worldLand, type LandView } from '../../lib/rpc'
 import { useServedRead } from '../../live/useServedRead'
 import { levelName } from '../../live/levelWords'
@@ -35,6 +35,7 @@ export function LandScreen() {
   const locale = useLocale()
   const title = tabWord(locale, '/land')
   const [face, setFace] = useState<Face>('party')
+  const wide = useWide()
   const read = useServedRead<LandView>('land:mining', () => worldLand('mining'), { name: 'worldLand' })
   const v = read.view
   // (a server before 0461 serves no `skills`: Mining alone)
@@ -55,7 +56,8 @@ export function LandScreen() {
             value={face === 'party' || skills.includes(face) ? face : 'party'}
             onChange={setFace}
             label={t('land.faces')}
-            columns={skills.length + 1 <= 3 ? ((skills.length + 1) as 2 | 3) : 4}
+            // four faces on a phone are two over two: 'Woodcutting' does not fit a quarter of the glass, and the strip stood past its edge
+            columns={skills.length + 1 <= 3 ? ((skills.length + 1) as 2 | 3) : wide ? 4 : 2}
           />
         ) : undefined
       }

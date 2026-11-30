@@ -192,9 +192,9 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
           data-testid={`levels-way-${s.code}`}
           data-activity={way.activity}
         >
-          <Icon name="speed" size={14} className="shrink-0 text-accent" />
+          <Icon name="speed" size={14} className="shrink-0 text-accent max-[374px]:hidden" />
           <Icon name={way.icon} size={16} className="shrink-0" />
-          <span className="min-w-0 flex-1 break-words">{way.word(locale)}</span>
+          <span className="min-w-0 flex-1 break-keep">{way.word(locale)}</span>
           <Icon name="chevron" size={14} className="shrink-0" />
         </Link>
       )}

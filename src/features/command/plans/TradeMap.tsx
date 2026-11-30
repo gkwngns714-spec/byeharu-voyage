@@ -239,14 +239,16 @@ export function TradeMap({
         stops={pathStops}
         still={planMap}
         frame={frame}
-        // 0526: under the fog the whole world is mostly black, so the map opens on her fleet instead (the face always does: `opening`)
-        wholeWorld={!planMap && (face || !fog)}
+        // 0526: under the fog the whole world is mostly black, so the map opens on her fleet instead (the face always does: `opening`;
+        // the big map's page too while nothing is pressed: it framed every harbour, the whole black world at 0 %)
+        wholeWorld={!planMap && (face || !fog || !pick)}
         onPort={planMap ? undefined : pressCity}
         fog={fog}
         goTo={planMap ? null : goTo}
         ariaLabel={t(planMap ? 'desk.routeChart' : pick ? 'desk.mapChart' : 'desk.citiesChart')}
-        opening={face ? opening : undefined}
-        className={face ? 'h-full w-full' : 'aspect-[2/1] w-full'}
+        opening={face || (fog && !planMap) ? opening : undefined}
+        // the big map's page on a phone is a tall box: at 2:1 it was 144 px of a 320-px glass, smaller than the face's own map
+        className={face ? 'h-full w-full' : planMap ? 'aspect-[2/1] w-full' : 'aspect-[2/1] w-full max-lg:aspect-[4/5]'}
       />
       {fog && unseen && !planMap && !pick && (
         <Hint className={face ? 'absolute inset-x-2 bottom-2 rounded-md bg-surface/90 px-2 py-1' : undefined} data-testid="trade-map-unseen">

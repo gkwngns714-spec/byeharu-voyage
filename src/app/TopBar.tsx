@@ -1,6 +1,6 @@
 import { Clip } from '../components/ui'
 import { useLocation } from 'react-router-dom'
-import { Countdown, Figure } from '../components/ui'
+import { Countdown, Figure, Icon } from '../components/ui'
 import { useWorld } from '../live/worldStore'
 import { isTradeRoute } from './navTabs'
 import { useShellState } from './shellState'
@@ -96,15 +96,21 @@ export function TopBar() {
         <span data-testid="game-date" className="text-ink">
           {formatGameToday(nowMs)}
         </span>
-        {' · '}
-        <span data-testid="game-clock" className="tabular-nums text-ink">
-          {formatGameClock(nowMs)}
+        {/* Under 375 px beside the prices' countdown and a seven-figure purse the hour gives way (the countdown was cut to "1:10:…"); it is on
+            every other tab, and the date stays. */}
+        <span className={showCountdown && bigPurse ? 'max-[374px]:hidden' : undefined}>
+          {' · '}
+          <span data-testid="game-clock" className="tabular-nums text-ink">
+            {formatGameClock(nowMs)}
+          </span>
         </span>
         {showCountdown && (
           <>
             {' · '}
             {/* The countdown's word is for a glass with room for it (2026-11-12): at 320 px it cut the hour off. */}
             <span className="hidden min-[375px]:inline">{t('shell.prices')} </span>
+            {/* Under 375 px the word gives way to the prices' mark: a bare "16:52" read as a second clock beside the hour. */}
+            <Icon name="candles" size={12} className="mr-0.5 inline align-[-1px] min-[375px]:hidden" />
             <Countdown untilMs={priceEdgeMs} nowMs={nowMs} dueText={t('shell.now')} />
           </>
         )}

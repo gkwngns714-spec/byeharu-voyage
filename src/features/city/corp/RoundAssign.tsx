@@ -100,8 +100,9 @@ export function RoundAssign({ fleet, kind, lit, names, onDone }: { fleet: FleetV
                     data-base={s.base}
                     data-far={s.far}
                   >
-                    <span className="min-w-0 break-words text-t-body text-ink">{s.name}</span>
-                    <span className="shrink-0 text-t-caption tabular-nums text-ink-muted">{none ? t('corp.noPirates') : s.nm === 0 ? names.port(s.base) : `${s.far ? t('corp.far') : names.port(s.base)} · ${formatMiles(s.nm)} · ${formatRealShort(s.seconds * 1000)}`}</span>
+                    <span className="min-w-min break-keep text-t-body text-ink">{s.name}</span>
+                    {/* the sea's name keeps its words (on a 320-px glass "Aegean" stood as "Aegea / n"); the facts turn instead */}
+                    <span className="min-w-0 text-right text-t-caption tabular-nums text-ink-muted">{none ? t('corp.noPirates') : s.nm === 0 ? names.port(s.base) : `${s.far ? t('corp.far') : names.port(s.base)} · ${formatMiles(s.nm)} · ${formatRealShort(s.seconds * 1000)}`}</span>
                   </ChoiceRow>
                 )
               })}

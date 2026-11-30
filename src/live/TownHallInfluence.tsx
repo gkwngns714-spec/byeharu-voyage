@@ -6,7 +6,7 @@ import { HullCountry } from './HullCountry'
 import { nationNameOf, useWorld } from './worldStore'
 import { cmdDonate, cmdPreviewDonate, cmdSetTax, ok } from '../lib/rpc'
 import type { CityInfluence, DonateReceipt, Refusal, SnapshotPort } from '../lib/rpc'
-import { formatDucats, formatInt, formatPct, formatDate } from '../lib/format'
+import { formatDucats, formatInt, formatPct, formatKoreaTime } from '../lib/format'
 import { useT } from '../lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -151,7 +151,8 @@ export function TownHallInfluence({
       {influence.next_count && (
         <Row
           label={t('books.nextCount', {
-            time: formatDate(Date.parse(influence.next_count), { hour: '2-digit', minute: '2-digit', hour12: false }),
+            // the real clock the top bar prints (Korea time, with its word): a bare hour read as the game's, and the game's had passed it
+            time: `${formatKoreaTime(Date.parse(influence.next_count)).slice(0, 5)} ${t('shell.kst')}`,
           })}
           tone="muted"
           hairline={false}
