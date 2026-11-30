@@ -50,6 +50,12 @@ for (const glass of [
       // the flag stands in its own layer over the cities (each city's own group stays its dot or mark: tests/map.sun.spec.ts)
       await expect(page.locator(`[data-testid="map-hqs"] [data-testid="map-port-hq"][data-hq-port="${code}"][data-hq-slot="1"]`), 'and it wears the HQ flag').toHaveCount(1)
       await expect(page.locator('[data-testid="map-port-hq"]')).toHaveCount(1)
+      // HER CITY'S LIGHT IS ALWAYS ON (owner 2026-11-30: "there aren't light on map on my city - HQ"): three brass circles, none of
+      // them the Sun's (no bv-sun-light class), so day or night it burns
+      const light = page.locator(`[data-testid="map-hqs"] [data-hq-port="${code}"] [data-hq-light]`)
+      await expect(light).toHaveCount(3)
+      expect(await light.evaluateAll((els) => els.filter((e) => e.getAttribute('class')?.includes('bv-sun')).length), 'no Sun on her light').toBe(0)
+      expect(await light.evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)).every((o) => o > 0.9)), 'her light is shown').toBe(true)
     })
   })
 }
