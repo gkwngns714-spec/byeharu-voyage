@@ -599,6 +599,9 @@ const TABLE = {
     schema: 'cmd', fn: 'restart_company', mutates: true,
     args: [{ name: 'p_confirm', type: 'text' }, { name: 'p_company_name', type: 'text' }, { name: 'p_nation_code', type: 'text' }],
   },
+  // 0512 (the owner, 2026-11-25: "HQ can be assigned on any city"): the read before opening her next HQ in a city, and the door. Dark: {on: false} / E_NOT_IN_USE.
+  worldHqOpen: { schema: 'world', fn: 'hq_open', args: [{ name: 'p_port', type: 'text' }] },
+  cmdOpenHq: { schema: 'cmd', fn: 'open_hq', mutates: true, args: [{ name: 'p_port', type: 'text' }] },
   // 0424 (the owner, 2026-11-15: "and in port, there should be a beginner's gear for ships"): the Gear face and its press, buy a starter piece and fit it.
   worldStarterGear: { schema: 'world', fn: 'starter_gear', args: [{ name: 'p_fleet', type: 'uuid' }] },
   cmdBuyStarter: { schema: 'cmd', fn: 'buy_starter', mutates: true, args: [{ name: 'p_fleet', type: 'uuid' }, { name: 'p_ship', type: 'uuid' }, { name: 'p_item', type: 'text' }] },

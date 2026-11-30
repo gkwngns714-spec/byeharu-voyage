@@ -181,6 +181,8 @@ import type {
   FleetRenamed,
   CompanyRenamed,
   CompanyRestarted,
+  HqOpenView,
+  HqOpened,
   FineReceipt,
   TaxSet,
   NationStandings,
@@ -1254,6 +1256,16 @@ export function cmdLandRepeat(on: boolean): Promise<RpcResult<LandDone>> {
  *  first rename is free and a later one is refused in plain words until the owner decides the payment. */
 export function cmdRenameCompany(name: string): Promise<RpcResult<CompanyRenamed>> {
   return call<CompanyRenamed>('cmdRenameCompany', [name])
+}
+
+/** What opening your next HQ in a city asks, and why not now (0512). */
+export function worldHqOpen(port: string): Promise<RpcResult<HqOpenView>> {
+  return call<HqOpenView>('worldHqOpen', [port])
+}
+
+/** Open your next HQ in a city (0512): its gold to that city, the Reputation spent. The server judges every need. */
+export function cmdOpenHq(port: string): Promise<RpcResult<HqOpened>> {
+  return call<HqOpened>('cmdOpenHq', [port])
 }
 
 /** Close your company and found again (0509). `confirm` is your company's name, typed; the new name and country are the server's to judge. */

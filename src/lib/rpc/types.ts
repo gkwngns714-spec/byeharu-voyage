@@ -2266,6 +2266,26 @@ export interface HqCard {
   next: { slot: number; total_level: number | null; ducats: number | null; reputation: number | null } | null
 }
 
+/** 0512 — `world.hq_open(port)`: what opening her next HQ in that city asks (each need with what she has), and why not now (null: she may press).
+ *  Dark: {on: false}. `refusal` is cmd.refusal's shape ({code, sentence, figures?}). */
+export type HqOpenView =
+  | { on: false }
+  | {
+      on: true
+      slot: number | null
+      set: boolean
+      needs: Record<'level' | 'ducats' | 'reputation', { have: number; need: number | null }>
+      refusal: { code: string; sentence: string; figures?: RefusalFigures } | null
+    }
+
+/** 0512 — `cmd.open_hq(port)`: the slot opened, the city, her purse after, and her HQ list as it now stands. */
+export interface HqOpened {
+  slot: number
+  port: string
+  purse: number
+  hq: HqCard
+}
+
 /** 0509 — `public.restart_card`. `refusal` null: she may restart now; else why not, in the server's words. `nations`: codes. */
 export interface RestartCard {
   refusal: { code: string; sentence: string } | null

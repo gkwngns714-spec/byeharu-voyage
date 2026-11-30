@@ -9,6 +9,10 @@ export const hqDict = defineDict({
     measuring: 'Measuring',
     nextHq: 'Next HQ',
     nextHqAsks: 'Total level {level} · {rep} Reputation · {coin}',
+    // 0512's door (HqCities.tsx OpenHqHere): open her next HQ in the city HQ shows; each need as have / need
+    openHere: 'HQ in {city}',
+    open: 'Open',
+    openNeeds: 'Total level {level} · Reputation {rep} · {coin}',
     shown: 'Shown',
     show: 'Show',
     rankStep: 'Rank {n} / {of}',
