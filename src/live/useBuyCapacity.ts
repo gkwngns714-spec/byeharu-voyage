@@ -34,10 +34,13 @@ export type { BuyCapacityState }
 // prop and may not import the store, so the SHAPE lives below both of them. Re-exported above so
 // this file is still the one place a caller has to know about.
 
+/** The caption of a ceiling her hold sets (a full hold: the tray says "Cargo full", not "Max unknown"). */
+export const HOLD_BOUND = 'cargo space'
+
 /** The server's phrase for what stops her, as the slider's caption reads it. */
 function captionFor(boundBy: string): string {
   switch (boundBy) {
-    case 'hold': return 'cargo space'
+    case 'hold': return HOLD_BOUND
     case 'stock': return 'stock here'
     case 'daily cap': return "today's trading limit"
     case 'purse': return 'your money'

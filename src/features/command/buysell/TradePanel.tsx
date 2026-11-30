@@ -8,6 +8,7 @@ import { PortFlag } from '../../../live/PortFlag'
 import { usePriceWhy } from '../../../live/useDesk'
 import { usePriceSeries } from '../../../live/usePriceSeries'
 import { useTrade } from '../../../live/useTrade'
+import { HOLD_BOUND } from '../../../live/useBuyCapacity'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { useShellState } from '../../../app/shellState'
 import { formatCountdown, formatDaysReal, formatInt, formatPctDelta, formatPrice, formatPriceDelta, formatPriceFigure, instantMs, moneyFigure, moneyWord } from '../../../lib/format'
@@ -463,7 +464,15 @@ function DockedAct({
           <Row
             label={t('desk.units')}
             tone="muted"
-            value={side === 'sell' ? t('desk.holdEmpty') : capacity.loading ? t('ui.checkingMax') : t('ui.maxUnknown')}
+            value={
+              side === 'sell'
+                ? t('desk.holdEmpty')
+                : capacity.loading
+                  ? t('ui.checkingMax')
+                  : capacity.bound?.binding === HOLD_BOUND
+                    ? t('desk.holdFull')
+                    : t('ui.maxUnknown')
+            }
             data-testid="trade-units-none"
           />
         )
