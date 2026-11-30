@@ -406,6 +406,9 @@ test.describe('wide glass', () => {
     // the route and the queue are on the desk's trading faces (docs/COMMAND_DESK.md §3.5); Trade since 2026-10-30
     const row = page.getByTestId('route-row')
     await expect(row).toContainText(/Not open yet|No route|Route ·/)
+    // since the Trade tab's map (2026-11-25, #875) the row stands under the left pane's scroll at 1440 × 900 (871 to 923 px on a 900-px
+    // glass): the click's own scroll-into-view moved it 40 px, not the press. Brought into view first, the press is measured alone.
+    await row.scrollIntoViewIfNeeded()
     await page.waitForTimeout(400)
     const remPx = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
     const rowBox = (await row.boundingBox())!
