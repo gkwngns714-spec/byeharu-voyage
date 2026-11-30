@@ -84,6 +84,8 @@ export function useBackdrop(
   snapshotPorts: readonly SnapshotPort[],
   /** The countries' capitals: port code -> the nation code whose capital it is (2026-11-15, `MapPort.capital`); null marks none. */
   capitals: ReadonlyMap<string, string> | null = null,
+  /** Her HQ cities: port code -> HQ slot (`MapPort.hq`); null marks none. */
+  hqs: ReadonlyMap<string, number> | null = null,
 ): BackdropState {
   const [loaded, setLoaded] = useState<Loaded>({ coast: null, seas: NO_SEAS, regions: NO_REGIONS, error: null })
 
@@ -106,7 +108,7 @@ export function useBackdrop(
     return () => controller.abort()
   }, [])
 
-  const served = useMemo(() => mapPortsOf(snapshotPorts, capitals), [snapshotPorts, capitals])
+  const served = useMemo(() => mapPortsOf(snapshotPorts, capitals, hqs), [snapshotPorts, capitals, hqs])
   const landed = useMemo(() => landfallPorts(served, loaded.coast), [served, loaded.coast])
 
   return {

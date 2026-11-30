@@ -288,6 +288,8 @@ export const LABEL_PRIORITY = {
    * its size.
    */
   capital: 16,
+  /** ONE OF HER HQ CITIES (2026-11-30, `MapPort.hq`): above every capital and quiet harbour, below every port her fleets are using. */
+  hq: 18,
   /**
    * A REGION'S NAME (row 93), only while the regions filter is on. ABOVE every quiet harbour's
    * name (`quiet + 5` at most) and below every port of yours: the filter was turned on to read
@@ -806,9 +808,11 @@ export function mapLabelRequests(
         ? LABEL_PRIORITY.selected
         : role
           ? PORT_PRIORITY[role]
-          : port.capital
-            ? LABEL_PRIORITY.capital
-            : LABEL_PRIORITY.quiet + port.sizeTier,
+          : port.hq !== undefined
+            ? LABEL_PRIORITY.hq
+            : port.capital
+              ? LABEL_PRIORITY.capital
+              : LABEL_PRIORITY.quiet + port.sizeTier,
       ...(port.capital ? { flagOnlyFallback: true } : {}),
       tone: role ? 'port-active' : 'port-quiet',
       force: selected,

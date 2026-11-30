@@ -437,7 +437,7 @@ export function portMarks(
     // copy of the sheet it falls in.
     if (at.y < minY || at.y > maxY || !xOnSheet(at.x, minX, maxX)) continue
     // a capital wears its mark at every zoom too (2026-11-15, `MapPort.capital`)
-    out.push({ port, full: port.sizeTier >= minTier || roles.has(port.code) || port.capital !== undefined })
+    out.push({ port, full: port.sizeTier >= minTier || roles.has(port.code) || port.capital !== undefined || port.hq !== undefined })
   }
   return out
 }

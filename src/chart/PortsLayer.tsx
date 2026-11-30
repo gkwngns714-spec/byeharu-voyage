@@ -113,6 +113,24 @@ function HarbourLight({ code, x, y, tier, unitsPerPx }: { code: string; x: numbe
  * change; `marks` and `portRoles` are already memoised upstream by ./chartModel.ts, so the
  * comparison holds.
  */
+/**
+ * HER HQ'S FLAG (the owner, 2026-11-30: "my HQ should be visible on map"): a brass pennant on a staff standing on the city's mark,
+ * drawn at every zoom (a dot or a full mark), so her HQ cities read from across the world. Brass is "yours" on this chart.
+ * `slot` 1 is her first HQ (her capital). Sizes are screen pixels, like every glyph here.
+ */
+function HqFlag({ x, y, base, slot, px }: { x: number; y: number; base: number; slot: number; px: (n: number) => number }) {
+  const foot = y - px(base)
+  const top = foot - px(20)
+  return (
+    <g data-testid="map-port-hq" data-hq-slot={slot} pointerEvents="none">
+      {/* the ring: brass round the city, read from across the sheet before the flag is */}
+      <circle cx={x} cy={y} r={px(11)} className="fill-accent/15 stroke-accent" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+      <line x1={x} y1={foot} x2={x} y2={top} className="stroke-ink" strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={`M ${x} ${top} L ${x + px(14)} ${top + px(4.5)} L ${x} ${top + px(9)} Z`} className="fill-accent stroke-chart-sea" strokeWidth={1} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+    </g>
+  )
+}
+
 export const PortsLayer = memo(function PortsLayer({
   marks,
   portRoles,
@@ -153,8 +171,9 @@ export const PortsLayer = memo(function PortsLayer({
         // A QUIET DOT (./chartModel.ts `quietHarbours`): the core alone, no light.
         if (full && quiet?.has(port.code)) {
           return (
-            <g key={port.code} data-port-code={port.code} data-port-tier={port.sizeTier} data-port-kind={port.kind} data-port-capital={port.capital ? 'yes' : undefined} data-port-mark="quiet" data-port-x={x} data-port-y={y} style={night}>
+            <g key={port.code} data-port-code={port.code} data-port-tier={port.sizeTier} data-port-kind={port.kind} data-port-capital={port.capital ? 'yes' : undefined} data-port-hq={port.hq} data-port-mark="quiet" data-port-x={x} data-port-y={y} style={night}>
               <circle cx={x} cy={y} r={px(GLYPH.portDotRadius)} className="bv-sun-core bv-sun-day-dot fill-harbour-light" pointerEvents="none" />
+              {port.hq !== undefined && <HqFlag x={x} y={y} base={GLYPH.portDotRadius} slot={port.hq} px={px} />}
             </g>
           )
         }
@@ -179,7 +198,7 @@ export const PortsLayer = memo(function PortsLayer({
               key={port.code}
               data-port-code={port.code}
               data-port-tier={port.sizeTier}
-              data-port-kind={port.kind} data-port-capital={port.capital ? 'yes' : undefined}
+              data-port-kind={port.kind} data-port-capital={port.capital ? 'yes' : undefined} data-port-hq={port.hq}
               data-port-mark="dot"
               data-port-lit="yes"
               data-port-x={x}
@@ -194,6 +213,7 @@ export const PortsLayer = memo(function PortsLayer({
                 className="bv-sun-core bv-sun-day-dot fill-harbour-light"
                 pointerEvents="none"
               />
+              {port.hq !== undefined && <HqFlag x={x} y={y} base={GLYPH.portDotRadius} slot={port.hq} px={px} />}
             </g>
           )
         }
@@ -216,7 +236,7 @@ export const PortsLayer = memo(function PortsLayer({
             key={port.code}
             data-port-code={port.code}
             data-port-tier={port.sizeTier}
-            data-port-kind={port.kind} data-port-capital={port.capital ? 'yes' : undefined}
+            data-port-kind={port.kind} data-port-capital={port.capital ? 'yes' : undefined} data-port-hq={port.hq}
             data-port-mark="full"
             data-port-lit="yes"
             data-port-x={x}
@@ -264,6 +284,8 @@ export const PortsLayer = memo(function PortsLayer({
                 data-testid="map-port-ring"
               />
             )}
+
+            {port.hq !== undefined && <HqFlag x={x} y={y} base={(active ? GLYPH.loudPortHeight : GLYPH.quietPortHeight) * scale * 0.5} slot={port.hq} px={px} />}
 
             {selected && (
               <circle

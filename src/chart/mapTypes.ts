@@ -61,6 +61,12 @@ export interface MapPort extends LatLon {
    * on a chart handed no nations.
    */
   readonly capital?: string
+  /**
+   * ONE OF HER HQ CITIES (the owner, 2026-11-30: "my HQ should be visible on map"): the slot of that HQ (1 is her first, in her capital).
+   * It wears its full mark at every zoom, an HQ flag over it (./PortsLayer.tsx), and its name is asked for above every quiet
+   * harbour and capital (./labels.ts `LABEL_PRIORITY.hq`). From `player.hq.list` (`public.hq_card`), handed in by the screen. Absent: not hers.
+   */
+  readonly hq?: number
   /** 0076 — THE ROADSTEAD: the one point of open water this port is reached from, and how far off
    *  the quay it lies. Both SERVED (`world.snapshot().ports[].roadstead`), copied field-for-field.
    *  For a port whose own cell is sailable water this IS the port's coordinate and `roadsteadNm` is

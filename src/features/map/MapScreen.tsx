@@ -25,6 +25,7 @@ import { useMerchantCard } from '../../live/useMerchantCard'
 import { useMerchantsHere } from '../../live/useMerchantsHere'
 import { useFights } from '../../live/useFights'
 import { useWorldEvents } from '../../live/useWorldEvents'
+import { useHqPorts } from '../../live/useHqPorts'
 import { litRace, useNationRace } from '../../live/useNationRace'
 import type { MapEventMark } from '../../chart'
 import { FightSheet } from '../../live/FightSheet'
@@ -307,7 +308,9 @@ function Chart({
     () => new Map(Object.values(nationByCode).flatMap((n) => (n.capital ? [[n.capital, n.code] as const] : []))),
     [nationByCode],
   )
-  const backdrop = useBackdrop(snapshotPorts, capitals)
+  // her HQ cities wear a flag on the chart (owner 2026-11-30)
+  const hqPorts = useHqPorts()
+  const backdrop = useBackdrop(snapshotPorts, capitals, hqPorts)
   // 0367: an armada at sea is ONE mark, under her name, carrying every hull of her fleets (armadaMarks.ts).
   const armadaList = useArmadas().armadas
   const fleets = useMemo(() => armadaMarks(mapFleetsOf(fleetViews), armadaList), [fleetViews, armadaList])
