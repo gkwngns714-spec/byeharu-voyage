@@ -160,10 +160,20 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
  * and says "No run pays now"). Waits for a run or the fold, opens the fold when no run is listed, then holds a run visible. One helper
  * for every drive that presses a run (main's reds of 2026-11-30: hq.corp, passive.settings, hq.join).
  */
-export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000): Promise<void> {
-  const runs = sheet.getByTestId('corp-assign-run')
+export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000, runsOf?: Locator, retrySlow = true): Promise<void> {
+  const runs = runsOf ?? sheet.getByTestId('corp-assign-run')
   const losses = sheet.getByTestId('corp-assign-losses')
-  await expect(runs.first().or(losses).first(), message).toBeVisible({ timeout })
+  // A SLOW READ (E_SLOW) says so and offers Try again: a busy runner's quote can take that long (#883's run, 2026-11-30). `retrySlow` false:
+  // a drive that counts its own presses of Try again (hq.join's slow read) presses it itself, so the helper never does.
+  const retry = sheet.getByTestId('corp-assign-retry')
+  const shown = retrySlow ? runs.first().or(losses).first().or(retry).first() : runs.first().or(losses).first()
+  for (let tries = 0; ; tries++) {
+    await expect(shown, message).toBeVisible({ timeout })
+    if (!retrySlow || (await runs.count()) > 0 || (await losses.count()) > 0) break
+    if (tries >= 3) throw new Error(`${message}: the read stayed slow after ${tries} presses of Try again`)
+    await expect(retry, message).toBeEnabled({ timeout: 60_000 })
+    await retry.click()
+  }
   if ((await runs.count()) === 0) await losses.click()
   await expect(runs.first(), message).toBeVisible({ timeout: 60_000 })
 }
