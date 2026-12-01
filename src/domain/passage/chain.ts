@@ -57,11 +57,11 @@ export function shutByReach(code: string | null | undefined): boolean {
   return code === 'E_LEG_TOO_FAR' || code === 'E_ENDURANCE'
 }
 
-/** THE CITIES A LEG LIST OPENS (the map's green rings): a leg open on its own, or shut by its length or its stores with harbours
- *  between served (`via`) - the very two answers `planPassage` (live/passagePlan.ts) turns into a plan. Reads the server's answer,
- *  measures nothing; a leg shut by a sea, a draught or with no harbours between opens nothing. */
-export function reachableOf(legs: readonly RouteLeg[]): string[] {
-  return legs.filter((l) => l.shut === null || (shutByReach(l.shut.code) && l.via != null && l.via.length > 0)).map((l) => l.to)
+/** THE CITIES A LEG LIST OPENS ON ITS OWN (the map's green rings; the owner, 2026-12-01: "the only city that i can go within the
+ *  boundaries of navigation should show in color"): the legs the server called open (`shut` null: its leg judge, her navigation,
+ *  the seas, her stores). A leg shut by length with harbours between is NOT one: pressing it and sending says "that leg is N nm". */
+export function openCities(legs: readonly RouteLeg[]): string[] {
+  return legs.filter((l) => l.shut === null).map((l) => l.to)
 }
 
 /** The legs as world.route_legs is asked them. */

@@ -215,6 +215,9 @@ async function openMap(page: Page) {
     undefined,
     { timeout: 60_000 },
   )
+  // THE GREEN RINGS (the fleet in hand's one-leg cities, owner 2026-12-01) arrive from a server read a moment after the chart: wait for
+  // them, or the first sheet counts the picture before they are in it and the later one after
+  await page.locator('[data-testid="map-port-reach"]').first().waitFor({ state: 'attached', timeout: 120_000 })
   await page.waitForTimeout(300)
 }
 
