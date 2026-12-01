@@ -35,15 +35,16 @@ export interface SaleBar {
   value: number
 }
 
-/** The SOLD events newer than `sinceMs` (all of them when null), as one bar a sale, OLDEST FIRST, the newest `max` at most. A sale whose
- *  event names no figure draws no bar. `events` are `world.ledger`'s, newest first. */
+/** The SOLD events newer than `sinceMs` (all of them when null), as one bar a sale, OLDEST FIRST, the newest `max` at most. A bar is what
+ *  the sale LEFT: an event that names no net and no profit (only its total, an old event) draws no bar, since its takings are not what
+ *  it left. `events` are `world.ledger`'s, newest first. */
 export function saleBars(events: readonly LedgerEvent[], sinceMs: number | null, max: number): SaleBar[] {
   const bars: SaleBar[] = []
   for (const e of events) {
     if (e.kind !== 'SOLD') continue
     if (sinceMs !== null && !(Date.parse(e.at) > sinceMs)) continue
-    const { figure } = saleOf(e)
-    if (figure !== null) bars.push({ id: e.id, value: Math.round(figure) })
+    const { figure, kind } = saleOf(e)
+    if (figure !== null && kind === 'profit') bars.push({ id: e.id, value: Math.round(figure) })
     if (bars.length >= max) break
   }
   return bars.reverse()

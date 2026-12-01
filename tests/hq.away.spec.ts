@@ -49,7 +49,8 @@ const SALES = seed(
      ${sold(150, 4071)},
      ${sold(120, -800)},
      ${sold(90, 2500)},
-     ${sold(60, 3100)};`,
+     ${sold(60, 3100)},
+     (new.player_id, 'VOYAGE_REPORT', jsonb_build_object('fleet', new.name, 'lines', jsonb_build_array('Day 1. Fair wind.', 'Day 2. Landfall.')), now() - interval '100 minutes');`,
 )
 const HAUL = seed(
   'away-haul',
@@ -96,6 +97,7 @@ for (const glass of GLASSES) {
     await expect(bars).toBeVisible()
     await expect(bars.locator('.bg-success')).toHaveCount(3)
     await expect(bars.locator('.bg-danger')).toHaveCount(1)
+    await expect(bars, "each bar is its sale's trip_net, the oldest first").toHaveAttribute('data-values', '4071 -800 2500 3100')
     expect(await sideScroll(page), 'HQ scrolls sideways').toBe(false)
     await page.getByTestId('hq-away').scrollIntoViewIfNeeded()
     const before = await box(page, 'hq-away')
@@ -110,6 +112,23 @@ for (const glass of GLASSES) {
     const rows = sheet.locator('[data-testid="ledger-row"]')
     await expect(rows.first()).toBeVisible({ timeout: 60_000 })
     await expect(sheet.locator('[data-testid="ledger-row"][data-kind="SOLD"]')).toHaveCount(4)
+    await expect(sheet.getByTestId('away-bars')).toHaveAttribute('data-values', '4071 -800 2500 3100')
+    // A RECORD WITH A REPORT opens it as on History: its tray stands OVER the sheet, and Escape closes the tray, not the sheet
+    await sheet.locator('[data-testid="ledger-row"][data-kind="VOYAGE_REPORT"]').click()
+    const tray = page.getByTestId('ledger-report')
+    await expect(tray).toBeVisible()
+    await expect(tray).toContainText('Fair wind')
+    expect(
+      await tray.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60))
+        return top !== null && el.contains(top)
+      }),
+      'the report tray lies under the sheet',
+    ).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(tray).toHaveCount(0)
+    await expect(sheet).toBeVisible()
     expect(await sideScroll(page), 'the records scroll sideways').toBe(false)
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/away-sales-sheet-${glass.width}.png` })
     // Escape closes it, and While away stands where it stood

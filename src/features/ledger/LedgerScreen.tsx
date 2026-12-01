@@ -163,11 +163,14 @@ export function LedgerEntries({
   events,
   empty,
   controls,
+  over = false,
   ...rest
 }: {
   events: readonly LedgerEvent[]
   empty: string
   controls?: ReactNode
+  /** The list stands on a pop-up page (the away sheet): its report tray stands over that page (Tray's own `over`). */
+  over?: boolean
 } & { 'data-testid'?: string }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
@@ -217,7 +220,7 @@ export function LedgerEntries({
         )}
       </ListPanel>
       {open !== null && (
-        <Tray detent={detent} onDetentChange={setDetent} title={headline(open, portName, nationName, goodWordOf)} data-testid="ledger-report">
+        <Tray detent={detent} onDetentChange={setDetent} title={headline(open, portName, nationName, goodWordOf)} over={over} data-testid="ledger-report">
           <div className="space-y-3 pb-2">
             {payloadLines(open.payload).map((line, i) => {
               const fight = fights.find((f) => f.line === i)
