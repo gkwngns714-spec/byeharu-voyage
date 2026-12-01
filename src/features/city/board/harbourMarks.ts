@@ -12,3 +12,6 @@ export function harbourMarks(moves: readonly HqMove[]): ReadonlyMap<string, numb
   return marks
 }
 
+/** The number a card wears: its sale harbour's, for a trade card only (the cards the map draws a course for); null for every other card. */
+export const markOf = (marks: ReadonlyMap<string, number>, m: HqMove): number | null => (tradeOf([m]).length > 0 ? (marks.get(m.needs.to ?? '') ?? null) : null)
+

@@ -390,7 +390,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
               data-day-runs={option.day?.runs}
               data-sale={option.outputs.coin}
               data-buy={option.inputs.coin}
-              data-costs={option.cost.total ?? 0}
+              data-costs={option.cost.total}
             >
               <FootLine
                 word={actionWord({ kind: 'fixed', good: option.good ?? '', buy: option.buy ?? '', sell: option.sell ?? '', end }, t, names)}
@@ -413,8 +413,11 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                       {[
                         `${t('corp.sale')} ${formatDucats(option.outputs.coin)}`,
                         `${t('corp.buy')} ${formatDucats(option.inputs.coin)}`,
-                        `${t('corp.costs')} ${formatDucats(option.cost.total ?? 0)}`,
-                      ].join(' · ')}
+                        // her upkeep on the run (tax, wages, supplies, dock fees, the sail back: the server's one figure); not drawn when not served
+                        option.cost.total !== undefined ? `${t('corp.upkeep')} ${formatDucats(option.cost.total)}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                   }
                   figure={null}
@@ -423,7 +426,8 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
               <FootLine
                 word={
                   <span className="text-t-caption tabular-nums text-ink-faint">
-                    {[end === 'sell' && option.units !== undefined ? `${t('corp.units')} ${formatInt(option.units)}` : null, `${t('corp.cost')} ${formatDucats(option.inputs.coin)}`].filter(Boolean).join(' · ')}
+                    {/* a sale says what she buys for once, on the money line above ("Buy"); a bring-home has no money line and says it here */}
+                    {end === 'sell' ? (option.units !== undefined ? `${t('corp.units')} ${formatInt(option.units)}` : '') : `${t('corp.cost')} ${formatDucats(option.inputs.coin)}`}
                   </span>
                 }
                 figure={
@@ -604,8 +608,8 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
   const fleetOf = useWorld((s) => (row?.kind === 'fleet' ? (s.fleets.find((f) => f.id === worker) ?? null) : null))
   const crew = fleetOf ? fleetCrew(fleetOf) : null
   // one run's coin and time, as world.workers() serves them (a Best run serves its last sale and no rate; none: the row is not drawn)
-  const runNet = row?.rates?.net ?? null
-  const runTime = row?.rates?.intervalS ?? null
+  const runNet = row?.run?.net ?? null
+  const runTime = row?.run?.intervalS ?? null
 
   return (
     <DetailPage title={row?.name ?? t('corp.party')} word={row ? t(stateWord(row)) : undefined} onClose={onClose} data-testid="hq-sheet-worker">

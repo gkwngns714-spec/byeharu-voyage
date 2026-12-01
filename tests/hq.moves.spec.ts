@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { serveHqLit } from './hqLit.fixture'
+import { movesOf, sayMove, watchBoxes } from './lateRead.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -13,7 +14,7 @@ import { serveWorldImage } from './worldImage.fixture'
 //     the cards sell at; each trade card wears its harbour's number;
 //   * the area's box is the same before the board answers and after, and after a filter press;
 //   * More draws the map for the cards its filter shows, and a filter press moves no box;
-//   * Assign from a card: the foot says Sale, Buy and Costs as served, and sale less buy less costs is the profit;
+//   * Assign from a card: the foot says Sale, Buy and Upkeep as served (the buy once), and sale less buy less upkeep is the profit;
 //   * a working fleet's sheet draws her chart with her course, and says wages a day and crew as served;
 //   * no sideways scroll.
 
@@ -75,32 +76,32 @@ for (const size of SIZES)
 
     // THE AREA STANDS STILL ON A FILTER PRESS
     const area0 = await boxOf(page, 'hq-moves-area')
-    const filters = page.locator('[data-testid^="hq-filter-"]:visible')
-    if ((await filters.count()) > 1) {
-      await filters.nth(1).click()
-      expect(await boxOf(page, 'hq-moves-area'), 'the area moved after a filter press').toEqual(area0)
-      await filters.first().click()
-      expect(await boxOf(page, 'hq-moves-area'), 'the area moved after the filter was lifted').toEqual(area0)
-    }
+    const filters = board.locator('[data-testid^="hq-filter-"]:visible')
+    expect(await filters.count(), 'a board with a trade card has All and one chip more').toBeGreaterThan(1)
+    await filters.nth(1).click()
+    expect(await boxOf(page, 'hq-moves-area'), 'the area moved after a filter press').toEqual(area0)
+    await filters.first().click()
+    expect(await boxOf(page, 'hq-moves-area'), 'the area moved after the filter was lifted').toEqual(area0)
+
+    // THE CARD SAYS WHAT SHE BUYS FOR WITH ASSIGN'S WORD, AND ITS DANGER
+    await expect(cards.first()).toContainText(/Buy [\d,]+/)
 
     // MORE: THE SAME MAP OVER THE LIST
     const more = page.getByTestId('hq-moves-more')
-    if (await more.isEnabled()) {
-      await more.click()
-      const all = page.getByTestId('hq-moves-all')
-      await expect(all).toBeVisible({ timeout: 60_000 })
-      await expect(all.getByTestId('small-chart')).toHaveCount(1)
-      const mapBox = all.locator('[data-testid="hq-moves-map"], [data-testid="hq-moves-map-empty"]').first()
-      const before = await mapBox.boundingBox()
-      const chips = all.locator('[data-testid^="hq-filter-"]')
-      if ((await chips.count()) > 1) {
-        await chips.nth(1).click()
-        expect(Math.round((await mapBox.boundingBox())!.height), "More's map changed its height on a filter press").toBe(Math.round(before!.height))
-      }
-      expect(await sideways(page), 'More scrolls sideways').toBe(false)
-      await page.keyboard.press('Escape')
-      await expect(all).toHaveCount(0)
-    }
+    await expect(more, 'the corp world serves more than three moves').toBeEnabled()
+    await more.click()
+    const all = page.getByTestId('hq-moves-all')
+    await expect(all).toBeVisible({ timeout: 60_000 })
+    await expect(all.getByTestId('small-chart')).toHaveCount(1)
+    const mapBox = all.locator('[data-testid="hq-moves-map"], [data-testid="hq-moves-map-empty"]').first()
+    const before = await mapBox.boundingBox()
+    const chips = all.locator('[data-testid^="hq-filter-"]')
+    expect(await chips.count(), 'More has All and one chip more').toBeGreaterThan(1)
+    await chips.nth(1).click()
+    expect(Math.round((await mapBox.boundingBox())!.height), "More's map changed its height on a filter press").toBe(Math.round(before!.height))
+    expect(await sideways(page), 'More scrolls sideways').toBe(false)
+    await page.keyboard.press('Escape')
+    await expect(all).toHaveCount(0)
 
     // ASSIGN FROM A CARD: THE FOOT'S MONEY IS THE SERVED MONEY, AND IT ADDS UP
     await cards.first().click()
@@ -113,8 +114,9 @@ for (const size of SIZES)
     const costs = num(await quote.getAttribute('data-costs'))
     const profit = num(await quote.getAttribute('data-profit'))
     expect(Math.abs(sale - buy - costs - profit), `sale ${sale} less buy ${buy} less costs ${costs} is not the profit ${profit}`).toBeLessThanOrEqual(1)
-    const said = (await sheet.getByTestId("corp-assign-money").innerText()).match(/Sale\s*([\d,]+)\D+Buy\s*([\d,]+)\D+Costs\s*([\d,]+)/)
-    expect(said, 'the foot does not say Sale, Buy and Costs').not.toBeNull()
+    const said = (await sheet.getByTestId('corp-assign-money').innerText()).match(/Sale\s*([\d,]+)\D+Buy\s*([\d,]+)\D+Upkeep\s*([\d,]+)/)
+    expect(said, 'the foot does not say Sale, Buy and Upkeep').not.toBeNull()
+    expect(await sheet.getByTestId('corp-assign-figures').innerText(), 'the foot says what she buys for twice').not.toMatch(/Cost/)
     expect(said!.slice(1).map((x) => Number(x.replace(/,/g, ''))), 'the foot says other figures than the served ones').toEqual([sale, buy, costs].map((x) => Math.round(x)))
     await expect(sheet.getByTestId('corp-assign-money')).toContainText('Sale')
     expect(await sideways(page), 'Assign scrolls sideways').toBe(false)
@@ -140,18 +142,22 @@ for (const size of SIZES)
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/fleet-${size.width}.png` })
   })
 
-// THE AREA'S BOX IS ONE BOX BEFORE THE BOARD'S READ ANSWERS AND AFTER (the late-read world: world.hq_board answers two seconds late)
+// THE AREA'S BOX IS ONE BOX BEFORE THE BOARD'S READ ANSWERS AND AFTER (the late-read world: world.hq_board answers two seconds late).
+// Watched from the page's first frame (tests/lateRead.fixture.ts `watchBoxes`): the busy state is over before a locator could catch it.
 for (const size of [SIZES[0], SIZES[2]])
   test(`HQ @${size.width}: Best moves' box is the same before the board answers and after`, async ({ page, request, baseURL }) => {
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-    await serveHqLit(page, { served: true, contracts: true, late: ['world.hq_board'] })
+    await serveHqLit(page, { served: true, late: ['world.hq_board'] })
+    await watchBoxes(page, { area: '[data-testid="hq-moves-area"]', board: '[data-testid="hq-board"]' }, '[data-testid="hq-company"]')
     await page.setViewportSize(size)
     await page.goto('city')
     await ready(page)
-    await expect(page.locator('[data-testid="hq-moves"][aria-busy="true"]')).toBeAttached({ timeout: 300_000 })
-    const asking = await boxOf(page, 'hq-moves-area')
-    await expect(page.locator('[data-testid="hq-move"]').first()).toBeVisible({ timeout: 120_000 })
-    await expect(page.getByTestId('hq-moves-map')).toBeVisible()
-    expect(await boxOf(page, 'hq-moves-area'), 'the area changed its box when the board answered').toEqual(asking)
+    await expect(page.locator('[data-testid="hq-board"][data-source="served"]')).toBeVisible({ timeout: 300_000 })
+    await expect(page.locator('[data-testid="hq-moves"] [data-testid="hq-move"]').first()).toBeVisible({ timeout: 120_000 })
+    // the map's box is there whatever the board served: the chart with a trade card, the quiet box with none
+    await expect(page.locator('[data-testid="hq-moves-area"]').locator('[data-testid="hq-moves-map"], [data-testid="hq-moves-map-empty"]')).toHaveCount(1)
+    const { moves, seen } = await movesOf(page)
+    expect(seen, 'the watch saw no area').toContain('area#0')
+    expect(moves.map(sayMove), 'a box of Best moves moved when the board answered').toEqual([])
   })

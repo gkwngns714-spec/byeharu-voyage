@@ -7,7 +7,7 @@ import { useT, type TKey } from '../../../lib/i18n'
 import type { HqMove } from '../../../lib/rpc'
 import { KIND_ICON } from './jobMarks'
 import { MoveCard } from './MoveCard'
-import { harbourMarks } from './harbourMarks'
+import { harbourMarks, markOf } from './harbourMarks'
 import { MovesMap } from './MovesMap'
 import { useBoard, type Board } from './useBoard'
 import { useMovePress } from './useMovePress'
@@ -124,7 +124,6 @@ export function HqBoard({ board }: { board: Board }) {
   // the map draws the cards the three slots show; each card wears its harbour's number
   const top = useMemo(() => servedOf(shown.slice(0, TOP_MOVES)), [shown])
   const marks = useMemo(() => harbourMarks(top), [top])
-  const markOf = (m: Card) => (m.data.kind === 'served' ? (marks.get(m.data.move.needs.to ?? '') ?? null) : null)
   // why there is no card at all, said once, in the first empty slot (nothing is said while the board is still asked)
   const none = board.source === 'off' ? { word: t('hq.boardOff'), testid: 'hq-board-off' } : { word: t('hq.none'), testid: 'hq-board-none' }
 
@@ -153,7 +152,7 @@ export function HqBoard({ board }: { board: Board }) {
         <Filters board={board} filter={filter} onFilter={setFilter} line />
         <div className="grid grid-cols-1 gap-2 xl:grid-cols-[2fr_3fr]" data-testid="hq-moves-area">
           <MovesMap moves={top} asking={board.asking} className="h-44 w-full xl:h-full xl:min-h-44" />
-        <ol className="grid grid-cols-1 gap-2" data-testid="hq-moves" aria-busy={board.asking || undefined}>
+          <ol className="grid grid-cols-1 gap-2" data-testid="hq-moves" aria-busy={board.asking || undefined}>
           {Array.from({ length: TOP_MOVES }, (_, i) => {
             const m = shown[i]
             return (
@@ -161,7 +160,7 @@ export function HqBoard({ board }: { board: Board }) {
                 {board.asking ? (
                   <Skeleton className="h-full w-full rounded-tile" />
                 ) : m ? (
-                  <MoveCard key={m.id} move={m} onPress={press} slot mark={markOf(m)} />
+                  <MoveCard key={m.id} move={m} onPress={press} slot mark={m.data.kind === 'served' ? markOf(marks, m.data.move) : null} />
                 ) : (
                   <div className="flex h-full items-center justify-center rounded-tile border border-dashed border-edge text-t-label text-ink-faint">
                     {i === 0 && shown.length === 0 && <span data-testid={none.testid}>{none.word}</span>}
@@ -199,7 +198,7 @@ export function AllMoves() {
         <ol className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
           {shown.map((m) => (
             <li key={m.id} className="min-w-0">
-              <MoveCard move={m} onPress={press} mark={m.data.kind === 'served' ? (marks.get(m.data.move.needs.to ?? '') ?? null) : null} />
+              <MoveCard move={m} onPress={press} mark={m.data.kind === 'served' ? markOf(marks, m.data.move) : null} />
             </li>
           ))}
         </ol>

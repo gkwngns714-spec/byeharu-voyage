@@ -29,10 +29,11 @@ function courseOf(m: HqMove): LatLon[][] {
 /** The glass's box: one height before the read answers and after (a skeleton while it is asked, a quiet empty box with no trade card). */
 const BOX = 'h-44 w-full'
 
-/** The trade cards, held while the same cards are served again: a read that answers with the same moves redraws nothing. */
+/** The trade cards, held while the same cards are served again: a read that answers with the same moves redraws nothing. The key is
+ *  what the map draws of a card (its sale harbour and its course's points), not its id alone: the same id with another course is another picture. */
 function useHeldTrades(moves: readonly HqMove[]): HqMove[] {
   const trades = tradeOf(moves)
-  const key = trades.map((m) => m.id).join(' ')
+  const key = trades.map((m) => `${m.id}>${m.needs.to}:${courseOf(m).map((leg) => `${leg.length}@${leg[leg.length - 1].lat},${leg[leg.length - 1].lon}`).join('+')}`).join(' ')
   const [held, setHeld] = useState({ key, trades })
   if (held.key !== key) setHeld({ key, trades })
   return held.key === key ? held.trades : trades

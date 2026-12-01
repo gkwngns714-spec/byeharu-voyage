@@ -104,6 +104,8 @@ export function MoveCard({
   // what is moved: the good and its units (a trade, a request, Land's goods)
   const goods: { code: string; units: number | null } | null = s.needs.good ? { code: s.needs.good, units: s.needs.units ?? null } : null
   const cost = s.kind === 'trade' || s.kind === 'invest' ? (s.needs.cost ?? null) : null
+  // a trade card's coin is what she buys the cargo for, said with the word Assign's foot says it with ("Buy"); an investment's is its cost
+  const costWord = cost === null ? '' : s.kind === 'trade' ? `${t('corp.buy')} ${formatDucats(cost)}` : t('hq.cost', { n: formatDucats(cost) })
   const flag = s.kind === 'trade' || s.kind === 'contract' ? (s.needs.to ?? null) : null
   const risk = (s.kind === 'trade' || s.kind === 'contract') && s.risk ? riskMark(s.risk) : null
   // 0483: a contract to take loads at its harbour A (a chip when she lies elsewhere) and holds her collateral
@@ -175,8 +177,8 @@ export function MoveCard({
           )}
           {move.seconds !== null && <NeedChip icon="history">{formatRealShort(move.seconds * 1000)}</NeedChip>}
           {cost !== null && (
-            <NeedChip icon="coin" label={t('hq.cost', { n: formatDucats(cost) })}>
-              {t('hq.cost', { n: formatDucats(cost) })}
+            <NeedChip icon="coin" label={costWord}>
+              {costWord}
             </NeedChip>
           )}
           {loadAt && (
