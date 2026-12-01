@@ -8,6 +8,7 @@ import { useT } from '../../../lib/i18n'
 import type { FleetView, YourCaptain } from '../../../lib/rpc'
 import { FleetShipSheet } from '../../../live/FleetShipSheet'
 import { portNameOf, useWorld } from '../../../live/worldStore'
+import { FigureLine } from './assignParts'
 
 // THE SHIPS OF HER COMPANY, ON THE COMPANY PAGE (docs/design/hq-board-2026-12-01.md slice 1; the owner, 2026-12-01: "your captains at
 // hand, your idle ships, crews etc. - so that i can assign them"). One line a fleet: where she lies, her hands, her wages a day; under
@@ -60,7 +61,7 @@ function FleetLine({ fleet, where, ashore, onShip }: { fleet: FleetView; where: 
           {t('city.inn')}
         </Button>
       </div>
-      <div className="flex flex-wrap gap-x-3 text-t-caption tabular-nums text-ink-muted" data-testid="company-fleet-facts">
+      <FigureLine testid="company-fleet-facts">
         <span className={crew.short > 0 ? 'text-danger' : ''} data-testid="company-crew" data-aboard={crew.aboard} data-max={crew.max} data-short={crew.short}>
           {t('hq.shipCrew', { a: formatInt(crew.aboard), b: formatInt(crew.max) })}
         </span>
@@ -69,7 +70,7 @@ function FleetLine({ fleet, where, ashore, onShip }: { fleet: FleetView; where: 
             {t('hq.shipWages', { n: formatInt(Math.round(fleet.totals.wages_day)) })}
           </span>
         )}
-      </div>
+      </FigureLine>
       {fleet.ships.map((s, i) => {
         const seated = (s.seats?.list ?? []).flatMap((x) => (x.captain ? [x.captain.name] : []))
         const empty = (s.seats?.list ?? []).some((x) => x.captain === null)

@@ -28,7 +28,7 @@ export function CompanyPage({ rate, lines, onClose }: { rate: HqRate; lines: HqR
       title={t('hq.company')}
       figure={
         <span className={toneOf(rate.per_hour)} data-testid="hq-rate-sheet-figure" data-per-hour={rate.per_hour}>
-          {t('hq.perHour', { n: formatDucatsDelta(rate.per_hour) })}
+          {formatDucatsDelta(rate.per_hour)}
         </span>
       }
       word={t('hq.rateLast')}

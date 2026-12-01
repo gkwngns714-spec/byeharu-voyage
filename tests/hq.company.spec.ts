@@ -66,14 +66,16 @@ const noSideways = (page: Page) =>
     return !(over || document.documentElement.scrollWidth > window.innerWidth)
   })
 
-/** The boxes of the page that must not move when a sheet opens over it and closes (the page's own, not the sheet's). */
+/** The boxes of the page that must not move when a sheet opens over it and closes (the page's own, not the sheet's). Each is read
+ *  from the page's own corner, so the scroll a press makes to bring its row into view is not a move. */
 const boxes = (page: Page) =>
-  page.evaluate(() =>
-    ['company-money', 'company-workers', 'company-captains', 'company-ships'].map((id) => {
+  page.evaluate(() => {
+    const from = document.querySelector('[data-testid="company-page"]')!.getBoundingClientRect()
+    return ['company-money', 'company-workers', 'company-captains', 'company-ships'].map((id) => {
       const r = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
-      return r ? `${id} ${Math.round(r.top)} ${Math.round(r.left)} ${Math.round(r.width)} ${Math.round(r.height)}` : `${id} none`
-    }),
-  )
+      return r ? `${id} ${Math.round(r.top - from.top)} ${Math.round(r.left - from.left)} ${Math.round(r.width)} ${Math.round(r.height)}` : `${id} none`
+    })
+  })
 
 const top = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!
 
@@ -148,7 +150,6 @@ for (const glass of [
     await fleet.getByTestId('company-inn').click()
     const inn = page.getByTestId('hq-sheet-inn')
     await expect(inn).toBeVisible()
-    await inn.getByTestId('city-inn-captains').click()
     const guests = inn.locator('[data-testid^="guest-"]:not([data-testid="guest-job-figure"])')
     await expect(guests.first(), 'the Inn seats no captain').toBeVisible({ timeout: 120_000 })
     await guests.first().click()

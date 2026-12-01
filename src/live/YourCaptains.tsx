@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { Button, Clip, Empty, Facts, FactsLine, ListHeading, Note, Row, Tray } from '../components/ui'
+import { BackLayer, Button, Clip, Empty, Facts, FactsLine, ListHeading, Note, Row, Tray } from '../components/ui'
 import { cmdCaptainTraitsSet, cmdPromoteCaptain } from '../lib/rpc'
 import type { Refusal, YourCaptain } from '../lib/rpc'
 import { formatInt } from '../lib/format'
@@ -104,9 +104,13 @@ export function CaptainTray({ face, over = false }: { face: YourCaptainsFace; ov
   const { shown, detent, move } = face
   if (shown === null) return null
   return (
-    <Tray detent={detent} onDetentChange={move} title={shown.name} over={over} data-testid="your-captain-tray">
-      <CaptainSheet key={shown.code} captain={shown} face={face} />
-    </Tray>
+    <>
+      {/* over a pop-up page (HQ's Company page) her tray is the layer opened last: Escape closes it first, the page second */}
+      {over && <BackLayer onClose={() => move('closed')} />}
+      <Tray detent={detent} onDetentChange={move} title={shown.name} over={over} data-testid="your-captain-tray">
+        <CaptainSheet key={shown.code} captain={shown} face={face} />
+      </Tray>
+    </>
   )
 }
 

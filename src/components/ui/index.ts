@@ -25,6 +25,7 @@ export { SectionColumns, Sheet, SheetSection } from './Sheet'
 export { DetailPage, SummaryRow } from './Detail'
 export { FLOAT_CARD_CLASS, SUMMARY_STACK_CLASS } from './cardStyles'
 export { useBackLayer } from './useBackLayer'
+export { BackLayer } from './BackLayer'
 //    THE LOADING METER (owner, 2026-10-31): a screen's REAL progress as a percentage — steps in,
 //    completed steps / total out (weighted where a size is known), gone the instant it is ready.
 export { LoadMeter, type LoadStep } from './LoadMeter'
