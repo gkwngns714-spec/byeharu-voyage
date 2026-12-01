@@ -82,6 +82,7 @@ export const corpDict = defineDict({
     buy: 'Buy',
     upkeep: 'Upkeep',
     money: 'Money',
+    fees: 'Fees',
     aRun: 'A run',
     wagesDay: 'Wages',
     movesMap: 'Best moves map',

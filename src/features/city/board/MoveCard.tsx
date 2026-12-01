@@ -242,16 +242,8 @@ export function MoveCard({
           )}
         </span>
         {costs && costs.upkeep > 0 && (
-          <span className="col-span-3 min-w-0 text-t-caption tabular-nums text-ink-faint" data-testid="hq-move-split" data-tax={costs.tax} data-wages={costs.wages} data-stores={costs.stores} data-dock={costs.dock_fee}>
-            {[
-              [t('hq.rateTax'), costs.tax],
-              [t('hq.rateWages'), costs.wages],
-              [t('hq.rateStores'), costs.stores],
-              [t('hq.rateDock'), costs.dock_fee],
-            ]
-              .filter(([, n]) => (n as number) > 0)
-              .map(([w, n]) => `${w} ${formatDucats(n as number)}`)
-              .join(' · ')}
+          <span className="col-span-3 min-w-0 text-t-caption tabular-nums text-ink-faint" data-testid="hq-move-split" data-tax={costs.tax} data-fees={costs.fees}>
+            {`${t('hq.rateTax')} ${formatDucats(costs.tax)} · ${t('corp.fees')} ${formatDucats(costs.fees)}`}
           </span>
         )}
       </button>

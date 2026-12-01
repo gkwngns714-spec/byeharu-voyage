@@ -3568,14 +3568,12 @@ export interface HqNeeds {
   used?: number
 }
 
-/** 0539: what a trade card's run costs, from the card's own figures (world.board_sell), whole coin: the sale, each cost, and `upkeep`, their sum
- *  (sale less the buy less upkeep is the card's `profit`). The trip's there, as `profit` is. */
+/** 0539: what a trade card's run costs, whole coin, from Assign's own figures: the sale (the quote of its units), the profit tax, `upkeep` (the sale
+ *  less the buy less the card's `profit`: the trip there, as `profit` is) and `fees`, what of the upkeep the tax leaves (wages, supplies, dock fees). */
 export interface HqCosts {
   sale: number
   tax: number
-  wages: number
-  stores: number
-  dock_fee: number
+  fees: number
   upkeep: number
 }
 

@@ -3,30 +3,28 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- THE OWNER, 2026-12-01: "Best move ... should also show more info, how much gold one gain, the maintenance fee and all." #888 drew the gold
 --   and left OPEN: a Best moves card shows no upkeep, because world.hq_board served `profit` and `needs.cost` and nothing of the run's costs.
--- THE ONE AUTHORITY: a trade card is a good of world.best_sales (world.board_sell: `proceeds`, `cost`, `profit_tax`, `wages`, `supplies`.cost,
---   `dock_fee`; its `profit` IS proceeds - cost - profit_tax - wages - supplies - dock_fee, 0361). Assign's plan (public.fleet_job_plan, world.actions)
---   and the board read the SAME card through public.cards_fit. No figure is worked out anew: the board hands on those keys of the card.
--- WHAT: public.hq_board_for gives each TRADE move a `costs` {sale, tax, wages, stores, dock_fee, upkeep}: the sale's coin and each cost, rounded
---   to the coin, upkeep their sum (sale - needs.cost - upkeep is `profit`, to the rounding). It is the TRIP's (there), as `profit` is; Assign's own
---   Upkeep (world.actions `cost.total`) adds the sail back for a run that repeats. A card in her cargo (basis on_board) has no buy.
--- THE CUT CARD (public.sale_fit): a card cut to what its sale harbour takes today kept the OLD `proceeds` and `profit_tax` beside its new
---   `units`, `cost` and `profit`. It now carries the cut load's own (the sale's total and the tax it already worked out for the profit: one
---   statement, no second formula). Its wages, supplies and dock fee stay (they are the fees `profit` was already cut with). Nothing reads
---   the two keys but this: no answer of world.actions, the Best plan or the job tick moves.
+-- THE ONE AUTHORITY: Assign's own figures. world.actions prices a run's SALE as world.quote(sale harbour, good, units, 'sell').total, and its
+--   costs on the way there as that sale less the buy less the card's `profit` (`cost.total`, 0496); the tax is public.profit_tax of the gain, as
+--   public.sale_fit works it out. The board asks the same quote and the same tax of the same card (a good of world.best_sales, cut by public.cards_fit),
+--   and states the same residual. No formula is added: a cut card is priced for its cut units by the same quote.
+-- WHAT: public.hq_board_for gives each TRADE move a `costs` {sale, tax, fees, upkeep}, whole coin: upkeep = sale - buy (needs.cost) - profit (the
+--   trip THERE, as `profit` is; Assign's own Upkeep, `cost.total`, adds the sail back for a run that repeats); tax = the profit tax; fees = upkeep
+--   less tax: the crew's wages, the supplies and the dock fees together. THE SPLIT OF `fees` into wages, supplies and dock fees is NOT served: world.best_sales
+--   keeps only the totals of its sell row (world.board_sell has them, 0361) and Assign states the way there as one figure too. Left open (the lead).
 -- NOT CHANGED: every knob and switch, every other function, every other answer; the shape of every client read but the one new key.
--- THE HUNKS (4: hq_board_for 1, sale_fit 3; each once in the live body, each reverses). NEW: none.
+-- THE HUNKS (1: hq_board_for; once in the live body, reverses). NEW: none.
 -- ROWS: none. budget: no table, no cron job, no autovacuum or fillfactor change. -- retention: none.
--- LOCKS: CREATE OR REPLACE x2. BUDGET: statement_timeout 45 s, lock_timeout 5 s; fails above 30 s.
--- ROLLBACK (forward): a migration reversing the hunks (the pre-images are kept in this file).
+-- LOCKS: CREATE OR REPLACE x1. COST: two cheap reads (a quote, a tax) for each trade card the board shows (at most 12). BUDGET: statement_timeout 45 s, lock_timeout 5 s; fails above 30 s.
+-- ROLLBACK (forward): a migration reversing the hunk (the pre-image is in this file).
 -- SELF-ASSERT: each hunk once and reversing; no other function moved; the grants, volatility, definer, search path and owner of the two bodies
---   unmoved; no knob moved. Proof 246 plays it on the pinned market (a card, a cut card, the board).
+--   unmoved; no knob moved. Proof 246 plays it on the pinned market (the board, a cut card, Assign's own figure).
 -- news: none (the board's card shows more; nothing a player must be told).
 -- VERSION: 0539 (after 0537; 0538 is #886's, not yet deployed).
 -- ═══════════════════════════════════════════════════════════════════════════════
 
 do $m$
 declare
-  c_hunked constant text[] := array['public.hq_board_for(uuid)', 'public.sale_fit(uuid,uuid,uuid,jsonb)'];
+  c_hunked constant text[] := array['public.hq_board_for(uuid)'];
   v_t0         timestamptz := clock_timestamp();
   x            record;
   v_def        text;
@@ -43,7 +41,7 @@ begin
 
   -- ── 0. GUARD ──
   if exists (select 1 from unnest(c_hunked) f where to_regprocedure(f) is null) then
-    raise exception '0539 refuses: public.hq_board_for or public.sale_fit (0480, 0498) is not in this world';
+    raise exception '0539 refuses: public.hq_board_for (0480) is not in this world';
   end if;
 
   -- ── 1. THE PRE-IMAGES ──
@@ -66,36 +64,17 @@ begin
 $h$                                    'basis', s.e->>'basis'),
 $h$,
 $h$                                    'basis', s.e->>'basis'),
-        -- 0539: WHAT THE RUN COSTS, from the card's own figures (world.board_sell: profit = proceeds - cost - tax - wages - supplies - dock fee; the
-        -- cut card carries its own, public.sale_fit): the sale, each cost, and the upkeep they make. The trip's, as `profit` is.
-        'costs', (select jsonb_build_object('sale', k.sale, 'tax', k.tax, 'wages', k.wages, 'stores', k.stores, 'dock_fee', k.dock_fee,
-                                            'upkeep', k.tax + k.wages + k.stores + k.dock_fee)
-                    from (select round((s.e->>'proceeds')::numeric) as sale,
-                                 round(coalesce((s.e->>'profit_tax')::numeric, 0)) as tax,
-                                 round(coalesce((s.e->>'wages')::numeric, 0)) as wages,
-                                 round(coalesce((s.e->'supplies'->>'cost')::numeric, 0)) as stores,
-                                 round(coalesce((s.e->>'dock_fee')::numeric, 0)) as dock_fee
-                           where jsonb_typeof(s.e->'proceeds') = 'number') k),
-$h$),
-  ('public.sale_fit(uuid,uuid,uuid,jsonb)', 1,
-$h$  v_p     numeric;
-begin
-$h$,
-$h$  v_p     numeric;
-  v_t     numeric;   -- 0539: the profit tax of the cut load
-begin
-$h$),
-  ('public.sale_fit(uuid,uuid,uuid,jsonb)', 2,
-$h$  v_p := v_s - v_b - coalesce(public.profit_tax(v_dest, v_s - v_b, p_player), 0) - v_fees;
-$h$,
-$h$  v_t := coalesce(public.profit_tax(v_dest, v_s - v_b, p_player), 0);
-  v_p := v_s - v_b - v_t - v_fees;
-$h$),
-  ('public.sale_fit(uuid,uuid,uuid,jsonb)', 3,
-$h$  return p_card || jsonb_build_object('units', v_n, 'cost', v_b, 'profit', round(v_p), 'pays', true, 'cut', true);
-$h$,
-$h$  -- 0539: the cut load's own sale and tax ride with it (the HQ board's `costs` reads them)
-  return p_card || jsonb_build_object('units', v_n, 'cost', v_b, 'profit', round(v_p), 'pays', true, 'cut', true, 'proceeds', v_s, 'profit_tax', v_t);
+        -- 0539: WHAT THE RUN COSTS, from Assign's own figures (world.actions): the sale is the quote of the card's units at its sale harbour, the
+        -- tax is public.profit_tax of the gain (as public.sale_fit works it out), the upkeep the sale less the buy less `profit` (`cost.total`'s
+        -- way there), fees what is left of it after the tax. None when the quote cannot take the units.
+        'costs', (select jsonb_build_object('sale', round(k.g), 'tax', round(k.t), 'upkeep', round(k.g - k.c - s.profit),
+                                            'fees', round(k.g - k.c - s.profit) - round(k.t))
+                    from (select q.total as g, coalesce((s.e->>'cost')::numeric, 0) as c,
+                                 coalesce(public.profit_tax(d.id, q.total - coalesce((s.e->>'cost')::numeric, 0), p_player), 0) as t
+                            from (select p.id from public.ports p where p.code = s.e->>'port' and p.kind = 'HARBOUR') d
+                            cross join (select gd.id from public.goods gd where gd.code = s.e->>'good') gg
+                            cross join lateral world.quote(d.id, gg.id, (s.e->>'units')::numeric, 'sell', null, f.id) q
+                           where q.units >= (s.e->>'units')::numeric) k),
 $h$);
 
   for x in select distinct h.fn from hunks_0539 h loop
@@ -138,7 +117,7 @@ $h$);
   if clock_timestamp() - v_t0 > interval '30 seconds' then
     raise exception '0539 self-assert FAIL: the file took % (budget 30 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0539 self-assert ok: A RUN SAYS ITS UPKEEP. Four hunks once and reversing (public.hq_board_for 1, public.sale_fit 3); no other function, grant or knob moved. % ms.',
+  raise notice '0539 self-assert ok: A RUN SAYS ITS UPKEEP. One hunk once and reversing (public.hq_board_for); no other function, grant or knob moved. % ms.',
     round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0539;
   drop table pre_0539;
