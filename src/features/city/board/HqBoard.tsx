@@ -43,8 +43,8 @@ import { useMovePress } from './useMovePress'
 /** How many moves stand on HQ; the rest are behind More. */
 export const TOP_MOVES = 3
 
-/** One slot's height: the tallest card HQ draws (a title on two lines over two lines of chips), at every width. */
-const SLOT = 'h-40'
+/** One slot's height, a card's tallest (a title on two lines, chips, and its upkeep's split line), measured: 320 needs 240, a phone 208, from 1280 (cards side by side) 160. */
+const SLOT = 'h-60 min-[360px]:h-52 xl:h-40'
 
 /** 'race' (0484): the cards that add to her country's weekly race, whatever their kind. */
 type Filter = 'all' | 'race' | MoveKind

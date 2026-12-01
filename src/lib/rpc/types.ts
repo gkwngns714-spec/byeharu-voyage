@@ -3568,6 +3568,17 @@ export interface HqNeeds {
   used?: number
 }
 
+/** 0539: what a trade card's run costs, from the card's own figures (world.board_sell), whole coin: the sale, each cost, and `upkeep`, their sum
+ *  (sale less the buy less upkeep is the card's `profit`). The trip's there, as `profit` is. */
+export interface HqCosts {
+  sale: number
+  tax: number
+  wages: number
+  stores: number
+  dock_fee: number
+  upkeep: number
+}
+
 /** 0480: one move on the served board, in the server's order. */
 export interface HqMove {
   id: string
@@ -3585,6 +3596,8 @@ export interface HqMove {
   risk: HqRisk | null
   needs: HqNeeds
   act: HqAct
+  /** 0539: a trade card's costs (absent on every other kind; null when the card served no sale). */
+  costs?: HqCosts | null
   /** 0484 (nation_race_enabled): a trade or request in a contested harbour: the points it adds for her country, and who leads there this
    *  week ('mine', 'rival', or 'open' when nobody has scored). Absent otherwise. */
   race?: HqRace

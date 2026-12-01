@@ -20,6 +20,7 @@ import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
 import { RoundAssign } from './RoundAssign'
 import { RoundCard } from './RoundCard'
 import { FleetMap } from './FleetMap'
+import { RunMoney } from './RunMoney'
 import { PARTY, actionWord, figureWord, rateWords, servedId, stateWord, useWorkers, type ActionNames, type WorkerRow } from './workerRows'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -409,16 +410,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
               {end === 'sell' && (
                 <FootLine
                   word={
-                    <span className="text-t-caption tabular-nums text-ink-faint" data-testid="corp-assign-money">
-                      {[
-                        `${t('corp.sale')} ${formatDucats(option.outputs.coin)}`,
-                        `${t('corp.buy')} ${formatDucats(option.inputs.coin)}`,
-                        // her upkeep on the run (tax, wages, supplies, dock fees, the sail back: the server's one figure); not drawn when not served
-                        option.cost.total !== undefined ? `${t('corp.upkeep')} ${formatDucats(option.cost.total)}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
+                    <RunMoney className="text-t-caption text-ink-faint" sale={option.outputs.coin} buy={option.inputs.coin} upkeep={option.cost.total} />
                   }
                   figure={null}
                 />
@@ -566,6 +558,13 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
   )
 }
 
+/** The id `world.actions` gives the run a fleet's job is: the Best run, or a fixed run that sells; null for any other work. */
+function runOptionId(a: WorkerRow['action']): string | null {
+  if (a.kind === 'best') return 'sea:best'
+  if (a.kind === 'fixed' && a.end === 'sell') return `sea:fixed:${a.good}:${a.buy}:${a.sell}:sell`
+  return null
+}
+
 /** A worker's sheet: her action and its bar, her served rates, what it did, Change and Stop. */
 export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () => void }) {
   const t = useT()
@@ -581,6 +580,10 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
   const job = jobs?.get(worker) ?? null
   const last = job?.last ?? null
   const lastAt = last ? instantMs(last.at) : null
+  // a fleet on a run that sells: its money (sale, buy, upkeep), read of the SAME option Assign draws (world.actions: asked once, when her sheet opens)
+  const runId = row?.kind === 'fleet' ? runOptionId(row.action) : null
+  const runRead = useActionsRead(runId === null ? null : servedId(worker))
+  const runOption = litActions(runRead.view)?.options.find((o) => o.id === runId) ?? null
 
   const stop = () => {
     if (worker !== PARTY) {
@@ -643,6 +646,12 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
                   {runTime !== null && <span className="text-ink-muted">{formatRealShort(runTime * 1000)}</span>}
                 </span>
               }
+            />
+          )}
+          {runId !== null && (runOption || runRead.loading) && (
+            <Row
+              label={t('corp.money')}
+              value={runOption ? <RunMoney className="text-t-caption text-ink-muted" sale={runOption.outputs.coin} buy={runOption.inputs.coin} upkeep={runOption.cost.total} /> : <span className="text-ink-faint">...</span>}
             />
           )}
           {fleetOf?.totals && (
