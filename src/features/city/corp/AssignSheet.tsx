@@ -580,8 +580,10 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
   const job = jobs?.get(worker) ?? null
   const last = job?.last ?? null
   const lastAt = last ? instantMs(last.at) : null
-  // a fleet on a run that sells: its money (sale, buy, upkeep), read of the SAME option Assign draws (world.actions: asked once, when her sheet opens)
-  const runId = row?.kind === 'fleet' ? runOptionId(row.action) : null
+  // a DOCKED fleet on a run that sells: its money (sale, buy, upkeep), read of the SAME option Assign draws (world.actions: asked once, when her
+  // sheet opens). Under way she has no quote (the server prices a run from the harbour she lies in): nothing is asked and nothing is drawn.
+  const docked = useWorld((s) => s.fleets.find((f) => f.id === worker)?.status === 'DOCKED')
+  const runId = row?.kind === 'fleet' && docked ? runOptionId(row.action) : null
   const runRead = useActionsRead(runId === null ? null : servedId(worker))
   const runOption = litActions(runRead.view)?.options.find((o) => o.id === runId) ?? null
 
@@ -648,10 +650,10 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
               }
             />
           )}
-          {runId !== null && (runOption || runRead.loading) && (
+          {runOption && (
             <Row
               label={t('corp.money')}
-              value={runOption ? <RunMoney className="text-t-caption text-ink-muted" sale={runOption.outputs.coin} buy={runOption.inputs.coin} upkeep={runOption.cost.total} /> : <span className="text-ink-faint">...</span>}
+              value={<RunMoney className="text-t-caption text-ink-muted" sale={runOption.outputs.coin} buy={runOption.inputs.coin} upkeep={runOption.cost.total} />}
             />
           )}
           {fleetOf?.totals && (
