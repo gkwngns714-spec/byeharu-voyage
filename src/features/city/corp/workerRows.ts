@@ -72,6 +72,9 @@ export interface WorkerRates {
   itemsPerHour: number | null
   /** Where they come from: her own runs, a quote, a land job's terms, or nothing yet. */
   basis: ActionBasis
+  /** What one run leaves after every cost, as served (`net`), and its whole seconds (`interval_s`); each null where the server serves none. */
+  net: number | null
+  intervalS: number | null
 }
 
 export interface WorkerRow {
@@ -167,7 +170,7 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
     waiting: w.state === 'waiting',
     action: actionOf(a, w),
     bar: from !== null && to !== null && to > from ? { fromMs: from, toMs: to } : null,
-    rates: a ? { perHour: a.per_hour, xpPerHour: a.xp_per_hour, itemsPerHour: a.items_per_hour, basis: a.basis } : null,
+    rates: a ? { perHour: a.per_hour, xpPerHour: a.xp_per_hour, itemsPerHour: a.items_per_hour, basis: a.basis, net: a.net, intervalS: a.interval_s } : null,
     figures: figuresOf(a),
     tally: job
       ? [
@@ -263,7 +266,7 @@ export function figureWord(f: WorkerFigure): { word: TKey; text: string } {
 /** Served rates as the row and the sheets draw them, each null where the server serves none (`basis` none; a null figure).
  *  WORK THAT BRINGS GOODS TO STORAGE AND MOVES NO COIN (the land party: net 0, basis terms) HAS NO COIN FIGURE: it is said in goods an
  *  hour (the served `items_per_hour`) and XP an hour, never "0 / h". The figures are the server's: only their words are made here. */
-export function rateWords(r: WorkerRates | null, t: (key: TKey, vars?: Record<string, string | number>) => string): { coin: string | null; goods: string | null; xp: string | null } {
+export function rateWords(r: Omit<WorkerRates, 'net' | 'intervalS'> | null, t: (key: TKey, vars?: Record<string, string | number>) => string): { coin: string | null; goods: string | null; xp: string | null } {
   if (!r || r.basis === 'none') return { coin: null, goods: null, xp: null }
   const goods = r.itemsPerHour !== null && r.itemsPerHour > 0 ? r.itemsPerHour : null
   const noCoin = r.perHour === null || (r.perHour === 0 && (goods !== null || r.basis === 'terms'))
