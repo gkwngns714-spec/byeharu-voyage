@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, FLOAT_CARD_CLASS, glassBesideRailClass, masteredTone } from '../components/ui'
-import { formatInt, moneyFigure, moneyWord, type MoneyKind } from '../lib/format'
-import { num, str } from '../lib/json'
+import { formatInt, moneyFigure, moneyWord } from '../lib/format'
+import { str } from '../lib/json'
 import { useLocale, useT } from '../lib/i18n'
 import { levelName } from '../live/levelWords'
 import { levelLines, type LevelLine } from './levelLines'
-import type { LedgerEvent, LogbookFound, LogbookSale, LogbookSetDone, MasterySale, PlayerHouse } from '../lib/rpc'
+import type { LedgerEvent, LogbookFound, LogbookSetDone, PlayerHouse } from '../lib/rpc'
 import { goodWordOf, portNameOf, useWorld } from '../live/worldStore'
 import { ArrivalRaids } from '../live/ArrivalRaids'
 import { bountyOf, type PaidBounty } from '../live/bountyPaid'
@@ -16,9 +16,9 @@ import { ArrivalSighting } from '../live/ArrivalSighting'
 import { sightingOf, type Sighting } from '../live/sightingOf'
 import { ArrivalChoice } from '../live/ArrivalChoice'
 import { seaChoiceOf, type SeaEnd } from '../live/seaChoiceOf'
-import { arrivalLogbookOf, saleLogbookOf } from '../live/logbookOf'
+import { arrivalLogbookOf } from '../live/logbookOf'
+import { saleOf, type Sale } from '../live/saleOf'
 import { ArrivalFound, ArrivalNewGood, ArrivalSetDone } from '../live/ArrivalLogbook'
-import { saleMasteryOf } from '../live/goodsMastery'
 import { MasteryUpChip } from '../live/MasteryUp'
 import { HOME_TAB, tabWord } from './navTabs'
 
@@ -55,22 +55,6 @@ import { HOME_TAB, tabWord } from './navTabs'
 
 const SHOWN_MS = 20_000
 
-interface Sale {
-  id: string
-  good: string
-  qty: number | null
-  /** The server's net for the trip (`trip_net`, 0474), else its profit (an event before 0474), or its total when no profit was on record. */
-  figure: number | null
-  /** The sale's own margin as served (`profit`: its money less what the goods cost; what Reputation counts, 0352). */
-  profit: number | null
-  /** Which of the two the figure is, so it is printed with its word: Profit / Loss, or Total. */
-  kind: MoneyKind
-  /** 0478: the good's first sale ("New: Cinnamon · Spice 3 / 22"), when the logbook is lit; else null. */
-  logbook: LogbookSale | null
-  /** 0479: her mastery of the good after the sale (its level, whether it rose), when the ladder is lit; else null. */
-  mastery: MasterySale | null
-}
-
 interface Arrival {
   id: string
   /** Port CODE, or null for open water. */
@@ -99,12 +83,6 @@ interface Card {
   sightings: Sighting[]
   /** 0486: the choices at sea settled at these arrivals (SEA_CHOICE). */
   seaEnds: SeaEnd[]
-}
-
-function saleOf(e: LedgerEvent): Sale {
-  const profit = num(e.payload, 'profit')
-  const net = num(e.payload, 'trip_net') ?? profit
-  return { id: e.id, good: str(e.payload, 'good') ?? '', qty: num(e.payload, 'qty'), figure: net ?? num(e.payload, 'total'), kind: net === null ? 'total' : 'profit', profit, logbook: saleLogbookOf(e), mastery: saleMasteryOf(e) }
 }
 
 /** The facts of one read: the events not seen before, against the house as it stood on the read before. */

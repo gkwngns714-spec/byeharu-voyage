@@ -1,4 +1,6 @@
 import { Button, Figure, Icon, KEEP_WORDS_CLASS, NeedChip, SheetSection } from '../../../components/ui'
+import { openHq } from '../../../app/hqPlace'
+import { SaleBars } from '../../../live/SaleBars'
 import { formatDucatsDelta, formatInt } from '../../../lib/format'
 import { translateMaybe, useLocale, useT, type Locale } from '../../../lib/i18n'
 import type { FleetJobsReport, SeaChoice } from '../../../lib/rpc'
@@ -37,6 +39,7 @@ export function JobsAway({ report, sea = [] }: { report: Extract<FleetJobsReport
   const manyFleets = useWorld((s) => s.fleets.length > 1)
   const news = report.jobs.filter((j) => j.runs > 0 || j.earned !== 0 || j.state === 'stopped')
   const since = report.since === null ? null : Date.parse(report.since)
+  const events = useWorld((s) => s.events)
   const ends = sea.filter((c) => c.outcome !== null && c.settled_at !== null && (since === null || Date.parse(c.settled_at) > since))
   if (news.length === 0 && ends.length === 0) return null
   return (
@@ -96,7 +99,12 @@ export function JobsAway({ report, sea = [] }: { report: Extract<FleetJobsReport
           )
         })}
       </ul>
-      <div className="mt-3 flex justify-end">
+      {/* one bar a sale made since she last pressed OK, the sales in hand (the store's newest page of events); work that sells nothing draws none */}
+      <SaleBars events={events} sinceMs={since} height="h-16" className="mt-3" data-testid="hq-away-bars" />
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" onClick={() => openHq({ sheet: 'away' })} data-testid="hq-away-records">
+          {t('history.records')}
+        </Button>
         <Button variant="secondary" onClick={() => void seenAwayReport()} disabled={pending} data-testid="hq-away-seen">
           {t('hq.seen')}
         </Button>

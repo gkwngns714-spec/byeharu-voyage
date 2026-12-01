@@ -1,5 +1,6 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import {
+  BackLayer,
   Card,
   Figure,
   IconDisc,
@@ -84,16 +85,12 @@ function LedgerBody({ title }: { title: string }) {
   const portByCode = useWorld((s) => s.portByCode)
   const nationByCode = useWorld((s) => s.nationByCode)
   const [face, setFace] = useState<Face>('all')
-  const [open, setOpen] = useState<LedgerEvent | null>(null)
-  const [detent, setDetent] = useState<TrayDetent>('closed')
 
   const shown = useMemo(() => onFace(events, face), [events, face])
   const portName = (code: string) => portNameOf(portByCode, code)
   const nationName = (code: string) => nationNameOf(nationByCode, code)
-  const fights = open === null ? [] : payloadFights(open.payload)
 
-  // the entries under their day (one date per group, spanning the card's columns), and the side's three readings
-  const days = useMemo(() => byDay(shown, (atMs) => formatDate(atMs, { year: 'numeric', month: 'short', day: 'numeric' })), [shown])
+  // the side's three readings
   const money = useMemo(() => moneyOf(shown, BARS), [shown])
   const kinds = useMemo(() => kindsOf(events), [events])
   const biggest = useMemo(() => biggestOf(shown, BOARD), [shown])
@@ -113,11 +110,6 @@ function LedgerBody({ title }: { title: string }) {
     tone: move > 0 ? 'success' : 'danger',
   }))
 
-  const show = (event: LedgerEvent) => {
-    setOpen(event)
-    setDetent('half')
-  }
-
   // THE PAGE SCROLLS (2026-11-03, owner row 267): no `fill`, no inner scroll — the record is as tall as its entries.
   return (
     <Sheet title={title} layout="page" data-testid="ledger">
@@ -133,39 +125,7 @@ function LedgerBody({ title }: { title: string }) {
         // no `sideFirst`: on a phone the figures stand AFTER the entries — the record's purpose is the entries
         stickySide
         main={
-          <ListPanel look="card" columns="fit" icon="ledger" title={t('history.entries')} count={formatInt(shown.length)} data-testid="ledger-list">
-            {shown.length === 0 ? (
-              <Row label={events.length === 0 ? t('codex.nothingYet') : t('codex.nothingHere')} tone="muted" hairline={false} />
-            ) : (
-              days.map((group) => (
-                <Fragment key={group.day}>
-                  {/* THE DAY SPANS THE CARD'S COLUMNS (ListHeading), as a kind heading does in the Codex */}
-                  <ListHeading data-testid="ledger-day">{group.day}</ListHeading>
-                  {group.rows.map((event) => {
-                    const atMs = Date.parse(event.at)
-                    const report = payloadLines(event.payload)
-                    return (
-                      <Row
-                        key={event.id}
-                        data-testid="ledger-row"
-                        data-kind={event.kind}
-                        mark={<IconDisc name={markOf(event.kind)} />}
-                        label={headline(event, portName, nationName, goodWordOf)}
-                        value={movement(event.ducats_delta)}
-                        chevron={report.length > 0}
-                        onClick={report.length > 0 ? () => show(event) : undefined}
-                        hairline={false}
-                      >
-                        <span className="block text-t-caption tabular-nums text-ink-faint">
-                          {Number.isFinite(atMs) ? formatClock(atMs) : '--:--'}
-                        </span>
-                      </Row>
-                    )
-                  })}
-                </Fragment>
-              ))
-            )}
-          </ListPanel>
+          <LedgerEntries events={shown} empty={events.length === 0 ? t('codex.nothingYet') : t('codex.nothingHere')} />
         }
         side={
           <>
@@ -193,9 +153,77 @@ function LedgerBody({ title }: { title: string }) {
           </>
         }
       />
+    </Sheet>
+  )
+}
 
+/** THE ENTRIES, ONE LIST (owner 2026-12-01: HQ's While away opens its records as History draws them, no second row): the entries under their
+ *  day, each a row, and the report tray a row with a report opens. History draws it over the face's entries; HQ's away sheet over the
+ *  entries since she last pressed OK. `controls`: what stands under the title (the away sheet's Older / Newer). */
+export function LedgerEntries({
+  events,
+  empty,
+  controls,
+  over = false,
+  ...rest
+}: {
+  events: readonly LedgerEvent[]
+  empty: string
+  controls?: ReactNode
+  /** The list stands on a pop-up page (the away sheet): its report tray stands over that page (Tray's own `over`). */
+  over?: boolean
+} & { 'data-testid'?: string }) {
+  const t = useT()
+  const portByCode = useWorld((s) => s.portByCode)
+  const nationByCode = useWorld((s) => s.nationByCode)
+  const [open, setOpen] = useState<LedgerEvent | null>(null)
+  const [detent, setDetent] = useState<TrayDetent>('closed')
+  const portName = (code: string) => portNameOf(portByCode, code)
+  const nationName = (code: string) => nationNameOf(nationByCode, code)
+  const fights = open === null ? [] : payloadFights(open.payload)
+  // the entries under their day (one date per group, spanning the card's columns)
+  const days = useMemo(() => byDay(events, (atMs) => formatDate(atMs, { year: 'numeric', month: 'short', day: 'numeric' })), [events])
+  const show = (event: LedgerEvent) => {
+    setOpen(event)
+    setDetent('half')
+  }
+  return (
+    <>
+      <ListPanel look="card" columns="fit" icon="ledger" title={t('history.entries')} count={formatInt(events.length)} controls={controls} data-testid={rest['data-testid'] ?? 'ledger-list'}>
+        {events.length === 0 ? (
+          <Row label={empty} tone="muted" hairline={false} />
+        ) : (
+          days.map((group) => (
+            <Fragment key={group.day}>
+              {/* THE DAY SPANS THE CARD'S COLUMNS (ListHeading), as a kind heading does in the Codex */}
+              <ListHeading data-testid="ledger-day">{group.day}</ListHeading>
+              {group.rows.map((event) => {
+                const atMs = Date.parse(event.at)
+                const report = payloadLines(event.payload)
+                return (
+                  <Row
+                    key={event.id}
+                    data-testid="ledger-row"
+                    data-kind={event.kind}
+                    mark={<IconDisc name={markOf(event.kind)} />}
+                    label={headline(event, portName, nationName, goodWordOf)}
+                    value={movement(event.ducats_delta)}
+                    chevron={report.length > 0}
+                    onClick={report.length > 0 ? () => show(event) : undefined}
+                    hairline={false}
+                  >
+                    <span className="block text-t-caption tabular-nums text-ink-faint">{Number.isFinite(atMs) ? formatClock(atMs) : '--:--'}</span>
+                  </Row>
+                )
+              })}
+            </Fragment>
+          ))
+        )}
+      </ListPanel>
+      {/* over a pop-up page the report is the layer opened last: Escape closes it first, the page second */}
+      {open !== null && detent !== 'closed' && over && <BackLayer onClose={() => setDetent('closed')} />}
       {open !== null && (
-        <Tray detent={detent} onDetentChange={setDetent} title={headline(open, portName, nationName, goodWordOf)} data-testid="ledger-report">
+        <Tray detent={detent} onDetentChange={setDetent} title={headline(open, portName, nationName, goodWordOf)} over={over} data-testid="ledger-report">
           <div className="space-y-3 pb-2">
             {payloadLines(open.payload).map((line, i) => {
               const fight = fights.find((f) => f.line === i)
@@ -219,7 +247,7 @@ function LedgerBody({ title }: { title: string }) {
           </div>
         </Tray>
       )}
-    </Sheet>
+    </>
   )
 }
 
