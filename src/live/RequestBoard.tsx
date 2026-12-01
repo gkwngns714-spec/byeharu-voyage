@@ -3,9 +3,7 @@ import { useShellState } from '../app/shellState'
 import { formatDucats, formatInt, formatPrice, formatPriceFigure, formatRealShort, formatTimeLeft } from '../lib/format'
 import type { TradeRequest } from '../lib/rpc'
 import { properName, useT } from '../lib/i18n'
-import { useNavigate } from 'react-router-dom'
-import { useGoTo } from '../chart'
-import { useRouteSeed } from '../features/map/routeSeed'
+import { useRouteSheet } from '../features/map/routeSeed'
 import { useWorld } from './worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -61,14 +59,11 @@ export function RequestBoard({
   const t = useT()
   const { nowMs } = useShellState()
   const fleets = useWorld((s) => s.fleets)
-  const navigate = useNavigate()
   const fleet = fleets.find((f) => f.port === at) ?? fleets[0] ?? null
   const planFrom = (from: string) => {
     if (!fleet) return
-    useRouteSeed.getState().plan(fleet.id, fleet.port === from ? [at] : [from, at])
-    const { openMap } = useGoTo.getState()
-    if (openMap) openMap()
-    else navigate('/map')
+    // drawn where she pressed it, on a small map (app/RouteSheet.tsx; owner 2026-12-01: no tab change)
+    useRouteSheet.getState().show(fleet.id, fleet.port === from ? [at] : [from, at])
   }
   if (requests === null) {
     return <Row label={t(loading ? 'trade.loading' : 'trade.noRequests')} tone="muted" hairline={false} className="mt-3" />
