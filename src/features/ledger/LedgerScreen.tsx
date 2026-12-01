@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import {
+  BackLayer,
   Card,
   Figure,
   IconDisc,
@@ -219,6 +220,8 @@ export function LedgerEntries({
           ))
         )}
       </ListPanel>
+      {/* over a pop-up page the report is the layer opened last: Escape closes it first, the page second */}
+      {open !== null && detent !== 'closed' && over && <BackLayer onClose={() => setDetent('closed')} />}
       {open !== null && (
         <Tray detent={detent} onDetentChange={setDetent} title={headline(open, portName, nationName, goodWordOf)} over={over} data-testid="ledger-report">
           <div className="space-y-3 pb-2">
