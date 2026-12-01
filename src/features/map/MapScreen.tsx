@@ -26,6 +26,7 @@ import { useMerchantsHere } from '../../live/useMerchantsHere'
 import { useFights } from '../../live/useFights'
 import { useWorldEvents } from '../../live/useWorldEvents'
 import { useHqPorts } from '../../live/useHqPorts'
+import { useReachablePorts } from '../../live/useReachablePorts'
 import { litRace, useNationRace } from '../../live/useNationRace'
 import type { MapEventMark } from '../../chart'
 import { FightSheet } from '../../live/FightSheet'
@@ -310,11 +311,21 @@ function Chart({
   )
   // her HQ cities wear a flag on the chart (owner 2026-11-30)
   const hqPorts = useHqPorts()
-  const backdrop = useBackdrop(snapshotPorts, capitals, hqPorts)
   // 0367: an armada at sea is ONE mark, under her name, carrying every hull of her fleets (armadaMarks.ts).
   const armadaList = useArmadas().armadas
   const fleets = useMemo(() => armadaMarks(mapFleetsOf(fleetViews), armadaList), [fleetViews, armadaList])
   const [selection, setSelection] = useState<MapSelection>(null)
+  const [routeFor, setRouteFor] = useState<string | null>(null)
+  // THE CITIES THE FLEET IN HAND CAN SAIL TO (owner 2026-12-01), a green ring: the fleet pressed on the chart, else the one in hand app-wide.
+  // The server's verdict (src/live/useReachablePorts.ts: world.route_legs), never a reach worked out here.
+  const draftFleetId = useCommandDraft((s) => s.fleetId)
+  const reachFleet = useMemo(() => {
+    const id = routeFor ?? (selection?.kind === 'fleet' ? selection.id : null) ?? draftFleetId
+    // none in hand yet (the Map opened first): the first one in port, as the desk would take her (DeskShell)
+    return (id ? fleetViews.find((f) => f.id === id) : undefined) ?? fleetViews.find((f) => f.status === 'DOCKED') ?? null
+  }, [routeFor, selection, draftFleetId, fleetViews])
+  const reachPorts = useReachablePorts(reachFleet, snapshotPorts)
+  const backdrop = useBackdrop(snapshotPorts, capitals, hqPorts, reachPorts)
 
   // THE SEAS BY NAME (useSeaRows): which sea a pressed place lies in. The sea is one colour on the chart, and no sea is closed
   // (the sea limits are off, owner 2026-11-23; docs/design/hq-command-2026-11-23.md).
@@ -337,7 +348,6 @@ function Chart({
   // Send fleet tray. Started from a fleet's tray (Set route); while it lasts a city tap adds a stop (nothing else answers
   // a tap), no tray opens, and the chart draws the route being built — numbered stops, the start said "Now", the stop
   // not yet kept "?". Cancel or Final ends it, and a tap selects exactly as before. useRouteBuilder.ts decides.
-  const [routeFor, setRouteFor] = useState<string | null>(null)
   const routeView = routeFor !== null ? (fleetViews.find((f) => f.id === routeFor) ?? null) : null
   const route = useRouteBuilder(routeView)
   const routeTap = useRef<((code: string) => void) | null>(null)
