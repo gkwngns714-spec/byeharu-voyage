@@ -114,10 +114,19 @@ runs:
           growth-house-
 
     # chromium ONLY, and only for the pools that open a page. The db.* specs are pure Node.
+    # FOUR TRIES (2026-12-02): Ubuntu's archive refused the runners for hours ("Could not wait for server fd ... Resource temporarily
+    # unavailable"), and a shard that cannot fetch its fonts ran no test and failed a PR; each try refreshes the package list first.
     - name: Install the browser
       if: inputs.kind != 'db' && steps.plan.outputs.planned != '0'
       shell: bash
-      run: npx playwright install --with-deps chromium
+      run: |
+        for try in 1 2 3 4; do
+          npx playwright install --with-deps chromium && exit 0
+          echo "::warning::browser install failed (try $try of 4); retrying"
+          sleep $((try * 30))
+          sudo apt-get update -o Acquire::Retries=3 || true
+        done
+        exit 1
 
     # The SAME build deploy-pages.yml publishes, produced the same way — no VITE_SUPABASE_URL and
     # no VITE_SUPABASE_ANON_KEY, so `hasCloud` is false and the app boots the local PGlite engine.
