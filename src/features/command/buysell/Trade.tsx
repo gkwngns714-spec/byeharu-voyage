@@ -278,7 +278,7 @@ export function Trade({ fleet, layout }: { fleet: FleetView; layout: DeskLayout 
   const cargo = <CargoBest fleet={fleet} city={city} picked={pickedRow ? pickedRow.code : null} onPress={pressCargo} />
 
   // THE CITY PICKER stands at the head of the board on a phone, and in the wide desk's left pane (the layout below)
-  const chips = <CityChips home={home} city={city} onCity={pressCity} />
+  const chips = <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
   // 0469: the world events (a famine, a festival, a blockade); a press puts the harbour in hand. Nothing while dark or none is on.
   // X8 (live/eventReach.ts): only the events within two hours' sail of her place; the far ones stand on Stats > News.
   const events = <WorldEventsLine city={city} onCity={pressCity} near={nearEvent} />
