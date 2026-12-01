@@ -20,6 +20,7 @@ import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
 import { RoundAssign } from './RoundAssign'
 import { RoundCard } from './RoundCard'
 import { FleetMap } from './FleetMap'
+import { RunMap } from './RunMap'
 import { RunMoney } from './RunMoney'
 import { PARTY, actionWord, figureWord, rateWords, servedId, stateWord, useWorkers, type ActionNames, type WorkerRow } from './workerRows'
 
@@ -286,6 +287,8 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                   />
                 </Step>
               )}
+              {/* the run picked, drawn at once on a small map here (RunMap.tsx; owner 2026-12-01: choose, then see the route, no tab change) */}
+              <RunMap fleet={fleet} buy={option?.buy ?? null} sell={option?.sell ?? null} />
               <Step word={`${t('corp.run')}${view.at ? ` · ${names.port(view.at)}` : ''}`}>
                 {list.length === 0 ? (
                   <Note tone="neutral" data-testid="corp-assign-norun">

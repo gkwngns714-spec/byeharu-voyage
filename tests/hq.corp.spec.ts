@@ -127,6 +127,12 @@ for (const size of SIZES)
           await run.click()
           const quote = sheet.getByTestId('corp-assign-quote')
           await expect(quote, 'no quote before the press').toBeVisible()
+          // THE RUN PICKED IS DRAWN ON THE SHEET'S MAP (owner 2026-12-01: choose, then see the route, no tab change): its sale harbour
+          // on the map, a course to it, and HQ never left
+          const runMap = sheet.getByTestId('corp-assign-map')
+          await expect(runMap).toHaveAttribute('data-picked', (await run.getAttribute('data-port'))!)
+          await expect.poll(async () => Number(await runMap.getAttribute('data-legs')), { timeout: 60_000, message: 'the picked run has no course on the map' }).toBeGreaterThan(0)
+          expect(page.url(), 'picking a run left HQ').toBe(url)
           // THE FIGURES ARE THE SERVED ONES: the foot says the picked option's own numbers
           for (const k of ['data-per-hour', 'data-units', 'data-cost']) expect(await quote.getAttribute(k), `${k} of the foot is not the option's`).toBe(await run.getAttribute(k))
           expect(await quote.getAttribute('data-profit')).toBe(await run.getAttribute('data-net'))
