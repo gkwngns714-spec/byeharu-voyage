@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon } from './Icon'
 import { KEEP_WORDS_CLASS } from './tileStyles'
 import { DetailFoldContext, notePress } from './foldPlace'
@@ -32,6 +32,39 @@ export function FoldArea({ children, top = false, className }: { children?: Reac
   )
 }
 
+/** The box that scrolls round `el` (HQ's page), or the document's. */
+function scrollerOf(el: HTMLElement): HTMLElement {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const y = getComputedStyle(p).overflowY
+    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p
+  }
+  return document.scrollingElement as HTMLElement
+}
+
+/** OPENED, a fold is brought into view; CLOSED, HQ is back where she left it (the scroll it had at the press), however it was closed. */
+function useScrollBack(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current
+    const scroller = el ? scrollerOf(el) : null
+    const was = scroller?.scrollTop ?? null
+    el?.scrollIntoView({ block: 'nearest' })
+    return () => {
+      if (scroller && was !== null) requestAnimationFrame(() => (scroller.scrollTop = was))
+    }
+  }, [ref])
+}
+
+/** A tray unfolded in place (HQ's trade): in flow, brought into view, and HQ's scroll given back when it closes, as a fold's. */
+export function InFold({ children, ...rest }: { children: ReactNode } & { 'data-testid'?: string; 'data-detail-fold'?: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useScrollBack(ref)
+  return (
+    <div ref={ref} {...rest}>
+      {children}
+    </div>
+  )
+}
+
 /** THE FOLD: a page's title, figure and word over its content, inline, with a close (the page's back: `data-detail-back`). It scrolls
  *  itself into view when it opens; what stands above it does not move. It is a fold area itself. */
 export function DetailFold({
@@ -50,9 +83,7 @@ export function DetailFold({
 } & { 'data-testid'?: string }) {
   const t = useT()
   const ref = useRef<HTMLElement>(null)
-  useEffect(() => {
-    ref.current?.scrollIntoView({ block: 'nearest' })
-  }, [])
+  useScrollBack(ref)
   return (
     <section
       ref={ref}
@@ -63,12 +94,15 @@ export function DetailFold({
       className="@container my-3 scroll-mt-3 rounded-card border border-accent/40 bg-surface text-ink shadow-sheet"
       {...rest}
     >
+      {/* the title, its figure and word turn onto a second line before the close is pushed off a 320-px glass */}
       <header className="flex min-h-12 items-center gap-2 border-b border-edge pl-3 pr-1">
-        <h2 data-name="" className={`flex-1 ${KEEP_WORDS_CLASS} text-t-heading font-semibold`}>
-          {title}
-        </h2>
-        {figure !== undefined && <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{figure}</span>}
-        {word !== undefined && <span className="shrink-0 text-t-caption text-ink-muted">{word}</span>}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 py-1">
+          <h2 data-name="" className={`min-w-0 flex-1 ${KEEP_WORDS_CLASS} text-t-heading font-semibold`}>
+            {title}
+          </h2>
+          {figure !== undefined && <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{figure}</span>}
+          {word !== undefined && <span className="shrink-0 text-t-caption text-ink-muted">{word}</span>}
+        </div>
         <button
           type="button"
           onClick={onBack}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { DetailPage, Note, Skeleton, useBackLayer, useFoldSlot } from '../components/ui'
+import { DetailPage, InFold, Note, Skeleton, useBackLayer, useFoldSlot } from '../components/ui'
 import { alongsideAt, cargoPort, fleetCargoByCode } from '../domain/fleet'
 import { useCommandDraft } from '../domain/order'
 import { buildingTier, hasBuilding } from '../domain/port'
@@ -309,7 +309,7 @@ function TradeSheet({
   const slot = useFoldSlot()
   if (!row || !row.goodId || price === null) return null
   const panel = (
-    <div data-testid="hq-sheet-trade" data-detail-fold={slot ? '' : undefined} className={slot ? 'my-3' : undefined}>
+    <PanelBox folded={slot !== null}>
       <TradePanel
         key={`${city}:${row.code}:${side}:${here && !sellAt ? 'here' : 'trip'}:${sellAt?.port ?? ''}`}
         side={side}
@@ -339,7 +339,18 @@ function TradeSheet({
           if (d.sailTo !== null) back()
         }}
       />
-    </div>
+    </PanelBox>
   )
   return slot ? createPortal(panel, slot) : panel
+}
+
+/** The trade's box: unfolded in place on HQ (InFold: brought into view, HQ's scroll given back on close), else the plain holder. */
+function PanelBox({ folded, children }: { folded: boolean; children: ReactNode }) {
+  return folded ? (
+    <InFold data-testid="hq-sheet-trade" data-detail-fold="" className="my-3">
+      {children}
+    </InFold>
+  ) : (
+    <div data-testid="hq-sheet-trade">{children}</div>
+  )
 }
