@@ -4,6 +4,8 @@ import { PortFlag } from '../../../live/PortFlag'
 import { TradeCard } from '../../../live/TradeCard'
 import { portNameOf, portNationOf, useWorld } from '../../../live/worldStore'
 import { haversineNm } from '../../../lib/geo/greatCircle'
+import { litAround } from '../../../chart'
+import { useFleetSight } from '../../../live/useChartFog'
 import { useT } from '../../../lib/i18n'
 import type { BestSale } from '../../../lib/rpc'
 import type { PortMarketState } from '../../../live/usePortMarket'
@@ -49,10 +51,17 @@ function formatFixed(pts: number, d: number) {
   return pts.toFixed(d)
 }
 
-/** How many harbours the chip strip names — a short strip, not a directory. */
+/** How many harbours the chip strip names while the fog is dark — a short strip, not a directory. */
 const CHIPS = 8
 
 /** THE CITY PICKER: where she lies (under way: the city she is bound for), then the harbours nearest it.
+ *
+ *  THE CITIES IN HER LIGHT (owner 2026-12-01: "in trade, there are cities nearby, but i want the cities that are shown by light (the
+ *  location where i am at) are shown"). While the fog is lit (0526) the picker names EXACTLY the harbours inside the clear circle the
+ *  map draws round THIS fleet (`useFleetSight`: the same served sight, `world.chart().sight_nm`, and the same placing of her; the one
+ *  test is chart/fog.ts `seesFrom`), nearest her first, however many that is: a wider sight (a higher NAVIGATION level) names more.
+ *  Decided by default: the light of the fleet in hand only, not every fleet's (a city lit round another fleet is not near her). While
+ *  the fog is dark the picker is as it was: her place and the seven harbours nearest it.
  *
  *  A GRID THAT KEEPS ITS WORDS (2026-11-11; components/ui/tileStyles.ts): three columns on a phone, two in the wide desk's left
  *  pane. Four columns at 390 px left a name 41 px, so "Lisbon" broke inside the word. A name here wraps only at its spaces and is
@@ -64,23 +73,26 @@ const CHIPS = 8
  *  order is now a fact of HER PLACE alone (`home`: her port, or under way her destination — the same city on every leg and
  *  after she lands), nearest first, and the city in hand is only MARKED. A city in hand that is not one of the nearest (pressed
  *  on the map, or a cargo row's far city) takes the LAST cell, so the count and every other cell stay as they were. */
-export function CityChips({ home, city, onCity }: { home: string | null; city: string | null; onCity: (code: string) => void }) {
+export function CityChips({ fleet, home, city, onCity }: { fleet: string; home: string | null; city: string | null; onCity: (code: string) => void }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const ports = useWorld((s) => s.snapshot?.ports)
+  const sight = useFleetSight(fleet)
   const near = useMemo(() => {
-    // nearest to the harbour itself: which harbours are her neighbours is a fact of the map, not of a course
-    const from = home ? (portByCode[home] ?? null) : null
     // harbours only: a sea place (a cape, a strait) keeps no market
     const harbours = (ports ?? []).filter((p) => p.kind !== 'SEA_PLACE')
+    // lit: the harbours in her light, nearest her first (the city in hand, if outside it, takes the last cell below)
+    if (sight) return litAround(sight.eye, sight.sightNm, harbours).map((p) => p.code)
+    // nearest to the harbour itself: which harbours are her neighbours is a fact of the map, not of a course
+    const from = home ? (portByCode[home] ?? null) : null
     const sorted = from ? [...harbours].sort((a, b) => haversineNm(from, a) - haversineNm(from, b)).map((p) => p.code) : harbours.map((p) => p.code)
     return [...new Set([...(home ? [home] : []), ...sorted])].slice(0, CHIPS)
-  }, [home, portByCode, ports])
-  const chips = city && !near.includes(city) ? [...near.slice(0, CHIPS - 1), city] : near
+  }, [home, portByCode, ports, sight])
+  const chips = city && !near.includes(city) ? (sight ? [...near, city] : [...near.slice(0, CHIPS - 1), city]) : near
   return (
     // THE CITY PICKER IS A GRID (owner, 2026-10-31) — equal cells on fixed columns, in the same nearest-first order; a flag and
     // a name per cell, never a ragged strip.
-    <TileGrid label={t('desk.cityChips')} words={3} wordsWide={2} className="mb-2" data-testid="city-chips">
+    <TileGrid label={t('desk.cityChips')} words={3} wordsWide={2} className="mb-2" data-testid="city-chips" data-lit={sight ? sight.sightNm : undefined}>
       {chips.map((c) => (
         <TileChoice key={c} on={c === city} onClick={() => onCity(c)} className="flex-col gap-0.5 py-0.5!" data-testid="city-chip" data-port={c}>
           {/* A FLAG TILE (2026-11-23, the visual overhaul's slice 3): the city's flag leads, 20 px, over its name in the caption

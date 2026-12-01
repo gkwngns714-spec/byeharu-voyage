@@ -129,8 +129,24 @@ export function liveFogCells(served: Uint8Array, trails: readonly (readonly LatL
   return cells
 }
 
+/** THE LIT CIRCLE, the one test: `at` is within `sightNm` of the eye `eye`. The map's clear circle (FogLayer), a city in sight
+ *  (`inSight`) and Trade's city picker (`litAround`) all read it. */
+export function seesFrom(eye: LatLon, at: LatLon, sightNm: number): boolean {
+  return haversineNm(eye, at) <= sightNm
+}
+
 export function inSight(fog: ChartFog, at: LatLon): boolean {
-  return fog.eyes.some((e) => haversineNm(e, at) <= fog.sightNm)
+  return fog.eyes.some((e) => seesFrom(e, at, fog.sightNm))
+}
+
+/** THE CITIES LIT ROUND ONE FLEET (owner 2026-12-01: "the cities that are shown by light (the location where i am at)"): the
+ *  places of `places` inside the clear circle the map draws round `eye`, nearest first (then by code, so the order is stable). */
+export function litAround<P extends LatLon & { readonly code: string }>(eye: LatLon, sightNm: number, places: readonly P[]): P[] {
+  return places
+    .map((p) => ({ p, nm: haversineNm(eye, p) }))
+    .filter((x) => x.nm <= sightNm)
+    .sort((a, b) => a.nm - b.nm || a.p.code.localeCompare(b.p.code))
+    .map((x) => x.p)
 }
 
 export function charted(fog: ChartFog, at: LatLon): boolean {
