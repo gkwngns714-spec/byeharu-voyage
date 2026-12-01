@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { decodeFogCells, liveFogCells, trailsKey, trailsOf, type ChartFog } from '../chart'
 import { buildChartModel, mapFleetsOf, mapPortsOf, type FleetOnChart } from '../chart'
 import { worldChart, type ChartFogView } from '../lib/rpc'
+import type { LatLon } from '../lib/geo'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
 
@@ -41,8 +42,25 @@ const NO_PORTS: readonly never[] = []
 /** The fog for a chart that does not draw all her fleets (the Trade map): every fleet of her company is an eye, placed as the
  *  chart places a fleet (`buildChartModel`), from the world's own read. */
 export function useCompanyFog(enabled = true): ChartFog | null {
+  return useChartFog(usePlacedFleets(), enabled)
+}
+
+/** Every fleet of her company, placed as the chart places a fleet (`buildChartModel`), from the world's own read. */
+function usePlacedFleets(): readonly FleetOnChart[] {
   const fleets = useWorld((s) => s.fleets)
   const ports = useWorld((s) => s.snapshot?.ports ?? NO_PORTS)
-  const placed = useMemo(() => buildChartModel(mapFleetsOf(fleets), mapPortsOf(ports), []).fleets, [fleets, ports])
-  return useChartFog(placed, enabled)
+  return useMemo(() => buildChartModel(mapFleetsOf(fleets), mapPortsOf(ports), []).fleets, [fleets, ports])
+}
+
+/** ONE FLEET'S LIGHT (owner 2026-12-01, Trade's city picker): the clear circle the map draws round `fleetId`, the SAME fog read and the
+ *  same placing, so nothing here is a second radius: `sightNm` is the server's (world.chart(): public.chart_sight_nm, the knob and a
+ *  third more a NAVIGATION level). Null while the fog is dark, signed out, not yet read, or the fleet is not on the chart. */
+export function useFleetSight(fleetId: string | null): { readonly sightNm: number; readonly eye: LatLon } | null {
+  const placed = usePlacedFleets()
+  const fog = useChartFog(placed, fleetId !== null)
+  const eye = fleetId === null ? null : (placed.find((f) => f.fleet.id === fleetId)?.at ?? null)
+  const lat = eye?.lat ?? null
+  const lon = eye?.lon ?? null
+  const sightNm = fog?.sightNm ?? null
+  return useMemo(() => (sightNm !== null && lat !== null && lon !== null ? { sightNm, eye: { lat, lon } } : null), [sightNm, lat, lon])
 }
