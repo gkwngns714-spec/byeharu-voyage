@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { Bar, Button, Countdown, DetailPage, Figure, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
+import { fleetCrew } from '../../../domain/fleet'
 import { openHq, type HqAsk } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
 import { formatDucats, formatDucatsDelta, formatInt, formatRealShort, formatRelative, instantMs, formatMiles } from '../../../lib/format'
@@ -18,6 +19,7 @@ import { draftOf, settingsOf, type JobSettingsDraft } from './settingsDraft'
 import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
 import { RoundAssign } from './RoundAssign'
 import { RoundCard } from './RoundCard'
+import { FleetMap } from './FleetMap'
 import { PARTY, actionWord, figureWord, rateWords, servedId, stateWord, useWorkers, type ActionNames, type WorkerRow } from './workerRows'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -386,6 +388,9 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
               data-interval={option.interval_s ?? undefined}
               data-per-hour={option.per_hour ?? undefined}
               data-day-runs={option.day?.runs}
+              data-sale={option.outputs.coin}
+              data-buy={option.inputs.coin}
+              data-costs={option.cost.total}
             >
               <FootLine
                 word={actionWord({ kind: 'fixed', good: option.good ?? '', buy: option.buy ?? '', sell: option.sell ?? '', end }, t, names)}
@@ -401,10 +406,28 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                   )
                 }
               />
+              {end === 'sell' && (
+                <FootLine
+                  word={
+                    <span className="text-t-caption tabular-nums text-ink-faint" data-testid="corp-assign-money">
+                      {[
+                        `${t('corp.sale')} ${formatDucats(option.outputs.coin)}`,
+                        `${t('corp.buy')} ${formatDucats(option.inputs.coin)}`,
+                        // her upkeep on the run (tax, wages, supplies, dock fees, the sail back: the server's one figure); not drawn when not served
+                        option.cost.total !== undefined ? `${t('corp.upkeep')} ${formatDucats(option.cost.total)}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  }
+                  figure={null}
+                />
+              )}
               <FootLine
                 word={
                   <span className="text-t-caption tabular-nums text-ink-faint">
-                    {[end === 'sell' && option.units !== undefined ? `${t('corp.units')} ${formatInt(option.units)}` : null, `${t('corp.cost')} ${formatDucats(option.inputs.coin)}`].filter(Boolean).join(' · ')}
+                    {/* a sale says what she buys for once, on the money line above ("Buy"); a bring-home has no money line and says it here */}
+                    {end === 'sell' ? (option.units !== undefined ? `${t('corp.units')} ${formatInt(option.units)}` : '') : `${t('corp.cost')} ${formatDucats(option.inputs.coin)}`}
                   </span>
                 }
                 figure={
@@ -582,6 +605,11 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
   const stoppable = worker === PARTY ? row?.state !== 'idle' : job !== null
   const fill = row?.bar ? Math.max(0, Math.min(100, ((nowMs - row.bar.fromMs) / (row.bar.toMs - row.bar.fromMs)) * 100)) : 0
   const rate = rateWords(row?.rates ?? null, t)
+  const fleetOf = useWorld((s) => (row?.kind === 'fleet' ? (s.fleets.find((f) => f.id === worker) ?? null) : null))
+  const crew = fleetOf ? fleetCrew(fleetOf) : null
+  // one run's coin and time, as world.workers() serves them (a Best run serves its last sale and no rate; none: the row is not drawn)
+  const runNet = row?.run?.net ?? null
+  const runTime = row?.run?.intervalS ?? null
 
   return (
     <DetailPage title={row?.name ?? t('corp.party')} word={row ? t(stateWord(row)) : undefined} onClose={onClose} data-testid="hq-sheet-worker">
@@ -589,6 +617,7 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
         <Skeleton className="h-28 w-full" />
       ) : (
         <div className="mx-auto w-full max-w-2xl" data-worker={row.id} data-state={row.state}>
+          {fleetOf && <FleetMap fleet={fleetOf} action={row.action} />}
           <Row label={<span data-testid="corp-sheet-action">{actionWord(row.action, t, names)}</span>} hairline={false}>
             <Bar pct={fill} tone={row.state === 'stopped' ? 'danger' : 'accent'} label={t('corp.trip')} className="mt-1" figure={row.bar ? <Countdown untilMs={row.bar.toMs} nowMs={nowMs} className="text-t-caption tabular-nums text-ink-muted" /> : undefined} />
           </Row>
@@ -604,6 +633,23 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
                 </span>
               }
             />
+          )}
+          {runNet !== null && (
+            <Row
+              label={t('corp.aRun')}
+              value={
+                <span className="flex items-center gap-2 tabular-nums" data-testid="corp-sheet-run" data-net={runNet} data-interval={runTime ?? undefined}>
+                  <span className={runNet < 0 ? 'text-danger' : 'text-success'}>{formatDucatsDelta(runNet)}</span>
+                  {runTime !== null && <span className="text-ink-muted">{formatRealShort(runTime * 1000)}</span>}
+                </span>
+              }
+            />
+          )}
+          {fleetOf?.totals && (
+            <Row label={t('corp.wagesDay')} value={<span className="tabular-nums" data-testid="corp-sheet-wages" data-wages={fleetOf.totals.wages_day}>{t('corp.aDay', { n: formatDucats(Math.round(fleetOf.totals.wages_day)) })}</span>} />
+          )}
+          {crew && (
+            <Row label={t('corp.crew')} value={<span className="tabular-nums" data-testid="corp-sheet-crew" data-aboard={crew.aboard} data-max={crew.max}>{`${formatInt(crew.aboard)} / ${formatInt(crew.max)}`}</span>} />
           )}
           {[...row.tally, ...row.figures].map((f) => {
             const w = figureWord(f)

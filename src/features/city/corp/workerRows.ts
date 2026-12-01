@@ -87,6 +87,9 @@ export interface WorkerRow {
   bar: { fromMs: number; toMs: number } | null
   /** Her action's rates as served; null while she has no action. */
   rates: WorkerRates | null
+  /** One run of her action as served (0496): what it leaves after every cost (`net`) and its whole seconds (`interval_s`), each null
+   *  where the server serves none; null while she has no action. */
+  run: { net: number | null; intervalS: number | null } | null
   /** The served figures HER SHEET lists (the party's units a trip, its trip and its experience; a counted job's runs left). */
   figures: WorkerFigure[]
   /** WHAT HER STANDING JOB DID since she last read While away (its runs, her fleet's coin). Her SHEET's figures: on HQ's page these
@@ -168,6 +171,7 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
     action: actionOf(a, w),
     bar: from !== null && to !== null && to > from ? { fromMs: from, toMs: to } : null,
     rates: a ? { perHour: a.per_hour, xpPerHour: a.xp_per_hour, itemsPerHour: a.items_per_hour, basis: a.basis } : null,
+    run: a ? { net: a.net, intervalS: a.interval_s } : null,
     figures: figuresOf(a),
     tally: job
       ? [

@@ -1,11 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { openHq } from '../../../app/hqPlace'
 import { Chip, Icon, SheetSection, Skeleton } from '../../../components/ui'
 import { MOVE_KINDS, type MoveKind } from '../../../domain/hq'
 import { formatInt } from '../../../lib/format'
 import { useT, type TKey } from '../../../lib/i18n'
+import type { HqMove } from '../../../lib/rpc'
 import { KIND_ICON } from './jobMarks'
 import { MoveCard } from './MoveCard'
+import { harbourMarks, markOf } from './harbourMarks'
+import { MovesMap } from './MovesMap'
 import { useBoard, type Board } from './useBoard'
 import { useMovePress } from './useMovePress'
 
@@ -60,6 +63,8 @@ const FILTER_WORD: Record<Filter, TKey> = {
 
 type Card = Board['moves'][number]
 const raced = (m: Card) => m.data.kind === 'served' && (m.data.move.race?.points ?? 0) > 0
+/** The served moves of some cards. */
+const servedOf = (cards: readonly Card[]): HqMove[] => cards.flatMap((m) => (m.data.kind === 'served' ? [m.data.move] : []))
 const pick = (moves: readonly Card[], filter: Filter) => moves.filter((m) => filter === 'all' || (filter === 'race' ? raced(m) : m.kind === filter))
 
 /** The filter chips: All, then only the kinds the board has a card of (a chip that would show nothing is not drawn).
@@ -116,6 +121,9 @@ export function HqBoard({ board }: { board: Board }) {
   const [filter, setFilter] = useState<Filter>('all')
   const shown = pick(board.moves, filter)
   const more = shown.length > TOP_MOVES
+  // the map draws the cards the three slots show; each card wears its harbour's number
+  const top = useMemo(() => servedOf(shown.slice(0, TOP_MOVES)), [shown])
+  const marks = useMemo(() => harbourMarks(top), [top])
   // why there is no card at all, said once, in the first empty slot (nothing is said while the board is still asked)
   const none = board.source === 'off' ? { word: t('hq.boardOff'), testid: 'hq-board-off' } : { word: t('hq.none'), testid: 'hq-board-none' }
 
@@ -142,7 +150,9 @@ export function HqBoard({ board }: { board: Board }) {
         }
       >
         <Filters board={board} filter={filter} onFilter={setFilter} line />
-        <ol className="grid grid-cols-1 gap-2 xl:grid-cols-3" data-testid="hq-moves" aria-busy={board.asking || undefined}>
+        <div className="grid grid-cols-1 gap-2 xl:grid-cols-[2fr_3fr]" data-testid="hq-moves-area">
+          <MovesMap moves={top} asking={board.asking} className="h-44 w-full xl:h-full xl:min-h-44" />
+          <ol className="grid grid-cols-1 gap-2" data-testid="hq-moves" aria-busy={board.asking || undefined}>
           {Array.from({ length: TOP_MOVES }, (_, i) => {
             const m = shown[i]
             return (
@@ -150,7 +160,7 @@ export function HqBoard({ board }: { board: Board }) {
                 {board.asking ? (
                   <Skeleton className="h-full w-full rounded-tile" />
                 ) : m ? (
-                  <MoveCard key={m.id} move={m} onPress={press} slot />
+                  <MoveCard key={m.id} move={m} onPress={press} slot mark={m.data.kind === 'served' ? markOf(marks, m.data.move) : null} />
                 ) : (
                   <div className="flex h-full items-center justify-center rounded-tile border border-dashed border-edge text-t-label text-ink-faint">
                     {i === 0 && shown.length === 0 && <span data-testid={none.testid}>{none.word}</span>}
@@ -160,6 +170,7 @@ export function HqBoard({ board }: { board: Board }) {
             )
           })}
         </ol>
+        </div>
       </SheetSection>
     </div>
   )
@@ -173,8 +184,13 @@ export function AllMoves() {
   const press = useMovePress()
   const [filter, setFilter] = useState<Filter>('all')
   const shown = pick(board.moves, filter)
+  const served = useMemo(() => servedOf(shown), [shown])
+  const marks = useMemo(() => harbourMarks(served), [served])
   return (
     <div data-testid="hq-moves-all">
+      <div className="mb-3">
+        <MovesMap moves={served} asking={board.asking} />
+      </div>
       <Filters board={board} filter={filter} onFilter={setFilter} line={false} />
       {shown.length === 0 ? (
         <p className="text-t-label text-ink-muted">{board.source === 'off' ? t('hq.boardOff') : board.asking ? ' ' : t('hq.none')}</p>
@@ -182,7 +198,7 @@ export function AllMoves() {
         <ol className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
           {shown.map((m) => (
             <li key={m.id} className="min-w-0">
-              <MoveCard move={m} onPress={press} />
+              <MoveCard move={m} onPress={press} mark={m.data.kind === 'served' ? markOf(marks, m.data.move) : null} />
             </li>
           ))}
         </ol>

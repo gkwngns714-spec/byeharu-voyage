@@ -387,6 +387,8 @@ for (const glass of [
     const out = await page.evaluate((w) => {
       const bad: string[] = []
       for (const el of document.querySelectorAll('[data-testid="hq-company"] *')) {
+        // Best moves' map (2026-12-01) is a chart: what it draws is cut by its own box, which is itself held to the glass here
+        if (el.parentElement?.closest('[data-testid="small-chart"]')) continue
         const r = el.getBoundingClientRect()
         if (r.width > 0 && (r.right > w + 1 || r.left < -1)) bad.push(`${el.getAttribute('data-testid') ?? el.tagName} ${Math.round(r.left)}..${Math.round(r.right)}`)
         if (el instanceof HTMLElement && getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth) bad.push(`cut: ${el.textContent}`)
