@@ -1,4 +1,5 @@
 import { useHqPorts } from '../../../live/useHqPorts'
+import { useReachablePorts } from '../../../live/useReachablePorts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { openingBounds, portFogState, SmallChart, type PathStop } from '../../../chart'
 import { useCompanyFog } from '../../../live/useChartFog'
@@ -9,7 +10,7 @@ import { useRouteBoard } from '../../../live/useRouteBoard'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { formatPriceDelta, formatTwoClocks, formatVoyageDays, instantMs, realMsToVoyageDays } from '../../../lib/format'
 import { unwrapLongitudes, WORLD_BOUNDS, type LatLon } from '../../../lib/geo'
-import type { FleetView, GoodBoard } from '../../../lib/rpc'
+import type { FleetView, GoodBoard, SnapshotPort } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { orderTrips, tripOf, type OrderTrip } from '../../../domain/order'
 import { daysAt, type PlanLeg } from '../../../domain/passage'
@@ -67,6 +68,7 @@ const NEAR_LAT = 11
 const FOG_LAT = 5
 
 /** One frozen empty list, so the plan's chart — which draws NO live fleets layer — allocates nothing per frame. */
+const NO_PORTS: readonly SnapshotPort[] = []
 const NO_FLEETS: readonly FleetView[] = []
 
 export function TradeMap({
@@ -224,11 +226,14 @@ export function TradeMap({
 
   // her HQ cities wear a flag on this map too (owner 2026-11-30)
   const hqPorts = useHqPorts()
+  // and a green ring on every city this fleet can sail to right now (owner 2026-12-01; the server's verdict, src/live/useReachablePorts.ts)
+  const reachPorts = useReachablePorts(fleet, snapshot?.ports ?? NO_PORTS)
   return (
     <section ref={boxRef} className={face ? 'relative h-full' : 'mb-4 scroll-mt-28'} data-testid={face ? 'trade-face-map' : 'trade-map'} data-cities={only ? only.join(' ') : '*'}>
       <SmallChart
         ports={snapshot?.ports ?? []}
         hqs={hqPorts}
+        reach={reachPorts}
         // PLACES ONLY until an order is pressed (owner 2026-11-25: "showing no NPCs but only locations"): no ship is drawn
         // on the map of places, hers included; her own ship and course are drawn with the order, the voyage or the route pressed
         fleets={planMap || !pick ? NO_FLEETS : [fleet]}

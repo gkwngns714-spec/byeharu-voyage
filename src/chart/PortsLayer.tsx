@@ -304,6 +304,17 @@ export const PortsLayer = memo(function PortsLayer({
         )
       })}
     </g>
+    {/* THE CITIES THE FLEET IN HAND CAN SAIL TO (owner 2026-12-01: "the cities that i can go, marked in a different color"): a green ring in a
+        layer of its own, under the HQ flags, at every zoom; it takes no press (the city's own group answers it) and moves nothing */}
+    <g data-testid="map-reach">
+      {ordered.map(({ port }) => {
+        if (!port.reach) return null
+        const { x, y } = project(port)
+        return (
+          <circle key={port.code} data-testid="map-port-reach" data-reach-port={port.code} cx={x} cy={y} r={px(9)} className="fill-success/20 stroke-success" strokeWidth={2.5} vectorEffect="non-scaling-stroke" pointerEvents="none" />
+        )
+      })}
+    </g>
     {/* HER HQ CITIES (owner 2026-11-30), a layer of their own over the cities: each city's own group stays its dot or its mark */}
     <g data-testid="map-hqs">
       {ordered.map(({ port, full: hasMark }) => {

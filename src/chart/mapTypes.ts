@@ -67,6 +67,12 @@ export interface MapPort extends LatLon {
    * harbour and capital (./labels.ts `LABEL_PRIORITY.hq`). From `player.hq.list` (`public.hq_card`), handed in by the screen. Absent: not hers.
    */
   readonly hq?: number
+  /**
+   * A CITY THE FLEET IN HAND CAN SAIL TO RIGHT NOW (the owner, 2026-12-01: "the cities that i can go, marked in a different color"): drawn
+   * with a green ring in a layer of its own (./PortsLayer.tsx), at every zoom. The SERVER's verdict (`world.route_legs`, handed in by
+   * src/live/useReachablePorts.ts); the chart measures nothing. Absent: not marked (out of reach, or no fleet in hand).
+   */
+  readonly reach?: true
   /** 0076 — THE ROADSTEAD: the one point of open water this port is reached from, and how far off
    *  the quay it lies. Both SERVED (`world.snapshot().ports[].roadstead`), copied field-for-field.
    *  For a port whose own cell is sailable water this IS the port's coordinate and `roadsteadNm` is

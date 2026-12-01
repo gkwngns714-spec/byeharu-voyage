@@ -43,10 +43,13 @@ export function mapPortsOf(
   capitals: ReadonlyMap<string, string> | null = null,
   /** Her HQ cities: port code -> HQ slot (`MapPort.hq`); null marks none. */
   hqs: ReadonlyMap<string, number> | null = null,
+  /** The cities the fleet in hand can sail to (`MapPort.reach`); null marks none. */
+  reach: ReadonlySet<string> | null = null,
 ): MapPort[] {
   return ports.map((p) => ({
     ...(capitals?.has(p.code) ? { capital: capitals.get(p.code) } : {}),
     ...(hqs?.has(p.code) ? { hq: hqs.get(p.code) } : {}),
+    ...(reach?.has(p.code) ? { reach: true as const } : {}),
     code: p.code,
     name: p.name,
     country: p.country,

@@ -119,6 +119,7 @@ const NO_VIEW: ViewBox = { x: 0, y: 0, width: 0, height: 0 }
 export function SmallChart({
   ports,
   hqs = null,
+  reach = null,
   fleets,
   considering,
   highlight,
@@ -140,6 +141,8 @@ export function SmallChart({
   ports: readonly SnapshotPort[]
   /** Her HQ cities: port code -> HQ slot (`MapPort.hq`, a flag on the mark); null: none. */
   hqs?: ReadonlyMap<string, number> | null
+  /** The cities the fleet in hand can sail to (`MapPort.reach`, a green ring); null: none marked. */
+  reach?: ReadonlySet<string> | null
   /** The fleets to place. Usually the one the order is about. */
   fleets: readonly FleetView[]
   /**
@@ -187,7 +190,7 @@ export function SmallChart({
   const boxRef = useRef<HTMLDivElement>(null)
   // The ports as the chart draws them — set on the drawn shore (row 92), the same list the Map
   // tab draws — and the backdrop they stand on.
-  const backdrop = useBackdrop(ports, null, hqs)
+  const backdrop = useBackdrop(ports, null, hqs, reach)
   const onlyKey = only ? only.join(' ') : null
   // The frame reads the ports on the WORLD coast (the backdrop's): the frame decides the view, and the
   // shore on the glass (below) is decided by the view.
