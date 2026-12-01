@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { Button, Clip, Empty, Facts, FactsLine, ListHeading, Note, Row, Tray } from '../components/ui'
+import { BackLayer, Button, Clip, Empty, Facts, FactsLine, ListHeading, Note, Row, Tray } from '../components/ui'
 import { cmdCaptainTraitsSet, cmdPromoteCaptain } from '../lib/rpc'
 import type { Refusal, YourCaptain } from '../lib/rpc'
 import { formatInt } from '../lib/format'
@@ -88,7 +88,7 @@ export function CaptainRows({ face }: { face: YourCaptainsFace }) {
                 >
                   <FactsLine>
                     <LevelRings captain={c} size={20} />
-                    <Facts items={[jobWord(c.job_word), c.ship ?? tl('books.ashore')]} />
+                    <Facts items={[jobWord(c.job_word), c.ship ?? (c.party != null ? tl('land.leads') : tl('books.ashore'))]} />
                   </FactsLine>
                 </Row>
               )
@@ -100,13 +100,17 @@ export function CaptainRows({ face }: { face: YourCaptainsFace }) {
 }
 
 /** The tray a press on a row opens. Mount it BESIDE the panel, never inside the scroller that holds the rows. */
-export function CaptainTray({ face }: { face: YourCaptainsFace }) {
+export function CaptainTray({ face, over = false }: { face: YourCaptainsFace; over?: boolean }) {
   const { shown, detent, move } = face
   if (shown === null) return null
   return (
-    <Tray detent={detent} onDetentChange={move} title={shown.name} data-testid="your-captain-tray">
-      <CaptainSheet key={shown.code} captain={shown} face={face} />
-    </Tray>
+    <>
+      {/* over a pop-up page (HQ's Company page) her tray is the layer opened last: Escape closes it first, the page second */}
+      {over && <BackLayer onClose={() => move('closed')} />}
+      <Tray detent={detent} onDetentChange={move} title={shown.name} over={over} data-testid="your-captain-tray">
+        <CaptainSheet key={shown.code} captain={shown} face={face} />
+      </Tray>
+    </>
   )
 }
 

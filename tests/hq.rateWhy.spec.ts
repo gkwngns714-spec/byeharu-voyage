@@ -10,7 +10,8 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // signed a captain (-3,250) and paid wages (-480); a probe row, which the rate leaves out, squares her purse.
 //   - the headline is her running costs only (the tow and the wages), never the investment;
 //   - under it one fixed-height line names the biggest causes, and a neutral line says "Invested 461,384 · one time";
-//   - a press on the figure (44 px) opens the sheet over HQ: two groups, Running and One time; each group's lines sum to its figure;
+//   - a press on the figure (44 px) opens the Company page over HQ (board/CompanyPage.tsx; its other blocks: tests/hq.company.spec.ts).
+//     Its Money block: the running lines (under Income and Costs) and One time; each group's lines sum to its figure;
 //   - its back arrow and Escape each close it and leave HQ as it was (the browser's back is DetailPage's own: useBackLayer);
 //   - no sideways scroll at 320, 390 and 1440.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════

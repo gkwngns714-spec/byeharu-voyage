@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from 'react'
-import { useBackLayer } from '../../components/ui'
-import type { FleetView } from '../../lib/rpc'
-import { ShipPanel } from '../../live/ShipPanel'
-import { useWorld } from '../../live/worldStore'
+import { useBackLayer } from '../components/ui'
+import type { FleetView } from '../lib/rpc'
+import { ShipPanel } from './ShipPanel'
+import { useWorld } from './worldStore'
 
 // ONE SHIP'S WHOLE SHEET, FROM HER FLEET'S PAGE (F5, 2026-11-11; owner row 180: "Show stats of individual ship and also as a fleet"). The sheet is the ONE ship sheet the
 // game has (live/ShipPanel: the Map's fleet panel and a merchant's card open the same one); this file only stands it over the fleet's page. One press on the tile's Stats
