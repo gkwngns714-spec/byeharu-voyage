@@ -42,6 +42,7 @@ export function MoveCard({
   onPress,
   inline = false,
   slot = false,
+  mark = null,
 }: {
   move: Move<MoveData>
   onPress: (m: MoveData) => void
@@ -49,6 +50,8 @@ export function MoveCard({
   /** The card stands in one of Best moves' three slots of one height (HqBoard.tsx): its tile fills the slot, and a refusal lies over
    *  the tile's foot instead of under it, so nothing on HQ grows. */
   slot?: boolean
+  /** The number of the harbour this card sells at on Best moves' map (MovesMap.tsx `harbourMarks`); null: none drawn. */
+  mark?: number | null
 }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
@@ -101,6 +104,8 @@ export function MoveCard({
   // what is moved: the good and its units (a trade, a request, Land's goods)
   const goods: { code: string; units: number | null } | null = s.needs.good ? { code: s.needs.good, units: s.needs.units ?? null } : null
   const cost = s.kind === 'trade' || s.kind === 'invest' ? (s.needs.cost ?? null) : null
+  // a trade card's coin is what she buys the cargo for, said with the word Assign's foot says it with ("Buy"); an investment's is its cost
+  const costWord = cost === null ? '' : s.kind === 'trade' ? `${t('corp.buy')} ${formatDucats(cost)}` : t('hq.cost', { n: formatDucats(cost) })
   const flag = s.kind === 'trade' || s.kind === 'contract' ? (s.needs.to ?? null) : null
   const risk = (s.kind === 'trade' || s.kind === 'contract') && s.risk ? riskMark(s.risk) : null
   // 0483: a contract to take loads at its harbour A (a chip when she lies elsewhere) and holds her collateral
@@ -136,6 +141,16 @@ export function MoveCard({
       >
         <IconDisc name={KIND_ICON[move.kind]} tone="accent" />
         <span className="flex min-w-0 items-center gap-1.5 self-center">
+          {mark !== null && (
+            <span
+              className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1 text-t-caption font-semibold tabular-nums text-bg"
+              data-testid="hq-move-mark"
+              data-mark={mark}
+              title={t('corp.markOf', { n: mark })}
+            >
+              {mark}
+            </span>
+          )}
           {flag && <PortFlag code={flag} />}
           <span className={`${KEEP_WORDS_CLASS} text-t-body font-medium text-ink`} data-testid="hq-move-title">
             {title}
@@ -162,8 +177,8 @@ export function MoveCard({
           )}
           {move.seconds !== null && <NeedChip icon="history">{formatRealShort(move.seconds * 1000)}</NeedChip>}
           {cost !== null && (
-            <NeedChip icon="coin" label={t('hq.cost', { n: formatDucats(cost) })}>
-              {formatDucats(cost)}
+            <NeedChip icon="coin" label={costWord}>
+              {costWord}
             </NeedChip>
           )}
           {loadAt && (
@@ -214,7 +229,7 @@ export function MoveCard({
                 tone={risk.tone}
                 label={s.risk.bounty !== null ? `${s.risk.pirate ?? t('hq.pirateHaunt')} · ${t('hq.bounty', { n: formatDucats(s.risk.bounty) })}` : t('hq.danger', { n: s.risk.danger })}
               >
-                {s.risk.bounty !== null ? formatDucats(s.risk.bounty) : s.risk.danger}
+                {s.risk.bounty !== null ? formatDucats(s.risk.bounty) : t('hq.danger', { n: s.risk.danger })}
               </NeedChip>
             </span>
           )}
