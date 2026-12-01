@@ -51,6 +51,7 @@ declare
   v_r       jsonb;
   v_ms      numeric;
   v_dark    jsonb;
+  v_fog     jsonb := public.wc('chart_fog_enabled');
   c_old constant text := $o$    'cells', (select replace(encode(c.cells, 'base64'), E'\n', '') from public.company_chart c where c.player_id = v_me),$o$;
   c_new constant text := $o$    -- 0538: her stored chart WITH a circle round each of her HQ cities (public.chart_with_hqs): the one authority
     'cells', (select replace(encode(public.chart_with_hqs(v_me, (select c.cells from public.company_chart c where c.player_id = v_me)), 'base64'), E'\n', '')),$o$;
@@ -187,7 +188,7 @@ $body$
   exception when sqlstate 'ZX504' then null;
   end;
   if exists (select 1 from public.players p where p.auth_uid in (c_uid, c_uid2))
-     or public.wc('chart_fog_enabled') is distinct from 'true'::jsonb or public.wc_num('chart_hq_nm') is distinct from 400
+     or public.wc('chart_fog_enabled') is distinct from v_fog or public.wc_num('chart_hq_nm') is distinct from 400
      or public.current_player_id() is not null then
     raise exception '0538 self-assert FAIL: the probe left something behind';
   end if;
