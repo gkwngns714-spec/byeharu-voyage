@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { DetailPage, Note, Skeleton, useBackLayer } from '../components/ui'
+import { createPortal } from 'react-dom'
+import { DetailPage, Note, Skeleton, useBackLayer, useFoldSlot } from '../components/ui'
 import { alongsideAt, cargoPort, fleetCargoByCode } from '../domain/fleet'
 import { useCommandDraft } from '../domain/order'
 import { buildingTier, hasBuilding } from '../domain/port'
@@ -304,9 +305,11 @@ function TradeSheet({
     setSellAt({ port: to, units: tripPlan?.units ?? sellAt.units })
   }
 
+  // ON HQ THE TRADE UNFOLDS IN PLACE (owner 2026-12-01, components/ui/foldPlace.ts): the tray in flow under the price pressed
+  const slot = useFoldSlot()
   if (!row || !row.goodId || price === null) return null
-  return (
-    <div data-testid="hq-sheet-trade">
+  const panel = (
+    <div data-testid="hq-sheet-trade" data-detail-fold={slot ? '' : undefined} className={slot ? 'my-3' : undefined}>
       <TradePanel
         key={`${city}:${row.code}:${side}:${here && !sellAt ? 'here' : 'trip'}:${sellAt?.port ?? ''}`}
         side={side}
@@ -326,7 +329,7 @@ function TradeSheet({
         sellAt={sellAt?.port ?? null}
         noGain={side === 'buy' && pickedSale !== undefined && !pickedSale.pays && !pickedSale.short}
         trip={trip}
-        mode="docked"
+        mode={slot ? 'inline' : 'docked'}
         choices={choices}
         onChoose={choose}
         onClose={back}
@@ -338,4 +341,5 @@ function TradeSheet({
       />
     </div>
   )
+  return slot ? createPortal(panel, slot) : panel
 }

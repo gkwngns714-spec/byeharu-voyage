@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { SheetSection, Skeleton } from '../../../components/ui'
+import { FoldArea, SheetSection, Skeleton } from '../../../components/ui'
 import { openHq } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
 import { useCommandDraft } from '../../../domain/order'
@@ -61,7 +61,10 @@ export function WorkerList() {
         <ul className="flex flex-col gap-2" data-testid="corp-worker-list">
           {list.map((r) => (
             <li key={r.id}>
-              <FixableRow row={r} names={names} nowMs={nowMs} onPress={press} />
+              {/* her Assign and her sheet unfold under her own row (components/ui/foldPlace.ts) */}
+              <FoldArea>
+                <FixableRow row={r} names={names} nowMs={nowMs} onPress={press} />
+              </FoldArea>
             </li>
           ))}
         </ul>

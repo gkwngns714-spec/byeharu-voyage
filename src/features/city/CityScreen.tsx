@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Card, Icon, LoadMeter, Note, PageSplit, Row, ScrollPane, Sheet, Skyline, skylineOf, type IconName, type LoadStep } from '../../components/ui'
+import { Card, DetailFolds, FoldArea, Icon, LoadMeter, Note, PageSplit, Row, ScrollPane, Sheet, Skyline, skylineOf, type IconName, type LoadStep } from '../../components/ui'
 import { ShellStateContext, useShellState } from '../../app/shellState'
 import { ShellFrame } from '../../app/ShellFrame'
 import { alongsideAt, fleetPortCode, housePortCode, whereabouts, whereLine } from '../../domain/fleet'
@@ -217,7 +217,8 @@ export function CityScreen({ founding }: { founding: ReactNode }) {
       {/* THE SHELL'S FRAME (2026-11-11, S9): the same status strip every tab has over the page, and the nav — a bar on a phone,
           the rail from `lg` — in its slot, named `city-rail`. Every state below draws inside it, so none is a dead end. */}
       <ShellFrame data-world={phase} data-testid="city-screen" navTestId="city-rail" nav={!unfounded}>
-        {body}
+        {/* ON HQ A PAGE UNFOLDS IN PLACE, under what was pressed (owner 2026-12-01: "no new page/tab"; components/ui/foldPlace.ts) */}
+        <DetailFolds>{body}</DetailFolds>
       </ShellFrame>
     </ShellStateContext.Provider>
   )
@@ -493,6 +494,8 @@ function CityFrame({
               list (`absolute`): the meter lies over the top line of the Rank strip, on that strip's own surface, and when it leaves
               nothing under it has anywhere to go. */}
           <div className="relative">
+            {/* HQ's top slot: a page opened from no part of HQ (a link's sheet) unfolds here */}
+            <div data-fold-slot="top" />
             {!hallDone && (
               <div className="pointer-events-none absolute inset-x-0 top-0 z-10 rounded-tile bg-surface px-3 pt-1" data-testid="city-load-host">
                 <LoadMeter steps={loadStepsFor(t, boot, hallDone)} data-testid="city-load" />
@@ -508,6 +511,7 @@ function CityFrame({
               Invest your shares here. Report has no figure here: its one figure, the week's profit, is a read of its own. Each figure's word
               is its accessible name. From `lg` the five buildings and the two doors stand on ONE row (5 : 2), so the plan still stands whole
               on the first glass (law h). */}
+          <FoldArea>
           <div className="flex flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-[5fr_2fr] xl:gap-6">
             {/* THE FIVE PLACES — a row of cards across the page, always there: a press swaps the plan and the side panel and moves nothing here
                 (owner, 2026-10-31: "in buildings 6 building tappable should always be inside"). */}
@@ -551,11 +555,14 @@ function CityFrame({
               </div>
             </nav>
           </div>
+          </FoldArea>
 
           {selected === PRODUCTION_PLACE ? (
             <div data-testid="city-open-panel">
               <div data-testid="city-face-panel" data-building={PRODUCTION_PLACE}>
-                <PortProduction key={port.id} port={port} docked={docked} />
+                <FoldArea>
+                  <PortProduction key={port.id} port={port} docked={docked} />
+                </FoldArea>
               </div>
             </div>
           ) : (
@@ -577,16 +584,20 @@ function CityFrame({
               }
               side={
                 selected === 'hall' ? (
-                  <CityHallPanel
-                    port={port}
-                    hall={hall}
-                    refusal={hallRefusal}
-                    employees={employees}
-                    relation={{ word: regard ? regardBandWord(regard.band) : t(RELATION_WORDS[relation]), stance, nation: portNation, band: regard?.band ?? null }}
-                  />
+                  <FoldArea>
+                    <CityHallPanel
+                      port={port}
+                      hall={hall}
+                      refusal={hallRefusal}
+                      employees={employees}
+                      relation={{ word: regard ? regardBandWord(regard.band) : t(RELATION_WORDS[relation]), stance, nation: portNation, band: regard?.band ?? null }}
+                    />
+                  </FoldArea>
                 ) : (
                   <div data-testid="city-open-panel">
-                    <CityFacePanel building={selected} port={port} fleet={fleet} />
+                    <FoldArea>
+                      <CityFacePanel building={selected} port={port} fleet={fleet} />
+                    </FoldArea>
                   </div>
                 )
               }

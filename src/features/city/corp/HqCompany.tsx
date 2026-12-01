@@ -1,4 +1,4 @@
-import { HeldRoom } from '../../../components/ui'
+import { FoldArea, HeldRoom } from '../../../components/ui'
 import type { SnapshotPort } from '../../../lib/rpc'
 import { litAway, useAwayReport } from '../../../live/useAwayReport'
 import { litRace, useNationRace } from '../../../live/useNationRace'
@@ -50,20 +50,39 @@ export function HqCompany({ port }: { port: SnapshotPort | null }) {
   const asking = (r: { view: unknown; loading: boolean }) => r.view === null && r.loading
   return (
     <div className="flex flex-col gap-6" data-testid="hq-company">
-      <Bridge board={board} />
+      {/* each part a FOLD AREA: a page opened from it unfolds under it (components/ui/foldPlace.ts, owner 2026-12-01) */}
+      <FoldArea>
+        <Bridge board={board} />
+      </FoldArea>
       <HeldRoom name="hq-sea" asking={asking(seaRead)} className="gap-6">
         {sea?.open.map((c) => <SeaChoiceCard key={c.id} c={c} />)}
       </HeldRoom>
       {/* the away block reads the sea's settled choices too, so its room is held until both have answered */}
       <HeldRoom name="hq-away" asking={asking(awayRead) || asking(seaRead)}>
-        {away && <JobsAway report={away} sea={sea?.recent ?? []} />}
+        {away && (
+          <FoldArea>
+            <JobsAway report={away} sea={sea?.recent ?? []} />
+          </FoldArea>
+        )}
       </HeldRoom>
       <WorkerList />
-      <HqBoard board={board} />
-      {port && <WarehouseArea port={port} />}
-      <LedgerArea rate={board.rate} asking={board.asking} />
+      <FoldArea>
+        <HqBoard board={board} />
+      </FoldArea>
+      {port && (
+        <FoldArea>
+          <WarehouseArea port={port} />
+        </FoldArea>
+      )}
+      <FoldArea>
+        <LedgerArea rate={board.rate} asking={board.asking} />
+      </FoldArea>
       <HeldRoom name="hq-race" asking={asking(raceRead)}>
-        {race && <RaceBridge race={race} />}
+        {race && (
+          <FoldArea>
+            <RaceBridge race={race} />
+          </FoldArea>
+        )}
       </HeldRoom>
     </div>
   )

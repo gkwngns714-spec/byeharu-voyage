@@ -1,0 +1,38 @@
+import { createContext, useContext, useState } from 'react'
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// HQ OPENS IN PLACE (owner, 2026-12-01: *"everything in hq goes to a new tab, i don't like this. make it foldable or something, no new
+// page/tab"*). On HQ a pop-up page (`DetailPage`) does not stand over the glass: it UNFOLDS right under what was pressed, and HQ stays
+// in view above and below it. Every other screen keeps the pop-up page (the owner's law of 2026-10-31, Detail.tsx) until the owner says
+// otherwise: the fold is HQ's, by the provider HQ mounts (`DetailFolds`).
+//
+// WHERE A FOLD STANDS. A part of HQ that may open something marks itself a FOLD AREA (`FoldArea`: its content, then an empty SLOT). The
+// press that opens a page is remembered (a capture listener of the provider: the element pressed last); the page opened goes into the
+// slot of the NEAREST area round that press, so Assign unfolds under her own worker row, Records under While away, More under Best
+// moves. A page opened with no press inside an area (a link's sheet, an arrival) goes into HQ's top slot. A fold is an area itself: a
+// page opened from inside a fold unfolds at that fold's foot.
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+/** True under HQ's provider: a page unfolds in place. */
+export const DetailFoldContext = createContext(false)
+
+/** The element pressed last under the provider (set by its capture listener; read when a page mounts). */
+let lastPress: Element | null = null
+
+export function notePress(target: EventTarget | null): void {
+  if (target instanceof Element) lastPress = target
+}
+
+/** The slot a page opened now unfolds into: the nearest fold area's round the last press, else the top slot; null off HQ. */
+function findSlot(): HTMLElement | null {
+  const area = lastPress?.isConnected ? lastPress.closest('[data-fold-area]') : null
+  const own = area ? (Array.from(area.children).find((c) => c.hasAttribute('data-fold-slot')) as HTMLElement | undefined) : undefined
+  return own ?? document.querySelector<HTMLElement>('[data-fold-slot="top"]')
+}
+
+/** Where this page unfolds, fixed when it mounts: a slot on HQ, or null (a pop-up page, as everywhere else). */
+export function useFoldSlot(): HTMLElement | null {
+  const folding = useContext(DetailFoldContext)
+  const [slot] = useState(() => (folding ? findSlot() : null))
+  return slot?.isConnected ? slot : null
+}
