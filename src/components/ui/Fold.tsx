@@ -1,0 +1,125 @@
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { Icon } from './Icon'
+import { KEEP_WORDS_CLASS } from './tileStyles'
+import { DetailFoldContext, notePress } from './foldPlace'
+import { useT } from '../../lib/i18n'
+
+// HQ's folds (foldPlace.ts says why and where). Three pieces: the provider HQ mounts, an area with its slot, and the fold itself.
+
+/** HQ's provider: pages under it unfold in place; every press under it is remembered (capture, so a press that opens a page is
+ *  known before the page mounts). */
+export function DetailFolds({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    const note = (e: Event) => notePress(e.target)
+    document.addEventListener('pointerdown', note, true)
+    document.addEventListener('click', note, true)
+    return () => {
+      document.removeEventListener('pointerdown', note, true)
+      document.removeEventListener('click', note, true)
+    }
+  }, [])
+  return <DetailFoldContext.Provider value>{children}</DetailFoldContext.Provider>
+}
+
+/** A part of HQ that may open a page: its content, then the empty slot a page opened from it unfolds into. `top`: HQ's own slot, for
+ *  a page opened from no area. */
+export function FoldArea({ children, top = false, name, className }: { children?: ReactNode; top?: boolean; name?: string; className?: string }) {
+  // `name`: the area's own name, so a page open in it finds it again when it is drawn anew (foldPlace.ts useFoldSlot)
+  return (
+    <div data-fold-area="" className={className}>
+      {children}
+      <div data-fold-slot={top ? 'top' : (name ?? '')} />
+    </div>
+  )
+}
+
+/** The box that scrolls round `el` (HQ's page), or the document's. */
+function scrollerOf(el: HTMLElement): HTMLElement {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const y = getComputedStyle(p).overflowY
+    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p
+  }
+  return document.scrollingElement as HTMLElement
+}
+
+/** OPENED, a fold is brought into view; CLOSED, HQ is back where she left it (the scroll it had at the press), however it was closed. */
+function useScrollBack(ref: RefObject<HTMLElement | null>) {
+  // a LAYOUT effect: the scroll is given back in the same commit that takes the fold away (a frame later, a read of HQ between the two
+  // saw it moved: hq.away on CI, 2026-12-02); the scroll she had is still in range while the fold stands, and after it goes
+  useLayoutEffect(() => {
+    const el = ref.current
+    const scroller = el ? scrollerOf(el) : null
+    const was = scroller?.scrollTop ?? null
+    el?.scrollIntoView({ block: 'nearest' })
+    return () => {
+      if (scroller && was !== null) scroller.scrollTop = was
+    }
+  }, [ref])
+}
+
+/** A tray unfolded in place (HQ's trade): in flow, brought into view, and HQ's scroll given back when it closes, as a fold's. */
+export function InFold({ children, ...rest }: { children: ReactNode } & { 'data-testid'?: string; 'data-detail-fold'?: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useScrollBack(ref)
+  return (
+    <div ref={ref} {...rest}>
+      {children}
+    </div>
+  )
+}
+
+/** THE FOLD: a page's title, figure and word over its content, inline, with a close (the page's back: `data-detail-back`). It scrolls
+ *  itself into view when it opens; what stands above it does not move. It is a fold area itself. */
+export function DetailFold({
+  title,
+  figure,
+  word,
+  onBack,
+  children,
+  ...rest
+}: {
+  title: ReactNode
+  figure?: ReactNode
+  word?: ReactNode
+  onBack: () => void
+  children: ReactNode
+} & { 'data-testid'?: string }) {
+  const t = useT()
+  const ref = useRef<HTMLElement>(null)
+  useScrollBack(ref)
+  return (
+    <section
+      ref={ref}
+      role="region"
+      aria-label={typeof title === 'string' ? title : undefined}
+      data-detail-page=""
+      data-detail-fold=""
+      className="@container my-3 scroll-mt-3 rounded-card border border-accent/40 bg-surface text-ink shadow-sheet"
+      {...rest}
+    >
+      {/* the title, its figure and word turn onto a second line before the close is pushed off a 320-px glass */}
+      <header className="flex min-h-12 items-center gap-2 border-b border-edge pl-3 pr-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 py-1">
+          <h2 data-name="" className={`min-w-0 flex-1 ${KEEP_WORDS_CLASS} text-t-heading font-semibold`}>
+            {title}
+          </h2>
+          {figure !== undefined && <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{figure}</span>}
+          {word !== undefined && <span className="shrink-0 text-t-caption text-ink-muted">{word}</span>}
+        </div>
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label={t('common.close')}
+          data-detail-back=""
+          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition hover:text-ink"
+        >
+          <Icon name="chevron" size={20} className="-rotate-90" />
+        </button>
+      </header>
+      <div data-fold-area="" className="px-3 pb-4 pt-3">
+        {children}
+        <div data-fold-slot="" />
+      </div>
+    </section>
+  )
+}

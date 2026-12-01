@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { DetailFold } from './Fold'
+import { useFoldSlot } from './foldPlace'
 import { Icon } from './Icon'
 import type { IconName } from './icons'
 import { ScrollPane } from './ScrollPane'
@@ -126,6 +129,15 @@ export function DetailPage({
   const t = useT()
   // Escape is the keyboard's back press; the visible back control is the thumb's; both are the browser's back (useBackLayer.ts)
   const back = useBackLayer(onClose)
+  // ON HQ IT UNFOLDS IN PLACE (owner 2026-12-01, foldPlace.ts): under what was pressed, HQ in view; every other screen keeps the page
+  const slot = useFoldSlot()
+  if (slot)
+    return createPortal(
+      <DetailFold title={title} figure={figure} word={word} onBack={back} {...rest}>
+        {children}
+      </DetailFold>,
+      slot,
+    )
   return (
     <div
       role="dialog"

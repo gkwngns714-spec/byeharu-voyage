@@ -11,7 +11,7 @@ import { useWorld } from '../../../live/worldStore'
 // the route. not go to a different tab"*). A press on a run draws it here, at once: from where she lies (or is bound for) to the
 // run's buying harbour, then to its selling one, by the one course author (`useSailLegs`, as the Trade map and her own sheet's map
 // draw a trip). Nothing is worked out here and no straight line is drawn: a harbour with no water to it stands without a course.
-// Nothing picked: only her harbour. The box keeps ONE height whatever is picked, so choosing never moves the list or the press.
+// The frame holds both ends: where she starts and every harbour of the run (`considering`). Nothing picked: only her harbour. The box keeps ONE height whatever is picked, so choosing never moves the list or the press.
 
 const NO_CODES: readonly string[] = []
 const BOX = 'h-40 w-full sm:h-52'
@@ -46,7 +46,7 @@ export function RunMap({ fleet, buy, sell }: { fleet: FleetView; buy: string | n
         ports={ports}
         hqs={hqPorts}
         fleets={fleets}
-        considering={codes}
+        considering={only}
         highlight={sell}
         only={only.length > 0 ? only : undefined}
         legs={courses}

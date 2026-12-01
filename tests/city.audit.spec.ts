@@ -266,15 +266,23 @@ for (const size of SIZES) {
         await row.click()
         const pageRoot = page.locator('[data-detail-page]')
         await expect(pageRoot, `${id} row ${i} opened no page`).toBeVisible()
-        const pr = await scrollOf(pageRoot)
-        expect(pr.sh, `${id} row ${i}'s page itself scrolls: ${pr.sh} > ${pr.ch}`).toBeLessThanOrEqual(pr.ch + 1)
-        expect(await frameBoxes(page), `${id} row ${i}'s page re-flowed the frame`).toEqual(frame)
+        // ON HQ A PAGE UNFOLDS IN PLACE (owner 2026-12-01: "no new page/tab"; components/ui/foldPlace.ts): it pushes what is under it
+        // down while open, by design, so the frame is read after it closes; open, it must not scroll sideways. Elsewhere, the page laws.
+        const folded = (await pageRoot.getAttribute('data-detail-fold')) !== null
+        if (!folded) {
+          const pr = await scrollOf(pageRoot)
+          expect(pr.sh, `${id} row ${i}'s page itself scrolls: ${pr.sh} > ${pr.ch}`).toBeLessThanOrEqual(pr.ch + 1)
+          expect(await frameBoxes(page), `${id} row ${i}'s page re-flowed the frame`).toEqual(frame)
+        } else {
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${id} row ${i}'s fold scrolls sideways`).toBe(true)
+        }
         const pd = await docScroll(page)
         expect(pd.h, `${id} row ${i}'s page scrolls the document`).toBeLessThanOrEqual(pd.ch + 1)
         await assertControls(page, `@${size.width} ${id} row ${i} page`)
         await page.locator('[data-detail-back]').last().click()
         await expect(pageRoot).toHaveCount(0)
         await expect(panel).toBeVisible()
+        if (folded) await expect.poll(() => frameBoxes(page), { message: `${id} row ${i}'s fold left HQ other than it was` }).toEqual(frame)
       }
     }
     for (const m of measured) {

@@ -101,10 +101,12 @@ for (const glass of GLASSES) {
     await ready(page)
     await expect(page.getByTestId('city-name')).toHaveText('Lisbon', { timeout: 120_000 })
     await tall(page, '[data-testid="hq-city-switch"]')
-    const before = await box(page, '[data-testid="hq-company"]')
+    // the list UNFOLDS IN PLACE at HQ's top, under the name pressed (owner 2026-12-01: nothing on HQ opens as a page over it,
+    // components/ui/foldPlace.ts): it pushes HQ down while open, by design, and nothing scrolls sideways
     await page.getByTestId('hq-city-switch').click()
     await expect(page.getByTestId('hq-cities-page')).toBeVisible()
-    expect(await box(page, '[data-testid="hq-company"]'), 'HQ moved when the list opened').toEqual(before)
+    await expect(page.getByTestId('hq-cities-page')).toHaveAttribute('data-detail-fold', '')
+    await noSideScroll(page)
     await tall(page, '[data-testid="hq-city-LON"]')
     await page.screenshot({ path: `test-results/restart/hq-list-${glass.width}.png` })
     await page.getByTestId('hq-city-LON').click()

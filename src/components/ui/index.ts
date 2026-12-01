@@ -23,6 +23,8 @@ export { SectionColumns, Sheet, SheetSection } from './Sheet'
 //    once clicked show new page popping up"*): a 44-px SummaryRow and the full-screen DetailPage it
 //    opens — a back press, its own bounded scroll, the tab untouched behind. SectionFold is retired.
 export { DetailPage, SummaryRow } from './Detail'
+export { DetailFolds, FoldArea, InFold } from './Fold'
+export { useFoldSlot } from './foldPlace'
 export { FLOAT_CARD_CLASS, SUMMARY_STACK_CLASS } from './cardStyles'
 export { useBackLayer } from './useBackLayer'
 export { BackLayer } from './BackLayer'

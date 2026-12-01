@@ -139,7 +139,7 @@ const ONE_CARD = `
   $one$;
   grant execute on function world.hq_board() to authenticated;`
 
-test('HQ, the board lit: Best moves is three slots of one height whether the late board serves many cards or one, under any filter, and More opens over the page', async ({ browser, baseURL }) => {
+test('HQ, the board lit: Best moves is three slots of one height whether the late board serves many cards or one, under any filter, and More unfolds in place', async ({ browser, baseURL }) => {
   test.setTimeout(900_000)
   const heights: Record<string, number> = {}
   for (const world of ['many', 'one'] as const) {
@@ -168,21 +168,27 @@ test('HQ, the board lit: Best moves is three slots of one height whether the lat
     }
     await chips.first().click()
 
-    // MORE: every move, in a sheet over HQ; the page under it as it was
-    if (world === 'many') {
-      await page.getByTestId('hq-moves-more').click()
-      await expect(page.getByTestId('hq-sheet-moves')).toBeVisible()
-      expect(await page.getByTestId('hq-moves-all').getByTestId('hq-move').count(), 'the sheet holds more than the three').toBeGreaterThan(3)
-      expect(await boardHeight(), 'More changed the page under its sheet').toBe(heights[world])
-      await page.keyboard.press('Escape')
-      await expect(page.getByTestId('hq-sheet-moves')).toHaveCount(0)
-    } else {
-      await expect(page.getByTestId('hq-moves-more')).toBeDisabled()
-    }
-
+    // NOTHING MOVED BY ITSELF up to here (the late board, the filters): read before More, whose fold moves HQ on purpose
     const { moves, seen } = await movesOf(page)
     expect(seen, 'the watch saw no plate').toContain('plate#0')
     expect(moves.map(sayMove), `the board of ${world}: a box on HQ moved by itself`).toEqual([])
+
+    // MORE: every move, UNFOLDED IN PLACE under Best moves (owner 2026-12-01: HQ opens nothing over itself, components/ui/foldPlace.ts);
+    // Best moves itself keeps its height, and once it is closed HQ is exactly as it was
+    if (world === 'many') {
+      const companyBox = async () => (await page.getByTestId('hq-company').boundingBox())!
+      const before = await companyBox()
+      await page.getByTestId('hq-moves-more').click()
+      await expect(page.getByTestId('hq-sheet-moves')).toBeVisible()
+      await expect(page.getByTestId('hq-sheet-moves')).toHaveAttribute('data-detail-fold', '')
+      expect(await page.getByTestId('hq-moves-all').getByTestId('hq-move').count(), 'the sheet holds more than the three').toBeGreaterThan(3)
+      expect(await boardHeight(), 'More changed Best moves itself').toBe(heights[world])
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('hq-sheet-moves')).toHaveCount(0)
+      expect(await companyBox(), 'More left HQ other than it was').toEqual(before)
+    } else {
+      await expect(page.getByTestId('hq-moves-more')).toBeDisabled()
+    }
     await context.close()
   }
   expect(heights.one, 'Best moves is one height with one card and with many').toBe(heights.many)
