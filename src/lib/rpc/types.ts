@@ -3568,6 +3568,15 @@ export interface HqNeeds {
   used?: number
 }
 
+/** 0539: what a trade card's run costs, whole coin, from Assign's own figures: the sale (the quote of its units), the profit tax, `upkeep` (the sale
+ *  less the buy less the card's `profit`: the trip there, as `profit` is) and `fees`, what of the upkeep the tax leaves (wages, supplies, dock fees). */
+export interface HqCosts {
+  sale: number
+  tax: number
+  fees: number
+  upkeep: number
+}
+
 /** 0480: one move on the served board, in the server's order. */
 export interface HqMove {
   id: string
@@ -3585,6 +3594,8 @@ export interface HqMove {
   risk: HqRisk | null
   needs: HqNeeds
   act: HqAct
+  /** 0539: a trade card's costs (absent on every other kind; null when the card served no sale). */
+  costs?: HqCosts | null
   /** 0484 (nation_race_enabled): a trade or request in a contested harbour: the points it adds for her country, and who leads there this
    *  week ('mine', 'rival', or 'open' when nobody has scored). Absent otherwise. */
   race?: HqRace

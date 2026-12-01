@@ -86,6 +86,19 @@ for (const size of SIZES)
     // THE CARD SAYS WHAT SHE BUYS FOR WITH ASSIGN'S WORD, AND ITS DANGER
     await expect(cards.first()).toContainText(/Buy [\d,]+/)
 
+    // 0539: AND ITS UPKEEP, with the split the server serves: the parts make the upkeep, and sale less buy less upkeep is the profit
+    const first = cards.first()
+    const up = first.getByTestId('hq-move-upkeep')
+    await expect(up, 'the card does not say its upkeep').toContainText(/Upkeep [\d,]+/)
+    const upkeep = num(await up.getAttribute('data-upkeep'))
+    const split = first.getByTestId('hq-move-split')
+    const parts = [0, 0]
+    if (await split.count()) parts.splice(0, 2, num(await split.getAttribute('data-tax')), num(await split.getAttribute('data-fees')))
+    expect(parts.reduce((a, b) => a + b, 0), 'the tax and the fees are not the upkeep').toBe(upkeep)
+    const cardBuy = num((await first.innerText()).match(/Buy ([\d,]+)/)![1].replace(/,/g, ''))
+    expect(Math.abs(num(await up.getAttribute('data-sale')) - cardBuy - upkeep - num(await first.getAttribute('data-profit'))), 'sale less buy less upkeep is not the card profit').toBeLessThanOrEqual(2)
+    expect(await sideways(page), 'a card with its upkeep scrolls sideways').toBe(false)
+
     // MORE: THE SAME MAP OVER THE LIST
     const more = page.getByTestId('hq-moves-more')
     await expect(more, 'the corp world serves more than three moves').toBeEnabled()
@@ -133,6 +146,10 @@ for (const size of SIZES)
     await expect(own).toBeVisible({ timeout: 60_000 })
     await expect(own.getByTestId('small-chart')).toHaveCount(1)
     await expect(own.getByTestId('corp-fleet-map')).toHaveAttribute('data-legs', '1', { timeout: 60_000 })
+    // 0539: HER RUN'S MONEY is drawn only for a fleet in port (the server prices a run from the harbour she lies in); under way nothing is
+    // asked and nothing is drawn, so what stands is either nothing or Assign's own words
+    const money = own.getByTestId('corp-assign-money')
+    if (await money.count()) await expect(money).toContainText(/Sale [\d,]+ . Buy [\d,]+ . Upkeep [\d,]+/)
     await expect(own.getByTestId('corp-sheet-wages')).toHaveText(/a day/)
     expect(num(await own.getByTestId('corp-sheet-wages').getAttribute('data-wages'))).toBeGreaterThanOrEqual(0)
     const crew = own.getByTestId('corp-sheet-crew')

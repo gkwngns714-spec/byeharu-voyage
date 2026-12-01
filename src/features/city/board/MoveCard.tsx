@@ -106,6 +106,8 @@ export function MoveCard({
   const cost = s.kind === 'trade' || s.kind === 'invest' ? (s.needs.cost ?? null) : null
   // a trade card's coin is what she buys the cargo for, said with the word Assign's foot says it with ("Buy"); an investment's is its cost
   const costWord = cost === null ? '' : s.kind === 'trade' ? `${t('corp.buy')} ${formatDucats(cost)}` : t('hq.cost', { n: formatDucats(cost) })
+  // 0539: the run's upkeep and its parts, as the board serves them (the card's own figures); a trade card only
+  const costs = s.kind === 'trade' ? (s.costs ?? null) : null
   const flag = s.kind === 'trade' || s.kind === 'contract' ? (s.needs.to ?? null) : null
   const risk = (s.kind === 'trade' || s.kind === 'contract') && s.risk ? riskMark(s.risk) : null
   // 0483: a contract to take loads at its harbour A (a chip when she lies elsewhere) and holds her collateral
@@ -181,6 +183,11 @@ export function MoveCard({
               {costWord}
             </NeedChip>
           )}
+          {costs && (
+            <NeedChip icon="coin" label={`${t('corp.upkeep')} ${formatDucats(costs.upkeep)}`}>
+              <span data-testid="hq-move-upkeep" data-upkeep={costs.upkeep} data-sale={costs.sale}>{`${t('corp.upkeep')} ${formatDucats(costs.upkeep)}`}</span>
+            </NeedChip>
+          )}
           {loadAt && (
             <NeedChip icon="anchor" label={t('hq.loadAt', { port: portNameOf(portByCode, loadAt) })}>
               <span className="inline-flex items-center gap-1" data-testid="hq-move-load">
@@ -234,6 +241,11 @@ export function MoveCard({
             </span>
           )}
         </span>
+        {costs && costs.upkeep > 0 && (
+          <span className="col-span-3 min-w-0 text-t-caption tabular-nums text-ink-faint" data-testid="hq-move-split" data-tax={costs.tax} data-fees={costs.fees}>
+            {`${t('hq.rateTax')} ${formatDucats(costs.tax)} · ${t('corp.fees')} ${formatDucats(costs.fees)}`}
+          </span>
+        )}
       </button>
       {refusal && (
         <div className={slot ? 'pointer-events-none absolute inset-x-0 bottom-0' : undefined}>
