@@ -77,7 +77,7 @@ begin
   if v_c is null or (select count(*) from public.company_chart) <> 1 or v_stray <> 0 or v_n < 2
      or get_bit(v_c, floor(90 - v_la.lat)::int * 360 + floor(v_la.lon + 180)::int) <> 1
      or get_bit(v_c, floor(90 - v_sa.lat)::int * 360 + floor(v_sa.lon + 180)::int) <> 1
-     or decode(v_r->>'cells', 'base64') <> v_c or (v_r->>'sight_nm')::numeric <> v_s0 or (v_r->>'company')::boolean is not true then
+     or decode(v_r->>'cells', 'base64') <> public.chart_with_hqs(v_a, v_c) or (v_r->>'sight_nm')::numeric <> v_s0 or (v_r->>'company')::boolean is not true then
     raise exception 'CF_ARRIVAL: lit, her arrival did not paint her course and only her course: % squares, % out of sight, read %', v_n, v_stray, v_r - 'cells';
   end if;
   update public.company_chart c set updated_at = '2000-01-01'::timestamptz where c.player_id = v_a;
