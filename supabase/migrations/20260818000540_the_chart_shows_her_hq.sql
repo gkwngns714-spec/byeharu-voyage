@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- news: The chart now always shows the sea and land around each of your HQ cities.
+-- news: none (the map round a company's HQ is charted; a player sees the map, not an update)
 -- 0540 - THE CHART SHOWS HER HQ  (live: chart_fog_enabled is lit; nothing is written, the read is widened)
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE OWNER (2026-12-01): "i want the map to be visible around the HQ city - for me it is lisbon. player with HQ should have visible map
