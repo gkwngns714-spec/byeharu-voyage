@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Clip, Icon, useWide } from '../components/ui'
-import { useGoTo } from '../chart'
-import { useRouteSeed } from '../features/map/routeSeed'
+import { useRouteSheet } from '../features/map/routeSeed'
 import { openOfficeCity } from '../features/command/officeView'
 import { formatInt, formatRealShort } from '../lib/format'
 import { properName, useT } from '../lib/i18n'
@@ -83,10 +82,8 @@ export function FirstVoyageLine() {
     v.code === 'deliver'
       ? job && fleet
         ? () => {
-            useRouteSeed.getState().plan(fleet.id, fleet.port === job.from.code ? [job.port.code] : [job.from.code, job.port.code])
-            const { openMap } = useGoTo.getState()
-            if (openMap) openMap()
-            else navigate('/map')
+            // drawn where she pressed it, on a small map (app/RouteSheet.tsx; owner 2026-12-01: no tab change)
+            useRouteSheet.getState().show(fleet.id, fleet.port === job.from.code ? [job.port.code] : [job.from.code, job.port.code])
           }
         : null
       : v.code === 'trading'

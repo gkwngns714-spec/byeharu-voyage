@@ -24,3 +24,22 @@ export const useRouteSeed = create<RouteSeedState>((set, get) => ({
     return r
   },
 }))
+
+// THE ROUTE, SHOWN WHERE SHE CHOSE IT (owner, 2026-12-01: *"when assigning things, or doing something, i want to choose, then show on
+// map the route. not go to a different tab. i want going to different tab to be minimum"*). A press that plans a trip ("Plan trip",
+// a request's Deliver, the first voyage's Deliver) asks HERE: the shell's route sheet (src/app/RouteSheet.tsx) opens over the screen
+// she is on, draws the trip on a small map with the server's judgement of each leg, and sails it with the Map's own Final
+// (useRouteBuilder). Only its "Map" press goes on to the Map tab, handing the same stops to the route builder there (`plan` above).
+
+interface RouteSheetState {
+  /** The trip on show; null: no sheet. */
+  readonly trip: { readonly fleetId: string; readonly stops: readonly string[] } | null
+  show: (fleetId: string, stops: readonly string[]) => void
+  close: () => void
+}
+
+export const useRouteSheet = create<RouteSheetState>((set) => ({
+  trip: null,
+  show: (fleetId, stops) => set({ trip: stops.length > 0 ? { fleetId, stops: [...stops] } : null }),
+  close: () => set({ trip: null }),
+}))

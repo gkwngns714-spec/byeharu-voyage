@@ -85,6 +85,9 @@ export const mapDict = defineDict({
     // Row 209 (docs/ROUTE_BUILDER.md): the route builder on the chart.
     setRoute: 'Set route',
     routeTitle: 'Route',
+    // owner 2026-12-01: a trip planned off the map is shown in a sheet where it was chosen (src/app/RouteSheet.tsx)
+    routeSail: 'Sail',
+    routeOnMap: 'Edit on map',
     routeTap: 'Tap a city',
     routeStops: 'Stops {n}',
     routeConfirm: 'Confirm',

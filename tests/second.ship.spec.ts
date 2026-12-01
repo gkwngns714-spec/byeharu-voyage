@@ -147,18 +147,31 @@ for (const glass of PHONES) {
       await noSideways(page, 'the Barca\'s sheet')
       await page.screenshot({ path: info.outputPath('2-sheet.png') })
 
-      // 3. the press: the Map's route builder, the four sellers kept and Lisbon last; nothing is sent
+      // 3. the press: the trip drawn on a small map WHERE SHE PRESSED IT (app/RouteSheet.tsx; owner 2026-12-01: no tab change), the
+      //    four sellers and Lisbon last, each leg judged by the server; nothing is sent
+      const here = page.url()
       await trip.click()
+      const sheet = page.getByTestId('route-sheet')
+      await expect(sheet).toBeVisible({ timeout: 120_000 })
+      expect(page.url(), 'Plan trip left the page it was pressed on').toBe(here)
+      await expect(sheet.getByTestId('route-sheet-map')).toHaveAttribute('data-legs', '5', { timeout: 120_000 })
+      const sheetLegs = sheet.getByTestId('route-sheet-legs')
+      for (const name of ['Funchal', 'La Rochelle', 'Portsmouth', 'Bergen', 'Lisbon']) await expect(sheetLegs).toContainText(name)
+      await expect(sheet.getByTestId('route-sheet-sail')).toBeEnabled({ timeout: 120_000 })
+      await expect(sheet.getByTestId('route-sheet-refusal')).toHaveCount(0)
+      await noSideways(page, 'the route sheet')
+      await page.screenshot({ path: info.outputPath('3-route-sheet.png') })
+
+      // 4. "Edit on map": the one way on to the Map tab, the same stops kept in its route builder
+      await sheet.getByTestId('route-sheet-map-open').click()
       await expect(page).toHaveURL(/\/map$/)
+      await expect(sheet).toHaveCount(0)
       const bar = page.getByTestId('route-bar')
       await expect(bar).toBeVisible({ timeout: 120_000 })
       const legs = bar.getByTestId('route-legs-box')
       for (const name of ['Funchal', 'La Rochelle', 'Portsmouth', 'Bergen', 'Lisbon']) await expect(legs).toContainText(name)
-      // every leg is the server's to judge: once it has, the trip can be sent, and it is not sent by this spec
       await expect(bar.getByTestId('route-final')).toBeEnabled({ timeout: 120_000 })
-      await expect(bar.getByTestId('route-refusal')).toHaveCount(0)
-      await noSideways(page, 'the route builder')
-      await page.screenshot({ path: info.outputPath('3-route.png') })
+      await page.screenshot({ path: info.outputPath('4-route.png') })
       await bar.getByTestId('route-cancel').click()
       await expect(bar).toHaveCount(0)
     })
@@ -246,9 +259,8 @@ for (const glass of PHONES) {
       await noSideways(page, 'the Korean sheet')
       await page.screenshot({ path: info.outputPath('2-sheet-ko.png') })
       await trip.click()
-      await expect(page).toHaveURL(/\/map$/)
-      await expect(page.getByTestId('route-bar')).toBeVisible({ timeout: 120_000 })
-      await noSideways(page, 'the Korean route builder')
+      await expect(page.getByTestId('route-sheet')).toBeVisible({ timeout: 120_000 })
+      await noSideways(page, 'the Korean route sheet')
     })
   })
 }

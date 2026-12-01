@@ -37,7 +37,7 @@ import type { FleetView, HullQuote, LevelsView, PlanLine, Refusal, YardHull, Yar
 import { goTo, useGoTo } from '../chart'
 import { useDeskGood } from '../store/deskGood'
 import { openOfficeCity, useYardAsk } from '../features/command/officeView'
-import { useRouteSeed } from '../features/map/routeSeed'
+import { useRouteSheet } from '../features/map/routeSeed'
 import { properName, useLocale, useT, t as tNow } from '../lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -348,10 +348,8 @@ export function PortYard({
   const trip = hull && plan && hull.buildable && fleet?.port && step === 'wait' ? planStops(plan) : []
   const planTrip = () => {
     if (!fleet?.port || trip.length === 0) return
-    useRouteSeed.getState().plan(fleet.id, [...trip, fleet.port])
-    const { openMap } = useGoTo.getState()
-    if (openMap) openMap()
-    else navigate('/map')
+    // drawn where she pressed it, on a small map (app/RouteSheet.tsx; owner 2026-12-01: no tab change)
+    useRouteSheet.getState().show(fleet.id, [...trip, fleet.port])
   }
 
   // 0465: the order at this yard is ready once its time has passed (the read's `ready`, or the clock since)
