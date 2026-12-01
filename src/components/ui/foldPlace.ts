@@ -23,16 +23,26 @@ export function notePress(target: EventTarget | null): void {
   if (target instanceof Element) lastPress = target
 }
 
+const TOP = '[data-fold-slot="top"]'
+
 /** The slot a page opened now unfolds into: the nearest fold area's round the last press, else the top slot; null off HQ. */
 function findSlot(): HTMLElement | null {
   const area = lastPress?.isConnected ? lastPress.closest('[data-fold-area]') : null
   const own = area ? (Array.from(area.children).find((c) => c.hasAttribute('data-fold-slot')) as HTMLElement | undefined) : undefined
-  return own ?? document.querySelector<HTMLElement>('[data-fold-slot="top"]')
+  return own ?? document.querySelector<HTMLElement>(TOP)
 }
 
-/** Where this page unfolds, fixed when it mounts: a slot on HQ, or null (a pop-up page, as everywhere else). */
+/** Where this page unfolds: a slot on HQ, or null (a pop-up page, as everywhere else). ONCE FOLDED IT STAYS A FOLD: a named area that
+ *  is drawn again (its row re-drawn by a read) is found again by its name, else HQ's top slot. It never turns into a page mid-way (the
+ *  CI run of 2026-12-02: the worker list re-drew under an open Assign and the fold flashed up as a full page). */
 export function useFoldSlot(): HTMLElement | null {
   const folding = useContext(DetailFoldContext)
-  const [slot] = useState(() => (folding ? findSlot() : null))
-  return slot?.isConnected ? slot : null
+  const [first] = useState(() => {
+    const el = folding ? findSlot() : null
+    return el ? { el, name: el.getAttribute('data-fold-slot') ?? '' } : null
+  })
+  if (!first) return null
+  if (first.el.isConnected) return first.el
+  const again = first.name ? document.querySelector<HTMLElement>(`[data-fold-slot="${CSS.escape(first.name)}"]`) : null
+  return again ?? document.querySelector<HTMLElement>(TOP) ?? first.el
 }

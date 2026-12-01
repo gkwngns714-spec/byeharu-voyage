@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon } from './Icon'
 import { KEEP_WORDS_CLASS } from './tileStyles'
 import { DetailFoldContext, notePress } from './foldPlace'
@@ -23,11 +23,12 @@ export function DetailFolds({ children }: { children: ReactNode }) {
 
 /** A part of HQ that may open a page: its content, then the empty slot a page opened from it unfolds into. `top`: HQ's own slot, for
  *  a page opened from no area. */
-export function FoldArea({ children, top = false, className }: { children?: ReactNode; top?: boolean; className?: string }) {
+export function FoldArea({ children, top = false, name, className }: { children?: ReactNode; top?: boolean; name?: string; className?: string }) {
+  // `name`: the area's own name, so a page open in it finds it again when it is drawn anew (foldPlace.ts useFoldSlot)
   return (
     <div data-fold-area="" className={className}>
       {children}
-      <div data-fold-slot={top ? 'top' : ''} />
+      <div data-fold-slot={top ? 'top' : (name ?? '')} />
     </div>
   )
 }
@@ -43,13 +44,15 @@ function scrollerOf(el: HTMLElement): HTMLElement {
 
 /** OPENED, a fold is brought into view; CLOSED, HQ is back where she left it (the scroll it had at the press), however it was closed. */
 function useScrollBack(ref: RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  // a LAYOUT effect: the scroll is given back in the same commit that takes the fold away (a frame later, a read of HQ between the two
+  // saw it moved: hq.away on CI, 2026-12-02); the scroll she had is still in range while the fold stands, and after it goes
+  useLayoutEffect(() => {
     const el = ref.current
     const scroller = el ? scrollerOf(el) : null
     const was = scroller?.scrollTop ?? null
     el?.scrollIntoView({ block: 'nearest' })
     return () => {
-      if (scroller && was !== null) requestAnimationFrame(() => (scroller.scrollTop = was))
+      if (scroller && was !== null) scroller.scrollTop = was
     }
   }, [ref])
 }

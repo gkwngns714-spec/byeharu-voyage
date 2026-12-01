@@ -306,5 +306,8 @@ export function useWorkers(): { rows: WorkerRow[]; jobs: LitJobs | null; land: L
     }),
     [goodByCode, portByCode, land],
   )
-  return { rows, jobs, land, ready: !read.loading && !awayRead.loading, names }
+  // ready ONCE each read has answered: a re-read (after an Assign) keeps the rows standing, so nothing under them is re-drawn (an Assign
+  // unfolded under her row stays where it is: components/ui/foldPlace.ts)
+  const answered = (r: { view: unknown; loading: boolean }) => r.view !== null || !r.loading
+  return { rows, jobs, land, ready: answered(read) && answered(awayRead), names }
 }

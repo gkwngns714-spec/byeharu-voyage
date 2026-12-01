@@ -62,7 +62,7 @@ export function WorkerList() {
           {list.map((r) => (
             <li key={r.id}>
               {/* her Assign and her sheet unfold under her own row (components/ui/foldPlace.ts) */}
-              <FoldArea>
+              <FoldArea name={`worker:${r.id}`}>
                 <FixableRow row={r} names={names} nowMs={nowMs} onPress={press} />
               </FoldArea>
             </li>
