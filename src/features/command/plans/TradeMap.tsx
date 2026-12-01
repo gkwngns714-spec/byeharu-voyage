@@ -1,7 +1,7 @@
 import { useHqPorts } from '../../../live/useHqPorts'
 import { useReachablePorts } from '../../../live/useReachablePorts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { openingBounds, portFogState, SmallChart, type PathStop } from '../../../chart'
+import { legsFrame, portFogState, SmallChart, type PathStop } from '../../../chart'
 import { useCompanyFog } from '../../../live/useChartFog'
 import { Button, Figure, Hint, Icon, Row } from '../../../components/ui'
 import { routeOfFleet } from '../../../domain/route'
@@ -9,7 +9,7 @@ import { useGoodBoard } from '../../../live/useDesk'
 import { useRouteBoard } from '../../../live/useRouteBoard'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { formatPriceDelta, formatTwoClocks, formatVoyageDays, instantMs, realMsToVoyageDays } from '../../../lib/format'
-import { unwrapLongitudes, WORLD_BOUNDS, type LatLon } from '../../../lib/geo'
+import { WORLD_BOUNDS, type LatLon } from '../../../lib/geo'
 import type { FleetView, GoodBoard, SnapshotPort } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { orderTrips, tripOf, type OrderTrip } from '../../../domain/order'
@@ -168,8 +168,7 @@ export function TradeMap({
         const port = portByCode[l.to]
         if (port) pts.push({ lat: port.lat, lon: port.lon })
       }
-      const round = unwrapLongitudes(pts)
-      return openingBounds(round, round, round, aspect)
+      return legsFrame(pts, aspect)
     },
     [planMap, plan, portByCode],
   )
