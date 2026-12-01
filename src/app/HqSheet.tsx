@@ -31,6 +31,7 @@ import { TradeToast } from '../features/command/buysell/TradeToast'
 import { useDeskPlan } from '../features/command/plans/planDraft'
 import { useTripBoard } from '../features/command/plans/useTripBoard'
 import { AssignSheet, WorkerSheet } from '../features/city/corp/AssignSheet'
+import { AwayRecords } from './AwayRecords'
 import { askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } from './hqPlace'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -132,6 +133,8 @@ function AskSheet({ ask, onClose, onDone }: { ask: HqAsk; onClose: () => void; o
           <Report layout={stack} />
         </DetailPage>
       )
+    case 'away':
+      return <AwayRecords onClose={onClose} />
     case 'moves':
       return (
         <DetailPage title={t('hq.moves')} onClose={onClose} data-testid="hq-sheet-moves">

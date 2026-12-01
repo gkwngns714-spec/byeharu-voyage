@@ -1,4 +1,7 @@
-import { Button, Figure, Icon, KEEP_WORDS_CLASS, NeedChip, SheetSection } from '../../../components/ui'
+import { useMemo } from 'react'
+import { Button, Figure, Icon, KEEP_WORDS_CLASS, NeedChip, SheetSection, SignedBars } from '../../../components/ui'
+import { openHq } from '../../../app/hqPlace'
+import { saleBars } from '../../../live/saleOf'
 import { formatDucatsDelta, formatInt } from '../../../lib/format'
 import { translateMaybe, useLocale, useT, type Locale } from '../../../lib/i18n'
 import type { FleetJobsReport, SeaChoice } from '../../../lib/rpc'
@@ -25,6 +28,9 @@ import { JOB_ICON, JOB_STATE_TONE, JOB_STATE_WORD, JOB_KIND_WORD } from './jobMa
 // 0499: A STOPPED JOB WHOSE CODE ONE PRESS MENDS HAS THAT PRESS under its sentence (live/FixButton.tsx; the table is domain/fleet
 // `fixOf`): Repair at the server's price, Assign, Storage. Else none.
 
+/** About forty bars is the most that reads at 390 px (SignedBars.tsx). */
+const BARS = 40
+
 /** A code's entry in dict/codes.ts, in her language, else its English one; null when the code has none. */
 function codeWord(locale: Locale, name: string): string | null {
   return translateMaybe(locale, 'codes', name) ?? translateMaybe('en', 'codes', name)
@@ -37,6 +43,9 @@ export function JobsAway({ report, sea = [] }: { report: Extract<FleetJobsReport
   const manyFleets = useWorld((s) => s.fleets.length > 1)
   const news = report.jobs.filter((j) => j.runs > 0 || j.earned !== 0 || j.state === 'stopped')
   const since = report.since === null ? null : Date.parse(report.since)
+  const events = useWorld((s) => s.events)
+  // one bar a sale made since she last pressed OK, the sales in hand (the store's newest page of events); work that sells nothing draws none
+  const bars = useMemo(() => saleBars(events, since, BARS), [events, since])
   const ends = sea.filter((c) => c.outcome !== null && c.settled_at !== null && (since === null || Date.parse(c.settled_at) > since))
   if (news.length === 0 && ends.length === 0) return null
   return (
@@ -96,7 +105,11 @@ export function JobsAway({ report, sea = [] }: { report: Extract<FleetJobsReport
           )
         })}
       </ul>
-      <div className="mt-3 flex justify-end">
+      {bars.length > 0 && <SignedBars bars={bars} label={t('history.saleBars')} height="h-16" className="mt-3" data-testid="hq-away-bars" />}
+      <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" onClick={() => openHq({ sheet: 'away' })} data-testid="hq-away-records">
+          {t('history.records')}
+        </Button>
         <Button variant="secondary" onClick={() => void seenAwayReport()} disabled={pending} data-testid="hq-away-seen">
           {t('hq.seen')}
         </Button>

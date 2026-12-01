@@ -13,6 +13,12 @@ export const historyDict = defineDict({
     out: 'Out',
     moves: 'Moves',
     movesBars: 'Oldest first',
+    // HQ's While away (2026-12-01): the sale bars, the Records press and its sheet's paging
+    saleBars: 'What each sale left, oldest first',
+    records: 'Records',
+    older: 'Older',
+    newer: 'Newer',
+    since: 'since {time}',
     byKind: 'By kind',
     biggest: 'Biggest moves',
     other: 'Other',
