@@ -11,7 +11,7 @@ import { NoAnswer } from './NoAnswer'
 // THE SEAS — every sea by name, with its harbours (world.sea_conditions' zones). The owner switched the sea limits off on
 // 2026-11-23 ("remove sea limits entirely"; docs/design/hq-command-2026-11-23.md): every sea is open to every fleet, so the face
 // draws no title, no waves and no closed list. 0514: while the seas bite again, each sea says what it asks, and a sea closed to the first
-// fleet says what she is short of (the server's figures; nothing is compared here).
+// fleet says what she is short of (the server's figures; nothing is compared here). 0541: a sea beyond the boundary says "Closed for now".
 
 export function SeasFace({ query, search }: { query: string; search: ReactNode }) {
   const t = useT()
@@ -53,7 +53,7 @@ export function SeasFace({ query, search }: { query: string; search: ReactNode }
             )}
             {walls[r.zone.code] && (
               <span className="block text-t-caption text-ink-muted" data-testid="sea-row-why">
-                {t('seas.closed')} {seaWallAsks(locale, walls[r.zone.code])}
+                {walls[r.zone.code].closedForNow ? t('seas.closedNow') : `${t('seas.closed')} ${seaWallAsks(locale, walls[r.zone.code])}`}
               </span>
             )}
           </Row>

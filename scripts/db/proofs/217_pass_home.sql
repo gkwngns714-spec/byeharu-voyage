@@ -41,6 +41,7 @@ declare
   r record; v_reach numeric; v_a int; v_b int; v_n int := 0; v_bad text; v_at uuid; v_stops text[]; v_hop int; v_x uuid; v_next text;
   v_t timestamptz; v_ms1 numeric; v_ms2 numeric; v_nm int; v_code text;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   update public.world_config set value = 'false'::jsonb where key = 'sea_conditions_bite';
   v_me := public.new_house('00000000-0513-4000-8000-0000000002a1', 'Casa do Regresso 217', 'PRT');
   select id into v_fl from public.fleets where player_id = v_me;

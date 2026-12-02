@@ -47,6 +47,7 @@ declare
   a jsonb; b jsonb;
   k int;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   update public.world_config set value = 'false'::jsonb where key in ('sea_conditions_bite', 'sea_conditions_bite_npc');
 
   -- ── SC_TABLE ──

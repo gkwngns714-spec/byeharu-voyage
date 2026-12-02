@@ -11,6 +11,7 @@ export const seasDict = defineDict({
     filter: 'Filter seas',
     harbours: { one: '{n} harbour', other: '{n} harbours' },
     wallHead: '{sea} closed',
+    wallHeadNow: '{sea} closed for now',
     wallTitle: 'Title {have} / {need}',
     wallWaves: 'Wave resistance {have} / {need}',
     wallBoth: 'Title {title} / {needTitle} · Wave resistance {waves} / {needWaves}',
@@ -19,6 +20,7 @@ export const seasDict = defineDict({
     fixWaves: 'fit planking',
     asks: 'Level {level} · Wave resistance {waves}',
     closed: 'Closed',
+    closedNow: 'Closed for now',
   },
   ko: {
     seas: '바다',

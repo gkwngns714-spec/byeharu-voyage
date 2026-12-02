@@ -19,6 +19,7 @@ export function seaName(locale: Locale, wall: Pick<SeaWall, 'zoneName'>): string
 
 /** What the sea asks that she does not hold, as HAVE / NEED: `Title 1 / 4 · Wave resistance 12 / 30`. */
 export function seaWallAsks(locale: Locale, wall: SeaWall): string {
+  if (wall.closedForNow) return ''   // 0541: beyond the boundary nothing she holds opens it
   const out: string[] = []
   if (wall.shortTitle === null || wall.shortWave === null) {
     return wall.title !== null && wall.wave !== null
@@ -32,6 +33,7 @@ export function seaWallAsks(locale: Locale, wall: SeaWall): string {
 
 /** What to do about it; empty when the server did not say which ask is short. */
 function seaWallFix(locale: Locale, wall: SeaWall): string {
+  if (wall.closedForNow) return ''
   const out: string[] = []
   if (wall.shortTitle) out.push(translate(locale, 'seas.fixTitle', { need: wall.needsTitle }))
   if (wall.shortWave) out.push(translate(locale, 'seas.fixWaves'))
@@ -40,7 +42,7 @@ function seaWallFix(locale: Locale, wall: SeaWall): string {
 
 /** The whole wall: the sea, what it asks, what to do. */
 export function seaWallWords(locale: Locale, wall: SeaWall): string {
-  return [translate(locale, 'seas.wallHead', { sea: seaName(locale, wall) }), seaWallAsks(locale, wall), seaWallFix(locale, wall)]
+  return [translate(locale, wall.closedForNow ? 'seas.wallHeadNow' : 'seas.wallHead', { sea: seaName(locale, wall) }), seaWallAsks(locale, wall), seaWallFix(locale, wall)]
     .filter((s) => s !== '')
     .join(' · ')
 }
