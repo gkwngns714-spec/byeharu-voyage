@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { openHq } from '../../../app/hqPlace'
-import { Chip, Icon, SheetSection, Skeleton } from '../../../components/ui'
+import { Chip, FOLD, FoldMark, Icon, SheetSection, Skeleton } from '../../../components/ui'
 import { MOVE_KINDS, type MoveKind } from '../../../domain/hq'
 import { formatInt } from '../../../lib/format'
 import { useT, type TKey } from '../../../lib/i18n'
@@ -141,10 +141,12 @@ export function HqBoard({ board }: { board: Board }) {
               type="button"
               disabled={!more}
               onClick={() => openHq({ sheet: 'moves' })}
-              className="min-h-11 min-w-11 text-t-label text-accent disabled:text-ink-faint disabled:opacity-45"
+              {...(more ? FOLD : {})}
+              className="flex min-h-11 min-w-11 items-center gap-1 text-t-label text-accent disabled:text-ink-faint disabled:opacity-45"
               data-testid="hq-moves-more"
             >
               {t('hq.more')}
+              {more && <FoldMark size={14} />}
             </button>
           </span>
         }

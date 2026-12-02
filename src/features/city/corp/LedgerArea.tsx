@@ -1,4 +1,4 @@
-import { Bar, SheetSection, Skeleton } from '../../../components/ui'
+import { Bar, FOLD, FoldMark, SheetSection, Skeleton } from '../../../components/ui'
 import { openHq } from '../../../app/hqPlace'
 import { formatDucatsDelta } from '../../../lib/format'
 import { translateMaybe, useLocale, useT, type TKey } from '../../../lib/i18n'
@@ -80,6 +80,7 @@ export function LedgerArea({ rate, asking = false }: { rate: HqRate | null; aski
       <button
         type="button"
         onClick={() => openHq({ sheet: 'report' })}
+        {...FOLD}
         className="flex w-full flex-col gap-2 rounded-tile bg-surface p-3 text-left transition hover:bg-surface-2"
         data-testid="corp-ledger-open"
       >
@@ -103,7 +104,10 @@ export function LedgerArea({ rate, asking = false }: { rate: HqRate | null; aski
             </span>
           )
         })}
-        <span className="self-end text-t-label text-accent">{t('corp.report')}</span>
+        <span className="flex items-center gap-1 self-end text-t-label text-accent">
+          {t('corp.report')}
+          <FoldMark size={14} />
+        </span>
       </button>
     </SheetSection>
   )

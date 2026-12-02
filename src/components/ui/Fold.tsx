@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon } from './Icon'
 import { KEEP_WORDS_CLASS } from './tileStyles'
-import { DetailFoldContext, notePress } from './foldPlace'
+import { DetailFoldContext, notePress, pressedTrigger } from './foldPlace'
 import { useT } from '../../lib/i18n'
 
 // HQ's folds (foldPlace.ts says why and where). Three pieces: the provider HQ mounts, an area with its slot, and the fold itself.
@@ -33,6 +33,23 @@ export function FoldArea({ children, top = false, name, className }: { children?
   )
 }
 
+/** THE FOLD MARK (owner 2026-12-02: *"i can't distinguish which to fold"*): the one small chevron every control that opens a fold wears
+ *  (with `FOLD`, foldPlace.ts): right while it is closed, down while its fold stands (index.css turns it by `aria-expanded`). The only
+ *  place the mark is drawn; a control that does not fold wears none. */
+export function FoldMark({ size = 16, className = '' }: { size?: number; className?: string }) {
+  return <Icon name="chevron" size={size} className={`fold-mark shrink-0 ${className}`} />
+}
+
+/** WHILE A FOLD STANDS, THE CONTROL THAT OPENED IT IS OPEN: `aria-expanded` true (index.css lights it), false again when the fold
+ *  goes, however it goes. The one place this is set, for every fold at once. */
+function useTriggerLit() {
+  useLayoutEffect(() => {
+    const trigger = pressedTrigger()
+    trigger?.setAttribute('aria-expanded', 'true')
+    return () => trigger?.setAttribute('aria-expanded', 'false')
+  }, [])
+}
+
 /** The box that scrolls round `el` (HQ's page), or the document's. */
 function scrollerOf(el: HTMLElement): HTMLElement {
   for (let p = el.parentElement; p; p = p.parentElement) {
@@ -57,12 +74,16 @@ function useScrollBack(ref: RefObject<HTMLElement | null>) {
   }, [ref])
 }
 
+/** The fold's left edge: the accent line that ties an open fold to the control lit above it. */
+const FOLD_EDGE = 'border-l-2 border-accent pl-2'
+
 /** A tray unfolded in place (HQ's trade): in flow, brought into view, and HQ's scroll given back when it closes, as a fold's. */
 export function InFold({ children, ...rest }: { children: ReactNode } & { 'data-testid'?: string; 'data-detail-fold'?: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useScrollBack(ref)
+  useTriggerLit()
   return (
-    <div ref={ref} {...rest}>
+    <div ref={ref} {...rest} className={`${FOLD_EDGE} ${rest.className ?? ''}`}>
       {children}
     </div>
   )
@@ -87,6 +108,7 @@ export function DetailFold({
   const t = useT()
   const ref = useRef<HTMLElement>(null)
   useScrollBack(ref)
+  useTriggerLit()
   return (
     <section
       ref={ref}
@@ -94,7 +116,7 @@ export function DetailFold({
       aria-label={typeof title === 'string' ? title : undefined}
       data-detail-page=""
       data-detail-fold=""
-      className="@container my-3 scroll-mt-3 rounded-card border border-accent/40 bg-surface text-ink shadow-sheet"
+      className="@container my-3 scroll-mt-3 rounded-card border border-l-4 border-accent/40 border-l-accent bg-surface text-ink shadow-sheet"
       {...rest}
     >
       {/* the title, its figure and word turn onto a second line before the close is pushed off a 320-px glass */}

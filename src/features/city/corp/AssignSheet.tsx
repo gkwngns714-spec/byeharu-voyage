@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { Bar, Button, Countdown, DetailPage, Figure, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
+import { Bar, Button, Countdown, DetailPage, FOLD, FoldMark, Figure, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
 import { fleetCrew } from '../../../domain/fleet'
 import { openHq, type HqAsk } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
@@ -707,15 +707,17 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
             )}
           </div>
           <div className={`mt-2 grid gap-2 ${row.kind === 'fleet' ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            <Button variant="primary" disabled={!row.assignable || (worker === PARTY && row.state !== 'idle')} onClick={() => openHq({ sheet: 'assign', worker })} data-testid="corp-sheet-change">
+            <Button variant="primary" disabled={!row.assignable || (worker === PARTY && row.state !== 'idle')} onClick={() => openHq({ sheet: 'assign', worker })} {...FOLD} data-testid="corp-sheet-change">
               {row.state === 'idle' || (row.kind === 'fleet' && !job) ? t('corp.assign') : t('corp.change')}
+              <FoldMark />
             </Button>
             <Button variant="secondary" busy={busy || (pending && worker !== PARTY)} disabled={busy || pending || !stoppable} onClick={stop} data-testid="corp-sheet-stop">
               {t('corp.stop')}
             </Button>
             {row.kind === 'fleet' && (
-              <Button variant="secondary" onClick={() => openHq({ sheet: 'fleet', fleet: worker })} data-testid="corp-sheet-ship">
+              <Button variant="secondary" onClick={() => openHq({ sheet: 'fleet', fleet: worker })} {...FOLD} data-testid="corp-sheet-ship">
                 {t('corp.ship')}
+                <FoldMark />
               </Button>
             )}
           </div>

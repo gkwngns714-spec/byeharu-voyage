@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Icon } from '../../../components/ui'
+import { FOLD, FoldMark } from '../../../components/ui'
 import { formatDucatsDelta } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { CompanyPage } from './CompanyPage'
@@ -53,8 +53,7 @@ export function RateWhy({ board }: { board: Board }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
+        {...FOLD}
         title={t('hq.rateDay')}
         data-testid="hq-bridge-rate"
         data-span="24h"
@@ -63,7 +62,7 @@ export function RateWhy({ board }: { board: Board }) {
       >
         <span className={`flex items-center gap-1 whitespace-nowrap text-t-figure ${fresh ? 'text-ink-muted' : toneOf(rate.per_hour)}`} data-testid="hq-rate-figure" data-fresh={fresh}>
           {fresh ? t('hq.measuring') : t('hq.perHour', { n: formatDucatsDelta(rate.per_hour) })}
-          <Icon name="chevron" size={14} aria-hidden />
+          <FoldMark size={14} />
         </span>
         <span className="whitespace-nowrap text-t-caption text-ink-faint">{t('hq.rateLast')}</span>
       </button>

@@ -1,4 +1,4 @@
-import { Bar, Countdown, Icon, KEEP_WORDS_CLASS, Portrait } from '../../../components/ui'
+import { Bar, Countdown, FOLD, FoldMark, Icon, KEEP_WORDS_CLASS, Portrait } from '../../../components/ui'
 import { useT } from '../../../lib/i18n'
 import { ShipPicture } from '../../../live/ShipPicture'
 import { actionWord, figureWord, rateWords, stateWord, type ActionNames, type WorkerRow as Row } from './workerRows'
@@ -25,7 +25,7 @@ function fillOf(bar: Row['bar'], nowMs: number): number {
   return Math.max(0, Math.min(100, ((nowMs - bar.fromMs) / (bar.toMs - bar.fromMs)) * 100))
 }
 
-export function WorkerRow({ row, names, nowMs, onPress, pill, fixCost, fixKind, note }: { row: Row; names: ActionNames; nowMs: number; onPress: (row: Row) => void; pill?: string; fixCost?: number | null; /** 0497: which press the pill is, when the row's `fix` is resolved by the server (a wreck: sell | tow). */ fixKind?: string; /** 0497: words for her action's line while a press stands ("Tow to Colombo"). */ note?: string }) {
+export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixCost, fixKind, note }: { row: Row; /** False when her press does something else than unfold her sheet (a paid fix, a tow): no fold mark. */ folds?: boolean; names: ActionNames; nowMs: number; onPress: (row: Row) => void; pill?: string; fixCost?: number | null; /** 0497: which press the pill is, when the row's `fix` is resolved by the server (a wreck: sell | tow). */ fixKind?: string; /** 0497: words for her action's line while a press stands ("Tow to Colombo"). */ note?: string }) {
   const t = useT()
   const idle = row.state === 'idle'
   const act = idle && row.assignable
@@ -37,6 +37,7 @@ export function WorkerRow({ row, names, nowMs, onPress, pill, fixCost, fixKind, 
     <button
       type="button"
       onClick={() => onPress(row)}
+      {...(folds ? FOLD : {})}
       className={`flex w-full flex-col justify-center gap-2 rounded-tile bg-surface px-3 text-left transition hover:bg-surface-2 lg:flex-row lg:items-center lg:gap-4 ${HEIGHT} ${idle ? 'ring-1 ring-inset ring-accent' : ''}`}
       data-testid="corp-worker"
       data-worker={row.id}
@@ -85,6 +86,7 @@ export function WorkerRow({ row, names, nowMs, onPress, pill, fixCost, fixKind, 
             {state}
           </span>
         )}
+        {folds && <FoldMark />}
       </span>
       {/* the bar's line stands in every state, empty or not, so the row is one height */}
       <span className="flex min-h-5 min-w-0 items-center gap-3 lg:flex-1">
