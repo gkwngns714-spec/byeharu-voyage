@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Card, DetailFolds, FoldArea, Icon, LoadMeter, Note, PageSplit, Row, ScrollPane, Sheet, Skyline, skylineOf, type IconName, type LoadStep } from '../../components/ui'
+import { Card, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, PageSplit, Row, ScrollPane, Sheet, Skyline, skylineOf, type IconName, type LoadStep } from '../../components/ui'
 import { ShellStateContext, useShellState } from '../../app/shellState'
 import { ShellFrame } from '../../app/ShellFrame'
 import { alongsideAt, fleetPortCode, housePortCode, whereabouts, whereLine } from '../../domain/fleet'
@@ -547,8 +547,9 @@ function CityFrame({
                       <Plate icon={d.icon} word={t(d.label)} figure={{ text: `${levelName(locale, FROM.track)} ${FROM.level}`, name: t('city.opensAt'), mark: 'levelUp' }} />
                     </div>
                   ) : (
-                    <button key={d.id} type="button" onClick={() => openHq({ sheet: d.id })} data-testid={`city-office-${d.id}`} className={plateClass('off')}>
+                    <button key={d.id} type="button" onClick={() => openHq({ sheet: d.id })} {...FOLD} data-testid={`city-office-${d.id}`} className={`relative ${plateClass('off')}`}>
                       <Plate icon={d.icon} word={t(d.label)} figure={doorFigure[d.id]} />
+                      <FoldMark size={14} className="absolute right-1.5 top-1.5" />
                     </button>
                   ),
                 )}

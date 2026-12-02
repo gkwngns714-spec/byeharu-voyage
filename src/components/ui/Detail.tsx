@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { DetailFold } from './Fold'
-import { useFoldSlot } from './foldPlace'
+import { DetailFold, FoldMark } from './Fold'
+import { FOLD, useFolds, useFoldSlot } from './foldPlace'
 import { Icon } from './Icon'
 import type { IconName } from './icons'
 import { ScrollPane } from './ScrollPane'
@@ -42,10 +42,13 @@ export function SummaryRow({
   figure,
   meter,
   onClick,
+  folds = true,
   className = '',
   ...rest
 }: {
   title: ReactNode
+  /** False for a row that does not open a page (it picks, it toggles): on HQ it then wears no fold mark. */
+  folds?: boolean
   /** The row's glyph (`icons.ts`), in gold before its title (2026-11-23, visual pass 2: a door you can find by its mark, as HQ's plates are). */
   icon?: IconName
   /** The block's key figure — a number, a formatted string, a `<Figure>`. */
@@ -70,10 +73,13 @@ export function SummaryRow({
   // Port) the bar was invisible and its 12-px inset read as a row out of line with the card's title and with every plain row. It is
   // `surface-2` now, the tone of every pressable inset, so it is a bar on the sea and in a card alike (two in a stack: `SUMMARY_STACK_CLASS`, cardStyles.ts).
   // Inside a `narrow:` container the row has no inset and no fill, as before.
+  // ON HQ A SUMMARY'S PAGE UNFOLDS IN PLACE, so the row wears the fold mark (Fold.tsx); elsewhere it opens a page and the chevron only points on
+  const unfolds = useFolds() && folds
   return (
     <button
       type="button"
       onClick={onClick}
+      {...(unfolds ? FOLD : {})}
       data-summary-row=""
       className={`flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 rounded-control bg-surface-2 px-3 py-2 text-left transition hover:bg-edge narrow:bg-transparent narrow:relative narrow:flex-wrap narrow:content-center narrow:justify-start narrow:gap-y-0 narrow:px-0 narrow:pr-6 ${className}`}
       {...rest}
@@ -98,7 +104,7 @@ export function SummaryRow({
           slots align.spec reads: label · value (beside it) · action (the edge affordance). */}
       {figure !== undefined && <span data-row-cell="value" className="shrink-0 text-t-caption tabular-nums text-ink-muted">{figure}</span>}
       <span data-row-cell="action" className="ml-auto flex shrink-0 items-center justify-end gap-2 text-t-caption tabular-nums text-ink-muted narrow:absolute narrow:right-0 narrow:top-[11px] narrow:ml-0">
-        <Icon name="chevron" size={16} />
+        <FoldMark />
       </span>
       {/* THE ROW'S BAR (2026-11-23, slice 7): a summary that is a share of a whole (the Report's sections) draws it as a full-width line under its title. */}
       {meter !== undefined && (

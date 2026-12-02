@@ -16,12 +16,27 @@ import { createContext, useContext, useState } from 'react'
 /** True under HQ's provider: a page unfolds in place. */
 export const DetailFoldContext = createContext(false)
 
+/** Is this control under HQ's provider: does what it opens unfold in place (so it wears the fold mark)? */
+export function useFolds(): boolean {
+  return useContext(DetailFoldContext)
+}
+
 /** The element pressed last under the provider (set by its capture listener; read when a page mounts). */
 let lastPress: Element | null = null
 
 export function notePress(target: EventTarget | null): void {
   if (target instanceof Element) lastPress = target
 }
+
+/** THE CONTROL THAT OPENED A FOLD (the one the player pressed last, or what holds it): the one that wears the fold mark (`FOLD`,
+ *  Fold.tsx), or null when the press was no marked control (a link's sheet, an arrival). */
+export function pressedTrigger(): HTMLElement | null {
+  return lastPress?.isConnected ? lastPress.closest<HTMLElement>('[data-fold-trigger]') : null
+}
+
+/** THE FOLD MARK'S ONE SET OF PROPS: spread on every control that opens a fold. `aria-expanded` is false here and is flipped to true
+ *  by the fold itself while it stands (Fold.tsx `useTriggerLit`); the chevron is `FoldMark`, the lit look is index.css. */
+export const FOLD = { 'data-fold-trigger': '', 'aria-expanded': false } as const
 
 const TOP = '[data-fold-slot="top"]'
 

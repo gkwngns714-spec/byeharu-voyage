@@ -1,4 +1,4 @@
-import { Clip, Hint, Icon, Skeleton, goodIcon } from '../../../components/ui'
+import { Clip, FOLD, FoldMark, Hint, Icon, Skeleton, goodIcon, useFolds } from '../../../components/ui'
 import { cargoPort, fleetCargoByCode, paidPerTun } from '../../../domain/fleet'
 import { PortFlag } from '../../../live/PortFlag'
 import { useGoodBoard, usePriceWhy } from '../../../live/useDesk'
@@ -178,11 +178,14 @@ function PlaceRow({
   onPress: () => void
 }) {
   const t = useT()
+  // on HQ a place's press unfolds the trade tray in place: the line wears the fold mark
+  const folds = useFolds()
   return (
     <li>
       <button
         type="button"
         onClick={onPress}
+        {...(folds ? FOLD : {})}
         aria-pressed={on}
         className={[
           // ONE WRAPPING LINE (2026-11-11, the full-names slice): the city, then its three figures together at the right. The city is
@@ -237,6 +240,7 @@ function PlaceRow({
           >
             {profit === null ? '—' : formatPriceDelta(profit)}
           </span>
+          {folds && <FoldMark size={14} className="self-center" />}
         </span>
       </button>
     </li>

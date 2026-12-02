@@ -1115,3 +1115,17 @@ html:lang(ko) body {
 .bv-row-line:has(> button:only-child:not([data-act-cell])) {
   margin-block: calc((1.5rem - 2.75rem) / 2);
 }
+
+/* THE FOLD MARK (owner 2026-12-02: "i can't distinguish which to fold"; components/ui/Fold.tsx `FoldMark`, foldPlace.ts `FOLD`): a control that
+   opens a fold wears the chevron, right while closed, down while open; the open one is ringed in the accent, the fold under it is edged in
+   it. An outline, so it adds no size and moves nothing, and it sits over any control's own ring. */
+.fold-mark {
+  transition: transform 150ms ease-out;
+}
+[data-fold-trigger][aria-expanded='true'] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+[data-fold-trigger][aria-expanded='true'] .fold-mark {
+  transform: rotate(90deg);
+}

@@ -1,4 +1,4 @@
-import { Figure, IconDisc, KEEP_WORDS_CLASS, NeedChip, Note, goodIcon, tileToneClass, type NeedTone } from '../../../components/ui'
+import { FOLD, FoldMark, Figure, IconDisc, KEEP_WORDS_CLASS, NeedChip, Note, goodIcon, tileToneClass, type NeedTone } from '../../../components/ui'
 import type { Move } from '../../../domain/hq'
 import { formatDucats, formatDucatsDelta, formatInt, formatRealShort } from '../../../lib/format'
 import type { HqMove, HqRace, HqRisk, ShipRole, ShipRoleWhy } from '../../../lib/rpc'
@@ -7,6 +7,7 @@ import { PortFlag } from '../../../live/PortFlag'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { KIND_ICON, ROLE_ICON, ROLE_WORD } from './jobMarks'
 import { useServedPress } from './servedPress'
+import { useMoveFolds } from './useMovePress'
 import type { MoveData } from './useBoard'
 
 // ONE MOVE AS A CARD (docs/design/hq-command-2026-11-23.md): the activity's glyph on a disc, what it is (whole names, never cut), the
@@ -62,6 +63,8 @@ export function MoveCard({
   const pending = useServedPress((s) => s.pending === move.id)
   const d = move.data
   const goodName = (code: string) => properName('good', code, goodByCode[code]?.name ?? code)
+  // the card wears the fold mark when its press unfolds a sheet (useMovePress.ts), and not when it commits its own act
+  const folds = useMoveFolds()(d)
   // a card is a served move; no other shape is built (useBoard.ts)
   if (d.kind !== 'served') return null
   const s = d.move
@@ -90,7 +93,7 @@ export function MoveCard({
     }
   }
 
-  const title = servedTitle(s)
+const title = servedTitle(s)
   const fleetName = manyFleets ? (s.fleet_name ?? null) : null
   const headline =
     s.kind === 'yard'
@@ -125,6 +128,7 @@ export function MoveCard({
       <button
         type="button"
         onClick={() => onPress(d)}
+        {...(folds ? FOLD : {})}
         disabled={pending}
         aria-busy={pending || undefined}
         className={`grid w-full grid-cols-[auto_minmax(min-content,1fr)_auto] items-start gap-x-3 gap-y-1.5 rounded-tile p-3 text-left disabled:opacity-60 ${slot ? 'min-h-full content-start' : ''} ${tileToneClass(inline)}`}
@@ -160,11 +164,14 @@ export function MoveCard({
         </span>
         {/* THE TITLE KEEPS ITS WORDS, THE FIGURE GIVES WAY (a 320-px glass: "Quicksilver" stood under "+27,583 / hour"): the title's column is
             never under its longest word, and the hour's figure turns at its space when the card is narrow */}
-        <span className="flex flex-col items-end self-center" data-testid="hq-move-figure">
-          {headline !== null && <Figure value={headline} tone={tone} />}
-          {move.perHour !== null && (
-            <span className="text-right text-t-caption tabular-nums text-success">{t('hq.perHour', { n: formatDucatsDelta(move.perHour) })}</span>
-          )}
+        <span className="flex items-center gap-1.5 self-center">
+          <span className="flex flex-col items-end" data-testid="hq-move-figure">
+            {headline !== null && <Figure value={headline} tone={tone} />}
+            {move.perHour !== null && (
+              <span className="text-right text-t-caption tabular-nums text-success">{t('hq.perHour', { n: formatDucatsDelta(move.perHour) })}</span>
+            )}
+          </span>
+          {folds && <FoldMark />}
         </span>
         <span className="col-span-3 flex flex-wrap gap-1.5" data-testid="hq-move-needs">
           {fleetName && (
