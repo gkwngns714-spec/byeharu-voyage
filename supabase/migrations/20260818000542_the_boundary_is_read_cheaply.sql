@@ -8,6 +8,8 @@
 --   profiled (pg_stat_xact_user_functions, 2,811 ms): public.sea_open_rung 386 calls 149 ms SELF (a SECURITY DEFINER function with its own search_path is called,
 --   never inlined: about 0.4 ms a call), public.sea_refusal 386 calls 267 ms self (0541 asks public.sea_conditions_on() for every row of every call), sea_judge 502
 --   ms in all; the rest is older (public.player_progress 74 calls 626 ms, world.board_sell_memo 1,686 ms in all).
+-- SUPERSEDES 0541's public.sea_open_rung(boolean) and public.seas_judged() (re-cut whole: the same bodies, made plain SQL so they are inlined) and re-cuts
+--   public.sea_refusal by one hunk. A no-op for every answer (asserted below); everything that moves together moves here.
 -- WHAT (0541's two readers made plain, its rule's switch read once a call; nothing else):
 --   public.sea_open_rung(home)  REPLACED: the same body, a plain SQL function (no SECURITY DEFINER, no SET): the planner inlines it into its callers, as
 --                               public.sea_conditions_on is inlined. Every caller is SECURITY DEFINER, so it reads world_config with the same rights as before.
