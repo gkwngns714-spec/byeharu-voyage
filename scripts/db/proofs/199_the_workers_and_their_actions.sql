@@ -11,7 +11,7 @@
 -- @pass WR_DOOR    every option served, at home and in a second harbour, is taken by cmd.set_fleet_job; a party's by cmd.land_send
 -- @pass WR_CYCLE   a run there and back lasts longer than the same card one way (the Best run), by its sail back and a dock turn, and earns less by the sail back's cost
 -- @pass WR_RANGE   with her reach shortened no run is offered past it: the far trip is shut by the leg judge, and what is still offered is still taken
--- @pass WR_TICK    a run set from an option is started by the tick: her row is working, its stamps are the voyage's, its leg is out; her BUY's ledger row carries her fleet
+-- @pass WR_TICK    a run set from an option is started by the tick: her row is working, its stamps are the voyage's, its leg is out (to the sale or a stop on the way); her BUY's ledger row carries her fleet
 -- @pass WR_RUNS    her own runs (three BUYs since the job was set) replace the quote: basis runs, two whole runs, coin and experience an hour from her rows
 -- @pass WR_AWAY    a party past the away cap is stopped (cap) on her row and in world.away_report's parties, with its turns come home; the report's old keys stand
 -- @pass WR_COST    world.workers() and world.actions() timed here (printed, never judged: a proof must not depend on the machine's speed); no option is left out by the clock
@@ -176,7 +176,11 @@ begin
   call public.tick_fleet_jobs(false);
   v_w := world.workers() #> '{workers,0}';
   if (select f.status from public.fleets f where f.id = v_fa) <> 'SAILING' or v_w->>'state' <> 'working' or v_w->>'worker_state' <> 'sea'
-     or v_w #>> '{action,id}' <> v_f->>'id' or v_w #>> '{progress,leg}' <> 'out' or v_w #>> '{progress,to_port}' <> v_f->>'sell'
+     or v_w #>> '{action,id}' <> v_f->>'id'
+     -- the leg out: straight to the sale, or (0494: a run longer than one leg sails harbour by harbour) to the first stop on the way; either way the
+     -- harbour her voyage is bound for. Which it is is the market's: the Best run's sale is the dearest she can reach (CI 2026-12-02: LIS -> FAM, 2,316 nm, by GIB)
+     or v_w #>> '{progress,leg}' not in ('out', 'way') or (v_w #>> '{progress,leg}' = 'out' and v_w #>> '{progress,to_port}' <> v_f->>'sell')
+     or v_w #>> '{progress,to_port}' is distinct from (select p.code from public.voyages v join public.ports p on p.id = v.dest_port_id where v.fleet_id = v_fa and v.status = 'SAILING')
      or v_w #>> '{progress,from_port}' <> v_home
      or (v_w #>> '{progress,from}')::timestamptz <> (select v.departed_at from public.voyages v where v.fleet_id = v_fa and v.status = 'SAILING')
      or (v_w #>> '{progress,to}')::timestamptz <> (select coalesce(v.due_at, v.eta) from public.voyages v where v.fleet_id = v_fa and v.status = 'SAILING')
