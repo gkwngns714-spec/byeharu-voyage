@@ -11,6 +11,9 @@
 --     public.fleet_buy_capacity   the docked tray's Max: a bisected walk of world.quote, up to a dozen counts a good, every one at the same quay, good and fleet
 --     world.board_sell_memo       `buys`: world.quote once per distinct count of a good bought here (0348 FIT), every one at the same quay, good and fleet
 --   while the terms (world.quote_terms: the quay's, and her captains' share of the spread) are the same for every count.
+-- SUPERSEDES public.captain_level(uuid, text) (0160/0527) and public.captain_level_mult(uuid, text) (0160): dropped and made again with a third, optional
+--   argument (null: the same reading as before; a no-op when it is absent); re-cuts public.fleet_buy_capacity, world.board_sell_memo and public.crew_terms by
+--   hunks sliced from their live bodies. Everything that moves together moves here.
 -- WHAT (by hunks; the terms read once a call, handed to the same quote):
 --   public.fleet_buy_capacity (4)  world.quote_terms once, then world.quote_priced with them for every count of the walk (world.quote is exactly
 --                                  world.quote_priced with no terms handed, which then reads world.quote_terms itself).
