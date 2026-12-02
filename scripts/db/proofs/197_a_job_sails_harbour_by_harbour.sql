@@ -37,6 +37,7 @@ declare
   v_orders bigint;
   n       int;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   -- THE SEA IS CALMED for this transaction (hazard_p_max 0, as proofs 04, 11, 157 and 184): a voyage's days are rolled on its own id, new
   -- every run, and a storm, a calm or a raid on a leg moves her days, her stores, her hold or her crew (about one sea-day in 70 meets
   -- something; with a raid on every day this proof went red, 2026-11-25). What is proved here is not the weather.

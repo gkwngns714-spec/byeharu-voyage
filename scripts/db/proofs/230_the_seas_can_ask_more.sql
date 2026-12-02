@@ -16,6 +16,7 @@ declare
   v_me uuid; v_fl uuid; v_sh uuid; v_lis uuid := (select id from public.ports where code = 'LIS'); v_aca uuid := (select id from public.ports where code = 'ACA');
   v_s jsonb; v_b jsonb; v_x numeric; v_y numeric; r record; v_to uuid; v_r jsonb; a jsonb; b jsonb; k text; v_bad text; v_t timestamptz; i int; v_stats jsonb; v_ids uuid[];
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   update public.world_config set value = 'false'::jsonb where key in ('sea_conditions_bite', 'sea_conditions_bite_npc', 'gear_wear_bite');
   -- ── AM_DATA ──
   select string_agg(d.code || ' ' || d.stat, ', ') into v_bad

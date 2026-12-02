@@ -42,7 +42,10 @@ capital. npc are okay"*.
   already by level and wave; under the boundary by "closed for now"); the pathfinder reaches all 88 at both. Dark: 0 refused at 8, 1 at 1 (Torshavn's stored
   course, for the same sea); the pathfinder reaches all 88.
 - Harbours by rung (0514's table): 89 on rung 1 stay open; 165 are closed to companies.
-- Proof 247 (7 markers) green; proofs 215, 217, 218 set the knob to 8 at their top (they prove the world without the boundary) and are green.
+- Proof 247 (7 markers) green. Proofs that prove the world WITHOUT the boundary now set the knob to 8 at their top, and are green: 91, 96, 97, 197, 215, 217,
+  218, 230, 232; 93 also lays one chain fleet at Acapulco again (0541 brought the chain's companies home). Green untouched: 11, 65 (two files), 92, 98, 99, 179,
+  183, 189, 206, 214. Proof 184 (FJ_BEST: "the best job did not send a paying run") is red on main's own chain without 0541 too (run in the main clone): not
+  this slice's. The other proofs were not run locally (CI runs them all on the PR).
 
 ## Seen in the running game (local build, the local PGlite world: the switch dark, the boundary lit; headless at 390 and 1280)
 - Seas page: every sea of rungs 2 to 8 says "Closed for now"; Biscay, the Norwegian, White and Barents Seas (rung 1, wave asks) are open and say nothing.
