@@ -32,8 +32,8 @@ capital. npc are okay"*.
   (no rule ends a fight undecided; decided by default). wrecked: moved, status kept (tow from home 0 miles). laid up: cannot be a company's fleet.
 - Orders released as a tow's (`cmd.clear_for`); a standing job stopped with its words (`fleet_job_note`, `E_BROUGHT_HOME`), never deleted; a standing route paused
   as its owner pauses one. One `BROUGHT_HOME` event a fleet moved. A company whose capital lies beyond the boundary is not moved.
-- Expected on prod: 5 fleets moved (3 Acapulco, 1 Accra, 1 Trondheim), 1 job stopped, 5 events, their pending/failed orders cancelled, 0 voyages ended, 0 battles,
-  the Japanese fleet not moved.
+- Expected on prod: 5 fleets moved (3 Acapulco, 1 Accra, 1 Trondheim), 1 job stopped, 5 events, 4 failed orders cancelled (`orders.sql`), 0 voyages ended,
+  0 battles, 0 routes paused (the one standing route has no fleet), the Japanese fleet not moved.
 
 ## Measured locally (PGlite, the chain to 0541)
 - The file applies and self-asserts in about 21 s on PGlite (most of it the probe: every European harbour asked of the gate and the pathfinder at the knob 1 and
@@ -43,6 +43,12 @@ capital. npc are okay"*.
   course, for the same sea); the pathfinder reaches all 88.
 - Harbours by rung (0514's table): 89 on rung 1 stay open; 165 are closed to companies.
 - Proof 247 (7 markers) green; proofs 215, 217, 218 set the knob to 8 at their top (they prove the world without the boundary) and are green.
+
+## Seen in the running game (local build, the local PGlite world: the switch dark, the boundary lit; headless at 390 and 1280)
+- Seas page: every sea of rungs 2 to 8 says "Closed for now"; Biscay, the Norwegian, White and Barents Seas (rung 1, wave asks) are open and say nothing.
+- Map: green rings on Porto, Setubal, Seville, Cadiz, Gibraltar, Tangier, Ceuta, Sale...; none on Las Palmas (one leg away, Africa's waters).
+- HQ, Trade and Fleets pages: not one of the 165 harbour names beyond Europe appears (best sales: Sanlucar, Cadiz, Porto, Setubal, Hoorn).
+- tests/seas.europeOnly.spec.ts holds the Seas page and the map rings at 390 and 1280. NOT seen: prod (the switch lit there), signed in.
 
 ## Not done / open
 - The readiness reads `public.sea_conditions_ready` / `public.seas_relit_ready` (tools for lighting the switch) preview the boundary too while it stands.

@@ -37,10 +37,11 @@
 --        (public.fleet_job_note: paused_reason E_BROUGHT_HOME), never deleted; a standing route is paused as the owner pauses one ('player'). One event,
 --        BROUGHT_HOME, a fleet moved. Nothing is deleted. A company whose capital lies beyond the boundary is NOT moved (her home seas stay open: the
 --        floor above); a merchant is not a company and is never read.
--- RUN ONCE, HERE, on real rows: every live company is brought home. PROD BEFORE (read 2026-12-02, scripts/ops/harness/europe-only/before.sql + detail.sql):
+-- RUN ONCE, HERE, on real rows: every live company is brought home. PROD BEFORE (read 2026-12-02, scripts/ops/harness/europe-only/before.sql, detail.sql, orders.sql):
 --   19 companies, 19 fleets, all DOCKED; 5 not at home: 3 at Acapulco (rung 8), 1 at Accra (rung 2), 1 at Trondheim (rung 1, a fixed job); 1 company of Japan
---   lies at her own capital Sakai (rung 6) and is NOT moved. EXPECTED WRITES ON PROD: 5 fleets moved, 1 job stopped, 5 BROUGHT_HOME events, their pending and
---   failed orders cancelled (the release), 1 news row, 1 knob row. 0 voyages ended, 0 battles. The notice prints the real counts.
+--   lies at her own capital Sakai (rung 6) and is NOT moved. EXPECTED WRITES ON PROD: 5 fleets moved, 1 job stopped, 5 BROUGHT_HOME events, 4 failed orders
+--   cancelled (the release; orders.sql), 1 news row, 1 knob row. 0 voyages ended, 0 battles, 0 routes paused (the one route has no fleet). The notice prints
+--   the real counts.
 -- NOT CHANGED: any sea, ask, wave, level, course, harbour, raster cell, strait, the switch sea_conditions_bite (prod: true since 0514's step), any merchant
 --   (title null: p_open null: the rule answers as before; npc_sea_floor unmoved, asserted), the readiness reads (public.sea_conditions_ready,
 --   public.seas_relit_ready: while the boundary is lit and the switch dark they preview the boundary; at the knob 8 they read as before).
