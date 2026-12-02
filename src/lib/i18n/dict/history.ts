@@ -122,6 +122,7 @@ export const historyDict = defineDict({
     owed: '; {amount} unpaid',
     insurancePaid: '{who} paid {fleet} {paid}: cargo lost to pirates{lost}{short}.',
     forcedHome: '{fleet} out of supplies, forced into {port}.',
+    broughtHome: '{fleet} brought home to {port}.',
     forcedHomeHold: ' Cargo lost.',
     forcedHomeGift: ' City paid {amount} for repair.',
     named: '{name} · {what}.',

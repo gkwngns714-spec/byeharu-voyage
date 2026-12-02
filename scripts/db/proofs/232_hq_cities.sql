@@ -20,6 +20,7 @@ declare
   v_a uuid; v_b uuid; v_fa uuid; v_lis uuid := (select id from public.ports where code = 'LIS'); v_lon uuid := (select id from public.ports where code = 'LON');
   v_r jsonb; v_x jsonb; v_n int; v_lvl int; v_p0 bigint; v_inf numeric; v_good uuid; k text; v_rate numeric; v_rate2 numeric;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   update public.world_config set value = 'false'::jsonb where key in ('hq_cities_enabled', 'sea_conditions_bite', 'tax_thirty_enabled');
   update public.world_config set value = 'true'::jsonb where key in ('reputation_on', 'assign_home_enabled');
   v_a := public.new_house(c_a, 'Casa das Sedes 232', 'PRT');

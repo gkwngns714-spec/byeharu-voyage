@@ -43,6 +43,7 @@ export const FACE_OF: Record<string, Exclude<Face, 'all'>> = {
   BATTLE_REPORT: 'voyage',
   TOWED: 'voyage',
   FORCED_HOME: 'voyage',
+  BROUGHT_HOME: 'voyage',
   ROUTE_LAP: 'voyage',
   ROUTE_PAUSED: 'voyage',
   HIRED: 'crew',

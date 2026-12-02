@@ -24,6 +24,7 @@ declare
   v_r   jsonb;
   v_c   record;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   if not exists (select 1 from public.sea_zone_boxes b join public.seas s on s.id = b.sea_id where s.code = 'NOR' and b.zone_code = 'GUL') then
     raise exception 'PROOF 96 FAIL: 0401 is not in this world';
   end if;

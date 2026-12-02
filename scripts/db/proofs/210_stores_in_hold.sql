@@ -83,6 +83,7 @@ declare
   v_note text;
   v_news int;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   if (proof.pin_market('00000000-0508-4000-8000-000000000210'::uuid, 'proof-210') ->> 'nonzero')::int < 14000 then
     raise exception 'PROOF 210: the market was not pinned';
   end if;

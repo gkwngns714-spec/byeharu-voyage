@@ -33,6 +33,7 @@ declare
   v_jpn    uuid := (select n.id from public.nations n where n.code = 'JPN');
   v_was    uuid;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   if to_regprocedure('public.sea_conditions_light()') is null then
     raise exception 'PROOF 93 FAIL: 0398 is not in this world';
   end if;
@@ -47,6 +48,9 @@ begin
   -- ── SL_AS_SHIPPED ──
   -- Fleet room has been lit on the chain since 0370: the dark arm of that guard is made here, in this proof's own world.
   update public.world_config set value = 'false'::jsonb where key = 'fleet_room_bite';
+  -- 0541 brought the chain's companies home: one fleet is laid at Acapulco again here, as the chain's world lay before it
+  update public.fleets set port_id = (select id from public.ports where code = 'ACA')
+   where id = (select f.id from public.fleets f join public.players p on p.id = f.player_id and not p.is_npc and p.retired_at is null where f.status = 'DOCKED' order by f.id limit 1);
   v_r := public.sea_conditions_ready();
   if (v_r ->> 'lit')::boolean or (v_r ->> 'ready')::boolean or (v_r ->> 'fleet_room')::boolean or (v_r ->> 'fleets_in_closed_seas')::int < 1 then
     raise exception 'PROOF 93 FAIL: the chain''s world reads ready, lit, or with no company in a far sea: %', v_r;

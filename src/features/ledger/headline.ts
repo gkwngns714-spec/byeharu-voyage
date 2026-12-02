@@ -390,6 +390,11 @@ export function headline(
     // 0279: A SHIP THAT RAN DRY IS FORCED HOME. The hold is lost (the insurance's own line sits
     // beside this one — INSURANCE_PAID with cause FORCED_HOME — and the city's gift is the DONATION
     // movement), and the city she was forced into is the sentence's place.
+    // 0541: only Europe is open for now; every fleet was brought to her capital (her cargo, crew and purse with her).
+    case 'BROUGHT_HOME': {
+      const to = str(p, 'to')
+      return t('history.broughtHome', { fleet, port: to ? portName(to) : t('history.aCity') })
+    }
     case 'FORCED_HOME': {
       const port = str(p, 'port')
       const lost = p['cargo_lost']

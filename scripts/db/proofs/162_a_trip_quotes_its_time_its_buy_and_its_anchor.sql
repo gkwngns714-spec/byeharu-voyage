@@ -37,6 +37,7 @@ declare
   v_real  numeric;
   v_fail  text := '';
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   update public.world_config set value = '0'::jsonb where key = 'hazard_p_max';
   update public.world_config set value = 'false'::jsonb where key in ('economy_closed', 'city_treasury_enabled');
   v_lis := (select h.id from public.ports h where h.code = 'LIS' and h.kind = 'HARBOUR');

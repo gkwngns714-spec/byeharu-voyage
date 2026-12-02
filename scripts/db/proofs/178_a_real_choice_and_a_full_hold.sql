@@ -45,6 +45,7 @@ declare
   x      record;
   p      record;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   v_r := proof.pin_market('00000000-0475-4000-8000-000000000174'::uuid, 'proof-178');
   if (v_r ->> 'nonzero')::int < 14000 then
     raise exception 'PROOF 178 FAILED: the market was not pinned: %', v_r;

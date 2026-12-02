@@ -37,6 +37,7 @@ declare
   v_shut  int;
   v_dark  int := 0;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   if to_regprocedure('public.sea_routes(uuid,integer,numeric,jsonb)') is null or to_regprocedure('public.sea_routes(integer,numeric,jsonb)') is not null then
     raise exception 'PROOF 97 FAIL: 0402 is not in this world';
   end if;

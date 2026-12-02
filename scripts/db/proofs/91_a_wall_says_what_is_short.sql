@@ -39,6 +39,7 @@ declare
   v_ms2 numeric;
   i     int;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   update public.world_config set value = 'false'::jsonb where key in ('sea_conditions_bite', 'pirates_joinable');
 
   -- two real companies of Portugal at Lisbon: A in a barca, B in a nau

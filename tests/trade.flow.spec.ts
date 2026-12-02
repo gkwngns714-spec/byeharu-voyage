@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { serveNoBoundary } from './noBoundary.fixture'
 import { boundFor } from '../src/domain/order'
 import { MINUS, formatDaysReal, formatRealShort, formatVoyageDays, moneyFigure, moneyWord, voyageDaysToRealMs } from '../src/lib/format'
 import type { FleetView, QueuedOrder } from '../src/lib/rpc'
@@ -367,6 +368,9 @@ for (const locale of LOCALES) {
       })
 
       test('T3: on a far trip the board, the strip and the first chip are her destination, and the strip names the next stop', async ({ page }) => {
+        // 0541: inside Europe a far trip is a Baltic one (Riga by Copenhagen), and the stop on the way is one of the destination's own neighbours, so the
+        // chips' law below cannot tell them apart: the far trip this law is about is sailed in the world without the boundary
+        await serveNoBoundary(page)
         await openTrade(page)
         const where = `${locale} @${glass.width}`
         const face = page.getByTestId('desk-trade')

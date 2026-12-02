@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
+import { serveNoBoundary } from './noBoundary.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ROUTE BUILDER ON THE MAP, DRIVEN (owner row 209, docs/ROUTE_BUILDER.md B2)
@@ -159,6 +160,8 @@ async function drive(page: Page, label: string) {
 
 /** B3: a far city's Confirm reads "Via N"; one press keeps the N harbours and the city, every leg open. */
 async function driveVia(page: Page, label: string) {
+  // a far city's Via is about the length of a leg: the world without 0541's boundary, where the far named cities are not shut by a sea
+  await serveNoBoundary(page)
   await openMap(page)
   const bar = await setRoute(page)
   const box0 = await bar.boundingBox()

@@ -21,6 +21,8 @@ export interface SeaWall {
   /** 0396: which ask is above hers. Null on a world before 0396: the wall then prints both asks beside both of hers. */
   shortTitle: boolean | null
   shortWave: boolean | null
+  /** 0541: the sea lies beyond the boundary (the server's figure `open_rung`): closed to every company for now, whatever she holds. */
+  closedForNow: boolean
 }
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -42,6 +44,7 @@ export function readSeaWall(raw: unknown): SeaWall | null {
     wave: num(f.wave),
     shortTitle: flag(f.short_title),
     shortWave: flag(f.short_wave),
+    closedForNow: typeof f.open_rung === 'number',
   }
 }
 
