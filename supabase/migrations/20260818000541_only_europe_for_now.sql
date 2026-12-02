@@ -20,6 +20,10 @@
 --   public.seas_kept (1)         a sea above the knob is never kept (decided by default: "only europe").
 --   world.sea_conditions (2), public.hq_open_refusal (2)   ask the rule with p_open as public.sea_judge does.
 --   public.sea_more (1)          dark with the boundary lit, the 0525 asks are not read.
+--   public.sea_pass_from, public.sea_gate (1 more hunk)   a fleet beyond the boundary planning her way home harbour by harbour (a job's plan: cmd.issue_lines
+--        asks every leg before she sails) has each leg's pass read from the stop it starts at, when that stop is no farther from home than where she lies.
+--        Without it the gate read every leg's pass from where she lies, and the lie floor no longer opens the seas around her: a job home from Mozambique was
+--        refused its fourth leg (proof 202).
 --   public.sea_passes (3)        PASS HOME under the boundary: a fleet lying INSIDE it is never passed out of it (a level-3 company at Hamburg is not let to
 --        Las Palmas because Las Palmas is nearer Lisbon); a fleet lying beyond it is passed home exactly as 0513 passes her.
 --   cmd.refusal_line (1)         the wall says "<Sea> closed for now."
@@ -72,7 +76,7 @@ declare
                                     'public.sea_routes(uuid,integer,numeric,jsonb)', 'public.sea_passes_lit(uuid,uuid)', 'world.route_legs(uuid,jsonb)',
                                     'world.good_board(uuid,uuid,uuid,numeric)']::text[];
   c_new    constant text[] := array['public.sea_refusal(integer,numeric,text[],jsonb,integer)', 'public.sea_open_rung(boolean)', 'public.seas_judged()',
-                                    'public.company_bring_home(uuid)']::text[];
+                                    'public.company_bring_home(uuid)', 'public.sea_pass_from(uuid,uuid,jsonb)']::text[];
   c_gone   constant text[] := array['public.sea_refusal(integer,numeric,text[],jsonb)']::text[];   -- dropped and made again with more to answer
   v_t0        timestamptz := clock_timestamp();
   v_h         record;
@@ -209,6 +213,35 @@ $body$
   revoke all on function public.seas_judged() from public, anon, authenticated, service_role;
   comment on function public.seas_judged() is
     '0541: whether a company''s passages are judged by the seas at all: the switch sea_conditions_bite, or the boundary seas_open_rung. Server only.';
+
+  execute $f$
+create function public.sea_pass_from(p_player uuid, p_fleet uuid, p_course jsonb)
+returns uuid
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $body$
+  -- 0541: THE HARBOUR A PASS HOME IS READ FROM, for one leg: where she lies (public.sea_lies), as 0513 reads it; but, while the boundary stands and she lies BEYOND
+  -- it, a leg of her plan that starts at another harbour (the course's first point: the harbour before it, as cmd.issue_lines plans a job harbour by harbour) is
+  -- read from that harbour, when it is no farther from her home than where she lies (a stop on her way home; never one further out). Inside the boundary, and
+  -- with no boundary: where she lies, as before.
+  select coalesce((select h.id
+                     from (select public.sea_lies(p_fleet) as lies, public.sea_home(p_player) as home, public.sea_open_rung() as open_rung offset 0) q
+                     join public.sea_leg_asks la on la.from_port = q.lies and la.to_port = q.lies join public.sea_zones lz on lz.code = la.zones[1]
+                    cross join lateral (select public.harbour_nearest((p_course -> 0 ->> 0)::float8, (p_course -> 0 ->> 1)::float8) as id) h
+                     join public.ports hp on hp.id = h.id
+                     join public.ports lp on lp.id = q.lies
+                     join public.sea_reaches sr on sr.code = q.home
+                    where q.open_rung is not null and lz.title_min > q.open_rung and h.id <> q.lies
+                      and jsonb_typeof(p_course) = 'array' and jsonb_typeof(p_course -> 0) = 'array' and jsonb_array_length(p_course -> 0) = 2
+                      and coalesce((sr.reaches ->> hp.code)::numeric, 0) <= coalesce((sr.reaches ->> lp.code)::numeric, 0)),
+                  public.sea_lies(p_fleet))
+$body$
+  $f$;
+  revoke all on function public.sea_pass_from(uuid, uuid, jsonb) from public, anon, authenticated, service_role;
+  comment on function public.sea_pass_from(uuid, uuid, jsonb) is
+    '0541: the harbour a leg''s pass home is read from (where she lies; beyond the boundary, the stop on her way home the leg starts at). Server only.';
 
   drop function public.sea_refusal(integer, numeric, text[], jsonb);
   execute $f$
@@ -397,6 +430,9 @@ $h$  -- 0541: a sea beyond the boundary: closed for now, whatever she holds
   ('public.sea_gate(uuid,uuid,uuid,jsonb)', 1,
 $h$if p_player is null or not public.sea_conditions_on() then$h$,
 $h$if p_player is null or not public.seas_judged() then   -- 0541: the switch or the boundary$h$),
+  ('public.sea_gate(uuid,uuid,uuid,jsonb)', 2,
+$h$public.sea_passes(p_player, public.sea_lies(p_fleet)) x where x.to_port = p_dest$h$,
+$h$public.sea_passes(p_player, public.sea_pass_from(p_player, p_fleet, p_course)) x where x.to_port = p_dest$h$),
   ('public.passage_gate(uuid,uuid,numeric,uuid,jsonb)', 1,
 $h$  if public.sea_conditions_on() then
     return public.sea_gate($h$,

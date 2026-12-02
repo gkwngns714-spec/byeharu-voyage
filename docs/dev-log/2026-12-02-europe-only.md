@@ -53,6 +53,17 @@ capital. npc are okay"*.
 - HQ, Trade and Fleets pages: not one of the 165 harbour names beyond Europe appears (best sales: Sanlucar, Cadiz, Porto, Setubal, Hoorn).
 - tests/seas.europeOnly.spec.ts holds the Seas page and the map rings at 390 and 1280. NOT seen: prod (the switch lit there), signed in.
 
+## PR CI, first run (#898, run 46787966984): 5 proof reds and 1 spec red, each read to its last error
+- 202_fit_to_sail FS_REPAIR (E_SEA_CLOSED, a land job home from Mozambique): a REAL DEFECT of the first cut. The job is planned harbour by harbour and
+  cmd.issue_lines asks every leg before she sails; the gate read each leg's pass home from where she lies (Mozambique), and the lie floor no longer opens
+  the seas around her, so her fourth leg (to Cape Coast) was refused. Fixed in 0541: `public.sea_pass_from` reads a leg's pass from the stop it starts at,
+  while she lies beyond the boundary and that stop is no farther from home than where she lies. Proof 202 now passes WITH the boundary: SOF, CPT, LUA, CAP,
+  SAI, LPA, LIS (7 legs).
+- 162 (a sail to Reykjavik), 178 (Lisbon's cards near and far), 200 (the Osaka card), 210 (Lisbon to Cape Town): proofs of the world without the boundary:
+  the knob at 8 at their top. Green locally.
+- tests/map.routebuilder.spec.ts "a far city reads Via N" at 390: its far cities (Luanda, Cape Town...) are shut by a sea now, so no "Via"; the spec is about
+  a leg's length: it is served the world without the boundary (tests/noBoundary.fixture.ts). Green locally at 390.
+
 ## Not done / open
 - The readiness reads `public.sea_conditions_ready` / `public.seas_relit_ready` (tools for lighting the switch) preview the boundary too while it stands.
 - Founding: `public.far_powers()` (0396) is "the countries no company is founded under while the conditions bite" (the switch, lit on prod); this file does not

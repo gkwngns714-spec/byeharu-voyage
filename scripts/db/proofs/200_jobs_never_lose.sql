@@ -45,6 +45,7 @@ declare
   v_ms2  numeric;
   k      int;
 begin
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';   -- 0541: this proof's world has no boundary (proof 247 proves the boundary)
   -- THE MARKET IS PINNED (proof.pin_market, scripts/db/market-fixture.mjs: the one authority, this proof's own key) and THE SEA IS
   -- CALMED (hazard_p_max 0, as proofs 04, 11, 157, 184). Which run pays at Lisbon, and whether four times a harbour's stock sinks
   -- it, are facts of the market, and every from-zero apply deals another (with every quay empty, every price at its floor or no
