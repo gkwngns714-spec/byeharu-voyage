@@ -1,4 +1,5 @@
 -- 0541 EUROPE ONLY, DETAIL (read only; one statement): every player fleet not lying DOCKED at her home, where she lies and its rung, her job and route.
+begin transaction read only;
 select jsonb_agg(jsonb_build_object(
          'home', public.sea_home(f.player_id), 'at', p.code, 'status', f.status, 'state', (select c.state from public.fleet_census(f.id) c),
          'rung', (select z.title_min from public.sea_leg_asks a join public.sea_zones z on z.code = a.zones[1] where a.from_port = f.port_id and a.to_port = f.port_id),
@@ -11,3 +12,4 @@ select jsonb_agg(jsonb_build_object(
   left join public.ports p on p.id = f.port_id
  where not (p.code is not distinct from public.sea_home(f.player_id) and f.status = 'DOCKED')
     or exists (select 1 from public.standing_routes r where r.fleet_id = f.id) or public.sea_home(f.player_id) <> 'LIS';
+rollback;

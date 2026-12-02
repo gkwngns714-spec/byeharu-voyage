@@ -1,6 +1,7 @@
 -- 0541 EUROPE ONLY, BEFORE (read only; one statement; stable functions only: fleet_census, sea_lies, sea_home). Run on prod by the lead:
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/europe-only/before.sql
 -- Answers: the switch, the companies whose capital lies outside Europe, the player fleets by state and where they lie, what the move home will write.
+begin transaction read only;
 with co as materialized (
   select pl.id, pl.company_name, n.capital_port_code as cap_code, public.sea_home(pl.id) as home,
          (select z.title_min from public.ports c join public.sea_leg_asks a on a.from_port = c.id and a.to_port = c.id join public.sea_zones z on z.code = a.zones[1]
@@ -37,3 +38,4 @@ select jsonb_build_object(
   'hq_first_not_home', (select count(*) from co join public.company_hqs h on h.player_id = co.id and h.slot = 1 join public.ports p on p.id = h.port_id where p.code <> co.home),
   'land_parties', (select count(*) from public.land_parties lp join co on co.id = lp.player_id)
 ) as before;
+rollback;
