@@ -17,7 +17,9 @@ function Words({ label, children, name }: { label?: ReactNode; children?: ReactN
     <>
       {label !== undefined && <span className="max-w-full text-t-caption leading-4 text-ink-muted">{label}</span>}
       {children !== undefined && (
-        <span className={`max-w-full text-t-body leading-5 font-bold tabular-nums text-ink ${name ? 'font-name' : ''}`}>{children}</span>
+        <span className={`max-w-full text-t-body leading-5 font-bold tabular-nums text-ink ${name ? 'font-name' : ''}`} data-name={name ? '' : undefined}>
+          {children}
+        </span>
       )}
     </>
   )
@@ -36,7 +38,8 @@ export function Plate({
   label?: ReactNode
   /** The figure, or the name. */
   children?: ReactNode
-  /** The second line is a NAME (a ship, a city): it wears the name face. */
+  /** The second line is a NAME (a ship, a city): it wears the name face and carries `data-name`, the mark tests/names.whole.spec.ts
+   *  reads every name by (whole, never cut). */
   name?: boolean
   /** Lit: this plate's thing is the one open / chosen. Pressable plates only. */
   on?: boolean
