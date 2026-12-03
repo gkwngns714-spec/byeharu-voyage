@@ -115,7 +115,8 @@ export function PlaceOrder({
           {fleets.map((f) => {
             const standing = flow.standingOf(f)
             const go = canGo(standing) && !(flow.act?.state === 'sent' && flow.act.fleetId === f.id)
-            const note = flow.act?.state === 'sent' && flow.act.fleetId === f.id ? t('map.underWay') : standing === 'lies' ? t('map.dockedHere') : standing === 'bound' ? t('map.alreadyHeading') : null
+            // where she lies outranks the press that sent her: once she has arrived she is Here, not Under way
+            const note = standing === 'lies' ? t('map.dockedHere') : flow.act?.state === 'sent' && flow.act.fleetId === f.id ? t('map.underWay') : standing === 'bound' ? t('map.alreadyHeading') : null
             const checking = go && flow.verdicts[f.id] === undefined && f.voyage == null
             return (
               <div

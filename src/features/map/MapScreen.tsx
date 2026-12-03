@@ -61,14 +61,14 @@ const NO_MERCHANTS: readonly PortMerchant[] = []
 
 /** The order area's frame: a fixed strip under the chart on a phone, a fixed column beside it from `lg`. Its size never changes. */
 const ORDER_AREA =
-  // ON A SHORT PHONE the strip gives up height first (to 12 rem; its body scrolls, its Send stays at its foot), so the chart
+  // ON A SHORT PHONE the strip gives up height first (to 11 rem; its body scrolls, its Send stays at its foot), so the chart
   // stays at least as tall as it is wide (CHART_AREA): a squat chart would show the whole world as a band with empty paper
   // above and below it (chartView.ts `maxSpanX`).
-  'relative flex h-[18.5rem] min-h-[12rem] shrink lg:shrink-0 flex-col overflow-hidden border-t border-plate-edge bg-surface lg:h-auto lg:w-[24rem] lg:border-t-0 lg:border-l ' +
+  'relative flex h-[18.5rem] min-h-[11rem] shrink lg:shrink-0 flex-col overflow-hidden border-t border-plate-edge bg-surface lg:h-auto lg:w-[24rem] lg:border-t-0 lg:border-l ' +
   // A PHONE ON ITS SIDE has no height for a strip: the order stands beside the chart, as on a desktop.
   '[@media(orientation:landscape)_and_(max-height:35rem)]:h-auto [@media(orientation:landscape)_and_(max-height:35rem)]:w-[20rem] [@media(orientation:landscape)_and_(max-height:35rem)]:border-t-0 [@media(orientation:landscape)_and_(max-height:35rem)]:border-l'
-/** The chart's place: what the order leaves, and on a phone held upright never shorter than its width. */
-const CHART_AREA = 'relative min-h-0 flex-1 max-lg:portrait:min-h-[100vw]'
+/** The chart's place: what the order leaves, and on a phone held upright a little taller than wide (chartView.ts `maxSpanX` reads a square glass as a wide one). */
+const CHART_AREA = 'relative min-h-0 flex-1 max-lg:portrait:min-h-[calc(100vw+1rem)]'
 /** The page: the chart and the order, a column on a phone held upright, a row on a desktop or a phone on its side. */
 const MAP_PAGE = 'flex h-full w-full flex-col lg:flex-row [@media(orientation:landscape)_and_(max-height:35rem)]:flex-row'
 
