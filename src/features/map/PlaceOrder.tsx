@@ -15,7 +15,7 @@ import { canGo, type SailDest } from './sendRules'
 import { useSendFleet } from './useSendFleet'
 
 // THE ORDER (2026-12-03, docs/design/renewal-2026-12-03/b-port.md, Map): the harbour, the fleet, distance, time, cost, Send.
-// It is part of the page, never a sheet over the chart: under the chart on a phone, beside it on a desktop (OrderArea.tsx).
+// It is part of the page, never a sheet over the chart: under the chart on a phone, beside it on a desktop (MapScreen.tsx `ORDER_AREA`).
 // Pressing a harbour only changes what it names. The fleet in hand is chosen on arrival (the one app-wide draft, else the first
 // that can go), her passage is checked at once, and the one brass Send stands at the foot, always in the same place.
 //

@@ -234,7 +234,8 @@ test.describe('pressing a control selects, and never destroys the surface', () =
     // the whole page (the chart stays mounted under it), and nothing under it was destroyed.
     await expect(tray).toHaveAttribute('data-tray-mode', 'pane')
     await expect(tray.getByRole('button', { name: 'Resize' })).toHaveCount(0)
-    await expect(tray.getByTestId('tray-close').first()).toBeVisible()
+    // NO ✕ TO HUNT FOR (2026-12-03, b-port.md): Back closes her panel.
+    await expect(tray.getByTestId('tray-close')).toHaveCount(0)
 
     // A house's first fleet lies in her home port, so there is no water ahead of her and the
     // section is ABSENT rather than empty — the same rule `watersView([])` states above.
@@ -252,10 +253,6 @@ test.describe('pressing a control selects, and never destroys the surface', () =
       expect(Math.round(box!.x)).toBe(0)
     }).toPass()
     await expect(page.getByTestId('map-chart')).toBeVisible()
-    const close = await tray.getByTestId('tray-close').first().boundingBox()
-    expect(close).not.toBeNull()
-    expect(close!.x + close!.width).toBeLessThanOrEqual(PHONE.width)
-    expect(close!.width).toBeGreaterThanOrEqual(44)
 
     // THE CHROME UNDER IT IS NOT SQUEEZED: the zoom column keeps its top-right corner of the whole
     // glass (under the squeeze its right edge stood at ~19 px), and the fleets corner keeps a
@@ -267,8 +264,8 @@ test.describe('pressing a control selects, and never destroys the surface', () =
     await expect(corner).toHaveCount(0)
     await page.screenshot({ path: test.info().outputPath('panel-open-390.png') })
 
-    // ✕ gives the corners back intact: the fleets list opens, its rows on the glass with width.
-    await tray.getByTestId('tray-close').first().click()
+    // BACK gives the corners back intact: the fleets list opens, its rows on the glass with width.
+    await page.goBack()
     await expect(tray).toHaveCount(0)
     const row = page.getByTestId('map-fleet-row').first()
     await expect(row).toBeVisible()

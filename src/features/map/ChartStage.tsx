@@ -8,7 +8,7 @@ import type { MapModel } from './useMapModel'
 
 // THE CHART ON THE PAGE — the paper chart and the few controls that stand on it: the zoom column, the layers, the pointer's
 // place, the overview. It draws; it decides nothing. A press on it reaches the surface's one tap (useChartTap.ts).
-// Nothing ever covers it: the order stands under it on a phone and beside it on a desktop (OrderArea.tsx).
+// Nothing ever covers it: the order stands under it on a phone and beside it on a desktop (MapScreen.tsx `ORDER_AREA`).
 
 export function ChartStage({
   chartRef,

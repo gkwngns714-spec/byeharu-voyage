@@ -52,7 +52,7 @@ import { properName, useT, type TKey } from '../../lib/i18n'
 //
 // THE SENTENCE THAT IS NOT HERE. The old panel ended a docked fleet with *"Tap where she should
 // go — a harbour, or any water."* — the code narrating the gesture. Sending is destination-first
-// on this screen (SendFleet.tsx is the one authority), the harbour under her is a tap away, and §6
+// on this screen (PlaceOrder.tsx is the one authority), the harbour under her is a tap away, and §6
 // cuts the hint. There is no send button here for the same reason there never was one: a second
 // mover with its own destination picker is what four movers cost this project.
 /**
@@ -277,6 +277,8 @@ export function VoyageTray({
       mode="pane"
       detent={detent}
       onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
+      // NO ✕ (b-port.md: "no X button to hunt for"): Back closes her, and so does a second press on her mark or her row.
+      dismissible={false}
       title={
         <TrayTitle
           name={

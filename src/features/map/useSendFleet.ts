@@ -24,7 +24,7 @@ import {
 // THE OWNER, 2026-08-24: *"press send fleet, then it will unfold to my fleets, then when i press
 // fleet, it will show how i can set my cargo/provision ratio. then i will press and it will send,
 // without going to another screen."* That flow is unchanged; what changed on 2026-09-09 is that
-// it lives in a `Tray` (SendFleet.tsx) and its rules live here and in sendRules.ts. `SendFleet.tsx`
+// it lives in the Map's order (PlaceOrder.tsx) and its rules live here and in sendRules.ts. The old `SendFleet.tsx`
 // was 753 lines in one component with twelve selectors, five `useState`s and the async closures
 // inline; this is the selectors and the closures, and the tray is the markup.
 //

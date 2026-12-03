@@ -37,16 +37,16 @@ export function OrderFigures({ fleet, flow, roadsNm = null }: { fleet: FleetView
         }
         testId="map-order-time"
       />
-      <OrderFigure label={t('map.cost')} value={o?.cost != null ? formatDucats(o.cost) : dash} testId="map-order-cost" />
+      <OrderFigure label={t('map.cost')} value={o?.cost != null ? formatDucats(o.cost) : dash} testId="map-order-cost" amount={o?.cost ?? undefined} />
       {/* WHERE THE TRACK ENDS (0076): the roads, this far off the quay — a figure, where it was a sentence */}
       {roadsNm !== null && <OrderFigure label={t('map.anchorage')} value={t('map.milesShort', { n: formatFixed(roadsNm, 1) })} testId="map-send-roads" />}
     </dl>
   )
 }
 
-function OrderFigure({ label, value, testId }: { label: string; value: React.ReactNode; testId: string }) {
+function OrderFigure({ label, value, testId, amount }: { label: string; value: React.ReactNode; testId: string; amount?: number }) {
   return (
-    <div className="min-w-0" data-testid={testId}>
+    <div className="min-w-0" data-testid={testId} data-amount={amount}>
       <dt className="text-t-caption text-ink-muted">{label}</dt>
       <dd className="text-t-title font-bold whitespace-nowrap tabular-nums text-ink">{value}</dd>
     </div>
