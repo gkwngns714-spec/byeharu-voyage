@@ -57,7 +57,7 @@ for (const glass of [
       await expect(page.locator('[data-testid="map-port-hq"]')).toHaveCount(1)
       // and the city itself is drawn as a port her fleet lies in: the full mark, filled brass
       await expect(hq).toHaveAttribute('data-port-mark', 'full')
-      expect(await hq.locator('path').first().getAttribute('class'), 'her HQ city is filled brass').toContain('fill-accent')
+      expect(await hq.locator('[data-port-dot]').first().getAttribute('class'), 'her HQ city is filled brass').toContain('fill-accent')
       // HER CITY'S LIGHT IS ALWAYS ON (owner 2026-11-30: "there aren't light on map on my city - HQ"): three brass circles, none of
       // them the Sun's (no bv-sun-light class), so day or night it burns
       const light = page.locator(`[data-testid="map-hqs"] [data-hq-port="${code}"] [data-hq-light]`)

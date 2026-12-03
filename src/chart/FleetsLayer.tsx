@@ -54,10 +54,8 @@ import { legOf, useUnderway } from './underway'
 // layer draws a HULL for every ship it is handed, at every span. WHAT it is handed is
 // ./shipMarks.ts's decision (culled to the view, the merchants thinned to one per cell), made by
 // `ChartCanvas` once per copy of the sheet, so this file decides nothing about who is on the paper
-// and never did. Her riding light is lit by the Sun: the group carries `--night` (./PortsLayer.tsx
-// `nightStyle`, the one spelling), the two lamp circles fade by day (`.bv-sun-light`), and a
-// merchant's hull mixes from her night ink toward the pale deck a ship shows the sky
-// (`.bv-sun-merchant`, src/index.css).
+// and never did. The group carries `--night` (./PortsLayer.tsx `nightStyle`, the one spelling), and a merchant's hull mixes by it
+// (`.bv-sun-merchant`, src/index.css) — on the paper chart both of its inks are the same blue (./paperChartCss.ts).
 //
 // Everything here is a pure function of what it is handed, and that is a pure function of the last
 // read (./chartModel.ts) — and no handler either: taps are resolved once, on the surface, by
@@ -84,20 +82,6 @@ const NATION_STROKE: Record<MerchantInk, string> = {
   east: 'stroke-nation-east',
   // 0341: the ninth family, the Brethren's own (her hull wears her kind's token from the one table; her lane wears this)
   pir: 'stroke-nation-pir',
-}
-
-/**
- * WHERE IN HER BLINK THIS FLEET IS (owner, 2026-10-12). A stable offset into the 2.6 s cycle,
- * derived from her OWN id — the `berthSlotOf` lesson from ./liveWorld.ts, which this chart learned
- * when docked merchants were fanned by their position in the served list and every hull shifted
- * along the ring whenever a neighbour arrived. A phase taken from an index would do the same thing
- * in time: the whole sea would re-stagger itself on every read. Taken from her id, a merchant keeps
- * her own rhythm for as long as she exists, whoever else is at sea.
- */
-function blinkPhase(id: string): number {
-  let h = 0
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 2600
-  return h
 }
 
 /** The nation inks as WHOLE class names, so Tailwind sees every one (no assembled strings). The
@@ -422,20 +406,6 @@ function HullGroup({
           data-fight-ground=""
         />
       )}
-      {/* HER RIDING LIGHT AT EVERY ZOOM (owner, 2026-10-13: *"i see no blue markers for ship"*),
-          LIT BY THE SUN (2026-10-14): the same blue lamp and blink at every span, drawn UNDER the
-          hull so the shape stays on top, sized to HER (the group's halo) so the glow reaches past
-          the hull and reads as a light round her rather than a dot hidden beneath her — and out by
-          day, through the group's `--night`. */}
-      {/* TWO GROUPS, because two things set opacity: the Sun (`.bv-sun-light`, the group's
-          `--night`) on the outer, the blink's keyframes on the inner. One group with both would let
-          the animation overwrite the Sun's value every frame, and a lamp would burn at noon. */}
-      <g className="bv-sun-light" pointerEvents="none" data-ship-light="">
-        <g className="bv-ship-blink" style={{ animationDelay: `${blinkPhase(fleet.fleet.id)}ms` }}>
-          <circle cx={lit.cx} cy={lit.cy} r={lit.r * GLYPH.shipLightBloomScale} className="fill-ship-light/20" />
-          <circle cx={lit.cx} cy={lit.cy} r={lit.r * GLYPH.shipLightGlowScale} className="fill-ship-light/45" />
-        </g>
-      </g>
       {marks.map((m, i) => (
         <Fragment key={i}>
           <path
@@ -546,23 +516,23 @@ export function FleetsLayer({
             sun={sun}
             kind="yours"
             inFight={inFight?.has(f.fleet.id) ?? false}
-            className="fill-accent bv-sun-hull-keyline stroke-chart-sea"
+            className="fill-accent stroke-desk"
             strokeWidth={GLYPH.glyphStroke * 0.6}
             hooks={{ 'data-testid': 'map-ship', ...(selected ? { 'data-selected': 'true' } : {}) }}
           >
-            {/* A GOLD HALO (2026-11-23, the visual overhaul's slice 4: "your fleets are hull silhouettes with a gold halo"): a soft
-                brass glow round the dark ground her hull is read on, and a brass rim. The ground stays the sea's, so the gold hull
-                keeps its contrast (tests/map.kinds.spec.ts reads her against it). SELECTED is said twice, never by a shade alone: the
-                rim turns to ink and a second, dashed ink ring stands outside the glow. */}
-            <circle cx={halo.cx} cy={halo.cy} r={halo.r * 1.6} className="fill-accent/15" data-fleet-glow="" />
+            {/* HER PIN ON THE PAPER (2026-12-03): where she is, her hulls on a dark brass-edged disc. Her NAMED mark is her
+                `FleetPicture` plate (place 'map'), the one way a fleet is drawn, which the Map lays over the chart at this point
+                (src/features/map/FleetPlates.tsx). SELECTED is said twice, never by a shade alone: the edge turns to ink and a
+                dashed ink ring stands outside it. */}
+            <circle cx={halo.cx} cy={halo.cy} r={halo.r * 1.45} className="fill-accent/25" data-fleet-glow="" />
             {selected && (
               <circle
                 cx={halo.cx}
                 cy={halo.cy}
-                r={halo.r * 1.9}
+                r={halo.r * 1.75}
                 className="fill-none stroke-ink"
-                strokeWidth={GLYPH.glyphStroke}
-                strokeDasharray="2 2"
+                strokeWidth={GLYPH.glyphStroke * 1.2}
+                strokeDasharray="3 2"
                 vectorEffect="non-scaling-stroke"
                 data-fleet-selected=""
               />
@@ -571,9 +541,10 @@ export function FleetsLayer({
               cx={halo.cx}
               cy={halo.cy}
               r={halo.r}
-              className={`bv-sun-fleet-halo fill-chart-sea/70 ${selected ? 'stroke-ink' : 'stroke-accent/90'}`}
-              strokeWidth={GLYPH.glyphStroke * 1.3}
+              className={`fill-desk ${selected ? 'stroke-ink' : 'stroke-accent'}`}
+              strokeWidth={GLYPH.glyphStroke * 1.6}
               vectorEffect="non-scaling-stroke"
+              data-fleet-plate=""
             />
           </HullGroup>
         )

@@ -169,13 +169,12 @@ for (const glass of GLASSES) {
       }, code)
       if (!at) continue
       await page.mouse.click(at.x, at.y)
-      if (await page.getByTestId('map-send-fleet').isVisible().catch(() => false)) {
+      if (await page.getByTestId('map-send-ratio-send').isVisible().catch(() => false)) {
         opened = true
         break
       }
     }
     expect(opened, 'no harbour near Lisbon took a tap').toBe(true)
-    await page.getByTestId('map-send-fleet').click()
     const armada = page.getByTestId('map-send-armada')
     await expect(armada).toHaveCount(1)
     await expect(armada).toContainText(NAME)
@@ -193,7 +192,7 @@ for (const glass of GLASSES) {
     await shot(page, `${glass.width}-5-sent`)
 
     // ── ON THE CHART: ONE mark for both fleets (how many of her hulls a mark draws is the chart's own rule by zoom, glyphs.ts hullGroup; the fold itself is proved below) ──
-    await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
+    await page.goBack() // the order has no ✕: Back closes what was chosen
     await expect.poll(async () => page.locator('[data-testid="map-fleets"] [data-hulls]').count(), { timeout: 60_000 }).toBe(1)
     await shot(page, `${glass.width}-6-chart`)
 

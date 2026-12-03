@@ -137,7 +137,6 @@ async function askCity(page: Page, code: string): Promise<boolean> {
   await page.mouse.click(at.x, at.y)
   const tray = page.getByTestId('map-detail-tray')
   if (!(await tray.isVisible().catch(() => false))) return false
-  await page.getByTestId('map-send-fleet').click()
   await expect(page.getByTestId('map-send-row').first()).toBeVisible()
   // the verdict: a passage, or a refusal — the cold first check compiles every plan under the verb (map.sendfleet.spec.ts)
   await expect(page.locator('[data-testid="map-send-passage"], [data-testid="map-send-refusal"]').first()).toBeVisible({ timeout: 180_000 })
@@ -145,7 +144,7 @@ async function askCity(page: Page, code: string): Promise<boolean> {
 }
 
 async function closeTray(page: Page) {
-  await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
+  await page.goBack() // the order has no ✕: Back closes what was chosen
   await expect(page.getByTestId('map-detail-tray')).toHaveCount(0)
 }
 

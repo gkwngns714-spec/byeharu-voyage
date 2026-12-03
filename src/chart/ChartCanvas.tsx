@@ -35,6 +35,9 @@ import { shipMarks } from './shipMarks'
 import { ShipPathLayer, type PathStop } from './ShipPathLayer'
 import type { ChromeBox } from './useChartSurface'
 import { useSunlight } from './useSunlight'
+import { PaperFrame, PaperRhumbs } from './PaperSheet'
+import { roseOf } from './paperRose'
+import { PAPER_CHART_CSS } from './paperChartCss'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // WHAT IS ON THE PAPER, AND IN WHAT ORDER — the whole chart, drawn once, wherever it is drawn.
@@ -147,6 +150,8 @@ export function ChartCanvas({
   keepOut,
   plannedD = null,
   pathStops = NO_STOPS,
+  furniture = false,
+  fleetNames = true,
   ariaLabel,
   className,
 }: {
@@ -208,6 +213,12 @@ export function ChartCanvas({
   plannedD?: string | null
   /** A pressed ship's stops, numbered (owner row 225): drawn on the planned path, over the ports. */
   pathStops?: readonly PathStop[]
+  /** THE NAVIGATOR'S SHEET (2026-12-03): the rhumb lines, the compass rose and the ticked border, standing still on the glass
+   *  (./PaperSheet.tsx). The Map's big chart only; a small chart on a paper is plain. */
+  furniture?: boolean
+  /** False when the screen lays her named plates over the chart itself (the Map's `FleetPicture` marks): the plan then sets no
+   *  fleet name, and the screen hands the plates' boxes in `keepOut` so no harbour's name is set under one. */
+  fleetNames?: boolean
   ariaLabel: string
   className?: string
 }) {
@@ -283,7 +294,11 @@ export function ChartCanvas({
   // fleet's name across a disc. They are the same kind of thing as the chrome (something already on the
   // glass that no name may cover), so they join the same list, once per copy of the sheet.
   const keepOutUnits = useMemo<readonly Rect[] | undefined>(() => {
-    const out: Rect[] = (keepOut ?? []).map((r) => ({
+    const glassW = box.width / unitsPerPx
+    const glassH = box.height / unitsPerPx
+    const rose = furniture ? roseOf(glassW, glassH) : null
+    const chrome = rose ? [...(keepOut ?? []), { x: rose.x - rose.r * 1.1, y: rose.y - rose.r * 1.4, width: rose.r * 2.2, height: rose.r * 2.5 }] : (keepOut ?? [])
+    const out: Rect[] = chrome.map((r) => ({
       x: box.x + r.x * unitsPerPx,
       y: box.y + r.y * unitsPerPx,
       width: r.width * unitsPerPx,
@@ -301,7 +316,7 @@ export function ChartCanvas({
       for (const k of copies) out.push({ x: at.x + k * CHART_WIDTH - half, y: at.y - disc - lift, width: 2 * half + tail, height: 2 * disc + lift })
     }
     return out.length === 0 ? undefined : out
-  }, [keepOut, box, unitsPerPx, pathStops, copies])
+  }, [keepOut, box, unitsPerPx, pathStops, copies, furniture])
 
   // ONE plan for every name on the sheet — the places AND the waters (row 90), on EVERY copy
   // (2026-10-14). Each copy's requests are built on its own window and shifted into place, so the
@@ -322,7 +337,7 @@ export function ChartCanvas({
       // A fleet's name is asked for on the copy her hull is drawn in, and on that one only — the
       // ports and the waters are already culled to the window by their own builders.
       for (const r of mapLabelRequests(model, fullPorts, selection, box.width <= LABEL_SPAN_LIMIT, portFlags)) {
-        if (r.tone === 'fleet' && !inWindow(r)) continue
+        if (r.tone === 'fleet' && (!fleetNames || !inWindow(r))) continue
         requests.push(shift(r))
       }
       if (regions) for (const r of regionNameRequests(regions, window)) requests.push(shift(r))
@@ -339,7 +354,7 @@ export function ChartCanvas({
       // past a coast (the density scale's own start, ./glyphs.ts): a name over or under its own mark, or not at all
       centredOnMark: unitsPerPx > WIDE_SCALE.fromUnitsPerPx,
     })
-  }, [model, marksByCopy, seas, regions, zones, portFlags, selection, box, unitsPerPx, keepOutUnits])
+  }, [model, marksByCopy, seas, regions, zones, portFlags, selection, box, unitsPerPx, keepOutUnits, fleetNames])
 
   // THE COAST'S SHEET (./chartView.ts, `paperOf` and `nextCoastPaper`) — wide at rest and in a pan,
   // the view itself just after a zoom. The state is only "was the last change a zoom": it is advanced
@@ -397,7 +412,7 @@ export function ChartCanvas({
   // zooms (docs/MAP_ATMOSPHERE.md §10).
   return (
     <div
-      className={className}
+      className={`bv-paper-chart ${className ?? ''}`}
       role="img"
       aria-label={ariaLabel}
       data-sheet-copies={copies.join(' ')}
@@ -407,6 +422,9 @@ export function ChartCanvas({
       data-sun-lat={sun.lat.toFixed(4)}
       data-sun-lon={sun.lon.toFixed(4)}
     >
+      <style href="bv-paper-chart" precedence="default">
+        {PAPER_CHART_CSS}
+      </style>
       {/* THE SEA — the ground everything else is measured against, and its depth (./SeaLayer.tsx).
           The same picture at every pan, so it is drawn on the glass's unit square and never moves. */}
       <svg className="absolute inset-0 h-full w-full" viewBox={SEA_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">
@@ -421,6 +439,8 @@ export function ChartCanvas({
           </svg>
         </DaylightSheet>
       )}
+      {/* THE RHUMB LINES of the sheet, under the coast (./PaperSheet.tsx). */}
+      {furniture && <PaperRhumbs w={Math.round(box.width / unitsPerPx)} h={Math.round(box.height / unitsPerPx)} />}
       {/* THE NIGHT CHART — the graticule over both waters, then the coast, on the paper, moved by a
           translate. */}
       <CoastSheet
@@ -475,9 +495,9 @@ export function ChartCanvas({
                 <path
                   data-testid="map-plan-course"
                   d={plannedD}
-                  className="fill-none stroke-accent/80"
-                  strokeWidth={GLYPH.trackStroke}
-                  strokeDasharray="4 4"
+                  className="fill-none stroke-paper-chart-route"
+                  strokeWidth={GLYPH.trackStroke + 0.8}
+                  strokeDasharray="7 5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
@@ -542,6 +562,8 @@ export function ChartCanvas({
       </svg>
       {/* 0526: THE FOG, over the whole picture (her own fleets stand in the circles it clears). */}
       {fog && <FogLayer fog={fog} box={box} unitsPerPx={unitsPerPx} />}
+      {/* THE ROSE AND THE BORDER, over everything: the frame of the sheet. */}
+      {furniture && <PaperFrame w={Math.round(box.width / unitsPerPx)} h={Math.round(box.height / unitsPerPx)} />}
     </div>
   )
 }

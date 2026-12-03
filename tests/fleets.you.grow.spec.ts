@@ -127,8 +127,6 @@ async function sendToSea(page: Page): Promise<void> {
   expect(at, 'no harbour on the chart to sail to').not.toBeNull()
   await page.mouse.click(at!.x, at!.y)
   await page.waitForTimeout(900)
-  await page.locator('[data-testid="map-send-fleet"]').click({ timeout: 8000 })
-  await page.waitForTimeout(700)
   await page.locator('[data-testid="map-send-row-head"]').first().click({ timeout: 6000 })
   await page.waitForTimeout(1500)
   await page.locator('[data-testid="map-send-ratio-send"]').click({ timeout: 6000 })

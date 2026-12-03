@@ -216,15 +216,9 @@ test.describe('pressing a control selects, and never destroys the surface', () =
     await page.goto('map')
     await ready(page)
 
-    // THE FLEETS CORNER IS A PILL AT REST (docs/UI_DIRECTION.md §6: `⛵ 1`), so the first press is
-    // the fold. That is itself the law under test: it opens, it does not dismiss.
+    // HER FLEETS STAND IN THE ORDER AREA UNDER THE CHART (2026-12-03, the renewal) while nothing is chosen.
     const corner = page.getByTestId('map-fleets-corner')
     await expect(corner).toBeVisible()
-    const pill = corner.locator('button[aria-expanded]')
-    await expect(pill).toHaveAttribute('aria-expanded', 'false')
-    await pill.click()
-    await expect(corner).toBeVisible()
-    await expect(pill).toHaveAttribute('aria-expanded', 'true')
 
     // Selecting a fleet opens her panel. A selection is a view change and nothing else.
     await page.getByTestId('map-fleet-row').first().click()
@@ -238,7 +232,7 @@ test.describe('pressing a control selects, and never destroys the surface', () =
     // keyboard ladder this test used to step is gone by design, not by defect. What the law still
     // demands of the press is unchanged and asserted here: the panel opened, it is a panel and not
     // the whole page (the chart stays mounted under it), and nothing under it was destroyed.
-    await expect(tray).toHaveAttribute('data-tray-mode', 'side')
+    await expect(tray).toHaveAttribute('data-tray-mode', 'pane')
     await expect(tray.getByRole('button', { name: 'Resize' })).toHaveCount(0)
     await expect(tray.getByTestId('tray-close').first()).toBeVisible()
 
@@ -269,17 +263,13 @@ test.describe('pressing a control selects, and never destroys the surface', () =
     const controls = await page.getByTestId('map-view-controls').boundingBox()
     expect(controls).not.toBeNull()
     expect(controls!.x + controls!.width).toBeGreaterThan(PHONE.width - 24)
-    const cornerBox = await corner.boundingBox()
-    expect(cornerBox).not.toBeNull()
-    expect(cornerBox!.width).toBeGreaterThanOrEqual(44)
-    expect(cornerBox!.width).toBeLessThan(PHONE.width * 0.7 + 1)
-    expect(cornerBox!.x).toBeLessThan(PHONE.width / 2)
+    // her fleets' list gave its place to her panel: the order area names one thing at a time
+    await expect(corner).toHaveCount(0)
     await page.screenshot({ path: test.info().outputPath('panel-open-390.png') })
 
     // ✕ gives the corners back intact: the fleets list opens, its rows on the glass with width.
     await tray.getByTestId('tray-close').first().click()
     await expect(tray).toHaveCount(0)
-    if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
     const row = page.getByTestId('map-fleet-row').first()
     await expect(row).toBeVisible()
     const rowBox = await row.boundingBox()

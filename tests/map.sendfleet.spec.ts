@@ -254,18 +254,13 @@ test.describe('the whole send, driven on a phone', () => {
     ).toBeGreaterThan(0.05)
     await page.screenshot({ path: 'map-open-390.png' })
 
-    // THE FLEETS CORNER — a pill at rest, and a list when pressed. It is glass over the top-left
-    // of the chart while open, so the drive folds it back before aiming at a harbour. Read BEFORE
-    // a place is tapped: since PR #113 a place opens a SIDE panel, which on a 390px phone covers
-    // the whole width and stands over the corner's glass, so the corner is read on a glass with no panel on it.
-    const corner = page.getByTestId('map-fleets-corner')
-    const pill = corner.locator('button[aria-expanded]')
-    await expect(pill).toHaveAttribute('aria-expanded', 'false')
-    await pill.click()
+    // HER FLEETS, IN THE ORDER AREA (2026-12-03, the renewal): with nothing chosen, the strip under the chart lists her fleets.
+    // It is part of the page, never over the chart: its top is the chart's foot.
     const herRow = page.getByTestId('map-fleet-row').first()
     await expect(herRow).toBeVisible()
-    await pill.click()
-    await expect(page.getByTestId('map-fleet-row')).toHaveCount(0)
+    const glassBox = await page.getByTestId('map-chart').boundingBox()
+    const orderBox = await page.getByTestId('map-order').boundingBox()
+    expect(Math.round(orderBox!.y), 'the order area stands over the chart').toBeGreaterThanOrEqual(Math.round(glassBox!.y + glassBox!.height) - 1)
 
     // ── DEFECT 1: the name IS the harbour ─────────────────────────────────────────────────────
     // The player reads a name and puts a thumb on it. Measured in a browser drive at 1389×900
@@ -280,11 +275,8 @@ test.describe('the whole send, driven on a phone', () => {
     expect(name, 'Cadiz was not named on the opening frame — nothing was aimed at').not.toBeNull()
     await page.mouse.click(name!.cx, name!.cy)
 
-    // THE PANEL, NOT A CORNER CARD. Since PR #113 (owner, 2026-10-15: *"i want the page to slide on
-    // the right side"*) a tap on a place slides a `Tray mode="side"` in at the glass's RIGHT edge,
-    // standing at its PEEK detent — the name, one line, and the `Send fleet` press — between the
-    // top bar and the nav, never over the bottom edge. This assertion still measured the old
-    // bottom-edge tray (96px tall, flush with the glass's bottom) and failed on main from #113 on.
+    // THE ORDER, IN THE PAGE (2026-12-03, the renewal; the review: "choosing a harbour on phone covered the whole map"): a tap
+    // on a place changes what the order area under the chart names, and covers nothing.
     const tray = page.getByTestId('map-detail-tray')
     await expect(tray).toBeVisible()
     await expect(
@@ -292,20 +284,19 @@ test.describe('the whole send, driven on a phone', () => {
       'a tap on the word "Cadiz" did not select Cadiz — the harbour a player sees is the mark AND ' +
         'its name, and missing it silently offers a different destination',
     ).toContainText('Cadiz')
-    await expect(tray).toHaveAttribute('data-tray-detent', 'peek')
-    await expect(tray).toHaveAttribute('data-tray-mode', 'side')
     await expect(async () => {
       const box = await tray.boundingBox()
       expect(box).not.toBeNull()
-      // flush with the right edge, and clear of the bottom nav
-      expect(Math.round(box!.x + box!.width)).toBe(PHONE.width)
+      // under the chart, never over it, and clear of the bottom nav
+      expect(Math.round(box!.y)).toBeGreaterThanOrEqual(Math.round(glassBox!.y + glassBox!.height) - 1)
       expect(Math.round(box!.y + box!.height)).toBeLessThan(PHONE.height)
     }).toPass()
+    // and the chart did not move or shrink for it: a press only selects
+    expect(await page.getByTestId('map-chart').boundingBox()).toEqual(glassBox)
 
     // ── DEFECT 2: the fold can WRITE a ratio, and writing it is not sailing ───────────────────
-    // Step one of the owner's flow: `Send fleet` stands the tray at half and unfolds her fleets.
-    await page.getByTestId('map-send-fleet').click()
-    await expect(tray).toHaveAttribute('data-tray-detent', 'half')
+    // Her fleets stand in the order at once, the one in hand picked, and her passage is checked at once (the review: no Send
+    // until the fleet row was tapped).
     const row = page.getByTestId('map-send-row-head').first()
     await expect(row).toBeVisible()
     // THE FIRST ROUTE CHECK IS COLD. Each row asks `cmd.preview` (the real SAIL, rolled back), and the
@@ -316,8 +307,9 @@ test.describe('the whole send, driven on a phone', () => {
     // failed with "checking the route…" still on the row (PR #137 shard 2/3; main's own passes of this
     // drive took 32.5 s to 1.1 min). Wait for the check itself, on the drive's long clock, then assert.
     // 2026-11-15 owner: shorter words ("checking the route…" is now "checking…")
-    await expect(row).not.toContainText('checking…', { timeout: 120_000 })
-    const her = (await row.innerText()).split('\n')[0]
+    await expect(page.getByTestId('map-send-checking')).toHaveCount(0, { timeout: 120_000 })
+    const her = (await row.innerText()).trim().split('\n').pop()!.trim()
+    await expect(row, 'the fleet in hand is picked on arrival').toHaveAttribute('data-picked', 'true')
     await row.click()
 
     // 0225 (owner row 203): the keep control is GONE — supplies are the SAIL's own business — so the picked row
@@ -336,10 +328,8 @@ test.describe('the whole send, driven on a phone', () => {
     // she was.
     await expect(page.getByTestId('map-send-row-head').first()).toContainText(her)
 
-    // NOTHING WAS COLLAPSED, REPLACED OR DESTROYED — the owner's standing rule. The tray still
-    // stands at half; the list and the options that were open before are
-    // open after it.
-    await expect(tray).toHaveAttribute('data-tray-detent', 'half')
+    // NOTHING WAS COLLAPSED, REPLACED OR DESTROYED — the owner's standing rule: the list and the options that were open before
+    // are open after it.
     await expect(page.getByTestId('map-send-fleets')).toBeVisible()
     await expect(keep).toBeVisible()
     // And the one control that WILL sail her is present, PINNED to the tray's bottom edge (never
@@ -357,13 +347,8 @@ test.describe('the whole send, driven on a phone', () => {
     // label takes that spot, and the chart re-frames as she sails, so a saved coordinate or a
     // search by text both go stale. The code does not.
     const tapHarbour = async (code: string) => {
-      // DISMISS THE TRAY FIRST. Docked over the bottom of the chart, a mark that happens to lie
-      // under it takes the tap as a press on the tray. The player has the same ✕; the drive uses
-      // it — and the tray's own close is the ONE dismiss, so there is no fold state to restore.
-      const close = tray.getByTestId('tray-close')
-      if ((await close.count()) > 0 && (await close.isVisible())) await close.click()
       const at = await chart.evaluate((svg, want: string) => {
-        const mark = svg.querySelector(`g[data-port-code="${want}"] path`)
+        const mark = svg.querySelector(`g[data-port-code="${want}"] [data-port-dot], g[data-port-code="${want}"] path`)
         if (!mark) return null
         const r = (mark as SVGGeometryElement).getBoundingClientRect()
         return { cx: r.x + r.width / 2, cy: r.y + r.height / 2 }
@@ -385,14 +370,11 @@ test.describe('the whole send, driven on a phone', () => {
     await expect(page.getByTestId('map-send-row-note').first()).toContainText('Under way', {
       timeout: 60_000,
     })
-    // Reading 2, independent of the tray entirely: the corner derives her line from the world
-    // payload, and a fleet at sea reads "to <destination> · <clock>". The side panel is closed
-    // first by its own ✕ (the ONE dismiss) — on a phone it stands over the corner (PR #113).
-    await tray.getByTestId('tray-close').first().click()
+    // Reading 2, independent of the order: Back closes it (useBackLayer), and her picture in the fleets list says she is at sea,
+    // from the world payload.
+    await page.goBack()
     await expect(tray).toHaveCount(0)
-    await pill.click()
-    await expect(page.getByTestId('map-fleet-row').first()).toContainText('to Cadiz', { timeout: 60_000 })
-    await pill.click()
+    await expect(page.getByTestId('map-fleet-row').first().locator('[data-fleet-state="sea"]')).toHaveCount(1, { timeout: 60_000 })
 
     // ── DEFECT 4: "i can't send a fleet in map" — the dead end, OWNER_REQUESTS row 49 ──────────
     // Reported live on production while playing, never reproduced by a test, and reproduced in ten
@@ -402,7 +384,6 @@ test.describe('the whole send, driven on a phone', () => {
     // which the press above just made true and which lands on the identical branch.
     expect(await tapHarbour('CAD'), "Cadiz's mark is not on the glass").toBe(true)
     await expect(tray).toContainText('Cadiz')
-    await page.getByTestId('map-send-fleet').click()
 
     // THE FIX, MEASURED. Before it, `map-send-nowhere` did not exist and the list held one row
     // whose whole content was a note.
@@ -434,8 +415,6 @@ test.describe('the whole send, driven on a phone', () => {
         'aim — without it the assertion above proves only that a string can be rendered',
     ).not.toBeNull()
     expect(await tapHarbour(other!), `${other}'s mark went off the glass`).toBe(true)
-    await expect(page.getByTestId('map-send-fleet')).toBeVisible()
-    await page.getByTestId('map-send-fleet').click()
     await expect(page.getByTestId('map-send-nowhere')).toHaveCount(0)
     await expect(page.getByTestId('map-send-row-head').first()).toBeVisible()
   })

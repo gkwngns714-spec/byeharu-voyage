@@ -91,18 +91,17 @@ for (const glass of GLASSES) {
           if (!at) continue
           await page.mouse.click(at.x, at.y)
           if (!(await page.getByTestId('map-detail-tray').isVisible().catch(() => false))) continue
-          if ((await page.getByTestId('map-send-fleet').count()) === 0) {
-            await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
+          if ((await page.getByTestId('map-send-row-head').count()) === 0) {
+            await page.goBack() // the order has no ✕: Back closes what was chosen
             continue
           }
-          await page.getByTestId('map-send-fleet').click()
           await expect(page.getByTestId('map-send-row').first()).toBeVisible()
           await expect(page.locator('[data-testid="map-send-passage"], [data-testid="map-send-refusal"]').first()).toBeVisible({ timeout: 180_000 })
           if ((await page.getByTestId('map-send-passage').count()) > 0) {
             open = true
             break
           }
-          await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
+          await page.goBack() // the order has no ✕: Back closes what was chosen
         }
         expect(open, `none of ${NEAR.join(' ')} gave the founding fleet a passage on the opening chart`).toBe(true)
         // the picker stands under the PICKED fleet: pick her (a press on her passage figure, inside the row's head) unless the tray already has

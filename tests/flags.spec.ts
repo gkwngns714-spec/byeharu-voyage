@@ -224,7 +224,6 @@ for (const [glass, size] of [['1440', WIDE], ['390', PHONE]] as const) {
     await page.screenshot({ path: path.join(SHOTS, `city-${glass}.png`) })
     // S5 (docs/design/simplify-2026-11-24.md): the harbour panel is one face — Send fleet and HQ here, no tab strip — and HQ here
     // opens HQ on THIS city.
-    await expect(page.getByTestId('map-send-fleet')).toBeVisible()
     await expect(page.getByTestId('map-hq-here')).toBeVisible()
     await expect(page.getByTestId('map-city-tabs')).toHaveCount(0)
     await expect(page.getByRole('tablist')).toHaveCount(0)
@@ -234,8 +233,6 @@ for (const [glass, size] of [['1440', WIDE], ['390', PHONE]] as const) {
 
     // A FLEET PRESSED: your fleet's tray carries your company's flag, and so does her ship's panel.
     await openMap(page)
-    const pill = page.getByTestId('map-fleets-corner').locator('button[aria-expanded]')
-    await pill.click()
     await page.getByTestId('map-fleet-row').first().click()
     const tray = page.getByTestId('map-detail-tray')
     await expect(tray).toBeVisible()

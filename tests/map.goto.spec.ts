@@ -181,7 +181,7 @@ test.describe('a place named in a panel is a link that brings the chart to it', 
     expect(Math.hypot(label.x + label.width / 2 - at.x, label.y + label.height / 2 - at.y)).toBeLessThan(160)
   })
 
-  test('phone: the panel folds out of the way, the city is centred, the edge tab brings the panel back', async ({ page }) => {
+  test('phone: the city is centred, and the order under the chart stays where it is (nothing covers the chart, nothing folds)', async ({ page }) => {
     test.setTimeout(600_000)
     await page.setViewportSize(PHONE)
     await page.goto('map')
@@ -193,14 +193,10 @@ test.describe('a place named in a panel is a link that brings the chart to it', 
 
     await armGoTo(page)
     await page.getByTestId('map-place-name').getByTestId('goto-link').click()
-    // The marker's record was armed before the press (armGoTo), then the fold.
+    // The marker's record was armed before the press (armGoTo). The order stands under the chart (2026-12-03), so the whole glass is
+    // clear and the city lands in its middle; the order is untouched.
     await settlesAt(page, { x: glass.x + glass.width / 2, y: glass.y + glass.height / 2 })
-    await expect(page.getByTestId('map-unfold')).toBeVisible()
-    await expect(page.getByTestId('map-detail-tray')).toBeHidden()
-
-    await page.getByTestId('map-unfold').click()
     await expect(page.getByTestId('map-detail-tray')).toBeVisible()
-    await expect(page.getByTestId('map-unfold')).toHaveCount(0)
   })
 })
 
@@ -270,7 +266,6 @@ test.describe('a go-to lands inside the readable band (chartView.ts goToSpan)', 
         await link.click()
         await expect.poll(() => zoomNow(page), { timeout: 4000 }).toBeLessThanOrEqual(closest + 1)
         expect(await zoomNow(page)).toBeGreaterThanOrEqual(widest - 1)
-        if (vp.name === 'phone') await page.getByTestId('map-unfold').click()
 
         // 2 — zoomed all the way OUT: the go-to brings the reader in, no further than the band.
         await press(page, 'Zoom out', 12)
@@ -312,6 +307,8 @@ test.describe('a go-to link opens nothing (no trade history, no other panel)', (
     // Open her by the row's far end, clear of the name (itself a link).
     const row = page.getByTestId('merchant-row').first()
     await row.waitFor({ timeout: 60_000 })
+    // the harbour's lists are in the order's own body, under the chart on a phone: brought into view as a thumb would scroll to them
+    await row.scrollIntoViewIfNeeded()
     const rb = (await row.boundingBox())!
     await page.mouse.click(rb.x + rb.width - 12, rb.y + rb.height / 2)
     const sheet = page.getByTestId('merchant-sheet')
@@ -324,8 +321,6 @@ test.describe('a go-to link opens nothing (no trade history, no other panel)', (
     expect(n).toBeGreaterThanOrEqual(4)
     expect(await sheet.getByTestId('merchant-route').getByTestId('goto-link').count()).toBeGreaterThanOrEqual(2)
     for (let i = 0; i < n; i++) {
-      // A phone folds the panels for a go-to (MapScreen); bring them back to reach the next link.
-      if ((await page.getByTestId('map-unfold').count()) > 0) await page.getByTestId('map-unfold').click()
       const link = links.nth(i)
       await link.scrollIntoViewIfNeeded()
       const b = (await link.boundingBox())!

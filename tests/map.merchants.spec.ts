@@ -841,7 +841,7 @@ async function openHarbour(
   label: { id: string; x: number; y: number },
 ): Promise<'listed' | 'empty' | 'taken'> {
   const tray = page.getByTestId('map-detail-tray')
-  const send = page.getByTestId('map-send-fleet')
+  const send = page.getByTestId('map-hq-here')
   for (let aim = 1; aim <= 3; aim++) {
     await closeTray(page)
     // WHERE THE MARK IS NOW, every aim — the rule `tapHull` keeps for a drifting hull ("aim again
@@ -894,8 +894,6 @@ async function openHarbour(
     const city = await send.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
     const hqHere = tray.getByTestId('map-hq-here')
     if (city && (await tray.isVisible()) && (await hqHere.isVisible())) {
-      await send.click()
-      await expect(tray).toHaveAttribute('data-tray-detent', 'half')
       // THE HARBOUR'S READ IS WAITED FOR UNTIL IT ANSWERS, not for a fixed 8 s (2026-10-16). Until
       // it lands the tray shows a placeholder (`map-harbour-loading`), and only an ANSWER prints the
       // list or "No ships in port or bound here." The fixed wait was the flake on PR #130 and #131:

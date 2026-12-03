@@ -266,7 +266,7 @@ const measure = (page: Page) =>
     })
     const grid = document.querySelector('[data-testid="map-graticule"]') as SVGGraphicsElement | null
     const g = grid ? grid.getBBox() : null
-    return { beside, names, joins, hulls, lights, grid: g ? { top: g.y, foot: g.y + g.height } : null, merchants: document.querySelectorAll('[data-testid="map-merchant"]').length, mine: document.querySelectorAll('[data-testid="map-ship"], [data-port-code] path.fill-accent').length }
+    return { beside, names, joins, hulls, lights, grid: g ? { top: g.y, foot: g.y + g.height } : null, merchants: document.querySelectorAll('[data-testid="map-merchant"]').length, mine: document.querySelectorAll('[data-testid="map-ship"], [data-port-code] path.fill-accent, [data-port-code] [data-port-dot].fill-accent, [data-fleet-plate]').length }
   })
 
 for (const glass of [
@@ -358,7 +358,6 @@ for (const lang of LANGS) {
 
         // (5c) the chrome, with the fleets list open and the chart pulled back so the minimap is up
         await press(page, 'out', 2)
-        await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
         await expect(page.getByTestId('map-fleet-row').first()).toBeVisible()
         await expect(page.getByTestId('map-minimap')).toBeVisible()
         const chrome = await page.evaluate(() =>

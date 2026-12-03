@@ -62,7 +62,7 @@ test.describe('every port is on the sheet; the zoom decides dot or mark', () => 
     // phone's opening frame opened Sanlúcar — a tier-2 dot 5 px away (tests/map.sendfleet.spec.ts).
     // Row 104 (2026-09-18): a dot is the city it stands for, but only behind the names — the two
     // halves are both derived from `portMarks` and handed to hitTest in that order.
-    const screen = readFileSync(path.join(process.cwd(), 'src', 'features', 'map', 'MapScreen.tsx'), 'utf8')
+    const screen = readFileSync(path.join(process.cwd(), 'src', 'features', 'map', 'useChartTap.ts'), 'utf8')
     expect(screen).toMatch(/const tappable = visiblePorts\(ports, model\.portRoles, view, minTier\)/)
     expect(screen).toMatch(/const dots = dotPorts\(ports, model\.portRoles, view, minTier\)/)
     // …and, since 2026-10-14, the merchants the sheet actually DREW (shipMarks' thinning), then — since

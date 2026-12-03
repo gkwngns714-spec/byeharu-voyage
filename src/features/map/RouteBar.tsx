@@ -94,7 +94,7 @@ export function RouteBar({
   return (
     <div
       {...CHART_CHROME}
-      className="pointer-events-auto absolute inset-x-0 bottom-0 z-30 rounded-t-sheet bg-surface px-4 pb-3 pt-2 shadow-sheet lg:inset-x-auto lg:bottom-3 lg:left-1/2 lg:w-[26rem] lg:-translate-x-1/2 lg:rounded-sheet"
+      className="flex h-full min-h-0 flex-col bg-surface px-4 pt-3 pb-3"
       role="region"
       aria-label={t('map.routeTitle')}
       data-testid="route-bar"
@@ -115,7 +115,7 @@ export function RouteBar({
           {`${t('map.routeTitle')} · ${fleetName} · ${t('map.routeStops', { n: kept.length })}`}
         </p>
       )}
-      <div className="mt-1 h-20 overflow-y-auto overflow-x-hidden" data-testid="route-legs-box">
+      <div className="bv-scroll mt-1 min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="route-legs-box">
         {lines.length > 0 ? (
           <LegLines legs={lines} name={name} testId="route-legs" itemTestId="route-leg" className="flex flex-col" />
         ) : (

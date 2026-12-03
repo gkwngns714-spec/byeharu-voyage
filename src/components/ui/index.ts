@@ -260,7 +260,7 @@ export { fleetHullsOf, readHullTiersWith, type FleetBerth, type FleetPictureShip
 export { ShipMark } from './art/ShipMark'
 export { hullOfTier, skyPhaseOf, type BerthState, type DoorKind, type ShipKind, type SkyPhase } from './art/portArt'
 export { CompassRose, PaperChartFrame } from './art/PaperChart'
-export { CHART_INK } from './art/paperChartArt'
+export { CHART_INK, compassRose, neatline, rhumbLines } from './art/paperChartArt'
 export { BarPlace } from './BarPlace'
 export { BAR_PLACE_CLASS, BarPlaceContext } from './barPlaceContext'
 export { useReaskAtEdge } from './reaskAtEdge'

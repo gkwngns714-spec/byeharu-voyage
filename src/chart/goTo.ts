@@ -32,10 +32,6 @@ export type GoToTarget =
 /** How long the marker rings a place, unless the next go-to moves it sooner. */
 export const GOTO_MARK_MS = 4000
 
-/** Narrower than this much clear glass beside the side panels (a phone), the panels FOLD for a
- *  go-to rather than leave the place under them. */
-export const GOTO_MIN_CLEAR_PX = 220
-
 interface GoToState {
   /** The request not yet taken, numbered so the same place asked twice is two requests. */
   readonly request: { readonly target: GoToTarget; readonly seq: number } | null

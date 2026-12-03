@@ -375,7 +375,7 @@ test('panned across the antimeridian, the sheet continues: land, harbours and sh
   await expect(tray).toBeVisible({ timeout: 10_000 })
   await expect(tray).toContainText(named!.name)
   console.log(`tapped ${mark!.code} (${named!.name}) in copy 1 at ${mark!.x.toFixed(0)},${mark!.y.toFixed(0)} — ${mark!.full ? 'a full mark' : 'a dot'}`)
-  await page.getByTestId('tray-close').first().click()
+  await page.goBack() // the order has no ✕: Back closes what was chosen
 
   // THE PHONE, the same water.
   await page.setViewportSize(PHONE)

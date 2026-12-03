@@ -122,12 +122,10 @@ for (const glass of [
       expect(large.h).toBeLessThanOrEqual(chart.h / 3 + 1)
       expect(large.x + large.w).toBeLessThanOrEqual(chart.x + chart.w)
       expect(await restingView(page), 'a drag on the grip moved the chart').toBe(before)
-      await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
       for (const id of ['map-fleets-corner', 'map-view-controls']) {
         expect(hits(large, await rectOf(page, id)), `the largest minimap covers ${id}`).toBe(false)
       }
       await shot('large')
-      await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
 
       // it is still the instrument: a press on it moves the chart
       await page.mouse.click(large.x + large.w * 0.25, large.y + large.h * 0.6)

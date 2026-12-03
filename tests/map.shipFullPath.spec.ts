@@ -70,7 +70,6 @@ for (const size of SIZES) {
       await page.goto('map')
       await ready(page)
       await page.waitForSelector('[data-testid="map-ports"] > g', { timeout: 300_000 })
-      await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
       await page.getByTestId('map-fleet-row').first().click()
 
       const path = page.getByTestId('map-ship-path')

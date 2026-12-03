@@ -25,7 +25,6 @@ test('your docked ship shows her cabins, seat 1 the Captain\'s cabin, and offers
   await page.goto('map')
   await ready(page)
   // the fleets corner is a pill at rest; pressed, it lists your fleets (map.sendfleet.spec's way in)
-  await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
   await page.getByTestId('map-fleet-row').first().click()
   await page.getByTestId('tray-ship').first().click()
   const cabins = page.getByTestId('ship-cabins')

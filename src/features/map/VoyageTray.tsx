@@ -274,7 +274,7 @@ export function VoyageTray({
   return (
     <>
     <Tray
-      mode="side"
+      mode="pane"
       detent={detent}
       onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
       title={

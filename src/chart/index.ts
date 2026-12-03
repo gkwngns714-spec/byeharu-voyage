@@ -202,7 +202,7 @@ export { driftedPoint, type Drift } from './drift'
 // ROW 169 — where to draw her between one MODEL and the next: the frame's own arithmetic. The hook
 // is not exported (nothing outside the chart draws a hull); the arithmetic is, for the same reason
 // `driftedPoint` is — a spec can hold the chase and the snap to account without a browser.
-export { underwayStep, UNDERWAY_SNAP_DEG, type UnderwayLeg } from './underway'
+export { legOf, underwayStep, UNDERWAY_SNAP_DEG, useUnderway, type UnderwayLeg } from './underway'
 export { glideShare, UNDERWAY_GLIDE_MS } from './chartView'
 export {
   LABEL_PRIORITY,
@@ -294,7 +294,7 @@ export { zoneAnchors, zoneNameRequests, zoneOutline, zoneShapes, type ZoneLabel,
 // ── GO TO (owner, 2026-10-15) ──────────────────────────────────────────────────────────────────
 // The one way a panel asks the chart to show a place, and the one link every panel draws a place
 // with. ./goTo.ts carries the rule; MapScreen is the one taker.
-export { goTo, goToPoint, useGoTo, GOTO_MARK_MS, GOTO_MIN_CLEAR_PX, type GoToTarget, type GoToWorld } from './goTo'
+export { goTo, goToPoint, useGoTo, GOTO_MARK_MS, type GoToTarget, type GoToWorld } from './goTo'
 export { GoToLink, PlaceLine } from './GoToLink'
 export { GoToMarker } from './GoToMarker'
 export { GOTO_CLEAR_MIN_DEG, GOTO_SPAN_MAX_DEG, goToSpan } from './chartView'

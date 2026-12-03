@@ -269,8 +269,7 @@ async function sunOnTheGlass(page: Page) {
       hulls: Number(g.getAttribute('data-hulls')),
       paths: g.querySelectorAll('path[data-hull-class]').length,
       night: Number((g as SVGGElement).style.getPropertyValue('--night')),
-      lightOpacity: Number(getComputedStyle(g.querySelector('[data-ship-light]')!).opacity),
-      blink: g.querySelector('[data-ship-light] .bv-ship-blink') !== null,
+      light: g.querySelector('[data-ship-light]') !== null,
     }))
     const lanes = [...document.querySelectorAll('[data-testid="map-merchant-lane"]')].map((p) => ({
       ink: p.getAttribute('data-lane-ink') ?? '',
@@ -358,41 +357,36 @@ test('at the globe the ships are hulls, the day picture is on the sheet, and eve
   expect(wide.dayCoast).toBeGreaterThanOrEqual(1)
   expect(wide.masks).toBeGreaterThanOrEqual(2)
 
-  // EVERY CITY IS ITS DOT at the globe, and EVERY DOT CARRIES ITS LIGHT — whose brightness is the
-  // Sun's: `--night` on the group is 1 − daylightAt, and the two rings' opacity is that number.
+  // EVERY CITY IS ITS DOT at the globe, an ink dot on the paper chart (2026-12-03): no lamp, no glow. The Sun still sets each
+  // dot's `--night` (1 − daylightAt), which is now only the paper's tint (src/chart/paperChartCss.ts).
   expect(wide.lights.length).toBeGreaterThanOrEqual(20)
   expect(wide.lights.filter((l) => l.mark !== 'dot')).toEqual([])
   expect(wide.portMarkPaths).toBe(0)
   let lit = 0
   let dark = 0
   for (const l of wide.lights) {
-    expect(l.rings).toBe(2)
-    expect(l.ringRadii[0]).toBeGreaterThan(l.ringRadii[1])
-    expect(l.ringRadii[1]).toBeGreaterThan(l.core)
+    expect(l.rings).toBe(0)
+    expect(l.core).toBeGreaterThan(0)
     expect(l.paths).toBe(0)
     const night = 1 - daylightAt({ lat: -l.y, lon: l.x }, sun)
     expect(l.night).toBeCloseTo(night, 2)
-    expect(l.ringOpacity[0]).toBeCloseTo(night, 2)
-    expect(l.ringOpacity[1]).toBeCloseTo(night, 2)
     if (night > 0.99) lit++
     if (night < 0.01) dark++
   }
-  // The world is 360° across, so BOTH sides of the terminator are on the glass: some lamps lit,
-  // some out. (At the equinox or the solstice alike — half the sphere is always night.)
+  // The world is 360° across, so BOTH sides of the terminator are on the glass: some dots by night,
+  // some by day. (At the equinox or the solstice alike — half the sphere is always night.)
   expect(lit).toBeGreaterThan(0)
   expect(dark).toBeGreaterThan(0)
 
   // EVERY SHIP STILL ON THE SHEET IS A HULL — no ember, no dot, and the count on the glass is the
-  // thinned roster, not the 49 major fleets the old sheet drew. Her riding light follows the Sun
-  // exactly as a harbour's does.
+  // thinned roster, not the 49 major fleets the old sheet drew. On paper she carries no lamp.
   expect(wide.embers).toBe(0)
   expect(wide.ships.length).toBeGreaterThanOrEqual(2)
   expect(wide.hullPaths).toBeGreaterThanOrEqual(wide.ships.length)
   for (const s of wide.ships) {
     expect(s.hulls).toBeGreaterThanOrEqual(1)
     expect(s.paths).toBe(s.hulls)
-    expect(s.blink).toBe(true)
-    expect(s.lightOpacity).toBeCloseTo(s.night, 1)
+    expect(s.light).toBe(false)
   }
   // Pulled back past the group rung, every one is her flagship alone (row 120's collapse holds).
   expect([...new Set(wide.ships.map((s) => s.hulls))]).toEqual([1])

@@ -146,10 +146,9 @@ const Name = memo(function Name({
       fontSize={size}
       textAnchor={label.flag ? 'start' : label.anchor}
       dominantBaseline="middle"
-      // A FLEET OF YOURS KEEPS THE NIGHT SEA'S DARK HALO BY DAY TOO (2026-11-14): her brass on the day sea's blue halo
-      // was the faintest name on the glass, and she is the one a player looks for.
-      className={`${label.tone === 'fleet' ? '' : 'bv-sun-name-halo '}stroke-chart-sea font-mono ${TONE[label.tone]}`}
-      strokeWidth={GLYPH.labelHaloWidth * unitsPerPx}
+      // A FLEET OF YOURS HAS NO HALO: her name stands on its own dark plate (below).
+      className={`${label.tone === 'fleet' ? 'font-bold' : 'bv-sun-name-halo stroke-chart-sea'} font-mono ${TONE[label.tone]}`}
+      strokeWidth={label.tone === 'fleet' ? 0 : GLYPH.labelHaloWidth * unitsPerPx}
       // ROUND, or the halo's default sharp corners leave a spike past the last stroke of an e, a k or an
       // r: every name grew a stray dash ("Le Havre-", "Seville-", measured 2026-11-14).
       strokeLinejoin="round"
@@ -161,6 +160,7 @@ const Name = memo(function Name({
       }}
       data-label-id={label.id}
       data-label-side={label.side}
+      data-label-tone={label.tone}
     >
       {label.text}
     </text>
@@ -188,11 +188,28 @@ const Name = memo(function Name({
       </g>
     )
   }
+  // HER FLEET'S NAME STANDS ON A PLATE (2026-12-03, the paper chart): dark, brass-edged, brass letters, so her fleets are the
+  // brightest named things on the sheet and no harbour's name outweighs them. The plate is the planned box, padded.
+  const pad = 3 * unitsPerPx
+  const plate = label.tone === 'fleet' && (
+    <rect
+      x={label.box.x - pad}
+      y={label.box.y - pad * 0.6}
+      width={label.box.width + 2 * pad}
+      height={label.box.height + 1.2 * pad}
+      rx={4 * unitsPerPx}
+      className="fill-desk stroke-accent"
+      strokeWidth={1.2}
+      vectorEffect="non-scaling-stroke"
+      data-testid="map-fleet-plate"
+    />
+  )
   if (!label.flag) {
     // A FLEET'S NAME ALWAYS GETS THE GROUP, leader or not: it is the element her glide moves.
     return leader || riding ? (
       <g ref={riding} style={nightStyle(unproject({ x: label.x, y: label.y }), sun)}>
         {leader}
+        {plate}
         {text}
       </g>
     ) : (
