@@ -104,18 +104,29 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     () => (best.view && best.view.port === city ? new Map(best.view.goods.map((g) => [g.good, g])) : null),
     [best.view, city],
   )
-  // THE GOODS, the best paying sale first (the mock's order): what pays, by its profit; then the rest as the market lists them
-  const rows = useMemo<TradeGoodRow[]>(() => {
-    const all = tradeRows(quay.market?.goods ?? [], aboard, goodByCode)
+  // THE GOODS, the best paying sale first (the mock's order): what pays, by its profit; then the rest as the market lists them.
+  // THE ORDER IS TAKEN ONCE PER CITY, when its sales first land, and kept while she stays on it: a sale re-read (a trade, a new price)
+  // changes the figures on the rows, never where the rows stand (b-port.md law 1: nothing moves by itself).
+  const listed = useMemo(() => tradeRows(quay.market?.goods ?? [], aboard, goodByCode), [quay.market, aboard, goodByCode])
+  const [order, setOrder] = useState<{ key: string; codes: readonly string[] } | null>(null)
+  const orderKey = `${fleet.id}:${city ?? ''}`
+  if (sales !== null && listed.length > 0 && order?.key !== orderKey) {
     const pay = (r: TradeGoodRow) => {
-      const s = sales?.get(r.code)
+      const s = sales.get(r.code)
       return r.buy !== null && s && s.pays && s.profit !== null ? s.profit : null
     }
-    return all
+    const codes = listed
       .map((r, i) => ({ r, i, p: pay(r) }))
       .sort((a, b) => (a.p === null ? (b.p === null ? a.i - b.i : 1) : b.p === null ? -1 : b.p - a.p || a.i - b.i))
-      .map((x) => x.r)
-  }, [quay.market, aboard, goodByCode, sales])
+      .map((x) => x.r.code)
+    setOrder({ key: orderKey, codes })
+  }
+  const rows = useMemo<TradeGoodRow[]>(() => {
+    if (!order || order.key !== orderKey) return listed
+    const at = new Map(order.codes.map((c, i) => [c, i]))
+    // a good the market lists later than the order stands after the ordered ones, in the market's own order
+    return listed.map((r, i) => ({ r, k: at.get(r.code) ?? order.codes.length + i })).sort((a, b) => a.k - b.k).map((x) => x.r)
+  }, [listed, order, orderKey])
 
   // THE BEST GOOD ON ARRIVAL: once per fleet and city, when the market and its sales have landed and nothing is in hand there
   const arrived = useRef<string | null>(null)
@@ -163,10 +174,15 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         ? { good: billRow.code, buyAt: side === 'buy' ? city : null, sellAt: side === 'sell' ? city : null, units: null, max: null, min: null, insure: false }
         : null
   const { plan: tripPlan, trip } = useTripPlan(fleet, want)
-  const choices = useMemo(
+  const choicesNow = useMemo(
     () => (tripNow ? saleChoices(trip.board, tripNow.buyAt, tripNow.sellAt, tripSale?.port ?? null) : null),
     [tripNow, trip.board, tripSale],
   )
+  // while the board is read again (a sale pressed, More opened) the places stand as they were: the list never empties under the eye
+  const choiceKey = tripNow ? `${tripNow.good}:${tripNow.buyAt}` : null
+  const [heldChoices, setHeldChoices] = useState<{ key: string; rows: NonNullable<typeof choicesNow> } | null>(null)
+  if (choicesNow && choiceKey && (heldChoices?.key !== choiceKey || heldChoices.rows !== choicesNow)) setHeldChoices({ key: choiceKey, rows: choicesNow })
+  const choices = choicesNow ?? (heldChoices && heldChoices.key === choiceKey ? heldChoices.rows : null)
   const chooseSale = (port: string) => {
     if (!tripNow || port === tripNow.sellAt) return
     setTripTo({ ...tripNow, sellAt: port, units: tripPlan?.units ?? tripNow.units })
@@ -571,22 +587,25 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
       <span className="flex min-w-0 flex-1 flex-col">
         <b className={`text-t-body text-ink ${KEEP_WORDS_CLASS}`} data-name="">{r.name}</b>
         <span className="text-t-caption text-ink-muted">
-          {r.buy !== null ? (
-            <>
-              {t('desk.buy')} <b className="tabular-nums text-ink">{formatPriceFigure(r.buy)}</b>
-            </>
-          ) : (
-            <>
-              {t('desk.sell')} <b className="tabular-nums text-ink">{r.sell === null ? '—' : formatPriceFigure(r.sell)}</b>
-            </>
-          )}
+          {/* the price is one unit: its word and its figure never part */}
+          <span className="whitespace-nowrap">
+            {r.buy !== null ? (
+              <>
+                {t('desk.buy')} <b className="tabular-nums text-ink">{formatPriceFigure(r.buy)}</b>
+              </>
+            ) : (
+              <>
+                {t('desk.sell')} <b className="tabular-nums text-ink">{r.sell === null ? '—' : formatPriceFigure(r.sell)}</b>
+              </>
+            )}
+          </span>
           {r.units > 0 && <span className="tabular-nums"> · {t('desk.aboardN', { n: formatInt(r.units) })}</span>}
         </span>
       </span>
       {r.buy !== null && w.profit !== null && (
         <span className="flex shrink-0 flex-col items-end text-right" data-testid="trade-good-sale">
           <b className={`text-t-body tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
-          <span className={`max-w-36 text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>
+          <span className={`max-w-28 text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>
             {w.where}
             {w.time && ` · ${w.time}`}
           </span>
@@ -609,7 +628,7 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
       aria-pressed={on}
       onClick={onPress}
       className={`flex min-h-52 min-w-0 flex-col items-center gap-0.5 rounded-plate border bg-desk p-3 text-center transition hover:bg-desk-raised ${
-        on ? 'border-2 border-brass shadow-halo' : 'border-edge'
+        on ? 'border-brass shadow-halo ring-1 ring-brass' : 'border-edge'
       }`}
       data-testid="trade-good"
       data-good={r.code}
