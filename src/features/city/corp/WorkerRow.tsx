@@ -16,10 +16,11 @@ import { actionWord, figureWord, rateWords, stateWord, type ActionNames, type Wo
 // 2026-12-03 (docs/design/renewal-2026-12-03/b-port.md, the desk): THE ROW IS ON THE DESK, NOT IN A BOX. Her picture, her name in the
 // name face over her action, a THICK bar (brass at work, blue at sea, red stopped) with its clock, and at the right her one figure: her
 // served coin an hour (green or red), else her state as a glyph and a word; Assign or a fix as a brass pill. Rows are parted by a
-// brass hairline. Every row is one height in every state: her action holds two lines and her clock its line, empty or not.
+// brass hairline. Every row is one height in every state: her action holds two lines (three in the desk's narrow column on a wide
+// glass) and her clock its line, empty or not.
 
 /** The row's height: every state's. */
-const HEIGHT = 'min-h-[96px] py-2'
+const HEIGHT = 'min-h-[96px] py-2 lg:min-h-[112px]'
 
 /** Where the bar stands between its two served stamps, 0 to 100. */
 function fillOf(bar: Row['bar'], nowMs: number): number {
@@ -72,7 +73,7 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
         <span className={`${KEEP_WORDS_CLASS} font-name text-t-body font-bold leading-tight text-ink`} data-testid="corp-worker-name">
           {name}
         </span>
-        <span className="min-w-0 break-words text-t-caption leading-tight text-ink-muted min-h-[2lh]" data-testid="corp-worker-action">
+        <span className="min-w-0 break-words text-t-caption leading-tight text-ink-muted min-h-[2lh] lg:min-h-[3lh]" data-testid="corp-worker-action">
           {/* her state's word is the glyph's at the right: said once (an idle fleet's line stands empty, at its height) */}
           {said === state && rate.coin === null && !pill && !act ? ' ' : said}
         </span>

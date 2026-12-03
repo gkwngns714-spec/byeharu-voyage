@@ -109,7 +109,7 @@ export function MoveCard({
         {...(folds ? FOLD : {})}
         disabled={pending}
         aria-busy={pending || undefined}
-        className={`grid w-full grid-cols-[auto_minmax(min-content,1fr)_auto] items-start gap-x-3 gap-y-1.5 rounded-tile p-3 text-left disabled:opacity-60 ${slot ? 'min-h-full content-start' : ''} ${tileToneClass(inline)}`}
+        className={`grid w-full grid-cols-[auto_minmax(min-content,1fr)_auto] items-start max-[359px]:grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-tile p-3 text-left disabled:opacity-60 ${slot ? 'min-h-full content-start' : ''} ${tileToneClass(inline)}`}
         data-testid="hq-move"
         data-kind={move.kind}
         data-served="true"
@@ -141,8 +141,9 @@ export function MoveCard({
           </span>
         </span>
         {/* THE TITLE KEEPS ITS WORDS, THE FIGURE GIVES WAY (a 320-px glass: "Quicksilver" stood under "+27,583 / hour"): the title's column is
-            never under its longest word, and the hour's figure turns at its space when the card is narrow */}
-        <span className="flex items-center gap-1.5 self-center">
+            never under its longest word, and the hour's figure turns at its space when the card is narrow; under 360 px the figure takes
+            its own line under the title (beside it, the card stood 4 px past a 320-px glass in More's fold) */}
+        <span className="flex items-center gap-1.5 self-center max-[359px]:col-span-2 max-[359px]:justify-self-end">
           <span className="flex flex-col items-end" data-testid="hq-move-figure">
             {headline !== null && <Figure value={headline} tone={tone} />}
             {move.perHour !== null && (
@@ -151,7 +152,7 @@ export function MoveCard({
           </span>
           {folds && <FoldMark />}
         </span>
-        <span className="col-span-3 flex flex-wrap gap-1.5" data-testid="hq-move-needs">
+        <span className="col-span-full flex flex-wrap gap-1.5" data-testid="hq-move-needs">
           {fleetName && (
             <NeedChip icon="ship" label={t('hq.fleets')}>
               {fleetName}
@@ -227,7 +228,7 @@ export function MoveCard({
           )}
         </span>
         {costs && costs.upkeep > 0 && (
-          <span className="col-span-3 min-w-0 text-t-caption tabular-nums text-ink-faint" data-testid="hq-move-split" data-tax={costs.tax} data-fees={costs.fees}>
+          <span className="col-span-full min-w-0 text-t-caption tabular-nums text-ink-faint" data-testid="hq-move-split" data-tax={costs.tax} data-fees={costs.fees}>
             {`${t('hq.rateTax')} ${formatDucats(costs.tax)} · ${t('corp.fees')} ${formatDucats(costs.fees)}`}
           </span>
         )}

@@ -189,7 +189,10 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
             <div className="flex min-w-0 flex-col gap-1.5">
               {head}
               <div className="flex min-w-0 items-center gap-3">
-                {deal.good ? <Crate code={deal.good} category={goodByCode[deal.good]?.category ?? ''} /> : <span className="bv-crate flex h-11 w-11 shrink-0 items-center justify-center rounded-plate"><Icon name={deal.icon} size={24} /></span>}
+                {/* under 360 px the crate gives its room to the good's name (which must not break inside the word) */}
+                <span className="contents max-[359px]:hidden">
+                  {deal.good ? <Crate code={deal.good} category={goodByCode[deal.good]?.category ?? ''} /> : <span className="bv-crate flex h-11 w-11 shrink-0 items-center justify-center rounded-plate"><Icon name={deal.icon} size={24} /></span>}
+                </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="break-words font-name text-t-heading font-bold leading-tight text-ink max-[359px]:text-t-body" data-testid="hq-best-name">
                     {deal.good && deal.source === 'served' && deal.kind === 'trade' ? goodName(deal.good) : deal.name}
