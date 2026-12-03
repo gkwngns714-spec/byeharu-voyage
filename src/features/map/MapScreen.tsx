@@ -25,7 +25,7 @@ import { ChartMessage } from './ChartMessage'
 import { ChartStage } from './ChartStage'
 import { CityHarbour } from './CityHarbour'
 import { FleetPlates } from './FleetPlates'
-import { plateBoxes } from './fleetPlateBoxes'
+import { planPlates } from './fleetPlateBoxes'
 import { FleetRoster } from './FleetRoster'
 import { PlaceOrder } from './PlaceOrder'
 import { PortLine } from './placeLine'
@@ -61,9 +61,14 @@ const NO_MERCHANTS: readonly PortMerchant[] = []
 
 /** The order area's frame: a fixed strip under the chart on a phone, a fixed column beside it from `lg`. Its size never changes. */
 const ORDER_AREA =
-  'relative flex h-[18.5rem] shrink-0 flex-col overflow-hidden border-t border-plate-edge bg-surface lg:h-auto lg:w-[24rem] lg:border-t-0 lg:border-l ' +
+  // ON A SHORT PHONE the strip gives up height first (to 12 rem; its body scrolls, its Send stays at its foot), so the chart
+  // stays at least as tall as it is wide (CHART_AREA): a squat chart would show the whole world as a band with empty paper
+  // above and below it (chartView.ts `maxSpanX`).
+  'relative flex h-[18.5rem] min-h-[12rem] shrink lg:shrink-0 flex-col overflow-hidden border-t border-plate-edge bg-surface lg:h-auto lg:w-[24rem] lg:border-t-0 lg:border-l ' +
   // A PHONE ON ITS SIDE has no height for a strip: the order stands beside the chart, as on a desktop.
   '[@media(orientation:landscape)_and_(max-height:35rem)]:h-auto [@media(orientation:landscape)_and_(max-height:35rem)]:w-[20rem] [@media(orientation:landscape)_and_(max-height:35rem)]:border-t-0 [@media(orientation:landscape)_and_(max-height:35rem)]:border-l'
+/** The chart's place: what the order leaves, and on a phone held upright never shorter than its width. */
+const CHART_AREA = 'relative min-h-0 flex-1 max-lg:portrait:min-h-[100vw]'
 /** The page: the chart and the order, a column on a phone held upright, a row on a desktop or a phone on its side. */
 const MAP_PAGE = 'flex h-full w-full flex-col lg:flex-row [@media(orientation:landscape)_and_(max-height:35rem)]:flex-row'
 
@@ -93,7 +98,7 @@ export function MapScreen() {
   return (
     <div className={MAP_PAGE} data-testid="map-screen">
       {phase === 'failed' ? (
-        <div className="relative min-h-0 flex-1">
+        <div className={CHART_AREA}>
           <ChartMessage refusal={fatal} />
         </div>
       ) : up ? (
@@ -108,7 +113,7 @@ export function MapScreen() {
         />
       ) : (
         <>
-          <div className="relative min-h-0 flex-1">
+          <div className={CHART_AREA}>
             <ChartMessage refusal={null} />
             <MeterHost>
               <LoadMeter steps={steps} className="w-56 max-w-[calc(100%-7rem)] rounded-chip bg-surface/90 px-3 shadow-sheet" data-testid="map-load" />
@@ -268,8 +273,8 @@ function MapChart({
   }
 
   const box = surface.viewBox
-  const plates = useMemo(() => plateBoxes(model.fleets, box, surface.unitsPerPx), [model.fleets, box, surface.unitsPerPx])
-  const keepOut = useMemo(() => [...surface.chromeBoxes, ...plates], [surface.chromeBoxes, plates])
+  const plates = useMemo(() => planPlates(model.fleets, chart.ports, box, surface.unitsPerPx), [model.fleets, chart.ports, box, surface.unitsPerPx])
+  const keepOut = useMemo(() => [...surface.chromeBoxes, ...plates.boxes], [surface.chromeBoxes, plates])
 
   // THE SLOT: a card that opens as a docked tray (a merchant's, a battle's) stands in the order area as a pane (trayContext.ts).
   const [slotEl, setSlotEl] = useState<HTMLElement | null>(null)
@@ -349,7 +354,7 @@ function MapChart({
 
   return (
     <>
-      <div className="relative min-h-0 flex-1">
+      <div className={CHART_AREA}>
         <ChartStage
           chartRef={chartRef}
           chart={chart}
@@ -366,6 +371,7 @@ function MapChart({
             box && (
               <FleetPlates
                 fleets={model.fleets}
+                places={plates.places}
                 views={fleetViews}
                 box={box}
                 unitsPerPx={surface.unitsPerPx}

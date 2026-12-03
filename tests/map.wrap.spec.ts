@@ -267,7 +267,8 @@ async function markOnGlass(page: Page, k: number) {
     )
     const onGlass = marks
       .map((g) => {
-        const core = g.getAttribute('data-port-mark') === 'full' ? g.querySelector('path') : g.querySelector('circle:last-of-type')
+        // a full harbour is an ink dot on the paper chart (2026-12-03), a place at sea its lozenge
+        const core = g.getAttribute('data-port-mark') === 'full' ? g.querySelector('[data-port-dot], path') : g.querySelector('circle:last-of-type')
         const r = core!.getBoundingClientRect()
         return { code: g.getAttribute('data-port-code')!, full: g.getAttribute('data-port-mark') === 'full', x: r.left + r.width / 2, y: r.top + r.height / 2 }
       })

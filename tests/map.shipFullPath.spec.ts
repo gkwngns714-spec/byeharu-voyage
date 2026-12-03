@@ -83,7 +83,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId('map-path-days').first()).toContainText(/\d/)
 
       // her tray closed (the press ends): cleared
-      await page.getByTestId('map-detail-tray').getByRole('button', { name: /close/i }).first().click()
+      await page.goBack() // her pane has no ✕ (2026-12-03, b-port.md): Back closes it
       await expect(page.getByTestId('map-path-stop')).toHaveCount(0, { timeout: 30_000 })
     })
   })
