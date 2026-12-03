@@ -68,7 +68,8 @@ for (const locale of LOCALES) {
           if (band > d.block.left + 2) failures.push(`${where}: (a) ${Math.round(band)} px are empty at the right of the content and ${Math.round(d.block.left)} at its left`)
           if (glass.width >= 1280 && share < 0.8) failures.push(`${where}: (a) the content spans ${(share * 100).toFixed(0)} % of the glass — the law is 80 %`)
           const across = cards.filter((c) => Math.abs(c.top - (cards[0]?.top ?? 0)) < 1).length
-          const want = glass.width >= 1280 ? 4 : 3
+          // four across from 1,400 (the mock's 1,440); at 1,280 three, wide enough for a fold to open inside a card
+          const want = glass.width >= 1400 ? 4 : 3
           if (across < want) failures.push(`${where}: (a) the first row holds ${across} cards — the law is ${want}`)
         }
 

@@ -25,7 +25,7 @@ import { useLocale, useT } from '../../lib/i18n'
 //
 // ── THE DESKTOP USES ITS WIDTH ────────────────────────────────────────────────────────────────
 // The review of 2026-12-03 found this page a phone layout stretched to 1,440. It is a GRID of cards: one column on a phone, two from
-// 768, three from 1,024, four from 1,280 (the mock's three fleets and the Room across 1,440). The cards stand at their tops, so a fold
+// 768, three from 1,024, four from 1,400 (the mock's three fleets and the Room across 1,440; at 1,280 four cards were too narrow for a fold). The cards stand at their tops, so a fold
 // in one card moves no card beside it. Nothing rides the scroll: there is no side column and nothing sticky.
 //
 // ── EVERYTHING OPENS IN PLACE (the owner's laws 1 and 4) ──────────────────────────────────────
@@ -87,7 +87,7 @@ function FleetsBody({ title }: { title: string }) {
     <Sheet title={title} layout="page" data-testid="fleets">
       <DetailFolds>
         <FoldArea top className="min-w-0">
-          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4 xl:gap-6" data-testid="fleets-list">
+          <div className="grid grid-cols-1 items-start gap-3 md:max-lg:grid-cols-2 md:max-lg:gap-4 lg:max-[1400px]:grid-cols-3 lg:max-[1400px]:gap-5 min-[1400px]:grid-cols-4 min-[1400px]:gap-6" data-testid="fleets-list">
             {fleets.length === 0 && <p className="text-t-body text-ink-muted">{t('fleets.noFleets')}</p>}
             {fleets.map((fleet) => (
               <FleetCard

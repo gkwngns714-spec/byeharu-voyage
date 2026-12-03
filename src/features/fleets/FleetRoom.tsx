@@ -78,18 +78,25 @@ function Ladder({ kind, mark, label, ladder, on }: { kind: 'FLEET' | 'SHIP'; mar
             </>
           )}
         </span>
-        <span className="flex min-h-11 items-center gap-3">
-          {price && (
-            <span className="tabular-nums" title={roomStepWord(t, price)}>
+        {/* THE PRICE IS THE PRESS (b-port.mock.html desktop Room: "+ Ship 10,000"): one outline press with the word and the price when
+            the purse covers it and room is lit; otherwise the same line, still, so lit and unlit are one height */}
+        {price && on && price.next && price.can_pay ? (
+          <Button variant="secondary" busy={busy} onClick={buy} className="w-full gap-2.5 text-t-body" aria-label={`${t('fleets.roomBuy')} ${label}`} data-testid="fleet-room-buy">
+            <Icon name="plus" size={18} className="shrink-0" />
+            <span className="whitespace-nowrap font-semibold">{label}</span>
+            <span className="ml-auto tabular-nums" title={roomStepWord(t, price)}>
               {formatDucats(price.price)}
             </span>
-          )}
-          {on && price?.next && price.can_pay && (
-            <Button variant="secondary" busy={busy} onClick={buy} className="ml-auto" data-testid="fleet-room-buy">
-              {t('fleets.roomBuy')}
-            </Button>
-          )}
-        </span>
+          </Button>
+        ) : (
+          <span className="flex min-h-11 items-center gap-3">
+            {price && (
+              <span className="tabular-nums" title={roomStepWord(t, price)}>
+                {formatDucats(price.price)}
+              </span>
+            )}
+          </span>
+        )}
       </div>
       {refusal && (
         <Note tone="danger" code={refusal.code} figures={refusal.figures}>

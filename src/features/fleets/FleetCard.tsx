@@ -210,12 +210,15 @@ function Foot({ fleet, worker }: { fleet: FleetView; worker: WorkerRow | null })
           {t('fleets.holdEmpty')}
         </span>
       )}
-      <span className="ml-auto flex shrink-0 flex-col items-end" title={t('fleets.income')}>
-        <span className="text-t-caption text-ink-muted">{t('fleets.income')}</span>
-        <span className={`text-t-body font-bold tabular-nums ${perHour === null ? 'text-ink-muted' : perHour < 0 ? 'text-danger' : 'text-success'}`} data-testid="fleet-income-rate" data-per-hour={perHour ?? undefined}>
-          {perHour === null ? '—' : t('corp.perHour', { n: formatDucatsDelta(perHour) })}
+      {/* her coin an hour only while one is served: an idle fleet earns nothing, and a lone dash is not a figure */}
+      {perHour !== null && (
+        <span className="ml-auto flex shrink-0 flex-col items-end" title={t('fleets.income')}>
+          <span className="text-t-caption text-ink-muted">{t('fleets.income')}</span>
+          <span className={`text-t-body font-bold tabular-nums ${perHour < 0 ? 'text-danger' : 'text-success'}`} data-testid="fleet-income-rate" data-per-hour={perHour}>
+            {t('corp.perHour', { n: formatDucatsDelta(perHour) })}
+          </span>
         </span>
-      </span>
+      )}
     </div>
   )
 }
