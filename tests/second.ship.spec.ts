@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { reachable, ready } from './appReady.fixture'
+import { openDetail, reachable, ready } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { koreanDescribe } from './korean.paused'
 
@@ -230,7 +230,9 @@ test.describe('the played flow at 1280×800', () => {
     for (const [, a, n] of tracks.matchAll(/(\d+)\/(\d+)/g)) expect(Number(a), `a met requirement drawn as ${a}/${n}`).toBeLessThan(Number(n))
     await page.screenshot({ path: info.outputPath('3-two-ships.png') })
 
-    // the red crew line says what to do (2026-11-23, finding 26): the hands she lacks, and one press that hires them
+    // the red crew line says what to do (2026-11-23, finding 26): the hands she lacks, and one press that hires them. Since the port
+    // renewal (2026-12-03) her ship's lines stand inside her folded Orders on Trade: opened first
+    await openDetail(page, 'command-queue')
     const hint = page.getByTestId('crew-hint').first()
     await expect(hint).toBeVisible({ timeout: 60_000 })
     await expect(hint.getByTestId('crew-hint-hire')).toHaveText('Hire crew · 8')

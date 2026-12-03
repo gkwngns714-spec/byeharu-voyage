@@ -443,8 +443,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                   type="button"
                   aria-pressed={holdOpen}
                   onClick={pressHold}
-                  className={`col-span-2 flex min-h-52 flex-col items-center justify-center gap-1 rounded-plate border border-dashed p-3 text-center transition ${
-                    holdOpen ? 'border-brass bg-desk-raised shadow-halo' : 'border-edge hover:bg-desk-raised'
+                  className={`col-span-2 flex min-h-52 flex-col items-center justify-center gap-1 rounded-plate border border-dashed p-3 text-center transition hover:bg-desk-raised ${
+                    holdOpen ? 'border-brass shadow-halo ring-1 ring-brass' : 'border-edge'
                   }`}
                   data-testid="trade-hold"
                 >
@@ -533,7 +533,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
 function Unfold({ open, head, children }: { open: boolean; head: ReactNode; children: ReactNode }) {
   return open ? (
     // the frame's top edge lies over the row's own place (-1 px for its 1-px edge), so the row it opens round does not move a pixel
-    <div className="-mx-2 -mt-px mb-1 rounded-sheet border border-edge bg-desk px-2 pb-3" data-testid="trade-unfold">
+    <div className="-mx-2 -mt-px mb-1 rounded-sheet border border-edge px-2 pb-3" data-testid="trade-unfold">
       {head}
       <div className="pt-2">{children}</div>
     </div>
@@ -575,7 +575,7 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
       type="button"
       aria-expanded={open}
       onClick={onPress}
-      className={`flex min-h-15 w-full items-center gap-3 py-2 text-left ${open ? '' : 'border-b border-edge'}`}
+      className={`flex min-h-15 w-full items-start gap-3 py-2 text-left ${open ? '' : 'border-b border-edge'}`}
       data-testid="trade-good"
       data-good={r.code}
       data-buy={r.buy !== null || undefined}
@@ -583,8 +583,9 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
       data-units={r.units}
       data-on={open || undefined}
     >
+      {/* ONE LINE PER ROW (tests/align.spec.ts): every cell's first line sits on the crate's middle, however many lines a cell runs to */}
       <Crate code={r.code} category={r.category} />
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-1 flex-col pt-2.75">
         <b className={`text-t-body text-ink ${KEEP_WORDS_CLASS}`} data-name="">{r.name}</b>
         <span className="text-t-caption text-ink-muted">
           {/* the price is one unit: its word and its figure never part */}
@@ -603,7 +604,7 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
         </span>
       </span>
       {r.buy !== null && w.profit !== null && (
-        <span className="flex shrink-0 flex-col items-end text-right" data-testid="trade-good-sale">
+        <span className="flex shrink-0 flex-col items-end pt-2.75 text-right" data-testid="trade-good-sale">
           <b className={`text-t-body tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
           <span className={`max-w-28 text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>
             {w.where}
@@ -611,7 +612,7 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
           </span>
         </span>
       )}
-      <FoldMark className={`text-ink-muted ${open ? 'rotate-90' : ''}`} />
+      <FoldMark className={`mt-3.5 text-ink-muted ${open ? 'rotate-90' : ''}`} />
     </button>
   )
 }

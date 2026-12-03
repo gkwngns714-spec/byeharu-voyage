@@ -158,7 +158,7 @@ interface BillFigure {
 }
 
 /** THE PAPER both acts stand on — one layout, so the acts cannot drift apart. */
-function Sheet({
+function BillPaper({
   side,
   fleet,
   portId,
@@ -312,13 +312,17 @@ function Sheet({
         </div>
         {/* THE FOUR FIGURES */}
         <div
-          className={wide ? 'grid grid-cols-2 gap-x-4 gap-y-2 border-t border-paper-ink/25 pt-2' : 'grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-x-2 gap-y-2'}
+          className={wide ? 'grid grid-cols-2 gap-x-4 gap-y-2 border-t border-paper-ink/25 pt-2' : 'grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-3 gap-y-1'}
           data-testid="bill-figures"
         >
+          {/* each figure beside its word, on one line (tests/align.spec.ts: a figure never breaks across lines) */}
           {figures.map((f) => (
-            <span key={f.key} className="flex min-w-0 flex-col" data-testid={f.testid} data-figure={f.key}>
-              <span className="text-t-caption text-ink-muted">{f.label}</span>
+            <span key={f.key} className="flex min-w-0 items-center gap-1.5 whitespace-nowrap" data-testid={f.testid} data-figure={f.key}>
+              <span className="text-t-caption text-ink-muted" data-row-cell="label">
+                {f.label}
+              </span>
               <span
+                data-row-cell="value"
                 className={`${wide ? 'text-t-figure' : 'text-t-body'} font-bold tabular-nums ${
                   f.value === null ? 'text-ink-faint' : f.tone === 'success' ? 'text-success' : f.tone === 'danger' ? 'text-danger' : f.tone === 'warning' ? 'text-warning' : 'text-ink'
                 }`}
@@ -460,7 +464,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
           { key: 'profit', label: t(profit !== null && profit < 0 ? 'ui.loss' : 'desk.profit'), value: profit === null ? null : signed(profit), tone: profit !== null && profit < 0 ? 'danger' : 'success', testid: 'trade-profit' },
         ]
   return (
-    <Sheet
+    <BillPaper
       side={side}
       fleet={fleet}
       portId={portId}
@@ -613,7 +617,7 @@ function TripAct({
     { key: 'time', label: t('desk.time'), value: go.days !== null ? realTime(go.days) : null, testid: 'plan-days' },
   ]
   return (
-    <Sheet
+    <BillPaper
       side={side}
       fleet={fleet}
       portId={portId}
