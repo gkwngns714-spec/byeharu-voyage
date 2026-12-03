@@ -128,7 +128,8 @@ test('Map: the dotted line and the roadstead ring stand off Lisbon on the glass;
   test.setTimeout(600_000 - 300_000 + LANDS_WITHIN_MS)
   await page.goto('fleets')
   await ready(page)
-  const row = page.getByTestId('fleet-row').first()
+  // the renewal (2026-12-03): her card, whose task line names her harbour while she lies there and draws a voyage bar while she sails
+  const row = page.getByTestId('fleet-card').first()
   await expect(row).toBeVisible({ timeout: 60_000 })
   const t0 = Date.now()
   const underWay = (await row.innerText()).replace(/\s+/g, ' ')
@@ -148,7 +149,7 @@ test('Map: the dotted line and the roadstead ring stand off Lisbon on the glass;
     .toBe('docked')
   const where = (await row.innerText()).replace(/\s+/g, ' ')
   console.log(`after ${Math.round((Date.now() - t0) / 1000)} s the fleet row reads: ${where}`)
-  await expect(page.getByTestId('fleets-underway')).toContainText('0')
+  await expect(page.locator('[data-testid="fleet-card"][data-berth="sea"]')).toHaveCount(0)
   await shot(page, 'fleets-arrived-1280@2x')
 })
 

@@ -105,6 +105,11 @@ export const fleetsDict = defineDict({
     storesSpace: 'Supply room',
     holdFigure: '{pct} · {tons} {word}',
     holdShare: '{what}, {pct}',
+    // the renewal's fleet card (2026-12-03): one word per idea
+    send: 'Send',
+    hold: 'Hold',
+    holdEmpty: 'Hold empty',
+    income: 'Income',
   },
   ko: {
     noFleets: '선단 없음',

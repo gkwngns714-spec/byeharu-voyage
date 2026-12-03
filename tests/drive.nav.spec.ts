@@ -148,10 +148,11 @@ test('Fleets: one fleet of seven ships — the company counts 7 hulls, her page 
   await ready(page)
   await expect(page.getByTestId('fleets')).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
-  const hulls = (await page.getByTestId('fleets-hulls').innerText()).replace(/\s+/g, ' ')
+  // the renewal (2026-12-03): the company's count left the title; her picture draws every hull and says the count
+  const hulls = (await page.getByTestId('fleet-picture').first().getAttribute('data-ship-count')) ?? ''
   const rows = page.getByTestId('fleet-row')
   console.log(`company: ${hulls}; fleet rows ${await rows.count()}`)
-  expect(hulls).toMatch(/7/)
+  expect(hulls).toBe('7')
   await expect(rows).toHaveCount(1)
   await shot(page, 'fleets-seven-1280@2x')
 

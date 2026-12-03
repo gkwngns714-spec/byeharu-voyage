@@ -158,7 +158,9 @@ for (const glass of GLASSES) {
 
         // ── NEW FLEET: three presses and a name ──────────────────────────────────────────────────────────────────────────────────────
         let presses = 0
-        const list = ['fleet-row', 'fleet-new', 'fleets-company', 'fleet-room']
+        const list = ['fleet-row', 'fleet-new', 'fleet-room']
+        // on the glass first (the Room card stands after the fleets), so the press itself scrolls nothing
+        await page.getByTestId('fleet-new').scrollIntoViewIfNeeded()
         const listBefore = await boxes(page, list)
         await page.getByTestId('fleet-new').click()
         presses++
@@ -169,6 +171,8 @@ for (const glass of GLASSES) {
         await expect(choices).toHaveCount(2)
         await expect(newPage.getByTestId('fleet-new-make')).toBeDisabled()
         const pick = ['fleet-new-ship', 'fleet-new-name', 'fleet-new-make']
+        // the New fleet page unfolds under the Room card (the renewal): its choices are brought onto the glass first
+        await choices.filter({ hasText: SECOND_SHIP }).scrollIntoViewIfNeeded()
         const pickBefore = await boxes(page, pick)
         await choices.filter({ hasText: SECOND_SHIP }).click()
         presses++
@@ -182,7 +186,6 @@ for (const glass of GLASSES) {
         await expect(page.getByTestId('fleet-row')).toHaveCount(2)
         await expect(page.getByTestId('fleet-row').filter({ hasText: NEW_FLEET })).toHaveCount(1)
         expect(presses, 'presses from the Fleets list to a second fleet').toBe(3)
-        await expect(page.getByTestId('fleets-total')).toContainText('2')
         await expect(page.getByTestId('fleet-room-fleet').getByTestId('fleet-room-have')).toContainText('2 / 2')
         await laws(page, 'the list with two fleets')
         await shot(page, `two-fleets-${name}`)
@@ -267,7 +270,7 @@ for (const glass of GLASSES) {
         // Move is her own press, on the page her row opens
         await fleetPage.getByTestId('fleet-ship-row').first().click()
         await expect(shipPage).toBeVisible()
-        await expect(shipPage.getByTestId('detail-title')).toHaveText(SECOND_SHIP)
+        await expect(shipPage.locator('[data-name]').first()).toHaveText(SECOND_SHIP)
         // (the Move page prints two totals lines of its own, so the page under it is measured by its sections and its foot)
         const under = ['fleet-fold-section', 'ship-stats', 'ship-move']
         await expect(shipPage.getByTestId('ship-move')).toBeVisible()   // her moves are asked when her page opens; Move stands once they are answered
