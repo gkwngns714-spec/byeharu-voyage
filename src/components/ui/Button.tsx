@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react'
+import { DEAD_FACE_CLASS, DEAD_INK_CLASS } from './dead'
 
 // THE BUTTON (2026-12-03, "the port is a place": docs/design/renewal-2026-12-03/b-port.md "Shapes").
 //
@@ -8,21 +9,19 @@ import type { ButtonHTMLAttributes } from 'react'
 //   tonal        the line button with a wash: a second act that should still be found.
 //   quiet        a word alone.
 //   destructive  the loss colour, filled.
-// DISABLED IS READABLE: a dead button is a flat plate with a muted word (8.4 : 1 on the raised desk), never a faded one. The old
-// 45 % opacity put "Sail" at under 3 : 1 exactly when the player needed to read why it was dead.
+// DISABLED IS READABLE AND LOOKS DEAD (dead.ts, the one recipe): a flat plate with no edge and a faint word (5 : 1 on the raised
+// desk), never a faded one. The old 45 % opacity put "Sail" at under 3 : 1 exactly when the player needed to read why it was dead.
 // `sm` is 44 px tall like the rest (it was 36: the welcome card's Start, the first press of every new player, was under the floor,
 // docs/design/ui-review-2026-12-03.md); it differs by its narrower padding and its 13-px word.
 
 export type ButtonTone = 'primary' | 'secondary' | 'tonal' | 'quiet' | 'destructive'
 
-const DEAD = 'disabled:border-edge disabled:bg-surface-2 disabled:bg-none disabled:text-ink-muted disabled:shadow-none'
-
 const TONE: Record<ButtonTone, string> = {
-  primary: `bv-brass-face border border-transparent font-bold shadow-lip-small hover:brightness-105 ${DEAD}`,
-  secondary: `border border-plate-edge bg-accent/5 font-semibold text-accent hover:bg-accent/10 ${DEAD}`,
-  tonal: `border border-plate-edge bg-accent-soft font-semibold text-accent hover:bg-accent/20 ${DEAD}`,
-  quiet: 'border border-transparent text-ink-muted hover:text-ink disabled:text-ink-faint',
-  destructive: `border border-transparent bg-danger font-bold text-night hover:bg-danger-hover ${DEAD}`,
+  primary: `bv-brass-face border border-transparent font-bold shadow-lip-small hover:brightness-105 ${DEAD_FACE_CLASS}`,
+  secondary: `border border-plate-edge bg-accent/5 font-semibold text-accent hover:bg-accent/10 ${DEAD_FACE_CLASS}`,
+  tonal: `border border-plate-edge bg-accent-soft font-semibold text-accent hover:bg-accent/20 ${DEAD_FACE_CLASS}`,
+  quiet: `border border-transparent text-ink-muted hover:text-ink ${DEAD_INK_CLASS}`,
+  destructive: `border border-transparent bg-danger font-bold text-night hover:bg-danger-hover ${DEAD_FACE_CLASS}`,
 }
 
 type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
@@ -53,7 +52,6 @@ export function Button({
 }) {
   const skin = [
     'inline-flex items-center justify-center gap-2 rounded-control transition',
-    'disabled:cursor-not-allowed',
     TONE[variant],
     SIZE[size],
     variant === 'primary' && size === 'lg' ? 'enabled:shadow-lip' : '',

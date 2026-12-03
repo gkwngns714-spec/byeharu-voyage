@@ -516,4 +516,94 @@ test('shell: one top bar that never changes shape, a brass bar and aria-current 
   await expect(skip).toBeVisible()
   await page.keyboard.press('Enter')
   expect(await page.evaluate(() => document.activeElement?.id), 'the skip link did not land on the page').toBe('page')
+
+  // THE DATE AND THE PURSE STAND IN THE BAR ON EVERY SCREEN, AT EVERY PHONE, WHATEVER THE PURSE (2026-12-03, the review: the
+  // name took its room first, so the date wrapped out of sight on Logbook and Account and stayed on Trade). On every bar cell
+  // and every Menu member, at 320, 360 and 390 px, with her own purse and a nine-digit one: the date's box and the purse's box
+  // are wholly inside the bar, at the same x on every screen, and the name is whole or cut with room left to read.
+  const members = navCells(false).flatMap((c) => (c.kind === 'group' ? c.members : []))
+  const tabs = navCells(false).flatMap((c) => (c.kind === 'tab' ? [c.to] : []))
+  const barFaults: string[] = []
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    const xs = new Set<string>()
+    const visit = async (where: string) => {
+      for (const purse of [null, '123,456,789']) {
+        const d = await page.evaluate((figure) => {
+          const bar = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect()
+          const purse = document.querySelector('[data-testid="purse"]')!
+          const node = document.createTreeWalker(purse, NodeFilter.SHOW_TEXT).nextNode() as Text
+          const was = node.data
+          if (figure !== null) node.data = figure
+          const inside = (id: string) => {
+            const el = document.querySelector(`[data-testid="${id}"]`)
+            if (!el || el.getClientRects().length === 0) return null
+            const r = el.getBoundingClientRect()
+            return { on: r.width > 0 && r.left >= bar.left - 0.5 && r.right <= bar.right + 0.5 && r.top >= bar.top - 0.5 && r.bottom <= bar.bottom + 0.5, x: Math.round(r.left), right: Math.round(r.right) }
+          }
+          const h1 = [...document.querySelectorAll('[data-testid="top-bar"] h1')].find((h) => h.getClientRects().length > 0)
+          // the name: its box, and whether it is cut (the one-line `Clip cut` inside it is narrower than its text)
+          const line = h1?.querySelector('.truncate') ?? null
+          const out = { date: inside('bar-date'), clock: inside('game-clock'), purse: inside('purse'), name: h1 ? Math.round(h1.getBoundingClientRect().width) : 0, cut: !!line && line.scrollWidth > line.clientWidth + 1, wider: document.documentElement.scrollWidth > document.documentElement.clientWidth }
+          node.data = was
+          return out
+        }, purse)
+        const tag = `${where} @${width}${purse ? ' purse ' + purse : ''}`
+        if (!d.date?.on) barFaults.push(`${tag}: the date is not in the bar`)
+        if (!d.clock?.on) barFaults.push(`${tag}: the hour is not in the bar`)
+        if (!d.purse?.on) barFaults.push(`${tag}: the purse is not in the bar`)
+        // a name is whole, or it is cut with at least 32 px left to read (320 px with a nine-digit purse is the least there is)
+        if (d.name === 0 || (d.cut && d.name < 32)) barFaults.push(`${tag}: the name has ${d.name} px`)
+        if (purse === null && d.cut && width >= 360) barFaults.push(`${tag}: a tab's own word is cut with her own purse`)
+        if (d.wider) barFaults.push(`${tag}: the page is wider than the glass`)
+        // the date's RIGHT edge and the purse's: fixed by the bar alone (the date's left edge moves when the day's digits change)
+        if (purse === null) xs.add(`${d.date?.right},${d.purse?.right}`)
+      }
+    }
+    for (const to of tabs) {
+      await page.getByTestId('nav-bar').getByTestId(`nav-cell-${to}`).click()
+      await expect(page.getByTestId('nav-bar').getByTestId(`nav-cell-${to}`)).toHaveAttribute('aria-current', 'page')
+      await visit(to)
+    }
+    for (const m of members) {
+      await page.getByTestId('nav-cell-cabin').click()
+      await page.getByTestId('nav-group-panel').locator(`a[href$="${m.to}"]`).click()
+      await expect(page).toHaveURL(new RegExp(`${m.to}$`))
+      await expect(page.getByTestId('nav-group-panel')).toHaveCount(0)
+      await visit(m.to)
+    }
+    if (xs.size !== 1) barFaults.push(`@${width}: the date and the purse stand at ${[...xs].join(' | ')} on different screens`)
+  }
+  expect(barFaults, 'the top bar is not the same on every screen').toEqual([])
+  await page.setViewportSize(PHONE)
+
+  // BACK CLOSES THE MENU AND THE SCREEN STAYS (2026-12-03, the review: with the Menu open the browser's back left the screen).
+  // The Menu holds one step of the history while it is open; its own closes take that step, so none is left behind.
+  await page.getByTestId('nav-bar').getByTestId('nav-cell-/fleets').click()
+  await expect(page).toHaveURL(/\/fleets$/)
+  const steps = () => page.evaluate(() => history.length)
+  const shut = await steps()
+  await page.getByTestId('nav-cell-cabin').click()
+  await expect(page.getByTestId('nav-group-panel')).toBeVisible()
+  expect(await steps(), 'the open Menu put no step in the history').toBe(shut + 1)
+  await page.goBack()
+  await expect(page.getByTestId('nav-group-panel'), 'back did not close the Menu').toHaveCount(0)
+  await expect(page, 'back left the screen under the Menu').toHaveURL(/\/fleets$/)
+  // pressed shut, the Menu takes its own step back: a second open adds no second step, and Escape is the same step
+  for (const close of ['cell', 'escape'] as const) {
+    await page.getByTestId('nav-cell-cabin').click()
+    await expect(page.getByTestId('nav-group-panel')).toBeVisible()
+    if (close === 'cell') await page.getByTestId('nav-cell-cabin').click()
+    else await page.keyboard.press('Escape')
+    await expect(page.getByTestId('nav-group-panel'), `${close} did not close the Menu`).toHaveCount(0)
+    await expect.poll(async () => (await page.evaluate(() => (history.state as Record<string, unknown> | null)?.bvLayer)) ?? null, { message: `${close}: the Menu's step is still the current one` }).toBeNull()
+    await expect(page).toHaveURL(/\/fleets$/)
+  }
+  // a tile of the Menu goes there, and back from there is the screen the Menu was opened on (its step was replaced, not left under)
+  await page.getByTestId('nav-cell-cabin').click()
+  await page.getByTestId('nav-group-panel').locator(`a[href$="${members[0].to}"]`).click()
+  await expect(page).toHaveURL(new RegExp(`${members[0].to}$`))
+  await page.goBack()
+  await expect(page, 'back from a Menu screen did not return to the screen before it').toHaveURL(/\/fleets$/)
+  await expect(page.getByTestId('nav-group-panel')).toHaveCount(0)
 })

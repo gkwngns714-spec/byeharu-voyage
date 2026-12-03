@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
+import { formatInt } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 
 // THE STEPPER — how much, and the gauge the owner asked for by name.
@@ -130,7 +131,7 @@ export function Stepper({
           aria-valuenow={value}
           aria-valuemin={floor}
           aria-valuemax={ceiling}
-          value={draft ?? value.toLocaleString()}
+          value={draft ?? formatInt(value)}
           onFocus={(e) => {
             setDraft(String(value))
             e.currentTarget.select()
@@ -156,7 +157,7 @@ export function Stepper({
             }
           }}
           // as wide as its digits (tabular: 1ch each), so the unit stands right behind the figure
-          style={{ width: `calc(${Math.max(2, (draft ?? value.toLocaleString()).length)}ch + 0.75rem)` }}
+          style={{ width: `calc(${Math.max(2, (draft ?? formatInt(value)).length)}ch + 0.75rem)` }}
           className="h-11 min-w-0 max-w-full rounded-control bg-transparent px-1 text-center text-t-figure tabular-nums text-ink outline-none focus:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent"
           data-testid="stepper-figure"
         />

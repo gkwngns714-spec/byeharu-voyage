@@ -56,37 +56,63 @@ export function FleetStrip({
  *  never the words "Supplies" and "Cargo" over them). The cask and the hold are the two marks slice 5 gave these facts on Fleets
  *  (`icons.ts`); each word stays the mark's accessible name and its tooltip.
  *
- *  EXACTLY THE ROW'S 52px ON A PHONE, ON THE SHEET, NOT ON A PANEL (tests/route.stopface.spec.ts, owner row 15): the line was a
- *  caption over a 28-px figure; it is now one line of mark and figure, no taller. On the wide header the two stand beside the
- *  picker, the figures at the page's 24-px figure (row 267) and each mark 20 px. */
+ *  ON A PHONE THE BAR HAS ITS OWN LINE, AND THE FIGURES ARE THE BODY'S SIZE (2026-12-03, the review of the port's foundation): beside
+ *  two 26-px figures the bar had 32 px at 390, nothing from a 100-ton hold, and a four-digit hold ran 23 px past the glass, so the
+ *  desk scrolled sideways. At 26 px the two figures also fitted one line or not by what was in the hold (at 360 px "0 / 182" fits
+ *  and "96 / 180" does not), so a purchase would have made the line a line taller under the finger. At the body's 16 px the two
+ *  stand on one line at 320 px up to a five-digit hold, whatever she carries; past that they turn to a second line and never run
+ *  past the edge. The thick bar lies under them, the width of the page. The line is the row's own 52 px
+ *  (tests/route.stopface.spec.ts, owner row 15), as it was. On the wide header the two stand beside the picker at the page's 26-px
+ *  figure, each mark 20 px. */
 function FleetFigures({ fleet, wide = false }: { fleet: FleetView; wide?: boolean }) {
   const t = useT()
   const used = fleetHoldUsed(fleet)
   const total = fleetHoldTotal(fleet)
   const of = formatOfTotal(used, total)
+  const size = wide ? 'figure' : 'body'
+  const supplies = (
+    <span className="flex shrink-0 items-center gap-1.5" title={t('command.supplies')} data-testid="command-supplies">
+      <span role="img" aria-label={t('command.supplies')} className="flex text-ink-muted" data-desk-mark="">
+        <Icon name="cask" size={20} />
+      </span>
+      <Figure value={formatVoyageDays(fleet.endurance_days)} size={size} />
+    </span>
+  )
+  const mark = (
+    <span role="img" aria-label={t('command.cargo')} className="flex text-ink-muted" data-desk-mark="">
+      <Icon name="hold" size={20} />
+    </span>
+  )
+  const bar = (className: string) => (
+    <Bar
+      pct={total > 0 ? (used / total) * 100 : 0}
+      tone={fleet.free_hold <= 0 ? 'warning' : 'accent'}
+      label={t('command.cargoBar', { of, word: tonsWord(total) })}
+      className={className}
+    />
+  )
+  if (wide) {
+    return (
+      <div className="flex shrink-0 items-center gap-6" data-testid="command-line">
+        {supplies}
+        <span className="flex shrink-0 items-center gap-1.5" title={t('command.cargo')} data-testid="command-cargo">
+          {mark}
+          <Figure value={of} unit={tonsWord(total)} size="figure" />
+          {bar('ml-1 w-24')}
+        </span>
+      </div>
+    )
+  }
   return (
-    <div
-      className={wide ? 'flex shrink-0 items-center gap-6' : 'flex min-h-row min-w-0 items-center gap-4 py-1'}
-      data-testid="command-line"
-    >
-      <span className="flex shrink-0 items-center gap-1.5" title={t('command.supplies')} data-testid="command-supplies">
-        <span role="img" aria-label={t('command.supplies')} className="flex text-ink-muted" data-desk-mark="">
-          <Icon name="cask" size={20} />
+    <div className="flex min-h-row min-w-0 flex-col justify-center gap-1.5 py-1" data-testid="command-line">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4">
+        {supplies}
+        <span className="flex shrink-0 items-center gap-1.5" title={t('command.cargo')} data-testid="command-cargo">
+          {mark}
+          <Figure value={of} unit={tonsWord(total)} size={size} />
         </span>
-        <Figure value={formatVoyageDays(fleet.endurance_days)} size="figure" />
-      </span>
-      <span className={`flex items-center gap-1.5 ${wide ? 'shrink-0' : 'min-w-0 flex-1'}`} title={t('command.cargo')} data-testid="command-cargo">
-        <span role="img" aria-label={t('command.cargo')} className="flex text-ink-muted" data-desk-mark="">
-          <Icon name="hold" size={20} />
-        </span>
-        <Figure value={of} unit={tonsWord(total)} size="figure" />
-        <Bar
-          pct={total > 0 ? (used / total) * 100 : 0}
-          tone={fleet.free_hold <= 0 ? 'warning' : 'accent'}
-          label={t('command.cargoBar', { of, word: tonsWord(total) })}
-          className={wide ? 'ml-1 w-24' : 'ml-1 min-w-0 flex-1'}
-        />
-      </span>
+      </div>
+      {bar('w-full')}
     </div>
   )
 }

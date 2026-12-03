@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { MenuTile, NAV_TRAY_CEILING, Nav, TapAway, Tray, navTrayAnchorClass, useWide, type NavItem, type TrayDetent } from '../components/ui'
+import { MenuTile, NAV_TRAY_CEILING, Nav, TapAway, Tray, navTrayAnchorClass, useBackLayer, useWide, type NavItem, type TrayDetent } from '../components/ui'
 import { litRoute, navCells, navWord, tabHref, type LitSwitches, type ServedSwitch } from './navTabs'
 import { useT, useLocale } from '../lib/i18n'
 import { useWorld } from '../live/worldStore'
@@ -93,15 +93,12 @@ export function NavBar() {
   const trayDetent = open?.detent ?? CABIN_DETENT
   const closeGroup = () => setOpened(null)
 
-  // Escape is the keyboard's tap-outside.
-  useEffect(() => {
-    if (!openGroup) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpened(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [openGroup])
+  // THE OPEN MENU IS A LAYER (components/ui/useBackLayer.ts; 2026-12-03, the review of the port's shell: with the Menu open the
+  // browser's back LEFT THE SCREEN, and the Menu went with it). Open, it holds one step of the history: the browser's back, a
+  // phone's back gesture and Escape close it and the screen under it stays. Its own closes (the Menu cell pressed again, a tap
+  // outside, its ✕, the tile or the cell of the screen you are on) take that same step (`back`), so nothing is left in the history to undo.
+  // A tile that goes somewhere else replaces the step with the new screen's (useBackLayer.ts `arm`).
+  const back = useBackLayer(closeGroup, openGroup !== null)
 
   // THE BAR'S CELLS OR THE RAIL'S (navTabs.ts `navCells`): from `lg` You and Stats are their own cells on the rail
   // and leave the Menu; on a phone the bar keeps its five and they stay in it. One table, read for this glass.
@@ -136,6 +133,11 @@ export function NavBar() {
   /** One spelling of "go there, and shut the tray on the way out" — for the cells and the Menu's
    *  rows alike. The anchors keep their real hrefs; this is only what answers a plain left-click. */
   const go = (to: string) => {
+    // the screen you are on, with the Menu open: the Menu shuts by its own step back, and no second entry of this screen is pushed
+    if (openGroup !== null && to === pathname) {
+      back()
+      return
+    }
     closeGroup()
     navigate(to)
   }
@@ -145,7 +147,7 @@ export function NavBar() {
       {openMembers && (
         <>
           {/* Tap anywhere else to dismiss (TapAway: the one recipe, shared with the City page's rail). */}
-          <TapAway label={t('shell.closeGroup', { name: word(openMembers.label) })} onClick={closeGroup} />
+          <TapAway label={t('shell.closeGroup', { name: word(openMembers.label) })} onClick={back} />
           {/* ON THE BAR'S TOP EDGE on a phone; BESIDE THE RAIL, on the window's foot, from `lg` (screenLayout.ts THE SHELL). */}
           <div className={navTrayAnchorClass()} style={cabinFloor(openMembers.members.length)}>
             <Tray
@@ -154,7 +156,7 @@ export function NavBar() {
               detent={trayDetent}
               className={trayDetent === 'half' ? CABIN_FLOOR : ''}
               onDetentChange={(next) => {
-                if (next === 'closed') closeGroup()
+                if (next === 'closed') back()
                 else setOpened({ path: pathname, group: openMembers.id, detent: next })
               }}
               title={word(openMembers.label)}
@@ -193,9 +195,10 @@ export function NavBar() {
         items={items}
         current={currentId}
         openGroup={openGroup ?? undefined}
-        onGroup={(id) =>
-          setOpened(openGroup === id ? null : { path: pathname, group: id, detent: CABIN_DETENT })
-        }
+        onGroup={(id) => {
+          if (openGroup === id) back()
+          else setOpened({ path: pathname, group: id, detent: CABIN_DETENT })
+        }}
         onNavigate={(item) => go(item.id)}
       />
     </div>

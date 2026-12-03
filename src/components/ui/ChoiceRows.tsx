@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { DEAD_INK_CLASS } from './dead'
 
 // THE CHOICE ROWS (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: the "sell at" list on the paper).
 //
@@ -62,7 +63,7 @@ export function ChoiceRows<V extends string>({
             tabIndex={r.value === tabStop ? 0 : -1}
             onClick={() => onChange(r.value)}
             data-choice={r.value}
-            className={`flex min-h-11 min-w-0 items-start gap-3 border-b border-edge px-2 py-[0.6875rem] text-left transition disabled:cursor-not-allowed disabled:text-ink-faint ${
+            className={`flex min-h-11 min-w-0 items-start gap-3 border-b border-edge px-2 py-[0.6875rem] text-left transition ${DEAD_INK_CLASS} ${
               on ? 'bg-accent-soft shadow-[inset_3px_0_0_var(--color-accent)]' : 'hover:bg-accent-soft/50'
             }`}
           >

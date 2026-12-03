@@ -141,5 +141,52 @@ for (const locale of LOCALES) {
       expect(await page.locator('[data-testid="command"][data-desk]').count()).toBe(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
+
+    // THE PHONE HEADER NEVER RUNS PAST THE GLASS, AND ITS CARGO BAR IS A BAR (2026-12-03, the review of the port's foundation: beside
+    // two 26-px figures the bar was 32 px wide at 390 and 0 px from a 100-ton hold, and with "1,240 / 1,800 tons" the line ran 23 px
+    // past the glass, so the desk scrolled sideways; at 320 it scrolled 12 px with the starter ship). On Trade and on the Office, at
+    // 320, 360 and 390 px, with her own hold, a three-digit and a four-digit one (written into the figure: the layout is what is
+    // measured, not a voyage): nothing on the screen scrolls sideways, the figures end inside the glass, the bar has the line, and
+    // the line is the row's 52 px whatever she carries.
+    test('the phone header at 320, 360 and 390: no sideways scroll with a three- and a four-digit hold, and the cargo bar keeps its line', async ({ page, request, baseURL }) => {
+      test.setTimeout(600_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
+      const faults: string[] = []
+      for (const route of ['command', 'office'] as const) {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(route)
+        await ready(page)
+        await expect(page.getByTestId('command-line')).toBeVisible({ timeout: 120_000 })
+        for (const width of [320, 360, 390]) {
+          await page.setViewportSize({ width, height: 844 })
+          await page.waitForTimeout(300)
+          for (const hold of [null, '120 / 180', '1,240 / 1,800']) {
+            const d = await page.evaluate((hold) => {
+              const cargo = document.querySelector('[data-testid="command-cargo"]')!
+              const node = document.createTreeWalker(cargo.querySelector('[data-figure-box]')!, NodeFilter.SHOW_TEXT).nextNode() as Text
+              const was = node.data
+              if (hold !== null) node.data = hold
+              const sideways = [document.documentElement, ...document.querySelectorAll<HTMLElement>('body *')]
+                .filter((el) => el.scrollWidth > el.clientWidth + 1 && (el === document.documentElement || /auto|scroll/.test(getComputedStyle(el).overflowX)))
+                .map((el) => `${el.getAttribute('data-testid') ?? el.tagName} ${el.scrollWidth} > ${el.clientWidth}`)
+              const line = document.querySelector('[data-testid="command-line"]')!
+              const right = Math.max(...[...line.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right))
+              const bar = line.querySelector('[role="meter"]')!.getBoundingClientRect()
+              const out = { sideways, right: Math.round(right), bar: Math.round(bar.width), barH: Math.round(bar.height), lineH: Math.round(line.getBoundingClientRect().height), glass: window.innerWidth }
+              node.data = was
+              return out
+            }, hold)
+            const tag = `${locale} /${route} @${width}${hold ? ` hold ${hold}` : ''}`
+            if (d.sideways.length > 0) faults.push(`${tag}: scrolls sideways: ${d.sideways.join(' · ')}`)
+            if (d.right > d.glass) faults.push(`${tag}: the header line ends at ${d.right} px, past the ${d.glass}-px glass`)
+            if (d.bar < d.glass - 64) faults.push(`${tag}: the cargo bar is ${d.bar} px wide, not the line`)
+            if (d.barH < 10) faults.push(`${tag}: the cargo bar is ${d.barH} px thick`)
+            // what she carries never makes the line taller: a purchase must not move the page under the finger
+            if (d.lineH !== 52) faults.push(`${tag}: the header line is ${d.lineH} px tall, not the row's 52`)
+          }
+        }
+      }
+      expect(faults, 'the phone desk header').toEqual([])
+    })
   })
 }

@@ -121,6 +121,7 @@ export { NeedChip, type NeedTone } from './NeedChip'
 //    number of equal cells with aligned edges — one grid, composed by Segmented and by every
 //    filter row, never a ragged row of shrink-wrapped pills.
 export { TileChoice, TileGrid } from './TileGrid'
+export { DEAD_FACE_CLASS, DEAD_INK_CLASS } from './dead'
 export { KEEP_WORDS_CLASS, WRAP_ROW_CLASS, PLAN_LINE_CLASS, tileCellClass, tileToneClass, type ChoiceColumns } from './tileStyles'
 //    THE BOUNDED PANE: a long list scrolls inside its own box while the tab's composition stands.
 export { ScrollPane } from './ScrollPane'

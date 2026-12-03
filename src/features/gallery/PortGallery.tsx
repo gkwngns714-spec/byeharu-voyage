@@ -1,25 +1,34 @@
 import { useState, type ReactNode } from 'react'
 import {
+  ActCell,
+  ActPair,
   Bar,
   Button,
   Chip,
   ChoiceRows,
   CompassRose,
   Crate,
+  DetailFolds,
   Empty,
+  FOLD,
   Figure,
   FigurePair,
+  FoldArea,
+  FoldMark,
   Hairline,
+  InFold,
   MarketScene,
   Paper,
   PaperChartFrame,
   Plate,
   PortScene,
+  Row,
   SheetSection,
   ShipMark,
   ShipScene,
   StateGlyph,
   Stepper,
+  Tile,
   type BerthState,
   type ShipKind,
   type SkylineKind,
@@ -47,10 +56,6 @@ const SWATCHES: readonly (readonly [name: string, bg: string, ink: string])[] = 
   ['paper-gain', 'bg-paper-gain', 'text-paper'],
   ['paper-loss', 'bg-paper-loss', 'text-paper'],
   ['at-sea', 'bg-at-sea', 'text-night'],
-  ['lamp', 'bg-lamp', 'text-night'],
-  ['wall', 'bg-wall', 'text-ink'],
-  ['roof', 'bg-roof', 'text-night'],
-  ['wood', 'bg-wood', 'text-ink'],
   ['chart-sea', 'bg-paper-chart-sea', 'text-paper-ink'],
   ['chart-land', 'bg-paper-chart-land', 'text-paper-ink'],
 ]
@@ -106,6 +111,7 @@ export function PortGallery() {
   const [qty, setQty] = useState(96)
   const [chip, setChip] = useState('Lisbon')
   const [berth, setBerth] = useState<string | null>(null)
+  const [fold, setFold] = useState(false)
 
   return (
     <>
@@ -192,6 +198,41 @@ export function PortGallery() {
         </div>
       </SheetSection>
 
+      {/* DEAD IS READABLE AND LOOKS DEAD (dead.ts): the one recipe on every primitive that can be disabled */}
+      <SheetSection heading="Dead" data-testid="gallery-dead">
+        <div className="flex max-w-md flex-col gap-3">
+          <ActPair>
+            <ActCell label="buy" figure={<Figure value="1,240" tone="success" />} onPress={() => {}} dead={null} />
+            <ActCell label="sell" figure={<Figure value="1,610" tone="success" />} onPress={() => {}} dead="none on board" data-testid="gallery-dead-cell" />
+          </ActPair>
+          <Row label="Seville" value={<Figure value="1,610" tone="success" />} onClick={() => {}} disabled data-testid="gallery-dead-row">
+            Too far
+          </Row>
+          <Tile name="Raw Silk" meta="textile" tap="whole" onClick={() => {}} disabled figure={<Figure value="1,240" tone="accent" />} data-testid="gallery-dead-tile" />
+        </div>
+      </SheetSection>
+
+      {/* A FOLD OPENS UNDER WHAT WAS PRESSED AND SCROLLS NOTHING (Fold.tsx): the press stays under the finger; closed, the page is where it was */}
+      <SheetSection heading="Fold" data-testid="gallery-fold-section">
+        <DetailFolds>
+          <FoldArea name="gallery">
+            <Button {...FOLD} onClick={() => setFold((v) => !v)} data-testid="gallery-fold-press">
+              Report
+              <FoldMark />
+            </Button>
+            {fold && (
+              <InFold className="mt-2" data-testid="gallery-fold">
+                <div className="flex min-h-[40rem] flex-col gap-3 py-2">
+                  <FigurePair label="Income" value="+4,820" tone="success" size="figure" />
+                  <Hairline />
+                  <FigurePair label="Cost" value="1,240" />
+                </div>
+              </InFold>
+            )}
+          </FoldArea>
+        </DetailFolds>
+      </SheetSection>
+
       <SheetSection heading="Thick bars" data-testid="gallery-bars">
         <div className="flex max-w-md flex-col gap-3">
           <Bar pct={64} tone="accent" label="work" figure={<Figure value="64" unit="%" />} figureCol="sm" />
@@ -202,6 +243,7 @@ export function PortGallery() {
           <Bar pct={70} tone="warning" label="warning" />
           <Bar pct={20} tone="danger" label="danger" />
           <Bar value={3} of={8} tone="accent" label="segments" />
+          <Bar value={0} of={5} tone="accent" label="segments, none filled" data-testid="gallery-bar-empty" />
           <Bar pct={36} tone="accent" size="thin" label="thin" data-testid="gallery-bar-thin" />
           <Bar pct={36} tone="accent" size="tall" label="tall" />
         </div>

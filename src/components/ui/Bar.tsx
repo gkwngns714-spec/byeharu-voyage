@@ -30,7 +30,7 @@ import { Col, type ColWidth } from './Row'
 // second span, `accent` at 40 %, over the stretch of track the bar WOULD cover once a staged
 // change lands: from the fill's edge outward when she takes on, back over the fill when she
 // lightens. Solid is what stays either way; the wash is what the manifest moves. A tonal wash is
-// this repo's whole vocabulary for "not yet" (`accent-soft`, `disabled:opacity-45`); a striped
+// this repo's whole vocabulary for "not yet" (`accent-soft`); a striped
 // gradient would be a second one, and a palette literal besides.
 //
 // IT IS NOT THE TREND LINE. `Sparkline` draws a price's memory and stays its own component
@@ -39,6 +39,7 @@ import { Col, type ColWidth } from './Row'
 
 // ── THE PORT'S BAR (2026-12-03, docs/design/renewal-2026-12-03/b-port.md; the graft from C: "thick bars that fill") ──────────
 // A bar is THICK (10 px; 6 thin, 14 tall), sunk into the desk, notched in tenths, and its fill is lit along its top edge. The
+// A SEGMENTED bar's empty steps keep a pale face, so "0 of 5" still reads as five steps and not as one dark slab. The
 // tone is the MEANING, one word per idea: `accent` work (brass) · `info` a voyage (blue) · `success` a gain (green) ·
 // `neutral` a hold (pale) · `warning` · `danger`. On paper every fill is plain ink in a ruled groove (index.css `.bv-paper`).
 export type BarTone = 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'
@@ -122,7 +123,7 @@ export function Bar({
           Array.from({ length: of as number }, (_, i) => (
             <span
               key={i}
-              className={`h-full flex-1 ${i < filled ? FILL[tone] : ''}`}
+              className={`h-full flex-1 ${i < filled ? FILL[tone] : 'bv-bar-step'}`}
             />
           ))
         ) : (

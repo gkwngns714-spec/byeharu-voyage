@@ -1,3 +1,4 @@
+import { DEAD_INK_CLASS } from './dead'
 import { Clip } from './Clip'
 import type { ReactNode } from 'react'
 import { useInTray } from './trayContext'
@@ -127,7 +128,7 @@ export function Tile({
           type="button"
           onClick={onClick}
           disabled={disabled}
-          className="flex min-h-11 w-full flex-wrap items-center gap-x-2 text-left disabled:opacity-45"
+          className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 text-left ${DEAD_INK_CLASS}`}
         >
           {head}
         </button>
@@ -154,7 +155,7 @@ export function Tile({
 
   if (tap === 'whole') {
     return (
-      <button type="button" onClick={onClick} disabled={disabled} className={`${shell} disabled:opacity-45`} {...rest}>
+      <button type="button" onClick={onClick} disabled={disabled} className={`${shell} ${DEAD_INK_CLASS}`} {...rest}>
         {inside}
       </button>
     )

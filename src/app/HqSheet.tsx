@@ -344,7 +344,7 @@ function TradeSheet({
   return slot ? createPortal(panel, slot) : panel
 }
 
-/** The trade's box: unfolded in place on HQ (InFold: brought into view, HQ's scroll given back on close), else the plain holder. */
+/** The trade's box: unfolded in place on HQ (InFold: under what was pressed; HQ's scroll given back on close), else the plain holder. */
 function PanelBox({ folded, children }: { folded: boolean; children: ReactNode }) {
   return folded ? (
     <InFold data-testid="hq-sheet-trade" data-detail-fold="" className="my-3">

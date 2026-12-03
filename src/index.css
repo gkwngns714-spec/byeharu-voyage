@@ -126,10 +126,8 @@
   --color-at-sea: #8cc0f7;
   /* a voyage's ink ON PAPER (the at-sea blue does not read on cream): 8.9 on paper */
   --color-paper-sea: #1c3a66;
-  --color-lamp: #ffd58a;
-  --color-wall: #42567c;
-  --color-roof: #b06b4f;
-  --color-wood: #7a5133;
+  /* the pictures' own paint (lamp light, walls, roofs, wood and the rest) is NOT here: it is src/components/ui/art/portArt.ts,
+     the one place a picture's colour is named. A token for it here was a second name for the same colour. */
   /* the paper chart: vellum sea, ochre land, ink coast, the planned route, and the blue wash along a coast */
   --color-paper-chart-sea: #f6ecd2;
   --color-paper-chart-land: #d8bb7e;
@@ -703,6 +701,13 @@ html:lang(ko) body {
   }
   .bv-bar-fill {
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  }
+  /* an EMPTY step of a counted bar: a pale face on the sunk track, so the steps can be counted while none is filled */
+  .bv-bar-step {
+    background-color: rgb(244 239 228 / 0.16);
+  }
+  .bv-paper .bv-bar-step {
+    background-color: rgb(43 32 21 / 0.18);
   }
   .bv-bar-brass {
     background-image: linear-gradient(var(--color-brass-light), #dba94e 55%, var(--color-brass-dark));

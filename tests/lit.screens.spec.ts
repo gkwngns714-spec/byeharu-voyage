@@ -303,7 +303,7 @@ for (const locale of LOCALES) {
     test.describe(`lit screens, the bar and the pickers — ${locale} at ${glass.width}×${glass.height}`, () => {
       test.use({ locale, viewport: glass })
 
-      test('the top bar gives way whole: the date is not cut and nothing on its right side is cut in half', async ({ page }) => {
+      test('the top bar keeps its date and its purse whole, whatever the purse', async ({ page }) => {
         await open(page, 'fleets')
         await expect(page.getByTestId('fleet-row').first()).toBeVisible()
         const faults = await page.evaluate(() => {
@@ -312,17 +312,25 @@ for (const locale of LOCALES) {
           const node = document.createTreeWalker(purse, NodeFilter.SHOW_TEXT).nextNode() as Text
           for (const figure of ['240,000', '99,960,000']) {
             node.data = figure
-            const box = document.querySelector('[data-testid="top-bar-right"]')!.getBoundingClientRect()
-            const date = document.querySelector('[data-testid="game-date"]')!.parentElement!
+            // the date and the purse take their room first (src/app/TopBar.tsx): both stand wholly in the bar, neither cut
+            const box = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect()
+            const date = document.querySelector('[data-testid="bar-date"]') as HTMLElement
             if (date.scrollWidth > date.clientWidth + 1) out.push(`purse ${figure}: the date and hour are cut (${date.scrollWidth} > ${date.clientWidth})`)
             for (const id of ['purse', 'bar-date']) {
               const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
+              const b = el?.getBoundingClientRect()
+              const whollyOn = !!b && b.width > 0 && b.left >= box.left - 0.5 && b.right <= box.right + 0.5 && b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5
+              if (!whollyOn) out.push(`purse ${figure}: ${id} is not whole on the bar`)
+            }
+            // what is only sometimes true (owed, a gift) gives way whole: wholly on its line, or wholly off it
+            const line = document.querySelector('[data-testid="top-bar-extras"]')!.getBoundingClientRect()
+            for (const id of ['owed', 'gift-toast']) {
+              const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
               if (!el || el.getClientRects().length === 0) continue
               const b = el.getBoundingClientRect()
-              const whollyOff = b.top >= box.bottom - 0.5
-              const whollyOn = b.left >= box.left - 0.5 && b.right <= box.right + 0.5 && b.bottom <= box.bottom + 0.5
+              const whollyOff = b.top >= line.bottom - 0.5
+              const whollyOn = b.left >= line.left - 0.5 && b.right <= line.right + 0.5 && b.bottom <= line.bottom + 0.5
               if (!whollyOff && !whollyOn) out.push(`purse ${figure}: ${id} is cut in half`)
-              if (id === 'purse' && !whollyOn) out.push(`purse ${figure}: the purse is not on the bar`)
             }
             if (document.documentElement.scrollWidth > window.innerWidth) out.push(`purse ${figure}: the page scrolls sideways`)
           }

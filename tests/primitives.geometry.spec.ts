@@ -510,6 +510,87 @@ test("the port's presses: a plate, a brass button, a line button, a choice row, 
     expect(b.image, `${b.id} still wears the brass face`).toBe('none')
     expect(b.ratio, `${b.id}: its word is ${b.ratio} : 1`).toBeGreaterThanOrEqual(4.5)
   }
+
+  // ONE DEAD LOOK ON EVERY PRIMITIVE (dead.ts; 2026-12-03, the review: a dead act cell, row and tile were still faded to 45 %,
+  // their words at 2.1 : 1). A disabled ActCell, Row, Tile and choice row: not faded, and EVERY word on it is the one faint ink at
+  // 4.5 : 1 or better on the ground it stands on (a figure that is green or brass alive is faint dead). A dead button has no
+  // edge, so it cannot be taken for a live second choice (whose edge is brass).
+  const deadAll = await page.evaluate((contrastSrc) => {
+    const contrast = new Function(`return ${contrastSrc}`)() as (a: string, b: string) => number
+    const ground = (el: Element): string => {
+      for (let p: Element | null = el; p; p = p.parentElement) {
+        const c = getComputedStyle(p).backgroundColor
+        const m = c.match(/[\d.]+/g)!.map(Number)
+        if (m.length < 4 || m[3] === 1) return c
+      }
+      return 'rgb(10, 18, 32)'
+    }
+    const out: { id: string; opacity: string; inks: string[]; low: string[] }[] = []
+    for (const sel of ['[data-testid="gallery-dead-cell"]', '[data-testid="gallery-dead-row"]', '[data-testid="gallery-dead-tile"]', '[data-testid="gallery-choices"] [role="radio"]:disabled']) {
+      const el = document.querySelector(sel) as HTMLButtonElement | null
+      if (!el) { out.push({ id: sel, opacity: 'missing', inks: [], low: [] }); continue }
+      const texts = [el, ...el.querySelectorAll('*')].filter((n) => [...n.childNodes].some((c) => c.nodeType === 3 && (c.textContent ?? '').trim().length > 0))
+      const inks = new Set<string>()
+      const low: string[] = []
+      for (const n of texts) {
+        const ink = getComputedStyle(n).color
+        inks.add(ink)
+        const r = contrast(ink, ground(n))
+        if (r < 4.5) low.push(`"${(n.textContent ?? '').trim().slice(0, 20)}" ${Math.round(r * 100) / 100}`)
+      }
+      out.push({ id: `${sel}${el.disabled ? '' : ' (NOT disabled)'}`, opacity: getComputedStyle(el).opacity, inks: [...inks], low })
+    }
+    const edge = (id: string) => { const s = getComputedStyle(document.querySelector(`[data-testid="${id}"]`)!); return s.borderTopColor }
+    return { out, liveEdge: edge('gallery-line'), deadEdge: edge('gallery-line-dead') }
+  }, CONTRAST)
+  for (const d of deadAll.out) {
+    expect(d.opacity, `${d.id} is faded`).toBe('1')
+    expect(d.inks, `${d.id}: a dead control wears more than the one dead ink`).toHaveLength(1)
+    expect(d.low, `${d.id}: a word under 4.5 : 1`).toEqual([])
+  }
+  expect(deadAll.liveEdge, 'a live line button has no brass edge').not.toBe('rgba(0, 0, 0, 0)')
+  expect(deadAll.deadEdge, 'a dead line button still has an edge: it reads as a live second choice').toBe('rgba(0, 0, 0, 0)')
+
+  // A COUNTED BAR WITH NOTHING FILLED still shows its steps: each empty step has a face of its own on the sunk track
+  const steps = await page.locator('[role="meter"][aria-label="segments, none filled"] > span').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))
+  expect(steps, 'the empty counted bar has no five steps').toHaveLength(5)
+  expect(steps.filter((c) => c === 'rgba(0, 0, 0, 0)'), 'an empty step has no face: the bar is one dark slab').toEqual([])
+})
+
+test("the port's fold: it opens under what was pressed, and the press stays under the finger", async ({ page, request, baseURL }) => {
+  await openGallery(page, request, baseURL)
+  // THE LAW (owner): a press never moves what is under the finger. A fold used to scroll itself into view when it opened (measured on
+  // HQ at 390x844: Report moved 209 px up the glass). The press is brought to the middle of the glass first, so the fold it opens
+  // (40 rem tall) runs off the foot of the glass: the old code scrolled here.
+  const press = page.getByTestId('gallery-fold-press')
+  await press.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(300)
+  const read = () =>
+    press.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const scrolls = [...document.querySelectorAll<HTMLElement>('*')].filter((e) => e.scrollTop > 0).map((e) => Math.round(e.scrollTop))
+      return { box: [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(), scrolls: scrolls.join(), expanded: el.getAttribute('aria-expanded') }
+    })
+  const before = await read()
+  expect(before.expanded).toBe('false')
+  await press.click()
+  const fold = page.getByTestId('gallery-fold')
+  await expect(fold).toBeVisible()
+  await page.waitForTimeout(400)
+  const open = await read()
+  expect(open.expanded, 'the control that opened the fold is not lit open').toBe('true')
+  expect(open.box, 'opening the fold moved the pressed control').toBe(before.box)
+  expect(open.scrolls, 'opening the fold scrolled the page').toBe(before.scrolls)
+  const under = await fold.evaluate((el, top) => el.getBoundingClientRect().top >= top, (await press.boundingBox())!.y + (await press.boundingBox())!.height - 1)
+  expect(under, 'the fold did not open under the pressed control').toBe(true)
+  expect(await fold.evaluate((el) => el.getBoundingClientRect().bottom > window.innerHeight), 'the fold fits the glass: this test proves nothing').toBe(true)
+  // pressed again it closes, and the press is still where it was
+  await press.click()
+  await expect(fold).toHaveCount(0)
+  await page.waitForTimeout(300)
+  const shut = await read()
+  expect(shut.box, 'closing the fold moved the pressed control').toBe(before.box)
+  expect(shut.expanded).toBe('false')
 })
 
 test("the port's paper: ink on cream with its own gain and loss, the stepper has no slider and its Max goes to the ceiling, the keys move the figure", async ({ page, request, baseURL }) => {

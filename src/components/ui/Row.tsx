@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react'
+import { DEAD_INK_CLASS } from './dead'
 import { Icon } from './Icon'
 
 // THE ROW — 52px, and it is what a table was.
@@ -258,7 +259,7 @@ export function Row({
   }
   if (onClick !== undefined) {
     return (
-      <button type="button" onClick={onClick} disabled={disabled} className={`${shell} disabled:opacity-45`} style={grid} data-row-line {...rest}>
+      <button type="button" onClick={onClick} disabled={disabled} className={`${shell} ${DEAD_INK_CLASS}`} style={grid} data-row-line {...rest}>
         {body}
       </button>
     )

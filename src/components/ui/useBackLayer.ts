@@ -66,14 +66,17 @@ function arm() {
 }
 
 /** This layer closes on the browser's back and on Escape while it is the one opened last. Returns `back`: what its own arrow (or ✕)
- *  presses — the same step back, so the close comes through the one door. */
-export function useBackLayer(onClose: () => void): () => void {
+ *  presses — the same step back, so the close comes through the one door.
+ *  `active` (2026-12-03, the Menu): a layer whose owner stays mounted while it is shut (the nav bar's Menu) is a layer only while
+ *  it is open; shut, it holds no step and hears no key. A layer that is a component of its own leaves it unset. */
+export function useBackLayer(onClose: () => void, active = true): () => void {
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
   })
   const token = useRef<string | null>(null)
   useEffect(() => {
+    if (!active) return
     arm()
     const layer: Layer = { token: token.current ?? `${LOAD}-${++serial}`, close: () => close.current() }
     token.current = layer.token
@@ -99,7 +102,7 @@ export function useBackLayer(onClose: () => void): () => void {
       if (i >= 0) layers.splice(i, 1)
       // no step is taken here: a layer that goes without its own back press leaves a dead step, taken over or replaced later
     }
-  }, [])
+  }, [active])
   return useCallback(() => back(token.current), [])
 }
 

@@ -59,7 +59,13 @@ function scrollerOf(el: HTMLElement): HTMLElement {
   return document.scrollingElement as HTMLElement
 }
 
-/** OPENED, a fold is brought into view; CLOSED, HQ is back where she left it (the scroll it had at the press), however it was closed. */
+/** OPENED, A FOLD SCROLLS NOTHING (2026-12-03, the review of the port's foundation; the owner's law: a press never moves what is
+ *  under the finger). It used to bring itself into view (`scrollIntoView`): measured on HQ at 390x844, pressing Report moved Report
+ *  209 px up the glass, Invest 121, a ledger row 252. That is deleted: the control lit above the fold (`aria-expanded`, the turned
+ *  chevron) says it is open, and the page is the player's to scroll.
+ *  CLOSED, HQ IS BACK WHERE SHE LEFT IT (the owner's S1 law, 2026-11-24: after the close, HQ's scroll is exactly as it was at the
+ *  press), however it was closed: she may have scrolled down a long fold before closing it (tests/hq.inplace.spec.ts,
+ *  tests/hq.away.spec.ts). */
 function useScrollBack(ref: RefObject<HTMLElement | null>) {
   // a LAYOUT effect: the scroll is given back in the same commit that takes the fold away (a frame later, a read of HQ between the two
   // saw it moved: hq.away on CI, 2026-12-02); the scroll she had is still in range while the fold stands, and after it goes
@@ -67,7 +73,6 @@ function useScrollBack(ref: RefObject<HTMLElement | null>) {
     const el = ref.current
     const scroller = el ? scrollerOf(el) : null
     const was = scroller?.scrollTop ?? null
-    el?.scrollIntoView({ block: 'nearest' })
     return () => {
       if (scroller && was !== null) scroller.scrollTop = was
     }
@@ -77,7 +82,7 @@ function useScrollBack(ref: RefObject<HTMLElement | null>) {
 /** The fold's left edge: the accent line that ties an open fold to the control lit above it. */
 const FOLD_EDGE = 'border-l-2 border-accent pl-2'
 
-/** A tray unfolded in place (HQ's trade): in flow, brought into view, and HQ's scroll given back when it closes, as a fold's. */
+/** A tray unfolded in place (HQ's trade): in flow, under what was pressed, and HQ's scroll given back when it closes, as a fold's. */
 export function InFold({ children, ...rest }: { children: ReactNode } & { 'data-testid'?: string; 'data-detail-fold'?: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useScrollBack(ref)
@@ -89,8 +94,8 @@ export function InFold({ children, ...rest }: { children: ReactNode } & { 'data-
   )
 }
 
-/** THE FOLD: a page's title, figure and word over its content, inline, with a close (the page's back: `data-detail-back`). It scrolls
- *  itself into view when it opens; what stands above it does not move. It is a fold area itself. */
+/** THE FOLD: a page's title, figure and word over its content, inline, with a close (the page's back: `data-detail-back`). It opens
+ *  under what was pressed and scrolls nothing; closed, HQ's scroll is as it was at the press. It is a fold area itself. */
 export function DetailFold({
   title,
   figure,
@@ -116,7 +121,7 @@ export function DetailFold({
       aria-label={typeof title === 'string' ? title : undefined}
       data-detail-page=""
       data-detail-fold=""
-      className="@container my-3 scroll-mt-3 rounded-sheet border border-l-[3px] border-hairline border-l-accent bg-surface text-ink"
+      className="@container my-3 rounded-sheet border border-l-[3px] border-hairline border-l-accent bg-surface text-ink"
       {...rest}
     >
       {/* the title, its figure and word turn onto a second line before the close is pushed off a 320-px glass */}
