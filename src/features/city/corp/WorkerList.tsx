@@ -57,7 +57,7 @@ export function WorkerList({ bare = false }: { bare?: boolean } = {}) {
         <ul className="flex flex-col" aria-hidden="true" data-testid="corp-worker-wait">
           {Array.from({ length: Math.max(1, expected) }, (_, i) => (
             <li key={i}>
-              <Skeleton className="my-2 h-[68px] w-full" />
+              <Skeleton className="my-2 h-[80px] w-full" />
             </li>
           ))}
         </ul>

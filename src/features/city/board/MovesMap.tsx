@@ -76,7 +76,7 @@ export function MovesMap({ moves, asking = false, className = BOX }: { moves: re
   if (asking) return <Skeleton className={`${className} rounded-md`} />
   if (drawn.length === 0 || !ports) return <div className={`${className} rounded-md border border-dashed border-edge`} data-testid="hq-moves-map-empty" aria-hidden />
   return (
-    <div className="h-full min-w-0" data-testid="hq-moves-map" data-cities={only.join(' ')} data-legs={legs.length} data-harbours={marks.size}>
+    <div className="h-full min-w-0 overflow-hidden" data-testid="hq-moves-map" data-cities={only.join(' ')} data-legs={legs.length} data-harbours={marks.size}>
       <SmallChart
         ports={ports}
         hqs={hqPorts}
