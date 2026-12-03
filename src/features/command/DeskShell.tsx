@@ -31,18 +31,12 @@ export function DeskShell<F extends string>({
   testid,
   title,
   faces,
-  board = false,
-  above,
   body,
 }: {
   /** The root's test id ('command', 'office'). */
   testid: string
   title: string
   faces?: DeskFaces<F>
-  /** The fleet strip's status line says when the board is another city's (the Trade board). */
-  board?: boolean
-  /** A line between the strip and the face (the Trade tab's goal card). */
-  above?: ReactNode
   body: (fleet: FleetView, layout: DeskLayout) => ReactNode
 }) {
   const t = useT()
@@ -111,7 +105,6 @@ export function DeskShell<F extends string>({
             <Segmented<F> segments={faces.segments} value={faces.value} onChange={faces.onChange} label={faces.label} className="ml-auto shrink-0" />
           )}
         </header>
-        {fleet && above}
         {fleet && body(fleet, layout)}
       </div>
     )
@@ -129,7 +122,7 @@ export function DeskShell<F extends string>({
         <BarPlace>{title}</BarPlace>
         <PricesClock className="shrink-0" />
       </header>
-      <div className={`flex flex-col ${scrollRegionClass}`} data-testid="desk-scroll" data-sheet-layout={board ? 'page' : undefined}>
+      <div className={`flex flex-col ${scrollRegionClass}`} data-testid="desk-scroll">
         {/* WHERE SHE IS stands beside her name (2026-11-11, the trade-flow slice): in port, or under way to where and until
             when. In the picker's own row, on every face, so turning a face moves nothing; on Trade its second line also says
             when the board is another city's. */}
@@ -137,14 +130,13 @@ export function DeskShell<F extends string>({
           fleets={fleets}
           onSelect={selectFleet}
           fleet={fleet ?? null}
-          trailing={fleet ? <TradeStatus fleet={fleet} compact board={board} /> : undefined}
+          trailing={fleet ? <TradeStatus fleet={fleet} compact /> : undefined}
         />
         {/* THE FACES: one row in the body, not in the title line — a 44-px control there makes the bar taller, and a taller
             bar covers what a press lands on below it. */}
         {faces && <Segmented<F> segments={faces.segments} value={faces.value} onChange={faces.onChange} label={faces.label} fill className="mb-2 mt-1" />}
         {/* the goal card stands 4 px under the strip and 4 px over the board, so the Trade face is not a pixel taller (under way it
             must not scroll its sheet, tests/trade.flow.spec.ts T3) */}
-        {fleet && above}
         {fleet && body(fleet, layout)}
       </div>
     </div>

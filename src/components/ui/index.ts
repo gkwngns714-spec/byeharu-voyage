@@ -216,7 +216,7 @@ export { SeriesChart, type SeriesTone, type SeriesPoint } from './SeriesChart'
 export { seriesChartModel, wholePeriods, washFade, agoLabel, nearestDot, SERIES_CHART_H, SERIES_CHART_W, type SeriesChartModel, type SumPeriod } from './seriesChartModel'
 //     TRADE TRAY — the row unfolded: trend, range, stock, paid, the ceiling, the stepper, and the
 //     ONE button at the bottom edge.
-export { TradeTray, type TradeAct, type TradeControls, type TradePick, type TradeQuay } from './TradeTray'
+export type { TradeAct, TradeControls, TradePick } from './tradeTypes'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // KEPT — these are not replaced by anything, and §5 says so by name
