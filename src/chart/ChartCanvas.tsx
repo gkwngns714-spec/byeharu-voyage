@@ -426,9 +426,11 @@ export function ChartCanvas({
         {PAPER_CHART_CSS}
       </style>
       {/* THE SEA — the ground everything else is measured against, and its depth (./SeaLayer.tsx).
-          The same picture at every pan, so it is drawn on the glass's unit square and never moves. */}
+          The same picture at every pan, so it is drawn on the glass's unit square and never moves. The sheet's rhumb lines are
+          drawn in it, and in the day's water below (./PaperSheet.tsx `PaperRhumbs`). */}
       <svg className="absolute inset-0 h-full w-full" viewBox={SEA_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">
         <SeaLayer />
+        {furniture && <PaperRhumbs w={Math.round(box.width / unitsPerPx)} h={Math.round(box.height / unitsPerPx)} />}
       </svg>
       {/* THE DAY'S WATER, where the Sun is up (./DaylightSheet.tsx) — a picture of the glass, so a
           pan slides only its mask and never repaints the picture. */}
@@ -436,11 +438,10 @@ export function ChartCanvas({
         <DaylightSheet rasterUrl={sunlight.rasterUrl} x={box.x} y={box.y} unitsPerPx={unitsPerPx} className="absolute inset-0">
           <svg className="block h-full w-full" viewBox={SEA_VIEWBOX} preserveAspectRatio="none" aria-hidden="true">
             <DaySeaLayer />
+            {furniture && <PaperRhumbs w={Math.round(box.width / unitsPerPx)} h={Math.round(box.height / unitsPerPx)} />}
           </svg>
         </DaylightSheet>
       )}
-      {/* THE RHUMB LINES of the sheet, under the coast (./PaperSheet.tsx). */}
-      {furniture && <PaperRhumbs w={Math.round(box.width / unitsPerPx)} h={Math.round(box.height / unitsPerPx)} />}
       {/* THE NIGHT CHART — the graticule over both waters, then the coast, on the paper, moved by a
           translate. */}
       <CoastSheet

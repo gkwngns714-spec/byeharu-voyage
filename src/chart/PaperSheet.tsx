@@ -7,21 +7,30 @@ import { roseOf } from './paperRose'
 // pans under them, drawn in the glass's own pixels from the art kit's one drawing (components/ui/art/paperChartArt.ts).
 // Only the big chart wears them (`ChartCanvas`'s `furniture`); a small chart on a paper is plain.
 
-/** The rhumb lines: under the coast, so the land covers them and they cross only water. */
+/** The rhumb lines: under the coast, so the land covers them and they cross only water. NOT A SHEET OF ITS OWN (2026-12-04): a
+ *  glass-sized <svg> between the day water and the coast was one more compositor layer the size of the glass (tests/map.noblink
+ *  `compositor layers`), so the lines are drawn INSIDE each water's own picture of the glass (`ChartCanvas`, the night sea and
+ *  the day sea), whose unit square (`SEA_VIEWBOX`) this picture fills. */
 export const PaperRhumbs = memo(function PaperRhumbs({ w, h }: { w: number; h: number }) {
-  const html = useMemo(() => {
+  // ONE PICTURE, NOT 96 PATHS: drawn as live paths inside the waters' sheets, Chrome lifted some of the long lines into layers of
+  // their own (measured: two each in the night and the day water); an <image> of them is one paint.
+  const href = useMemo(() => {
     const rose = roseOf(w, h)
-    return rhumbLines(rose.x, rose.y, rose.r, w, h, false)
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${rhumbLines(rose.x, rose.y, rose.r, w, h, false)}</svg>`
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`
   }, [w, h])
   return (
-    <svg
-      className="pointer-events-none absolute inset-0 h-full w-full"
-      viewBox={`0 0 ${w} ${h}`}
+    <image
+      x={0}
+      y={0}
+      width={1}
+      height={1}
+      preserveAspectRatio="none"
+      href={href}
       aria-hidden="true"
       // softer than the small sheet's: on a big glass the 96 lines would out-ink the coast
       opacity={0.6}
       data-testid="map-rhumbs"
-      dangerouslySetInnerHTML={{ __html: html }}
     />
   )
 })

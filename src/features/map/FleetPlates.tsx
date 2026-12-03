@@ -43,7 +43,7 @@ export function FleetPlates({
   return (
     <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" data-testid="map-fleet-plates">
       {fleets.map((f) => (
-        <Plate
+        <FleetPlate
           key={f.fleet.id}
           fleet={f}
           view={views.find((v) => v.id === f.fleet.id)}
@@ -59,7 +59,7 @@ export function FleetPlates({
   )
 }
 
-function Plate({
+function FleetPlate({
   fleet: f,
   view,
   box,

@@ -5,6 +5,7 @@ import { useT } from '../../lib/i18n'
 import { LegLines, type LegLine } from '../../live/LegLines'
 import type { RouteBuilder, RouteHold, RouteRepeat } from './useRouteBuilder'
 import { shutWord } from './routeWords'
+import { ORDER_PANE } from './orderPane'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ROUTE BAR — the Map's route mode, drawn (owner row 209, docs/ROUTE_BUILDER.md §1). useRouteBuilder.ts decides.
@@ -94,7 +95,7 @@ export function RouteBar({
   return (
     <div
       {...CHART_CHROME}
-      className="flex h-full min-h-0 flex-col bg-surface px-4 pt-3 pb-3"
+      className={`${ORDER_PANE} bg-surface`}
       role="region"
       aria-label={t('map.routeTitle')}
       data-testid="route-bar"
