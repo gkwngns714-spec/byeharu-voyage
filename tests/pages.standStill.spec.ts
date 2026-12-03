@@ -180,7 +180,7 @@ test('HQ, the board lit: the best move’s paper is one height whether the late 
       await expect(page.getByTestId('hq-sheet-moves')).toHaveCount(0)
       expect(await companyBox(), 'More left HQ other than it was').toEqual(before)
     } else {
-      await expect(page.getByTestId('hq-moves-more'), 'More opens every move, the paper's one too').toBeEnabled()
+      await expect(page.getByTestId('hq-moves-more'), 'More opens every move, the paper’s one too').toBeEnabled()
     }
     await context.close()
   }

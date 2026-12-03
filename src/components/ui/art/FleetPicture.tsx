@@ -103,6 +103,8 @@ export function FleetPicture(props: FleetPictureProps) {
   const frame = props.place === 'card' ? CARD[props.size ?? 'band'] : null
   const berth = props.place === 'quay' ? props.berth : null
   const below = berth !== null && fleetAtBerth([], berth).below
+  // beside her: her plate stands at her bow (a wide berth with one fleet would otherwise put it far down the jetty from her)
+  const bow = berth !== null && !below ? (fleetAtBerth(kinds, berth).fit?.right ?? null) : null
   const art = useMemo(() => {
     if (frame !== null) return fleetSceneArt({ id, sky: skyPhaseOf(hour), mode: state, kinds, ...frame })
     if (berth !== null) {
@@ -158,7 +160,7 @@ export function FleetPicture(props: FleetPictureProps) {
             <Corner>{plate}</Corner>
           </div>
         ) : (
-          <div className="absolute right-0 flex items-end justify-start" style={{ left: pct(Math.max(40, berth.w - PLATE_ROOM) + 4, berth.w), top: 0, bottom: pct(berth.h - berth.wl - 6, berth.h) }}>
+          <div className="absolute right-0 flex items-end justify-start" style={{ left: pct(Math.min(Math.max(40, berth.w - PLATE_ROOM), bow ?? Infinity) + 4, berth.w), top: 0, bottom: pct(berth.h - berth.wl - 6, berth.h) }}>
             <Corner>{plate}</Corner>
           </div>
         )}

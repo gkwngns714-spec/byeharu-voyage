@@ -37,7 +37,7 @@ export function Rank({ className = '' }: { className?: string }) {
         : null
 
   return (
-    <section aria-label={t('hq.rank')} className={`flex min-w-0 flex-col gap-2 ${className}`} data-testid="hq-rank-block">
+    <section aria-label={t('hq.rank')} className={`flex min-w-0 flex-col gap-1.5 lg:gap-2 ${className}`} data-testid="hq-rank-block">
       <div className="flex min-h-7 min-w-0 items-center gap-x-2" data-testid="hq-rank" data-level={title?.level} data-next-level={next?.level}>
         {title && (
           <>

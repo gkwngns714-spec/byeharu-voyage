@@ -78,13 +78,18 @@ export function SmallPaperChart({
   const far = (c: { x: number; y: number }) => Math.min(Math.hypot(c.x - a.x, c.y - a.y), Math.hypot(c.x - b.x, c.y - b.y))
   const rose = corners.reduce((best, c) => (far(c) > far(best) ? c : best))
   const name = (p: { x: number; y: number }, text: string, other: { x: number; y: number }) => {
-    // the name stands on the side away from the other harbour, and never off the sheet
-    const right = p.x <= other.x ? false : true
+    // the name stands on the side away from the other harbour, unless that side has no room for it: then the other side (never off
+    // the sheet); a long name turns at its spaces
+    const pct = (p.x / w) * 100
+    const away = p.x > other.x
+    const right = away ? pct <= 60 : pct < 40
+    const room = right ? 100 - pct : pct
     const below = p.y > h * 0.5 ? false : true
     return (
       <span
-        className="absolute max-w-[46%] font-name text-t-caption leading-4 font-bold whitespace-nowrap text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
+        className="absolute w-max font-name text-t-caption leading-4 font-bold text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
         style={{
+          maxWidth: `${Math.min(46, Math.max(30, room - 4))}%`,
           ...(right ? { left: `${Math.min(96, (p.x / w) * 100 + 2.5)}%` } : { right: `${Math.min(96, 100 - (p.x / w) * 100 + 2.5)}%` }),
           ...(below ? { top: `${(p.y / h) * 100 + 3}%` } : { bottom: `${100 - (p.y / h) * 100 + 3}%` }),
         }}

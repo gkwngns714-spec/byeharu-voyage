@@ -245,7 +245,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
       </BarPlace>
       <main className="min-h-0 flex-1">
         <div className="bv-scroll h-full overflow-y-auto" data-sheet="" data-testid="city-page">
-          <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-4 px-gutter pb-10">
+          <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 px-gutter pb-10 lg:gap-4">
             {/* HQ's top slot: a fold opened from no part of HQ (a link's sheet, an arrival) unfolds here, at the picture's foot too */}
             <div>
               <HqPicture port={port} />

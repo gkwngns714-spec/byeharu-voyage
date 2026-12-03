@@ -78,7 +78,6 @@ export const hqDict = defineDict({
     purse: 'Purse',
     hold: 'Hold',
     port: '{city} port',
-    berths: 'Fleets',
     doBuild: 'Build',
     doHire: 'Hire',
     doSet: 'Set',

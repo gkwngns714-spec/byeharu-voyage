@@ -22,7 +22,7 @@ import { WorkerList } from './corp/WorkerList'
 export function HqDesk({ port, board, money }: { port: SnapshotPort; board: Board; money: Money }) {
   return (
     <section
-      className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8"
+      className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 lg:gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8"
       data-testid="hq-desk"
     >
       {/* the hero and the rank stand on one line on a phone, parted by a brass upright */}

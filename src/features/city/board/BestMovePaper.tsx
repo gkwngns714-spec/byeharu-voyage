@@ -171,10 +171,10 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-3 lg:gap-2" data-testid="hq-board" data-source={board.source ?? undefined} data-paper-source={deal?.source ?? (deal === null ? 'next' : 'asking')}>
-      <Paper className="min-h-[15.5rem] lg:min-h-[12.5rem]" data-testid="hq-best" label={t('hq.bestMove')}>
+      <Paper className="min-h-[12.5rem]" data-testid="hq-best" label={t('hq.bestMove')}>
         {deal === undefined ? (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4" aria-busy>
-            <Skeleton className="aspect-[10/11] w-full rounded-paper lg:aspect-[30/19]" />
+            <Skeleton className="aspect-[200/184] w-full rounded-paper lg:aspect-[30/19]" />
             <div className="flex flex-col gap-3">
               {head}
               <Skeleton className="h-14 w-full" />
@@ -249,14 +249,14 @@ function DealChart({ deal, portByCode }: { deal: Deal; portByCode: ReturnType<ty
   const b = deal.to ? portByCode[deal.to] : undefined
   const from = a ?? b
   const to = b ?? a
-  if (!from || !to) return <span className="aspect-[10/11] w-full lg:aspect-[30/19]" />
+  if (!from || !to) return <span className="aspect-[200/184] w-full lg:aspect-[30/19]" />
   return (
     <SmallPaperChart
       from={{ name: from.name, lat: from.lat, lon: from.lon }}
       to={{ name: to.name, lat: to.lat, lon: to.lon }}
       course={deal.course}
       w={wide ? 300 : 200}
-      h={wide ? 190 : 220}
+      h={wide ? 190 : 184}
       label={t('hq.toPort', { port: to.name })}
       data-testid="hq-best-chart"
     />
@@ -271,7 +271,7 @@ function NextStep({ head, ducats, idle, port }: { head: React.ReactNode; ducats:
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-4" data-testid="hq-best-next">
       {here ? (
-        <SmallPaperChart from={{ name: here.name, lat: here.lat, lon: here.lon }} to={{ name: here.name, lat: here.lat, lon: here.lon }} w={200} h={220} label={here.name} />
+        <SmallPaperChart from={{ name: here.name, lat: here.lat, lon: here.lon }} to={{ name: here.name, lat: here.lat, lon: here.lon }} w={200} h={184} label={here.name} />
       ) : (
         <span />
       )}

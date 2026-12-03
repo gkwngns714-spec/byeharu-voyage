@@ -37,7 +37,7 @@ const SIZES = [
   { width: 1280, height: 800 },
 ] as const
 const BUILDINGS = ['market', 'production', 'port', 'inn'] as const
-const SIX = ['hall', ...BUILDINGS] as const
+type Door = 'hall' | (typeof BUILDINGS)[number]
 /** The five words the hall owns; no other face may print one of them. */
 const HALL_LABELS = ['Population', 'Gold', 'Status', 'Relationship', 'Employees'] as const
 
@@ -74,7 +74,7 @@ async function scrollOf(locator: import('@playwright/test').Locator) {
 }
 
 /** Press a place on the six-tile row and wait for its panel's own content to land. */
-async function press(page: Page, id: (typeof SIX)[number]) {
+async function press(page: Page, id: Door) {
   await page.getByTestId(`city-building-${id}`).click()
   if (id === 'hall') {
     const panel = page.getByTestId('city-hall-panel')
@@ -170,7 +170,7 @@ for (const size of SIZES) {
         console.log(`AUDIT @${size.width} ${id} row ${i}: "${title}"`)
         expect(words(title), `${id} row "${title}" carries more than two words`).toBeLessThanOrEqual(2)
         await row.click()
-        const pageRoot = page.locator('[data-detail-page]')
+        const pageRoot = page.locator('[data-detail-page]:not([data-testid^="hq-sheet-"])')
         await expect(pageRoot, `${id} row ${i} opened no page`).toBeVisible()
         // ON HQ A PAGE UNFOLDS IN PLACE (owner 2026-12-01: "no new page/tab"; components/ui/foldPlace.ts): it pushes what is under it
         // down while open, by design, so the frame is read after it closes; open, it must not scroll sideways. Elsewhere, the page laws.
@@ -228,7 +228,7 @@ if (!TRADE_ON_DESK) test('city audit: the Market Basket opens in the panel — n
   console.log(`AUDIT basket summary: "${[...(await basket.innerText()).replace(/\s+/g, ' ')].slice(0, 100).join('')}"`)
   // NO PAGE, NO TRAY (owner, 2026-10-31: "BASKET? WTF IS THIS POPPING UP BLOCKING THE WHOLE
   // SCREEN?"): the summary stands in the panel itself.
-  await expect(page.locator('[data-detail-page]'), 'the Basket opened a page').toHaveCount(0)
+  await expect(page.locator('[data-detail-page]:not([data-testid^="hq-sheet-"])'), 'the Basket opened a page').toHaveCount(0)
   await expect(page.getByTestId('basket-panel'), 'the Basket opened its Tray').toHaveCount(0)
   expect(await frameBoxes(page), 'opening the Basket moved the frame').toEqual(frame)
   const d = await docScroll(page)

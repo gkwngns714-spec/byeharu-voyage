@@ -34,6 +34,7 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
   const name = row.name ?? t('corp.party')
   const state = t(stateWord(row))
   const rate = rateWords(row.rates, t)
+  const said = note ?? row.stopSaid ?? actionWord(row.action, t, names)
   const left = row.figures.find((f) => f.key === 'left') ?? null
   const ships = useWorld((s) => (row.kind === 'fleet' ? s.fleets.find((f) => f.id === row.id)?.ships : undefined))
   return (
@@ -72,7 +73,8 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
           {name}
         </span>
         <span className="min-w-0 break-words text-t-caption leading-tight text-ink-muted" data-testid="corp-worker-action">
-          {note ?? row.stopSaid ?? actionWord(row.action, t, names)}
+          {/* her state's word is the glyph's at the right: said once (an idle fleet's line stands empty, at its height) */}
+          {said === state && rate.coin === null && !pill && !act ? ' ' : said}
         </span>
         {/* the bar's line stands in every state, empty or not, so the row is one height */}
         <span className="flex min-w-0 items-center gap-2">
