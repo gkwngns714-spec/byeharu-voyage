@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } fr
 import { Icon } from './Icon'
 import { KEEP_WORDS_CLASS } from './tileStyles'
 import { TRAIL_FIGURE_CLASS } from './typography'
-import { DetailFoldContext, notePress, pressedTrigger } from './foldPlace'
+import { DetailFoldContext, notePress, pressedTrigger, scrollAtPress, scrollerOf } from './foldPlace'
 import { useT } from '../../lib/i18n'
 
 // HQ's folds (foldPlace.ts says why and where). Three pieces: the provider HQ mounts, an area with its slot, and the fold itself.
@@ -51,15 +51,6 @@ function useTriggerLit() {
   }, [])
 }
 
-/** The box that scrolls round `el` (HQ's page), or the document's. */
-function scrollerOf(el: HTMLElement): HTMLElement {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const y = getComputedStyle(p).overflowY
-    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p
-  }
-  return document.scrollingElement as HTMLElement
-}
-
 /** OPENED, A FOLD SCROLLS NOTHING (2026-12-03, the review of the port's foundation; the owner's law: a press never moves what is
  *  under the finger). It used to bring itself into view (`scrollIntoView`): measured on HQ at 390x844, pressing Report moved Report
  *  209 px up the glass, Invest 121, a ledger row 252. That is deleted: the control lit above the fold (`aria-expanded`, the turned
@@ -73,7 +64,8 @@ function useScrollBack(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current
     const scroller = el ? scrollerOf(el) : null
-    const was = scroller?.scrollTop ?? null
+    // where the page stood at the press that opened it (foldPlace.ts scrollAtPress), else where it stands now
+    const was = scroller ? (scrollAtPress(scroller) ?? scroller.scrollTop) : null
     return () => {
       if (scroller && was !== null) scroller.scrollTop = was
     }

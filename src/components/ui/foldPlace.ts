@@ -23,10 +23,33 @@ export function useFolds(): boolean {
 
 /** The element pressed last under the provider (set by its capture listener; read when a page mounts). */
 let lastPress: Element | null = null
+/** Where the page that holds the press stood AT the press (its scroller, its scrollTop, when): what a fold opened by it gives back. */
+let pressScroll: { scroller: HTMLElement; top: number; at: number } | null = null
+
+/** The box that scrolls round `el` (HQ's page), or the document's. */
+export function scrollerOf(el: Element): HTMLElement {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const y = getComputedStyle(p).overflowY
+    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p
+  }
+  return document.scrollingElement as HTMLElement
+}
 
 export function notePress(target: EventTarget | null): void {
-  if (target instanceof Element) lastPress = target
+  if (!(target instanceof Element)) return
+  lastPress = target
+  const scroller = scrollerOf(target)
+  pressScroll = { scroller, top: scroller.scrollTop, at: performance.now() }
 }
+
+/** A PRESS THIS MOMENT AGO IN `scroller`: where it stood then (2026-12-04, hq.inplace at 390 on CI). A fold read the page's scroll in
+ *  its own first commit, when the box just put in had shifted the page (16 px, the browser's scroll anchoring of that frame), and its
+ *  close gave back that moved place, not the one under her finger. A fold with no such press (a link's sheet) reads the page itself. */
+export function scrollAtPress(scroller: HTMLElement): number | null {
+  return pressScroll && pressScroll.scroller === scroller && performance.now() - pressScroll.at < PRESS_FRESH_MS ? pressScroll.top : null
+}
+/** How long after a press a fold it opened may still be mounting (its reads answered from the kept cache, or after one ask). */
+const PRESS_FRESH_MS = 2_000
 
 /** THE CONTROL THAT OPENED A FOLD (the one the player pressed last, or what holds it): the one that wears the fold mark (`FOLD`,
  *  Fold.tsx), or null when the press was no marked control (a link's sheet, an arrival). */

@@ -66,7 +66,7 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
   const selectFleet = useCommandDraft((s) => s.selectFleet)
   const ask = useHqPlace((s) => s.ask)
   const open = ask ? askKey(ask) : null
-  const { rows } = useWorkers()
+  const { rows, ready } = useWorkers()
   const hall = useTownHall(port.id).view?.view ?? null
   const market = usePortMarket(port.kind === 'HARBOUR' ? port.id : null).market
 
@@ -104,7 +104,10 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
 
   // THE BERTHS: her fleets in the worker list's order (her own first); a fleet's state is her row's (worker_state, the one served state)
   const byId = new Map(rows.map((r) => [r.id, r]))
-  const berths: PortBerth[] = fleets.slice(0, long ? BERTHS : PHONE_BERTHS).map((f) => {
+  // ONE STATE, DRAWN ONCE (law 1, tests/pages.standStill.spec.ts): her berth stands when the workers' read has answered, in its served
+  // state; drawn before it from her fleet's status, her plate's word (Idle, Loading, At sea) changed when the read landed and the plate
+  // changed width under her. The picture is one size whatever it holds, so a berth coming in moves nothing.
+  const berths: PortBerth[] = (ready ? fleets.slice(0, long ? BERTHS : PHONE_BERTHS) : []).map((f) => {
     const row = byId.get(f.id)
     const a = row ? workerAsk(row) : ({ sheet: 'fleet', fleet: f.id } as const)
     return {

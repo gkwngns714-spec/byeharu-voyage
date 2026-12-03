@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Clip, Figure, Note, PriceChart, Row, Skeleton, SpanPicker, StockGauge } from '../components/ui'
+import { Clip, compactPlaneHeight, Figure, Note, PriceChart, Row, Skeleton, SpanPicker, StockGauge } from '../components/ui'
 import { useShellState } from '../app/shellState'
 import { formatOfTotal, formatPriceFigure } from '../lib/format'
 import type { MarketGood, SnapshotPort } from '../lib/rpc'
@@ -19,6 +19,9 @@ import { firstAtMs, useChartNews } from './useChartNews'
 // under it is the design system's Row/StockGauge with the same ui.* words PriceRows prints, so this
 // panel is a column of the same facts, not a second price block. The span control is the one
 // SpanPicker over the one chart-span store.
+/** The compact chart's legend line under its plane (PriceChart's `mt-1` and one caption line). */
+const LEGEND_H = 22
+
 export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; good?: MarketGood | null }) {
   const t = useT()
   const { nowMs } = useShellState()
@@ -30,13 +33,17 @@ export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; g
   const trend = usePriceSeries(port.id, good?.good_id ?? null)
   // A SPAN PRESSED KEEPS THE CHART (2026-12-03, docs/design/ui-review-2026-12-03.md #6: "1 week" or "All" took the chart away while its
   // read was asked, and the rows under it jumped up): the last series of THIS good stands until the new span's answers
-  // and the room it stood in is held: a span with too few points draws no line, and the rows under it must not jump up
+  // and the room it stood in is held: a span with too few points draws no line, and the rows under it must not jump up.
+  // THE ROOM IS THE DRAWN CHART'S FROM THE FIRST FRAME (2026-12-04, hq.inplace at 390 on CI): it held only the tallest it had drawn, so
+  // a good whose series had not answered yet stood as a 100-px skeleton, and a Buy pressed under it put a new good in hand whose
+  // chart then drew 75 px taller ABOVE the press: HQ's page moved under her finger, and its close came back elsewhere. Now the room
+  // is at least the plane PriceChart draws at this width (compactPlaneHeight, its own rule) and its legend's line.
   const room = useRef<HTMLDivElement>(null)
   const [roomH, setRoomH] = useState(0)
   useLayoutEffect(() => {
     const el = room.current
     if (!el) return
-    const seen = new ResizeObserver(() => setRoomH((h) => Math.max(h, el.offsetHeight)))
+    const seen = new ResizeObserver(() => setRoomH((h) => Math.max(h, el.offsetHeight, compactPlaneHeight(el.offsetWidth) + LEGEND_H)))
     seen.observe(el)
     return () => seen.disconnect()
   }, [good?.good_id])
