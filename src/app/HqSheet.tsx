@@ -79,7 +79,9 @@ const faceWord = (id: 'building_yard') => PORT_FACES.find((f) => f.id === id)!.l
 export function HqSheet() {
   const t = useT()
   const ask = useHqPlace((s) => s.ask)
+  const back = useHqPlace((s) => s.back)
   const close = useHqPlace((s) => s.close)
+  const clear = useHqPlace((s) => s.clear)
   const portByCode = useWorld((s) => s.portByCode)
   const [params, setParams] = useSearchParams()
   const [toast, setToast] = useState<string | null>(null)
@@ -101,7 +103,13 @@ export function HqSheet() {
 
   return (
     <>
-      {ask && <AskSheet key={askKey(ask)} ask={ask} onClose={close} onDone={done} />}
+      {/* A TRADE PRESSED INSIDE A DOOR'S FOLD (the Market's Buy) unfolds INSIDE that fold, under the press, and the fold stays: it used
+          to replace it, and the fold going gave back the scroll it found when it opened (the top), so the press threw HQ up the glass.
+          One keyed list, so the door's fold is the same fold before the trade, under it, and after it closes. The door's own arrow
+          closes the door, the trade in it with it. */}
+      {[...(ask?.sheet === 'trade' && back ? [back] : []), ...(ask ? [ask] : [])].map((a) => (
+        <AskSheet key={askKey(a)} ask={a} onClose={a === ask ? close : clear} onDone={done} />
+      ))}
       <TradeToast text={toast} onGone={clearToast} />
     </>
   )

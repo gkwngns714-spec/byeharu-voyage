@@ -48,16 +48,25 @@ async function atRest(page: Page) {
 }
 
 /** The sheet's own close: a DetailPage's back arrow, else a tray's ✕. */
-async function closeBy(page: Page, way: Way) {
+async function closeBy(page: Page, way: Way, layer: unknown, sheet: Locator) {
   if (way === 'escape') await page.keyboard.press('Escape')
   else if (way === 'back') await page.goBack()
   else {
-    const arrow = page.locator('[data-detail-page] [data-detail-back]')
-    if ((await arrow.count()) > 0) await arrow.last().click()
+    // the sheet's OWN back: its arrow, or a tray's ✕ (a sheet unfolds inside the door's fold it was pressed in, whose arrow closes
+    // the door and everything in it)
+    const own = sheet.locator('[data-detail-back]')
+    if ((await own.count()) > 0) await own.first().click()
     else await page.getByTestId('tray-close').last().click()
   }
-  // the history entry the sheet pushed is taken back before the next press
-  await page.waitForFunction(() => !((history.state as Record<string, unknown> | null)?.bvLayer))
+  // the history entry the sheet pushed is taken back before the next press: HQ is back on the layer it stood on (none, or the door's
+  // fold a sheet was opened from, 2026-12-03: a trade pressed in the Market fold returns to it)
+  // (the door's fold stands again on a step of its own: whether a layer stands is compared, not its token)
+  await page
+    .waitForFunction((was) => Boolean((history.state as Record<string, unknown> | null)?.bvLayer) === Boolean(was), layer, { timeout: 30_000 })
+    .catch(async (e) => {
+      const now = await page.evaluate(() => JSON.stringify({ state: history.state, pages: [...document.querySelectorAll('[data-detail-page]')].map((p) => p.getAttribute('data-testid')) }))
+      throw new Error(`${way}: HQ is not back on the layer it stood on (${String(layer)}): ${now}; ${String(e)}`)
+    })
 }
 
 /** Open a sheet by `press`, and close it each of the three ways; nothing of HQ moves. */
@@ -66,13 +75,14 @@ async function inPlace(page: Page, what: string, opener: Locator, sheet: Locator
     await opener.scrollIntoViewIfNeeded()
     await atRest(page)
     const before = await hqState(page)
+    const layer = await page.evaluate(() => (history.state as Record<string, unknown> | null)?.bvLayer ?? null)
     await opener.click()
     await expect(sheet, `${what}: no sheet opened`).toBeVisible({ timeout: 60_000 })
     expect(page.url(), `${what}: the press left HQ`).toBe(before.url)
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
     expect(sideways, `${what} scrolls sideways`).toBe(false)
     if (way === 'arrow') await page.screenshot({ path: `${OUT}/${what}-${size.width}.png` })
-    await closeBy(page, way)
+    await closeBy(page, way, layer, sheet)
     await expect(sheet, `${what}: ${way} did not close it`).toHaveCount(0)
     await page.waitForTimeout(300)
     expect(await hqState(page), `${what}: ${way} left HQ other than it was`).toEqual(before)
@@ -119,10 +129,14 @@ for (const size of SIZES)
           if (plate === 'port') await inPlace(page, 'port-yard', page.getByTestId('city-port-yard'), page.getByTestId('city-port-yard-page'), size)
           if (plate === 'inn') await inPlace(page, 'inn-crew', page.getByTestId('city-inn-crew'), page.getByTestId('city-inn-page'), size)
         }
-        // with a plate open (the inn), a fleet row's sheet leaves it open
+        // ONE FOLD AT A TIME (2026-12-03, HQ is a place: app/hqPlace.ts holds one ask): with a door open (the inn), a fleet row's press
+        // selects her; her sheet stands and the door's fold gives way, and Escape leaves HQ with nothing open
         await expect(page.getByTestId('city-building-inn')).toHaveAttribute('aria-pressed', 'true')
-        await inPlace(page, 'fleet-row-on-inn', page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first(), page.getByTestId('hq-sheet-fleet'), size)
-        await expect(page.getByTestId('city-building-inn')).toHaveAttribute('aria-pressed', 'true')
+        await page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first().click()
+        await expect(page.getByTestId('hq-sheet-fleet')).toBeVisible({ timeout: 60_000 })
+        await expect(page.getByTestId('city-building-inn')).toHaveAttribute('aria-pressed', 'false')
+        await page.keyboard.press('Escape')
+        await expect(page.getByTestId('hq-sheet-fleet')).toHaveCount(0)
 
         // A NAVIGATION OVER A SHEET lands where it was pressed and stays there: the sheet takes no step back on its way out, and its
         // step is replaced by the new page's, so the browser's back from there is HQ (the rail stands beside a sheet from `lg`)
