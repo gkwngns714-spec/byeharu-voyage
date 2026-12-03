@@ -113,6 +113,8 @@ export interface BillProps {
   head?: boolean
   /** The desk's column: the figures two by two at the figure's size. */
   wide?: boolean
+  /** Over the paper's figures: the switch between the good's two sides, when it has both (Trade.tsx). */
+  sides?: ReactNode
   onDone: (done: TradeDone) => void
 }
 
@@ -162,11 +164,13 @@ function Sheet({
   good,
   head,
   wide,
+  sides,
   warn,
   sellAt = null,
   choices = null,
   onChoose,
   course,
+  legs,
   units,
   hold,
   figures,
@@ -183,12 +187,15 @@ function Sheet({
   good: PanelGood
   head: boolean
   wide: boolean
+  sides?: ReactNode
   warn: boolean
   sellAt?: string | null
   choices?: BoardSellRow[] | null
   onChoose?: (port: string) => void
   /** The trip's course, harbour to harbour (the plan's legs); unset, the chart draws the two ends only. */
   course?: readonly LatLon[]
+  /** How many legs the trip sails (its SAIL lines), on the chart's frame for a reader. */
+  legs?: number
   /** The amount: the stepper, or why there is none. */
   units: ReactNode
   /** Tons in her hold once this is done, of her hold; null while unknown. */
@@ -274,9 +281,14 @@ function Sheet({
             </span>
           )}
         </div>
+        {sides}
         {(chart || sell) && (
           <div className={chart && sell ? 'grid grid-cols-[minmax(0,9fr)_minmax(0,11fr)] items-start gap-3' : ''}>
-            {chart && <div className="overflow-hidden rounded-paper ring-1 ring-paper-ink/60">{chart}</div>}
+            {chart && (
+              <div className="overflow-hidden rounded-paper ring-1 ring-paper-ink/60" data-testid="bill-map" data-legs={legs}>
+                {chart}
+              </div>
+            )}
             {sell}
           </div>
         )}
@@ -398,7 +410,7 @@ function useBulk(code: string): number {
 }
 
 /** DOCKED AT THIS CITY: the trade itself, now (useTrade → cmd.issue). */
-function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head = false, wide = false, onDone }: BillProps & { market: MarketGood; portId: string }) {
+function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head = false, wide = false, sides, onDone }: BillProps & { market: MarketGood; portId: string }) {
   const t = useT()
   const [qty, setQty] = useState<number | null>(null)
   const sent = useRef<{ units: number; total: number | null } | null>(null)
@@ -452,6 +464,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
       good={{ good_id: good.good_id, code: good.code, name: good.name, category: good.category, price: side === 'buy' ? good.buy : good.sell }}
       head={head}
       wide={wide}
+      sides={sides}
       warn={side === 'buy' && noGain}
       hold={{ after: Math.max(0, used + (side === 'buy' ? chosen : -chosen) * bulk), total }}
       figures={figures}
@@ -526,6 +539,7 @@ function TripAct({
   trip,
   head = false,
   wide = false,
+  sides,
   onDone,
 }: BillProps & { portId: string; sellAt: string | null }) {
   const t = useT()
@@ -603,9 +617,11 @@ function TripAct({
       good={good}
       head={head}
       wide={wide}
+      sides={sides}
       warn={side === 'buy' && noGain}
       sellAt={sellAt}
       course={course}
+      legs={trip.legs.length}
       choices={side === 'buy' && sellAt !== null ? choices : null}
       onChoose={onChoose}
       hold={units !== null ? { after: Math.max(0, used + (side === 'buy' ? units : -units) * bulk), total: hold } : null}

@@ -1,18 +1,10 @@
 import { test, expect } from '@playwright/test'
-import { closeDetail, openDetail, ready, reachable } from './appReady.fixture'
-import { closeTradeMap, openTradeMap } from './deskMap.fixture'
+import { openDetail, ready, reachable } from './appReady.fixture'
+import { openGood } from './deskMap.fixture'
 
-// ═══════════════════════════════════════════════════════════════════════════════════════════════
-// TRADE — ONE DOCKED SCREEN, BOTH SIDES (owner 2026-10-30: *"removing the map, just have combined buy
-// and sell tab with trade goods when docked"*). A new company docked at Lisbon, at the desktop (1440×900)
-// and the phone (390×844):
-//   Trade → the docked city's goods in ONE list, each card carrying BOTH prices (Buy = the city's ask,
-//   Sell = its bid) and its day line → press Buy on a good: THE panel (the chart, the units, the money,
-//   ONE button "Buy") → Buy 1 → press Sell on that same card: the panel says Sell → Sell 1 → no cargo.
-// The SMALL map stands at the bottom of the face, in a fold (owner 2026-10-30); no cross-city list stands
-// anywhere — trade happens where she lies, and the map is there to glance at, not to work from. Nothing
-// here asserts a price; "a figure, not a dash" is the claim.
-// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// 2026-12-03 (the port renewal, b-port.md): the goods are rows (phone) or crates (desk), and a good pressed opens its BILL — on paper, in
+// the page. A trip's bill has two presses: the brass "Buy & sell" and the brass outline "Buy" (here only); a good she carries and this
+// city buys has a Buy / Sell switch over its bill. The behaviour pinned is the same: buy 1 here, then sell it back.
 
 test.use({ locale: 'en-US' })
 
@@ -25,7 +17,7 @@ for (const size of SIZES) {
   test.describe(`Trade at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size })
 
-    test('the docked city\'s goods, both prices on one card: Buy 1, then Sell it back', async ({ page, request, baseURL }) => {
+    test("the docked city's goods: Buy 1 here, then Sell it back", async ({ page, request, baseURL }) => {
       test.setTimeout(480_000)
       test.skip(
         !(await reachable(request, baseURL ?? '')),
@@ -35,75 +27,57 @@ for (const size of SIZES) {
       await ready(page)
       const face = page.getByTestId('desk-trade')
       await expect(face).toBeVisible()
-      // the ship stands inside the folded Orders on a phone (the one-page law); a press reveals it
+      // THE SHIP stands in the Orders fold (row 233): cargo, crew, stores — from the readings FLEETS already draws
       await openDetail(page, 'command-queue')
-
-      // THE SHIP under the orders (row 233): cargo, crew, stores — from the readings FLEETS already draws
       const ship = face.getByTestId('buy-ship')
       await expect(ship).toBeVisible()
       await expect(ship.getByTestId('buy-ship-crew')).toContainText(/\d+ · room \d+/)
       await expect(ship.getByTestId('buy-ship-stores')).toContainText(/\d/)
-      // back to the compact face before working the board
-      await closeDetail(page)
+      await page.getByTestId('command-queue').click()
+      await expect(page.getByTestId('command-queue-page')).toHaveCount(0)
 
-      // THE BOARD: the docked city's goods, one card per good, both prices; no map, no cross-city list
+      // THE GOODS: the docked city's, one row or crate per good, its price on it; no map, no cross-city list
       const board = face.getByTestId('trade-board')
-      await expect(board).toBeVisible()
-      const cards = board.getByTestId('trade-good')
-      await expect(cards.first()).toBeVisible({ timeout: 120_000 })
-      expect(await cards.count()).toBeGreaterThan(2)
-      await expect(cards.first().getByTestId('trade-good-buy')).toHaveText(/\d/)
-      await expect(cards.first().getByTestId('trade-good-sell')).toHaveText(/\d|No buyer/)
-      await expect(cards.first().getByTestId('trade-good-spark')).toBeVisible()
-      await expect(cards.first().getByTestId('trade-good-aboard')).toHaveText(/On board \d/)
-      // the small map is there, at the bottom, in a fold (owner 2026-10-30); on a phone it starts
-      // closed and a player presses its line to open it
-      await openTradeMap(face)
-      await expect(page.getByTestId('trade-map')).toHaveCount(1)
-      await closeTradeMap(face)
-      await expect(page.getByTestId('trade-sell-list')).toHaveCount(0)
+      const goods = board.locator('[data-testid="trade-good"][data-buy]')
+      await expect(goods.first()).toBeVisible({ timeout: 120_000 })
+      expect(await goods.count()).toBeGreaterThan(2)
+      await expect(goods.first()).toContainText(/Buy \d/)
+      await expect(page.getByTestId('trade-map')).toHaveCount(0)
 
-      // BUY: a good's Buy button opens THE panel — the chart, the units with Max, the money, ONE button "Buy"
-      const first = cards.first()
-      const code = (await first.getAttribute('data-good'))!
-      await first.getByTestId('trade-buy').click()
-      const panel = page.getByTestId('good-detail')
-      await expect(panel).toBeVisible()
-      await expect(panel).toHaveAttribute('data-good', code)
-      await expect(panel).toHaveAttribute('data-side', 'buy')
-      await expect(panel.getByTestId('good-detail-price')).toContainText(/\d/)
-      await expect(panel.getByTestId('span-picker')).toBeVisible()
-      await expect(panel.getByTestId('price-chart').or(panel.getByTestId('trend-empty'))).toBeVisible({ timeout: 60_000 })
-      const act = page.getByTestId('trade-act')
+      // BUY: the good's bill — the amount with Max, the cost, and the plain Buy (a trip's outline, or the bill's one brass button)
+      const code = (await goods.first().getAttribute('data-good'))!
+      await openGood(face, code, 'buy')
+      const bill = page.getByTestId('good-detail')
+      await expect(bill).toHaveAttribute('data-side', 'buy')
+      const act = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
       await expect(act).toHaveText('Buy')
       await expect(act).toHaveAttribute('data-act', 'buy')
-      await expect(panel.getByRole('button', { name: 'Max', exact: true })).toBeVisible({ timeout: 60_000 })
-      await panel.getByTestId('stepper-figure').fill('1')
-      await panel.getByTestId('stepper-figure').press('Enter')
-      await expect(panel.getByTestId('stepper-figure')).toHaveValue('1')
-      await expect(panel.getByTestId('good-detail-total')).toContainText(/\d/, { timeout: 60_000 })
+      await expect(bill.getByRole('button', { name: 'Max', exact: true })).toBeVisible({ timeout: 60_000 })
+      await bill.getByTestId('stepper-figure').fill('1')
+      await bill.getByTestId('stepper-figure').press('Enter')
+      await expect(bill.getByTestId('stepper-figure')).toHaveValue('1')
+      await expect(bill.getByTestId('good-detail-total')).toContainText(/\d/, { timeout: 60_000 })
+      // the price's past is under More
+      await bill.getByTestId('bill-more').click()
+      await expect(bill.getByTestId('span-picker')).toBeVisible()
+      await expect(bill.getByTestId('price-chart').or(bill.getByTestId('trend-empty'))).toBeVisible({ timeout: 60_000 })
       await expect(act).toBeEnabled({ timeout: 60_000 })
       await act.click()
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
-      await expect(panel).toHaveCount(0)
-      await expect(
-        board.locator(`[data-testid="trade-good"][data-good="${code}"]`).getByTestId('trade-good-aboard'),
-      ).toHaveText('On board 1', { timeout: 60_000 })
+      const row = board.locator(`[data-testid="trade-good"][data-good="${code}"]`)
+      await expect(row).toHaveAttribute('data-units', '1', { timeout: 60_000 })
 
-      // SELL: the same card's Sell button; the panel says Sell, and selling leaves no cargo of it
-      const mine = board.locator(`[data-testid="trade-good"][data-good="${code}"]`)
-      await mine.getByTestId('trade-sell').click()
-      const sellPanel = page.getByTestId('good-detail')
-      await expect(sellPanel).toBeVisible()
-      await expect(sellPanel).toHaveAttribute('data-side', 'sell')
-      await expect(sellPanel.getByTestId('stepper-figure')).toHaveValue('1')
-      await expect(act).toHaveText('Sell')
-      await expect(act).toBeEnabled({ timeout: 60_000 })
-      await act.click()
+      // SELL: the same good, its Sell side; selling leaves none of it aboard
+      await openGood(face, code, 'sell')
+      const sell = page.getByTestId('good-detail')
+      await expect(sell).toHaveAttribute('data-side', 'sell')
+      await expect(sell.getByTestId('stepper-figure')).toHaveValue('1')
+      const sellAct = page.getByTestId('trade-act')
+      await expect(sellAct).toHaveText('Sell')
+      await expect(sellAct).toBeEnabled({ timeout: 60_000 })
+      await sellAct.click()
       await expect(page.getByTestId('trade-toast')).toContainText(/^Sold 1 /, { timeout: 60_000 })
-      await expect(
-        board.locator(`[data-testid="trade-good"][data-good="${code}"]`).getByTestId('trade-good-aboard'),
-      ).toHaveText('On board 0', { timeout: 60_000 })
+      await expect(row).toHaveAttribute('data-units', '0', { timeout: 60_000 })
 
       // no sideways scroll
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)

@@ -4,22 +4,19 @@ import {
   Button,
   Chip,
   Crate,
+  FleetPicture,
   FOLD,
   Figure,
   FoldMark,
   MarketScene,
   Note,
-  Plate,
   Skeleton,
-  StateGlyph,
-  hullOfTier,
   scrollRegionClass,
   useBackLayer,
   useWide,
 } from '../../../components/ui'
 import { fleetCargoByCode, fleetCrew, fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, whereabouts } from '../../../domain/fleet'
 import { tradeRows, type TradeGoodRow } from '../../../domain/market'
-import { hullTierOf } from '../../../chart'
 import type { PlanDraft } from '../../../domain/plan'
 import { useBestSales, usePriceWhy } from '../../../live/useDesk'
 import { usePortMarket } from '../../../live/usePortMarket'
@@ -39,6 +36,7 @@ import { PricesClock } from '../PricesClock'
 import { Queue } from '../Queue'
 import { RouteFold } from '../RouteFold'
 import { InsuredVoyages } from '../plans/InsuredVoyages'
+import { TradeMap, type OrderPick } from '../plans/TradeMap'
 import { useTripPlan } from '../plans/useTripPlan'
 import { Bill } from './Bill'
 import { CargoBest } from './CargoBest'
@@ -67,6 +65,9 @@ import { TradeToast } from './TradeToast'
 // What a row opens: the good's BEST SALE from here (world.best_sales) as a trip, Buy & sell, when one pays; else a plain Buy where she
 // lies, or Sail & buy. A good she carries is sold from SELL (her hold, CargoBest.tsx): a place pressed there opens that sale. The
 // standing route, her orders and the ship stand under the goods, each a fold.
+
+/** The orders' map takes no harbour press (it draws a pressed order). */
+const NO_CITY = () => {}
 
 /** The hold's place in the pick: the Sell crate / row (her cargo and where it sells best). */
 const HOLD = '__hold'
@@ -124,7 +125,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     arrived.current = key
     if (picked === HOLD || (picked !== null && rows.some((r) => r.code === picked))) return
     const first = rows.find((r) => r.buy !== null) ?? rows[0]
-    if (first) pickGood(first.code, first.buy !== null ? 'buy' : 'sell')
+    if (first) pickGood(first.code, sideOf(first))
   }, [ready, fleet.id, city, rows, picked, pickGood])
 
   // THE SALE CHOSEN for a trip (P1, saleChoice.ts): the card's best sale unless another place was pressed
@@ -191,7 +192,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     hold(r.code)
     if (!wide && picked === r.code) return back()
     setTripTo(null)
-    pickGood(r.code, r.buy !== null ? 'buy' : 'sell')
+    pickGood(r.code, sideOf(r))
   }
   const pressHold = () => {
     hold(HOLD)
@@ -245,6 +246,17 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (d.sailTo !== null && !wide) back()
   }
 
+  // A GOOD SHE CARRIES THAT IS ALSO SOLD HERE has both sides: two chips over the bill, a press only changes what the bill names
+  const both = row !== null && row.units > 0 && row.buy !== null && row.sell !== null
+  const sides = both ? (
+    <div role="group" aria-label={t('desk.side')} className="flex flex-wrap gap-2" data-testid="bill-side">
+      {(['buy', 'sell'] as const).map((s) => (
+        <Chip key={s} on={side === s} onClick={() => pickGood(row.code, s)} data-side={s}>
+          {t(s === 'buy' ? 'desk.buy' : 'desk.sell')}
+        </Chip>
+      ))}
+    </div>
+  ) : undefined
   const bill =
     billRow && city ? (
       <Bill
@@ -270,6 +282,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         onChoose={chooseSale}
         head={wide}
         wide={wide}
+        sides={sides}
         onDone={done}
       />
     ) : null
@@ -281,39 +294,34 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // ── THE PICTURE ──────────────────────────────────────────────────────────────────────────────
   const { nowMs } = useShellState()
   const hour = Math.floor(gameTimeOfDayMs(nowMs) / 3_600_000)
-  const flagship = fleet.ships.find((s) => s.is_flagship) ?? fleet.ships[0]
-  const hull = hullOfTier(hullTierOf(flagship?.class_code ?? null))
   const place = city ? portNameOf(portByCode, city) : ''
   const picture = (
-    <MarketScene hour={hour} hull={here ? hull : undefined} tall={wide} label={t('desk.marketOf', { city: place })} className={wide ? 'rounded-plate ring-1 ring-edge' : ''} data-testid="trade-scene">
+    <MarketScene
+      hour={hour}
+      fleet={here ? { name: fleet.name, ships: fleet.ships, state: stateOf(fleet) } : undefined}
+      tall={wide} label={t('desk.marketOf', { city: place })} className={wide ? 'rounded-plate ring-1 ring-edge' : ''} data-testid="trade-scene">
       {wide && <b className="absolute top-3 left-4 font-name text-t-hero font-bold text-ink [text-shadow:0_2px_6px_rgb(0_0_0/0.7)]">{t('desk.market')}</b>}
-      {/* FLEET-PICTURE: where FleetPicture (branch fleet-picture) draws her ships at the quay; until it lands, her plate stands alone */}
-      {!wide && (
-        <span className="absolute bottom-2 left-3 flex" data-testid="trade-fleet-plate">
-          <Plate label={<StateGlyph state={stateOf(fleet)} />} name>
-            <span className="flex items-baseline gap-2">
-              {fleet.name}
-              <span className="font-sans tabular-nums" data-testid="trade-fleet-hold">
-                {holdFigure}
-              </span>
-            </span>
-          </Plate>
-        </span>
-      )}
+      {/* her fleet alongside the market's quay is the picture's own (MarketScene → FleetPicture, place quay): her ships, her plate */}
       {/* THE PRICES' CLOCK, once, on the screen it is about (b-port.md law 5: the top bar lost it) */}
       {!wide && <PricesClock plate className="absolute top-2 right-3" />}
     </MarketScene>
   )
 
-  // ── HER FLEETS (more than one): which fleet trades. FLEET-PICTURE: FleetPicture replaces these chips with her fleets drawn. ──────
+  // ── HER FLEETS (more than one): which fleet trades — each drawn as her ships (FleetPicture, the map's plate), the one in hand lit ──
   const fleetChoice =
     fleets.length > 1 ? (
       <div role="group" aria-label={t('desk.fleetsHere')} className="flex flex-wrap gap-2" data-testid="fleet-strip">
         {fleets.map((f) => (
-          <Chip key={f.id} on={f.id === fleet.id} onClick={() => onFleet(f.id)} data-testid="fleet-row" data-fleet={f.id}>
-            <StateGlyph state={stateOf(f)} wordless />
-            <span className="font-name font-bold">{f.name}</span>
-          </Chip>
+          <FleetPicture
+            key={f.id}
+            place="map"
+            name={f.name}
+            ships={f.ships}
+            state={stateOf(f)}
+            on={f.id === fleet.id}
+            onClick={() => onFleet(f.id)}
+            data-testid="fleet-row"
+          />
         ))}
       </div>
     ) : null
@@ -377,10 +385,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
             {picture}
             <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
             {fleetChoice}
-            {/* FLEET-PICTURE: her fleet's picture stands left of her name */}
+            {/* HER FLEET: her plate with her ships (one fleet; with several, the strip above names and draws them all) */}
             <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1" data-testid="trade-ship-head">
-              <b className="font-name text-t-heading text-ink">{fleet.name}</b>
-              <StateGlyph state={stateOf(fleet)} />
+              {fleets.length === 1 && <FleetPicture place="map" name={fleet.name} ships={fleet.ships} state={stateOf(fleet)} />}
               <TradeStatus fleet={fleet} compact board />
             </div>
             <Meters fleet={fleet} />
@@ -488,6 +495,11 @@ function Unfold({ open, head, children }: { open: boolean; head: ReactNode; chil
   )
 }
 
+/** A good opens on Sell when she carries it and this city bids for it; else on Buy. */
+function sideOf(r: TradeGoodRow): 'buy' | 'sell' {
+  return (r.units > 0 && r.sell !== null) || r.buy === null ? 'sell' : 'buy'
+}
+
 /** Her state as the port draws it: Idle (in port, nothing to do), Loading (orders waiting), At sea. */
 function stateOf(f: FleetView): 'idle' | 'loading' | 'sea' {
   const w = whereabouts(f)
@@ -519,6 +531,9 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
       className={`flex min-h-15 w-full items-center gap-3 py-2 text-left ${open ? '' : 'border-b border-edge'}`}
       data-testid="trade-good"
       data-good={r.code}
+      data-buy={r.buy !== null || undefined}
+      data-sell={r.sell !== null || undefined}
+      data-units={r.units}
       data-on={open || undefined}
     >
       <Crate code={r.code} category={r.category} />
@@ -567,6 +582,9 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
       }`}
       data-testid="trade-good"
       data-good={r.code}
+      data-buy={r.buy !== null || undefined}
+      data-sell={r.sell !== null || undefined}
+      data-units={r.units}
       data-on={on || undefined}
     >
       <Crate code={r.code} category={r.category} size="lg" className="mb-2" />
@@ -621,13 +639,22 @@ function Meters({ fleet }: { fleet: FleetView }) {
   )
 }
 
-/** HER ORDERS, folded open: the queue, the insured voyages, the ship. */
+/** HER ORDERS, folded open: the queue (an order pressed: its route on a small map, and its estimate, under it — row 217), the insured
+ *  voyages, the ship. */
 function OrdersBody({ fleet }: { fleet: FleetView }) {
   const cancel = useWorld((s) => s.cancel)
   const clearQueue = useWorld((s) => s.clear)
+  const [pick, setPick] = useState<OrderPick | null>(null)
   return (
     <>
-      <Queue fleet={fleet} onCancel={(position) => cancel(fleet.id, position)} onClear={() => clearQueue(fleet.id)} />
+      <Queue
+        fleet={fleet}
+        onCancel={(position) => cancel(fleet.id, position)}
+        onClear={() => clearQueue(fleet.id)}
+        picked={pick?.kind === 'order' ? pick.id : pick?.kind === 'voyage' ? 'voyage' : null}
+        onPick={setPick}
+      />
+      {pick && <TradeMap fleet={fleet} plan={null} pick={pick} onClose={() => setPick(null)} scrollOnPick={false} city={null} onCity={NO_CITY} />}
       <InsuredVoyages />
       <ShipInfo fleet={fleet} />
     </>

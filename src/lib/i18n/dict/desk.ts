@@ -176,6 +176,7 @@ export const deskDict = defineDict({
     marketOf: '{city} market',
     routeOf: '{from} to {to}',
     fleetsHere: 'Your fleets',
+    side: 'Buy or sell',
     here: 'Here',
     noPlace: 'Nowhere to sell',
     viaCity: '{words} · via {city}',
