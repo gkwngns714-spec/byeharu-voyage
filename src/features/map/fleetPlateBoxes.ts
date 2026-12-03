@@ -6,21 +6,31 @@ import type { ChromeBox, FleetOnChart, MapPort } from '../../chart'
 //
 // A PLATE STANDS BESIDE HER POINT ON THE SIDE THAT HIDES THE FEWEST HARBOURS: above her, else to the left, the right or under
 // her. Always above, Gaivota's plate at Lisbon stood over Porto, and Porto could be neither seen nor pressed. Fleets lying at
-// one harbour share one side and stack, so none covers another.
+// one harbour share one side and stack, so none covers another (in a second column where one would run past the glass). Every
+// plate stands inside the glass (`plateCorner`), at its measured size.
 
-/** How far from her point the plate stands, and the room one plate takes (CSS px). */
+/** How far from her point the plate stands, and the room one plate takes until the browser has measured it (CSS px). */
 export const LIFT = 26
 export const PLATE_H = 50
 const GAP = 4
+/** No plate stands closer than this to the glass's edge. */
+const EDGE = 4
 const plateWidth = (name: string) => Math.max(104, Math.round(name.length * 8.2 + 58))
 
 export type PlateSide = 'above' | 'left' | 'right' | 'below'
 const SIDES: readonly PlateSide[] = ['above', 'left', 'right', 'below']
 
-/** Where one plate stands: the side of her point, and its place in the stack there (0 nearest her). */
+/** A plate's measured size (CSS px), from the browser (./FleetPlates.tsx reports it). */
+export interface PlateSize {
+  readonly w: number
+  readonly h: number
+}
+
+/** Where one plate stands: the side of her point, and its top-left corner as an offset from her point (CSS px). */
 export interface PlatePlace {
   readonly side: PlateSide
-  readonly n: number
+  readonly dx: number
+  readonly dy: number
 }
 
 /** Her place on the glass, in CSS px, on whichever copy of the sheet is in view. */
@@ -31,34 +41,89 @@ export function glassAt(at: { lat: number; lon: number }, box: ViewBox, unitsPer
   return { x: (p.x + k * CHART_WIDTH - box.x) / unitsPerPx, y: (p.y - box.y) / unitsPerPx }
 }
 
-/** The CSS transform that stands a plate on `side` of the point `g` (its own size from the browser, by percent). */
-export function plateTransform(g: { x: number; y: number }, place: PlatePlace): string {
-  const step = place.n * (PLATE_H + GAP)
-  switch (place.side) {
-    case 'above':
-      return `translate(${g.x}px, ${g.y - LIFT - step}px) translate(-50%, -100%)`
-    case 'below':
-      return `translate(${g.x}px, ${g.y + LIFT + step}px) translate(-50%, 0)`
-    case 'left':
-      return `translate(${g.x - LIFT}px, ${g.y + step}px) translate(-100%, -50%)`
-    case 'right':
-      return `translate(${g.x + LIFT}px, ${g.y + step}px) translate(0, -50%)`
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+/**
+ * A PLATE NEVER STANDS PAST THE GLASS (2026-12-04, tests/names.whole.spec.ts: a plate at Lisbon stood 46 px off a phone's left edge,
+ * its name cut by the chart's frame). Its top-left corner, `place` from her point `g`, held inside the glass `W` x `H` for its size.
+ * Run on every frame of her glide too, so a plate that sails to the edge slides along it.
+ */
+export function plateCorner(g: { x: number; y: number }, place: PlatePlace, size: PlateSize, W: number, H: number) {
+  return {
+    x: clamp(g.x + place.dx, EDGE, Math.max(EDGE, W - EDGE - size.w)),
+    y: clamp(g.y + place.dy, EDGE, Math.max(EDGE, H - EDGE - size.h)),
   }
 }
 
-/** The box a plate of width `w` takes on `side` of `g` (the same geometry as `plateTransform`). */
-function boxOf(g: { x: number; y: number }, w: number, place: PlatePlace): ChromeBox {
-  const step = place.n * (PLATE_H + GAP)
-  switch (place.side) {
+/**
+ * The CSS transform that stands a plate at its corner. ITS FAR EDGE IS HELD, NOT ITS NEAR ONE: a plate in the right half of the
+ * glass is stood by its right edge and one in the lower half by its foot (`- 100%`, its own size), so when its name grows (a
+ * longer name, a second line) it grows toward the middle of the glass and never out past the edge before the next measure.
+ */
+export function plateTransform(g: { x: number; y: number }, place: PlatePlace, size: PlateSize, W: number, H: number): string {
+  const c = plateCorner(g, place, size, W, H)
+  const x = c.x + size.w / 2 > W / 2 ? `calc(${c.x + size.w}px - 100%)` : `${c.x}px`
+  const y = c.y + size.h / 2 > H / 2 ? `calc(${c.y + size.h}px - 100%)` : `${c.y}px`
+  return `translate(${x}, ${y})`
+}
+
+/**
+ * A GROUP'S PLATES ON ONE SIDE (her fleets lying at one harbour): stacked in a column, and where the column would run past the
+ * glass's height, in a second column further from her point; the block beside her on `side`, then moved whole inside the glass.
+ * Returns each plate's place (offset from her point) and the boxes they take.
+ */
+function layOut(g: { x: number; y: number }, sizes: readonly PlateSize[], side: PlateSide, W: number, H: number) {
+  const room = Math.max(PLATE_H, H - 2 * EDGE)
+  const cols: { items: { i: number; y: number }[]; w: number; h: number }[] = []
+  sizes.forEach((sz, i) => {
+    let col = cols[cols.length - 1]
+    if (!col || (col.items.length > 0 && col.h + GAP + sz.h > room)) cols.push((col = { items: [], w: 0, h: 0 }))
+    const y = col.items.length === 0 ? 0 : col.h + GAP
+    col.items.push({ i, y })
+    col.h = y + sz.h
+    col.w = Math.max(col.w, sz.w)
+  })
+  const blockW = cols.reduce((sum, c) => sum + c.w, 0) + GAP * (cols.length - 1)
+  const blockH = Math.max(...cols.map((c) => c.h))
+  // the block's top-left, beside her point
+  let bx: number
+  let by: number
+  switch (side) {
     case 'above':
-      return { x: g.x - w / 2, y: g.y - LIFT - step - PLATE_H, width: w, height: PLATE_H }
+      bx = g.x - blockW / 2
+      by = g.y - LIFT - blockH
+      break
     case 'below':
-      return { x: g.x - w / 2, y: g.y + LIFT + step, width: w, height: PLATE_H }
+      bx = g.x - blockW / 2
+      by = g.y + LIFT
+      break
     case 'left':
-      return { x: g.x - LIFT - w, y: g.y + step - PLATE_H / 2, width: w, height: PLATE_H }
+      bx = g.x - LIFT - blockW
+      by = g.y - (sizes[0]?.h ?? PLATE_H) / 2
+      break
     case 'right':
-      return { x: g.x + LIFT, y: g.y + step - PLATE_H / 2, width: w, height: PLATE_H }
+      bx = g.x + LIFT
+      by = g.y - (sizes[0]?.h ?? PLATE_H) / 2
+      break
   }
+  // and the block whole inside the glass
+  bx = clamp(bx, EDGE, Math.max(EDGE, W - EDGE - blockW))
+  by = clamp(by, EDGE, Math.max(EDGE, H - EDGE - blockH))
+  const places: PlatePlace[] = new Array(sizes.length)
+  const boxes: ChromeBox[] = new Array(sizes.length)
+  // a column further from her point on the left stands further left
+  let x = side === 'left' ? bx + blockW : bx
+  for (const col of cols) {
+    const left = side === 'left' ? x - col.w : x
+    for (const it of col.items) {
+      const sz = sizes[it.i]
+      const px = side === 'left' ? left + col.w - sz.w : side === 'right' ? left : left + (col.w - sz.w) / 2
+      places[it.i] = { side, dx: px - g.x, dy: by + it.y - g.y }
+      boxes[it.i] = { x: px, y: by + it.y, width: sz.w, height: sz.h }
+    }
+    x = side === 'left' ? left - GAP : left + col.w + GAP
+  }
+  return { places, boxes }
 }
 
 const inside = (b: ChromeBox, x: number, y: number, pad: number) => x >= b.x - pad && x <= b.x + b.width + pad && y >= b.y - pad && y <= b.y + b.height + pad
@@ -75,7 +140,14 @@ export interface PlatePlan {
  * right, below, whose boxes hide the least: a harbour's mark under it (a bigger harbour weighs more), a plate already placed,
  * and the part of it off the glass.
  */
-export function planPlates(fleets: readonly FleetOnChart[], ports: readonly MapPort[], box: ViewBox | null, unitsPerPx: number): PlatePlan {
+export function planPlates(
+  fleets: readonly FleetOnChart[],
+  ports: readonly MapPort[],
+  box: ViewBox | null,
+  unitsPerPx: number,
+  /** Each plate's measured size by fleet id (./FleetPlates.tsx); until measured, an estimate from her name. */
+  sizes: ReadonlyMap<string, PlateSize> = new Map(),
+): PlatePlan {
   if (!box || !(unitsPerPx > 0)) return { places: new Map(), boxes: [] }
   const W = box.width / unitsPerPx
   const H = box.height / unitsPerPx
@@ -94,19 +166,23 @@ export function planPlates(fleets: readonly FleetOnChart[], ports: readonly MapP
   const boxes: ChromeBox[] = []
   for (const group of groups.values()) {
     const g = glassAt(group[0].at, box, unitsPerPx)
-    let best: { side: PlateSide; cost: number; boxes: ChromeBox[] } | null = null
+    const groupSizes = group.map((f) => sizes.get(f.fleet.id) ?? { w: plateWidth(f.fleet.name), h: PLATE_H })
+    let best: { cost: number; places: PlatePlace[]; boxes: ChromeBox[] } | null = null
     for (const side of SIDES) {
-      const these = group.map((f, n) => boxOf(g, plateWidth(f.fleet.name), { side, n }))
+      const laid = layOut(g, groupSizes, side, W, H)
+      const these = laid.boxes
       let cost = 0
       for (const b of these) {
         for (const m of marks) if (inside(b, m.x, m.y, 6)) cost += m.weight
+        // held inside the glass, a plate may be pushed over her own point: that hides her, the worst place it can stand
+        if (inside(b, g.x, g.y, 6)) cost += 100
         for (const o of boxes) cost += overlap(b, o) / 100
         const on = Math.max(0, Math.min(b.x + b.width, W) - Math.max(b.x, 0)) * Math.max(0, Math.min(b.y + b.height, H) - Math.max(b.y, 0))
         cost += (b.width * b.height - on) / 200
       }
-      if (best === null || cost < best.cost - 0.01) best = { side, cost, boxes: these }
+      if (best === null || cost < best.cost - 0.01) best = { cost, places: laid.places, boxes: these }
     }
-    group.forEach((f, n) => places.set(f.fleet.id, { side: best!.side, n }))
+    group.forEach((f, n) => places.set(f.fleet.id, best!.places[n]))
     boxes.push(...best!.boxes)
   }
   return { places, boxes }

@@ -1,9 +1,9 @@
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import type { ViewBox } from '../../lib/geo'
 import type { FleetView } from '../../lib/rpc'
 import { FleetPicture, type BerthState, type FleetPictureShip } from '../../components/ui'
 import { legOf, useUnderway, type FleetOnChart } from '../../chart'
-import { glassAt, plateTransform, type PlatePlace } from './fleetPlateBoxes'
+import { glassAt, PLATE_H, plateTransform, type PlatePlace, type PlateSize } from './fleetPlateBoxes'
 import { whereabouts } from '../../domain/fleet'
 
 // HER FLEETS ON THE CHART, NAMED (2026-12-03, the paper chart; the owner: "a fleet is never drawn as one ship"): each of her fleets
@@ -18,7 +18,7 @@ function stateOf(view: FleetView | undefined, f: FleetOnChart, nowMs: number): B
   return view?.busy_until && Date.parse(view.busy_until) > nowMs ? 'loading' : 'idle'
 }
 
-const ABOVE: PlatePlace = { side: 'above', n: 0 }
+const ABOVE: PlatePlace = { side: 'above', dx: -52, dy: -26 - PLATE_H }
 
 export function FleetPlates({
   fleets,
@@ -29,6 +29,8 @@ export function FleetPlates({
   selectedId,
   nowMs,
   onPress,
+  sizes,
+  onSize,
 }: {
   fleets: readonly FleetOnChart[]
   /** Where each plate stands (./fleetPlateBoxes.ts `planPlates`), the plan the names keep out of. */
@@ -39,6 +41,9 @@ export function FleetPlates({
   selectedId: string | null
   nowMs: number
   onPress: (id: string) => void
+  /** Each plate's size as the browser drew it, and where it is reported: the plan places and holds every plate by it. */
+  sizes: ReadonlyMap<string, PlateSize>
+  onSize: (id: string, size: PlateSize) => void
 }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" data-testid="map-fleet-plates">
@@ -53,6 +58,8 @@ export function FleetPlates({
           on={selectedId === f.fleet.id}
           nowMs={nowMs}
           onPress={onPress}
+          size={sizes.get(f.fleet.id) ?? null}
+          onSize={onSize}
         />
       ))}
     </div>
@@ -68,6 +75,8 @@ function FleetPlate({
   on,
   nowMs,
   onPress,
+  size,
+  onSize,
 }: {
   fleet: FleetOnChart
   view: FleetView | undefined
@@ -77,9 +86,23 @@ function FleetPlate({
   on: boolean
   nowMs: number
   onPress: (id: string) => void
+  size: PlateSize | null
+  onSize: (id: string, size: PlateSize) => void
 }) {
   const el = useRef<HTMLDivElement | null>(null)
-  const place = (at: { lat: number; lon: number }) => plateTransform(glassAt(at, box, unitsPerPx), side)
+  const id = f.fleet.id
+  useEffect(() => {
+    const node = el.current
+    if (!node) return
+    const report = () => onSize(id, { w: node.offsetWidth, h: node.offsetHeight })
+    const observer = new ResizeObserver(report)
+    observer.observe(node)
+    report()
+    return () => observer.disconnect()
+  }, [id, onSize])
+  const glassW = box.width / unitsPerPx
+  const glassH = box.height / unitsPerPx
+  const place = (at: { lat: number; lon: number }) => plateTransform(glassAt(at, box, unitsPerPx), side, size ?? { w: 0, h: 0 }, glassW, glassH)
   useUnderway(f.voyage ? f.fleet.id : null, legOf(f), (at) => {
     if (el.current) el.current.style.transform = place(at ?? f.at)
   })

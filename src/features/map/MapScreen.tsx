@@ -25,7 +25,7 @@ import { ChartMessage } from './ChartMessage'
 import { ChartStage } from './ChartStage'
 import { CityHarbour } from './CityHarbour'
 import { FleetPlates } from './FleetPlates'
-import { planPlates } from './fleetPlateBoxes'
+import { planPlates, type PlateSize } from './fleetPlateBoxes'
 import { FleetRoster } from './FleetRoster'
 import { PlaceOrder } from './PlaceOrder'
 import { PortLine } from './placeLine'
@@ -273,7 +273,19 @@ function MapChart({
   }
 
   const box = surface.viewBox
-  const plates = useMemo(() => planPlates(model.fleets, chart.ports, box, surface.unitsPerPx), [model.fleets, chart.ports, box, surface.unitsPerPx])
+  // each plate's size as drawn (FleetPlates.tsx reports it): the plan stands and holds every plate inside the glass by it
+  const [plateSizes, setPlateSizes] = useState<ReadonlyMap<string, PlateSize>>(() => new Map())
+  const onPlateSize = useCallback((id: string, size: PlateSize) => {
+    setPlateSizes((was) => {
+      const old = was.get(id)
+      if (old && old.w === size.w && old.h === size.h) return was
+      return new Map(was).set(id, size)
+    })
+  }, [])
+  const plates = useMemo(
+    () => planPlates(model.fleets, chart.ports, box, surface.unitsPerPx, plateSizes),
+    [model.fleets, chart.ports, box, surface.unitsPerPx, plateSizes],
+  )
   const keepOut = useMemo(() => [...surface.chromeBoxes, ...plates.boxes], [surface.chromeBoxes, plates])
 
   // THE SLOT: a card that opens as a docked tray (a merchant's, a battle's) stands in the order area as a pane (trayContext.ts).
@@ -378,6 +390,8 @@ function MapChart({
                 selectedId={selection?.kind === 'fleet' ? selection.id : null}
                 nowMs={nowMs}
                 onPress={pressPlate}
+                sizes={plateSizes}
+                onSize={onPlateSize}
               />
             )
           }
