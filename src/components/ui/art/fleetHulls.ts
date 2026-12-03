@@ -1,4 +1,3 @@
-import { hullTierOf } from '../../../chart/glyphs'
 import { fleetFit, hullOfTier, type ShipKind } from './portArt'
 
 // A FLEET'S HULLS AND WHERE THEY LIE AT A BERTH: the pure half of `FleetPicture` (art/FleetPicture.tsx), which every picture of a
@@ -19,11 +18,20 @@ export interface FleetBerth {
   readonly maxS: number
 }
 
-/** Her hulls, flagship first, each the drawn hull of her served class (`hullTierOf` → `hullOfTier`). */
+/** A served class code → her tier (1-4), or null for a code no snapshot named. The chart owns that rule (src/chart/glyphs.ts
+ *  `hullTierOf`) and hands it down here: the design system stands under the chart and never imports it (tests/sections.spec.ts). */
+type TierReader = (code: string | null) => 1 | 2 | 3 | 4 | null
+let tierOf: TierReader = () => null
+/** Called once by the chart with its `hullTierOf`. */
+export function readHullTiersWith(read: TierReader): void {
+  tierOf = read
+}
+
+/** Her hulls, flagship first, each the drawn hull of her served class (the chart's `hullTierOf` → `hullOfTier`). */
 export function fleetHullsOf(ships: readonly FleetPictureShip[]): ShipKind[] {
   const lead = ships.findIndex((s) => s.is_flagship)
   const ordered = lead > 0 ? [ships[lead], ...ships.filter((_, i) => i !== lead)] : ships
-  return ordered.map((s) => hullOfTier(hullTierOf(s.class_code ?? null)))
+  return ordered.map((s) => hullOfTier(tierOf(s.class_code ?? null)))
 }
 
 /** The room her plate takes when it stands beside her, at the right of the berth (picture units: about px at a phone's or a

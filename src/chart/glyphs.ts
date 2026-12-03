@@ -66,6 +66,7 @@
 // The chart's own word for a served ship class lives with the rest of the read model; what each
 // class LOOKS like is this file's, and this is the only thing it imports.
 import type { HullClass } from './mapTypes'
+import { readHullTiersWith } from '../components/ui'
 import { KIND_TIER_HALF_LENGTH, SHIP_TIERS, countMarkOf, fleetCountMark, kindTierHull, shipTierOf, type CountMark, type KindFamily, type ShipFamily, type ShipTier } from './shipShapes'
 
 /**
@@ -570,6 +571,8 @@ export function registerHullClasses(classes: readonly HullClassFacts[]): void {
 export function hullTierOf(cls: HullClass | null): ShipTier | null {
   return cls === null ? null : (servedTiers.get(cls) ?? null)
 }
+// the design system's FleetPicture draws each hull at this same tier: one rule, handed down (it may not import the chart)
+readHullTiersWith(hullTierOf)
 
 /** A served class code → its silhouette, the live three's pins when no snapshot named it, or null. */
 export function hullShapeOf(cls: HullClass | null): HullShape | null {
