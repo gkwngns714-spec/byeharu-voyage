@@ -47,7 +47,11 @@ export function Sheet({
 }: {
   /** The tab's name, in the player's words. One or two words. Inside the shell it is drawn in the TOP BAR. */
   title: ReactNode
-  /** ONE control, on the title's line — a `Segmented`, a `Chip`, a `Button`. Never two. */
+  /** ONE control, on the title's line — a `Segmented`, a `Chip`, a `Button`. Never two.
+   *  NOT YET (`null`) IS NOT NONE (`undefined`). Inside the shell the title is in the top bar, so this line exists only for
+   *  the control: a screen whose control arrives with a read (Stats' "Updated", Rank's "Settled") passes `null` until it
+   *  does, and the line holds its room, empty. With `undefined` there the line appeared a second after the page was drawn
+   *  and pushed everything under it down (measured 2026-12-03: 26 px on a phone, 22 at 1,280; tests/stats.watchHold.spec.ts). */
   trailing?: ReactNode
   /** THE SHAPE OF THE SHEET (2026-11-02, owner row 267). `column` (the default) is the phone's plain column: the glass, padded to the gutter. `page` is the pattern the owner asked
    *  for — *"everything is on left, too packed"* — a centred container of at most 80 rem, MAIN | SIDE from 1,024 px
@@ -71,6 +75,11 @@ export function Sheet({
   const Name = inShell ? 'h2' : 'h1'
   const page = layout === 'page'
   const head = !inBar || trailing !== undefined
+  // the control's place; `null` holds one caption line of it
+  const control =
+    trailing === undefined ? null : (
+      <div className={inBar ? 'ml-auto min-w-0' : 'shrink-0'}>{trailing ?? <span className="block text-t-caption" aria-hidden>{' '}</span>}</div>
+    )
   const name = inBar ? null : (
     <Name className={`min-w-0 font-name font-bold ${page ? 'text-t-figure md:text-t-page' : 'text-t-title'}`} data-testid={inShell ? 'sheet-title' : 'page-title'}>
       <Clip>{title}</Clip>
@@ -92,13 +101,13 @@ export function Sheet({
                 block drops under it, so a name is never squeezed out of its own heading */}
             <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${inBar ? 'pb-1 pt-3 lg:pt-4' : 'pb-3 pt-5 lg:pb-4 lg:pt-8'} ${pageColumnClass()}`}>
               {name}
-              {trailing !== undefined && <div className={inBar ? 'ml-auto min-w-0' : 'shrink-0'}>{trailing}</div>}
+              {control}
             </div>
           </header>
         ) : (
           <header data-testid="sheet-header" className="relative z-10 flex items-center justify-between gap-3 px-gutter pb-2 pt-3">
             {name}
-            {trailing !== undefined && <div className={inBar ? 'ml-auto min-w-0' : 'shrink-0'}>{trailing}</div>}
+            {control}
           </header>
         ))}
       {/* THE COLUMN is the glass, padded. THE PAGE (`layout="page"`) is the container of screenLayout.ts "THE PAGE":

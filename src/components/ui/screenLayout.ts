@@ -21,7 +21,9 @@ export const WIDE_QUERY = '(min-width: 1024px)'
 // Two variables carry it, set once (`pageVarsClass` for every route; the rail's width by the frame), so no screen and no tray spells the bar's height
 // or the rail's width a second time:
 //   --nav-h    what the bar takes off the glass's FOOT: 3.5 rem (56 px) on a phone, 0 from `lg` (the rail is at the side)
-//   --bar-h    what the top bar takes off the glass's HEAD: 3.25 rem (52 px) on a phone, 2.25 rem (36 px) from `lg` (MEASURED 2026-12-03: at 44 px the Trade
+//   --bar-h    what the top bar takes off the glass's HEAD: 3.25 rem (52 px) under 640 px, where the purse stands over the date and a name may take two
+//              lines; 2.25 rem (36 px) from `sm`, where the bar is one line. A phone on its side (844 × 390) is a `sm` glass: with the
+//              52-px bar its chart was 282 px tall and the world view lost three harbours off its foot (tests/map.marks.spec.ts). (MEASURED 2026-12-03: at 44 px the Trade
 //              desk's centre pane at 1,280 × 800 was 622 px and its one-line sales 668, 6 px over the 40-px slack of
 //              tests/small.screens.spec.ts; at 36 the pane is 630)
 //              (2026-12-03, the port's one bar; it was a 2-rem strip, written as `top-8` and `2rem` in four places)
@@ -126,7 +128,7 @@ export function pageVarsClass(): string {
   // pad: 1rem = 16 · md 1.5rem = 24 · lg 2rem = 32 · xl 2.5rem = 40. side: 22rem · xl 24rem · 90rem (1,440) 26rem = SIDE_REM
   // the shell (THE SHELL above): the bar's 3.5 rem at the foot on a phone and none from `lg`; NO rail here — a route outside the
   // shell (the /ui gallery) has none, so its tray stands where the page's side column is. The shell's frame sets the rail's width.
-  return '[--page-pad:1rem] md:[--page-pad:1.5rem] lg:[--page-pad:2rem] xl:[--page-pad:2.5rem] [--page-side:22rem] xl:[--page-side:24rem] min-[90rem]:[--page-side:26rem] [--nav-h:3.5rem] lg:[--nav-h:0rem] [--rail-w:0rem] [--bar-h:3.25rem] lg:[--bar-h:2.25rem]'
+  return '[--page-pad:1rem] md:[--page-pad:1.5rem] lg:[--page-pad:2rem] xl:[--page-pad:2.5rem] [--page-side:22rem] xl:[--page-side:24rem] min-[90rem]:[--page-side:26rem] [--nav-h:3.5rem] lg:[--nav-h:0rem] [--rail-w:0rem] [--bar-h:3.25rem] sm:[--bar-h:2.25rem]'
 }
 
 /** The page container: centred, content at most PAGE_REM, margins 16 · 24 · 32 · 40 (`--page-pad`). */

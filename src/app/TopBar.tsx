@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { BAR_PLACE_CLASS, Clip, Figure, TOP_BAR_CLASS } from '../components/ui'
+import { BAR_PLACE_CLASS, Figure, TOP_BAR_CLASS } from '../components/ui'
 import { useWorld } from '../live/worldStore'
 import { tabWord } from './navTabs'
 import { useShellState } from './shellState'
@@ -10,7 +10,7 @@ import { useLocale, useT } from '../lib/i18n'
 // THE TOP BAR (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "ONE top bar, the same on every tab, never changing shape").
 //
 // THREE THINGS, ALWAYS THE SAME THREE, IN THE SAME PLACES:
-//   the PLACE    left, in the name face: where the player is. A screen puts its own name here (`BarPlace`, which `Sheet` mounts
+//   the PLACE    left, in the name face, whole: where the player is. A screen puts its own name here (`BarPlace`, which `Sheet` mounts
 //                for its title); a screen that mounts none (the Map, a screen still opening) leaves the slot empty and the bar
 //                prints the tab's word, so the bar is never blank and never a different height.
 //   the DATE     the game's date and its hour: THE ONE CLOCK. Both are pure functions of the one served clock (lib/format/time.ts).
@@ -22,12 +22,14 @@ import { useLocale, useT } from '../lib/i18n'
 //   · the prices' countdown: it appeared on two tabs only, so the bar changed shape between tabs. It is Trade's own fact and it
 //     stands in Trade's own content now (features/command/PricesClock.tsx).
 //
-// THE DATE AND THE PURSE TAKE THEIR ROOM FIRST, THE NAME GETS THE REST (2026-12-03, the review of this bar: with the name first,
-// the date wrapped out of sight on Logbook and Account and stayed on Trade, so the bar's content changed between tabs). The date
-// and the purse are one block that never shrinks and never wraps: they stand at the same x on every tab, whatever the screen is
-// called. The name has what is left and is cut through `Clip` (its whole text stays readable by hover or press). The date is
-// short ("24 Aug 1508"), and under 24 rem of glass its hour stands under it (the phone's bar is 52 px), so a 320-px glass with
-// a nine-digit purse still has room for a name.
+// THE DATE AND THE PURSE TAKE THEIR ROOM FIRST, THE NAME GETS THE REST, AND NOTHING IS CUT (2026-12-03, the review of this bar:
+// with the name first, the date wrapped out of sight on Logbook and Account and stayed on Trade, so the bar's content changed
+// between tabs). The date and the purse are one block that never shrinks and never wraps: they end at the same x on every tab,
+// whatever the screen is called.
+//   UNDER 640 PX (the bar is 52 px): the purse stands OVER the date ("27 Aug 1508 · 00:54"), so the block is as wide as the
+//     wider of the two and the name has all the rest, on up to two lines of 24 px. A name is never cut (the owner's rule):
+//     at 320 px with a nine-digit purse the world's longest harbour names stand whole (tests/nav.geometry.spec.ts).
+//   FROM 640 PX (the bar is 36 px): one line, the date and then the purse.
 //
 // WHAT IS ONLY SOMETIMES TRUE GIVES WAY WHOLE (2026-11-14, owner row 318; kept): what is owed, a gift, the reputation stand
 // BETWEEN the name and the date, on ONE WRAPPING LINE written from the right. Whatever does not fit goes to a second line, and
@@ -73,10 +75,10 @@ export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => voi
       {/* THE PLACE. The slot is where a screen's own <h1> is portalled (BarPlace); only its newest is drawn. Empty, the tab's
           word stands in its place in the same voice, as the <h1> (hidden, it is out of the accessibility tree: a page has ONE <h1>, and it
           is always here in the bar). */}
-      <div className="flex min-w-0 shrink items-center">
-        <div ref={placeRef} className="peer flex min-w-0 items-center [&>*:not(:last-child)]:hidden" data-testid="bar-place" />
+      <div className="flex min-w-min shrink items-center">
+        <div ref={placeRef} className="peer flex min-w-min items-center [&>*:not(:last-child)]:hidden" data-testid="bar-place" />
         <h1 className={`hidden peer-empty:block ${BAR_PLACE_CLASS}`} data-testid="bar-tab-word">
-          <Clip cut>{word}</Clip>
+          {word}
         </h1>
       </div>
       <div
@@ -101,17 +103,13 @@ export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => voi
           </span>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-3" data-testid="top-bar-right">
-        {/* THE ONE CLOCK: the world's date and its hour. One line from 24 rem; under it the hour stands under the date. */}
-        <span
-          className="flex shrink-0 flex-col items-end text-t-caption whitespace-nowrap text-ink-muted min-[24rem]:flex-row min-[24rem]:items-baseline min-[24rem]:gap-1"
-          aria-label={t('shell.gameDate')}
-          data-testid="bar-date"
-        >
+      {/* THE DATE AND THE PURSE: written date first (the order every reader and spec walks). Under 640 px the purse is drawn over
+          the date, both ending at the bar's right edge; from 640 px they are one line. */}
+      <div className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-3" data-testid="top-bar-right">
+        {/* THE ONE CLOCK: the world's date and its hour, on one line. */}
+        <span className="flex shrink-0 items-baseline gap-1 text-t-caption whitespace-nowrap text-ink-muted" aria-label={t('shell.gameDate')} data-testid="bar-date">
           <span data-testid="game-date">{formatGameToday(nowMs)}</span>
-          <span aria-hidden className="hidden min-[24rem]:inline">
-            ·
-          </span>
+          <span aria-hidden>·</span>
           <span data-testid="game-clock" className="tabular-nums">
             {formatGameClock(nowMs)}
           </span>

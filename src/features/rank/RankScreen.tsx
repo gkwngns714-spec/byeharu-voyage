@@ -136,7 +136,8 @@ function RankBody() {
       data-testid="rank"
       trailing={
         // 0473: the Captains' photograph's age, on its own faces (the Week board says its own clock, the Bounties none)
-        settled === null || face === 'week' || face === 'bounties' ? undefined : (
+        // on the other faces and until it is read the line holds its room (`null`, Sheet `trailing`): turning a face moves nothing
+        settled === null || face === 'week' || face === 'bounties' ? null : (
           <span className="text-t-caption text-ink-faint">{t('rank.settled', { when: settled })}</span>
         )
       }

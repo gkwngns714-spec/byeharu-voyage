@@ -25,7 +25,7 @@ import type { IconName } from './icons'
 //   Card                  a block with ROOM: 16-px corners, one tone step, one hairline and one faint raise, 16 px of
 //                         padding on a phone and 24 from 768, a title at 16 px (20 from 768) over a hairline
 //                         (cardStyles.ts, 2026-11-11 S9 — shared with ListPanel's card)
-//   StatCard              a card that is ONE figure: the label at 14 px over the figure at 24 px
+//   StatCard              a card that is ONE figure: the label at 14 px over the figure at 26 px (a phone: one line, the figure at 16)
 //   StatCell look=…       the same figure inside a card: `stacked` (label over figure) or `line` (label left,
 //                         figure right) — never a label and a figure hugging at 8 px
 //   ListPanel look="card" a list as a card: rows 52-60 px, whitespace and not a rule between rows, a gentle hover,
@@ -177,16 +177,18 @@ export function Card({
   )
 }
 
-/** A STAT CARD: one labelled figure and nothing else — the page's live band (money, at sea, trades, the world's money). The
- *  label (14 px, muted) stands over the figure (24 px, tabular); on a phone the card is one line, the label at its left and
- *  the figure at its right (the figure drops under its label only where the two do not fit one line), so four of them cost
- *  56 px each and not 84. The figure counts to its new value (`StatCell` → `Counter`). Every other prop is a `StatCell`'s. */
+/** A STAT CARD: one labelled figure and nothing else — the page's live band (at sea, trades, the world's money). From 640 px the
+ *  label (14 px, muted) stands over the figure (26 px, tabular). ON A PHONE THE CARD IS ONE LINE, the label at its left and the
+ *  figure at its right, and the figure is the LINE'S size (16 px), as a statement line's is (StatCell `look="line"`): at the
+ *  figure face `132,402,575 🪙` did not fit beside `Gold in play` in 324 px, so the figure dropped under its label when the read
+ *  landed and the card grew from 54 px to 78, pushing the page down (measured 2026-12-03, tests/stats.watchHold.spec.ts).
+ *  The figure counts to its new value (`StatCell` → `Counter`). Every other prop is a `StatCell`'s. */
 export function StatCard({ className = '', ...stat }: Omit<ComponentProps<typeof StatCell>, 'look'>) {
   return (
     <Card compact className={STRIP_LINE_PHONE}>
       <StatCell
         look="stacked"
-        className={`max-sm:flex-row max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-4 ${className}`}
+        className={`max-sm:flex-row max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-4 max-sm:[&_[data-figure-box]>span:first-child]:text-t-body ${className}`}
         {...stat}
       />
     </Card>

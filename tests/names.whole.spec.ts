@@ -45,14 +45,8 @@ const SRC = path.join(ROOT, 'src')
 
 /** WHAT MAY STILL CUT, AND WHY. `n` is how many cutting marks the file holds; a count that moves fails, so a new one is seen. */
 const ALLOW: Record<string, { n: number; why: string }> = {
-  'src/components/ui/Clip.tsx': {
-    n: 1,
-    why: 'the `cut` line itself: one line of figures in a fixed bar, read whole by a hover or a press; never asked for a name (the default prints whole)',
-  },
-  'src/app/TopBar.tsx': {
-    n: 1,
-    why: '<Clip cut>: the game date, hour and price countdown in the 32-px top bar on a phone: figures, not a name',
-  },
+  // (2026-12-03, the port's one bar: `<Clip cut>` is deleted with its last callers; the bar's date and purse are whole at every
+  // width, and so is what stands in the bar's place slot: src/components/ui/Clip.tsx, src/app/TopBar.tsx)
   'src/components/ui/LoadMeter.tsx': {
     n: 1,
     why: 'the loading step in hand ("Opening the world"): a status line, not a name',
@@ -431,7 +425,8 @@ for (const locale of LOCALES) {
 
         // YOU: the captains (one with a 47-character name) and the house's plate; the ships are Fleets' one list (S7, 2026-11-24)
         await open('you')
-        await look('You', null, 2)
+        // (one name since 2026-12-03: the screen's title is in the top bar now, and it is the tab's word, not a name)
+        await look('You', null, 1)
 
         // STATS (cities, markets, merchant houses), RANK, ROUTES, THE COMPENDIUM
         await open('stats')

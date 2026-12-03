@@ -122,8 +122,10 @@ export function DeskShell<F extends string>({
     // leaves, so a face that is ONE board (the City's building face) takes what the strip, the faces and its own header leave free instead of a
     // 12-rem cap — for EVERY face, so pressing one never moves the title (the press law). A face taller than the glass scrolls this box.
     <div className="flex h-full min-h-0 flex-col" data-testid={testid}>
-      {/* the desk's name is in the top bar (BarPlace); this line is the prices' clock, and it holds its height while no market is read */}
-      <header className="flex min-h-9 shrink-0 items-center justify-end gap-3 px-gutter pb-1 pt-2" data-testid="desk-header">
+      {/* the desk's name is in the top bar (BarPlace); this line is the prices' clock, and it holds its height while no market is read.
+          A CAPTION'S LINE, 24 PX (2026-12-03): at 36 the Office's city board on a 390 × 844 phone was 361 px and its second good stood 6 px
+          under the pane's foot (tests/desk.city.spec.ts asks two whole goods); at 24 the pane is 373. */}
+      <header className="flex min-h-6 shrink-0 items-center justify-end gap-3 px-gutter pt-1" data-testid="desk-header">
         <BarPlace>{title}</BarPlace>
         <PricesClock className="shrink-0" />
       </header>
