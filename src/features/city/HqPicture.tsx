@@ -22,7 +22,7 @@ import { PLACE_WORD } from './placeWords'
 //                (the hall's one read, the market's one read, her fleets): the hall your influence here, the market its goods, production
 //                the free hold of your fleets here, the port your fleets here of all of them, the inn their crew.
 //   THE BERTHS   her fleets at the jetty, each her ships moored together at one berth (FleetPicture `quay`: a fleet is never one ship),
-//                her plate her state, her count and her name. At most four stand; every fleet is a row of the desk under the picture.
+//                her plate her state, her count and her name. At most four stand (two on a phone); every fleet is a row of the desk under the picture.
 // A PRESS ONLY SELECTS: a door or a berth opens its fold DIRECTLY UNDER THE PICTURE, in the page (the picture is a fold area whose slot
 // is its foot: app/HqSheet.tsx draws the fold), one step on the browser's history; Back closes it; the open thing pressed again closes
 // it (hqPlace.ts `toggleHq`). A plate's open state is its brass halo (`on`, aria-pressed): a picture's plates wear no chevron. The
@@ -37,8 +37,10 @@ const subscribe = (on: () => void) => {
 }
 const useLong = () => useSyncExternalStore(subscribe, () => window.matchMedia(LONG).matches, () => false)
 
-/** The most fleets the jetty holds; the rest are rows of the desk. */
+/** The most fleets the jetty holds; the rest are rows of the desk. A phone's square picture holds two: a berth there must be wide
+ *  enough for her plate's longest word (a name is never cut: tests/names.whole.spec.ts puts in the longest the data holds). */
 const BERTHS = 4
+const PHONE_BERTHS = 2
 
 const DOORS: readonly { id: HqPlaceId; icon: IconName }[] = [
   { id: 'hall', icon: 'banner' },
@@ -102,7 +104,7 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
 
   // THE BERTHS: her fleets in the worker list's order (her own first); a fleet's state is her row's (worker_state, the one served state)
   const byId = new Map(rows.map((r) => [r.id, r]))
-  const berths: PortBerth[] = fleets.slice(0, BERTHS).map((f) => {
+  const berths: PortBerth[] = fleets.slice(0, long ? BERTHS : PHONE_BERTHS).map((f) => {
     const row = byId.get(f.id)
     const a = row ? workerAsk(row) : ({ sheet: 'fleet', fleet: f.id } as const)
     return {
@@ -121,7 +123,8 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
   return (
     // THE PICTURE IS A FOLD AREA: what a door or a berth opens unfolds at its foot (components/ui/foldPlace.ts)
     <FoldArea name="quay">
-      <div className="relative -mx-gutter" data-testid="city-buildings" aria-label={t('city.buildings')}>
+      {/* inside the page's gutter: every plate on it stands inside the page (a bleed to the glass put the end berths' names past it) */}
+      <div className="relative" data-testid="city-buildings" aria-label={t('city.buildings')}>
         <PortScene
           kind={skylineOf(port.culture)}
           hour={hourAt(nowMs, port.lon)}

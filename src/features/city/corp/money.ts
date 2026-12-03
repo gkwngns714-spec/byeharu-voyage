@@ -27,6 +27,9 @@ const SECTION_WORD: Record<ReportSection['id'], TKey> = {
   other: 'desk.secOther',
 }
 
+/** How long today's Report is kept for HQ's return when nothing of hers has acted since (a beat re-asks it while HQ is up). */
+const REPORT_KEPT_MS = 10 * 60_000
+
 export interface MoneyLine {
   id: string
   word: string
@@ -52,8 +55,14 @@ export function useMoney(board: Board): Money {
   const hourly = rate?.lines ?? null
   // a rate line's word is the dictionary's own entry for its code (`hq.rate<Code>`, the entries RateWhy.tsx reads)
   const lineWord = (code: string) => translateMaybe(locale, 'hq', `rate${code.charAt(0).toUpperCase()}${code.slice(1)}`) ?? t('hq.rateOther')
-  // today's Report whenever the board serves no lines (dark included), never beside them: the same money said once
-  const read = useServedRead<Report>(company && !board.asking && !hourly ? 'report:day' : null, () => worldReport('day'))
+  // today's Report whenever the board serves no lines (dark included), never beside them: the same money said once. KEPT ACROSS A TAB
+  // SWITCH (row 250, tests/drive.nav.spec.ts): named, so HQ come back to draws its last answer at once (the Ledger's four slots were
+  // skeletons on every return); a finite lifetime, so any act of hers drops it (resourceCache.ts invalidateLiveResources), and the
+  // mounted page's beat re-asks it all the same
+  const read = useServedRead<Report>(company && !board.asking && !hourly ? 'report:day' : null, () => worldReport('day'), {
+    name: 'worldReport',
+    freshMs: REPORT_KEPT_MS,
+  })
   if (hourly && rate) {
     return {
       span: 'hour',

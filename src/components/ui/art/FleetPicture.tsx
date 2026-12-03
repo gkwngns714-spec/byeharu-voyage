@@ -160,8 +160,11 @@ export function FleetPicture(props: FleetPictureProps) {
             <Corner>{plate}</Corner>
           </div>
         ) : (
-          <div className="absolute right-0 flex items-end justify-start" style={{ left: pct(Math.min(Math.max(40, berth.w - PLATE_ROOM), bow ?? Infinity) + 4, berth.w), top: 0, bottom: pct(berth.h - berth.wl - 6, berth.h) }}>
-            <Corner>{plate}</Corner>
+          // at her bow, her name turning at its spaces in the room the bow leaves; only a word longer than that room moves the plate
+          // back over her hulls (the spacer gives way), and never out of her berth
+          <div className="absolute inset-x-0 flex items-end" style={{ top: 0, bottom: pct(berth.h - berth.wl - 6, berth.h) }}>
+            <span aria-hidden className="min-w-0 shrink" style={{ flexBasis: pct(Math.min(Math.max(40, berth.w - PLATE_ROOM), bow ?? Infinity) + 4, berth.w) }} />
+            <Corner className="min-w-min flex-1 basis-0">{plate}</Corner>
           </div>
         )}
       </div>
@@ -193,6 +196,6 @@ export function FleetPicture(props: FleetPictureProps) {
 }
 
 /** A plate inside a berth's box: never wider than the box (a long name turns at a space, and is never cut). */
-function Corner({ children }: { children: ReactNode }) {
-  return <span className="pointer-events-auto flex max-w-full min-w-0">{children}</span>
+function Corner({ children, className = 'min-w-0 shrink-0' }: { children: ReactNode; className?: string }) {
+  return <span className={`pointer-events-auto flex max-w-full ${className}`}>{children}</span>
 }
