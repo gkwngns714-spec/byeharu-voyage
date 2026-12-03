@@ -88,7 +88,7 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
           on={on}
           aria-pressed={on}
           onClick={() => toggleHq(a)}
-          className="max-w-full items-center! px-1.5! text-center"
+          className="w-max items-center! whitespace-nowrap px-1! text-center sm:px-1.5!"
           data-testid={`city-building-${d.id}`}
         >
           <span className="inline-flex items-center gap-1 whitespace-nowrap" data-plate-figure="">

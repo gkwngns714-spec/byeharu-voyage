@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { serveHqLit } from './hqLit.fixture'
+import { openMoves } from './hqMoves.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -40,15 +41,6 @@ const stripBoxes = (page: Page) =>
     return { strip: h('hq-bridge'), slot: h('hq-bridge-rate') }
   })
 
-
-/** MORE: every served move, unfolded in place under the paper (2026-12-03, HQ is a place: the board's cards stand in this fold; the
- *  paper on HQ holds the first move). */
-async function openMoves(page: Page) {
-  const more = page.getByTestId('hq-moves-more')
-  await expect(more).toBeEnabled({ timeout: 180_000 })
-  if ((await page.getByTestId('hq-sheet-moves').count()) === 0) await more.click()
-  await expect(page.getByTestId('hq-moves-all')).toBeVisible()
-}
 
 /** Her fleet's row of the one worker list. */
 const worker = (page: Page, fleet: string) => page.locator(`[data-testid="corp-worker"][data-worker="${fleet}"]`)
