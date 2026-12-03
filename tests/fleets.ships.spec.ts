@@ -93,7 +93,15 @@ for (const glass of GLASSES) {
         await expect(fleetPage.getByTestId('fleet-more')).toContainText(w.more)
         await noSideways(page, 'the fleet page')
         await nothingCut(page, 'fleet-page')
-        const before = await fleetPage.getByTestId('fleet-fold').boundingBox()
+        // her ships' box IN THE PAGE (its top plus the sheet's scroll): since the renewal the ship's page is a fold in the same scrolling
+        // sheet, and the test's own click may scroll a row onto the glass first, which is the test moving the page, not the press
+        const inPage = () =>
+          fleetPage.getByTestId('fleet-fold').evaluate((el) => {
+            const r = el.getBoundingClientRect()
+            const sc = (document.querySelector('[data-testid="fleets"]') as HTMLElement | null)?.scrollTop ?? 0
+            return { x: Math.round(r.left), y: Math.round(r.top + sc + window.scrollY), w: Math.round(r.width), h: Math.round(r.height) }
+          })
+        const before = await inPage()
         await shot(page, `after-fleet-${glass.name}-${lang}`)
 
         // STEP 2: each ship's own page; the goods on the two add up to the three loaded
@@ -103,7 +111,7 @@ for (const glass of GLASSES) {
           await rows.nth(i).click()
           const shipPage = page.getByTestId('fleet-ship-page')
           await expect(shipPage).toBeVisible()
-          await expect(shipPage.getByTestId('detail-title')).toHaveText(name)
+          await expect(shipPage.locator('[data-name]').first()).toHaveText(name)   // the page or the fold's own name (a fold on Fleets since the renewal)
           await expect(shipPage.getByTestId('fleet-fold-section')).toHaveCount(2)
           await expect(shipPage.getByTestId('cargo-bar')).toBeVisible()
           await expect(shipPage.getByTestId('ship-stores-water')).toContainText(w.water)
@@ -127,7 +135,7 @@ for (const glass of GLASSES) {
           await shipPage.locator('[data-detail-back]').click()
           await expect(shipPage).toHaveCount(0)
           await expect(rows).toHaveCount(2)
-          expect(await fleetPage.getByTestId('fleet-fold').boundingBox(), 'the ships list moved behind the ship page').toEqual(before)
+          expect(await inPage(), 'the ships list moved behind the ship page').toEqual(before)
         }
         expect(goods, 'the three goods loaded stand on the ships that carry them').toBeGreaterThanOrEqual(3)
 

@@ -40,3 +40,8 @@ export const SUMMARY_STACK_CLASS = '[[data-summary-row]+&]:mt-2 narrow:[[data-su
  *  casting down), at most 384 px wide, fading in, taking presses inside a wrap that lets the page's own through. The wrap says
  *  where it stands; this says how it looks — it was written out in both cards (tests/duplication.spec.ts, 2026-11-16). */
 export const FLOAT_CARD_CLASS = 'bv-fade-in pointer-events-auto w-full max-w-sm rounded-sheet border border-plate-edge bg-surface-2 p-4 text-ink shadow-float'
+
+/** A JETTY CARD (renewal 2026-12-03, b-port.md "Fleets"): a fleet's card and the Room card beside it, one plate each, raised off
+ *  the jetty by the plate's ring and one faint raise, its folds clipped to its corner. Both cards wear THIS; they had a copy each
+ *  (tests/duplication.spec.ts, 2026-12-04). */
+export const JETTY_CARD_CLASS = 'flex min-w-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-raise ring-1 ring-plate-edge'

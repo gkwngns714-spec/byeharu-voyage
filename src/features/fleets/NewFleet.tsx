@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, DetailPage, Field, IconDisc, Note, Row, SheetSection } from '../../components/ui'
+import { Button, DetailPage, Field, FOLD, FoldMark, Icon, IconDisc, Note, Row, SheetSection } from '../../components/ui'
 import { cmdMoveShip } from '../../lib/rpc'
 import type { FleetView, Refusal } from '../../lib/rpc'
 import { yardHref } from '../../live/cityFaces'
@@ -25,36 +25,42 @@ import { properName, useT } from '../../lib/i18n'
 // The row is a line, not a button: "New fleet · Not open yet". A press would only be refused (E_NOT_IN_USE), so none is drawn.
 //
 // ── THE PRESS LAW ──────────────────────────────────────────────────────────────────────────────
-// Picking a ship lights her row and nothing else: the name field and the button are on the page from the start, so no box moves. The page is a `DetailPage`, a fixed layer
-// over the list, so the list behind keeps its boxes too.
-
-// THE ROW AND ITS PAGE ARE TWO PIECES (2026-11-15): the row stands inside the fleets' `ListPanel`, the page beside that panel (FleetsScreen.tsx). A `DetailPage` is fixed
-// on the glass but it is still in the DOM where it is mounted, and the panel's row rules (`[&_[data-row-line]]:px-2`, ListPanel.tsx) reached into it: every row of the
-// New fleet page stood 8 px in from the line above it.
+// Picking a ship lights her row and nothing else: the name field and the button are on the page from the start, so no box moves. The page
+// unfolds in place under the Room card that holds the press (renewal 2026-12-03: FleetsScreen mounts `DetailFolds`), so nothing above it moves.
 export function NewFleet({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   const t = useT()
   const read = useHouseRoomRead()
   const room = companyRoom(read.view)
-  // THE ROW'S ROOM IS HELD WHILE THE ROOM IS ASKED (2026-11-25, "nothing on a page moves by itself"). The row drew nothing until `world.house_room` answered, then
-  // stood up INSIDE the fleets' card: the card grew by the row (52 px) and everything under it went down, a moment after the fleets were on the glass. The same row
-  // now stands from the first frame, muted and with no press; the answer gives it its press (lit) or its "Not open yet" (dark), in place.
-  if (!room && read.loading) {
-    return <Row mark={<NewMark tone="muted" />} label={t('fleets.moveNew')} tone="muted" hairline={false} data-testid="fleet-new-wait" />
-  }
+  // THE PRESS'S ROOM IS HELD WHILE THE ROOM IS ASKED (2026-11-25, "nothing on a page moves by itself"): it stands from the first frame, dim
+  // and with no press; the answer gives it its press (lit) or its dark word (Not open yet), in place.
+  if (!room && read.loading) return <NewPress word={t('fleets.moveNew')} data-testid="fleet-new-wait" />
   if (!room) return null
-  if (!room.on) {
+  if (!room.on) return <NewPress word={t('fleets.moveNew')} note={t('fleets.roomNotOpen')} data-testid="fleet-new-dark" />
+  return <NewPress word={t('fleets.moveNew')} open={open} onClick={onOpen} data-testid="fleet-new" />
+}
+
+/** THE NEW FLEET PRESS (b-port.md: a dashed brass edge, a plus, the word). With no `onClick` it is a still line, never a dead button. */
+function NewPress({ word, note, open = false, onClick, ...rest }: { word: string; note?: string; open?: boolean; onClick?: () => void } & { 'data-testid': string }) {
+  const face = 'flex min-h-12 w-full items-center gap-2.5 rounded-sheet border border-dashed px-3.5 text-left'
+  const inner = (
+    <>
+      <Icon name="plus" size={20} className="shrink-0" />
+      <span className="text-t-body font-semibold">{word}</span>
+      {note && <span className="ml-auto text-t-caption text-ink-muted">{note}</span>}
+      {onClick && <FoldMark className="ml-auto" />}
+    </>
+  )
+  if (!onClick)
     return (
-      <Row
-        mark={<NewMark tone="muted" />}
-        label={t('fleets.moveNew')}
-        value={<span className="text-t-caption">{t('fleets.roomNotOpen')}</span>}
-        tone="muted"
-        hairline={false}
-        data-testid="fleet-new-dark"
-      />
+      <div className={`${face} border-edge text-ink-muted`} {...rest}>
+        {inner}
+      </div>
     )
-  }
-  return <Row mark={<NewMark tone="accent" />} label={t('fleets.moveNew')} chevron tone={open ? 'accent' : 'default'} onClick={onOpen} hairline={false} data-testid="fleet-new" />
+  return (
+    <button type="button" onClick={onClick} {...FOLD} aria-expanded={open} className={`${face} border-accent/60 text-accent transition hover:bg-accent/5`} {...rest}>
+      {inner}
+    </button>
+  )
 }
 
 /** The New fleet page, mounted by FleetsScreen beside the list panel (never inside it). Nothing while fleet room is dark or not read. */
@@ -232,15 +238,5 @@ function LeadChoices({ fleet, picked, onPick }: { fleet: FleetView; picked: stri
         <Row label={t('fleets.newNeedDock')} tone="muted" hairline={false} data-testid="fleet-new-busy" />
       )}
     </SheetSection>
-  )
-}
-
-/** The plus, in a box as wide as a fleet row's ship picture (ShipPicture's `row` plate, 56 px): the New fleet row stands in the fleets'
- *  list, so its label starts in their column (the align law's COLUMN; a bare 32-px disc put it 24 px left of theirs). */
-function NewMark({ tone }: { tone: 'muted' | 'accent' }) {
-  return (
-    <span className="flex w-14 shrink-0 justify-center">
-      <IconDisc name="plus" tone={tone} />
-    </span>
   )
 }

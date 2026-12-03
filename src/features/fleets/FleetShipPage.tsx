@@ -1,4 +1,4 @@
-import { Button, CargoBar, DetailPage, Icon, SectionColumns, SheetSection, ShipPowerLine } from '../../components/ui'
+import { Button, CargoBar, DetailPage, Icon, SheetSection, ShipPowerLine } from '../../components/ui'
 import { formatKnots, formatOfTotal } from '../../lib/format'
 import type { FleetView } from '../../lib/rpc'
 import { hullFraction, shipHoldFree, shipHoldUsed } from '../../domain/fleet'
@@ -43,7 +43,7 @@ function ShipPage({ fleet, ship, onOpenStats, onClose }: { fleet: FleetView; shi
         {/* HER PICTURE AND HER FOUR FIGURES FIRST (2026-11-23, the visual overhaul's slice 5: "a ship sheet led by its picture and 3-4 key figures").
             Her picture is the battle stage's own at her served tier (ShipPicture.tsx); under it how sound she is and how full (the two bars her row
             carried), then her hands and her speed as a mark and a number. The lists below spell the hold and the stores out. */}
-        <div className="mb-2 flex flex-col items-center gap-4 sm:flex-row sm:items-center" data-testid="fleet-ship-hero">
+        <div className="mb-2 flex flex-col items-center gap-4 @md:flex-row @md:items-center" data-testid="fleet-ship-hero">
           <ShipPicture code={ship.class_code} size="hero" tone={ship.is_flagship ? 'var(--color-accent)' : undefined} label={properName('hull', ship.class, ship.class)} data-testid="fleet-ship-picture" />
           <div className="flex w-full min-w-0 flex-col gap-3 text-t-caption text-ink-faint" data-testid="fleet-ship-gauges">
             <HullGauge fraction={hullFraction(ship)} label={t('ui.hullOf', { name: ship.name })} />
@@ -64,14 +64,16 @@ function ShipPage({ fleet, ship, onOpenStats, onClose }: { fleet: FleetView; shi
             </span>
           </div>
         </div>
-        <SectionColumns count={2}>
+        {/* side by side only when HER FOLD is wide enough (it opens inside her fleet's card, a third of a desktop): measured by the
+            fold's own width (@container), never the window's */}
+        <div className="mt-4 grid grid-cols-1 gap-4 @2xl:grid-cols-2 [&>section]:mt-0!">
           <SheetSection heading={t('fleets.cargo')} data-testid="fleet-fold-section">
             <FleetCargo fleet={one} />
           </SheetSection>
           <SheetSection heading={t('fleets.supplies')} data-testid="fleet-fold-section">
             <FleetStores fleet={one} fleetDays={fleet.endurance_days} />
           </SheetSection>
-        </SectionColumns>
+        </div>
         {/* owner row 288: the five figures a fight reads, the line her tile carried; Stats under it opens the sheet they come from */}
         <ShipPowerLine power={ship} className="mt-6" />
         <div className="mt-3 flex flex-wrap gap-3">

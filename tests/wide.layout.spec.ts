@@ -301,14 +301,18 @@ test.describe('wide glass', () => {
   })
 
   // ═════════════════════════════════════════════════════════════════════════════════════════════
-  // FLEETS — a fleet's PAGE holds THREE COLUMNS on a wide glass. The shape is row 89's (*"ships
-  // cargo supplies should be in one page with three columns"*); the mechanism is the owner's
-  // 2026-10-31 law (*"everything has folded. enough with folding things … once clicked show new
-  // page popping up"*): the row opens the one `DetailPage`, and the list behind it cannot move
-  // because a fixed overlay is out of flow. tests/layout.spec.ts proves the phone stack and the
-  // unmoved list; here the page's three sections stand side by side, on one line.
+  // FLEETS — a press on a fleet opens her ships, a press on a ship opens Cargo and Supplies, and THE ROW BEHIND IT DOES NOT MOVE.
+  // The mechanism is the owner's 2026-10-31 law (*"once clicked show new page popping up"*) as the renewal (2026-12-03, b-port.md
+  // "Fleets", law 4 "opens in place as folds") spells it: each page unfolds under the card it was opened from (DetailFolds), so
+  // nothing at or above the pressed row moves. tests/layout.spec.ts proves the phone stack and the unmoved list.
+  //
+  // REWRITTEN 2026-12-04 (PR #905): row 89's *"three columns"* (2026-09-13) was already cut to two steps by the owner on 2026-11-14
+  // (*"show only ships, then when i press the ship, show cargo and supplies"*), and the renewal opens a ship's page INSIDE her
+  // fleet's card, a quarter of a 1,440 glass. Side by side there each section would be under 160 px, unreadable, so the two stand
+  // side by side only when the fold itself is wide (FleetShipPage.tsx: `@2xl`, the fold's own width, 42 rem) and stacked under
+  // it. The rule kept from row 89: Cargo then Supplies, never overlapping, each inside the page and wide enough to read.
   // ═════════════════════════════════════════════════════════════════════════════════════════════
-  test(`FLEETS at ${WIDE.width}px: a fleet's page holds three columns, and the row behind it does not move`, async ({
+  test(`FLEETS at ${WIDE.width}px: a ship's page holds Cargo and Supplies side by side only when it is wide, and the row behind it does not move`, async ({
     page,
     request,
     baseURL,
@@ -350,26 +354,33 @@ test.describe('wide glass', () => {
           left: Math.round(r.left),
           right: Math.round(r.right),
           top: Math.round(r.top),
+          bottom: Math.round(r.bottom),
           width: Math.round(r.width),
         }
       }),
     )
     const pageBox = (await shipPage.boundingBox())!
-    console.log(`FLEETS ship page @${WIDE.width}px: ${JSON.stringify(sections)}`)
+    // the width her sections lay out by: the fold's own content box (the `@container` FleetShipPage.tsx measures)
+    const foldPx = await shipPage.evaluate((el) => {
+      const cs = getComputedStyle(el)
+      return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    })
+    const remPx = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
+    const sideBySide = foldPx >= 42 * remPx
+    console.log(`FLEETS ship page @${WIDE.width}px: fold ${Math.round(foldPx)}px (${sideBySide ? 'side by side' : 'stacked'}) ${JSON.stringify(sections)}`)
     expect(sections.map((s) => s.heading)).toEqual(['Cargo', 'Supplies'])
+    const [cargo, supplies] = sections
 
-    // 1. SIDE BY SIDE: three x ranges that do not overlap, left to right in the owner's order.
-    for (let i = 1; i < sections.length; i++) {
-      expect(
-        sections[i].left,
-        `${sections[i].heading} overlaps ${sections[i - 1].heading} — the sections are not three columns`,
-      ).toBeGreaterThanOrEqual(sections[i - 1].right)
+    if (sideBySide) {
+      // 1a. A WIDE FOLD: side by side, left to right in the owner's order, on one line (a column that starts lower is a stack in disguise)
+      expect(supplies.left, 'Supplies overlaps Cargo — a wide fold holds them side by side').toBeGreaterThanOrEqual(cargo.right)
+      expect(Math.abs(supplies.top - cargo.top), "Supplies' top is not on Cargo's line").toBeLessThanOrEqual(2)
+    } else {
+      // 1b. A CARD'S FOLD: stacked, Supplies under Cargo on the same left edge, never overlapping it
+      expect(supplies.top, 'Supplies overlaps Cargo — a narrow fold stacks them').toBeGreaterThanOrEqual(cargo.bottom)
+      expect(Math.abs(supplies.left - cargo.left), "Supplies does not share Cargo's left edge").toBeLessThanOrEqual(1)
     }
-    // 2. ONE LINE: the tops agree within 2px — a column that starts lower is a stack in disguise.
-    for (const s of sections) {
-      expect(Math.abs(s.top - sections[0].top), `${s.heading}'s top is not on the line`).toBeLessThanOrEqual(2)
-    }
-    // 3. INSIDE THE PAGE: every box within the page's own x range, never off the glass.
+    // 2. INSIDE THE PAGE: every box within the page's own x range, never off the glass, and wide enough to read.
     for (const s of sections) {
       expect(s.left, `${s.heading} starts left of the page`).toBeGreaterThanOrEqual(Math.floor(pageBox.x))
       expect(s.right, `${s.heading} runs past the page's right edge`).toBeLessThanOrEqual(Math.ceil(pageBox.x + pageBox.width))

@@ -55,55 +55,50 @@ async function open(page: Page, glass: Glass, world: World, route: string, sheet
   await page.waitForFunction(() => document.querySelectorAll('.animate-pulse').length === 0, undefined, { timeout: 120_000 }).catch(() => {})
 }
 
-test('a press on a fleet opens her page and nothing behind it moves; Back leaves the panel as it was', async ({ page, request, baseURL }) => {
+test('a press on a fleet unfolds her ships under her card and nothing at or above it moves; Back leaves the page as it was', async ({ page, request, baseURL }) => {
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await open(page, GLASSES[0], 'veteran', 'fleets', 'fleets')
   await expect(page.getByTestId('fleet-row')).toHaveCount(VETERAN_HULLS)
+  // THE RENEWAL (2026-12-03): her ships unfold IN PLACE under her card (a fold in the page, not a layer over it). What may not move is
+  // what stands at or above the press: her own picture and the page's scroll. Cards under her go down by the fold, and come back.
   const boxes = async () =>
     page.evaluate(() => {
       const r = (e: Element | null) => (e ? JSON.stringify(e.getBoundingClientRect().toJSON()) : null)
       return {
-        panel: r(document.querySelector('[data-testid="fleets-list"]')),
         first: r(document.querySelectorAll('[data-testid="fleet-row"]')[0] ?? null),
-        second: r(document.querySelectorAll('[data-testid="fleet-row"]')[1] ?? null),
-        // Fleets is a PAGE (2026-11-04, row 267): its list is a card that never scrolls inside itself, so the thing that could move
-        // under a press is the page's own scroll — the Sheet and the document — not the card's `[data-list-body]`.
         scroll: [document.querySelector('[data-testid="fleets"]'), document.scrollingElement].map((e) => e?.scrollTop ?? null),
       }
     })
+  const all = async () =>
+    page.evaluate(() => [...document.querySelectorAll('[data-testid="fleet-card"]')].map((e) => JSON.stringify(e.getBoundingClientRect().toJSON())))
   const before = await boxes()
+  const cards = await all()
   await page.getByTestId('fleet-row').first().click()
   await expect(page.getByTestId('fleet-page')).toBeVisible()
-  expect(await boxes(), 'a press on a fleet moved the panel or its rows').toEqual(before)
-  await page.locator('[data-detail-back]').last().click()
+  expect(await boxes(), 'a press on a fleet moved her picture or the page').toEqual(before)
+  await page.goBack()
   await expect(page.getByTestId('fleet-page')).toHaveCount(0)
-  expect(await boxes(), 'closing her page moved the panel or its rows').toEqual(before)
+  expect(await all(), 'closing her ships left the page moved').toEqual(cards)
 })
 
 // ── U5: A NAME IS NEVER CUT TO NOTHING, AND ONE THE GLASS DOES CUT IS READ BY A PRESS ────────────────────────────────────────────
-// A fleet's name stands on the line with where she is. In port that is one short word; AT SEA it is "to Cape St Vincent · 22s", and
-// beside it the name was left 16 px at 320×640 and 76 px at 390×844 — a cut with nothing left to read or press. The row's label now
-// WRAPS: the two stand on one line while they fit, and when they do not the where line drops under the name.
-test('FLEETS: the longest fleet name the chain allows stands whole at 320×640, the where line under it', async ({ page, request, baseURL }) => {
+// A fleet's name is whole, and where she is stands with it. The renewal (2026-12-03): her name is on her picture's plate (it turns at a
+// space, never cut), and where she is (or where she is bound) is her card's task line, under her picture.
+test('FLEETS: the longest fleet name the chain allows stands whole at 320×640, where she is under it', async ({ page, request, baseURL }) => {
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await open(page, GLASSES[1], 'veteran', 'fleets', 'fleets')
-  const row = page.getByTestId('fleet-row').filter({ hasText: 'Nossa Senhora da Estrela' })
-  await expect(row).toHaveCount(1)
-  const name = row.locator('[data-name]').first()
-  expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth + 1), 'the 24-character name is cut at 320').toBe(false)
-  const stack = await row.evaluate((el) => {
-    const label = el.querySelector('[data-row-cell="label"]')!
-    const [nameBox, whereBox] = [...label.firstElementChild!.children].map((c) => c.getBoundingClientRect())
-    return {
-      nameBottom: nameBox.bottom,
-      whereTop: whereBox.top,
-      whereText: (label.firstElementChild!.children[1].textContent ?? '').trim(),
-    }
-  })
-  expect(stack.whereText, 'the where line is gone').not.toBe('')
-  expect(stack.whereTop, 'the where line is not under the long name').toBeGreaterThanOrEqual(stack.nameBottom - 1)
+  const card = page.getByTestId('fleet-card').filter({ hasText: 'Nossa Senhora da Estrela' })
+  await expect(card).toHaveCount(1)
+  const plate = card.locator('[data-plate]').first()
+  await expect(plate).toContainText('Nossa Senhora da Estrela')
+  expect(await plate.evaluate((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > window.innerWidth), 'the 24-character name is cut at 320').toBe(false)
+  const picture = await card.getByTestId('fleet-row').boundingBox()
+  const task = card.getByTestId('fleet-task')
+  expect((await task.innerText()).trim(), 'where she is is gone').not.toBe('')
+  const where = await task.boundingBox()
+  expect(where && picture && where.y >= picture.y + picture.height - 1, 'where she is is not under her picture').toBe(true)
 })
 
 /** Send the first fleet the map offers to the harbour nearest the chart's centre, through the map's own flow (tests/map.sendfleet.spec.ts). */
@@ -157,28 +152,21 @@ test('FLEETS: a fleet AT SEA keeps her name whole at 320×640, with where she is
   })
   await expect(page.getByTestId('fleets-list')).toBeVisible()
   await expect(page.getByTestId('fleet-row')).toHaveCount(VETERAN_HULLS)
-  // the row whose where line says she is BOUND somewhere ("to Cape St Vincent · 22s"), found by that line's own box: the row's TEXT runs the
-  // name and the where line together ("Boa Esperançato Cape…"), so a word-boundary match on the row would miss her
-  const atSea = () =>
-    page
-      .getByTestId('fleet-row')
-      .evaluateAll((rows) =>
-        rows.flatMap((r, i) =>
-          (r.querySelector('[data-row-cell="label"]')?.firstElementChild?.children[1]?.textContent ?? '').trim().startsWith('to ') ? [i] : [],
-        ),
-      )
+  // the card whose served state is AT SEA (the renewal, 2026-12-03: her picture sails and her task line draws the voyage)
+  const atSea = () => page.getByTestId('fleet-card').evaluateAll((cards) => cards.flatMap((c, i) => (c.getAttribute('data-berth') === 'sea' ? [i] : [])))
   await expect
     .poll(atSea, {
       message: 'no fleet is at sea — the voyage was not sent, or she has already arrived',
       timeout: 15_000,
     })
     .toHaveLength(1)
-  const sailing = page.getByTestId('fleet-row').nth((await atSea())[0])
-  const name = sailing.locator('[data-name]').first()
-  expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth + 1), 'her name is cut beside where she is bound').toBe(false)
-  expect(await name.evaluate((el) => el.clientWidth), 'her name is a few pixels wide').toBeGreaterThan(60)
+  const sailing = page.getByTestId('fleet-card').nth((await atSea())[0])
+  // her name on her plate is whole, beside the voyage drawn under it
+  const plate = sailing.locator('[data-plate]').first()
+  expect(await plate.evaluate((el) => el.scrollWidth > el.clientWidth + 1), 'her name is cut on her plate').toBe(false)
+  expect(await sailing.getByTestId('fleet-task').getAttribute('data-berth'), 'her task line does not draw the voyage').toBe('sea')
   // FLEETS is a page now (tests/fleets.design.spec.ts holds its laws): the document is flat and the defect rules stand
-  const m = await readGlass(page, 'fleets-list', 'fleet-row', '[data-sheet]')
+  const m = await readGlass(page, 'fleets-list', 'fleet-card', '[data-sheet]')
   const failures = phoneLaws('FLEETS at sea at 320×640', m)
   if (m.doc.sh > m.doc.ch + 1) failures.push(`the document scrolls ${m.doc.sh}/${m.doc.ch}`)
   expect(failures, 'a fleet at sea broke the page').toEqual([])

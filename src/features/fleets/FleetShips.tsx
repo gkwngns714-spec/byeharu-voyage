@@ -50,10 +50,10 @@ export function FleetShips({ fleet, openShipId, onOpenShip }: { fleet: FleetView
           hairline={i < fleet.ships.length - 1}
           data-testid="fleet-ship-row"
         >
-          {/* the same line her fleet's row draws: the hull gauge, then the one cargo gauge of the game on its own line on a phone */}
+          {/* the same line her fleet's row draws: the hull gauge, then the one cargo gauge of the game on its own line while her fold is narrow (it stands in her card) */}
           <FactsLine data-testid="fleet-ship-row-bars">
             <HullGauge fraction={hullFraction(ship)} label={t('ui.hullOf', { name: ship.name })} />
-            <CargoBar used={shipHoldUsed(ship)} total={ship.hold} free={shipHoldFree(ship)} icon="hold" className="min-w-48 grow basis-full sm:basis-auto" />
+            <CargoBar used={shipHoldUsed(ship)} total={ship.hold} free={shipHoldFree(ship)} icon="hold" className="min-w-0 grow basis-full @md:min-w-48 @md:basis-auto" />
           </FactsLine>
         </Row>
       ))}

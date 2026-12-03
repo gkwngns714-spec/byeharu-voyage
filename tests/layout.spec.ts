@@ -535,13 +535,9 @@ if (!TRADE_ON_DESK) test(`PORT: the ledger's price cells are the trade, and a pr
 // FLEETS — a fleet row opens her page, and the list behind it does not move
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
-// THE FLEET'S PAGE (owner, 2026-10-31: *"everything has folded. enough with folding things. make
-// everything small, compact and once clicked show new page popping up. this is wrong"*). Row 89's
-// unfold-under-the-row is RETIRED: it re-flowed every row below the press, and a press may not
-// re-flow what follows it. A press now opens the one `DetailPage` — a fixed overlay with a back
-// press — holding the three sections row 89 asked for (Ships · Cargo · Supplies, stacked on a
-// phone). The list behind it is measured to the pixel: the header, the pressed row AND the row
-// below keep their boxes.
+// THE FLEET'S SHIPS, IN PLACE (the renewal, 2026-12-03, docs/design/renewal-2026-12-03/b-port.md: the page is a place, every
+// screen opens in place as a fold, nothing covers the tab bar, Back closes the last fold). Her ships unfold under her card; what
+// stands at or above the press is measured to the pixel: the header and her picture keep their boxes.
 test(`FLEETS: a fleet row opens her page, nothing behind it moves at ${PHONE.width}px, and the back press returns`, async ({
   page,
   request,
@@ -571,22 +567,19 @@ test(`FLEETS: a fleet row opens her page, nothing behind it moves at ${PHONE.wid
     return {
       header: rect(document.querySelector('[data-testid="sheet-header"]')),
       row: rect(document.querySelector('[data-testid="fleet-row"]')),
-      // THE ROW BELOW is the witness the old unfold could not pass: it moved down by the fold's
-      // height. An overlay is out of flow, so it may not move at all.
-      next: rect(document.querySelectorAll('[data-testid="fleet-row"]')[1] ?? null),
     }
   }
   const before = await page.evaluate(ABOVE)
   expect(before.row, 'the first fleet row has no box').not.toBeNull()
 
-  // 1. PRESS THE ROW. HER PAGE OPENS, and the list behind it does not move — not the row, not the
-  //    title, and not the row BELOW it (which an unfold used to push down).
+  // 1. PRESS HER PICTURE. HER SHIPS UNFOLD UNDER HER CARD (the renewal, 2026-12-03: b-port.md, everything opens in place and Back
+  //    closes it), and nothing at or above the press moves: not her picture, not the title.
   await rows.first().click()
   const fleetPage = page.getByTestId('fleet-page')
   await expect(fleetPage).toBeVisible()
   await page.waitForTimeout(600)
   const after = await page.evaluate(ABOVE)
-  expect(after, 'pressing a fleet row MOVED the list behind it — a page must overlay, never re-flow').toEqual(before)
+  expect(after, 'pressing a fleet MOVED what stands at or above it — a fold opens below the press').toEqual(before)
   const pageRoot = await fleetPage.evaluate((el) => ({ h: (el as HTMLElement).scrollHeight, ch: (el as HTMLElement).clientHeight }))
   expect(pageRoot.h, `the fleet page itself scrolls: ${pageRoot.h} > ${pageRoot.ch}`).toBeLessThanOrEqual(pageRoot.ch + 1)
   const fold = fleetPage.locator('[data-testid="fleet-fold"]')
