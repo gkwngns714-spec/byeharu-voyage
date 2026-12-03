@@ -51,15 +51,35 @@ export function minimapChosen(prefs: MinimapPrefs): boolean {
  * A phone's 40% is no wider than the minimum, which would make the grip do nothing there, so a narrow glass
  * allows up to 280 px (less a 12 px inset each side).
  */
-export function minimapMaxWidth(glassWidth: number, glassHeight: number): number {
+export function minimapMaxWidth(glassWidth: number, glassHeight: number, controls?: MinimapControls | null): number {
   const byWidth = Math.max(glassWidth * 0.4, Math.min(glassWidth - 24, 280))
   const byHeight = (glassHeight / 3) * MINIMAP_ASPECT
-  return Math.max(MINIMAP_MIN_WIDTH, Math.floor(Math.min(byWidth, byHeight)))
+  let max = Math.min(byWidth, byHeight)
+  // IT NEVER RUNS UNDER THE ZOOM COLUMN (2026-12-04, the renewal's map, design B): the phone chart is now about as tall as it is
+  // wide, so the column in the top-right corner reaches down to where the largest inset stood at 320 px. If the inset at full size
+  // would reach both the column's left edge and its foot, it stops at whichever of the two leaves it larger: short of the column,
+  // or low enough to pass under it.
+  if (controls) {
+    const clearLeft = controls.left - MINIMAP_INSET_PX - MINIMAP_GAP_PX
+    const clearBelow = (glassHeight - MINIMAP_INSET_PX - MINIMAP_GAP_PX - controls.bottom) * MINIMAP_ASPECT
+    if (max > clearLeft && max > clearBelow) max = Math.max(clearLeft, clearBelow)
+  }
+  return Math.max(MINIMAP_MIN_WIDTH, Math.floor(max))
 }
 
+/** The zoom column's box on the chart, in px from the chart's top-left: its left edge and its foot. */
+export interface MinimapControls {
+  readonly left: number
+  readonly bottom: number
+}
+
+/** Where the inset stands: 12 px in from the chart's bottom-left corner (ChartStage's `bottom-3 left-3`), 4 px clear of the column. */
+export const MINIMAP_INSET_PX = 12
+const MINIMAP_GAP_PX = 4
+
 /** The width it is drawn at on this glass: the player's, held between the minimum and the glass's maximum. */
-export function minimapWidth(prefs: MinimapPrefs, glassWidth: number, glassHeight: number): number {
-  const max = minimapMaxWidth(glassWidth, glassHeight)
+export function minimapWidth(prefs: MinimapPrefs, glassWidth: number, glassHeight: number, controls?: MinimapControls | null): number {
+  const max = minimapMaxWidth(glassWidth, glassHeight, controls)
   return Math.round(Math.min(max, Math.max(MINIMAP_MIN_WIDTH, prefs.width ?? MINIMAP_MIN_WIDTH)))
 }
 

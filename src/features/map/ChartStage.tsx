@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { LatLon } from '../../lib/geo'
 import { ChartCanvas, clampView, type ChromeBox, fitView, GoToMarker, Minimap, minimapChosen, useMinimapPrefs, ViewControls, type MapSelection, type PathStop, type ZonesOnChart } from '../../chart'
 import { useT } from '../../lib/i18n'
@@ -47,6 +47,8 @@ export function ChartStage({
   // UNFOLDED IT ON PURPOSE (owner, 2026-11-14). None under the fog: it would draw the whole world's coast.
   const minimapPrefs = useMinimapPrefs()
   const aspect = surface.width > 0 && surface.height > 0 ? surface.width / surface.height : null
+  const controlsRef = useRef<HTMLDivElement>(null)
+  const controls = useControlsBox(controlsRef)
   const zoomed = aspect !== null && surface.view !== null && viewLeftFrame(surface.view, clampView(fitView(frameBounds(aspect), aspect), aspect))
 
   return (
@@ -90,7 +92,7 @@ export function ChartStage({
 
       {/* THE CONTROLS — pointer-transparent as a layer so it never swallows a pan; each control turns pointer events back on. */}
       <div className="pointer-events-none absolute inset-0 z-10">
-        <ViewControls surface={surface} findAriaLabel={t('map.findFleets')} findTestId="map-find" testId="map-view-controls" seas race={race} />
+        <ViewControls surface={surface} findAriaLabel={t('map.findFleets')} findTestId="map-find" testId="map-view-controls" seas race={race} boxRef={controlsRef} />
         <div className="pointer-events-auto absolute bottom-3 left-3 flex flex-col items-start gap-1">
           <PointerCoords chart={chartRef} box={box} />
           {backdrop.error && <p className="text-t-caption text-paper-ink-muted">{t('map.noCoast')}</p>}
@@ -102,7 +104,7 @@ export function ChartStage({
               viewport={box}
               onJump={surface.centreOn}
               ariaLabel={t('map.overview')}
-              glass={{ width: surface.width, height: surface.height }}
+              glass={{ width: surface.width, height: surface.height, controls }}
               words={{ fold: t('map.miniFold'), open: t('map.miniOpen'), size: t('map.miniSize') }}
             />
           )}
@@ -110,4 +112,25 @@ export function ChartStage({
       </div>
     </div>
   )
+}
+
+/** The zoom column's left edge and foot on the chart, measured (it wraps into a second column on a short glass): the minimap stays clear of it. */
+function useControlsBox(ref: RefObject<HTMLDivElement | null>) {
+  const [box, setBox] = useState<{ left: number; bottom: number } | null>(null)
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const measure = () =>
+      setBox((was) => {
+        const left = element.offsetLeft
+        const bottom = element.offsetTop + element.offsetHeight
+        return was && was.left === left && was.bottom === bottom ? was : { left, bottom }
+      })
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    if (element.offsetParent) observer.observe(element.offsetParent)
+    measure()
+    return () => observer.disconnect()
+  }, [ref])
+  return box
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { Button, cornerSlotClass, Icon, useDismiss, type IconName } from '../components/ui'
 import { zoomPercent } from './chartView'
 import { MAP_LAYERS, setMapLayer, useMapLayer, type MapLayer } from './regionsFilter'
@@ -64,6 +64,7 @@ export function ViewControls({
   testId,
   seas = false,
   race = false,
+  boxRef,
 }: {
   /** The surface these buttons steer — `zoomIn`, `zoomOut` and `fit`— plus `view`, which they only
    *  READ, to print how far in the chart is. */
@@ -76,6 +77,8 @@ export function ViewControls({
   seas?: boolean
   /** 0484: whether this surface draws the country race (the Map tab, the race lit): the filter then offers Race too. */
   race?: boolean
+  /** The column's own box, for a screen that must keep something clear of it (the Map's minimap, ChartStage.tsx). */
+  boxRef?: RefObject<HTMLDivElement | null>
 }) {
   const t = useT()
   const zoom = surface.view ? zoomPercent(surface.view.spanX) : 0
@@ -88,6 +91,7 @@ export function ViewControls({
       // stretch to the width of the word under it and the three buttons hung left of both, a ragged stack.
       className={`pointer-events-auto absolute z-10 ${cornerSlotClass('top-right')} flex max-h-[calc(100%-1rem)] flex-col flex-wrap-reverse content-start items-end gap-1`}
       data-testid={testId}
+      ref={boxRef}
     >
       {/* HOW FAR IN YOU ARE (owner, 2026-10-12: *"show me in map how much i zoomed in and zoomed
           out in percentage"*). 0% is the whole world, 100% the tightest the chart allows, and the

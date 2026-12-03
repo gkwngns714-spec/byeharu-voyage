@@ -16,7 +16,7 @@ import type { CoastlineData } from './coastlineBuild'
 import { CoastlineLayer } from './CoastlineLayer'
 import { GLYPH, shipPath, trianglePath } from './glyphs'
 import type { MapPort } from './mapTypes'
-import { MINIMAP_ASPECT, minimapWidth, setMinimapPrefs, useMinimapPrefs } from './minimapPrefs'
+import { MINIMAP_ASPECT, type MinimapControls, minimapWidth, setMinimapPrefs, useMinimapPrefs } from './minimapPrefs'
 import { CHART_CHROME } from './useChartSurface'
 import { useElementSize } from './useElementSize'
 
@@ -134,14 +134,14 @@ export function Minimap({
   onJump?: (at: LatLon) => void
   ariaLabel: string
   /** The chart's glass in CSS px: what bounds how large the player may drag it. */
-  glass: { width: number; height: number }
+  glass: { width: number; height: number; controls?: MinimapControls | null }
   /** The controls' accessible names, in the viewer's language (the caller owns the dictionary). */
   words: { fold: string; open: string; size: string }
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const size = useElementSize(ref)
   const prefs = useMinimapPrefs()
-  const width = minimapWidth(prefs, glass.width, glass.height)
+  const width = minimapWidth(prefs, glass.width, glass.height, glass.controls)
   /** A grip drag in progress: where the inset's fixed bottom-left corner is, and how far inside the
    *  inset's top-right corner the press landed. */
   const drag = useRef<{ left: number; bottom: number; dx: number; dy: number; from: number } | null>(null)
@@ -160,7 +160,7 @@ export function Minimap({
     const byX = event.clientX + d.dx - d.left
     const byY = (d.bottom - event.clientY + d.dy) * MINIMAP_ASPECT
     const want = Math.abs(byX - d.from) >= Math.abs(byY - d.from) ? byX : byY
-    setMinimapPrefs({ width: minimapWidth({ width: want, folded: null }, glass.width, glass.height) })
+    setMinimapPrefs({ width: minimapWidth({ width: want, folded: null }, glass.width, glass.height, glass.controls) })
   }
   const gripUp = () => {
     drag.current = null
@@ -169,7 +169,7 @@ export function Minimap({
     const step = event.key === 'ArrowUp' || event.key === 'ArrowRight' ? KEY_STEP_PX : event.key === 'ArrowDown' || event.key === 'ArrowLeft' ? -KEY_STEP_PX : 0
     if (step === 0) return
     event.preventDefault()
-    setMinimapPrefs({ width: minimapWidth({ width: width + step, folded: null }, glass.width, glass.height) })
+    setMinimapPrefs({ width: minimapWidth({ width: width + step, folded: null }, glass.width, glass.height, glass.controls) })
   }
 
   // The WORLD frame: the port table's own bounds, fitted once to the inset's glass. A function of
