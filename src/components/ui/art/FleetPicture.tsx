@@ -154,8 +154,13 @@ export function FleetPicture(props: FleetPictureProps) {
             <Corner>{plate}</Corner>
           </div>
         ) : (
-          <div className="absolute right-0 flex items-end justify-start" style={{ left: pct(Math.max(40, berth.w - PLATE_ROOM) + 4, berth.w), top: 0, bottom: pct(berth.h - berth.wl - 6, berth.h) }}>
-            <Corner>{plate}</Corner>
+          // beside her: the plate stands in its room at the berth's right; a name one word longer than the room (no space to turn at)
+          // widens the room leftward over her stern (min-content), never out of the berth's right edge and never cut (tests/names.whole.spec.ts)
+          <div
+            className="absolute right-0 flex min-w-min items-end justify-start"
+            style={{ width: pct(berth.w - Math.max(40, berth.w - PLATE_ROOM) - 4, berth.w), top: 0, bottom: pct(berth.h - berth.wl - 6, berth.h) }}
+          >
+            <span className="pointer-events-auto flex min-w-0 *:min-w-min">{plate}</span>
           </div>
         )}
       </div>
