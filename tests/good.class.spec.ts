@@ -425,23 +425,21 @@ for (const vp of [
       expect(kind.over, 'the Kind row runs past the tray').toBeLessThanOrEqual(1)
     }
 
-    // 1b. THE TRADE FACE — the one a player lands on: a Buy press opens TradePanel, whose header says it too
+    // 1b. THE TRADE FACE — the one a player lands on: a good pressed opens its bill (2026-12-03, the port renewal: Bill.tsx, the one
+    // trade surface), which says it too — on its face or under its More
     await page.goto('command')
     await ready(page)
-    // the desk is Trade alone: press the first Buy that is alive
-    const buy = page.locator('[data-testid="trade-buy"]:not([disabled])').first()
-    await expect(buy, 'the Trade face has no good to buy').toBeVisible({ timeout: 60_000 })
-    await buy.click()
+    const good = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
+    await expect(good, 'the Trade face has no good to buy').toBeVisible({ timeout: 60_000 })
+    if ((await good.getAttribute('data-on')) === null) await good.click()
     const detail = page.getByTestId('good-detail')
     await expect(detail).toBeVisible()
+    if ((await detail.locator('[data-good-class-mark]').count()) === 0) await detail.getByTestId('bill-more').click()
     const said = detail.locator('[data-good-class-mark]')
     await expect(said, "the trade panel names the good's class").toHaveCount(1)
     const saidClass = Number(await said.getAttribute('data-good-class-mark'))
     expect(saidClass >= 1 && saidClass <= 5).toBe(true)
     await expect(said).toHaveText(EN_WORDS[saidClass - 1])
-    // the panel is a tray over the nav (it stays open across a reload): the player closes it before pressing another tab
-    await page.getByTestId('tray-close').first().click()
-    await expect(detail).toHaveCount(0)
 
     // 2. THE REQUEST BOARD — the same face, turned (world.contracts)
     await page.goto('command')

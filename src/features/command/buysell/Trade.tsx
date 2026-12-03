@@ -247,7 +247,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   }
 
   // A GOOD SHE CARRIES THAT IS ALSO SOLD HERE has both sides: two chips over the bill, a press only changes what the bill names
-  const both = row !== null && row.units > 0 && row.buy !== null && row.sell !== null
+  const both = row !== null && row.units > 0 && row.buy !== null
   const sides = both ? (
     <div role="group" aria-label={t('desk.side')} className="flex flex-wrap gap-2" data-testid="bill-side">
       {(['buy', 'sell'] as const).map((s) => (
@@ -349,7 +349,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const saleOf = (r: TradeGoodRow) => sales?.get(r.code)
   const holdOpen = picked === HOLD
 
-  const routeRow = <RouteFold fleet={fleet} />
+  // her standing route: only once the routes are open (a door that says "Not open yet" is a dead end, the review's flows finding)
+  const routesOpen = useWorld((s) => s.routes?.enabled === true)
+  const routeRow = routesOpen ? <RouteFold fleet={fleet} /> : null
   const [ordersOpen, setOrdersOpen] = useState(false)
   const orders = (
     <div className="flex flex-col gap-2">
@@ -387,7 +389,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
             {fleetChoice}
             {/* HER FLEET: her plate with her ships (one fleet; with several, the strip above names and draws them all) */}
             <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1" data-testid="trade-ship-head">
-              {fleets.length === 1 && <FleetPicture place="map" name={fleet.name} ships={fleet.ships} state={stateOf(fleet)} />}
+              {/* at sea her plate stands here (in port the market's quay draws her); on her state, never on the city in hand */}
+              {fleets.length === 1 && docked === null && <FleetPicture place="map" name={fleet.name} ships={fleet.ships} state={stateOf(fleet)} />}
               <TradeStatus fleet={fleet} compact board />
             </div>
             <Meters fleet={fleet} />
@@ -442,6 +445,14 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     <div ref={page} className={`${scrollRegionClass} px-0!`} data-testid="desk-trade">
       {picture}
       <div className="flex min-w-0 flex-col gap-3 px-gutter pt-3">
+        {/* AT SEA: her plate (her ships) and where she is bound; in port she is drawn at the quay. On her state, never on the city in hand,
+            so a chip pressed moves nothing under it */}
+        {docked === null && (
+          <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1" data-testid="trade-ship-head">
+            {fleets.length === 1 && <FleetPicture place="map" name={fleet.name} ships={fleet.ships} state={stateOf(fleet)} />}
+            <TradeStatus fleet={fleet} compact board />
+          </div>
+        )}
         {fleetChoice}
         <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
         <section className="flex min-w-0 flex-col" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'}>
@@ -486,7 +497,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
 /** A row and, while it is open, what it unfolds into: one frame round both, so the bill reads as the row's. */
 function Unfold({ open, head, children }: { open: boolean; head: ReactNode; children: ReactNode }) {
   return open ? (
-    <div className="-mx-2 my-1 rounded-sheet border border-edge bg-desk px-2 pb-3" data-testid="trade-unfold">
+    // the frame's top edge lies over the row's own place (-1 px for its 1-px edge), so the row it opens round does not move a pixel
+    <div className="-mx-2 -mt-px mb-1 rounded-sheet border border-edge bg-desk px-2 pb-3" data-testid="trade-unfold">
       {head}
       <div className="pt-2">{children}</div>
     </div>
@@ -495,9 +507,9 @@ function Unfold({ open, head, children }: { open: boolean; head: ReactNode; chil
   )
 }
 
-/** A good opens on Sell when she carries it and this city bids for it; else on Buy. */
+/** A good opens on Sell when she carries it (a city that does not list it still bids: world.price_why); else on Buy. */
 function sideOf(r: TradeGoodRow): 'buy' | 'sell' {
-  return (r.units > 0 && r.sell !== null) || r.buy === null ? 'sell' : 'buy'
+  return r.units > 0 || r.buy === null ? 'sell' : 'buy'
 }
 
 /** Her state as the port draws it: Idle (in port, nothing to do), Loading (orders waiting), At sea. */

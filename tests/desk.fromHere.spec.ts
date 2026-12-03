@@ -1,66 +1,56 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, ready, reachable } from './appReady.fixture'
+import { openGood } from './deskMap.fixture'
 
-// THE "FROM HERE" LINE (roadmap 2026-11-23 slice 4, the client half) AND THE ROUTES TAB FOLDED IN (X3).
+// THE BEST SALE FROM HERE, ON EACH GOOD (2026-12-03, the port renewal) AND THE ROUTES TAB FOLDED IN (X3).
 //
-//   1. Where she lies, the desk names the best sale to each of up to three harbours: one tile a harbour, each the profit of a goods
-//      card that sells there (the same served figure, world.best_sales), and the best of that harbour's cards. On a phone the
-//      tiles stand on one 44-px line; a tile that does not fit gives way whole (hidden), never cut.
-//   2. A tile pressed is its card pressed: the trip opens, sold at that harbour, and the tile is lit.
-//   3. X3: the Menu has no Routes; an old /routes link opens the Trade desk; the world's lanes stand at /lanes, behind a row on
+//   1. The "From here" line of three harbour tiles is gone with the old desk: each good's row (phone) or crate (desk) names its own best
+//      sale from the city in hand (world.best_sales: the profit, the harbour, the time), and the goods stand best sale first. Pressed, the
+//      good's bill opens THAT trip: sold at that harbour (its sell-at choice lit) at the same profit, to the coin.
+//   2. X3: the Menu has no Routes; an old /routes link opens the Trade desk; the world's lanes stand at /lanes, behind a row on
 //      Stats > Markets, with the Stats cell lit there.
+
+test.use({ locale: 'en-US' })
 
 test.beforeEach(async ({ request, baseURL }) => {
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
 })
 
 for (const size of [PHONE, { width: 1280, height: 800 }]) {
-  test(`From here at ${size.width}: the best card per harbour, pressed opens its trip`, async ({ page }) => {
+  test(`the best sale from here at ${size.width}: named on each good, best first, pressed opens that trip at its profit`, async ({ page }) => {
+    test.setTimeout(420_000)
     await page.setViewportSize(size)
     await page.goto('command')
     await ready(page)
-    const line = page.getByTestId('from-here')
-    await expect(line).toBeVisible({ timeout: 90_000 })
-    // the cards' own sales, as served: each harbour's best profit
-    await expect(page.locator('[data-testid="best-sale"][data-state="sale"]').first()).toBeVisible({ timeout: 60_000 })
-    const cards = await page.locator('[data-testid="best-sale"][data-state="sale"][data-pays="true"]').evaluateAll((els) =>
-      els.map((e) => ({ port: e.getAttribute('data-port') ?? '', profit: Number(e.getAttribute('data-profit')), near: e.getAttribute('data-near') })),
-    )
-    const best = new Map<string, number>()
-    for (const c of cards) if (c.near !== 'false' && c.profit > 0) best.set(c.port, Math.max(best.get(c.port) ?? 0, c.profit))
+    const face = page.getByTestId('desk-trade')
+    const paying = face.locator('[data-testid="trade-good"][data-buy]:has([data-testid="trade-good-sale"] .text-success)')
+    await expect(paying.first()).toBeVisible({ timeout: 90_000 })
 
-    const tiles = await page.getByTestId('from-here-tile').evaluateAll((els) =>
-      els.map((e) => ({ port: e.getAttribute('data-port') ?? '', profit: Number(e.getAttribute('data-profit')), gone: e.hasAttribute('data-gave-way'), h: e.getBoundingClientRect().height })),
-    )
-    expect(tiles.length, 'the line names one to three harbours').toBeGreaterThanOrEqual(1)
-    expect(tiles.length).toBeLessThanOrEqual(3)
-    expect(new Set(tiles.map((x) => x.port)).size, 'a harbour stands once').toBe(tiles.length)
-    for (const x of tiles) expect(x.profit, `${x.port}: the tile's profit is that harbour's best card`).toBe(best.get(x.port))
-    // the three that pay most of the harbours the cards name
-    const top = [...best.values()].sort((a, b) => b - a).slice(0, 3)
-    expect(tiles.map((x) => x.profit).sort((a, b) => b - a)).toEqual(top)
+    // BEST FIRST: the paying goods stand in falling profit, before any good whose sale does not pay
+    const figure = (t: string) => Number(t.replace(/[^0-9.−-]/g, '').replace('−', '-'))
+    const profits = (await paying.locator('[data-testid="trade-good-sale"] .text-success').allInnerTexts()).map(figure)
+    expect(profits.length).toBeGreaterThan(0)
+    for (let i = 1; i < profits.length; i++) expect(profits[i], 'the goods are not best sale first').toBeLessThanOrEqual(profits[i - 1])
+    const order = await face.locator('[data-testid="trade-good"][data-buy]').evaluateAll((els) => els.map((e) => !!e.querySelector('[data-testid="trade-good-sale"] .text-success')))
+    expect(order.indexOf(false) === -1 || order.lastIndexOf(true) < order.indexOf(false), 'a good that pays stands after one that does not').toBe(true)
 
-    if (size.width < 1024) {
-      // ONE LINE: the row is 44 px and every tile still seen stands on it, whole
-      const box = (await page.getByTestId('from-here-tiles').boundingBox())!
-      expect(Math.round(box.height)).toBe(44)
-      const seen = page.locator('[data-testid="from-here-tile"]:not([data-gave-way])')
-      expect(await seen.count(), 'at least the nearest tile stands').toBeGreaterThanOrEqual(1)
-      for (const el of await seen.all()) {
-        const r = (await el.boundingBox())!
-        expect(r.y, 'a seen tile stands on the line').toBeGreaterThanOrEqual(box.y - 1)
-        expect(r.y + r.height, 'a seen tile stands on the line').toBeLessThanOrEqual(box.y + box.height + 1)
-        const cut = await el.evaluate((e) => [...e.querySelectorAll('span')].some((s) => s.scrollWidth > s.clientWidth + 1))
-        expect(cut, 'a name or a profit is cut').toBe(false)
-      }
+    // PRESSED: that trip, sold at the named harbour, at the same profit
+    const good = paying.nth(Math.min(1, profits.length - 1))
+    const code = (await good.getAttribute('data-good'))!
+    const words = await good.getByTestId('trade-good-sale').innerText()
+    const profit = await good.locator('[data-testid="trade-good-sale"] .text-success').innerText()
+    await openGood(face, code, 'buy')
+    const bill = page.getByTestId('good-detail')
+    await expect(page.getByTestId('trade-act')).toHaveAttribute('data-act', 'buy-sell', { timeout: 60_000 })
+    const sellAt = await bill.getAttribute('data-sell-at')
+    expect(sellAt, 'the bill is not a trip').toBeTruthy()
+    const lit = bill.locator(`[data-testid="trade-sale-choices"] [data-choice="${sellAt}"]`)
+    if (await page.getByTestId('trade-sale-choices').count()) {
+      await expect(lit).toHaveAttribute('aria-checked', 'true')
+      const name = (await lit.locator('span.font-semibold').first().innerText()).trim()
+      expect(words, `the good names ${name}, the harbour its trip sells at`).toContain(name)
     }
-
-    // A TILE PRESSED IS ITS CARD PRESSED: the trip, sold there
-    const first = page.locator('[data-testid="from-here-tile"]:not([data-gave-way])').first()
-    const port = (await first.getAttribute('data-port'))!
-    await first.click()
-    await expect(page.locator(`[data-testid="trade-sale-choice"][data-port="${port}"][data-on="true"]`)).toBeVisible({ timeout: 60_000 })
-    await expect(first).toHaveAttribute('aria-pressed', 'true')
+    await expect(bill.getByTestId('trade-profit').locator('span').last()).toHaveText(profit, { timeout: 60_000 })
   })
 }
 

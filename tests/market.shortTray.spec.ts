@@ -1,41 +1,39 @@
-import { TRADE_ON_DESK } from '../src/live/tradeOnDeskKnob'
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// S5 (2026-11-11) — ONE GOODS CARD, AND A SHORT TRADE TRAY
+// S5 (2026-11-11) — A SHORT TRADE SURFACE; REDRAWN 2026-12-03 FOR THE PORT RENEWAL
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
-// The owner's remaster: "make it playable, make it fun", "much more simpler, easy to handle". A playtest
-// counted two goods cards for one good (the HQ Market's TradeRow, the Trade screen's card) and a tray of
-// 18 controls where a new player needs the quantity, the total and the button. THE LAWS proven here:
-//   1. the HQ Market draws THE goods card the Trade screen draws (`trade-good`), and no `trade-row`;
-//   2. a buy completes through the short tray: the count, the button carrying the served total;
-//   3. the detail (Cargo space, Kind, Trend, Range, In stock, the bargain, the city's trades) stands under
-//      ONE More row, and opening it moves neither the button nor the page behind it (the owner's law: a
-//      press never re-flows the page); Less brings the short body back;
+// The owner's remaster: "make it playable, make it fun", "much more simpler, easy to handle". A playtest counted a tray of 18
+// controls where a new player needs the quantity, the total and the button. The tray (TradeTray.tsx, the HQ Market's) is gone: the
+// one trade surface is the BILL (features/command/buysell/Bill.tsx, b-port.md "one paper, one brass button"). THE LAWS, on Trade:
+//   1. the bill is short: the amount (the stepper), its four figures, ONE brass button; the detail (the price's past, why the price,
+//      who bought it, the voyage's reach, the bargain's line or the sale line by line) stands under ONE More;
+//   2. opening More moves neither the brass button nor anything above it, and scrolls nothing (a press never re-flows what is
+//      above it); pressed again, More folds and the button stands where it stood;
+//   3. a buy completes through the bill: the count, the button, the toast, the purse moved;
 //   4. nothing scrolls sideways — at 390 and 1280, at DPR 2.
 
-test.use({ deviceScaleFactor: 2 })
+test.use({ deviceScaleFactor: 2, locale: 'en-US' })
 
-// X1 (src/live/tradeOnDesk.ts, the visual overhaul's slice 3): the HQ Market's short trade tray these laws hold is not reached while TRADE_ON_DESK stands (a Buy or Sell
-// pressed there opens the Trade desk); these laws are registered again the day it is false (never skipped: CI's shard gate counts a skip as a red).
-
-async function openMarket(page: Page, size: { width: number; height: number }) {
+async function openBill(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size)
-  await page.goto('city')
+  await page.goto('command')
   await ready(page)
-  await page.getByTestId('city-building-market').click()
-  await expect(page.getByTestId('city-market-buy')).toBeVisible({ timeout: 60_000 })
-  await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 60_000 })
+  const good = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
+  await expect(good).toBeVisible({ timeout: 120_000 })
+  if ((await good.getAttribute('data-on')) === null) await good.click()
+  await expect(page.getByTestId('good-detail')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId('good-detail').getByTestId('stepper-figure')).toBeVisible({ timeout: 60_000 })
 }
 
 /** Where a thing stands on the glass, and the page's own scroll. */
 async function box(page: Page, testid: string) {
   return page.evaluate((id) => {
     const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
-    const panel = document.querySelector('[data-testid="city-face-panel"]')!.getBoundingClientRect()
-    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), panelH: Math.round(panel.height), panelY: Math.round(panel.y) }
+    const scroller = document.querySelector('[data-testid="desk-trade"]') as HTMLElement
+    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), scroll: scroller.scrollTop }
   }, testid)
 }
 
@@ -44,7 +42,7 @@ async function noSideways(page: Page, where: string) {
     const out: string[] = []
     const doc = document.documentElement
     if (doc.scrollWidth > doc.clientWidth + 1) out.push(`the page: ${doc.scrollWidth} > ${doc.clientWidth}`)
-    for (const el of document.querySelectorAll<HTMLElement>('[data-testid="trade-tray"], [data-testid="trade-tray"] *, [data-testid="city-market-buy"] *')) {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-testid="good-detail"], [data-testid="good-detail"] *')) {
       const s = getComputedStyle(el)
       if ((s.overflowX === 'auto' || s.overflowX === 'scroll') && el.scrollWidth > el.clientWidth + 1) out.push(`${el.dataset.testid ?? el.tagName}: ${el.scrollWidth} > ${el.clientWidth}`)
     }
@@ -54,60 +52,50 @@ async function noSideways(page: Page, where: string) {
 }
 
 for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-  if (!TRADE_ON_DESK) test(`HQ Market @${size.width}: the one goods card, a buy through the short tray, and More moves nothing`, async ({ page, request, baseURL }) => {
+  test(`Trade @${size.width}: a short bill, More moves nothing, and a buy completes through it`, async ({ page, request, baseURL }) => {
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-    await openMarket(page, size)
+    await openBill(page, size)
+    const bill = page.getByTestId('good-detail')
+    await noSideways(page, 'the bill')
 
-    // 1. THE ONE CARD
-    const cards = page.locator('[data-testid="city-market-buy"] [data-testid="trade-good"]')
-    await expect(cards.first()).toBeVisible({ timeout: 60_000 })
-    await expect(page.locator('[data-testid="city-face-panel"] [data-testid="trade-row"]'), 'the HQ Market still draws the old TradeRow').toHaveCount(0)
-    await noSideways(page, 'the Market')
-
-    // 2. THE SHORT TRAY
-    const purse = (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' ')
-    await cards.nth(1).getByTestId('trade-buy').click()
-    const tray = page.getByTestId('trade-tray')
-    await expect(tray).toBeVisible({ timeout: 30_000 })
-    const send = page.getByTestId('trade-tray-send')
-    await expect(send).toBeEnabled({ timeout: 60_000 })
-    await expect(send, 'the button never carried the served total').toContainText('🪙', { timeout: 60_000 })
-    await expect(tray.getByTestId('trade-tray-qty')).toBeVisible()
-    await expect(tray.getByTestId('trade-tray-more')).toBeVisible()
-    for (const detail of ['trade-tray-space', 'trend-row', 'quay-stock', 'good-kind-row', 'haggle-row']) {
-      await expect(tray.getByTestId(detail), `${detail} stands in the short body — it belongs under More`).toHaveCount(0)
+    // 1. SHORT: the amount, the figures, one brass button; the detail is under More
+    await expect(bill.getByTestId('trade-tray-qty')).toBeVisible()
+    await expect(bill.getByTestId('bill-figures')).toBeVisible()
+    await expect(page.getByTestId('trade-act')).toHaveCount(1)
+    await expect(bill.getByTestId('bill-more')).toBeVisible()
+    for (const detail of ['trend-row', 'sale-lines', 'plan-voyage', 'city-good-trades']) {
+      await expect(bill.getByTestId(detail), `${detail} stands in the short bill — it belongs under More`).toHaveCount(0)
     }
 
-    // 3. MORE: every detail reachable, and nothing moves
+    // 2. MORE: the detail reachable, and nothing above it moves (the press brought into view first: the driver's own scroll is not the press)
+    await bill.getByTestId('bill-more').evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await page.waitForTimeout(500)
-    const before = { send: await box(page, 'trade-tray-send'), tray: await box(page, 'trade-tray'), scroll: await page.evaluate(() => [scrollY, document.querySelector('main')?.scrollTop ?? 0]) }
-    await tray.getByTestId('trade-tray-more').click()
-    const layer = tray.getByTestId('trade-tray-detail')
+    const before = { act: await box(page, 'trade-act'), more: await box(page, 'bill-more') }
+    await bill.getByTestId('bill-more').click()
+    const layer = bill.getByTestId('bill-more-fold')
     await expect(layer).toBeVisible()
-    await expect(tray.getByTestId('trade-tray-less')).toBeFocused()
-    for (const detail of ['trade-tray-space', 'trend-row', 'quay-stock', 'good-kind-row']) {
-      await expect(layer.getByTestId(detail), `${detail} is not under More`).toHaveCount(1)
-    }
-    await expect(layer.getByTestId('haggle-row').or(layer.getByTestId('haggle-thread')).first(), 'the bargain is not under More').toBeAttached()
+    await expect(layer.getByTestId('trend-row'), 'the price\'s past is not under More').toHaveCount(1)
     await page.waitForTimeout(300)
-    const after = { send: await box(page, 'trade-tray-send'), tray: await box(page, 'trade-tray'), scroll: await page.evaluate(() => [scrollY, document.querySelector('main')?.scrollTop ?? 0]) }
-    console.log(`@${size.width}: send ${JSON.stringify(before.send)} → ${JSON.stringify(after.send)}; tray h ${before.tray.h} → ${after.tray.h}`)
-    expect(after.send, 'opening More moved the button').toEqual(before.send)
-    expect(after.tray.h, 'opening More re-flowed the tray').toBe(before.tray.h)
-    expect(after.tray.panelH, 'opening More re-flowed the page behind').toBe(before.tray.panelH)
-    expect(after.scroll, 'opening More scrolled the page').toEqual(before.scroll)
+    const after = { act: await box(page, 'trade-act'), more: await box(page, 'bill-more') }
+    console.log(`@${size.width}: act ${JSON.stringify(before.act)} → ${JSON.stringify(after.act)}`)
+    expect(after.act, 'opening More moved the brass button').toEqual(before.act)
+    expect(after.more, 'opening More moved its own press').toEqual(before.more)
     await noSideways(page, 'More')
-    await page.screenshot({ path: `test-results/short-tray-more-${size.width}.png` })
-    await tray.getByTestId('trade-tray-less').click()
+    await page.screenshot({ path: `test-results/short-bill-more-${size.width}.png` })
+    await bill.getByTestId('bill-more').click()
     await expect(layer).toHaveCount(0)
-    await expect(tray.getByTestId('trade-tray-more')).toBeFocused()
-    expect(await box(page, 'trade-tray-send'), 'closing More moved the button').toEqual(before.send)
+    expect(await box(page, 'trade-act'), 'closing More moved the button').toEqual(before.act)
 
-    // 2b. …and the buy completes through the short tray
-    await send.click()
-    await expect(tray).toHaveCount(0, { timeout: 60_000 })
+    // 3. …and a buy completes through the bill (its plain Buy: a trip's bill carries it as the brass outline)
+    const purse = (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' ')
+    await bill.getByTestId('stepper-figure').fill('1')
+    await bill.getByTestId('stepper-figure').press('Enter')
+    const buy = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
+    await expect(buy).toHaveAttribute('data-act', 'buy')
+    await expect(buy).toBeEnabled({ timeout: 60_000 })
+    await buy.click()
+    await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
     await expect.poll(async () => (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' '), { timeout: 30_000 }).not.toBe(purse)
-    await expect(cards.first()).toBeVisible()
   })
 }

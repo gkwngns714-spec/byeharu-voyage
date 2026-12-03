@@ -12,8 +12,8 @@ import { ready, reachable } from './appReady.fixture'
 //   · NO DIALOG stands after a press: no tray over the screen, at either size;
 //   · WIDE: every face stands in the terminal's frame — the same three panes, the same boxes as Buy;
 //     what a face opens (City's basket) stands INSIDE the right pane, not over the glass;
-//   · a good pressed on Buy opens THE trade panel (owner row 229): the right pane on a wide glass, the bottom sheet
-//     on a phone; the desk's frame does not move.
+//   · a good pressed on Trade opens its bill IN THE PAGE (2026-12-03, the port renewal): the third column on a wide glass, unfolded
+//     under its row on a phone; never a dialog or a sheet; the picture, the chips and the columns do not move.
 // 2026-11-16: the faces that change are the OFFICE tab's (City · Invest · Report, moved off the Trade desk, which keeps Trade
 // alone); the frame and the laws are the same shell's (src/features/command/DeskShell.tsx).
 // Prices are the local world's; nothing here asserts a figure — only geometry and presence.
@@ -38,7 +38,7 @@ async function openDesk(page: Page, request: Parameters<typeof reachable>[0], ba
   )
   await page.goto(route)
   await ready(page)
-  if (route === 'command') await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
+  if (route === 'command') await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
   else await expect(page.getByTestId('office')).toBeVisible({ timeout: 120_000 })
 }
 
@@ -103,22 +103,39 @@ for (const size of SIZES) {
       }
     })
 
-    test('a good pressed opens the trade panel in the desk: the right pane wide, the bottom sheet on a phone', async ({ page, request, baseURL }) => {
+    test('a good pressed opens its bill in the page: the third column wide, unfolded under its row on a phone', async ({ page, request, baseURL }) => {
       await openDesk(page, request, baseURL)
       const face = page.getByTestId('desk-trade')
-      const before = { header: await rect(page, '[data-testid="desk-header"]'), ...(wide ? await frame(page, wide) : {}) }
-      await face.getByTestId('trade-buy').first().click()
-      const panel = page.getByTestId('good-detail')
-      await expect(panel).toBeVisible({ timeout: 30_000 })
-      if (wide) {
-        // owner row 229: the map and the cards in the centre, the panel on the right — no pop-up over the glass
-        await expect(page.getByTestId('desk-pane-ticket').getByTestId('good-detail')).toBeVisible()
-        await expect(page.getByRole('dialog'), 'the trade panel is a pop-up on Buy').toHaveCount(0)
-      } else {
-        // owner row 229: a bottom sheet on a phone, at the bottom edge, over nothing it moves
-        await expect(panel).toHaveAttribute('data-tray-mode', 'docked')
+      const trade = async () =>
+        wide
+          ? {
+              scene: await rect(page, '[data-testid="trade-scene"]'),
+              list: await rect(page, '[data-testid="desk-pane-list"]'),
+              main: await rect(page, '[data-testid="trade-board"]'),
+              side: await rect(page, '[data-testid="desk-pane-ticket"]'),
+            }
+          : { scene: await rect(page, '[data-testid="trade-scene"]'), chips: await rect(page, '[data-testid="city-chips"]') }
+      // a phone opens on the best good unfolded: fold it first, so the press is measured alone
+      const open = face.locator('[data-testid="trade-good"][data-on]')
+      if (!wide && (await open.count()) > 0) {
+        await open.first().click()
+        await expect(page.getByTestId('good-detail')).toHaveCount(0)
       }
-      expect({ header: await rect(page, '[data-testid="desk-header"]'), ...(wide ? await frame(page, wide) : {}) }, 'the panel moved the desk frame').toEqual(before)
+      const good = face.locator('[data-testid="trade-good"][data-buy]:not([data-on])').first()
+      await good.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(300)
+      const before = await trade()
+      const code = (await good.getAttribute('data-good'))!
+      await good.click()
+      const bill = page.getByTestId('good-detail')
+      await expect(bill).toHaveAttribute('data-good', code, { timeout: 30_000 })
+      await expect(page.getByRole('dialog'), 'the bill is a pop-up').toHaveCount(0)
+      await expect(bill).not.toHaveAttribute('data-tray-mode', /.*/)
+      if (wide) await expect(page.getByTestId('desk-pane-ticket').getByTestId('good-detail')).toBeVisible()
+      else await expect(face.getByTestId('trade-unfold').getByTestId('good-detail')).toBeVisible()
+      // where each stands (a column's own length is what its bill names; its place is the law)
+      const at = (b: Awaited<ReturnType<typeof trade>>) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v && { x: v.x, y: v.y, w: v.w }]))
+      expect(at(await trade()), 'the press moved the place or the columns').toEqual(at(before))
       await expect(page.getByTestId('command-queue')).toBeAttached()
     })
   })

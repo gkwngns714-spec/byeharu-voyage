@@ -1,5 +1,6 @@
-import { test, expect, type Locator } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
+import { openGood } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // EVERY CARD NAMES ITS BEST SALE (0348, owner row 307 — the remaster: "make it playable, make it fun").
@@ -19,6 +20,9 @@ import { ready } from './appReady.fixture'
 // is the same trip to that city, at the profit its row printed, and the card's sale is one press back.
 // Nothing here asserts a price: the claim is that the card and the tray print the same served figure.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
+// 2026-12-03 (the port renewal): the goods are rows (phone) or crates (desk), each naming its best sale (`trade-good-sale`: the profit, the
+// harbour, the time; green when it pays, faint when it does not), best first. A good pressed opens its bill on that trip; the plain Buy
+// where she lies is the bill's brass outline. A loss is marked faint on the good and, in its bill, above the amount.
 
 test.use({ locale: 'en-US' })
 
@@ -27,13 +31,24 @@ const SIZES = [
   { width: 390, height: 844 },
 ] as const
 
-const saleOf = (card: Locator) => card.getByTestId('best-sale')
+/** A good's row / crate whose best sale pays (its profit green), or does not (faint). */
+const PAYS = '[data-testid="trade-good"][data-buy]:has([data-testid="trade-good-sale"] .text-success)'
+const LOSS = '[data-testid="trade-good"][data-buy]:has([data-testid="trade-good-sale"] .text-ink-faint)'
+/** "59s", "7m", "1h02m" → seconds. */
+const secs = (t: string) => {
+  const m = t.trim().match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/)
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : NaN
+}
+const choices = (bill: Locator) => bill.locator('[data-testid="trade-sale-choices"] [data-choice]')
+const choiceProfit = (bill: Locator, port: string) => bill.locator(`[data-testid="trade-sale-choices"] [data-choice="${port}"] [data-testid="trade-sale-choice-profit"]`)
+const profitOf = (bill: Locator) => bill.getByTestId('trade-profit').locator('span').last()
+const brassHere = async (page: Page) => ((await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act'))
 
 for (const size of SIZES) {
   test.describe(`Best sale at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size, deviceScaleFactor: 2 })
 
-    test('a card names its best sale, opens that trip at the same figure, and a loss is marked before buying', async ({ page }) => {
+    test('a good names its best sale, opens that trip at the same figure, and a loss is marked before buying', async ({ page }) => {
       test.setTimeout(600_000)
       await page.goto('command')
       await ready(page)
@@ -41,150 +56,105 @@ for (const size of SIZES) {
       const board = face.getByTestId('trade-board')
       await expect(board).toBeVisible()
       const home = await board.getAttribute('data-city')
-      expect(home, 'the board opens on the city she lies at').toBeTruthy()
+      expect(home, 'the goods open on the city she lies at').toBeTruthy()
       await expect(board).toHaveAttribute('data-docked', 'true')
-      const cards = board.getByTestId('trade-good')
-      await expect(cards.first()).toBeVisible({ timeout: 120_000 })
 
-      // THE LINE HOLDS ITS HEIGHT: every card's best-sale row is there (a quiet placeholder) before it lands
-      const first = cards.first()
-      await expect(saleOf(first)).toHaveCount(1)
-      const before = (await first.boundingBox())!.height
-
-      // NO CHIP PRESSED: a card names a city and a profit
-      const named = board.locator('[data-testid="best-sale"][data-state="sale"][data-pays="true"]')
+      // WITHOUT PRESSING A CITY: a good names a harbour and its profit
+      const named = board.locator(PAYS)
       await expect(named.first()).toBeVisible({ timeout: 180_000 })
-      expect((await first.boundingBox())!.height, 'the card grew when its best sale landed').toBe(before)
       await expect(board).toHaveAttribute('data-city', home!)
-      // 0351: a card whose near sale is not its dearest (a new company's purse at Lisbon: the hop that pays, and the far city)
-      const line = board.locator('[data-testid="best-sale"][data-state="sale"][data-pays="true"][data-far]').first()
-      await expect(line).toBeVisible()
-      const card = line.locator('xpath=ancestor::*[@data-testid="trade-good"][1]')
-      const good = (await card.getAttribute('data-good'))!
-      const port = (await line.getAttribute('data-port'))!
-      expect(port).not.toBe(home)
-      const figure = (await line.getByTestId('best-sale-profit').textContent())!.trim()
+      const row = named.first()
+      const good = (await row.getAttribute('data-good'))!
+      const sale = row.getByTestId('trade-good-sale')
+      const figure = (await sale.locator('.text-success').innerText()).trim()
       expect(figure).toMatch(/^\+\d/)
-      await expect(line).toContainText(/\p{L}/u) // the city's name
-      // 0351: how long, in real time, beside the profit; what it costs, served
-      await expect(line.getByTestId('best-sale-time')).toHaveText(/^·[0-9]+(s|m|h[0-9][0-9]m)$/)
-      const cost = Number((await line.getAttribute('data-cost'))!)
-      expect(cost).toBeGreaterThan(0)
-      const far = (await line.getAttribute('data-far'))!
-      expect(far).not.toBe(port)
-      expect(far).not.toBe(home)
+      await expect(sale).toContainText(/\p{L}/u) // the city's name
+      const time = (await sale.innerText()).trim().split(/\s|·/).filter(Boolean).pop()!
+      expect(secs(time), `the sale's time "${time}" is a real time`).toBeGreaterThan(0)
 
-      // PRESSED: the trip — bought here, sold there — and its served profit is the card's
-      await line.click()
-      const panel = page.getByTestId('good-detail')
-      await expect(panel).toBeVisible()
-      await expect(panel).toHaveAttribute('data-good', good)
-      await expect(panel).toHaveAttribute('data-side', 'buy')
-      await expect(panel).toHaveAttribute('data-city', home!)
-      await expect(panel).toHaveAttribute('data-sell-at', port)
+      // PRESSED: THE trip, bought here, sold there, at the good's figure to the coin
+      await openGood(face, good, 'buy')
+      const bill = page.getByTestId('good-detail')
+      await expect(bill).toHaveAttribute('data-city', home!)
+      const port = (await bill.getAttribute('data-sell-at'))!
+      expect(port, 'the bill is not a trip').toBeTruthy()
+      expect(port).not.toBe(home)
       await expect(page.getByTestId('trade-act')).toHaveAttribute('data-act', 'buy-sell')
-      await expect(panel.getByTestId('trade-profit')).toContainText(figure, { timeout: 120_000 })
-      await expect(panel.getByTestId('stepper-figure')).toHaveValue(Number((await line.getAttribute('data-units'))!).toLocaleString('en-US'))
-      // 0351: the tray's Total is the card's cost, and the trip is one she can pay for: the button is Buy & sell, not "No money"
-      await expect(panel.getByTestId('good-detail-total')).toContainText(cost.toLocaleString('en-US'))
+      await expect(profitOf(bill)).toHaveText(figure, { timeout: 120_000 })
+      await expect(bill.getByTestId('good-detail-total')).toContainText(/\d/, { timeout: 120_000 })
       const go = page.getByTestId('trade-act')
       await expect(go).toBeEnabled({ timeout: 120_000 })
       await expect(go).toHaveText('Buy & sell')
-      // A CHOICE OF WHERE TO SELL (P1, 2026-11-22): the tray offers the best places to sell — two at least, three at most —
-      // the card's sale lit; another pressed is the same trip to that city, its row's served profit the tray's to the coin
-      const choices = panel.getByTestId('trade-sale-choice')
-      await expect(choices.first()).toBeVisible({ timeout: 120_000 })
-      const n = await choices.count()
-      expect(n, 'the tray offers a choice of where to sell').toBeGreaterThanOrEqual(2)
+
+      // P1: THE PLACES TO SELL, two or three, the good's sale lit; another pressed is the same trip there at its printed profit
+      await expect(choices(bill).first()).toBeVisible({ timeout: 120_000 })
+      const n = await choices(bill).count()
+      expect(n, 'the bill offers a choice of where to sell').toBeGreaterThanOrEqual(2)
       expect(n).toBeLessThanOrEqual(3)
-      await expect(panel.locator(`[data-testid="trade-sale-choice"][data-on="true"]`)).toHaveAttribute('data-port', port)
-      await expect(panel.locator(`[data-testid="trade-sale-choice"][data-port="${port}"]`).getByTestId('trade-sale-choice-profit')).toHaveText(figure)
-      const ports = await choices.evaluateAll((els) => els.map((e) => e.getAttribute('data-port')))
+      await expect(bill.locator(`[data-testid="trade-sale-choices"] [data-choice="${port}"]`)).toHaveAttribute('aria-checked', 'true')
+      await expect(choiceProfit(bill, port)).toHaveText(figure)
+      const ports = await choices(bill).evaluateAll((els) => els.map((e) => e.getAttribute('data-choice')))
       expect(new Set(ports).size, 'the places are different cities').toBe(n)
-      const times = await panel.getByTestId('trade-sale-choice-time').allTextContents()
+      const times = await bill.getByTestId('trade-sale-choice-time').allTextContents()
       expect(new Set(times).size, 'the places differ in time (near and quick against far and rich)').toBeGreaterThan(1)
-      // quickest first: the lines stand by the trip's time (the served days, the first figure of each time)
-      const days = times.map((x) => Number(x.replace(/,/g, '').match(/[\d.]+/)?.[0]))
-      expect(days, 'the places stand quickest first').toEqual([...days].sort((x, y) => x - y))
-      const profits = await panel.getByTestId('trade-sale-choice-profit').allTextContents()
-      console.log(`sell choice @${size.width}: ${ports.map((p, i) => `${p} ${times[i]} ${profits[i]}`).join(' | ')} (default ${port})`)
-      // the server's far sale, when it is on the list; else the first other place
-      const other = ports.includes(far) ? panel.locator(`[data-testid="trade-sale-choice"][data-port="${far}"]`) : panel.locator('[data-testid="trade-sale-choice"][data-on="false"]').first()
-      const to = (await other.getAttribute('data-port'))!
-      const toFigure = (await other.getByTestId('trade-sale-choice-profit').textContent())!.trim()
+      const t = times.map(secs)
+      expect(t, 'the places stand quickest first').toEqual([...t].sort((x, y) => x - y))
+      const to = ports.find((p) => p !== port)!
+      const toFigure = (await choiceProfit(bill, to).textContent())!.trim()
       expect(toFigure).toMatch(/^\+\d/)
-      await other.click()
-      const farPanel = page.getByTestId('good-detail')
-      await expect(farPanel).toHaveAttribute('data-sell-at', to)
-      await expect(farPanel).toHaveAttribute('data-good', good)
-      await expect(farPanel.getByTestId('trade-profit')).toContainText(toFigure, { timeout: 120_000 })
-      await expect(farPanel.locator(`[data-testid="trade-sale-choice"][data-port="${to}"]`)).toHaveAttribute('data-on', 'true')
+      await bill.locator(`[data-testid="trade-sale-choices"] [data-choice="${to}"]`).click()
+      await expect(page.getByTestId('good-detail')).toHaveAttribute('data-sell-at', to)
+      await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', good)
+      await expect(profitOf(page.getByTestId('good-detail'))).toHaveText(toFigure, { timeout: 120_000 })
       await expect(page.getByTestId('trade-act')).toBeEnabled({ timeout: 120_000 })
-      await expect(page.getByTestId('trade-act')).toHaveText('Buy & sell')
-      // and back to the card's sale
-      await farPanel.locator(`[data-testid="trade-sale-choice"][data-port="${port}"]`).click()
+      await page.getByTestId('good-detail').locator(`[data-testid="trade-sale-choices"] [data-choice="${port}"]`).click()
       await expect(page.getByTestId('good-detail')).toHaveAttribute('data-sell-at', port)
-      await expect(page.getByTestId('good-detail').getByTestId('trade-profit')).toContainText(figure, { timeout: 120_000 })
+      await expect(profitOf(page.getByTestId('good-detail'))).toHaveText(figure, { timeout: 120_000 })
       if (size.width === 390) await page.screenshot({ path: 'test-results/sell-choice-390.png' })
-      // the board did not move to the sell city: the press opened a trip, it did not pick a chip
       await expect(board).toHaveAttribute('data-city', home!)
 
-      // A LOSS, MARKED BEFORE BUYING. Fill the hold with the first good but for five units of it: what is left
-      // is a few tuns, and a few units cannot carry a long voyage's wages.
-      // the trip's tray closed first (on a phone it covers the board)
-      await panel.getByTestId('tray-close').click()
-      await expect(panel).toHaveCount(0)
-      const filler = cards.first()
-      await filler.getByTestId('trade-buy').click()
-      const buyPanel = page.getByTestId('good-detail')
-      await expect(buyPanel).toHaveAttribute('data-good', (await filler.getAttribute('data-good'))!)
-      await expect(buyPanel).not.toHaveAttribute('data-sell-at', /./)
-      const act = page.getByTestId('trade-act')
+      // A NEARLY FULL HOLD: the plain Buy here, all but five
+      const filler = (await board.locator('[data-testid="trade-good"][data-buy]').first().getAttribute('data-good'))!
+      await openGood(face, filler, 'buy')
+      const buyBill = page.getByTestId('good-detail')
+      const act = await brassHere(page)
       await expect(act).toHaveAttribute('data-act', 'buy')
-      const max = buyPanel.getByRole('button', { name: 'Max', exact: true })
+      const max = buyBill.getByRole('button', { name: 'Max', exact: true })
       await expect(max).toBeVisible({ timeout: 60_000 })
-      await max.click()
-      const all = Number((await buyPanel.getByTestId('stepper-figure').inputValue()).replace(/\D/g, ''))
+      // a trip's bill may open at the most she can take already (Max then stands dead, it is there)
+      if (await max.isEnabled()) await max.click()
+      const all = Number((await buyBill.getByTestId('stepper-figure').inputValue()).replace(/\D/g, ''))
       expect(all).toBeGreaterThan(5)
-      await buyPanel.getByTestId('stepper-figure').fill(String(all - 5))
-      await buyPanel.getByTestId('stepper-figure').press('Enter')
+      await buyBill.getByTestId('stepper-figure').fill(String(all - 5))
+      await buyBill.getByTestId('stepper-figure').press('Enter')
       await expect(act).toBeEnabled({ timeout: 60_000 })
       await act.click()
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought /, { timeout: 60_000 })
 
-      // the board re-asks for her new hold (a trade is a new question). Where a few units still pay at her own city,
-      // a farther city in hand adds the sail there to the wages: the chips are pressed farthest first until one shows it.
-      // (0351: a good she cannot pay for says "No money", not "No gain": it is not the loss looked for here)
-      const loss = board.locator('[data-testid="best-sale"][data-pays="false"]:not([data-short])')
-      const landed = board.locator('[data-testid="best-sale"]:not([data-state="wait"])')
-      await expect(landed.first()).toBeVisible({ timeout: 180_000 })
-      // the strip re-orders as a city is pressed (the city in hand leads), so its codes are read once, nearest first
-      // (the strip stands in the board on a phone and in the desk's left pane on a wide glass: it is read off the face)
+      // A GOOD THAT DOES NOT PAY is marked (faint) before any buy: here, else from a farther city
+      const loss = board.locator(LOSS)
       const codes = await face.getByTestId('city-chip').evaluateAll((els) => els.map((e) => e.getAttribute('data-port') ?? ''))
+      await page.waitForTimeout(3_000)
       for (const code of codes.filter((c) => c !== home).reverse()) {
         if ((await loss.count()) > 0) break
         await face.locator(`[data-testid="city-chip"][data-port="${code}"]`).click()
         await expect(board).toHaveAttribute('data-city', code)
-        await expect(landed.first()).toBeVisible({ timeout: 180_000 })
+        await expect(board.locator('[data-testid="trade-good-sale"]').first()).toBeVisible({ timeout: 180_000 })
       }
       await expect(loss.first()).toBeVisible()
-      await expect(loss.first()).toContainText('No gain')
-      await expect(loss.first()).toHaveClass(/text-danger/)
-      const lossCard = loss.first().locator('xpath=ancestor::*[@data-testid="trade-good"][1]')
-      const lossGood = (await lossCard.getAttribute('data-good'))!
+      await expect(loss.first().getByTestId('trade-good-sale').locator('.text-ink-faint')).toHaveText(/^[+−-]?\d/)
+      const lossGood = (await loss.first().getAttribute('data-good'))!
 
-      // its Buy tray says so ABOVE the units and their Max — before anything is bought
-      await lossCard.getByTestId('trade-buy').click()
-      const lossPanel = page.getByTestId('good-detail')
-      await expect(lossPanel).toHaveAttribute('data-good', lossGood)
-      const warn = lossPanel.getByTestId('trade-no-gain')
+      // ITS BILL SAYS SO, ABOVE THE AMOUNT AND ITS MAX
+      await openGood(face, lossGood, 'buy')
+      const lossBill = page.getByTestId('good-detail')
+      const warn = lossBill.getByTestId('trade-no-gain')
       await expect(warn).toBeVisible({ timeout: 60_000 })
       await expect(warn).toContainText('No better buyer in reach.')
-      const qty = lossPanel.getByTestId('trade-tray-qty').or(lossPanel.getByTestId('trade-units-none'))
+      const qty = lossBill.getByTestId('trade-tray-qty').or(lossBill.getByTestId('trade-units-none'))
       await expect(qty.first()).toBeVisible()
       expect((await warn.boundingBox())!.y).toBeLessThan((await qty.first().boundingBox())!.y)
 
-      // no sideways scroll
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
   })

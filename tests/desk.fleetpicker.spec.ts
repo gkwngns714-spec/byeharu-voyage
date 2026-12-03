@@ -2,11 +2,16 @@
 // THE FLEET PICKER (the owner, 2026-10-20: "when i have multiple fleets, how should this change?"
 // — of this shape, "good. we need that"), made to fail.
 //
+// 2026-12-03 (the port renewal): TRADE no longer carries the picker. Its fleets are drawn (FleetPicture: a fleet is her ships, never
+// one ship): one fleet stands alongside the market's quay (a phone) or beside her status (the desk); several stand as a wrapping strip
+// of plates over the harbour chips, the one in hand lit, a press selects, and nothing above the strip moves. The picker itself
+// (FleetPicker.tsx) stands on the OFFICE's desk header (DeskShell.tsx), where its laws are held as before:
+//
 //   · the signal word (domain/fleet `fleetSignal`) is one rule: sailing · waiting · stuck;
 //   · ONE fleet: the header names her, flag and name, and there is nothing to press — no ▾, no list;
 //   · SEVERAL fleets, wide glass: one button (flag · name · dot · ▾) opens a dropdown of rows (flag ·
 //     name · where · cargo); a row SELECTS and closes it; outside press and Escape close it; ← / →
-//     switch fleets, but not while typing in the search field; a stuck fleet that is NOT selected
+//     switch fleets, but not while typing in a field; a stuck fleet that is NOT selected
 //     shows as a red dot on the button; opening the list moves nothing on the page;
 //   · SEVERAL fleets, phone: the same button opens the bottom tray, and the figures row under it
 //     does not move by a pixel.
@@ -52,10 +57,13 @@ async function openDesk(page: Page, request: Parameters<typeof reachable>[0], ba
     !(await reachable(request, baseURL ?? '')),
     `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`,
   )
-  await page.goto('command')
+  await page.goto('office')
   await ready(page)
   await expect(page.getByTestId('fleet-picker')).toBeVisible({ timeout: 120_000 })
 }
+
+/** The Office's faces strip: what stands under the header (the page's own content). */
+const FACES = '[role="tablist"][aria-label="Office faces"]'
 
 const rect = (page: Page, sel: string) =>
   page.evaluate((s) => {
@@ -107,11 +115,11 @@ test.describe('several fleets', () => {
 
     // THE PRESS OPENS THE LIST AND MOVES NOTHING: the header, the figures and the first list rows
     // sit where they sat.
-    await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
+    await expect(page.locator(FACES)).toBeVisible({ timeout: 120_000 })
     const before = {
       header: await rect(page, '[data-testid="desk-header"]'),
       line: await rect(page, '[data-testid="command-line"]'),
-      row: await rect(page, '[data-testid="trade-good"]'),
+      row: await rect(page, FACES),
     }
     await picker.click()
     const list = page.getByTestId('fleet-list')
@@ -135,7 +143,7 @@ test.describe('several fleets', () => {
       {
         header: await rect(page, '[data-testid="desk-header"]'),
         line: await rect(page, '[data-testid="command-line"]'),
-        row: await rect(page, '[data-testid="trade-good"]'),
+        row: await rect(page, FACES),
       },
       'opening the list moved the page',
     ).toEqual(before)
@@ -156,7 +164,7 @@ test.describe('several fleets', () => {
     await expect(list).toHaveCount(0)
     await picker.click()
     await expect(list).toBeVisible()
-    await page.getByRole('heading', { name: 'Trade', exact: true }).first().click()
+    await page.getByTestId('page-title').first().click()
     await expect(list).toHaveCount(0)
 
     // ← / → SWITCH, WRAPPING: Segunda → (right) Gaivota → (left) Segunda.
@@ -165,8 +173,10 @@ test.describe('several fleets', () => {
     await page.keyboard.press('ArrowLeft')
     await expect(picker).toContainText(SECOND_FLEET)
     // …but not while typing: a text field keeps its arrows (the trade panel's units, Trade › a good).
-    await page.getByTestId('trade-buy').first().click()
-    const search = page.getByTestId('good-detail').getByTestId('stepper-figure')
+    // a field on the page (the City face's goods filter): typing in it, the arrows move the caret, not the fleet
+    await page.getByRole('tablist', { name: 'Office faces' }).getByRole('tab', { name: 'City', exact: true }).click()
+    const search = page.getByTestId('desk-city').locator('input').first()
+    await expect(search).toBeVisible({ timeout: 120_000 })
     await search.click()
     await search.pressSequentially('12')
     await page.keyboard.press('ArrowRight')
@@ -190,7 +200,7 @@ test.describe('several fleets', () => {
       header: await rect(page, '[data-testid="desk-header"]'),
       picker: await rect(page, '[data-testid="fleet-picker"]'),
       line: await rect(page, '[data-testid="command-line"]'),
-      goal: await rect(page, '[data-testid="goal-card"], [data-testid="goal-card-hold"]'),
+      faces: await rect(page, FACES),
     }
     await picker.click()
     const tray = page.getByTestId('fleet-list')
@@ -205,7 +215,7 @@ test.describe('several fleets', () => {
         header: await rect(page, '[data-testid="desk-header"]'),
         picker: await rect(page, '[data-testid="fleet-picker"]'),
         line: await rect(page, '[data-testid="command-line"]'),
-        goal: await rect(page, '[data-testid="goal-card"], [data-testid="goal-card-hold"]'),
+        faces: await rect(page, FACES),
       },
       'the tray moved the sheet',
     ).toEqual(before)
@@ -219,4 +229,53 @@ test.describe('several fleets', () => {
     await expect(picker.getByTestId('fleet-picker-alert')).toHaveCount(0)
     expect(await rect(page, '[data-testid="command-line"]'), 'the pick moved the figures').toEqual(before.line)
   })
+})
+
+// ── TRADE: HER FLEETS ARE DRAWN (2026-12-03, the port renewal) ─────────────────────────────────────
+
+async function openTrade(page: Page, request: Parameters<typeof reachable>[0], baseURL: string | undefined) {
+  test.setTimeout(480_000)
+  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`)
+  await page.goto('command')
+  await ready(page)
+  await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
+}
+
+for (const size of [WIDE, PHONE]) {
+  test(`Trade, one fleet at ${size.width}px: her ships drawn with her count and name, no picker, no strip`, async ({ page, request, baseURL }) => {
+    await page.setViewportSize(size)
+    await openTrade(page, request, baseURL)
+    await expect(page.getByTestId('fleet-picker')).toHaveCount(0)
+    await expect(page.getByTestId('fleet-strip')).toHaveCount(0)
+    const drawn = page.getByTestId('desk-trade').locator('[data-fleet-picture]').first()
+    await expect(drawn).toBeVisible()
+    await expect(drawn).toHaveAttribute('data-ship-count', /^[1-9]/)
+    await expect(drawn).toContainText('Gaivota')
+  })
+}
+
+test.describe('Trade, several fleets', () => {
+  test.beforeEach(async ({ page }) => {
+    await serveTwoFleets(page)
+  })
+
+  for (const size of [WIDE, PHONE]) {
+    test(`at ${size.width}px: a strip of her fleets drawn as plates, the one in hand lit, a press selects and moves nothing above it`, async ({ page, request, baseURL }) => {
+      await page.setViewportSize(size)
+      await openTrade(page, request, baseURL)
+      const strip = page.getByTestId('fleet-strip')
+      await expect(strip).toBeVisible()
+      const plates = strip.getByTestId('fleet-row')
+      await expect(plates).toHaveCount(2)
+      for (const p of await plates.all()) await expect(p).toHaveAttribute('data-ship-count', /^[1-9]/)
+      const lit = strip.locator('[data-fleet-picture] button[aria-pressed="true"]')
+      await expect(lit).toHaveCount(1)
+      await expect(lit).toContainText('Gaivota')
+      const before = { scene: await rect(page, '[data-testid="trade-scene"]'), strip: await rect(page, '[data-testid="fleet-strip"]') }
+      await strip.locator('[data-fleet-picture]').filter({ hasText: SECOND_FLEET }).locator('button').click()
+      await expect(strip.locator('[data-fleet-picture] button[aria-pressed="true"]')).toContainText(SECOND_FLEET)
+      expect({ scene: await rect(page, '[data-testid="trade-scene"]'), strip: await rect(page, '[data-testid="fleet-strip"]') }, 'the press moved the picture or the strip').toEqual(before)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    })
+  }
 })

@@ -18,7 +18,7 @@
 //   • pressing it opens the card with exactly that dot's news, and the chart's box does not move.
 // It names NewsDots.tsx, newsMarksModel.ts, useChartNews.tsx, NewsCard.tsx, PriceChart.tsx, SeriesChart.tsx, MarketLeft.tsx,
 // TradePanel.tsx, Overview.tsx, Merchants.tsx, CityDetail.tsx, PriceRows.tsx, PriceTray.tsx, PortPrices.tsx, PortTrade.tsx,
-// TradeTray.tsx and MarketFace.tsx so CI's rule N selects it.
+// Bill.tsx and MarketFace.tsx so CI's rule N selects it (TradeTray.tsx, the quay's tray, is gone since 2026-12-03).
 //
 // 2026-11-13 (docs/dev-log/2026-11-13-news-dots-trays.md): TWO MORE SURFACES, the trays' chart (PriceRows): the quay's trade tray
 // (More, then Trend) and the map's good panel. AND "THE CHART'S BOX DOES NOT MOVE" IS READ IN THE PAGE'S OWN TERMS (`placeOf`): the
@@ -288,12 +288,14 @@ for (const glass of [PHONE, WIDE]) {
       bad.push(...(await measure(page, at('quay tray'), '[data-testid="trade-tray"]', all)))
     }
 
-    // THE DESK'S GOOD CHART (PriceChart, TradePanel)
+    // THE BILL'S PRICE CHART (PriceChart, under the bill's More; 2026-12-03, the port renewal: the bill is the one trade surface)
     await page.goto('command')
     await ready(page)
-    await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 180_000 })
-    await page.getByTestId('trade-buy').first().click()
+    await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 180_000 })
+    const good = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
+    if ((await good.getAttribute('data-on')) === null) await good.click()
     await expect(page.getByTestId('good-detail').first()).toBeVisible({ timeout: 60_000 })
+    await page.getByTestId('good-detail').getByTestId('bill-more').click()
     bad.push(...(await measure(page, at('desk good'), '[data-testid="trend-row"]', all)))
 
     // STATS → OVERVIEW (SeriesChart): the world's money, and whichever of sold / bought is drawn

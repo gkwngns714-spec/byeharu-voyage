@@ -493,7 +493,13 @@ test('shell: one top bar that never changes shape, a brass bar and aria-current 
     expect(Math.min(d.mark!.w, d.mark!.h), `${to}: the lit cell's bar is not 3 px thick`).toBe(3)
     expect(d.h1.length, `${to}: the page has ${d.h1.length} visible <h1>: ${JSON.stringify(d.h1)}`).toBe(1)
     expect(d.h1[0].inBar, `${to}: the <h1> is not the place in the top bar`).toBe(true)
-    expect(d.h1[0].text, `${to}: the bar's place`).toBe(word)
+    // TRADE'S PLACE IS WHERE SHE TRADES (2026-12-03, the port renewal, b-port.md: the bar says "where you are (Lisbon, or the tab's
+    // name)"): the city in hand, its flag and name; every other tab, its own word
+    if (to === '/command') {
+      const place = (await page.getByTestId('trade-place').innerText()).trim()
+      expect(place.length, `${to}: the bar names no city`).toBeGreaterThan(1)
+      expect(d.h1[0].text, `${to}: the bar's place`).toBe(place)
+    } else expect(d.h1[0].text, `${to}: the bar's place`).toBe(word)
     expect(d.h1[0].face, `${to}: the place does not wear the name face`).toMatch(/Iowan|Palatino|Georgia/)
     expect(d.clocks, `${to}: a second clock stands in the shell`).toEqual([])
     expect(d.barCountdown, `${to}: the prices' countdown is in the top bar`).toBe(false)

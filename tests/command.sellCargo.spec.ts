@@ -84,7 +84,9 @@ for (const size of SIZES) {
         await face.locator(`[data-testid="city-chip"][data-port="${c}"]`).click()
         await expect(board).toHaveAttribute('data-city', c)
         await expect(board).toHaveAttribute('data-docked', 'false')
-        await expect(board.locator(`[data-testid="trade-good"][data-good="${code}"]`), `${c} bids for ${code}`).toHaveAttribute('data-sell', 'true', { timeout: 60_000 })
+        // its bill on the Sell side names this city's bid (the quay's own, or world.price_why's for a good it does not list)
+        await openGood(face, code, 'sell')
+        await expect(page.getByTestId('good-detail').getByTestId('good-detail-price'), `${c} bids for ${code}`).toContainText(/\d/, { timeout: 60_000 })
       }
 
       // HERE: back at Lisbon, the hold's Here place sells it where she lies, in one press

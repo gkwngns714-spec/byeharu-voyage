@@ -306,17 +306,20 @@ test('the desk puts complete priced goods above the fold, per K.1 — Buy, and C
   // The floor was the measured four. 2026-11-11 (remaster S6): the goal card (command/GoalCard.tsx, one 44-px control, the game's
   // one stated goal) stands on this face and takes the second row, so the floor is the two that stand whole beside the card.
   // The City face above is the Office tab's since 2026-11-16; Trade is its own tab.
+  // 2026-12-03 (the port renewal, b-port.md): Trade opens on the market's picture, the harbour chips and the BEST good unfolded into its
+  // bill (the mock's phone artboard): the first good stands whole above the fold with its price, and its bill opens under it. The floor
+  // is that one good (two stood above the fold as cards with no bill open); every good above the fold carries its price.
   await page.locator('a[href$="/command"]:visible').first().click()
-  await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 60_000 })
   const buy = await page.evaluate(() => {
     const nav = document.querySelector('nav')
     const foldY = nav ? nav.getBoundingClientRect().top : window.innerHeight
-    const rows = [...document.querySelectorAll('[data-testid="trade-good"]')]
+    const rows = [...document.querySelectorAll('[data-testid="desk-trade"] [data-testid="trade-good"]')]
     const above = rows.filter((r) => r.getBoundingClientRect().bottom <= foldY)
-    return { complete: above.length, priced: above.filter((r) => /\d/.test(r.querySelector('[data-testid="trade-good-buy"]')?.textContent ?? '')).length }
+    return { complete: above.length, priced: above.filter((r) => /\d/.test(r.querySelector('b + span')?.textContent ?? '')).length }
   })
   console.log(`TRADE fold @${PHONE.width}px: ${JSON.stringify(buy)}`)
-  expect(buy.complete, 'fewer than two goods above the fold on Trade').toBeGreaterThanOrEqual(2)
+  expect(buy.complete, 'no good whole above the fold on Trade').toBeGreaterThanOrEqual(1)
   expect(buy.priced, 'a good above the fold on Trade carries no price').toBe(buy.complete)
 })
 
@@ -703,8 +706,9 @@ test(`COMMAND: the route row opens the route page, the queue below it may not mo
       return { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) }
     }
     return {
-      header: rect('[data-testid="desk-header"]'),
-      line: rect('[data-testid="command-line"]'),
+      // the picture and the harbour chips above the goods (2026-12-03, the port renewal: Trade has no header line)
+      header: rect('[data-testid="trade-scene"]'),
+      line: rect('[data-testid="city-chips"]'),
       row: rect('[data-testid="route-row"]'),
       queue: rect('[data-testid="command-queue"]'),
       page: rect('[data-testid="route-page"]'),

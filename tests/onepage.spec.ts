@@ -12,7 +12,8 @@ import { reachable, ready } from './appReady.fixture'
 //   1. THE DOCUMENT NEVER SCROLLS — scrollHeight ≤ clientHeight + 1 and the same for width.
 //   1b. THE TAB'S OWN SHEET NEVER SCROLLS — `Sheet` carries `data-sheet`; scrollHeight equals
 //      clientHeight at rest, scrollTop 0, on every route and every face (all but Map and the City
-//      page, which are one glass).
+//      page, which are one glass). A tab that is a PAGE scrolls as one: Stats (2026-11-02), and Trade
+//      since the port renewal (2026-12-03: its goods are rows of the page; tests/trade.port.spec.ts).
 //   1c. EVERY SUMMARY ROW OPENS A PAGE, AND THE PAGE ITSELF DOES NOT SCROLL — `[data-detail-page]`
 //      is fixed, its own root does not overflow, and its content scrolls inside (a ScrollPane).
 //   2. THE MAIN LANDMARK IS THERE AND VISIBLE on every tab.
@@ -48,7 +49,9 @@ async function read(page: Page): Promise<DocReport> {
     }
     const main = document.querySelector('main')
     const box = main?.getBoundingClientRect() ?? null
-    const sheet = document.querySelector('[data-sheet], [data-testid="desk-scroll"]') as HTMLElement | null
+    // TRADE IS A PAGE (2026-12-03, the port renewal: the owner reversed the one-page law for Trade — its goods are rows OF THE PAGE, and the
+    // page scrolls as one; no box inside it scrolls by itself: tests/trade.port.spec.ts holds that law). Its page is `desk-trade`.
+    const sheet = document.querySelector('[data-sheet], [data-testid="desk-scroll"], [data-testid="desk-trade"]') as HTMLElement | null
     // A choice strip its screen lays out as a WRAPPING LINE instead (display flex: the City face's buildings in the wide desk's
     // left pane, each as wide as its word — src/features/command/city/City.tsx, 2026-11-14) is not a grid, so the equal-cell law
     // is not its law. It was never on a route's first screen until the City face became the Office tab's (2026-11-16).
@@ -71,7 +74,10 @@ async function read(page: Page): Promise<DocReport> {
       clientH: de.clientHeight,
       scrollY: window.scrollY,
       main: box === null ? null : { top: Math.round(box.top), bottom: Math.round(box.bottom), width: Math.round(box.width), height: Math.round(box.height) },
-      sheet: sheet === null ? null : { h: sheet.scrollHeight, ch: sheet.clientHeight, top: sheet.scrollTop, page: sheet.getAttribute('data-sheet-layout') === 'page' },
+      sheet:
+        sheet === null
+          ? null
+          : { h: sheet.scrollHeight, ch: sheet.clientHeight, top: sheet.scrollTop, page: sheet.getAttribute('data-sheet-layout') === 'page' || sheet.getAttribute('data-testid') === 'desk-trade' },
       grids,
     }
   })
