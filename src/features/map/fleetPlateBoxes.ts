@@ -55,6 +55,12 @@ export function plateCorner(g: { x: number; y: number }, place: PlatePlace, size
   }
 }
 
+/** Is her point on the glass? A plate stands only beside a fleet that is in view: held at the edge for a fleet panned out of
+ *  sight, it stood over the chart's edge pointing at nothing (and lifted the whole chrome into a layer of its own, map.noblink). */
+export function onGlass(g: { x: number; y: number }, W: number, H: number): boolean {
+  return g.x >= 0 && g.x <= W && g.y >= 0 && g.y <= H
+}
+
 /**
  * The CSS transform that stands a plate at its corner. ITS FAR EDGE IS HELD, NOT ITS NEAR ONE: a plate in the right half of the
  * glass is stood by its right edge and one in the lower half by its foot (`- 100%`, its own size), so when its name grows (a
@@ -166,6 +172,7 @@ export function planPlates(
   const boxes: ChromeBox[] = []
   for (const group of groups.values()) {
     const g = glassAt(group[0].at, box, unitsPerPx)
+    if (!onGlass(g, W, H)) continue
     const groupSizes = group.map((f) => sizes.get(f.fleet.id) ?? { w: plateWidth(f.fleet.name), h: PLATE_H })
     let best: { cost: number; places: PlatePlace[]; boxes: ChromeBox[] } | null = null
     for (const side of SIDES) {

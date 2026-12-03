@@ -3,7 +3,7 @@ import type { ViewBox } from '../../lib/geo'
 import type { FleetView } from '../../lib/rpc'
 import { FleetPicture, type BerthState, type FleetPictureShip } from '../../components/ui'
 import { legOf, useUnderway, type FleetOnChart } from '../../chart'
-import { glassAt, PLATE_H, plateTransform, type PlatePlace, type PlateSize } from './fleetPlateBoxes'
+import { glassAt, onGlass, PLATE_H, plateTransform, type PlatePlace, type PlateSize } from './fleetPlateBoxes'
 import { whereabouts } from '../../domain/fleet'
 
 // HER FLEETS ON THE CHART, NAMED (2026-12-03, the paper chart; the owner: "a fleet is never drawn as one ship"): each of her fleets
@@ -103,8 +103,12 @@ function FleetPlate({
   const glassW = box.width / unitsPerPx
   const glassH = box.height / unitsPerPx
   const place = (at: { lat: number; lon: number }) => plateTransform(glassAt(at, box, unitsPerPx), side, size ?? { w: 0, h: 0 }, glassW, glassH)
+  // only beside a fleet in view (./fleetPlateBoxes.ts `onGlass`)
+  const shown = (at: { lat: number; lon: number }) => (onGlass(glassAt(at, box, unitsPerPx), glassW, glassH) ? 'visible' : 'hidden')
   useUnderway(f.voyage ? f.fleet.id : null, legOf(f), (at) => {
-    if (el.current) el.current.style.transform = place(at ?? f.at)
+    if (!el.current) return
+    el.current.style.transform = place(at ?? f.at)
+    el.current.style.visibility = shown(at ?? f.at)
   })
   // Her ships as served; an armada's mark (armadaMarks.ts) and a fleet not yet read carry her hulls as the chart holds them.
   const ships: readonly FleetPictureShip[] =
@@ -117,7 +121,7 @@ function FleetPlate({
     <div
       ref={el}
       className="pointer-events-auto absolute top-0 left-0 max-w-[14rem]"
-      style={{ transform: place(f.at) }}
+      style={{ transform: place(f.at), visibility: shown(f.at) }}
       onPointerDown={stop}
       data-fleet-plate={f.fleet.id}
     >
