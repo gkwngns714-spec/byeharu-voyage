@@ -23,35 +23,48 @@ import { WorkerList } from './corp/WorkerList'
 
 export function HqDesk({ port, board, money }: { port: SnapshotPort; board: Board; money: Money }) {
   const wide = useWide()
-  return (
-    <section
-      className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 lg:gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8"
-      data-testid="hq-desk"
-    >
-      {/* the hero and the rank stand on one line on a phone, parted by a brass upright */}
-      <FoldArea className="min-w-0 lg:col-start-1 lg:row-start-1">
-        <div className="lg:min-h-[5.75rem]" data-testid="hq-bridge">
-          <RateWhy board={board} money={money} />
-        </div>
-      </FoldArea>
-      {/* the desk's first row is one height on a desk before its reads land and after: the hero's figure with its two held lines (the
-          served rate's causes and a one-time purchase, 56 + 18 + 18 px), which the rank fits in too */}
+  // the hero and her rank; the desk's first row is one height on a desk before its reads land and after: the hero's figure with its
+  // two held lines (the served rate's causes and a one-time purchase, 56 + 18 + 18 px), which the rank fits in too
+  const heroAndRank = (
+    <>
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:min-h-[5.75rem]" data-testid="hq-bridge">
+        <RateWhy board={board} money={money} />
+      </div>
       <Rank className="w-40 border-l border-hairline pl-4 sm:w-64 lg:col-start-3 lg:row-start-1 lg:min-h-[5.75rem] lg:w-auto lg:border-l-0 lg:pl-0" />
-      <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-x lg:border-hairline lg:px-8">
-        <FoldArea>
-          <BestMovePaper board={board} port={port.code} />
-        </FoldArea>
-      </div>
-      <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-1 lg:row-start-2">
-        <WorkerList bare />
-      </div>
-      {wide && (
-        <div className={`min-w-0 lg:col-start-3 lg:row-start-2 ${board.source === 'off' ? '' : 'min-h-[14rem]'}`}>
+    </>
+  )
+  return (
+    // WHERE THE HERO'S FOLD (the company) STANDS, full width: on a desk at the foot of the whole desk (the hero's column is a third of
+    // it); on a phone directly under the hero's row. The paper, her rows and More keep their own areas, nearer to their presses.
+    <FoldArea name="desk">
+      <section
+        className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 lg:gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8"
+        data-testid="hq-desk"
+      >
+        {wide ? (
+          heroAndRank
+        ) : (
+          // the hero and the rank stand on one line on a phone, parted by a brass upright
+          <FoldArea name="desk-top" className="col-span-2 min-w-0">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">{heroAndRank}</div>
+          </FoldArea>
+        )}
+        <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-x lg:border-hairline lg:px-8">
           <FoldArea>
-            <MoreMoves board={board} />
+            <BestMovePaper board={board} port={port.code} />
           </FoldArea>
         </div>
-      )}
-    </section>
+        <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-1 lg:row-start-2">
+          <WorkerList bare />
+        </div>
+        {wide && (
+          <div className={`min-w-0 lg:col-start-3 lg:row-start-2 ${board.source === 'off' ? '' : 'min-h-[14rem]'}`}>
+            <FoldArea>
+              <MoreMoves board={board} />
+            </FoldArea>
+          </div>
+        )}
+      </section>
+    </FoldArea>
   )
 }

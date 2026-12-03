@@ -93,16 +93,17 @@ for (const size of SIZES)
         await page.setViewportSize(size)
         await page.goto('city')
         await ready(page)
-        await expect(page.getByTestId('city-hall-figures')).toBeVisible({ timeout: 300_000 })
+        await expect(page.getByTestId('city-picture')).toBeVisible({ timeout: 300_000 })
+        await expect(page.getByTestId('hq-board')).not.toHaveAttribute('data-paper-source', 'asking', { timeout: 300_000 })
         await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
         await expect(page.getByTestId('city-office-city'), 'HQ still draws the City door').toHaveCount(0)
 
         // FROM THE WORKER LIST: a fleet's row (the standing jobs dark in this world, so her press is her own sheet). A served card commits its move at the press and opens nothing (hire.offerLeaves, hq.board); a dark board has no cards.
         await inPlace(page, 'fleet-row', page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first(), page.getByTestId('hq-sheet-fleet'), size)
 
-        // THE DOORS: Invest and Report
+        // THE DOORS: Invest, and the Report (the Ledger's own door, 2026-12-03)
         await inPlace(page, 'invest', page.getByTestId('city-office-invest'), page.getByTestId('hq-sheet-invest'), size)
-        await inPlace(page, 'report', page.getByTestId('city-office-report'), page.getByTestId('hq-sheet-report'), size)
+        await inPlace(page, 'report', page.getByTestId('corp-ledger-open'), page.getByTestId('hq-sheet-report'), size)
 
         // THE PLATES: each opens its panel where it stands (the URL unmoved); a building's own page opens over HQ
         for (const plate of ['hall', 'market', 'port', 'inn'] as const) {
@@ -126,7 +127,7 @@ for (const size of SIZES)
         // A NAVIGATION OVER A SHEET lands where it was pressed and stays there: the sheet takes no step back on its way out, and its
         // step is replaced by the new page's, so the browser's back from there is HQ (the rail stands beside a sheet from `lg`)
         if (size.width >= 1024) {
-          await page.getByTestId('city-office-report').click()
+          await page.getByTestId('corp-ledger-open').click()
           await expect(page.getByTestId('hq-sheet-report')).toBeVisible({ timeout: 60_000 })
           await page.getByTestId('nav-cell-/map').first().click()
           await expect(page).toHaveURL(/\/map$/)
@@ -135,12 +136,12 @@ for (const size of SIZES)
           await expect(page, 'the map bounced back').toHaveURL(/\/map$/)
           await page.goBack()
           await expect(page).toHaveURL(/\/city/)
-          await expect(page.getByTestId('city-building-grid')).toBeVisible({ timeout: 120_000 })
+          await expect(page.getByTestId('city-picture')).toBeVisible({ timeout: 120_000 })
           await expect(page.getByTestId('hq-sheet-report')).toHaveCount(0)
         }
         // A SHEET CLOSED BY ITS ARROW, THEN A NAVIGATION AT ONCE: the navigation lands (no back left to fire after it)
-        await page.getByTestId('city-office-report').scrollIntoViewIfNeeded()
-        await page.getByTestId('city-office-report').click()
+        await page.getByTestId('corp-ledger-open').scrollIntoViewIfNeeded()
+        await page.getByTestId('corp-ledger-open').click()
         await expect(page.getByTestId('hq-sheet-report')).toBeVisible({ timeout: 60_000 })
         await page.locator('[data-detail-page] [data-detail-back]').last().click()
         await page.goto('fleets')

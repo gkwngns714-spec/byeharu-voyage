@@ -95,7 +95,8 @@ for (const size of [
       await expect(after.getByTestId('corp-worker-bar'), 'repaired, she does not work by herself').toHaveAttribute('data-on', 'true', { timeout: 20_000 })
     }).toPass({ timeout: 420_000 })
     await expect(after).toHaveAttribute('data-waiting', 'false')
-    await expect(after.getByTestId('corp-worker-state')).toHaveText('Working')
+    // 2026-12-03 (HQ is a place): a working fleet's state is her berth's glyph and word (Loading, At sea), never "Stopped"
+    await expect(after.getByTestId('corp-worker-state')).toHaveText(/^(Loading|At sea)$/)
     await expect(after).toHaveAttribute('data-state', 'working')
     await page.screenshot({ path: `${OUT}/refusal-works-${size.width}.png` })
   })

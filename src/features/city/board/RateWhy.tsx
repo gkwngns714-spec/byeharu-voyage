@@ -68,7 +68,7 @@ export function RateWhy({ board, money }: { board: Board; money: Money }) {
         data-per-hour={rate.per_hour}
         className="-mx-1 flex min-h-14 min-w-0 flex-wrap items-center gap-x-2 rounded-control px-1 text-left tabular-nums transition hover:bg-desk-raised"
       >
-        <span className="flex items-center gap-1" data-testid="hq-rate-figure" data-fresh={fresh}>
+        <span className="flex items-center gap-1 whitespace-nowrap" data-testid="hq-rate-figure" data-fresh={fresh}>
           {fresh ? <span className="text-t-figure text-ink-muted">{t('hq.measuring')}</span> : <Grand n={rate.per_hour} unit={unit} />}
           <FoldMark size={16} />
         </span>
