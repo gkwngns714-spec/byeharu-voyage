@@ -8,6 +8,7 @@ import {
   FOLD,
   Figure,
   FoldMark,
+  KEEP_WORDS_CLASS,
   MarketScene,
   Note,
   Skeleton,
@@ -132,7 +133,11 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const [tripTo, setTripTo] = useState<{ good: string; buyAt: string; sellAt: string; units: number } | null>(null)
   const row = picked && picked !== HOLD ? (rows.find((r) => r.code === picked) ?? null) : null
   const sale = row ? sales?.get(row.code) : undefined
-  const tripSale = side === 'buy' && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board' && city ? sale : null
+  // THE PLAIN BUY WHERE SHE LIES, chosen over a good's paying trip (its chip over the bill): the quay's own bill, with the bargain and the tax
+  const [plain, setPlain] = useState<string | null>(null)
+  const isPlain = here && row !== null && city !== null && plain === `${city}:${row.code}`
+  const pays = side === 'buy' && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board' && city
+  const tripSale = pays && !isPlain ? sale : null
   const tripNow = useMemo(
     () =>
       tripSale && row && city
@@ -192,6 +197,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     hold(r.code)
     if (!wide && picked === r.code) return back()
     setTripTo(null)
+    setPlain(null)
     pickGood(r.code, sideOf(r))
   }
   const pressHold = () => {
@@ -246,17 +252,26 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (d.sailTo !== null && !wide) back()
   }
 
-  // A GOOD SHE CARRIES THAT IS ALSO SOLD HERE has both sides: two chips over the bill, a press only changes what the bill names
-  const both = row !== null && row.units > 0 && row.buy !== null
-  const sides = both ? (
-    <div role="group" aria-label={t('desk.side')} className="flex flex-wrap gap-2" data-testid="bill-side">
-      {(['buy', 'sell'] as const).map((s) => (
-        <Chip key={s} on={side === s} onClick={() => pickGood(row.code, s)} data-side={s}>
-          {t(s === 'buy' ? 'desk.buy' : 'desk.sell')}
-        </Chip>
-      ))}
-    </div>
-  ) : undefined
+  // THE BILL'S SIDES, as chips over it (a press only changes what the bill names): a good she carries that is also sold here has Buy and
+  // Sell; where she lies, a good whose best sale pays has its trip (Buy & sell) and the plain buy here (Buy: the bargain, the tax)
+  const carried = row !== null && row.units > 0 && row.buy !== null
+  const trips = here && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board'
+  const sideKeys: ('buy' | 'plain' | 'sell')[] = [...(row !== null && row.buy !== null && (carried || trips) ? (['buy'] as const) : []), ...(trips ? (['plain'] as const) : []), ...(carried ? (['sell'] as const) : [])]
+  const pressSide = (s: 'buy' | 'plain' | 'sell') => {
+    if (!row || !city) return
+    setPlain(s === 'plain' ? `${city}:${row.code}` : null)
+    pickGood(row.code, s === 'sell' ? 'sell' : 'buy')
+  }
+  const sides =
+    row !== null && sideKeys.length > 1 ? (
+      <div role="group" aria-label={t('desk.side')} className="flex flex-wrap gap-2" data-testid="bill-side">
+        {sideKeys.map((s) => (
+          <Chip key={s} on={s === 'sell' ? side === 'sell' : side === 'buy' && (s === 'plain') === isPlain} onClick={() => pressSide(s)} data-side={s}>
+            {t(s === 'sell' ? 'desk.sell' : s === 'plain' ? 'desk.buyHere' : trips ? 'desk.trip' : 'desk.buy')}
+          </Chip>
+        ))}
+      </div>
+    ) : undefined
   const bill =
     billRow && city ? (
       <Bill
@@ -327,10 +342,11 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     ) : null
 
   // ── THE GOODS ────────────────────────────────────────────────────────────────────────────────
+  // the goods stand once their best sales have landed too: they are ordered by them, so a list drawn before would re-order under the eye
   const goodsState =
     !city ? (
       <Note tone="neutral">{t('desk.pickCity')}</Note>
-    ) : quay.market === undefined ? (
+    ) : quay.market === undefined || (sales === null && best.loading) ? (
       quay.refusal ? (
         <Note tone="danger">{quay.refusal.sentence}</Note>
       ) : (
@@ -381,7 +397,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   if (wide) {
     return (
       <div className={`${scrollRegionClass} pt-4`} data-testid="desk-trade">
-        <div className="grid grid-cols-[minmax(19rem,25rem)_minmax(0,1fr)_minmax(20rem,23.75rem)] items-start gap-4" data-testid="trade-desk">
+        {/* the three share the width by ratio (25rem : 1fr : 23.75rem at 1440), so the stalls keep room for two crates at 1024 */}
+        <div className="grid grid-cols-[minmax(16rem,0.8fr)_minmax(0,1fr)_minmax(19rem,0.76fr)] items-start gap-4" data-testid="trade-desk">
           {/* THE PLACE */}
           <section className="flex min-w-0 flex-col gap-3" data-testid="desk-pane-list">
             {picture}
@@ -391,7 +408,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
             <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1" data-testid="trade-ship-head">
               {/* at sea her plate stands here (in port the market's quay draws her); on her state, never on the city in hand */}
               {fleets.length === 1 && docked === null && <FleetPicture place="map" name={fleet.name} ships={fleet.ships} state={stateOf(fleet)} />}
-              <TradeStatus fleet={fleet} compact board />
+              <div className="min-w-0 flex-1">
+                <TradeStatus fleet={fleet} compact board fill />
+              </div>
             </div>
             <Meters fleet={fleet} />
             <PricesClock className="min-h-6" />
@@ -550,7 +569,7 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
     >
       <Crate code={r.code} category={r.category} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <b className="text-t-body break-words text-ink">{r.name}</b>
+        <b className={`text-t-body text-ink ${KEEP_WORDS_CLASS}`} data-name="">{r.name}</b>
         <span className="text-t-caption text-ink-muted">
           {r.buy !== null ? (
             <>
@@ -567,7 +586,7 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
       {r.buy !== null && w.profit !== null && (
         <span className="flex shrink-0 flex-col items-end text-right" data-testid="trade-good-sale">
           <b className={`text-t-body tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
-          <span className="max-w-36 text-t-caption break-words text-ink-muted">
+          <span className={`max-w-36 text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>
             {w.where}
             {w.time && ` · ${w.time}`}
           </span>
@@ -600,7 +619,7 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
       data-on={on || undefined}
     >
       <Crate code={r.code} category={r.category} size="lg" className="mb-2" />
-      <b className="text-t-label break-words text-ink">{r.name}</b>
+      <b className={`text-t-label text-ink ${KEEP_WORDS_CLASS}`} data-name="">{r.name}</b>
       <span className="text-t-caption text-ink-muted">
         {r.buy !== null ? t('desk.buy') : t('desk.sell')}{' '}
         <b className="tabular-nums text-ink">{formatPriceFigure((r.buy ?? r.sell) as number)}</b>
@@ -609,7 +628,7 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
       {r.buy !== null && w.profit !== null && (
         <span className="mt-auto flex flex-col items-center pt-2" data-testid="trade-good-sale">
           <b className={`text-t-heading tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
-          <span className="text-t-caption break-words text-ink-muted">{w.where}</span>
+          <span className={`text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>{w.where}</span>
           {w.time && <span className="text-t-caption tabular-nums text-ink-muted">{w.time}</span>}
         </span>
       )}

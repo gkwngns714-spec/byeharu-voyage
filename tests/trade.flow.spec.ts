@@ -210,7 +210,8 @@ for (const locale of LOCALES) {
           const none = goods.find((g) => g.units === 0 && g.sell && g.buy)!
           await openGood(face, none.good)
           await expect(panel).toHaveAttribute('data-side', 'buy')
-          await expect(page.getByTestId('bill-side'), `${where}: ${none.good} offers Sell with none aboard`).toHaveCount(0)
+          // (2026-12-03) the bill's chips may offer its trip and the buy here; never Sell with none aboard
+          await expect(page.locator('[data-testid="bill-side"] [data-side="sell"]'), `${where}: ${none.good} offers Sell with none aboard`).toHaveCount(0)
         })
 
         await test.step('T8: a chip pressed moves no chip, and neither the chips nor the goods below them', async () => {

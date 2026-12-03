@@ -52,8 +52,8 @@ const total = async (page: Page) => figure((await page.getByTestId('good-detail-
 /** What a sale pays: the pinned Sells for. */
 const sells = async (page: Page) => figure(await page.getByTestId('sale-pair-sells').innerText())
 
-/** THE PLAIN BUY WHERE SHE LIES (2026-12-03, the port renewal): a good's bill. A good whose best sale pays opens on its trip (Buy & sell), so
- *  the good taken is one whose row names no paying sale: its bill is the docked buy, with the bargain and the tax. */
+/** THE PLAIN BUY WHERE SHE LIES (2026-12-03, the port renewal): a good's bill. A good whose best sale pays opens on its trip (Buy & sell);
+ *  a good whose row names no paying sale is taken first, else the bill's Buy chip turns the trip into the docked buy (the bargain, the tax). */
 async function openBuy(page: Page, units: string) {
   await page.goto('command')
   await ready(page)
@@ -65,6 +65,9 @@ async function openBuy(page: Page, units: string) {
   const good = (await plain.count()) > 0 ? plain.first() : board.locator('[data-testid="trade-good"][data-buy]').first()
   const code = (await good.getAttribute('data-good'))!
   await openGood(face, code, 'buy')
+  // a good whose best sale pays opens on its trip; its Buy chip over the bill is the plain buy where she lies
+  await expect(page.getByTestId('trade-act')).toBeVisible({ timeout: 60_000 })
+  if ((await page.getByTestId('trade-act').getAttribute('data-act')) !== 'buy') await page.locator('[data-testid="bill-side"] [data-side="plain"]').click()
   await expect(page.getByTestId('trade-act'), 'the bill is not the plain buy where she lies (a trip opened)').toHaveAttribute('data-act', 'buy')
   const box = page.getByTestId('good-detail').getByTestId('stepper-figure')
   await box.fill(units)
@@ -90,7 +93,7 @@ for (const size of SIZES) {
     await expect(press).toBeInViewport({ ratio: 1 })
     expect((await press.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     await expect(page.getByTestId('trade-tray-qty')).toBeInViewport()
-    await expect(page.getByTestId('buy-tax')).toHaveText(/^Tax [\d,.]+/)
+    await expect(page.getByTestId('buy-tax')).toHaveText(/^Tax\s*[\d,.]+/)
     await page.screenshot({ path: `${OUT}/${size.width}-buy.png` })
     const plain = await total(page)
     const where = (await page.getByTestId('trade-act').boundingBox())!

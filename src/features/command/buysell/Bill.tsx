@@ -8,6 +8,8 @@ import {
   Figure,
   FoldMark,
   FOLD,
+  GoodKind,
+  KEEP_WORDS_CLASS,
   Note,
   PLAN_LINE_CLASS,
   Paper,
@@ -258,15 +260,16 @@ function Sheet({
       <Paper label={good.name} className="p-3!">
         {/* THE HEAD on the desk's column (the crate, the name, its price under it); on a phone the row above is the head, and the
             paper opens on the price line alone */}
-        <div className={`${WRAP_ROW_CLASS} gap-y-0.5 text-t-caption ${head ? '' : 'empty:hidden'}`}>
+        <div className={`${WRAP_ROW_CLASS} gap-y-0.5 text-t-caption empty:hidden`}>
           {head && <Crate code={good.code} category={good.category} />}
-          {head && (
-            <span className="flex min-w-0 flex-1 flex-col">
-              <h2 className="font-name text-t-heading font-bold break-words text-ink">{good.name}</h2>
+          {/* a phone's row names the BUY price; a Sell bill names its bid here (the quay's, or world.price_why's for a good it does not list) */}
+          {(head || side === 'sell') && (
+            <span className={`flex min-w-0 flex-col ${head ? 'flex-1' : ''}`}>
+              {head && <h2 className={`font-name text-t-heading font-bold text-ink ${KEEP_WORDS_CLASS}`} data-name="">{good.name}</h2>}
               <span className="inline-flex items-baseline gap-1.5" data-testid="good-detail-price">
                 <span className="text-ink-muted">{t(side === 'buy' ? 'desk.buy' : 'desk.sell')}</span>
                 <span className="text-t-body font-bold tabular-nums">{formatPriceFigure(good.price)}</span>
-                <DayChange change={line.change} side={side} />
+                {line.change !== null && <DayChange change={line.change} side={side} />}
               </span>
             </span>
           )}
@@ -340,11 +343,12 @@ function Sheet({
         onClick={() => setOpen((o) => !o)}
         data-testid="bill-more"
       >
-        {t('ui.more')}
+        {t('desk.details')}
         <FoldMark />
       </Button>
       {open && (
         <div className="flex min-w-0 flex-col gap-1 border-l-2 border-accent pl-3" data-testid="bill-more-fold">
+          <Row label={t('ui.kind')} value={<GoodKind category={good.category} rarity={good.rarity} goodClass={good.class} />} data-testid="bill-kind" />
           {more}
           <PastPrices name={good.name} portId={portId} goodId={good.good_id} />
           <WhyPrice portId={portId} goodId={good.good_id} />
@@ -453,7 +457,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
       : [
           { key: 'bought', label: t('trade.bought'), value: sale?.cost == null ? null : money(sale.cost), testid: 'sale-pair-bought' },
           { key: 'sells', label: t('desk.sells'), value: sale?.total == null ? null : money(sale.total), testid: 'sale-pair-sells' },
-          { key: 'profit', label: t('desk.profit'), value: profit === null ? null : signed(profit), tone: profit !== null && profit < 0 ? 'danger' : 'success', testid: 'trade-profit' },
+          { key: 'profit', label: t(profit !== null && profit < 0 ? 'ui.loss' : 'desk.profit'), value: profit === null ? null : signed(profit), tone: profit !== null && profit < 0 ? 'danger' : 'success', testid: 'trade-profit' },
         ]
   return (
     <Sheet
@@ -461,7 +465,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
       fleet={fleet}
       portId={portId}
       city={city}
-      good={{ good_id: good.good_id, code: good.code, name: good.name, category: good.category, price: side === 'buy' ? good.buy : good.sell }}
+      good={{ good_id: good.good_id, code: good.code, name: good.name, category: good.category, rarity: good.rarity, class: good.class, price: side === 'buy' ? good.buy : good.sell }}
       head={head}
       wide={wide}
       sides={sides}
@@ -595,7 +599,7 @@ function TripAct({
     ...(sells
       ? [
           { key: 'sells', label: t('desk.sells'), value: go.sellRow?.proceeds == null ? null : money(go.sellRow.proceeds), testid: 'sale-pair-sells' },
-          { key: 'profit', label: t('desk.profit'), value: profit === null ? null : signed(profit), tone: (profit !== null && profit < 0 ? 'danger' : 'success') as BillFigure['tone'], testid: 'trade-profit' },
+          { key: 'profit', label: t(profit !== null && profit < 0 ? 'ui.loss' : 'desk.profit'), value: profit === null ? null : signed(profit), tone: (profit !== null && profit < 0 ? 'danger' : 'success') as BillFigure['tone'], testid: 'trade-profit' },
         ]
       : [
           {

@@ -690,9 +690,16 @@ test(`COMMAND: the route row opens the route page, the queue below it may not mo
   // the city's goods load after the press; let them land before measuring
   await settled(page.getByTestId('desk-trade'))
   const row = page.getByTestId('route-row')
+  // 2026-12-03 (the port renewal): while routes are DARK (the local build) the row is not drawn at all: a door that says "Not open
+  // yet" is a dead end (docs/design/ui-review-2026-12-03.md, flows). The mechanism below is held once routes are lit.
+  await page.waitForTimeout(1500)
+  if ((await row.count()) === 0) {
+    await expect(page.getByTestId('desk-trade'), 'a closed route still stands as a dead end').not.toContainText('Not open yet')
+    return
+  }
   await expect(row).toBeVisible()
   // The route book has landed (the label names what it read), so no late text moves the row.
-  await expect(row).toContainText(/Not open yet|No route|Route ·/)
+  await expect(row).toContainText(/No route|Route ·/)
   // the route stands with the orders at the foot of the Buy face (below the map and the city's goods), so
   // the sheet is brought to it FIRST — the press itself must then scroll nothing (a scroll would read as a move).
   await row.scrollIntoViewIfNeeded()

@@ -150,7 +150,7 @@ for (const size of SIZES) {
       const lossBill = page.getByTestId('good-detail')
       const warn = lossBill.getByTestId('trade-no-gain')
       await expect(warn).toBeVisible({ timeout: 60_000 })
-      await expect(warn).toContainText('No better buyer in reach.')
+      await expect(warn).toContainText('No gain')
       const qty = lossBill.getByTestId('trade-tray-qty').or(lossBill.getByTestId('trade-units-none'))
       await expect(qty.first()).toBeVisible()
       expect((await warn.boundingBox())!.y).toBeLessThan((await qty.first().boundingBox())!.y)
