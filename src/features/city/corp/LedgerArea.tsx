@@ -8,7 +8,7 @@ import type { Money } from './money'
 // with no box. THE LINES ARE HQ'S ONE MONEY READING (money.ts), the same the desk's hero figure draws (board/RateWhy.tsx): the board's
 // running lines an hour, or today's Report by section while the board serves none (dark included: it used to read nothing then, and
 // said "Nothing yet" beside History's profit, docs/design/ui-review-2026-12-03.md). NO CLIENT DIVISION and no net here: the net is the
-// hero's. A lone line is the net again, said as one line; with none, one line says so. While the reads are asked, the slots stand.
+// hero's. A lone line is the net again, said as one line; with none, one line says so. The four slots stand in every state.
 // One press: the Report's fold (Today / Week / All, by line), and pressed again it closes.
 
 /** How many lines stand on HQ: the largest, in the server's order. */
@@ -41,8 +41,8 @@ export function LedgerArea({ money }: { money: Money }) {
         className="flex w-full flex-col gap-2 border-t border-hairline pt-3 text-left"
         data-testid="corp-ledger-open"
       >
-        {/* the lines' slots stand while the read is asked and when there are lines; with none, one line says so */}
-        {Array.from({ length: waiting || drawn.length > 0 ? LINES : 1 }, (_, i) => {
+        {/* the lines' slots stand in every state (asked, lines, none), so the answer moves nothing under it; with none, the first says so */}
+        {Array.from({ length: LINES }, (_, i) => {
           const l = drawn[i]
           return (
             <span key={i} className="flex h-5 items-center gap-3">
