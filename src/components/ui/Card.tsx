@@ -177,20 +177,15 @@ export function Card({
   )
 }
 
-/** A STAT CARD: one labelled figure and nothing else — the page's live band (at sea, trades, the world's money). From 640 px the
- *  label (14 px, muted) stands over the figure (26 px, tabular). ON A PHONE THE CARD IS ONE LINE, the label at its left and the
- *  figure at its right, and the figure is the LINE'S size (16 px), as a statement line's is (StatCell `look="line"`): at the
- *  figure face `132,402,575 🪙` did not fit beside `Gold in play` in 324 px, so the figure dropped under its label when the read
- *  landed and the card grew from 54 px to 78, pushing the page down (measured 2026-12-03, tests/stats.watchHold.spec.ts).
- *  The figure counts to its new value (`StatCell` → `Counter`). Every other prop is a `StatCell`'s. */
+/** A STAT CARD: one labelled figure and nothing else — the page's live band (at sea, trades, the world's money). At every width
+ *  the label (14 px, muted) stands over the figure (26 px, tabular), so the card's height is the same with the read out ("—")
+ *  and landed (`132,402,575 🪙`): a figure beside its label wrapped under it on a phone when the read landed and pushed the page
+ *  down (tests/stats.watchHold.spec.ts), and a figure shrunk to the line's 16 px broke the 24-px figure law. On a phone the card
+ *  is a line of the strip (no box). The figure counts to its new value (`StatCell` → `Counter`). Every other prop is a `StatCell`'s. */
 export function StatCard({ className = '', ...stat }: Omit<ComponentProps<typeof StatCell>, 'look'>) {
   return (
     <Card compact className={STRIP_LINE_PHONE}>
-      <StatCell
-        look="stacked"
-        className={`max-sm:flex-row max-sm:flex-wrap max-sm:items-baseline max-sm:justify-between max-sm:gap-x-4 max-sm:[&_[data-figure-box]>span:first-child]:text-t-body ${className}`}
-        {...stat}
-      />
+      <StatCell look="stacked" className={className} {...stat} />
     </Card>
   )
 }
