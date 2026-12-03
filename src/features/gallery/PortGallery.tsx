@@ -8,6 +8,7 @@ import {
   ChoiceRows,
   CompassRose,
   Crate,
+  FleetPicture,
   DetailFolds,
   Empty,
   FOLD,
@@ -25,15 +26,15 @@ import {
   Row,
   SheetSection,
   ShipMark,
-  ShipScene,
   StateGlyph,
   Stepper,
   Tile,
   type BerthState,
+  type FleetPictureShip,
   type ShipKind,
   type SkylineKind,
 } from '../../components/ui'
-import { SmallPaperChart } from '../../chart'
+import { registerHullClasses, SmallPaperChart } from '../../chart'
 import { COIN } from '../../lib/format'
 
 // THE PORT'S GALLERY (2026-12-03, docs/design/renewal-2026-12-03/b-port.md): every new primitive and every picture of the
@@ -78,7 +79,28 @@ const HOURS: readonly (readonly [hour: number, word: string])[] = [
   [23, 'night'],
 ]
 const HULLS: readonly ShipKind[] = ['pinnace', 'caravel', 'nau']
-const STATES: readonly BerthState[] = ['idle', 'loading', 'sea']
+
+// THE GALLERY'S FLEETS. A fleet's hulls are her served classes (FleetPicture `fleetHullsOf`, through the chart's `hullTierOf`), and a
+// class is known once a snapshot has named it: the world store does that in the game, the gallery names the three it draws here
+// (a barca is a sloop, a carlat a brig, a nau a frigate), so the page still reads no store.
+registerHullClasses([
+  { code: 'barca', rig: 'fore', tier: 1, size: 1 },
+  { code: 'carlat', rig: 'fore', tier: 2, size: 2 },
+  { code: 'nau', rig: 'square', tier: 3, size: 3 },
+])
+/** A served fleet's ships (`FleetView.ships`), the first her flagship. */
+const shipsOf = (fleet: string, codes: readonly string[]): FleetPictureShip[] =>
+  codes.map((class_code, i) => ({ id: `${fleet}-${i}`, class_code, is_flagship: i === 0 }))
+const GAIVOTA = shipsOf('gaivota', ['carlat'])
+const ANDORINHA = shipsOf('andorinha', ['nau', 'barca'])
+const CEGONHA = shipsOf('cegonha', ['carlat', 'nau', 'barca', 'carlat'])
+const ARMADA = shipsOf('armada', ['nau', 'nau', 'carlat', 'barca', 'carlat', 'barca', 'nau', 'barca', 'carlat'])
+const FLEETS: readonly (readonly [name: string, ships: FleetPictureShip[], state: BerthState])[] = [
+  ['Gaivota', GAIVOTA, 'idle'],
+  ['Andorinha', ANDORINHA, 'loading'],
+  ['Cegonha', CEGONHA, 'sea'],
+  ['Armada de Santa Maria', ARMADA, 'idle'],
+]
 
 // Lisbon to Seville by sea: down the coast, round Cape St Vincent, along the Algarve and up the Guadalquivir. A gallery's
 // fixture (in the game the course is the served one).
@@ -351,11 +373,7 @@ export function PortGallery() {
               { kind: 'port', plate: <Plate label="Port" onClick={() => setDoor('port')} on={door === 'port'} aria-pressed={door === 'port'}>3</Plate> },
               { kind: 'inn', plate: <Plate label="Inn" onClick={() => setDoor('inn')} on={door === 'inn'} aria-pressed={door === 'inn'}>6</Plate> },
             ]}
-            berths={[
-              { hull: 'caravel', state: 'idle', plate: <Plate name label={<StateGlyph state="idle" />} onClick={() => setBerth('a')} on={berth === 'a'} aria-pressed={berth === 'a'}>Gaivota</Plate> },
-              { hull: 'nau', state: 'loading', plate: <Plate name label={<StateGlyph state="loading" />} onClick={() => setBerth('b')} on={berth === 'b'} aria-pressed={berth === 'b'}>Andorinha</Plate> },
-              { hull: 'pinnace', state: 'sea', plate: <Plate name label={<StateGlyph state="sea" />} onClick={() => setBerth('c')} on={berth === 'c'} aria-pressed={berth === 'c'}>Cegonha</Plate> },
-            ]}
+            berths={FLEETS.slice(0, 3).map(([name, ships, state]) => ({ id: name, name, ships, state, onClick: () => setBerth(name), on: berth === name }))}
           />
         </div>
         <div className="mt-4 hidden lg:block">
@@ -372,17 +390,13 @@ export function PortGallery() {
               { kind: 'port', plate: <Plate label="Port">3 ships</Plate> },
               { kind: 'inn', plate: <Plate label="Inn">6 hands</Plate> },
             ]}
-            berths={[
-              { hull: 'caravel', state: 'idle', plate: <Plate name label={<StateGlyph state="idle" />}>Gaivota</Plate> },
-              { hull: 'nau', state: 'loading', plate: <Plate name label={<StateGlyph state="loading" />}>Andorinha</Plate> },
-              { hull: 'pinnace', state: 'sea', plate: <Plate name label={<StateGlyph state="sea" />}>Cegonha</Plate> },
-            ]}
+            berths={FLEETS.map(([name, ships, state]) => ({ id: name, name, ships, state }))}
           />
         </div>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="gallery-quay-hours">
           {HOURS.map(([hour, word]) => (
             <Block key={word} name={word}>
-              <PortScene kind="latin" hour={hour} label={`Lisbon port, ${word}`} doors={[{ kind: 'hall' }, { kind: 'market' }, { kind: 'inn' }]} berths={[{ hull: 'caravel', state: 'idle' }]} />
+              <PortScene kind="latin" hour={hour} label={`Lisbon port, ${word}`} doors={[{ kind: 'hall' }, { kind: 'market' }, { kind: 'inn' }]} berths={[{ id: 'g', name: 'Gaivota', ships: ANDORINHA, state: 'idle' }]} />
             </Block>
           ))}
         </div>
@@ -395,8 +409,8 @@ export function PortGallery() {
                 label={`A ${kind} port at dusk`}
                 doors={[{ kind: 'hall' }, { kind: 'market' }, { kind: 'production' }, { kind: 'port' }, { kind: 'inn' }]}
                 berths={[
-                  { hull: 'pinnace', state: 'idle' },
-                  { hull: 'nau', state: 'sea' },
+                  { id: 'c', name: 'Cegonha', ships: CEGONHA, state: 'loading' },
+                  { id: 'g', name: 'Gaivota', ships: GAIVOTA, state: 'sea' },
                 ]}
               />
             </Block>
@@ -406,15 +420,15 @@ export function PortGallery() {
 
       <SheetSection heading="Market" data-testid="gallery-market-section">
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,390px)_minmax(0,400px)_minmax(0,390px)]">
-          <Block name="band, a ship buying">
-            <MarketScene hour={6} hull="caravel" label="Lisbon market at dawn" data-testid="gallery-market">
-              <Plate label="Gaivota" className="absolute bottom-2 left-2">
+          <Block name="band, a fleet of one buying">
+            <MarketScene hour={6} fleet={{ name: 'Gaivota', ships: GAIVOTA, state: 'loading' }} label="Lisbon market at dawn" data-testid="gallery-market">
+              <Plate label="Hold" className="absolute bottom-2 left-2">
                 0 / 180
               </Plate>
             </MarketScene>
           </Block>
-          <Block name="tall, night">
-            <MarketScene hour={23} hull="nau" label="Lisbon market at night" tall />
+          <Block name="tall, night, a fleet of four">
+            <MarketScene hour={23} fleet={{ name: 'Cegonha', ships: CEGONHA, state: 'loading' }} label="Lisbon market at night" tall />
           </Block>
           <Block name="band, no ship, day">
             <MarketScene hour={12} label="Lisbon market by day" />
@@ -422,25 +436,48 @@ export function PortGallery() {
         </div>
       </SheetSection>
 
-      <SheetSection heading="Ships" data-testid="gallery-ships-section">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="gallery-ship-bands">
-          {HULLS.flatMap((hull) =>
-            STATES.map((state) => (
-              <Block key={`${hull}-${state}`} name={`${hull}, ${state}`}>
-                <ShipScene hull={hull} state={state} hour={state === 'sea' ? 12 : 18} label={`A ${hull}, ${state}`} className="rounded-sheet" />
-              </Block>
-            )),
-          )}
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="gallery-ship-talls">
-          {STATES.map((state, i) => (
-            <Block key={state} name={`tall, ${state}`}>
-              <ShipScene hull={HULLS[i]} state={state} hour={6} size="tall" label={`A ${HULLS[i]}, ${state}`} className="rounded-sheet" />
+      {/* A FLEET IS NEVER ONE SHIP (FleetPicture.tsx): her flagship in front, the rest astern, ×count on her plate. 1, 2, 4 and 9 ships. */}
+      <SheetSection heading="Fleets" data-testid="gallery-fleets-section">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-testid="gallery-fleet-cards">
+          {FLEETS.map(([name, ships, state]) => (
+            <Block key={name} name={`card, ${ships.length === 1 ? '1 ship' : `${ships.length} ships`}, ${state}`}>
+              <FleetPicture place="card" name={name} ships={ships} state={state} hour={state === 'sea' ? 12 : 18} className="rounded-sheet" data-testid="gallery-fleet-card" />
             </Block>
           ))}
-          <Block name="tall, empty berth">
-            <ShipScene hull="caravel" state="idle" hour={6} size="tall" empty label="An empty berth" className="rounded-sheet" />
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="gallery-fleet-states">
+          {(['idle', 'loading', 'sea'] as const).map((state) => (
+            <Block key={state} name={`card, 4 ships, ${state}, night`}>
+              <FleetPicture place="card" name="Cegonha" ships={CEGONHA} state={state} hour={23} className="rounded-sheet" />
+            </Block>
+          ))}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="gallery-fleet-talls">
+          {FLEETS.map(([name, ships], i) => (
+            <Block key={name} name={`tall, ${ships.length === 1 ? '1 ship' : `${ships.length} ships`}`}>
+              <FleetPicture place="card" size="tall" name={name} ships={ships} state={(['loading', 'sea', 'idle', 'idle'] as const)[i]} hour={6} className="rounded-sheet" data-testid="gallery-fleet-tall" />
+            </Block>
+          ))}
+          <Block name="tall, no ship yet">
+            <FleetPicture place="card" size="tall" name="Nova" ships={[]} state="idle" hour={6} className="rounded-sheet" />
           </Block>
+        </div>
+        <div className="mt-4 mx-auto w-full max-w-[390px]">
+          <Block name="quay: fleets of 2, 4 and 9 at their berths">
+            <PortScene
+              data-testid="gallery-fleet-quay"
+              kind="latin"
+              hour={12}
+              label="Lisbon port by day"
+              doors={[{ kind: 'hall' }, { kind: 'market' }, { kind: 'inn' }]}
+              berths={FLEETS.slice(1).map(([name, ships]) => ({ id: name, name, ships, state: 'idle' as const }))}
+            />
+          </Block>
+        </div>
+        <div className="mt-4 bv-paper flex flex-wrap items-start gap-3 p-3" data-testid="gallery-fleet-marks">
+          {FLEETS.map(([name, ships, state]) => (
+            <FleetPicture key={name} place="map" name={name} ships={ships} state={state} data-testid="gallery-fleet-mark" />
+          ))}
         </div>
         <div className="mt-4 flex flex-wrap items-end gap-4" data-testid="gallery-ship-marks">
           {HULLS.map((hull) => (

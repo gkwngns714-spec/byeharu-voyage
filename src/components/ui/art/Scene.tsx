@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 // A DRAWN SCENE, AND WHAT IS LAID OVER IT (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "every screen is a drawn place,
 // a picture on top").
 //
-// ONE FRAME FOR EVERY PICTURE OF THE PORT (PortScene, MarketScene, ShipScene). The picture is an inline <svg> drawn in a fixed frame
+// ONE FRAME FOR EVERY PICTURE OF THE PORT (PortScene, MarketScene, FleetPicture). The picture is an inline <svg> drawn in a fixed frame
 // (`w` × `h`, the art's own units) and scaled to the width it is given, keeping its shape (`aspect-ratio`), so it never crops and
 // never scrolls sideways. Over it stands ONE layer the same size: the SLOTS, placed in the frame's own units as percentages, so
 // a plate laid over a door stays over that door at every width.

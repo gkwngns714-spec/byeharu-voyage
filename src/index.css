@@ -760,9 +760,16 @@ html:lang(ko) body {
     transform: translateY(2px);
   }
 
-  /* A PLATE's face: dark, lit from above, so it reads as a small sign hung on the thing it describes. */
+  /* A PLATE's face: dark, lit from above, so it reads as a small sign hung on the thing it describes. Its face is dark WHEREVER it
+     hangs, so its words keep the dark face's inks even on paper (a fleet's mark on the ink chart, FleetPicture `map`): the paper's
+     re-pointed inks would be dark ink on a dark plate. */
   .bv-plate-face {
     background-image: linear-gradient(#1a2940, #0e1828);
+    --color-ink: #f4efe4;
+    --color-ink-muted: #c6beac;
+    --color-ink-faint: #9c9482;
+    --color-accent: var(--color-brass);
+    --color-info: var(--color-at-sea);
   }
 
   /* Quiet entrance for newly-arrived log lines (the Ledger feed). */

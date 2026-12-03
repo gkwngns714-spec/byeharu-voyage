@@ -75,7 +75,9 @@ export interface QuayArtOpts {
   /** unset: Lisbon's own castle and cathedral (the Latin picture) */
   landmarks?: Landmarks
   doors?: readonly { k: DoorKind; cx: number; s?: number }[]
-  berths?: readonly { cx: number; y: number; kind: ShipKind; state: BerthState; s: number }[]
+  /** each berth's stretch of the jetty (`x0`..`x1`), its waterline `y` and scale `s`: the lamp, the crates and the derrick, the pennant
+   *  of a fleet away. NO SHIP: the fleet moored there is a `FleetPicture` laid over the berth (art/FleetPicture.tsx). */
+  berths?: readonly { x0: number; x1: number; y: number; state: BerthState; s: number }[]
   jetty?: readonly [number, number]
   /** a harbour tower standing in the water (the Latin picture, wide only) */
   belemX?: number
@@ -94,21 +96,23 @@ export interface MarketArtOpts {
   arcW: number
   arches?: number
   goods?: readonly (readonly [kind: 'c' | 'b' | 's', x: number, size: number, lift?: number])[]
-  ship?: { kind: ShipKind; x: number; y: number; s: number }
+  /** the gangplank down to the buying fleet's flagship (where `fleetFit` stood her); the fleet itself is a `FleetPicture` laid over */
+  plank?: { x: number; y: number; s: number }
 }
-export interface ShipSceneArtOpts {
+export interface FleetSceneArtOpts {
   id: string
   sky?: SkyPhase
   w: number
   h: number
   mode: BerthState
-  kind: ShipKind
-  s?: number
-  /** the waterline, and where she lies along it */
-  wl?: number
-  sx?: number
-  /** an empty berth: her buoy and pennant, no ship */
-  empty?: boolean
+  /** her hulls, the flagship first (`fleetHullsOf`); none: an empty berth, her buoy and pennant */
+  kinds: readonly ShipKind[]
+  /** the largest she is drawn (a lone ship); a bigger fleet is drawn smaller so every hull fits the frame */
+  maxS: number
+  /** the waterline */
+  wl: number
+  /** the left part of the frame (a fraction of `w`) kept clear of her hulls: the caller's plate stands there */
+  plate?: number
 }
 
 /** The game's hour (0-24) → the sky it is drawn under. */
@@ -334,6 +338,80 @@ export function ship(kind: ShipKind, o: ShipOpts = {}) {
   return `<g transform="${t}" opacity="${dim}">${g}</g>`
 }
 
+/* ------------------------------------------------------------------ fleets */
+
+// A FLEET IS NEVER ONE SHIP (owner 2026-12-03: "the picture portraits as ships, but it is fleet - multiple ships").
+// THE ONE ARRANGEMENT of a fleet's hulls, used by every picture that draws one (art/FleetPicture.tsx, and through it the quay, the
+// market, the card and the chart's mark): her FLAGSHIP in front at full size, and every other ship of hers astern of her and
+// behind, in rows of four that stand further off (smaller, higher on the water) and step half a place astern, so each hull keeps
+// her own masts in view. Every hull is drawn in her own class (`kinds`, flagship first). Pure and seeded by nothing: the same
+// fleet is the same picture on every render.
+
+/** One hull of a fleet, where it stands against the flagship (in the flagship's units) and how large. */
+export interface FleetHullAt {
+  readonly kind: ShipKind
+  readonly dx: number
+  readonly dy: number
+  readonly k: number
+  readonly lead: boolean
+}
+/** Each hull's own extent around her waterline origin, sails set or furled: [left, right, top, bottom]. */
+const HULL_BOX: Record<ShipKind, readonly [number, number, number, number]> = {
+  caravel: [-48, 62, -86, 4],
+  nau: [-62, 72, -102, 5],
+  pinnace: [-42, 59, -80, 4],
+}
+const ROW = 4
+
+/** Her hulls in DRAWING order (the farthest first, the flagship last). */
+export function fleetLayout(kinds: readonly ShipKind[]): FleetHullAt[] {
+  if (kinds.length === 0) return []
+  const back: FleetHullAt[] = kinds.slice(1).map((kind, i) => {
+    const r = Math.floor(i / ROW)
+    const c = i % ROW
+    return { kind, dx: -(62 + 50 * c) - 25 * r, dy: -(5 + 12 * r), k: 0.8 * 0.82 ** r, lead: false }
+  })
+  back.sort((a, b) => a.dy - b.dy || a.dx - b.dx)
+  return [...back, { kind: kinds[0], dx: 0, dy: 0, k: 1, lead: true }]
+}
+
+/** The box her hulls stand in, in the flagship's units (her waterline origin at 0,0). */
+export function fleetBounds(kinds: readonly ShipKind[]): { x0: number; x1: number; y0: number; y1: number } {
+  const at = fleetLayout(kinds)
+  if (at.length === 0) return { x0: -40, x1: 40, y0: -60, y1: 4 }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+  for (const h of at) {
+    const [l, r, t, b] = HULL_BOX[h.kind]
+    x0 = Math.min(x0, h.dx + l * h.k)
+    x1 = Math.max(x1, h.dx + r * h.k)
+    y0 = Math.min(y0, h.dy + t * h.k)
+    y1 = Math.max(y1, h.dy + b * h.k)
+  }
+  return { x0, x1, y0, y1 }
+}
+
+/** Where a fleet stands in a stretch of water: the scale that fits her every hull between `x0` and `x1` and under `top`, never over
+ *  `maxS`, and her flagship's x with the whole fleet centred in the stretch. */
+export function fleetFit(kinds: readonly ShipKind[], o: { x0: number; x1: number; wl: number; top: number; maxS: number }) {
+  const b = fleetBounds(kinds)
+  const s = Math.max(0.05, Math.min(o.maxS, (o.x1 - o.x0) / (b.x1 - b.x0), (o.wl - o.top) / -b.y0))
+  const x = (o.x0 + o.x1) / 2 - ((b.x0 + b.x1) / 2) * s
+  return { s, x, left: x + b.x0 * s, right: x + b.x1 * s, top: o.wl + b.y0 * s }
+}
+
+/**
+ * Her hulls, drawn: each one a `<g data-fleet-hull="kind">` (the flagship's marked `data-flagship`), so a page can count them.
+ * `water` lays the sea's colour over each hull's keel, so a ship astern sits IN the water behind the one in front of her.
+ */
+export function fleetArt(kinds: readonly ShipKind[], o: { x: number; y: number; s: number; sails?: 'furled' | 'set'; ink?: boolean; water?: string | null }): string {
+  let g = ''
+  for (const h of fleetLayout(kinds)) {
+    const sh = ship(h.kind, { x: o.x + h.dx * o.s, y: o.y + h.dy * o.s, s: h.k * o.s, sails: o.sails, ink: o.ink, water: o.water ?? null })
+    g += `<g data-fleet-hull="${h.kind}"${h.lead ? ' data-flagship=""' : ''}>${sh}</g>`
+  }
+  return g
+}
+
 /* ------------------------------------------------------- small quay things */
 
 function crate(x: number, y: number, z = 10) {
@@ -533,33 +611,24 @@ export function quayArt(o: QuayArtOpts): string {
   }
   for (const b of o.berths || []) {
     const z = b.s || 1
-    const px = b.cx - 64 * z
+    const px = b.x0 + 22 * z
+    const cx = (b.x0 + b.x1) / 2
     const dk = b.y - 16 * z
     // a lamp post at the head of each berth
     s += `<circle cx="${f(px - 12 * z)}" cy="${f(dk - 19 * z)}" r="${f(13 * z)}" fill="url(#${id}glow)"/>` + line(f(px - 12 * z), f(dk), f(px - 12 * z), f(dk - 18 * z), f(1.6 * z), '#2a1d14')
     s += `<rect x="${f(px - 14.4 * z)}" y="${f(dk - 23 * z)}" width="${f(4.8 * z)}" height="${f(5.6 * z)}" fill="${LAMP}" stroke="#2a1d14" stroke-width=".8"/>`
     if (b.state === 'sea') {
-      // an empty berth: her pennant on the jetty and a mooring buoy on the water
+      // her fleet is away: her pennant on the jetty and a mooring buoy on the water
       s += line(f(px + 14 * z), f(dk), f(px + 14 * z), f(dk - 44 * z), f(1.8 * z), '#2a1d14')
       s += `<path d="M${f(px + 14 * z)},${f(dk - 44 * z)} l${f(28 * z)},${f(4 * z)} l${f(-9 * z)},${f(4.4 * z)} l${f(9 * z)},${f(4.4 * z)} l${f(-28 * z)},${f(3.4 * z)}Z" fill="#7db4f0"/>`
-      s += `<ellipse cx="${f(b.cx + 14 * z)}" cy="${f(b.y + 3 * z)}" rx="${f(8 * z)}" ry="${f(5 * z)}" fill="#c9553f"/><ellipse cx="${f(b.cx + 14 * z)}" cy="${f(b.y + 1.4 * z)}" rx="${f(8 * z)}" ry="${f(3 * z)}" fill="#de6d55"/><rect x="${f(b.cx + 13 * z)}" y="${f(b.y - 9 * z)}" width="${f(2 * z)}" height="${f(9 * z)}" fill="#2a1d14"/>`
-      s += `<ellipse cx="${f(b.cx + 14 * z)}" cy="${f(b.y + 6 * z)}" rx="${f(24 * z)}" ry="${f(2.6 * z)}" fill="none" stroke="#cfe0ff" stroke-width=".9" opacity=".32"/><ellipse cx="${f(b.cx + 14 * z)}" cy="${f(b.y + 7.4 * z)}" rx="${f(38 * z)}" ry="${f(4 * z)}" fill="none" stroke="#cfe0ff" stroke-width=".8" opacity=".16"/>`
-    } else {
-      if (b.state === 'loading') {
-        // crates on the boards and a derrick swinging one aboard
-        s += crate(px - 4 * z, dk - 1 * z, 9 * z) + crate(px + 6 * z, dk - 1 * z, 8 * z) + crate(px + 1 * z, dk - 10 * z, 8 * z)
-        s += line(f(px + 20 * z), f(dk), f(px + 20 * z), f(dk - 58 * z), f(2.2 * z), '#6a4a2e') + line(f(px + 20 * z), f(dk - 54 * z), f(px + 56 * z), f(dk - 66 * z), f(1.8 * z), '#6a4a2e') + line(f(px + 20 * z), f(dk - 30 * z), f(px + 40 * z), f(dk - 60 * z), f(1.2 * z), '#6a4a2e')
-        s += line(f(px + 56 * z), f(dk - 66 * z), f(px + 56 * z), f(dk - 40 * z), 0.9, '#d7c9a6')
-        s += crate(px + 51 * z, dk - 30 * z, 10 * z)
-      }
-      s += `<ellipse cx="${b.cx}" cy="${f(b.y + 7 * z)}" rx="${f(52 * z)}" ry="${f(5 * z)}" fill="#050a14" opacity=".4"/>`
-      s += ship(b.kind, { x: b.cx, y: b.y, s: z, sails: 'furled', water: null })
-      s += `<rect x="${f(b.cx - 46 * z)}" y="${f(b.y + 6 * z)}" width="${f(9 * z)}" height="${f(16 * z)}" fill="${LAMP}" opacity=".13"/>`
-      let wd = `M${f(b.cx - 60 * z)},${b.y + 3}`
-      for (let k = 0; k < 12; k++) wd += ` q${f(5 * z)},${f(-2.4 * z)} ${f(10 * z)},0`
-      s += `<path d="${wd} V${f(b.y + 10 * z)} H${f(b.cx - 60 * z)}Z" fill="#1a2b49"/><path d="${wd}" stroke="#dbe7ff" stroke-width="1" fill="none" opacity=".5"/>`
-      // mooring line to the jetty
-      s += `<path d="M${f(b.cx - 45 * z)},${f(b.y - 20 * z)} Q${f(px + 4 * z)},${f(b.y - 8 * z)} ${f(px - 2 * z)},${f(dk)}" stroke="#d7c9a6" stroke-width=".9" fill="none"/>`
+      s += `<ellipse cx="${f(cx + 14 * z)}" cy="${f(b.y + 3 * z)}" rx="${f(8 * z)}" ry="${f(5 * z)}" fill="#c9553f"/><ellipse cx="${f(cx + 14 * z)}" cy="${f(b.y + 1.4 * z)}" rx="${f(8 * z)}" ry="${f(3 * z)}" fill="#de6d55"/><rect x="${f(cx + 13 * z)}" y="${f(b.y - 9 * z)}" width="${f(2 * z)}" height="${f(9 * z)}" fill="#2a1d14"/>`
+      s += `<ellipse cx="${f(cx + 14 * z)}" cy="${f(b.y + 6 * z)}" rx="${f(24 * z)}" ry="${f(2.6 * z)}" fill="none" stroke="#cfe0ff" stroke-width=".9" opacity=".32"/><ellipse cx="${f(cx + 14 * z)}" cy="${f(b.y + 7.4 * z)}" rx="${f(38 * z)}" ry="${f(4 * z)}" fill="none" stroke="#cfe0ff" stroke-width=".8" opacity=".16"/>`
+    } else if (b.state === 'loading') {
+      // crates on the boards and a derrick swinging one aboard
+      s += crate(px - 4 * z, dk - 1 * z, 9 * z) + crate(px + 6 * z, dk - 1 * z, 8 * z) + crate(px + 1 * z, dk - 10 * z, 8 * z)
+      s += line(f(px + 20 * z), f(dk), f(px + 20 * z), f(dk - 58 * z), f(2.2 * z), '#6a4a2e') + line(f(px + 20 * z), f(dk - 54 * z), f(px + 56 * z), f(dk - 66 * z), f(1.8 * z), '#6a4a2e') + line(f(px + 20 * z), f(dk - 30 * z), f(px + 40 * z), f(dk - 60 * z), f(1.2 * z), '#6a4a2e')
+      s += line(f(px + 56 * z), f(dk - 66 * z), f(px + 56 * z), f(dk - 40 * z), 0.9, '#d7c9a6')
+      s += crate(px + 51 * z, dk - 30 * z, 10 * z)
     }
   }
   return s
@@ -608,33 +677,33 @@ export function marketArt(o: MarketArtOpts): string {
   }
   const y0 = Q + wallH
   s += water(sky, id, w, y0, h, o.sunX, 9)
-  if (o.ship) {
-    const b = o.ship
+  if (o.plank) {
+    // the gangplank from the quay down to the buying fleet's flagship (the fleet is laid over: art/FleetPicture.tsx)
+    const b = o.plank
     const zz = b.s
-    s += `<ellipse cx="${b.x}" cy="${b.y + 7 * zz}" rx="${f(52 * zz)}" ry="${f(5 * zz)}" fill="#050a14" opacity=".4"/>`
-    // gangplank
     s += `<path d="M${f(b.x - 30 * zz)},${f(b.y - 13 * zz)} L${f(b.x - 78 * zz)},${Q + 1} l${f(-9 * zz)},0 L${f(b.x - 36 * zz)},${f(b.y - 13 * zz)}Z" fill="#8a6238"/>`
-    s += ship(b.kind, { x: b.x, y: b.y, s: zz, sails: 'furled' })
-    let wd = `M${f(b.x - 60 * zz)},${b.y + 3}`
-    for (let i = 0; i < 12; i++) wd += ` q${f(5 * zz)},${f(-2.4 * zz)} ${f(10 * zz)},0`
-    s += `<path d="${wd} V${f(b.y + 10 * zz)} H${f(b.x - 60 * zz)}Z" fill="#1a2b49"/><path d="${wd}" stroke="#dbe7ff" stroke-width="1" fill="none" opacity=".5"/>`
   }
   return s
 }
 
-/** Seville from the river: the Giralda, the cathedral, the Torre del Oro. */
-
 /**
- * The roadstead: one hull drawn large, doing what she is doing.
- * mode: idle (at anchor off the city) | loading (alongside, a crate in the air) | sea (under sail)
+ * The roadstead: a FLEET drawn large (`fleetArt`: her flagship in front, the rest astern of her), doing what she is doing.
+ * mode: idle (at anchor off the city) | loading (alongside the quay, a crate in the air) | sea (under sail)
+ * No hulls: an empty berth, a buoy and a brass pennant (the "new fleet" tile's picture).
  */
-export function shipSceneArt(o: ShipSceneArtOpts): string {
-  const { w, h, mode, kind, s: z = 1 } = o
+export function fleetSceneArt(o: FleetSceneArtOpts): string {
+  const { w, h, mode, kinds, wl } = o
   const id = o.id
   const sky = SKIES[o.sky ?? 'dawn']
   const Q = Math.round(h * (mode === 'sea' ? 0.58 : 0.64))
-  const wl = o.wl ?? Math.round(h * 0.86)
-  const sx = o.sx ?? w * 0.5
+  const empty = kinds.length === 0
+  // the quay she lies against (loading), drawn at the lone ship's scale, and the water left to her fleet
+  const z = o.maxS
+  const clear = Math.round(w * (o.plate ?? 0))
+  const qx = mode === 'loading' && !empty ? Math.max(Math.round(w * 0.3), clear) : 0
+  const fit = fleetFit(kinds, { x0: Math.max(qx, clear) + (mode === 'idle' ? 22 : 8), x1: w - 8, wl, top: Math.max(6, Q * 0.08), maxS: o.maxS })
+  const fs = fit.s
+  const sx = fit.x
   let s = `<defs>${skyDefs(id, Q, sky)}</defs>`
   const sunX = mode === 'sea' ? w * 0.82 : w * 0.16
   s += skyBits(sky, id, w, Q, sunX, 31 + mode.length)
@@ -670,39 +739,42 @@ export function shipSceneArt(o: ShipSceneArtOpts): string {
       s += `<path d="M${f(xx)},${f(yy)} q${f(4 * k)},${f(-2.6 * k)} ${f(8 * k)},0 q${f(4 * k)},${f(-2.6 * k)} ${f(8 * k)},0" stroke="#dbe7ff" stroke-width="1" fill="none" opacity="${f(0.14 + r() * 0.2)}"/>`
     }
   }
-  if (mode === 'loading') {
+  if (mode === 'loading' && !empty) {
     // the quay she lies against
-    const qx = Math.max(8, sx - 96 * z) // a big hull in a narrow frame leaves the quay a sliver, never a negative width
     s += `<rect x="0" y="${f(wl - 22 * z)}" width="${f(qx)}" height="${f(h - wl + 22 * z)}" fill="#39466a"/><rect x="0" y="${f(wl - 22 * z)}" width="${f(qx)}" height="2" fill="#8794b6"/>`
     for (let y = wl - 12 * z; y < h; y += 9 * z) s += `<path d="M0,${f(y)}H${f(qx)}" stroke="#141c30" stroke-width="1" opacity=".2"/>`
     s += `<rect x="${f(qx - 3)}" y="${f(wl - 22 * z)}" width="3" height="${f(h - wl + 22 * z)}" fill="#232d48"/>`
     const g = wl - 22 * z
     s += crate(qx - 20 * z, g, 12 * z) + crate(qx - 34 * z, g, 12 * z) + crate(qx - 27 * z, g - 12 * z, 12 * z) + `<g>${barrel(qx - 50 * z, g, 9 * z, 13 * z)}</g>` + sack(qx - 64 * z, g, z) + crate(qx - 84 * z, g, 11 * z)
-    s += line(qx - 8 * z, g, qx - 8 * z, g - 60 * z, 3 * z, '#6a4a2e') + line(qx - 8 * z, g - 55 * z, qx + 58 * z, g - 70 * z, 2.4 * z, '#6a4a2e') + line(qx - 8 * z, g - 30 * z, qx + 30 * z, g - 63 * z, 1.4 * z, '#6a4a2e')
-    s += line(qx + 58 * z, g - 70 * z, qx + 58 * z, g - 40 * z, 1, '#d7c9a6')
-    s += crate(qx + 52 * z, g - 27 * z, 13 * z)
+    s += line(qx - 8 * z, g, qx - 8 * z, g - 60 * z, 3 * z, '#6a4a2e') + line(qx - 8 * z, g - 55 * z, qx + 40 * z, g - 70 * z, 2.4 * z, '#6a4a2e') + line(qx - 8 * z, g - 30 * z, qx + 24 * z, g - 63 * z, 1.4 * z, '#6a4a2e')
+    s += line(qx + 40 * z, g - 70 * z, qx + 40 * z, g - 40 * z, 1, '#d7c9a6')
+    s += crate(qx + 34 * z, g - 27 * z, 13 * z)
   }
-  if (o.empty) {
+  if (empty) {
     const bx = w * 0.5
     s += `<ellipse cx="${f(bx)}" cy="${f(wl + 3)}" rx="46" ry="5" fill="none" stroke="#cfe0ff" stroke-width="1" opacity=".25"/><ellipse cx="${f(bx)}" cy="${f(wl + 4)}" rx="70" ry="8" fill="none" stroke="#cfe0ff" stroke-width="1" opacity=".14"/>`
     s += `<rect x="${f(bx - 2)}" y="${f(wl - 44)}" width="4" height="40" fill="#2a1d14"/><path d="M${f(bx + 2)},${f(wl - 44)} l30,5 l-10,5 l10,5 l-30,4Z" fill="#e2b45c"/><ellipse cx="${f(bx)}" cy="${f(wl)}" rx="16" ry="10" fill="#c9553f"/><ellipse cx="${f(bx)}" cy="${f(wl - 3)}" rx="16" ry="6" fill="#de6d55"/>`
     return s
   }
-  s += `<ellipse cx="${f(sx)}" cy="${f(wl + 7 * z)}" rx="${f(56 * z)}" ry="${f(5 * z)}" fill="#050a14" opacity=".4"/>`
+  const mid = (fit.left + fit.right) / 2
+  const half = (fit.right - fit.left) / 2
+  s += `<ellipse cx="${f(mid)}" cy="${f(wl + 7 * fs)}" rx="${f(half + 4 * fs)}" ry="${f(5 * fs)}" fill="#050a14" opacity=".4"/>`
   if (mode === 'idle') {
-    // anchor cable and a marker buoy
-    s += `<path d="M${f(sx + 46 * z)},${f(wl - 18 * z)} Q${f(sx + 62 * z)},${f(wl - 4 * z)} ${f(sx + 70 * z)},${f(wl + 6 * z)}" stroke="#d7c9a6" stroke-width="1" fill="none"/>`
-    s += `<ellipse cx="${f(sx - 86 * z)}" cy="${f(wl + 4 * z)}" rx="${f(6 * z)}" ry="${f(4 * z)}" fill="#c9553f"/><rect x="${f(sx - 87 * z)}" y="${f(wl - 5 * z)}" width="${f(2 * z)}" height="${f(8 * z)}" fill="#2a1d14"/>`
+    // the flagship's anchor cable, and a marker buoy astern of the last of her ships
+    s += `<path d="M${f(sx + 46 * fs)},${f(wl - 18 * fs)} Q${f(sx + 62 * fs)},${f(wl - 4 * fs)} ${f(sx + 70 * fs)},${f(wl + 6 * fs)}" stroke="#d7c9a6" stroke-width="1" fill="none"/>`
+    const bx = Math.max(6 * fs + 2, fit.left - 12 * fs)
+    s += `<ellipse cx="${f(bx)}" cy="${f(wl + 4 * fs)}" rx="${f(6 * fs)}" ry="${f(4 * fs)}" fill="#c9553f"/><rect x="${f(bx - fs)}" y="${f(wl - 5 * fs)}" width="${f(2 * fs)}" height="${f(8 * fs)}" fill="#2a1d14"/>`
   }
-  s += ship(kind, { x: sx, y: wl, s: z, sails: mode === 'sea' ? 'set' : 'furled' })
-  s += `<rect x="${f(sx - 46 * z)}" y="${f(wl + 6 * z)}" width="${f(9 * z)}" height="${f(14 * z)}" fill="${LAMP}" opacity=".12"/>`
-  let wd = `M${f(sx - 64 * z)},${f(wl + 3)}`
-  for (let i = 0; i < 13; i++) wd += ` q${f(5 * z)},${f(-2.6 * z)} ${f(10 * z)},0`
-  s += `<path d="${wd} V${f(wl + 11 * z)} H${f(sx - 64 * z)}Z" fill="#16264280"/><path d="${wd}" stroke="#dbe7ff" stroke-width="1.1" fill="none" opacity=".55"/>`
+  s += fleetArt(kinds, { x: sx, y: wl, s: fs, sails: mode === 'sea' ? 'set' : 'furled', water: '#1a2b49' })
+  s += `<rect x="${f(sx - 46 * fs)}" y="${f(wl + 6 * fs)}" width="${f(9 * fs)}" height="${f(14 * fs)}" fill="${LAMP}" opacity=".12"/>`
+  let wd = `M${f(fit.left - 10 * fs)},${f(wl + 3)}`
+  const n = Math.ceil((fit.right - fit.left + 20 * fs) / (10 * fs))
+  for (let i = 0; i < n; i++) wd += ` q${f(5 * fs)},${f(-2.6 * fs)} ${f(10 * fs)},0`
+  s += `<path d="${wd} V${f(wl + 11 * fs)} H${f(fit.left - 10 * fs)}Z" fill="#16264280"/><path d="${wd}" stroke="#dbe7ff" stroke-width="1.1" fill="none" opacity=".55"/>`
   if (mode === 'sea') {
-    // bow wave and wake
-    s += `<path d="M${f(sx + 40 * z)},${f(wl + 2)} q${f(9 * z)},${f(-9 * z)} ${f(16 * z)},${f(1 * z)} q${f(-8 * z)},${f(-2 * z)} ${f(-16 * z)},${f(3 * z)}Z" fill="#eef4ff" opacity=".85"/>`
-    for (let i = 0; i < 5; i++) s += `<rect x="${f(sx - (62 + i * 24) * z)}" y="${f(wl + (3 + i * 1.6) * z)}" width="${f((20 - i * 2) * z)}" height="${f(1.6 * z)}" rx="1" fill="#eef4ff" opacity="${f(0.55 - i * 0.09)}"/>`
+    // the flagship's bow wave, and the fleet's wake astern
+    s += `<path d="M${f(sx + 40 * fs)},${f(wl + 2)} q${f(9 * fs)},${f(-9 * fs)} ${f(16 * fs)},${f(1 * fs)} q${f(-8 * fs)},${f(-2 * fs)} ${f(-16 * fs)},${f(3 * fs)}Z" fill="#eef4ff" opacity=".85"/>`
+    for (let i = 0; i < 5; i++) s += `<rect x="${f(fit.left - (8 + i * 24) * fs)}" y="${f(wl + (3 + i * 1.6) * fs)}" width="${f((20 - i * 2) * fs)}" height="${f(1.6 * fs)}" rx="1" fill="#eef4ff" opacity="${f(0.55 - i * 0.09)}"/>`
   }
   return s
 }

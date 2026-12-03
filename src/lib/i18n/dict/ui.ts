@@ -87,6 +87,9 @@ export const uiDict = defineDict({
     stateIdle: 'Idle',
     stateLoading: 'Loading',
     stateSea: 'At sea',
+    // a fleet's picture (art/FleetPicture.tsx): her count mark on its plate, and what the picture shows
+    fleetCount: '×{n}',
+    fleetPicture: { one: '{name}, {n} ship', other: '{name}, {n} ships' },
     clear: 'Clear',
     tabs: 'Tabs',
     resize: 'Resize',
