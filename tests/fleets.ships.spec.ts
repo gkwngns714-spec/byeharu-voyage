@@ -103,7 +103,7 @@ for (const glass of GLASSES) {
           await rows.nth(i).click()
           const shipPage = page.getByTestId('fleet-ship-page')
           await expect(shipPage).toBeVisible()
-          await expect(shipPage.locator('h1')).toHaveText(name)
+          await expect(shipPage.getByTestId('detail-title')).toHaveText(name)
           await expect(shipPage.getByTestId('fleet-fold-section')).toHaveCount(2)
           await expect(shipPage.getByTestId('cargo-bar')).toBeVisible()
           await expect(shipPage.getByTestId('ship-stores-water')).toContainText(w.water)

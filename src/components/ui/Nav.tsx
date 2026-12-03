@@ -85,18 +85,23 @@ export function Nav({
   return (
     <nav
       aria-label={t('ui.tabs')}
-      className={`flex shrink-0 items-stretch border-t border-edge bg-surface lg:h-full lg:flex-col lg:gap-1 lg:overflow-y-auto lg:border-r lg:border-t-0 lg:px-2 lg:py-3 ${className}`}
+      className={`flex shrink-0 items-stretch border-t border-hairline bg-night lg:h-full lg:flex-col lg:gap-1 lg:overflow-y-auto lg:border-r lg:border-t-0 lg:px-0 lg:py-3 ${className}`}
       {...rest}
     >
       {items.map((item) => {
         const on = item.id === current
         const isOpen = item.href === undefined && openGroup === item.id
         const cell = [
-          'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 lg:min-h-16 lg:flex-none lg:gap-1 lg:rounded-tile lg:px-1 lg:transition-colors',
-          on ? 'text-accent lg:bg-accent-soft' : 'text-ink-faint hover:text-ink lg:hover:bg-surface-2',
+          // THE LIT CELL WEARS A BRASS BAR (2026-12-03, b-port.md): on the cell's top edge on a phone, on its left edge on the rail. The
+          // tab you are on was shown by colour alone (docs/design/ui-review-2026-12-03.md); now a shape says it, the weight says it,
+          // and `aria-current="page"` says it to assistive tech. The bar is a pseudo-element: it takes no room, so lighting moves nothing.
+          'relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 lg:min-h-16 lg:flex-none lg:gap-1 lg:px-1 lg:transition-colors',
+          on
+            ? "text-accent before:absolute before:inset-x-5 before:top-0 before:h-[3px] before:rounded-b-[3px] before:bg-accent before:content-[''] lg:before:inset-x-auto lg:before:inset-y-3 lg:before:left-0 lg:before:h-auto lg:before:w-[3px] lg:before:rounded-b-none lg:before:rounded-r-[3px]"
+            : 'text-ink-muted hover:text-ink',
           // the group stands at the rail's foot, beside where its tray opens
           item.href === undefined ? 'lg:mt-auto' : '',
-          isOpen ? 'text-ink lg:bg-surface-2' : '',
+          isOpen ? 'bg-surface-2 text-ink' : '',
         ].join(' ')
         // THE MARK LEADS (2026-11-23, docs/design/visual-overhaul-2026-11-23.md, slice 1): the glyph stands on a pill that is
         // the lit cell's whole signal on a phone (the gold wash under a gold mark, the way a game's bar marks where you are),
@@ -105,15 +110,13 @@ export function Nav({
         const mark = (
           <span
             data-nav-mark=""
-            className={`flex h-7 w-full max-w-12 items-center justify-center rounded-chip transition-colors ${
-              on ? 'bg-accent-soft lg:bg-transparent' : isOpen ? 'bg-surface-2 lg:bg-transparent' : ''
-            }`}
+            className="flex h-7 w-full max-w-12 items-center justify-center"
           >
             <Icon name={item.icon} size={22} strokeWidth={on ? 2 : 1.75} />
           </span>
         )
         const label = (
-          <span data-testid={`nav-label-${item.id}`} className={`text-t-caption ${on ? 'font-semibold' : ''}`}>
+          <span data-testid={`nav-label-${item.id}`} className={`text-t-caption ${on ? 'font-bold' : ''}`}>
             {item.label}
           </span>
         )
@@ -123,6 +126,7 @@ export function Nav({
               key={item.id}
               href={item.href}
               data-testid={`nav-cell-${item.id}`}
+              aria-current={on ? 'page' : undefined}
               onClick={(e) => {
                 if (onNavigate === undefined || !isPlainClick(e)) return
                 e.preventDefault()
@@ -143,6 +147,8 @@ export function Nav({
             type="button"
             data-testid={`nav-cell-${item.id}`}
             aria-expanded={isOpen}
+            // lit: the screen you are on is one of this group's (it is not a link, so it is not "the page" itself)
+            aria-current={on ? 'true' : undefined}
             onClick={() => onGroup?.(item.id)}
             className={cell}
           >
@@ -181,7 +187,7 @@ export function MenuTile({
       aria-current={here ? 'page' : undefined}
       data-menu-tile=""
       className={`flex min-h-22 min-w-0 flex-col items-center justify-center gap-1.5 rounded-tile border px-1 py-2 transition-colors ${
-        here ? 'border-accent/40 bg-accent-soft text-accent' : 'border-edge bg-surface-2 text-ink hover:border-accent/30'
+        here ? 'border-accent bg-accent-soft text-accent shadow-halo' : 'border-edge bg-surface-2 text-ink hover:border-plate-edge'
       }`}
     >
       <span className={`flex h-10 w-10 items-center justify-center rounded-chip ${here ? 'bg-accent-soft' : 'bg-surface text-accent'}`}>

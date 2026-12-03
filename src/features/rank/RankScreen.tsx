@@ -279,7 +279,6 @@ function Board({
         data-testid="rank-page"
         // no `sideFirst`: on a phone your standing stands AFTER the board — the screen's purpose is the board, and its first
         // row is on the first glass (the Codex's lesson, 2026-11-02)
-        stickySide
         main={
           <ListPanel
             look="card"

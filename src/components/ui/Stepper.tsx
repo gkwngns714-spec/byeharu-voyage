@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Chip } from './Chip'
+import { useState, type ReactNode } from 'react'
 import { Icon } from './Icon'
 import { useT } from '../../lib/i18n'
 
@@ -52,6 +51,14 @@ import { useT } from '../../lib/i18n'
 //   · THE STEP IS THE CALLER'S, and the trade trays pass 1: the server reprices every ten but takes
 //     any count (TradeTray.tsx, UNIT_STEP).
 
+// ── 2026-12-03, "THE PORT IS A PLACE": THE SLIDER IS GONE (docs/design/renewal-2026-12-03/b-port.md "Deleted": "the slider next
+// to the stepper"). A quantity had THREE ways in (the − / + squares, the typed figure, a slider) and the slider was the one that
+// could not be used with care on a phone: 390 px of track for 4,000 tuns is ten tuns a pixel. What stands now is one line:
+//   [ − ]   the figure (typed, or the arrow keys)   [ + ]   [ Max ]
+// MAX IS THE STEPPER'S OWN: with no `presets` it draws ONE press, "Max", that goes to the ceiling. A caller that passes
+// `presets` (a keep-level, "All", its own word for the most) REPLACES it, so a quantity never has two Max presses.
+// THE KEYS the slider owned are the figure's: ↑ ↓ one step, PageUp / PageDown one lot, Home the floor, End the ceiling.
+// The line never re-flows as the figure grows: the figure's cell takes the room between the squares.
 export function Stepper({
   value,
   onChange,
@@ -68,19 +75,19 @@ export function Stepper({
 }: {
   value: number
   onChange: (next: number) => void
-  /** The slider's end: what is THERE (stock, berths, tuns). */
+  /** What is THERE (stock, berths, tuns). */
   max: number
-  /** The server's ceiling: what may be TAKEN. Drawn as a tick, and the clamp. Defaults to `max`. */
+  /** The server's ceiling: what may be TAKEN. The clamp, and where Max goes. Defaults to `max`. */
   cap?: number
   /** The floor: the least that means anything (one hand to hire; a hull mended no lower than it
    *  stands). Defaults to 0. */
   min?: number
-  /** What `−`, `+`, the arrows and the wheel move by. Defaults to 1. */
+  /** What `−`, `+` and the arrows move by. Defaults to 1. */
   step?: number
-  /** A round quantity — PageUp / PageDown move by it. Defaults to `step`. */
+  /** A round quantity: PageUp / PageDown move by it. Defaults to `step`. */
   lot?: number
   unit?: ReactNode
-  /** Chips over the slider — `max`, a keep-level, a common quantity. Optional. */
+  /** The presses after `+`: a keep-level, a common quantity, the caller's own word for the most. Unset: one "Max". */
   presets?: readonly { label: ReactNode; value: number }[]
   /** Names the quantity for assistive tech ("tuns of aniseed"). Not drawn. */
   label: string
@@ -88,14 +95,10 @@ export function Stepper({
 } & { 'data-testid'?: string }) {
   const t = useT()
   const ceiling = Math.min(cap ?? max, max)
-  // A floor above the ceiling is a caller's arithmetic gone wrong, not a control's: the floor
-  // yields, so the control can never demand more than may be taken.
   const floor = Math.max(0, Math.min(min, ceiling))
   const clamp = (n: number) => Math.max(floor, Math.min(ceiling, n))
-  const tickPct = max > 0 ? (ceiling / max) * 100 : 100
   const leap = Math.max(step, lot ?? step)
 
-  // THE TYPED DRAFT — digits only, local until it commits. Null means "show the value".
   const [draft, setDraft] = useState<string | null>(null)
   const commit = () => {
     if (draft === null) return
@@ -103,128 +106,77 @@ export function Stepper({
     if (Number.isFinite(n)) onChange(clamp(n))
     setDraft(null)
   }
-
-  // THE WHEEL. React binds `wheel` passively, where `preventDefault` is refused, so the listener
-  // is bound here — non-passive, on the slider only. The latest value and clamp are read through
-  // a ref so the listener is bound once and never goes stale.
-  const rangeRef = useRef<HTMLInputElement>(null)
-  const latest = useRef({ value, step, clamp, onChange })
-  useEffect(() => {
-    latest.current = { value, step, clamp, onChange }
-  })
-  useEffect(() => {
-    const el = rangeRef.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY === 0) return
-      e.preventDefault()
-      const { value, step, clamp, onChange } = latest.current
-      onChange(clamp(value + (e.deltaY < 0 ? step : -step)))
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  /** A key that moves the quantity: the typed draft is dropped, the figure shows the new value selected. */
+  const move = (next: number) => {
+    onChange(clamp(next))
+    setDraft(null)
+  }
+  const jumps = presets !== undefined && presets.length > 0 ? presets : [{ label: t('ui.max'), value: ceiling }]
+  const SQUARE =
+    'flex h-11 w-11 shrink-0 items-center justify-center rounded-control border-[1.5px] border-plate-edge text-accent transition hover:bg-accent-soft disabled:cursor-not-allowed disabled:border-edge disabled:text-ink-faint'
 
   return (
-    <div className={`flex flex-col gap-2 ${className}`} {...rest}>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-label={t('ui.less')}
-          onClick={() => onChange(clamp(value - step))}
-          disabled={value <= floor}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-surface-2 text-ink disabled:opacity-45"
-        >
-          <Icon name="minus" size={20} />
-        </button>
-        <div className="flex min-w-0 flex-1 items-baseline justify-center gap-1">
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            aria-label={t('ui.typed', { label })}
-            value={draft ?? value.toLocaleString()}
-            onFocus={(e) => {
-              setDraft(String(value))
-              e.currentTarget.select()
-            }}
-            onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                commit()
-                e.currentTarget.blur()
-              } else if (e.key === 'Escape') {
-                setDraft(null)
-                e.currentTarget.blur()
-              }
-            }}
-            size={Math.max(2, (draft ?? value.toLocaleString()).length)}
-            // h-11: the figure is a tap target now, and every target clears 44 px (§5,
-            // tests/primitives.geometry.spec.ts).
-            className="h-11 min-w-0 rounded-control bg-transparent px-1 text-center text-t-figure tabular-nums text-ink outline-none focus:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent"
-            data-testid="stepper-figure"
-          />
-          {unit !== undefined && <span className="text-t-caption text-ink-faint">{unit}</span>}
-        </div>
-        <button
-          type="button"
-          aria-label={t('ui.more')}
-          onClick={() => onChange(clamp(value + step))}
-          disabled={value >= ceiling}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-surface-2 text-ink disabled:opacity-45"
-        >
-          <Icon name="plus" size={20} />
-        </button>
-      </div>
-
-      {/* THE GAUGE. The track spans `max` — the world — and the tick stands where the server stops
-          you. A slider whose end IS the clamp hides the difference between "there is no more" and
-          "you may not have more", and those are two different refusals. */}
-      <div className="relative flex h-11 items-center">
-        <span aria-hidden="true" className="absolute h-1.5 w-full rounded-chip border border-edge bg-surface-2" />
-        <span
-          aria-hidden="true"
-          style={{ width: `${max > 0 ? (value / max) * 100 : 0}%` }}
-          className="absolute h-1.5 rounded-chip bg-accent"
-        />
-        {tickPct < 100 && (
-          <span
-            aria-hidden="true"
-            style={{ left: `${tickPct}%` }}
-            className="pointer-events-none absolute h-3 w-0.5 rounded-chip bg-warning"
-          />
-        )}
-        {/* The INPUT spans the whole track like the fill drawn under it does, so the thumb and
-            the fill agree; the floor is the clamp on what it may hand back, as the cap is. */}
+    <div className={`flex flex-wrap items-center gap-2 ${className}`} data-stepper data-value={value} {...rest}>
+      <button type="button" aria-label={t('ui.less')} onClick={() => onChange(clamp(value - step))} disabled={value <= floor} className={SQUARE}>
+        <Icon name="minus" size={20} strokeWidth={2} />
+      </button>
+      <div className="flex min-w-0 flex-1 basis-20 items-baseline justify-center gap-1">
         <input
-          ref={rangeRef}
-          type="range"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          role="spinbutton"
           aria-label={label}
-          min={0}
-          max={max}
-          step={step}
-          value={value}
-          onChange={(e) => onChange(clamp(Number(e.target.value)))}
+          aria-valuenow={value}
+          aria-valuemin={floor}
+          aria-valuemax={ceiling}
+          value={draft ?? value.toLocaleString()}
+          onFocus={(e) => {
+            setDraft(String(value))
+            e.currentTarget.select()
+          }}
+          onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
+          onBlur={commit}
           onKeyDown={(e) => {
-            if (e.key === 'PageUp' || e.key === 'PageDown') {
+            if (e.key === 'Enter') {
+              commit()
+              e.currentTarget.blur()
+            } else if (e.key === 'Escape') {
+              setDraft(null)
+              e.currentTarget.blur()
+            } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
               e.preventDefault()
-              onChange(clamp(value + (e.key === 'PageUp' ? leap : -leap)))
+              move(value + (e.key === 'ArrowUp' ? step : -step))
+            } else if (e.key === 'PageUp' || e.key === 'PageDown') {
+              e.preventDefault()
+              move(value + (e.key === 'PageUp' ? leap : -leap))
+            } else if (e.key === 'Home' || e.key === 'End') {
+              e.preventDefault()
+              move(e.key === 'Home' ? floor : ceiling)
             }
           }}
-          className="bv-range relative"
+          // as wide as its digits (tabular: 1ch each), so the unit stands right behind the figure
+          style={{ width: `calc(${Math.max(2, (draft ?? value.toLocaleString()).length)}ch + 0.75rem)` }}
+          className="h-11 min-w-0 max-w-full rounded-control bg-transparent px-1 text-center text-t-figure tabular-nums text-ink outline-none focus:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent"
+          data-testid="stepper-figure"
         />
+        {unit !== undefined && <span className="text-t-caption text-ink-muted">{unit}</span>}
       </div>
-
-      {presets !== undefined && presets.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {presets.map((p, i) => (
-            <Chip key={i} onClick={() => onChange(clamp(p.value))}>
-              {p.label}
-            </Chip>
-          ))}
-        </div>
-      )}
+      <button type="button" aria-label={t('ui.more')} onClick={() => onChange(clamp(value + step))} disabled={value >= ceiling} className={SQUARE}>
+        <Icon name="plus" size={20} strokeWidth={2} />
+      </button>
+      {jumps.map((p, i) => (
+        <button
+          key={i}
+          type="button"
+          onClick={() => onChange(clamp(p.value))}
+          disabled={clamp(p.value) === value}
+          className={`${SQUARE} w-auto! min-w-14 px-2 text-t-label font-bold`}
+          data-stepper-jump
+        >
+          {p.label}
+        </button>
+      ))}
     </div>
   )
 }

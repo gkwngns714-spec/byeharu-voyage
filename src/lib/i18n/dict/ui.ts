@@ -83,7 +83,10 @@ export const uiDict = defineDict({
     trayLess: 'Less',
     // its spoken name: the stepper's + is already called More
     trayMoreSpoken: 'Show details',
-    typed: '{label}, typed',
+    // a fleet's state, as the port says it (StateGlyph)
+    stateIdle: 'Idle',
+    stateLoading: 'Loading',
+    stateSea: 'At sea',
     clear: 'Clear',
     tabs: 'Tabs',
     resize: 'Resize',
@@ -187,7 +190,6 @@ export const uiDict = defineDict({
     trayMore: '더보기',
     trayLess: '접기',
     trayMoreSpoken: '자세히 보기',
-    typed: '{label}, 직접 입력',
     clear: '지우기',
     tabs: '탭',
     resize: '크기 조절',

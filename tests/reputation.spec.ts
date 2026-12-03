@@ -72,7 +72,7 @@ for (const size of SIZES) {
         // a new company: 0, with its word, left of the purse, and the bar stays inside the glass
         const bar = page.getByTestId('reputation')
         // THE TOP BAR'S FIGURE STANDS FROM 640 px UP. On a phone the bar has 17 px left beside the clocks and the purse, and
-        // a figure there cuts the game hour off (tests/shell.kstClock.spec.ts); the served number is still on the element.
+        // a figure there would push the date out; the served number is still on the element.
         const wide = size.width >= 640
         await expect(bar).toHaveAttribute('data-value', '0')
         if (wide) await expect(bar).toHaveText(/^0\s*Reputation$/)
@@ -84,7 +84,7 @@ for (const size of SIZES) {
             expect(rep.x, 'the figure starts inside the glass').toBeGreaterThanOrEqual(0)
             expect(rep.x + rep.width, 'Reputation stands left of the purse').toBeLessThanOrEqual(purse.x + 0.5)
           } else if ((await page.evaluate(() => document.documentElement.lang)) === 'en') {
-            // the line tests/shell.kstClock.spec.ts holds, in English. (In Korean the bar's own words are wider and the
+            // the game hour is never cut, in English. (In Korean the bar's own words are wider and the
             // hour is cut on main already, with or without this slice: the figure is not drawn on a phone either way.)
             const hour = (await page.getByTestId('game-clock').boundingBox())!
             const right = await page.getByTestId('game-clock').evaluate((el) => (el.parentElement as HTMLElement).getBoundingClientRect().right)

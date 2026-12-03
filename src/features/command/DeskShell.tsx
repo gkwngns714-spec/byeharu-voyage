@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
-import { Clip, Note, Segmented, Sheet, scrollRegionClass, useWide } from '../../components/ui'
+import { BarPlace, Note, Segmented, Sheet, scrollRegionClass, useWide } from '../../components/ui'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
 import { useCommandDraft } from '../../domain/order'
 import { useWorld } from '../../live/worldStore'
@@ -7,6 +7,7 @@ import type { FleetView } from '../../lib/rpc'
 import { DeskPanes, DeskStack, type DeskLayout } from './DeskFrame'
 import { FleetStrip } from './FleetStrip'
 import { TradeStatus } from './buysell/TradeStatus'
+import { PricesClock } from './PricesClock'
 import { useT } from '../../lib/i18n'
 
 // THE DESK'S SHELL — ONE FOR THE TRADE TAB AND THE OFFICE TAB (2026-11-16). Until then this was CommandScreen's own body,
@@ -101,10 +102,11 @@ export function DeskShell<F extends string>({
             strip being cut — the strip's basis is its own content (`flex-[1_1_auto]`), so the line breaks before anything is clipped. */}
         <header className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2 px-3 py-3 min-[90rem]:px-6" data-testid="desk-header">
           <div className="flex min-w-0 flex-[1_1_auto] items-center gap-6">
-            {/* THE PAGE'S CARD-TITLE VOICE (18 px; it was 14) — row 267, tests/command.design.spec.ts */}
-            <h1 className="shrink-0 text-t-card text-ink">{title}</h1>
+            {/* THE DESK'S NAME IS IN THE TOP BAR (2026-12-03, the port's one bar): it stood here too, so Trade was named twice */}
+            <BarPlace>{title}</BarPlace>
             <FleetStrip fleets={fleets} onSelect={selectFleet} fleet={fleet ?? null} inline />
           </div>
+          <PricesClock className="shrink-0" />
           {faces && (
             <Segmented<F> segments={faces.segments} value={faces.value} onChange={faces.onChange} label={faces.label} className="ml-auto shrink-0" />
           )}
@@ -120,10 +122,10 @@ export function DeskShell<F extends string>({
     // leaves, so a face that is ONE board (the City's building face) takes what the strip, the faces and its own header leave free instead of a
     // 12-rem cap — for EVERY face, so pressing one never moves the title (the press law). A face taller than the glass scrolls this box.
     <div className="flex h-full min-h-0 flex-col" data-testid={testid}>
-      <header className="flex shrink-0 items-center px-gutter pb-1 pt-2" data-testid="desk-header">
-        <h1 className="min-w-0 text-t-figure">
-          <Clip>{title}</Clip>
-        </h1>
+      {/* the desk's name is in the top bar (BarPlace); this line is the prices' clock, and it holds its height while no market is read */}
+      <header className="flex min-h-9 shrink-0 items-center justify-end gap-3 px-gutter pb-1 pt-2" data-testid="desk-header">
+        <BarPlace>{title}</BarPlace>
+        <PricesClock className="shrink-0" />
       </header>
       <div className={`flex flex-col ${scrollRegionClass}`} data-testid="desk-scroll" data-sheet-layout={board ? 'page' : undefined}>
         {/* WHERE SHE IS stands beside her name (2026-11-11, the trade-flow slice): in port, or under way to where and until

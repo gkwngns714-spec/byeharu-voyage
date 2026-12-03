@@ -37,31 +37,24 @@ import { Col, type ColWidth } from './Row'
 // (index.ts keeps it); §5 names it `Bar.trend` as an eventual home, and the fold waits for the
 // screen that needs both in one place.
 
+// ── THE PORT'S BAR (2026-12-03, docs/design/renewal-2026-12-03/b-port.md; the graft from C: "thick bars that fill") ──────────
+// A bar is THICK (10 px; 6 thin, 14 tall), sunk into the desk, notched in tenths, and its fill is lit along its top edge. The
+// tone is the MEANING, one word per idea: `accent` work (brass) · `info` a voyage (blue) · `success` a gain (green) ·
+// `neutral` a hold (pale) · `warning` · `danger`. On paper every fill is plain ink in a ruled groove (index.css `.bv-paper`).
 export type BarTone = 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'
 
 const FILL: Record<BarTone, string> = {
-  accent: 'bg-accent',
-  success: 'bg-success',
-  warning: 'bg-warning',
-  danger: 'bg-danger',
-  info: 'bg-info',
-  neutral: 'bg-ink-faint',
+  accent: 'bv-bar-fill bv-bar-brass',
+  success: 'bv-bar-fill bv-bar-gain',
+  warning: 'bv-bar-fill bv-bar-warn',
+  danger: 'bv-bar-fill bv-bar-loss',
+  info: 'bv-bar-fill bv-bar-sea',
+  neutral: 'bv-bar-fill bv-bar-hold',
 }
 
-/** The continuous fill: the same tone, lit toward its leading edge. */
-const RUN: Record<BarTone, string> = {
-  accent: 'bg-linear-to-r from-accent/65 to-accent',
-  success: 'bg-linear-to-r from-success/65 to-success',
-  warning: 'bg-linear-to-r from-warning/65 to-warning',
-  danger: 'bg-linear-to-r from-danger/65 to-danger',
-  info: 'bg-linear-to-r from-info/65 to-info',
-  neutral: 'bg-ink-faint',
-}
+export type BarSize = 'thin' | 'md' | 'tall'
 
-// THE TRACK IS SEEN WHEN IT IS EMPTY (2026-11-14, the second look pass). It was `surface-2`, one step off the card it lies on:
-// an empty hold or a store with nothing in it was a 4-px line nobody could tell from a divider. A fifth of the faint ink is a
-// groove on the card, on a tile and on the sea alike, and every fill still stands well clear of it.
-const TRACK = 'bg-ink-faint/20'
+const HEIGHT: Record<BarSize, string> = { thin: 'h-1.5', md: 'h-2.5', tall: 'h-3.5' }
 
 export function Bar({
   pct,
@@ -70,6 +63,7 @@ export function Bar({
   pending,
   pendingTone = 'accent',
   tone = 'accent',
+  size = 'md',
   figure,
   figureCol,
   label,
@@ -88,6 +82,8 @@ export function Bar({
   /** SEGMENTED form: how many segments there are. Its presence chooses the form. */
   of?: number
   tone?: BarTone
+  /** How thick: 10 px by default; `thin` (6) inside a row, `tall` (14) for a screen's one headline bar. */
+  size?: BarSize
   /** The trailing read — normally a `<Figure size="body">`. Sits after the bar, never inside it. */
   figure?: ReactNode
   /** IN A STACK OF BARS, the figure's fixed column (Row.tsx's `Col` scale), so every track in the
@@ -118,26 +114,27 @@ export function Bar({
         aria-valuenow={segmented ? filled : Math.round(clamped)}
         aria-valuemin={0}
         aria-valuemax={segmented ? (of as number) : 100}
-        className="flex h-1.5 min-w-0 flex-1 items-stretch gap-0.5 overflow-hidden rounded-chip"
+        className={`bv-bar-track flex min-w-0 flex-1 items-stretch gap-0.5 rounded-plate ${HEIGHT[size]} ${segmented || size === 'thin' ? '' : 'bv-bar-notched'}`}
         data-track
+        data-bar-tone={tone}
       >
         {segmented ? (
           Array.from({ length: of as number }, (_, i) => (
             <span
               key={i}
-              className={`h-full flex-1 rounded-chip ${i < filled ? FILL[tone] : TRACK}`}
+              className={`h-full flex-1 ${i < filled ? FILL[tone] : ''}`}
             />
           ))
         ) : (
-          <span className={`relative block h-full w-full rounded-chip ${TRACK}`}>
+          <span className="relative block h-full w-full">
             <span
-              className={`block h-full rounded-chip transition-[width] ${RUN[tone]}`}
+              className={`block h-full transition-[width] ${FILL[tone]}`}
               style={{ width: `${solidTo}%` }}
             />
             {pending !== undefined && washTo > washFrom && (
               <span
                 data-bar-pending
-                className={`absolute inset-y-0 rounded-chip opacity-40 ${FILL[pendingTone]}`}
+                className={`absolute inset-y-0 opacity-45 ${FILL[pendingTone]}`}
                 style={{ left: `${washFrom}%`, width: `${washTo - washFrom}%` }}
               />
             )}

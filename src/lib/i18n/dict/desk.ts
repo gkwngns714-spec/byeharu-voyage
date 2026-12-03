@@ -8,6 +8,8 @@ export const deskDict = defineDict({
     notDockedRO: '{fleet} is not here. View only.',
     cityBuildings: 'City buildings',
     tryAgain: 'Try again',
+    // when the quay's prices next move (PricesClock)
+    prices: 'Prices',
     investSide: 'Tap Invest to buy shares.',
     holdings: 'Shares',
     holdingsFailed: 'Shares not loaded.',

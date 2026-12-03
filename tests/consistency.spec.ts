@@ -354,7 +354,8 @@ test.describe('the screen says the rail’s word', () => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await page.setViewportSize(SIZES[0])
       await screen(page, route)
-      const title = (await page.locator('[data-testid="sheet-header"] h1').innerText()).trim()
+      // the screen's name is the page's one <h1>, in the top bar (BarPlace, 2026-12-03)
+      const title = (await page.locator('[data-testid="page-title"]').innerText()).trim()
       const cell = page.getByTestId(`nav-cell-${to}`)
       let word: string
       if ((await cell.count()) > 0) {

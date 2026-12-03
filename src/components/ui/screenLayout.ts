@@ -21,6 +21,10 @@ export const WIDE_QUERY = '(min-width: 1024px)'
 // Two variables carry it, set once (`pageVarsClass` for every route; the rail's width by the frame), so no screen and no tray spells the bar's height
 // or the rail's width a second time:
 //   --nav-h    what the bar takes off the glass's FOOT: 3.5 rem (56 px) on a phone, 0 from `lg` (the rail is at the side)
+//   --bar-h    what the top bar takes off the glass's HEAD: 3.25 rem (52 px) on a phone, 2.25 rem (36 px) from `lg` (MEASURED 2026-12-03: at 44 px the Trade
+//              desk's centre pane at 1,280 × 800 was 622 px and its one-line sales 668, 6 px over the 40-px slack of
+//              tests/small.screens.spec.ts; at 36 the pane is 630)
+//              (2026-12-03, the port's one bar; it was a 2-rem strip, written as `top-8` and `2rem` in four places)
 //   --rail-w   what the rail takes off the glass's LEFT: 0 on a phone, RAIL_REM from `lg` — inside the shell's frame only
 //              (`shellFrameClass`); a route outside the shell (the /ui gallery) has no rail and reads 0
 // The NavBar stays AFTER the content in the DOM (a phone's reading order, and the order every spec walks) and is drawn first
@@ -67,7 +71,7 @@ export function navTapAwayClass(): string {
 }
 
 /** The Menu tray's ceiling: the glass under the status strip (2 rem) and above the bar (`--nav-h`), less the bar's 1-px edge. */
-export const NAV_TRAY_CEILING = 'calc(100dvh - 2rem - var(--nav-h) - 1px)'
+export const NAV_TRAY_CEILING = 'calc(100dvh - var(--bar-h) - var(--nav-h) - 1px)'
 
 /** A DETAIL PAGE's column (a fleet's page, the yard's, the inn's): its header and its body stand in one centred column at most
  *  DETAIL_REM wide, so a three-section page reads as one block in the middle of a laptop, not three islands across it. */
@@ -122,7 +126,7 @@ export function pageVarsClass(): string {
   // pad: 1rem = 16 · md 1.5rem = 24 · lg 2rem = 32 · xl 2.5rem = 40. side: 22rem · xl 24rem · 90rem (1,440) 26rem = SIDE_REM
   // the shell (THE SHELL above): the bar's 3.5 rem at the foot on a phone and none from `lg`; NO rail here — a route outside the
   // shell (the /ui gallery) has none, so its tray stands where the page's side column is. The shell's frame sets the rail's width.
-  return '[--page-pad:1rem] md:[--page-pad:1.5rem] lg:[--page-pad:2rem] xl:[--page-pad:2.5rem] [--page-side:22rem] xl:[--page-side:24rem] min-[90rem]:[--page-side:26rem] [--nav-h:3.5rem] lg:[--nav-h:0rem] [--rail-w:0rem]'
+  return '[--page-pad:1rem] md:[--page-pad:1.5rem] lg:[--page-pad:2rem] xl:[--page-pad:2.5rem] [--page-side:22rem] xl:[--page-side:24rem] min-[90rem]:[--page-side:26rem] [--nav-h:3.5rem] lg:[--nav-h:0rem] [--rail-w:0rem] [--bar-h:3.25rem] lg:[--bar-h:2.25rem]'
 }
 
 /** The page container: centred, content at most PAGE_REM, margins 16 · 24 · 32 · 40 (`--page-pad`). */
@@ -152,7 +156,7 @@ export function pageThreeClass(): string {
  *  the rail leaves — and its width is `--page-side`. */
 export function trayDockPageClass(): string {
   // 40rem = PAGE_REM / 2
-  return 'lg:inset-auto lg:top-8 lg:bottom-0 lg:right-[max(var(--page-pad),calc(50%-var(--rail-w)/2-40rem))] lg:w-[var(--page-side)] lg:h-auto'
+  return 'lg:inset-auto lg:top-[var(--bar-h)] lg:bottom-0 lg:right-[max(var(--page-pad),calc(50%-var(--rail-w)/2-40rem))] lg:w-[var(--page-side)] lg:h-auto'
 }
 
 /** THE SLIDE-IN PANEL (owner, 2026-10-15: *"when i click location or a ship, i don't want a
@@ -175,7 +179,7 @@ export function traySideEdgeClass(): string {
   // 2026-11-04 (Map redesign, row 267): from `lg` it is `--page-side` wide (the Map's root sets the page vars, `pageVarsClass`).
   // 2026-11-05 (owner: "slide from the edge of the page"): its right edge is the WINDOW's edge (`right-0`, fixed), not the page's
   // right margin — that margin (up to 80 px at 1,440) was the gap. Rounded on the left only. Below `lg` it is the glass, as it was.
-  return 'fixed top-8 bottom-[var(--nav-h)] right-0 w-full lg:w-[var(--page-side)] lg:rounded-l-sheet bv-slide-in-right'
+  return 'fixed top-[var(--bar-h)] bottom-[var(--nav-h)] right-0 w-full lg:w-[var(--page-side)] lg:rounded-l-sheet bv-slide-in-right'
 }
 
 /** THE SECOND PANEL, SLID OUT FROM THE FIRST (owner, 2026-10-15: *"i want it to show by sliding
@@ -186,7 +190,7 @@ export function traySideEdgeClass(): string {
 export function traySideNextClass(): string {
   // 39rem = traySideEdgeClass's width · `--page-side`
   // 2026-11-04: from `lg` its right edge is the first panel's left edge — the window's edge + `--page-side` + a 1-rem gap.
-  return 'fixed top-8 bottom-[var(--nav-h)] right-0 w-full lg:right-[calc(var(--page-side)+1rem)] lg:w-[var(--page-side)] bv-slide-in-right lg:bv-slide-out-left'
+  return 'fixed top-[var(--bar-h)] bottom-[var(--nav-h)] right-0 w-full lg:right-[calc(var(--page-side)+1rem)] lg:w-[var(--page-side)] bv-slide-in-right lg:bv-slide-out-left'
 }
 
 /** The chart's corner chrome beside that panel — its right edge where the panel's left edge is.
@@ -198,3 +202,6 @@ export function chromeAsideSideTrayClass(): string {
   // 2026-11-04: the panel's left edge = `--page-side` + 1 rem from the window's edge (a second panel: + `--page-side` + 1 rem more).
   return 'lg:right-[calc(var(--page-side)+1rem)] lg:[body:has([data-testid=map-ship-panel])_&]:right-[calc(2*var(--page-side)+2rem)]'
 }
+
+/** THE TOP BAR'S FACE (2026-12-03): the night, a brass hairline under it, the bar's own height. One shape on every tab (app/TopBar.tsx). */
+export const TOP_BAR_CLASS = 'flex h-[var(--bar-h)] shrink-0 items-center gap-3 border-b border-hairline bg-night px-gutter'

@@ -93,7 +93,8 @@ const ARM = ({
   const has = (n: Node, id: string) =>
     n instanceof HTMLElement && (n.getAttribute('data-testid') === id || n.querySelector(`[data-testid="${id}"]`) !== null)
   const rangeOf = () =>
-    rangeId ? ((tray.querySelector(`[data-testid="${rangeId}"] input[type="range"]`) as HTMLInputElement | null)?.value ?? '') : ''
+    // the stepper says its quantity on itself (`data-value`; the slider that carried it is deleted, 2026-12-03)
+    rangeId ? (tray.querySelector(`[data-testid="${rangeId}"]`)?.getAttribute('data-value') ?? '') : ''
   const disabledOf = () =>
     buttonId ? ((tray.querySelector(`[data-testid="${buttonId}"]`) as HTMLButtonElement | null)?.disabled ?? null) : null
   let lastRange = rangeOf()
@@ -352,9 +353,9 @@ if (!TRADE_ON_DESK) test(`PORT › Trade (sell): count first, then three prices 
   ).toEqual([])
   await expect(sendSell).toHaveText(/^Sell \d+ units? · [\d,]+\s🪙$/, { timeout: 20_000 })
 
-  // ONE UNIT, THREE WAYS. The figure input and the slider are the one control (Stepper.tsx).
+  // ONE UNIT, THREE WAYS: the − square, the typed figure, the figure's keys (Stepper.tsx; the slider is deleted, 2026-12-03).
   const figure = tray.locator('[data-testid="stepper-figure"]')
-  const range = tray.locator('[data-testid="trade-tray-qty"] input[type="range"]')
+  const qty = tray.locator('[data-testid="trade-tray-qty"]')
   const less = tray.getByRole('button', { name: 'Less' })
   // (a) − from the lot, one press at a time, down to 1 — and no further.
   const start = Number((await figure.inputValue()).replace(/\D/g, ''))
@@ -369,16 +370,17 @@ if (!TRADE_ON_DESK) test(`PORT › Trade (sell): count first, then three prices 
   await figure.fill('1')
   await figure.press('Enter')
   await expect(figure).toHaveValue('1')
-  await expect(range).toHaveValue('1')
+  await expect(qty).toHaveAttribute('data-value', '1')
   await expect(sendSell).toHaveText(/^Sell 1 unit · [\d,]+\s🪙$/, { timeout: 20_000 })
-  // (c) the slider by keyboard: type 2, then ArrowLeft steps by ONE.
+  // (c) the figure's keys: type 2, then ArrowDown steps by ONE.
   await figure.click()
   await figure.fill('2')
   await figure.press('Enter')
-  await expect(range).toHaveValue('2')
-  await range.focus()
-  await range.press('ArrowLeft')
-  await expect(range).toHaveValue('1')
+  await expect(qty).toHaveAttribute('data-value', '2')
+  await figure.focus()
+  await figure.press('ArrowDown')
+  await expect(qty).toHaveAttribute('data-value', '1')
+  await figure.press('Enter')
   await expect(figure).toHaveValue('1')
   await expect(sendSell).toHaveText(/^Sell 1 unit · [\d,]+\s🪙$/, { timeout: 20_000 })
   // Nonsense reverts; Home clamps to the floor of one, not nought.
@@ -386,9 +388,10 @@ if (!TRADE_ON_DESK) test(`PORT › Trade (sell): count first, then three prices 
   await figure.fill('')
   await figure.press('Enter')
   await expect(figure).toHaveValue('1')
-  await range.focus()
-  await range.press('Home')
-  await expect(range).toHaveValue('1')
+  await figure.focus()
+  await figure.press('Home')
+  await expect(qty).toHaveAttribute('data-value', '1')
+  await figure.press('Enter')
 
   // AND IT SELLS ONE: the tray closes, and exactly one unit left the hold.
   await sendSell.click()

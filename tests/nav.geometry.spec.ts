@@ -441,3 +441,79 @@ test('nav: HQ leads, Trade follows; the City rail is the shell rail (HQ · Trade
   await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 60_000 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// THE PORT'S SHELL (2026-12-03, docs/design/renewal-2026-12-03/b-port.md; docs/design/ui-review-2026-12-03.md: "the current tab
+// is shown by colour only; the page title never changes"). ONE top bar, the same shape on every tab; the lit cell says so with a
+// SHAPE (a brass bar) and to assistive tech (aria-current); the page's one <h1> is the place in the bar; the document's title
+// follows the route; one clock; a skip link.
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+test('shell: one top bar that never changes shape, a brass bar and aria-current on the lit cell, one h1, one clock, a title per route', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await openApp(page, request, baseURL)
+  const read = () =>
+    page.evaluate(() => {
+      const bar = document.querySelector('[data-testid="top-bar"]')!
+      const r = bar.getBoundingClientRect()
+      const lit = [...document.querySelectorAll('[data-testid="nav-bar"] [aria-current]')]
+      const mark = lit[0] ? getComputedStyle(lit[0], '::before') : null
+      const h1 = [...document.querySelectorAll('h1')].filter((h) => h.getClientRects().length > 0)
+      return {
+        bar: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(),
+        position: getComputedStyle(bar).position,
+        lit: lit.map((el) => `${el.getAttribute('data-testid')}=${el.getAttribute('aria-current')}`),
+        mark: mark ? { color: mark.backgroundColor, w: parseFloat(mark.width), h: parseFloat(mark.height), content: mark.content } : null,
+        h1: h1.map((h) => ({ text: h.innerText.trim(), inBar: bar.contains(h), face: getComputedStyle(h).fontFamily })),
+        title: document.title,
+        clocks: ['kst-clock', 'kst-word', 'wall-clock'].filter((id) => document.querySelector(`[data-testid="${id}"]`) !== null),
+        barCountdown: bar.querySelector('[data-testid="prices-clock"]') !== null,
+        purse: bar.querySelector('[data-testid="purse"]') !== null,
+        date: bar.querySelector('[data-testid="game-date"]')?.textContent ?? '',
+        wider: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }
+    })
+  const seen: Record<string, Awaited<ReturnType<typeof read>>> = {}
+  for (const [to, word] of [
+    ['/command', 'Trade'],
+    ['/fleets', 'Fleets'],
+    ['/map', 'Map'],
+    ['/city', 'HQ'],
+  ] as const) {
+    await page.getByTestId('nav-bar').getByTestId(`nav-cell-${to}`).click()
+    await expect(page.getByTestId('nav-bar').getByTestId(`nav-cell-${to}`)).toHaveAttribute('aria-current', 'page')
+    await expect.poll(() => page.title(), { message: `${to}: the document's title did not follow the route` }).toBe(`${word} · Byeharu Voyage`)
+    await page.waitForTimeout(300)
+    const d = (seen[to] = await read())
+    expect(d.lit, `${to}: exactly one cell is the current page`).toEqual([`nav-cell-${to}=page`])
+    expect(d.mark?.content, `${to}: the lit cell has no bar`).not.toBe('none')
+    expect(d.mark?.color, `${to}: the lit cell's bar is not brass`).toBe('rgb(226, 180, 92)')
+    expect(Math.min(d.mark!.w, d.mark!.h), `${to}: the lit cell's bar is not 3 px thick`).toBe(3)
+    expect(d.h1.length, `${to}: the page has ${d.h1.length} visible <h1>: ${JSON.stringify(d.h1)}`).toBe(1)
+    expect(d.h1[0].inBar, `${to}: the <h1> is not the place in the top bar`).toBe(true)
+    expect(d.h1[0].text, `${to}: the bar's place`).toBe(word)
+    expect(d.h1[0].face, `${to}: the place does not wear the name face`).toMatch(/Iowan|Palatino|Georgia/)
+    expect(d.clocks, `${to}: a second clock stands in the shell`).toEqual([])
+    expect(d.barCountdown, `${to}: the prices' countdown is in the top bar`).toBe(false)
+    expect(d.purse && d.date.length > 4, `${to}: the bar lost its date or its purse`).toBe(true)
+    expect(d.position, `${to}: the top bar is sticky or fixed inside a scroller`).toBe('static')
+    expect(d.wider, `${to}: the page is wider than the glass`).toBe(false)
+  }
+  const shapes = new Set(Object.values(seen).map((d) => d.bar))
+  expect([...shapes], 'the top bar changed shape between tabs').toHaveLength(1)
+  console.log(`SHELL: the top bar is ${[...shapes][0]} (x,y,w,h) on Trade, Fleets, Map and HQ`)
+
+  // the prices' countdown is Trade's own content now
+  await page.getByTestId('nav-bar').getByTestId('nav-cell-/command').click()
+  await expect(page.getByTestId('prices-clock'), 'Trade does not say when its prices move').toBeVisible({ timeout: 60_000 })
+
+  // THE SKIP LINK is the keyboard's first stop, and it lands on the page
+  await page.keyboard.press('Tab')
+  const skip = page.getByTestId('skip-link')
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeVisible()
+  await page.keyboard.press('Enter')
+  expect(await page.evaluate(() => document.activeElement?.id), 'the skip link did not land on the page').toBe('page')
+})

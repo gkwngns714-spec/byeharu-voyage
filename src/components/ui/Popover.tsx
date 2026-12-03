@@ -51,7 +51,7 @@ export function Popover({
           aria-modal={false}
           aria-label={label}
           data-popover=""
-          className={`absolute left-0 top-full z-40 mt-1 rounded-tile bg-surface-2 shadow-float ${className}`}
+          className={`absolute left-0 top-full z-40 mt-1 rounded-tile border border-plate-edge bg-surface-2 shadow-float ${className}`}
           {...rest}
         >
           {children}

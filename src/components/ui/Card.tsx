@@ -42,7 +42,7 @@ type DataAttrs = { [K in `data-${string}`]?: string | number | boolean | undefin
 // ON A PHONE THE STRIP IS ONE CARD (2026-11-14, the look pass). Its cards are one line each there, and four bordered boxes of one
 // line, a gutter apart, stood at the head of every Stats face: about 280 px of frames before the face's own content. Below `sm` the
 // strip wears the card's surface once and each stat is a line in it, closed by a hairline; from `sm` they are cards, as before.
-const STRIP_PHONE = 'max-sm:rounded-sheet max-sm:border max-sm:border-edge max-sm:bg-surface max-sm:shadow-raise'
+const STRIP_PHONE = 'max-sm:rounded-sheet max-sm:border max-sm:border-hairline max-sm:bg-surface'
 const STRIP_LINE_PHONE =
   'max-sm:rounded-none! max-sm:border-x-0! max-sm:border-t-0! max-sm:bg-transparent! max-sm:bg-none! max-sm:px-0! max-sm:py-3! max-sm:shadow-none! max-sm:last:border-b-0!'
 
@@ -72,21 +72,19 @@ export function StatStrip({
  *  tray's column (352 · 384 · 416 px), top-aligned (neither is stretched to the other's height, so a short side leaves its
  *  space under it rather than padding a card); below 1,024 px they are one column. `sideFirst` puts the side ABOVE main
  *  there (a screen whose side holds what the main list is read with: the filters, the day's figures) and leaves the
- *  wide order alone. A tray opened from either slides over the side column. */
+ *  wide order alone. A tray opened from either slides over the side column.
+ *  THE SIDE STANDS WHERE IT IS (2026-12-03): it once could follow the scroll (`stickySide`), which broke the owner's law that
+ *  nothing follows the scroll (docs/design/ui-review-2026-12-03.md breach 4). The prop and its eleven callers are deleted. */
 export function PageSplit({
   main,
   side,
   sideFirst = false,
-  stickySide = false,
   className = '',
   ...rest
 }: {
   main: ReactNode
   side: ReactNode
   sideFirst?: boolean
-  /** From 1,024 px the side follows the scroll (a short side beside a long list: the day's figures and the movers beside 629 goods),
-   *  stopping under the pinned title. Off, it stands where it is. */
-  stickySide?: boolean
   className?: string
 } & DataAttrs & { 'data-testid'?: string }) {
   return (
@@ -94,7 +92,7 @@ export function PageSplit({
       <div className={`flex min-w-0 flex-col ${PAGE_GAP} ${sideFirst ? 'lg:order-1' : ''}`} data-page-main="">
         {main}
       </div>
-      <aside className={`flex min-w-0 flex-col ${PAGE_GAP} ${sideFirst ? 'order-first lg:order-2' : ''} ${stickySide ? 'lg:sticky lg:top-16' : ''}`} data-page-side="">
+      <aside className={`flex min-w-0 flex-col ${PAGE_GAP} ${sideFirst ? 'order-first lg:order-2' : ''}`} data-page-side="">
         {side}
       </aside>
     </div>

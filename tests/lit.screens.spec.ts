@@ -315,7 +315,7 @@ for (const locale of LOCALES) {
             const box = document.querySelector('[data-testid="top-bar-right"]')!.getBoundingClientRect()
             const date = document.querySelector('[data-testid="game-date"]')!.parentElement!
             if (date.scrollWidth > date.clientWidth + 1) out.push(`purse ${figure}: the date and hour are cut (${date.scrollWidth} > ${date.clientWidth})`)
-            for (const id of ['purse', 'kst-clock', 'kst-word']) {
+            for (const id of ['purse', 'bar-date']) {
               const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
               if (!el || el.getClientRects().length === 0) continue
               const b = el.getBoundingClientRect()

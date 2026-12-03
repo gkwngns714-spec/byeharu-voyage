@@ -1,49 +1,37 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-// THE BUTTON — flat, four variants, two heights.
+// THE BUTTON (2026-12-03, "the port is a place": docs/design/renewal-2026-12-03/b-port.md "Shapes").
 //
-// docs/UI_DIRECTION.md §5: "primary (accent fill, `ink` on it), secondary (surface-2), quiet
-// (text), destructive; 44 and 36; icon". That is the whole vocabulary. `.bv-brass` — the lit metal
-// plate with a rim that `primary` used to wear — is already a flat accent fill after step 1, and
-// step 10 deletes the name.
-//
-// ── THERE IS ONE BUTTON, AND THIS IS IT ────────────────────────────────────────────────────────
-// A second Button component beside this one would be the twelve hand-written chip recipes all over
-// again (buttonStyles.ts:31-35 counts them), so this file is REWRITTEN rather than added beside.
-// What that costs, stated rather than hidden: `primary` loses its 1px rim and `secondary` loses
-// its border — 2px of box each, because §4.3 says separation is a tone step and not a border —
-// and the `md` label goes from 14px to `t-body`'s 16px, which is the size §4.1 gives button text.
-// No screen file changes; four `size="sm"` buttons grow from 26px to 36px, which is the reach
-// floor being approached rather than a redesign.
-//
-// ── THE LEGACY VARIANT NAMES ARE GONE ──────────────────────────────────────────────────────────
-// `ghost`, `warning`, `success`, `chip`, `chip-on` and `chip-soft` once delegated to a second
-// recipe module (`buttonStyles.ts`) so screens could move over one at a time. Every caller has
-// moved — chips are `Chip`, selectable blocks are `Tile` — so that module and its branch are
-// deleted, and this file is the only author of a button's look.
+// THERE IS ONE BUTTON, AND THIS IS IT. Five voices, three heights, all at least 44 px to the finger.
+//   primary      THE BRASS BUTTON: lit brass with a hard lower lip, so it reads as the thing you press. A screen has ONE.
+//   secondary    the quiet LINE button: a brass line and a brass word on the desk (ink on paper). Everything that is not the one act.
+//   tonal        the line button with a wash: a second act that should still be found.
+//   quiet        a word alone.
+//   destructive  the loss colour, filled.
+// DISABLED IS READABLE: a dead button is a flat plate with a muted word (8.4 : 1 on the raised desk), never a faded one. The old
+// 45 % opacity put "Sail" at under 3 : 1 exactly when the player needed to read why it was dead.
+// `sm` is 44 px tall like the rest (it was 36: the welcome card's Start, the first press of every new player, was under the floor,
+// docs/design/ui-review-2026-12-03.md); it differs by its narrower padding and its 13-px word.
 
 export type ButtonTone = 'primary' | 'secondary' | 'tonal' | 'quiet' | 'destructive'
 
+const DEAD = 'disabled:border-edge disabled:bg-surface-2 disabled:bg-none disabled:text-ink-muted disabled:shadow-none'
+
 const TONE: Record<ButtonTone, string> = {
-  // The ONE interactive colour, filled. `text-bg` on it, which §4.4 measured at 9.92 : 1.
-  primary: 'bg-accent text-bg hover:bg-accent-hover',
-  // A tone step, not a border.
-  secondary: 'bg-surface-2 text-ink',
-  // THE ACT ON A TILE (2026-11-14, the look pass): a `secondary` button is `surface-2`, and so is the tile it stands on (a
-  // goods card's Buy and Sell were bare words). The accent wash and the accent word read as a button on every layer.
-  tonal: 'bg-accent-soft text-accent hover:bg-accent/20',
-  // Text only. It is a button because it does something, not because it looks like one.
-  quiet: 'text-ink-muted hover:text-ink',
-  destructive: 'bg-danger text-bg hover:bg-danger-hover',
+  primary: `bv-brass-face border border-transparent font-bold shadow-lip-small hover:brightness-105 ${DEAD}`,
+  secondary: `border border-plate-edge bg-accent/5 font-semibold text-accent hover:bg-accent/10 ${DEAD}`,
+  tonal: `border border-plate-edge bg-accent-soft font-semibold text-accent hover:bg-accent/20 ${DEAD}`,
+  quiet: 'border border-transparent text-ink-muted hover:text-ink disabled:text-ink-faint',
+  destructive: `border border-transparent bg-danger font-bold text-night hover:bg-danger-hover ${DEAD}`,
 }
 
-type ButtonSize = 'sm' | 'md' | 'icon'
+type ButtonSize = 'sm' | 'md' | 'lg' | 'icon'
 
 const SIZE: Record<ButtonSize, string> = {
-  // 36 — an in-row secondary action. Below the 44 floor on purpose and only ever beside something
-  // that is on it; §4.2's rhythm, not a third size.
-  sm: 'min-h-9 px-3 text-t-caption',
+  sm: 'min-h-11 px-3 text-t-caption',
   md: 'min-h-11 px-4 text-t-body',
+  /** the ONE act of a screen: 48 px, the 17-px word, the deep lip */
+  lg: 'min-h-12 px-5 text-[1.0625rem] leading-6',
   icon: 'h-11 w-11 p-0',
 }
 
@@ -65,16 +53,16 @@ export function Button({
 }) {
   const skin = [
     'inline-flex items-center justify-center gap-2 rounded-control transition',
-    'disabled:cursor-not-allowed disabled:opacity-45',
+    'disabled:cursor-not-allowed',
     TONE[variant],
     SIZE[size],
+    variant === 'primary' && size === 'lg' ? 'enabled:shadow-lip' : '',
     className,
   ]
     .filter(Boolean)
     .join(' ')
-
   return (
-    <button type="button" disabled={disabled || busy} className={skin} {...rest}>
+    <button type="button" disabled={disabled || busy} className={skin} data-button={variant} {...rest}>
       {busy ? (busyLabel ?? children) : children}
     </button>
   )

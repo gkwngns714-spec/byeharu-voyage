@@ -25,14 +25,14 @@ export function Empty({
 } & { 'data-testid'?: string }) {
   if (icon === undefined) {
     return (
-      <p className={`rounded-control bg-surface-2 px-3 py-3 text-t-caption text-ink-faint ${className}`} {...rest}>
+      <p className={`rounded-control border border-hairline px-3 py-3 text-t-caption text-ink-muted ${className}`} {...rest}>
         {children}
       </p>
     )
   }
   return (
-    <div className={`flex flex-col items-center gap-2 rounded-control bg-surface-2 px-3 py-4 text-center ${className}`} data-empty-mark={icon} {...rest}>
-      <span className="flex h-11 w-11 items-center justify-center rounded-chip bg-surface text-ink-muted" aria-hidden="true">
+    <div className={`flex flex-col items-center gap-2 rounded-control border border-hairline px-3 py-4 text-center ${className}`} data-empty-mark={icon} {...rest}>
+      <span className="flex h-11 w-11 items-center justify-center rounded-chip bg-surface-2 text-accent" aria-hidden="true">
         <Icon name={icon} size={24} strokeWidth={1.5} />
       </span>
       <p className="text-t-caption text-ink-muted">{children}</p>

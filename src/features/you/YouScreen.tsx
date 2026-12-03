@@ -78,7 +78,6 @@ function YouBody({ title }: { title: string }) {
       {player !== null && <HousePlate player={player} />}
       <PageSplit
         data-testid="you-page"
-        stickySide
         main={
           <>
             {player === null && <RoomLine />}

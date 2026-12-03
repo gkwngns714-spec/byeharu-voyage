@@ -188,16 +188,16 @@ export async function boxesOf(page: Page, sheet: string, ids: readonly string[])
  *  first; Rank is its second caller, so it lives here (2026-11-03). */
 export async function settled(page: Page, sheet: string): Promise<void> {
   const read = () =>
-    page.locator(sheet).evaluate((e) => ({ top: e.scrollTop, pinned: e.querySelector('[data-testid="sheet-header"]')?.getAttribute('data-pinned') === 'true' }))
+    page.locator(sheet).evaluate((e) => ({ top: e.scrollTop }))
   const seen: string[] = []
   for (let i = 0; i < 20; i++) {
     const a = await read()
     await page.waitForTimeout(250)
     const b = await read()
-    seen.push(`${a.top}/${a.pinned} → ${b.top}/${b.pinned}`)
-    if (a.top === b.top && a.pinned === b.pinned && (!b.pinned || b.top > 0)) return
+    seen.push(`${a.top} → ${b.top}`)
+    if (a.top === b.top) return
   }
-  throw new Error(`the sheet did not settle after a scroll (scrollTop/pinned, read a quarter second apart): ${seen.join(', ')}`)
+  throw new Error(`the sheet did not settle after a scroll (scrollTop, read a quarter second apart): ${seen.join(', ')}`)
 }
 
 /** The open tray's box (null when none stands). */

@@ -58,7 +58,8 @@ const READ = () => {
   const labels = [...(line?.querySelectorAll('[data-desk-mark] svg') ?? [])].map((e) => e.getBoundingClientRect().height)
   return {
     glass: innerWidth,
-    title: px(document.querySelector('[data-testid="desk-header"] h1')),
+    // the desk's title is the screen's name in the top bar since 2026-12-03 (BarPlace: the one <h1>, 22 px in the name face)
+    title: px(document.querySelector('[data-testid="page-title"]')),
     figures,
     labels,
     panes,

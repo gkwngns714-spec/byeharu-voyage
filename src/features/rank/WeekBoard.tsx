@@ -67,7 +67,6 @@ export function WeekBoard({ read }: { read: HousesWeek | null }) {
   return (
     <PageSplit
       data-testid="rank-week-page"
-      stickySide
       main={
         <ListPanel
           look="card"

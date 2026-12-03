@@ -146,7 +146,7 @@ function plateClass(state: 'on' | 'off' | 'held'): string {
 }
 
 /** The plate's face: its mark on a gold-washed disc, its word, its one figure. */
-function Plate({ icon, word, figure }: { icon: IconName; word: string; figure: PlateFigure | null }) {
+function DoorFace({ icon, word, figure }: { icon: IconName; word: string; figure: PlateFigure | null }) {
   return (
     <>
       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-chip text-accent sm:h-8 sm:w-8 sm:bg-accent-soft" data-plate-mark="">
@@ -451,6 +451,7 @@ function CityFrame({
       <main className="min-h-0 flex-1">
         <Sheet
           layout="page"
+          ownTitle
           data-testid="city-page"
           // THE CITY'S SKYLINE ACROSS THE TOP (2026-11-23, the visual overhaul's slice 7, principle 7): the harbour's regional picture
           // (components/ui/Skyline.tsx; `skylineOf` the one table, from the served culture), behind the title. It takes no room: the
@@ -473,7 +474,7 @@ function CityFrame({
                 <HqCityName port={port} onOpen={() => setHqList(true)} />
               </span>
               {kind && (
-                <span className="whitespace-nowrap text-t-label font-normal text-ink-muted" data-testid="city-kind">
+                <span className="whitespace-nowrap font-sans text-t-label font-normal text-ink-muted" data-testid="city-kind">
                   {t(kind.label)}
                 </span>
               )}
@@ -529,7 +530,7 @@ function CityFrame({
                     data-testid={`city-building-${b.id}`}
                     className={`${i < 2 ? 'col-span-3' : 'col-span-2'} sm:col-span-1 ${plateClass(selected === b.id ? 'on' : 'off')}`}
                   >
-                    <Plate icon={b.icon} word={t(b.label)} figure={plateFigure[b.id]} />
+                    <DoorFace icon={b.icon} word={t(b.label)} figure={plateFigure[b.id]} />
                   </button>
                 ))}
               </div>
@@ -544,11 +545,11 @@ function CityFrame({
                 {HQ_DOORS.map((d) =>
                   gate.shut(d.id) ? (
                     <div key={d.id} data-testid={`city-office-${d.id}-held`} className={plateClass('held')}>
-                      <Plate icon={d.icon} word={t(d.label)} figure={{ text: `${levelName(locale, FROM.track)} ${FROM.level}`, name: t('city.opensAt'), mark: 'levelUp' }} />
+                      <DoorFace icon={d.icon} word={t(d.label)} figure={{ text: `${levelName(locale, FROM.track)} ${FROM.level}`, name: t('city.opensAt'), mark: 'levelUp' }} />
                     </div>
                   ) : (
                     <button key={d.id} type="button" onClick={() => openHq({ sheet: d.id })} {...FOLD} data-testid={`city-office-${d.id}`} className={`relative ${plateClass('off')}`}>
-                      <Plate icon={d.icon} word={t(d.label)} figure={doorFigure[d.id]} />
+                      <DoorFace icon={d.icon} word={t(d.label)} figure={doorFigure[d.id]} />
                       <FoldMark size={14} className="absolute right-1.5 top-1.5" />
                     </button>
                   ),

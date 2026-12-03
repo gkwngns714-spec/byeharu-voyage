@@ -116,11 +116,11 @@ export function DetailFold({
       aria-label={typeof title === 'string' ? title : undefined}
       data-detail-page=""
       data-detail-fold=""
-      className="@container my-3 scroll-mt-3 rounded-card border border-l-4 border-accent/40 border-l-accent bg-surface text-ink shadow-sheet"
+      className="@container my-3 scroll-mt-3 rounded-sheet border border-l-[3px] border-hairline border-l-accent bg-surface text-ink"
       {...rest}
     >
       {/* the title, its figure and word turn onto a second line before the close is pushed off a 320-px glass */}
-      <header className="flex min-h-12 items-center gap-2 border-b border-edge pl-3 pr-1">
+      <header className="flex min-h-12 items-center gap-2 border-b border-hairline pl-3 pr-1">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 py-1">
           <h2 data-name="" className={`min-w-0 flex-1 ${KEEP_WORDS_CLASS} text-t-heading font-semibold`}>
             {title}
