@@ -418,6 +418,13 @@ for (const size of SIZES) {
       // THE CITY'S FIGURES ARE SERVED, NOT PLACEHOLDERS: wait for the hall read before the dash
       // sweep, or a slow first read would be mistaken for a dash where a figure is owed.
       if (route === 'city') await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
+      // THE DESK'S OPEN BILL (2026-12-03, the port renewal: on wide glass a good's bill stands open in its column): its figures are the
+      // trade's served reads, so the sweep waits for them to land (bounded, never throwing: a dash that stays is still caught below).
+      if (route === 'command')
+        await expect
+          .poll(() => page.locator('[data-testid="bill-figures"] [data-figure] > span:last-child').evaluateAll((es) => es.filter((e) => /^—/.test((e.textContent ?? '').trim())).length), { timeout: 60_000 })
+          .toBe(0)
+          .catch(() => undefined)
       // The desk is held to the dash ban too (row 37 fixed): its good sparkline draws nothing below
       // two served points, and `sparkAbsence` below proves every gap is the served absence itself.
       failures.push(...violations(await snapshot(page), `${size.width} ${route}`))
