@@ -12,7 +12,7 @@ import { useBestSend, useSendPress } from './bestSend'
 // to do"): her best sale from where she lies, in figures (the good, where, the profit, the time), and ONE brass button, Send, which opens
 // that trip's trade sheet in place. With no sale that pays, the button is Map, with her in hand: the chart is where a voyage is chosen.
 
-export function SendFleet({ fleet }: { fleet: FleetView }) {
+export function BerthSend({ fleet }: { fleet: FleetView }) {
   const t = useT()
   const best = useBestSend(fleet)
   const send = useSendPress()

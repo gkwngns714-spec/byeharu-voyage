@@ -34,7 +34,7 @@ import { useTripBoard } from '../features/command/plans/useTripBoard'
 import { AssignSheet, WorkerSheet } from '../features/city/corp/AssignSheet'
 import { PlaceFace } from '../features/city/PlaceFace'
 import { PLACE_WORD } from '../features/city/placeWords'
-import { SendFleet } from '../features/city/board/SendFleet'
+import { BerthSend } from '../features/city/board/BerthSend'
 import { AwayRecords } from './AwayRecords'
 import { askKey, askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } from './hqPlace'
 
@@ -248,7 +248,7 @@ function FleetSheet({ fleet, route, onClose }: { fleet: FleetView; route: boolea
     <DetailPage title={fleet.name} onClose={onClose} data-testid="hq-sheet-fleet">
       <PageBody>
         {/* an idle fleet's fold is never a dead end: her best sale from there, and Send */}
-        {idle && <SendFleet fleet={fleet} />}
+        {idle && <BerthSend fleet={fleet} />}
         {route && routeRow}
         {(!idle || laden) && (
           <>
