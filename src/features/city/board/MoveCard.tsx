@@ -1,13 +1,14 @@
 import { FOLD, FoldMark, Figure, IconDisc, KEEP_WORDS_CLASS, NeedChip, Note, goodIcon, tileToneClass, type NeedTone } from '../../../components/ui'
 import type { Move } from '../../../domain/hq'
 import { formatDucats, formatDucatsDelta, formatInt, formatRealShort } from '../../../lib/format'
-import type { HqMove, HqRace, HqRisk, ShipRole, ShipRoleWhy } from '../../../lib/rpc'
+import type { HqRace, HqRisk, ShipRole, ShipRoleWhy } from '../../../lib/rpc'
 import { properName, useT } from '../../../lib/i18n'
 import { PortFlag } from '../../../live/PortFlag'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { KIND_ICON, ROLE_ICON, ROLE_WORD } from './jobMarks'
 import { useServedPress } from './servedPress'
 import { useMoveFolds } from './useMovePress'
+import { useMoveTitle } from './moveTitle'
 import type { MoveData } from './useBoard'
 
 // ONE MOVE AS A CARD (docs/design/hq-command-2026-11-23.md): the activity's glyph on a disc, what it is (whole names, never cut), the
@@ -59,6 +60,7 @@ export function MoveCard({
   const goodByCode = useWorld((s) => s.goodByCode)
   // WHOSE MOVE IT IS needs saying only when she has more than one fleet (HQ names a thing once: with one fleet, her row says it)
   const manyFleets = useWorld((s) => s.fleets.length > 1)
+  const servedTitle = useMoveTitle()
   const refusal = useServedPress((s) => s.refused[move.id] ?? null)
   const pending = useServedPress((s) => s.pending === move.id)
   const d = move.data
@@ -69,31 +71,7 @@ export function MoveCard({
   if (d.kind !== 'served') return null
   const s = d.move
 
-  function servedTitle(m: HqMove): string {
-    switch (m.kind) {
-      case 'trade':
-        return t('hq.tradeTo', { good: goodName(m.needs.good ?? ''), port: portNameOf(portByCode, m.needs.to ?? '') })
-      case 'request':
-        return t('hq.fulfil', { good: goodName(m.needs.good ?? '') })
-      case 'yard':
-        // 0485 (lit): past the second hull, the yard's card is the next ship's, and names her role
-        return m.role ? t('hq.nextShip') : t('hq.secondShip')
-      case 'role':
-        return t('hq.roleOf', { role: t(ROLE_WORD[m.needs.role ?? 'guard']), ship: m.needs.ship_name ?? '' })
-      case 'land':
-        return t('hq.collect', { good: goodName(m.needs.good ?? '') })
-      case 'crew':
-        return t('hq.hireCaptain')
-      case 'invest':
-        return t('hq.investIdle')
-      case 'contract':
-        return m.act.rpc === 'cmd.deliver_contract'
-          ? t('hq.deliver', { good: goodName(m.needs.good ?? '') })
-          : t('hq.carry', { good: goodName(m.needs.good ?? ''), port: portNameOf(portByCode, m.needs.to ?? '') })
-    }
-  }
-
-const title = servedTitle(s)
+  const title = servedTitle(s)
   const fleetName = manyFleets ? (s.fleet_name ?? null) : null
   const headline =
     s.kind === 'yard'

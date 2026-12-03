@@ -25,7 +25,7 @@ import { Scene } from './Scene'
 // WHICH state she is in is the server's (`public.fleet_state_of`): the caller says which of the three the port draws.
 // DETERMINISTIC: the art is a pure function of her hulls, her state, the hour and the frame; no randomness at render.
 
-export type FleetPlace = 'quay' | 'card' | 'map'
+export type FleetPlace = 'quay' | 'card' | 'map' | 'hulls'
 
 const MAP_HULLS = 3
 const CARD = {
@@ -52,6 +52,8 @@ export type FleetPictureProps = Common &
     | { place: 'card'; /** the game's hour, for the sky */ hour: number; size?: 'band' | 'tall' }
     | { place: 'quay'; berth: FleetBerth }
     | { place: 'map' }
+    /** 2026-12-03 (HQ's desk, a fleet's row): the chart mark's hulls alone, `height` px tall, with no plate (the row says her name) */
+    | { place: 'hulls'; height?: number }
   )
 
 /** HER PLATE, the same on every place: her state (glyph and word) and her COUNT on its first line, her name (whole) under it.
@@ -120,7 +122,7 @@ export function FleetPicture(props: FleetPictureProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, hour, state, key, frame, berth?.w, berth?.h, berth?.wl, berth?.maxS, below, sails])
 
-  const drawn = props.place === 'map' ? Math.min(MAP_HULLS, n) : props.place === 'quay' && state === 'sea' ? 0 : n
+  const drawn = props.place === 'map' || props.place === 'hulls' ? Math.min(MAP_HULLS, n) : props.place === 'quay' && state === 'sea' ? 0 : n
   const data = { 'data-fleet-picture': props.place, 'data-ship-count': n, 'data-hulls-drawn': drawn, 'data-fleet-state': state, 'data-testid': testId }
 
   if (frame !== null) {
@@ -136,7 +138,9 @@ export function FleetPicture(props: FleetPictureProps) {
   if (berth !== null) {
     const pct = (v: number, of: number) => `${(v / of) * 100}%`
     return (
-      <div className={`relative h-full w-full ${className}`} {...data}>
+      // the berth's box reaches up over the quay wall (her masts against the town): it takes no press, so the doors' plates under it
+      // stay pressable; only her plate does (Corner)
+      <div className={`pointer-events-none! relative h-full w-full ${className}`} {...data}>
         {art !== '' && (
           <svg
             viewBox={`0 0 ${berth.w} ${berth.h}`}
@@ -162,19 +166,23 @@ export function FleetPicture(props: FleetPictureProps) {
     )
   }
 
-  // the chart's mark
+  // the chart's mark (and a row's hulls: the same drawing, taller, with no plate)
   const b = fleetBounds(kinds.slice(0, MAP_HULLS))
+  const tall = props.place === 'hulls' ? (props.height ?? 40) : 22
   const hulls =
     art === '' ? undefined : (
       <svg
         viewBox={`${b.x0 - 2} ${b.y0 - 2} ${b.x1 - b.x0 + 4} ${b.y1 - b.y0 + 4}`}
-        height={22}
-        width={Math.round((22 * (b.x1 - b.x0 + 4)) / (b.y1 - b.y0 + 4))}
-        aria-hidden="true"
+        height={tall}
+        width={Math.round((tall * (b.x1 - b.x0 + 4)) / (b.y1 - b.y0 + 4))}
+        aria-hidden={props.place === 'hulls' ? undefined : 'true'}
+        role={props.place === 'hulls' ? 'img' : undefined}
+        aria-label={props.place === 'hulls' ? label : undefined}
         className="shrink-0"
         dangerouslySetInnerHTML={{ __html: art }}
       />
     )
+  if (props.place === 'hulls') return <span className={`inline-flex shrink-0 ${className}`} {...data}>{hulls}</span>
   return (
     <span className={`inline-flex max-w-full ${className}`} {...data}>
       <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} lead={hulls} bright />

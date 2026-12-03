@@ -5,7 +5,7 @@ import { defineDict } from '../define'
 // harbour's and a land's name are the catalogue's; a Report section's word is the Report's own (`desk.sec*`).
 export const corpDict = defineDict({
   en: {
-    workers: 'Workers',
+    workers: 'Fleets',
     party: 'Party',
     assign: 'Assign',
     change: 'Change',

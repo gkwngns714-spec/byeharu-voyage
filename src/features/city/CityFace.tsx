@@ -10,7 +10,7 @@ import { PortYard } from '../../live/PortYard'
 import { useInn } from '../../live/useInn'
 import type { FleetView, SnapshotPort } from '../../lib/rpc'
 import { formatInt, formatOfTotal, formatPct } from '../../lib/format'
-import { useT, type TKey } from '../../lib/i18n'
+import { useT } from '../../lib/i18n'
 import { CityPanel } from './CityPanel'
 import { MarketFace } from './MarketFace'
 
@@ -52,13 +52,6 @@ import { MarketFace } from './MarketFace'
 
 export type CityBuilding = 'market' | 'port' | 'inn'
 
-/** One word per building, and the word's key beside it — never derived from the id. */
-const BUILDING_LABEL: Record<CityBuilding, TKey> = {
-  market: 'city.market',
-  port: 'city.port',
-  inn: 'city.inn',
-}
-
 /** A face's own player word, read off the one face table (live/cityFaces.ts) — never restated. */
 function faceWord(id: 'building_yard' | 'shipyard' | 'gear'): string {
   return PORT_FACES.find((f) => f.id === id)!.label
@@ -84,11 +77,10 @@ export function CityFacePanel({
   /** A fleet of yours lying HERE (the city's acting fleet), or null — read-only city. */
   fleet: FleetView | null
 }) {
-  const t = useT()
   // THE FACE STANDS IN A PAGE CARD (2026-11-04, the HQ on the page pattern): its title is the building's word, its rows keep
   // Row's own 52-px rhythm (the 44-px compaction of 2026-11-01 is gone: row 267, "too packed") and the page scrolls.
   return (
-    <CityPanel testId="city-face-panel" building={building} title={t(BUILDING_LABEL[building])}>
+    <CityPanel testId="city-face-panel" building={building}>
       {building === 'market' && <MarketFace port={port} fleet={fleet} />}
       {building === 'port' && <PortFace port={port} fleet={fleet} />}
       {building === 'inn' && <InnFace port={port} fleet={fleet} />}

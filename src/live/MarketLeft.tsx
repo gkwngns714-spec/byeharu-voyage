@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Clip, Figure, Note, PriceChart, Row, Skeleton, SpanPicker, StockGauge } from '../components/ui'
 import { useShellState } from '../app/shellState'
 import { formatOfTotal, formatPriceFigure } from '../lib/format'
@@ -27,6 +28,20 @@ export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; g
   const picked = usePickedGood(port.id, goods)
   const good = given ?? picked
   const trend = usePriceSeries(port.id, good?.good_id ?? null)
+  // A SPAN PRESSED KEEPS THE CHART (2026-12-03, docs/design/ui-review-2026-12-03.md #6: "1 week" or "All" took the chart away while its
+  // read was asked, and the rows under it jumped up): the last series of THIS good stands until the new span's answers
+  // and the room it stood in is held: a span with too few points draws no line, and the rows under it must not jump up
+  const room = useRef<HTMLDivElement>(null)
+  const [roomH, setRoomH] = useState(0)
+  useLayoutEffect(() => {
+    const el = room.current
+    if (!el) return
+    const seen = new ResizeObserver(() => setRoomH((h) => Math.max(h, el.offsetHeight)))
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [good?.good_id])
+  const [held, setHeld] = useState<{ good: string; series: NonNullable<typeof trend.series> } | null>(null)
+  if (trend.series !== undefined && good && (held?.series !== trend.series || held.good !== good.good_id)) setHeld({ good: good.good_id, series: trend.series })
   // 0347 (owner row 216): this city's news of this good and the world's headlines, a dot each on the time axis; a press opens the card
   const news = useChartNews('price', port.id, good?.good_id ?? null, firstAtMs((trend.series?.points ?? []).map((p) => ({ atMs: Date.parse(p.at) }))))
 
@@ -41,13 +56,13 @@ export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; g
       </div>
     )
   }
-  const series = trend.series
+  const series = trend.series ?? (held && held.good === good.good_id ? held.series : undefined)
   return (
     // A QUERY CONTAINER (index.css, `narrow:`): the chart card is half the glass on a phone — 163 px of room at 390, 128 at 320 — and its
     // span picker and its two rows ask THIS width how to stand. THE CARD SCROLLS WHOLE when the glass is too short for all of it (320×640:
     // the chart, a three-line legend, the span picker and the two rows are 450 px of a 395-px card) — nothing is clipped out of reach; at
     // 390×844 and 1280×800 it all stands at once and nothing scrolls.
-    <div className="@container bv-scroll flex h-full min-h-0 flex-col overflow-y-auto rounded-tile bg-surface px-2 py-1" data-testid="city-market-chart">
+    <div className="@container flex min-h-0 flex-col px-0 py-1" data-testid="city-market-chart">
       {/* THE GOOD'S NAME IS PRINTED WHOLE (2026-11-11): it was cut to make room for the two prices. The line wraps instead: where the
           name and the prices do not fit one line (a long name in a phone's 128-px card) the prices stand under the name. */}
       <div className="flex min-h-6 shrink-0 flex-wrap items-baseline justify-between gap-x-2">
@@ -59,6 +74,8 @@ export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; g
         </span>
       </div>
       <div className="shrink-0">
+        {/* the chart's room is held whatever the span holds (its tallest drawing so far) */}
+        <div ref={room} style={{ minHeight: roomH || undefined }} data-testid="city-market-chart-room">
         {series !== undefined ? (
           <PriceChart
             points={series.points}
@@ -71,6 +88,7 @@ export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; g
         ) : (
           <Skeleton className="mt-1 h-24 w-full" />
         )}
+        </div>
         <SpanPicker value={trend.span} onChange={trend.setSpan} className="mt-1" />
         {news.card}
       </div>

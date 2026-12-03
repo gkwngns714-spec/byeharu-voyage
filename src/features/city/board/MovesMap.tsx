@@ -7,7 +7,7 @@ import type { FleetView, HqMove } from '../../../lib/rpc'
 import { useCompanyFog } from '../../../live/useChartFog'
 import { useHqPorts } from '../../../live/useHqPorts'
 import { useWorld } from '../../../live/worldStore'
-import { harbourMarks, tradeOf } from './harbourMarks'
+import { courseOf, harbourMarks, tradeOf } from './harbourMarks'
 
 // BEST MOVES' SMALL MAP (owner, 2026-12-01: *"Best move ... should have a small map showing the best roots [routes]"*).
 // ONE map, `SmallChart` (the chart the Map and Trade tabs draw with), as a PICTURE (`still`: no zoom, no tap, nothing that could trap the
@@ -19,12 +19,6 @@ import { harbourMarks, tradeOf } from './harbourMarks'
 // and a card wears its harbour's number (`harbourMarks`, the one authority both the map and the cards read).
 
 const NO_FLEETS: readonly FleetView[] = []
-
-/** A card's course: each SAIL line's stored path as served; none where the server serves none. */
-function courseOf(m: HqMove): LatLon[][] {
-  if (m.act.rpc !== 'cmd.issue_lines') return []
-  return (m.act.args.lines ?? []).flatMap((l) => (l.path && l.path.length > 1 ? [l.path.map(([lat, lon]) => ({ lat, lon }))] : []))
-}
 
 /** The glass's box: one height before the read answers and after (a skeleton while it is asked, a quiet empty box with no trade card). */
 const BOX = 'h-44 w-full'

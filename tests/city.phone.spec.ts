@@ -52,8 +52,8 @@ async function walk(page: Page, glass: Glass): Promise<string[]> {
   await page.goto('city')
   await ready(page)
   await expect(page.getByTestId('city-screen')).toBeVisible()
-  await expect(page.getByTestId('city-hall-panel')).toBeVisible()
-  await settled(page.getByTestId('city-hall-panel'))
+  // 2026-12-03 (HQ is a place): no door stands open on arrival; each is pressed on the picture, and its fold opens under it
+  await expect(page.getByTestId('city-picture')).toBeVisible()
   const found: string[] = []
   const at = `${glass.width}×${glass.height}`
   for (const tile of TILES) {
@@ -177,8 +177,7 @@ async function innGuests(page: Page, glass: Glass): Promise<string[]> {
   await page.setViewportSize(glass)
   await page.goto('city')
   await ready(page)
-  await expect(page.getByTestId('city-screen')).toBeVisible()
-  await expect(page.getByTestId('city-hall-panel')).toBeVisible()
+  await expect(page.getByTestId('city-picture')).toBeVisible()
   await press(page, 'inn')
   // the room is a page of its own in the HQ (Captains here > the Inn page: crew, supplies, the guests)
   await page.getByTestId('city-inn-captains').click()

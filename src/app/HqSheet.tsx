@@ -32,8 +32,11 @@ import { TradeToast } from '../features/command/buysell/TradeToast'
 import { useDeskPlan } from '../features/command/plans/planDraft'
 import { useTripBoard } from '../features/command/plans/useTripBoard'
 import { AssignSheet, WorkerSheet } from '../features/city/corp/AssignSheet'
+import { PlaceFace } from '../features/city/PlaceFace'
+import { PLACE_WORD } from '../features/city/placeWords'
+import { SendFleet } from '../features/city/board/SendFleet'
 import { AwayRecords } from './AwayRecords'
-import { askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } from './hqPlace'
+import { askKey, askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } from './hqPlace'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE SHEETS OVER HQ (2026-11-24, docs/design/simplify-2026-11-24.md S1; the one door is hqPlace.ts `openHq`)
@@ -42,6 +45,7 @@ import { askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } from './hq
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // A press on HQ opens its activity HERE, over HQ, never on another tab: the existing face composed, nothing rewritten —
+//   place             one of the quay's five doors (features/city/PlaceFace.tsx), folded directly under HQ's picture;
 //   invest / report   the Office's two faces (Invest.tsx, Report.tsx), their parts one under the other in a DetailPage;
 //   yard              PortYard of that city, a hull's sheet open when the card named one;
 //   inn               PortInn of that city, for her fleet lying there;
@@ -63,11 +67,6 @@ const stack: DeskLayout = (p) => (
     ))}
   </div>
 )
-
-/** A sheet's identity: a new ask is a new sheet, mounted afresh. */
-function askKey(a: HqAsk): string {
-  return [a.sheet, 'port' in a ? a.port : '', 'fleet' in a ? (a.fleet ?? '') : '', a.sheet === 'trade' ? `${a.good}:${a.side}` : '', 'hull' in a ? (a.hull ?? '') : '', 'worker' in a ? a.worker : ''].join('|')
-}
 
 /** The packed column a page's content stands in (CityFace's own measure). */
 function PageBody({ children }: { children: ReactNode }) {
@@ -120,6 +119,12 @@ function AskSheet({ ask, onClose, onDone }: { ask: HqAsk; onClose: () => void; o
   const fleet = named ?? lying
 
   switch (ask.sheet) {
+    case 'place':
+      return port ? (
+        <DetailPage title={t(PLACE_WORD[ask.place])} onClose={onClose} data-testid="hq-sheet-place">
+          <PlaceFace place={ask.place} port={port} />
+        </DetailPage>
+      ) : null
     case 'invest': {
       const inHand = fleets.find((f) => f.id === draft) ?? fleets[0] ?? null
       return (
@@ -227,15 +232,29 @@ function FleetSheet({ fleet, route, onClose }: { fleet: FleetView; route: boolea
       <RouteFold fleet={fleet} />
     </div>
   )
+  // LYING IDLE IN PORT (docked, no orders): her fold is the thing to do, Send, and only what she holds; no empty route, no empty orders
+  const idle = fleet.status === 'DOCKED' && fleet.queue.length === 0
+  const holds = fleetCargoByCode(fleet)
+  const laden = Object.values(holds).some((n) => n > 0)
   return (
     <DetailPage title={fleet.name} onClose={onClose} data-testid="hq-sheet-fleet">
       <PageBody>
+        {/* an idle fleet's fold is never a dead end: her best sale from there, and Send */}
+        {idle && <SendFleet fleet={fleet} />}
         {route && routeRow}
-        <h2 className="pb-1 text-t-caption text-ink-faint">{t('hq.cargo')}</h2>
-        <CargoBest fleet={fleet} city={null} picked={null} onPress={(city, good) => openHq({ sheet: 'trade', port: city, fleet: fleet.id, good, side: 'sell' })} />
-        {!route && <div className="mt-4">{routeRow}</div>}
-        <h2 className="pb-1 text-t-caption text-ink-faint">{t('hq.orders')}</h2>
-        <Queue fleet={fleet} onCancel={(position) => cancel(fleet.id, position)} onClear={() => clearQueue(fleet.id)} />
+        {(!idle || laden) && (
+          <>
+            <h2 className="pb-1 text-t-caption text-ink-faint">{t('hq.cargo')}</h2>
+            <CargoBest fleet={fleet} city={null} picked={null} onPress={(city, good) => openHq({ sheet: 'trade', port: city, fleet: fleet.id, good, side: 'sell' })} />
+          </>
+        )}
+        {!route && !idle && <div className="mt-4">{routeRow}</div>}
+        {!idle && (
+          <>
+            <h2 className="pb-1 text-t-caption text-ink-faint">{t('hq.orders')}</h2>
+            <Queue fleet={fleet} onCancel={(position) => cancel(fleet.id, position)} onClear={() => clearQueue(fleet.id)} />
+          </>
+        )}
       </PageBody>
     </DetailPage>
   )
