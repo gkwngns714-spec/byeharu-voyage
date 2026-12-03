@@ -152,7 +152,8 @@ test("every building face is one component in src/live, and the Office's City fa
   expect(missing, `the Office's City face does not compose: ${missing.join(', ')}`).toEqual([])
   // STORE, TAKE and the forge are the HQ's Production page (owner, 2026-11-06): the desk's tab and Town row are its door.
   expect(city, 'the desk has no door to Production').toContain('productionHref(')
-  expect(readFileSync(path.join(SRC, 'features', 'city', 'CityScreen.tsx'), 'utf8'), 'the HQ does not compose Production').toContain(`import { PortProduction } from '../../live/PortProduction'`)
+  // since the port became a place (renewal B, 2026-12-03) HQ's doors open in PlaceFace, under the quay picture
+  expect(readFileSync(path.join(SRC, 'features', 'city', 'PlaceFace.tsx'), 'utf8'), 'the HQ does not compose Production').toContain(`import { PortProduction } from '../../live/PortProduction'`)
   // and no screen keeps a building face of its own (PORT's folder is its screen and its chrome)
   const portFaces = files(path.join(SRC, 'features')).filter((f) =>
     /\/(Port(Trade|Town|Production|Forge|Workstation|Yard|Shipyard|Academy|Fair)|CityTownHall|TownHallInfluence)\.tsx$/.test(f.split(path.sep).join('/')),
