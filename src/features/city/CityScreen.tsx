@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BarPlace, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, type IconName, type LoadStep } from '../../components/ui'
+import { BarPlace, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, useWide, type IconName, type LoadStep } from '../../components/ui'
 import { ShellStateContext, useShellState } from '../../app/shellState'
 import { ShellFrame } from '../../app/ShellFrame'
 import { fleetPortCode, housePortCode, whereabouts, whereLine } from '../../domain/fleet'
@@ -18,6 +18,7 @@ import { HqCompany } from './corp/HqCompany'
 import { useMoney } from './corp/money'
 import { useBoard } from './board/useBoard'
 import { HqDesk } from './HqDesk'
+import { MoreMoves } from './board/BestMovePaper'
 import { HqPicture } from './HqPicture'
 import { HqSheet } from '../../app/HqSheet'
 import { RouteSheet } from '../../app/RouteSheet'
@@ -231,6 +232,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
   // THE BOARD IS READ ONCE (useBoard: one world.hq_board question) and handed to the desk, the paper and the books; the money once
   const board = useBoard()
   const money = useMoney(board)
+  const wide = useWide()
   const [hqList, setHqList] = useState(false)
 
   return (
@@ -244,7 +246,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
         </span>
       </BarPlace>
       <main className="min-h-0 flex-1">
-        <div className="bv-scroll h-full overflow-y-auto" data-sheet="" data-testid="city-page">
+        <div className="bv-scroll h-full overflow-y-auto" data-sheet="" data-sheet-layout="page" data-testid="city-page">
           <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 px-gutter pb-10 lg:gap-4">
             {/* HQ's top slot: a fold opened from no part of HQ (a link's sheet, an arrival) unfolds here, at the picture's foot too */}
             <div>
@@ -279,6 +281,12 @@ function CityFrame({ port }: { port: SnapshotPort }) {
                 )}
               </nav>
             </FoldArea>
+            {/* a phone's More: the board's next moves at the foot of the page (the wide desk has them in its third column, HqDesk.tsx) */}
+            {!wide && (
+              <FoldArea>
+                <MoreMoves board={board} />
+              </FoldArea>
+            )}
           </div>
         </div>
       </main>
