@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon } from './Icon'
 import { KEEP_WORDS_CLASS } from './tileStyles'
+import { TRAIL_FIGURE_CLASS } from './typography'
 import { DetailFoldContext, notePress, pressedTrigger } from './foldPlace'
 import { useT } from '../../lib/i18n'
 
@@ -130,7 +131,7 @@ export function DetailFold({
           <h2 data-name="" className={`min-w-0 flex-1 ${KEEP_WORDS_CLASS} text-t-heading font-semibold`}>
             {title}
           </h2>
-          {figure !== undefined && <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{figure}</span>}
+          {figure !== undefined && <span className={TRAIL_FIGURE_CLASS}>{figure}</span>}
           {word !== undefined && <span className="shrink-0 text-t-caption text-ink-muted">{word}</span>}
         </div>
         <button

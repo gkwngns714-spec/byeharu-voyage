@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Bar, Button, Crate, Flag, FleetPicture, FOLD, FoldArea, Icon, useBackLayer, type IconName } from '../../components/ui'
+import { Bar, Button, Crate, Flag, FleetPicture, FOLD, FoldArea, Icon, JETTY_CARD_CLASS, TRAIL_FIGURE_CLASS, useBackLayer, type IconName } from '../../components/ui'
 import type { BarTone } from '../../components/ui'
 import { fleetCargo, fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, inBattle, voyageFraction, whereabouts, whereLine, worstHullFraction } from '../../domain/fleet'
 import { formatDucatsDelta, formatInt, formatOfTotal, formatPct, formatVoyageDays } from '../../lib/format'
@@ -50,7 +50,7 @@ export function FleetCard({
   const ships = fleet.ships.length > 0
 
   return (
-    <FoldArea name={`fleet-${fleet.id}`} className="flex min-w-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-raise ring-1 ring-plate-edge">
+    <FoldArea name={`fleet-${fleet.id}`} className={JETTY_CARD_CLASS}>
       <article className="flex min-w-0 flex-col" data-testid="fleet-card" data-fleet-id={fleet.id} data-berth={berth}>
         {/* HER PICTURE IS THE PRESS that opens her ships (a press again closes them) */}
         <button
@@ -107,7 +107,7 @@ function Task({ fleet, worker, nowMs, send, sendOpen, onSend }: { fleet: FleetVi
         {good && <Crate code={good} category={g?.category ?? ''} size="sm" />}
         {good && <span className="shrink-0 text-t-label text-ink">{g?.name ?? good}</span>}
         <Bar pct={(fraction ?? 0) * 100} tone="accent" label={t('ui.stateLoading')} className="min-w-12 flex-1" />
-        <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{fraction !== null ? formatPct(fraction) : (due ?? '')}</span>
+        <span className={TRAIL_FIGURE_CLASS}>{fraction !== null ? formatPct(fraction) : (due ?? '')}</span>
       </>
     )
   } else {

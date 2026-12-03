@@ -8,6 +8,7 @@ import type { IconName } from './icons'
 import { ScrollPane } from './ScrollPane'
 import { detailColumnClass, glassBesideRailClass } from './screenLayout'
 import { KEEP_WORDS_CLASS } from './tileStyles'
+import { TRAIL_FIGURE_CLASS } from './typography'
 import { useBackLayer } from './useBackLayer'
 import { useT } from '../../lib/i18n'
 
@@ -173,7 +174,7 @@ export function DetailPage({
             <Icon name="chevron" size={20} className="rotate-180" />
           </button>
           <Name data-name="" className={`flex-1 ${KEEP_WORDS_CLASS} text-t-title`} data-testid="detail-title">{title}</Name>
-          {figure !== undefined && <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{figure}</span>}
+          {figure !== undefined && <span className={TRAIL_FIGURE_CLASS}>{figure}</span>}
           {word !== undefined && <span className="shrink-0 text-t-caption text-ink-muted">{word}</span>}
         </div>
       </header>

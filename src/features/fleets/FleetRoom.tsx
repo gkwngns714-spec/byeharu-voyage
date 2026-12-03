@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Bar, Button, FoldArea, Icon, Note } from '../../components/ui'
+import { Bar, Button, FoldArea, Icon, JETTY_CARD_CLASS, Note } from '../../components/ui'
 import { formatDucats, formatInt, formatOfTotal } from '../../lib/format'
 import type { RoomLadder } from '../../lib/rpc'
 import { lockedSteps, roomStepWord, useBuyRoom, useHouseRoomRead } from '../../live/houseRoom'
@@ -30,7 +30,7 @@ export function FleetRoom({ children }: { children?: ReactNode }) {
   const room = view?.company ? view : null
   if (!room && !loading) return null
   return (
-    <FoldArea name="fleet-room" className="flex min-w-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-raise ring-1 ring-plate-edge">
+    <FoldArea name="fleet-room" className={JETTY_CARD_CLASS}>
       <section className="flex min-w-0 flex-col gap-1 p-3 lg:p-4" aria-label={t('fleets.room')} data-testid="fleet-room">
         <div className="flex min-h-8 flex-wrap items-baseline justify-between gap-x-3">
           <h2 className="font-name text-t-title font-bold text-ink">{t('fleets.room')}</h2>

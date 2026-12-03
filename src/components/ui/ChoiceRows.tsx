@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { DEAD_INK_CLASS } from './dead'
+import { TRAIL_FIGURE_CLASS } from './typography'
 
 // THE CHOICE ROWS (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: the "sell at" list on the paper).
 //
@@ -77,7 +78,7 @@ export function ChoiceRows<V extends string>({
               <span className="min-w-0 text-t-body break-words text-ink">{r.label}</span>
               {r.hint !== undefined && <span className="min-w-0 text-t-caption break-words text-ink-muted">{r.hint}</span>}
             </span>
-            {r.figure !== undefined && <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{r.figure}</span>}
+            {r.figure !== undefined && <span className={TRAIL_FIGURE_CLASS}>{r.figure}</span>}
           </button>
         )
       })}

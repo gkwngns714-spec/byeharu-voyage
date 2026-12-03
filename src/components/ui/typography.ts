@@ -40,3 +40,8 @@ export function fineClass(extra = ''): string {
 // head row of a Card — and all three lost their last caller when the twelve landed: `Row` owns
 // the tappable row, `Figure` owns the read figure, and `Sheet` owns the head. Deleted rather
 // than kept "in case", per NO_SPAGHETTI §5: a recipe with no cook is a second authority waiting.
+
+/** THE TRAILING FIGURE of a line: the one number the line ends on (a fold's head, a detail's title, a choice row, a fleet's
+ *  loading line), body size, semibold, tabular, never shrinking. Written out in four places before 2026-12-04
+ *  (tests/duplication.spec.ts); this is the one spelling. */
+export const TRAIL_FIGURE_CLASS = 'shrink-0 text-t-body font-semibold tabular-nums text-ink'
