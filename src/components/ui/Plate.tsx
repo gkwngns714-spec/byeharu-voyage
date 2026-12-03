@@ -1,0 +1,68 @@
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+
+// THE PLATE (2026-12-03, docs/design/renewal-2026-12-03/b-port.md "Shapes": "Plate: dark, 1 px brass edge, radius 5, a word over
+// a figure. The only label allowed on a picture.")
+//
+// A small dark sign hung ON A PICTURE: over a door of the quay (Market / 12 goods), on a berth (her name / Idle), on a chart.
+// It is the ONLY thing that may put words on a picture, so a picture never has loose text on it.
+//   · a WORD (13 px, muted) over a FIGURE or a name (16 px, bold); either may be left out;
+//   · `onClick` makes it a press: a real <button>, at least 44 px each way, and lit (`on`) it wears the brass halo. Lighting it
+//     changes NO size: the edge is 1 px in both states and the halo is a shadow (the owner's law: a press only selects).
+// It is brass-edged because what a plate names on a picture is yours or pressable; a fact that is neither is a Figure on the desk.
+
+const FACE = 'bv-plate-face inline-flex min-w-0 flex-col items-start justify-center rounded-plate border px-2 py-1 text-left shadow-plate'
+
+function Words({ label, children, name }: { label?: ReactNode; children?: ReactNode; name: boolean }) {
+  return (
+    <>
+      {label !== undefined && <span className="max-w-full text-t-caption leading-4 text-ink-muted">{label}</span>}
+      {children !== undefined && (
+        <span className={`max-w-full text-t-body leading-5 font-bold tabular-nums text-ink ${name ? 'font-name' : ''}`}>{children}</span>
+      )}
+    </>
+  )
+}
+
+export function Plate({
+  label,
+  children,
+  name = false,
+  on = false,
+  className = '',
+  onClick,
+  ...rest
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'name'> & {
+  /** The word (13 px, muted): what the figure is, or the place's kind. */
+  label?: ReactNode
+  /** The figure, or the name. */
+  children?: ReactNode
+  /** The second line is a NAME (a ship, a city): it wears the name face. */
+  name?: boolean
+  /** Lit: this plate's thing is the one open / chosen. Pressable plates only. */
+  on?: boolean
+  className?: string
+}) {
+  if (onClick === undefined) {
+    return (
+      <span className={`${FACE} border-plate-edge ${className}`} data-plate="still" data-testid={(rest as { 'data-testid'?: string })['data-testid']}>
+        <Words label={label} name={name}>
+          {children}
+        </Words>
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${FACE} min-h-11 min-w-11 transition hover:brightness-125 ${on ? 'border-brass shadow-halo!' : 'border-plate-edge'} ${className}`}
+      data-plate="press"
+      data-on={on || undefined}
+      {...rest}
+    >
+      <Words label={label} name={name}>
+        {children}
+      </Words>
+    </button>
+  )
+}

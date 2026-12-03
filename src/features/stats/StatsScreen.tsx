@@ -77,7 +77,8 @@ function StatsBody({ title }: { title: string }) {
       layout="page"
       data-testid="stats"
       trailing={
-        updated === null ? undefined : (
+        // not yet is `null`: the line holds its room until the live read lands (Sheet `trailing`)
+        updated === null ? null : (
           // THE GREEN DOT IS "RIGHT NOW": the band under the tabs and every face asks again each second, and
           // the line says from when. It stood as a heading of the band, a line of its own, until the unfold slice.
           <span className="flex items-center gap-2 text-t-caption text-ink-faint">

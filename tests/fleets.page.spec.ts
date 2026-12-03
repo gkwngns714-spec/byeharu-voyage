@@ -267,7 +267,7 @@ for (const glass of GLASSES) {
         // Move is her own press, on the page her row opens
         await fleetPage.getByTestId('fleet-ship-row').first().click()
         await expect(shipPage).toBeVisible()
-        await expect(shipPage.locator('h1')).toHaveText(SECOND_SHIP)
+        await expect(shipPage.getByTestId('detail-title')).toHaveText(SECOND_SHIP)
         // (the Move page prints two totals lines of its own, so the page under it is measured by its sections and its foot)
         const under = ['fleet-fold-section', 'ship-stats', 'ship-move']
         await expect(shipPage.getByTestId('ship-move')).toBeVisible()   // her moves are asked when her page opens; Move stands once they are answered

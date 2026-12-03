@@ -65,7 +65,7 @@ export { Dot, type DotTone } from './Dot'
 export { Col, Cols, Row, type ColWidth, type RowTone } from './Row'
 
 // 5. FIGURE — value + unit, tabular, in three of the six type steps. Every number in the game.
-export { Figure, type FigureSize, type FigureTone } from './Figure'
+export { Figure, FigurePair, type FigureSize, type FigureTone } from './Figure'
 //    The tone a SIGNED figure takes — gain, loss, or plain ink at zero. One rule for every delta.
 export { deltaTone } from './deltaTone'
 //    THE COUNTER — the same figure, WALKING to its new value when the server's answer changes
@@ -94,7 +94,7 @@ export { MasteryRing } from './Mastery'
 export { masteredTone } from './masteryStyles'
 
 // 7. BAR — one proportion, 4px, continuous or countable. Meter + Gauge + stockBar + pips, folded.
-export { Bar, type BarTone } from './Bar'
+export { Bar, type BarSize, type BarTone } from './Bar'
 // The mark row: a glyph, a short word, its figure and a bar under them (visual pass 3), and the share its bar draws.
 export { MarkRow, MarkRowHead } from './MarkRow'
 // The round inset a plate leads with: a house's flag on You and on the Account page (visual pass 3).
@@ -121,6 +121,7 @@ export { NeedChip, type NeedTone } from './NeedChip'
 //    number of equal cells with aligned edges — one grid, composed by Segmented and by every
 //    filter row, never a ragged row of shrink-wrapped pills.
 export { TileChoice, TileGrid } from './TileGrid'
+export { DEAD_FACE_CLASS, DEAD_INK_CLASS } from './dead'
 export { KEEP_WORDS_CLASS, WRAP_ROW_CLASS, PLAN_LINE_CLASS, tileCellClass, tileToneClass, type ChoiceColumns } from './tileStyles'
 //    THE BOUNDED PANE: a long list scrolls inside its own box while the tab's composition stands.
 export { ScrollPane } from './ScrollPane'
@@ -241,7 +242,24 @@ export { TapAway } from './TapAway'
 // The two faces of THE ONE CLOCK: the real time now, and the time until a served instant —
 // pure display over shellState's nowMs (see Clock.tsx). When a countdown reaches zero the caller
 // re-asks the server through useReaskAtEdge; the edge idiom lives once, in reaskAtEdge.ts.
-export { WallClock, Countdown } from './Clock'
+export { Countdown } from './Clock'
+// ── THE PORT'S PRIMITIVES (2026-12-03, docs/design/renewal-2026-12-03/b-port.md) ─────────────────────────────────────────
+export { Plate } from './Plate'
+export { Paper } from './Paper'
+export { Hairline } from './Hairline'
+export { StateGlyph, type FleetStateGlyph } from './StateGlyph'
+export { Crate, type CrateSize } from './Crate'
+export { ChoiceRows, type ChoiceOption } from './ChoiceRows'
+// THE ART KIT: the drawn places (art/portArt.ts is the mock's own art, ported), and the paper chart's pieces
+export { Scene, type SceneSlot } from './art/Scene'
+export { PortScene, type PortBerth, type PortDoor } from './art/PortScene'
+export { MarketScene } from './art/MarketScene'
+export { ShipScene, ShipMark } from './art/ShipScene'
+export { hullOfTier, skyPhaseOf, type BerthState, type DoorKind, type ShipKind, type SkyPhase } from './art/portArt'
+export { CompassRose, PaperChartFrame } from './art/PaperChart'
+export { CHART_INK } from './art/paperChartArt'
+export { BarPlace } from './BarPlace'
+export { BAR_PLACE_CLASS, BarPlaceContext } from './barPlaceContext'
 export { useReaskAtEdge } from './reaskAtEdge'
 // The price LINE (0013 gave the server a memory to draw one from). §5 names it `Bar.trend`
 // eventually; the fold waits for the screen that needs both in one place.
@@ -251,7 +269,7 @@ export { FilterBar, type FilterChips, type FilterOption, type FilterPick, type F
 export { ALL, filterStorageKey, oneOf, readFilterChoice, useFilterChoice, type FilterChoice } from './filterState'
 export { PAGE_GAP, PAGE_REM, SIDE_REM, pageBodyClass, pageColumnClass, pageSplitClass, pageVarsClass, scrollRegionClass, trayDockPageClass } from './screenLayout'
 // THE SHELL (screenLayout.ts): the bar on a phone, the rail from `lg` — the frame, the nav slot, the Menu tray's anchor.
-export { NAV_TRAY_CEILING, glassBesideRailClass, navTapAwayClass, navTrayAnchorClass, railSlotClass, shellColumnClass, shellFrameClass } from './screenLayout'
+export { NAV_TRAY_CEILING, TOP_BAR_CLASS, glassBesideRailClass, navTapAwayClass, navTrayAnchorClass, railSlotClass, shellColumnClass, shellFrameClass } from './screenLayout'
 export { stockLevel, stockFillPct, type StockLevel } from './stockLevel'
 // THE ONE READING OF "IS THIS A WIDE GLASS?" (screenLayout.ts). The Tray reads it to stand as a
 // side panel; a screen reads it when what a tray MEANS differs by glass — the basket panel is

@@ -1308,7 +1308,7 @@ test(`HQ › Production: a cell opens the one tray with a stepper, moves nothing
   })
   const tray = page.locator('[data-testid="storage-tray"]')
   await expect(tray).toBeVisible()
-  await expect(tray.locator('[data-testid="storage-qty"] input[type="range"]')).toHaveCount(1)
+  await expect(tray.locator('[data-testid="storage-qty"] [data-testid="stepper-figure"]')).toHaveCount(1)
   await expect(tray.locator('[data-testid="cargo-bar"]')).toContainText(/\d+ \/ \d+ tons?/)
   await page.waitForTimeout(600)
   const after = await page.evaluate(ROWS_IN_PAGE, 'cargo-row')

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { BarPlaceContext } from './barPlaceContext'
 import { DetailFold, FoldMark } from './Fold'
 import { FOLD, useFolds, useFoldSlot } from './foldPlace'
 import { Icon } from './Icon'
@@ -135,6 +136,8 @@ export function DetailPage({
   const t = useT()
   // Escape is the keyboard's back press; the visible back control is the thumb's; both are the browser's back (useBackLayer.ts)
   const back = useBackLayer(onClose)
+  // the page's one <h1> is the place in the top bar (2026-12-03, BarPlace): under a bar this name is the heading below it
+  const Name = useContext(BarPlaceContext) !== null ? 'h2' : 'h1'
   // ON HQ IT UNFOLDS IN PLACE (owner 2026-12-01, foldPlace.ts): under what was pressed, HQ in view; every other screen keeps the page
   const slot = useFoldSlot()
   if (slot)
@@ -158,7 +161,7 @@ export function DetailPage({
       className={`@container ${glassBesideRailClass()} inset-y-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-bg text-ink`}
       {...rest}
     >
-      <header className="shrink-0 border-b border-edge px-gutter">
+      <header className="shrink-0 border-b border-hairline px-gutter">
         <div className={`${detailColumnClass()} flex min-h-14 items-center gap-2 py-1`}>
           <button
             type="button"
@@ -169,7 +172,7 @@ export function DetailPage({
           >
             <Icon name="chevron" size={20} className="rotate-180" />
           </button>
-          <h1 data-name="" className={`flex-1 ${KEEP_WORDS_CLASS} text-t-title`}>{title}</h1>
+          <Name data-name="" className={`flex-1 ${KEEP_WORDS_CLASS} text-t-title`} data-testid="detail-title">{title}</Name>
           {figure !== undefined && <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{figure}</span>}
           {word !== undefined && <span className="shrink-0 text-t-caption text-ink-muted">{word}</span>}
         </div>

@@ -271,13 +271,13 @@ test('the world’s date is the CALENDAR clock’s where no anchor is served: th
   const DAY_MS = 24 * 60 * 60 * 1000
   const GAME_DAY_MS = DAY_MS / GAME_DAYS_PER_MONTH
   expect(GAME_DAY_MS).toBe(2_880_000)
-  expect(formatGameToday(CALENDAR_EPOCH_MS)).toBe('1 January 1500')
+  expect(formatGameToday(CALENDAR_EPOCH_MS)).toBe('1 Jan 1500')
   expect(gameToday(CALENDAR_EPOCH_MS).year).toBe(CALENDAR_YEAR_0)
 
   // A game day turns on the stroke of its 2,880th second, and not a millisecond before.
   expect(gameDayOfMonth(gameToday(CALENDAR_EPOCH_MS + GAME_DAY_MS - 1))).toBe(1)
   expect(gameDayOfMonth(gameToday(CALENDAR_EPOCH_MS + GAME_DAY_MS))).toBe(2)
-  expect(formatGameToday(CALENDAR_EPOCH_MS + GAME_DAY_MS)).toBe('2 January 1500')
+  expect(formatGameToday(CALENDAR_EPOCH_MS + GAME_DAY_MS)).toBe('2 Jan 1500')
   // …and that is the same instant the server's counter turns: `floor(epoch_seconds / 2880)`.
   const serverDay = (ms: number) => Math.floor(ms / GAME_DAY_MS)
   for (const at of [CALENDAR_EPOCH_MS, CALENDAR_EPOCH_MS + GAME_DAY_MS - 1, CALENDAR_EPOCH_MS + GAME_DAY_MS, CALENDAR_EPOCH_MS + 97 * GAME_DAY_MS]) {
@@ -292,7 +292,7 @@ test('the world’s date is the CALENDAR clock’s where no anchor is served: th
   // The last day of a month is the 30th, never a 31st — the fraction is clamped.
   expect(gameDayOfMonth(gameToday(CALENDAR_EPOCH_MS + DAY_MS - 1))).toBe(GAME_DAYS_PER_MONTH)
   // One real day is one month; twelve are a year.
-  expect(formatGameToday(CALENDAR_EPOCH_MS + DAY_MS)).toBe('1 February 1500')
+  expect(formatGameToday(CALENDAR_EPOCH_MS + DAY_MS)).toBe('1 Feb 1500')
   expect(gameToday(CALENDAR_EPOCH_MS + 12 * DAY_MS).year).toBe(CALENDAR_YEAR_0 + 1)
 })
 

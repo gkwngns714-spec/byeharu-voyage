@@ -135,7 +135,7 @@ function LapView({ lap }: { lap: TradeLap }) {
   const took = Date.parse(lap.closed_at) - Date.parse(lap.started_at)
   return (
     <div data-testid="trade-lap">
-      <Plate
+      <NetHead
         net={lap.net}
         title={tl('books.lapN', { n: formatInt(lap.lap_no) })}
         caption={tl('books.closedAgo', { ago: formatRelative(Date.parse(lap.closed_at), nowMs), took: formatRealShort(took) })}
@@ -193,7 +193,7 @@ function DayView({ day }: { day: TradeDay }) {
   }
   return (
     <div data-testid="trade-day">
-      <Plate net={day.net} title={tl(day.full ? 'books.aDay' : 'books.soFar')} caption={caption} />
+      <NetHead net={day.net} title={tl(day.full ? 'books.aDay' : 'books.soFar')} caption={caption} />
       <Books b={day} />
       <Heading
         trailing={
@@ -247,7 +247,7 @@ function DayGoodRow({ g }: { g: TradeDay['goods'][number] }) {
 // ── SHARED PIECES ────────────────────────────────────────────────────────────────────────────────
 
 /** THE NET, large, on ShipPanel's lit plate — green a profit, red a loss. */
-function Plate({ net, title, caption }: { net: number; title: string; caption: string }) {
+function NetHead({ net, title, caption }: { net: number; title: string; caption: string }) {
   const tone = deltaTone(net)
   const wash = tone === 'success' ? 'from-success/15' : tone === 'danger' ? 'from-danger/15' : 'from-accent/15'
   return (

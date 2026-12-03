@@ -1,5 +1,7 @@
+import { useContext, type ReactNode } from 'react'
+import { BarPlace } from './BarPlace'
+import { BarPlaceContext } from './barPlaceContext'
 import { Clip } from './Clip'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { pageBodyClass, pageColumnClass } from './screenLayout'
 import { useInTray } from './trayContext'
 
@@ -17,13 +19,14 @@ import { useInTray } from './trayContext'
 // surface inside a surface". `Tile` and `Row` are the one level of nesting allowed, and they sit
 // ON the sheet rather than in a card on it.
 //
-// ── THE TITLE STARTS LARGE AND PINS SMALL ──────────────────────────────────────────────────────
-// §5: "Title (t-title) that starts large and pins small on scroll; one optional trailing control".
-// Implemented with a sentinel and a scroll handler on the sheet's own scroll box rather than with
-// `position: sticky` alone, because sticky can pin the title but cannot tell it to shrink — and a
-// 20px title that stays 20px while the content slides under it is a header bar, which is the thing
-// being deleted. The pinned bar carries the same title at `t-body`, so nothing is lost and 26px of
-// a 844px screen is given back.
+// ── THE TITLE IS IN THE TOP BAR, AND NOTHING PINS (2026-12-03, "the port is a place") ─────────────────────────────────────
+// The title once started large in the page and PINNED small on scroll: a bar that appeared, changed size and rode the scroll,
+// which broke the owner's law that nothing follows the scroll and nothing fixed changes shape
+// (docs/design/ui-review-2026-12-03.md breach 5). The pin, its scroll handler, its measured spacer and its two skins are DELETED.
+// Inside the shell the title is the screen's name in the TOP BAR (`BarPlace`: the one <h1>, in the name face), so the page's
+// first line is content. The page keeps a head line only for the ONE trailing control, and that line goes up with the page.
+// `ownTitle` keeps the title at the head of the page instead (the HQ's title is a control of its own, with a picture behind
+// it), and so does a sheet outside the shell (the /ui gallery), where there is no bar. Either way it scrolls with the page.
 //
 // NO EYEBROW. The nine `ORDERS` / `ASSETS` / `HARBOUR` / `TRADE` / `RECORD` / `STANDINGS` /
 // `REFERENCE` / `ACCOUNT` micro-designators are 31 of the 31 uppercase letter-spaced labels §2
@@ -32,26 +35,23 @@ import { useInTray } from './trayContext'
 //
 // NO ⓘ ON A TITLE. §5's `Hint` budget: one per section, none on titles.
 
-// THE TITLE HOLDS ITS PLACE ONLY ONCE IT IS A BAR (2026-11-13, owner row 318; the HQ at 320 px in Korean). The header was
-// `sticky` at rest too, and at rest it has no ground of its own: between the first pixel of scroll and the pin (the large
-// header's own height, 56-76 px) the page's first content slid UNDER the large title, the two drawn over each other
-// ("리스본 수도" over the HQ's building tiles). At rest the title now goes up with the page like any other line; pinned it is
-// the opaque bar it was. The pin and its threshold are unchanged (the scroll handler below).
-const AT_REST = 'relative z-10'
-const PINNED = 'sticky top-0 z-10 bg-surface'
-
 export function Sheet({
   title,
   trailing,
   layout = 'column',
   backdrop,
+  ownTitle = false,
   children,
   className = '',
   ...rest
 }: {
-  /** The tab's name, in the player's words. One or two words. */
+  /** The tab's name, in the player's words. One or two words. Inside the shell it is drawn in the TOP BAR. */
   title: ReactNode
-  /** ONE control, on the title's line — a `Segmented`, a `Chip`, a `Button`. Never two. */
+  /** ONE control, on the title's line — a `Segmented`, a `Chip`, a `Button`. Never two.
+   *  NOT YET (`null`) IS NOT NONE (`undefined`). Inside the shell the title is in the top bar, so this line exists only for
+   *  the control: a screen whose control arrives with a read (Stats' "Updated", Rank's "Settled") passes `null` until it
+   *  does, and the line holds its room, empty. With `undefined` there the line appeared a second after the page was drawn
+   *  and pushed everything under it down (measured 2026-12-03: 26 px on a phone, 22 at 1,280; tests/stats.watchHold.spec.ts). */
   trailing?: ReactNode
   /** THE SHAPE OF THE SHEET (2026-11-02, owner row 267). `column` (the default) is the phone's plain column: the glass, padded to the gutter. `page` is the pattern the owner asked
    *  for — *"everything is on left, too packed"* — a centred container of at most 80 rem, MAIN | SIDE from 1,024 px
@@ -60,109 +60,59 @@ export function Sheet({
    *  screenLayout.ts "THE PAGE" is its law and Card.tsx its pieces. */
   layout?: 'column' | 'page'
   /** A PICTURE BEHIND THE PAGE'S TITLE (2026-11-23, the visual overhaul's slice 7: HQ's city skyline). `page` only: it fills the
-   *  title bar at rest, across the glass, under the title's words, and takes no room of its own (the title bar is the height it
-   *  was); pinned, the bar is the plain surface it always was. Decoration: the caller hands an `aria-hidden` drawing. */
+   *  title's line, across the glass, under the title's words, and takes no room of its own. Decoration: the caller hands an `aria-hidden` drawing. */
   backdrop?: ReactNode
+  /** THE TITLE STAYS AT THE HEAD OF THE PAGE (it is a control, or stands over a picture), and the top bar prints the tab's word.
+   *  One caller: the HQ, until its screen is rebuilt as a place. */
+  ownTitle?: boolean
   children: ReactNode
   className?: string
 } & { 'data-testid'?: string }) {
-  const [pinned, setPinned] = useState(false)
-  const box = useRef<HTMLDivElement | null>(null)
-  const head = useRef<HTMLElement | null>(null)
-  // THE BAR KEEPS THE ROOM THE LARGE TITLE HAD (2026-11-25, the owner's law: nothing on a page moves by itself). A pinned header is
-  // shorter than a large one (22 to 44 px on a page), and that difference came out of the page's flow when it pinned and went back in
-  // when it let go. Letting go happens at the top of the page, where nothing is scrolled to absorb it: every line went down by that
-  // much, by itself, a moment after the page arrived. A press made in that moment was lost (the pointer went down on a tab and came up
-  // under it: PR #863's run, tests/news.chart.spec.ts:147), and a player's page jumped under the finger on every return to the top.
-  // A spacer under the bar now holds exactly what the bar gave up: `large` is the large header's height, read as it pins, and the
-  // spacer is set to that less the bar's own height before the frame is painted. Pinned, the spacer is above the glass (the title
-  // pins only once the page has scrolled past the large header), so it is never seen; the page is one height in both states.
-  const large = useRef(0)
-  const room = useRef<HTMLDivElement | null>(null)
-  useLayoutEffect(() => {
-    if (room.current) room.current.style.height = pinned ? `${Math.max(0, large.current - (head.current?.offsetHeight ?? 0))}px` : '0px'
-  }, [pinned])
+  const inShell = useContext(BarPlaceContext) !== null
+  const inBar = inShell && !ownTitle
+  // THE PAGE'S ONE <h1> IS IN THE TOP BAR whenever there is a bar (this screen's name, or the tab's word): a title kept at the
+  // head of the page inside the shell (`ownTitle`) is the heading under it. Outside the shell this is the <h1>.
+  const Name = inShell ? 'h2' : 'h1'
   const page = layout === 'page'
+  const head = !inBar || trailing !== undefined
+  // the control's place; `null` holds one caption line of it
+  const control =
+    trailing === undefined ? null : (
+      <div className={inBar ? 'ml-auto min-w-0' : 'shrink-0'}>{trailing ?? <span className="block text-t-caption" aria-hidden>{' '}</span>}</div>
+    )
+  const name = inBar ? null : (
+    <Name className={`min-w-0 font-name font-bold ${page ? 'text-t-figure md:text-t-page' : 'text-t-title'}`} data-testid={inShell ? 'sheet-title' : 'page-title'}>
+      <Clip>{title}</Clip>
+    </Name>
+  )
 
   return (
-    <div
-      ref={box}
-      onScroll={(e) => {
-        // THE TITLE PINS ONCE THE SHEET HAS SCROLLED PAST THE TITLE'S OWN HEIGHT, AND LETS GO ONLY AT THE TOP
-        // (2026-11-03; found by the History page law at 320×640). It was one threshold, 26 px, both ways — and a
-        // pinned header is SHORTER than a large one (6 px on a column sheet, 22-44 px on a page), so a stop inside
-        // that shrink looped for ever: past 26 the title pinned, the header shrank, the browser's scroll anchoring
-        // pulled the scroll back under 26 to hold the content still, the title unpinned, the header grew, anchoring
-        // pushed the scroll past 26 again — measured 38 ↔ 16 four times a second with nobody touching it. Pinning
-        // only past the large header's full height means anchoring's pull-back (the shrink, less than that height)
-        // can never reach 0, and 0 is now the only place the title lets go: the title is large at rest and small
-        // once the page is under way, and nothing in between can flutter. tests/primitives.geometry.spec.ts holds it.
-        const top = e.currentTarget.scrollTop ?? 0
-        const next = pinned ? top > 0 : top > (head.current?.offsetHeight ?? 0)
-        if (next && !pinned) large.current = head.current?.offsetHeight ?? 0
-        if (next !== pinned) setPinned(next)
-      }}
-      // A PAGE IS POSITIONED (`relative`): a screen-reader label (`sr-only`, absolute, a FilterBar names its pickers with one) escapes the scroller
-      // that holds it unless something between them is a containing block, and then stretches the DOCUMENT to where it stands in the
-      // flow — the page scrolled 2,620 px under a 844-px glass on a phone (2026-11-02). The old list panels were `relative` themselves; a page's lists are not.
-      className={`bv-scroll h-full overflow-y-auto ${page ? 'relative' : ''} ${className}`}
-      data-sheet=""
-      data-sheet-layout={page ? 'page' : undefined}
-      {...rest}
-    >
-      {page ? (
-        // THE PAGE'S TITLE BAR spans the glass when it pins (a bar), and its content stands in the page container:
-        // at rest the title is the page's own 30 px (24 on a phone), pinned it is the 16-px label of a bar.
-        <header
-          ref={head}
-          data-testid="sheet-header"
-          data-pinned={pinned}
-          className={pinned ? PINNED : AT_REST}
-        >
-          {backdrop !== undefined && !pinned && (
-            <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" data-sheet-backdrop="">
-              {backdrop}
+    <div className={`bv-scroll h-full overflow-y-auto ${page ? 'relative' : ''} ${className}`} data-sheet="" data-sheet-layout={page ? 'page' : undefined} {...rest}>
+      {inBar && <BarPlace>{title}</BarPlace>}
+      {head &&
+        (page ? (
+          <header data-testid="sheet-header" className="relative z-10">
+            {backdrop !== undefined && (
+              <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" data-sheet-backdrop="">
+                {backdrop}
+              </div>
+            )}
+            {/* flex-wrap (2026-11-23): a title too long to share its line with the trailing block keeps the whole line and the
+                block drops under it, so a name is never squeezed out of its own heading */}
+            <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${inBar ? 'pb-1 pt-3 lg:pt-4' : 'pb-3 pt-5 lg:pb-4 lg:pt-8'} ${pageColumnClass()}`}>
+              {name}
+              {control}
             </div>
-          )}
-          {/* flex-wrap (2026-11-23, visual slice 5: Fleets' title carries its figures): a title too long to share its line with the trailing block keeps the
-              whole line and the block drops under it, so a name is never squeezed out of its own heading */}
-          <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ${pinned ? 'py-2' : 'pb-3 pt-5 lg:pb-4 lg:pt-8'} ${pageColumnClass()}`}>
-            <h1 className={pinned ? 'min-w-0 text-t-body' : 'min-w-0 text-t-figure md:text-t-page'}>
-              <Clip>{title}</Clip>
-            </h1>
-            {trailing !== undefined && <div className="shrink-0">{trailing}</div>}
-          </div>
-        </header>
-      ) : (
-        <header
-          ref={head}
-          data-testid="sheet-header"
-          data-pinned={pinned}
-          className={[
-            'flex items-center justify-between gap-3 px-gutter',
-            'pb-2 pt-3',
-            // AT REST THE TITLE STANDS ON THE WORLD; PINNED, IT IS A BAR. Measured on the gallery at
-            // 390×844 (shots dark-1/light-1): an always-opaque header reads as a title bar even at
-            // scrollTop 0, which is a header bar — the thing §3 rule 1 deletes — reintroduced by the
-            // one primitive that replaced it. Opaque only when it is actually holding content back.
-            pinned ? PINNED : AT_REST,
-          ].join(' ')}
-        >
-          <h1 className={pinned ? 'min-w-0 text-t-body' : 'min-w-0 text-t-title'}>
-            <Clip>{title}</Clip>
-          </h1>
-          {trailing !== undefined && <div className="shrink-0">{trailing}</div>}
-        </header>
-      )}
-      {/* what the pinned bar gave up of the large title's room (see `large` above); nothing at rest */}
-      <div ref={room} aria-hidden="true" data-sheet-pin-room="" style={{ height: 0 }} />
+          </header>
+        ) : (
+          <header data-testid="sheet-header" className="relative z-10 flex items-center justify-between gap-3 px-gutter pb-2 pt-3">
+            {name}
+            {control}
+          </header>
+        ))}
       {/* THE COLUMN is the glass, padded. THE PAGE (`layout="page"`) is the container of screenLayout.ts "THE PAGE":
           main | side, the side being the tray's own column. */}
-      {page ? (
-        <div className={pageBodyClass()}>{children}</div>
-      ) : (
-        <div className="px-gutter pb-6">{children}</div>
-      )}
+      {page ? <div className={`${pageBodyClass()} ${head ? '' : 'pt-4 lg:pt-6'}`}>{children}</div> : <div className={`px-gutter pb-6 ${head ? '' : 'pt-3'}`}>{children}</div>}
     </div>
   )
 }

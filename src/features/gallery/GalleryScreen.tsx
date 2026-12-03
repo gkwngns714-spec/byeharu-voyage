@@ -35,6 +35,7 @@ import {
   type TrayDetent,
 } from '../../components/ui'
 import { COIN, formatDucats, formatInt, formatPctChange } from '../../lib/format'
+import { PortGallery } from './PortGallery'
 
 // THE GALLERY — every primitive, in every state, on one page at 390×844.
 //
@@ -79,6 +80,8 @@ export function GalleryScreen() {
       >
         {/* THE PAGE'S PIECES (2026-11-02, owner row 267): a Card, and the two looks of a StatCell inside it. Their layout — the strip, the
             MAIN | SIDE split, the card list, the tray over the side — is the gallery's second page, /ui/page. */}
+        {/* THE PORT (2026-12-03): the renewal's tokens, primitives and pictures, every state (PortGallery.tsx) */}
+        <PortGallery />
         <SheetSection heading="Card" data-testid="gallery-cards">
           <Card title="Who holds it" data-testid="gallery-card-sample">
             <StatCell look="stacked" label="Players" value={1062515} format={formatDucats} />

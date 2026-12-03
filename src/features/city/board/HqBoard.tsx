@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { openHq } from '../../../app/hqPlace'
-import { Chip, FOLD, FoldMark, Icon, SheetSection, Skeleton } from '../../../components/ui'
+import { Chip, DEAD_INK_CLASS, FOLD, FoldMark, Icon, SheetSection, Skeleton } from '../../../components/ui'
 import { MOVE_KINDS, type MoveKind } from '../../../domain/hq'
 import { formatInt } from '../../../lib/format'
 import { useT, type TKey } from '../../../lib/i18n'
@@ -142,7 +142,7 @@ export function HqBoard({ board }: { board: Board }) {
               disabled={!more}
               onClick={() => openHq({ sheet: 'moves' })}
               {...(more ? FOLD : {})}
-              className="flex min-h-11 min-w-11 items-center gap-1 text-t-label text-accent disabled:text-ink-faint disabled:opacity-45"
+              className={`flex min-h-11 min-w-11 items-center gap-1 text-t-label text-accent ${DEAD_INK_CLASS}`}
               data-testid="hq-moves-more"
             >
               {t('hq.more')}

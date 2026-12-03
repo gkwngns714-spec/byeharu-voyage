@@ -199,7 +199,7 @@ export function Tray({
         // HQ panel it was opened from. A pane stands IN a panel and asks the panel.
         mode === 'pane'
           ? 'flex flex-col overflow-hidden bg-surface'
-          : '@container flex flex-col overflow-hidden rounded-t-sheet bg-surface shadow-sheet',
+          : '@container flex flex-col overflow-hidden rounded-t-sheet border-t border-plate-edge bg-surface shadow-sheet',
         'transition-[height] duration-sheet ease-sheet',
         mode === 'side-next'
           ? traySideNextClass()

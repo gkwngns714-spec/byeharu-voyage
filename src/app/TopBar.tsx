@@ -1,59 +1,59 @@
-import { Clip } from '../components/ui'
+import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Countdown, Figure, Icon } from '../components/ui'
+import { BAR_PLACE_CLASS, Figure, TOP_BAR_CLASS } from '../components/ui'
 import { useWorld } from '../live/worldStore'
-import { isTradeRoute } from './navTabs'
+import { tabWord } from './navTabs'
 import { useShellState } from './shellState'
-import { COIN, formatDucatsDelta, formatGameClock, formatGameToday, formatKoreaTime, formatInt, instantMs } from '../lib/format'
-import { useT } from '../lib/i18n'
+import { COIN, formatDucatsDelta, formatGameClock, formatGameToday, formatInt, instantMs } from '../lib/format'
+import { useLocale, useT } from '../lib/i18n'
 
-// THE STATUS STRIP — 32px, two facts, and nothing that says the obvious.
+// THE TOP BAR (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "ONE top bar, the same on every tab, never changing shape").
 //
-// ── WHAT THIS BAR WAS, AND WHAT WAS DELETED (docs/UI_DIRECTION.md §6, "Shell") ──────────────────
-// It was 44px of `BYEHARU VOYAGE` in letter-spaced uppercase mono, a "live read" dot, and the
-// purse. §6 keeps one of the three:
+// THREE THINGS, ALWAYS THE SAME THREE, IN THE SAME PLACES:
+//   the PLACE    left, in the name face, whole: where the player is. A screen puts its own name here (`BarPlace`, which `Sheet` mounts
+//                for its title); a screen that mounts none (the Map, a screen still opening) leaves the slot empty and the bar
+//                prints the tab's word, so the bar is never blank and never a different height.
+//   the DATE     the game's date and its hour: THE ONE CLOCK. Both are pure functions of the one served clock (lib/format/time.ts).
+//   the PURSE    right, the figure every screen is true of.
+// Left of the date, only when they are true: what is owed, a gift just received, and (from `sm`) the reputation.
 //
-//   · THE WORDMARK IS GONE. It cost the full width of the bar to tell a player which game they had
-//     opened, on every screen of that game, forever. (It was also the only route to Profile, which
-//     is why the Cabin tray now carries one — Profile was already a member of that group.)
-//   · THE DOT IS GONE. It lit while a read was in flight. A player cannot act on it, cannot make
-//     it stop, and is never blocked by it: §2 counts it among the telemetry a screen prints about
-//     itself rather than about the world. The read is still how time passes (AppShell's
-//     READ_INTERVAL_MS); it just no longer reports on itself.
-//   · THE PURSE STAYS, as a `Figure`. It is the only number this server actually keeps that is
-//     true on every screen, and every decision in the game is against it.
+// WHAT WAS DELETED, and why (docs/design/ui-review-2026-12-03.md "one clock"; b-port.md "Deleted"):
+//   · the Korea wall clock ("KST 14:02:11"): a second clock beside the game's. The phone's own status bar says the hour.
+//   · the prices' countdown: it appeared on two tabs only, so the bar changed shape between tabs. It is Trade's own fact and it
+//     stands in Trade's own content now (features/command/PricesClock.tsx).
 //
-// …and one fact arrived: HOW LONG THESE PRICES STAND. The owner asked for it ("how much left for
-// it to change the prices live"), COMMAND already printed it, and it belongs to the shell rather
-// than to a screen because it is true of the whole market at once.
+// THE DATE AND THE PURSE TAKE THEIR ROOM FIRST, THE NAME GETS THE REST, AND NOTHING IS CUT (2026-12-03, the review of this bar:
+// with the name first, the date wrapped out of sight on Logbook and Account and stayed on Trade, so the bar's content changed
+// between tabs). The date and the purse are one block that never shrinks and never wraps: they end at the same x on every tab,
+// whatever the screen is called.
+//   UNDER 640 PX (the bar is 52 px): the purse stands OVER the date ("27 Aug 1508 · 00:54"), so the block is as wide as the
+//     wider of the two and the name has all the rest, on up to two lines of 24 px. A name is never cut (the owner's rule):
+//     at 320 px with a nine-digit purse the world's longest harbour names stand whole (tests/nav.geometry.spec.ts).
+//   FROM 640 PX (the bar is 36 px): one line, the date and then the purse.
 //
-// ── WHY THE COUNTDOWN IS A SHELL FACT AT ALL ───────────────────────────────────────────────────
-// `MarketClock.next_change_at` is `public.next_drift_change_at()` (migration 0029), which is the
-// instant THE WHOLE MARKET steps — not this port's instant. Every loaded market's payload
-// therefore carries the same answer, so the strip may read it off whichever it has without
-// inventing a "current port" the shell has no business knowing. Where two payloads were read
-// across a boundary they can disagree by one slot; the LATEST is the one that was read most
-// recently, so that is the one taken.
+// WHAT IS ONLY SOMETIMES TRUE GIVES WAY WHOLE (2026-11-14, owner row 318; kept): what is owed, a gift, the reputation stand
+// BETWEEN the name and the date, on ONE WRAPPING LINE written from the right. Whatever does not fit goes to a second line, and
+// the box is one line high, so it is not drawn: nothing is ever cut in half, and nothing here ever moves the date or the purse.
+// The first child of that line is a strut: it makes the line the bar's own height, so the rest are centred in the bar.
 //
-// IT ONLY APPEARS ON A TRADE SCREEN (navTabs.ts owns which three, and why). And it DOES NOT
-// re-ask: the re-ask at the edge is what actually steps the drift where pg_cron is absent, it
-// belongs to the screen that is showing the prices, and a second copy in the shell would be a
-// second authority for "when do prices move" firing on every tab. Past the instant the strip reads
-// `now` — which is true, and the screen's own re-ask replaces it.
+// THE DOCUMENT'S TITLE follows the route ("Trade · Byeharu Voyage"): it never changed before, so every tab of a browser, every
+// history entry and every screen reader's page announcement read the same two words.
 
 /** 0241: how long the capital's gift shows beside the purse. */
 const GIFT_SHOW_MS = 2 * 60_000
 
-export function TopBar() {
+/** The site's own name, as index.html wrote it: the tail of every route's title. */
+const SITE = typeof document === 'undefined' ? '' : document.title
+
+export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => void }) {
   const t = useT()
+  const locale = useLocale()
   const { pathname } = useLocation()
   const { nowMs } = useShellState()
   const ducats = useWorld((s) => s.ducats)
-  // 0241 (owner row 230): what she owes the cities (a SAIL's stores on credit, dock fees) — paid from her next sale.
   const owed = useWorld((s) => s.player?.owed ?? 0)
-  // 0352 (owner row 317): her Reputation, the served balance (public.reputation_card). null: no company, or a server before 0352.
   const reputation = useWorld((s) => s.player?.reputation?.balance ?? null)
-  // 0241: her capital's gift, for two minutes after it lands — one string, so the bar re-renders only when it changes.
+  // The newest capital gift in the feed, as ONE primitive (a selector must return a stable value): "at|ducats", or null.
   const giftKey = useWorld((s) => {
     const e = s.events.find((x) => x.kind === 'CAPITAL_GIFT')
     return e ? `${e.at}|${typeof e.payload.ducats === 'number' ? e.payload.ducats : (e.ducats_delta ?? 0)}` : null
@@ -62,94 +62,30 @@ export function TopBar() {
   const giftMs = instantMs(giftAt)
   const showGift = giftMs !== null && nowMs - giftMs >= 0 && nowMs - giftMs < GIFT_SHOW_MS
 
-  // A NUMBER, not the markets object: a selector that returned the record would hand the bar a new
-  // identity on every market read and re-render it for a port it is not showing. This collapses to
-  // one ms value, which zustand compares with Object.is.
-  const priceEdgeMs = useWorld((s) => {
-    let latest: number | null = null
-    for (const view of Object.values(s.markets)) {
-      const at = instantMs(view.clock.next_change_at)
-      if (at !== null && (latest === null || at > latest)) latest = at
+  const word = tabWord(locale, pathname)
+  useEffect(() => {
+    document.title = SITE ? `${word} · ${SITE}` : word
+    return () => {
+      document.title = SITE
     }
-    return latest
-  })
-
-  const showCountdown = isTradeRoute(pathname) && priceEdgeMs !== null
-  const korea = formatKoreaTime(nowMs)
-  const bigPurse = ducats !== null && ducats >= 1_000_000
+  }, [word])
 
   return (
-    <header className="flex h-8 shrink-0 items-center gap-2 px-gutter sm:gap-3">
-      {/* Left: how long the quay's prices stand. An empty span holds the slot when there is
-          nothing true to say, so the purse does not slide across the bar between tabs. */}
-      {/* Cut only through Clip (row 201): on a phone the date, hour and price countdown can outrun
-          the bar, and the full line must stay readable by hover or press. */}
-      <Clip cut className="text-t-caption text-ink-muted">
-        {/* THE GAME CLOCK — the world's DATE and its hour (owner row 176, 2026-10-20: *"There is
-            one right now showing the time only, but I want to see the date, year, months and so
-            on."*). ONE clock since 0413 (the owner, 2026-11-14: a game day is one real hour): the date
-            turns when the hour passes midnight, and the Sun stands on the same hour
-            (lib/format/time.ts `gameClockDays`, from the served `clock_anchor`). Both are pure
-            functions of THE ONE CLOCK and of the served clock. */}
-        {/* The date's word (row 195) is for a wide bar: on a phone it would push the hour out. */}
-        <span className="hidden sm:inline">{t('shell.gameDate')} </span>
-        <span data-testid="game-date" className="text-ink">
-          {formatGameToday(nowMs)}
-        </span>
-        {/* Under 375 px beside the prices' countdown and a seven-figure purse the hour gives way (the countdown was cut to "1:10:…"); it is on
-            every other tab, and the date stays. */}
-        <span className={showCountdown && bigPurse ? 'max-[374px]:hidden' : undefined}>
-          {' · '}
-          <span data-testid="game-clock" className="tabular-nums text-ink">
-            {formatGameClock(nowMs)}
-          </span>
-        </span>
-        {showCountdown && (
-          <>
-            {' · '}
-            {/* The countdown's word is for a glass with room for it (2026-11-12): at 320 px it cut the hour off. */}
-            <span className="hidden min-[375px]:inline">{t('shell.prices')} </span>
-            {/* Under 375 px the word gives way to the prices' mark: a bare "16:52" read as a second clock beside the hour. */}
-            <Icon name="candles" size={12} className="mr-0.5 inline align-[-1px] min-[375px]:hidden" />
-            <Countdown untilMs={priceEdgeMs} nowMs={nowMs} dueText={t('shell.now')} />
-          </>
-        )}
-      </Clip>
-
-      {/* Right: the purse. Deliberately NOT hidden while the world opens — a dash holds the
-          column's width, so the bar does not jump by the width of a number the moment the first
-          read lands. */}
-      {/* THE REAL TIME IN KOREA (owner row 195, 2026-10-25: *"i need a real time clock, set in
-          korea since i am in korea"*) — the same instant as the game's clocks on the left, printed
-          in Asia/Seoul (lib/format/time.ts formatKoreaTime) and ticking with the shell's one-second
-          beat. Fixed width digits, so the bar does not shift as the seconds turn. */}
-      {/* A PHONE'S STRIP HOLDS EVERY FIGURE WHOLE (2026-11-12, the owner: *"word box overlapping"*). Measured at 390 px in
-          Korean on Trade: the date, the hour, the price countdown, this clock with its word and the purse are 409 px in a
-          358-px bar, and the date was cut to "12:…". So the clock's WORD stands only where there is room for it: from 375
-          px on a screen with no price countdown, from `sm` on one with it; and under 375 px beside the countdown the
-          clock itself gives way (the phone's own status bar shows the hour), as it does on any phone once the purse is
-          seven figures; beside the countdown on a phone, and under 375 px, it reads to the minute. The digits are never cut. */}
-      {/* WHAT DOES NOT FIT GIVES WAY WHOLE, THE CLOCK'S WORD FIRST (2026-11-14, owner row 318). The widths above are fixed steps, and a
-          line that fits one purse and one language does not fit the next: in Korean at 390 px, with a purse of six figures, the
-          date was cut to "06:…" (and at 320 px by 2 px). So the right side is ONE WRAPPING LINE, written from the right: the
-          purse, then what is owed, the gift, the clock, and last the clock's word. Whatever does not fit goes to a second line,
-          and the box is one line high, so it is not drawn: nothing is ever cut in half, and the date is cut only when the date
-          and the purse alone do not fit the glass. The first child is a strut: it makes the line the bar's own height, so the
-          rest are centred in the bar. */}
-      <div className="flex h-8 min-w-min flex-1 flex-row-reverse flex-wrap content-start items-center gap-x-2 overflow-hidden sm:gap-x-3" data-testid="top-bar-right">
-        <span aria-hidden className="-ml-2 h-8 w-0 sm:-ml-3" />
-        <span data-testid="purse" className="shrink-0">
-          <Figure value={ducats === null ? '—' : formatInt(ducats)} unit={COIN} />
-        </span>
-        {/* 0352: Reputation, left of the purse. The second number every screen is true of: what her successes have earned.
-            FROM `sm` UP ONLY: at 390 px the date, the hour, the Korea clock and the purse leave 17 px, and a figure here
-            cuts the game hour off (tests/shell.kstClock.spec.ts holds that line whole). On a phone it stands on the You tab
-            and on the arrival card. */}
-        {reputation !== null && (
-          <span data-testid="reputation" data-value={reputation} className="hidden shrink-0 sm:inline">
-            <Figure value={formatInt(reputation)} unit={t('shell.reputation')} />
-          </span>
-        )}
+    <header className={TOP_BAR_CLASS} data-testid="top-bar">
+      {/* THE PLACE. The slot is where a screen's own <h1> is portalled (BarPlace); only its newest is drawn. Empty, the tab's
+          word stands in its place in the same voice, as the <h1> (hidden, it is out of the accessibility tree: a page has ONE <h1>, and it
+          is always here in the bar). */}
+      <div className="flex min-w-min shrink items-center">
+        <div ref={placeRef} className="peer flex min-w-min items-center [&>*:not(:last-child)]:hidden" data-testid="bar-place" />
+        <h1 className={`hidden peer-empty:block ${BAR_PLACE_CLASS}`} data-testid="bar-tab-word">
+          {word}
+        </h1>
+      </div>
+      <div
+        className="flex h-[var(--bar-h)] min-w-0 flex-1 flex-row-reverse flex-wrap content-start items-center gap-x-3 overflow-hidden"
+        data-testid="top-bar-extras"
+      >
+        <span aria-hidden className="-ml-3 h-[var(--bar-h)] w-0" />
         {owed > 0 && (
           <span data-testid="owed" className="shrink-0 text-t-caption text-warning">
             {t('shell.owed')} {formatInt(owed)}
@@ -160,14 +96,27 @@ export function TopBar() {
             {t('shell.gift')} {formatDucatsDelta(Number(giftDucats))}
           </span>
         )}
-        <span className={`shrink-0 text-t-caption text-ink-muted ${showCountdown ? (bigPurse ? 'max-sm:hidden' : 'max-[374px]:hidden') : ''}`}>
-          <span data-testid="kst-clock" className="tabular-nums text-ink">
-            {korea.slice(0, 5)}
-            <span className={showCountdown ? 'max-sm:hidden' : 'max-[374px]:hidden'}>{korea.slice(5)}</span>
+        {/* 0352: Reputation, from `sm` up; on a phone it stands on the You tab and on the arrival card. */}
+        {reputation !== null && (
+          <span data-testid="reputation" data-value={reputation} className="hidden shrink-0 sm:inline">
+            <Figure value={formatInt(reputation)} unit={t('shell.reputation')} />
+          </span>
+        )}
+      </div>
+      {/* THE DATE AND THE PURSE: written date first (the order every reader and spec walks). Under 640 px the purse is drawn over
+          the date, both ending at the bar's right edge; from 640 px they are one line. */}
+      <div className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-3" data-testid="top-bar-right">
+        {/* THE ONE CLOCK: the world's date and its hour, on one line. */}
+        <span className="flex shrink-0 items-baseline gap-1 text-t-caption whitespace-nowrap text-ink-muted" aria-label={t('shell.gameDate')} data-testid="bar-date">
+          <span data-testid="game-date">{formatGameToday(nowMs)}</span>
+          <span aria-hidden>·</span>
+          <span data-testid="game-clock" className="tabular-nums">
+            {formatGameClock(nowMs)}
           </span>
         </span>
-        <span className={`-mr-1 shrink-0 text-t-caption text-ink-muted sm:-mr-2 ${showCountdown ? 'hidden sm:inline' : 'hidden min-[375px]:inline'}`} data-testid="kst-word">
-          {t('shell.kst')}
+        {/* The purse. NOT hidden while the world opens: a dash holds the column, so the bar does not jump when the first read lands. */}
+        <span data-testid="purse" className="shrink-0">
+          <Figure value={ducats === null ? '—' : formatInt(ducats)} unit={COIN} className="text-[1.0625rem] font-bold [&>span:first-child]:text-[1.0625rem]" />
         </span>
       </div>
     </header>

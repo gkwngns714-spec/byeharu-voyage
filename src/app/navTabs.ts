@@ -296,23 +296,3 @@ export function tabWord(locale: Locale, to: string): string {
 export function litRoute(pathname: string): string {
   return ALL_TABS.find((t) => !t.enabled && t.to === pathname)?.under ?? pathname
 }
-
-/** THE SCREENS THAT READ PRICES — where the status strip carries the market countdown.
- *
- *  §6: the top bar is "a 32px status strip: purse `Figure` on the right, the market countdown on
- *  the left when on a trade screen, nothing else". A countdown to the next price move is a fact
- *  about a decision you are in the middle of; on the chart, on the standings or in the cabin it is
- *  a number with nothing to do, which is precisely what §2 counted 93 lines of.
- *
- *  The one screen that holds a market payload is Command — the desk (docs/COMMAND_DESK.md): its
- *  Markets, its City's quay, its plans. PORT was the second until 2026-10-18 (D8), when its every
- *  face moved under Command's City. The OFFICE is the second since 2026-11-16: the City face, with its
- *  quay's market, moved there from the desk, and its countdown went with it. Derived from nothing — it is a
- *  JUDGEMENT about which screens are about prices, so it is written down once rather than re-decided in the bar. */
-export const TRADE_ROUTES: readonly string[] = ['/command', '/office']
-
-/** Is this pathname one of the price screens? Takes the router's `pathname`, basename already
- *  stripped, which is what `useLocation()` serves. */
-export function isTradeRoute(pathname: string): boolean {
-  return TRADE_ROUTES.includes(pathname)
-}

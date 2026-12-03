@@ -263,7 +263,7 @@ test('Stats: a city row opens its page with its kind in the title and the People
   await rows.first().click()
   const cityPage = page.getByTestId('stats-city-page')
   await expect(cityPage).toBeVisible({ timeout: 60_000 })
-  await expect(cityPage.locator('h1')).toContainText(name)
+  await expect(cityPage.getByTestId('detail-title')).toContainText(name)
   const kindWord = (await page.getByTestId('stats-city-page-kind').innerText()).trim()
   expect(allowed.has(kindWord), `the page's kind word "${kindWord}"`).toBe(true)
   await expect(page.getByTestId('stats-city-people')).toBeVisible({ timeout: 60_000 })

@@ -157,14 +157,13 @@ for (const locale of LOCALES) {
           const sheet = document.querySelector('[data-testid="city-page"]')!.closest('[data-sheet]') ?? document.querySelector('[data-sheet]')!
           sheet.scrollTop = y
           const header = sheet.querySelector('[data-testid="sheet-header"]')!
-          const title = header.querySelector('h1')!.getBoundingClientRect()
-          const pinned = header.getAttribute('data-pinned') === 'true'
+          const title = header.querySelector('[data-testid="sheet-title"]')!.getBoundingClientRect()
           const tiles = [...document.querySelectorAll('[data-testid="city-building-grid"] button')].map((b) => b.getBoundingClientRect())
           const hit = tiles.some((r) => r.top < title.bottom - 1 && r.bottom > title.top + 1 && r.left < title.right && r.right > title.left)
-          return { at: sheet.scrollTop, pinned, hit }
+          return { at: sheet.scrollTop, hit }
         }, top)
-        // pinned, the title is an opaque bar and the page passes under it: that is the bar's job
-        if (!over.pinned) expect(over.hit, `${locale}: scrolled ${over.at} px, the title stands over a building tile`).toBe(false)
+        // nothing pins since 2026-12-03 (Sheet.tsx): the title goes up with the page, so it may never stand over the tiles
+        expect(over.hit, `${locale}: scrolled ${over.at} px, the title stands over a building tile`).toBe(false)
       }
     })
 

@@ -21,7 +21,7 @@
 // see src/app/shellState.ts), so a spec can pin time and a countdown never disagrees with itself.
 
 import { formatFixed, formatInt } from './numbers'
-import { localeTag, t, type TKey } from '../i18n'
+import { getLocale, localeTag, t, translateMaybe, type TKey } from '../i18n'
 
 /** DESIGN.md §D.1 / §L.1 — the server's rate (world_config.time_compression; 192 since 0413), as
  *  it is assumed BEFORE THE FIRST SNAPSHOT LANDS and for nothing else. tests/rpc.surface.spec.ts
@@ -316,12 +316,14 @@ export function gameDayOfMonth(d: GameDate): number {
   return Math.min(GAME_DAYS_PER_MONTH, Math.floor(d.monthFraction * GAME_DAYS_PER_MONTH) + 1)
 }
 
-/** The world's date as the top bar prints it: "12 March 1505". The season is NOT in it — the strip
- *  is 32 px with a purse on the other end and a price countdown beside it on the desk, and a word
- *  that changes once in three real days is not what that room is for. */
+/** The world's date as the top bar prints it: "12 Mar 1505" (2026-12-03, the port's one bar: the short month, so the date and
+ *  the purse keep their room on a 320-px glass and the place's name gets the rest). The month is the language's SHORT word where
+ *  it has one (`format.mon*`); a language whose month word is already short (Korean "3월") has none and prints its month word.
+ *  The season is NOT in it: a word that changes once in three real days is not what that room is for. */
 export function formatGameToday(nowMs: number): string {
   const d = gameToday(nowMs)
-  return t('format.gameToday', { day: gameDayOfMonth(d), month: t(`format.m${d.monthIndex}` as TKey), year: d.year })
+  const month = translateMaybe(getLocale(), 'format', `mon${d.monthIndex}`) ?? t(`format.m${d.monthIndex}` as TKey)
+  return t('format.gameToday', { day: gameDayOfMonth(d), month, year: d.year })
 }
 
 /** The instant a real UTC day number (`public.real_day` = floor(epoch / 86,400)) begins, in ms: the one place a day number becomes a time. */

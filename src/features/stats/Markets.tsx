@@ -112,7 +112,6 @@ export function MarketsFace() {
     <PageSplit
       data-testid="stats-markets"
       sideFirst
-      stickySide
       main={
         <>
           <CardRow>

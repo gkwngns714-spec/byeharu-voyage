@@ -24,7 +24,6 @@ export function LevelsScreen() {
     <Sheet title={title} layout="page" data-testid="skills">
       <PageSplit
         data-testid="skills-page"
-        stickySide
         main={<LevelsCard picked={picked} onPick={setPicked} />}
         side={
           <>
