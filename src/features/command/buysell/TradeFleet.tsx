@@ -9,7 +9,7 @@ import type { FleetView } from '../../../lib/rpc'
 //
 // ONE FLEET IS SHOWN, however many she has:
 //   PHONE  a chip at the picture's foot: her state's mark, her name, her hold ("Gaivota  0 / 180")
-//   DESK   a strip under the harbour chips: her hulls (FleetPicture, place thumb), her name, her class, her state at the right
+//   DESK   a strip under the harbour chips: her hulls (FleetPicture, place hulls), her name, her class, her state at the right
 // With more than one fleet the chip or strip is a press: it opens the list of her fleets IN PLACE as a fold under it (rows, one per
 // fleet, the one in hand lit); a row pressed chooses that fleet and folds the list again. Pressing the chip again, or Back, folds it
 // too (the page's one back rule, useBackLayer). A fleet's list never stands open by itself, so with eight fleets the page is as long
