@@ -266,9 +266,13 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // THE TOAST after a trade or a trip queued. A trip sent: she has left, the bill goes; a trade where she lies keeps it, for the next lot.
   const [toast, setToast] = useState<string | null>(null)
   const clearToast = useCallback(() => setToast(null), [])
-  const done = (d: TradeDone) => {
+  // ONLY ITS OWN BILL GOES (PR #907, tests/map.shipFullPath.spec.ts at 390): a trip is queued after its press, on the wire; by the time it
+  // lands the player may have opened another city's good, and the fold that `back` closes is THAT bill. So a trip that lands folds the
+  // row only while the bill that sent it is still the one open (its key, the one Trade gives the Bill below); its toast is said either way.
+  const openBill = useRef<string | null>(null)
+  const done = (d: TradeDone, from: string) => {
     setToast(doneWords(t, d, (c) => portNameOf(portByCode, c)))
-    if (d.sailTo !== null && !wide) back()
+    if (d.sailTo !== null && !wide && openBill.current === from) back()
   }
 
   // THE OTHER SIDE of a good she carries that is also sold here (a press only changes what the bill names): under the buttons, one outline
@@ -297,10 +301,14 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         </Button>
       </div>
     ) : undefined
+  const billKey = billRow && city ? `${city}:${billRow.code}:${side}:${here && !tripNow ? 'here' : 'trip'}:${tripNow?.sellAt ?? ''}` : null
+  useLayoutEffect(() => {
+    openBill.current = billKey
+  }, [billKey])
   const bill =
-    billRow && city ? (
+    billRow && city && billKey ? (
       <Bill
-        key={`${city}:${billRow.code}:${side}:${here && !tripNow ? 'here' : 'trip'}:${tripNow?.sellAt ?? ''}`}
+        key={billKey}
         side={side}
         fleet={fleet}
         city={city}
@@ -324,7 +332,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         wide={wide}
         flip={flip}
         modes={modes}
-        onDone={done}
+        onDone={(d) => done(d, billKey)}
       />
     ) : null
   const cargo = <CargoBest fleet={fleet} city={city} picked={side === 'sell' && row ? row.code : null} onPress={pressCargo} />
