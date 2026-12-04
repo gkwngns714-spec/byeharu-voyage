@@ -300,6 +300,9 @@ export const statsDict = defineDict({
     line_RANSOM: 'Ransom',
     line_GOLD: 'Gold',
     line_REFIT: 'Repair',
+    // the renewal's papers (2026-12-03): a figure under its own word
+    soldWord: 'Sold',
+    boughtWord: 'Bought',
   },
   ko: {
     facesLabel: '통계 화면',

@@ -17,6 +17,7 @@ import { NewsFace } from './News'
 import { OverviewFace } from './Overview'
 import { FRONT_FACES, MORE_FACES, statsFaceOf, type StatsFace } from './statsFaces'
 import { useStatsLive } from './statsLive'
+import { StatsFrame } from './StatsPage'
 
 // STATS — the world's figures, the way a trading screen shows a market (0214; docs/dev-log/2026-10-20-stats-tab.md).
 // The owner, 2026-10-20: *"a statistic tab along with command, map etc. where i can see the world economy,
@@ -26,15 +27,11 @@ import { useStatsLive } from './statsLive'
 // read of it and prints what it says (the sums, the words, the tiers are all the server's).
 //
 // NOTHING IS BEHIND A PRESS (owner, 2026-11-01, row 260: *"everything is folded in stats this is soo wrong."*).
-// Each face is its figures and charts, in cards, and ONE list: the money log, the goods, the cities, the companies,
-// the best sales. A press opens ONE item's page or a chart's large view, never the list and never a figure.
+// Each face is its figures and charts and ONE list: the money log, the goods, the cities, the companies, the fleets, the best
+// sales. A press unfolds ONE item's paper or a chart's large view under itself, never the list and never a figure.
 //
-// THE PAGE, NOT THE PACKED COLUMN (2026-11-02, owner row 267: *"it looks so wrong. The past was better. right now
-// everything is on left, too packed. this was a mistake"*). The unfold slice put each face in one 75-rem column with
-// 26 rem kept clear at the right and every row at its text line; the face is now a PAGE (`Sheet layout="page"`,
-// screenLayout.ts "THE PAGE"): MAIN | SIDE on the glass (the side is the tray's column), the figures in cards with room, the
-// figures themselves 24 px, the page scrolling when the stack is long. This screen is the PATTERN — Card.tsx has it
-// — and docs/dev-log/2026-11-02-stats-design.md the numbers it was measured to.
+// THE PAGE (2026-11-02, owner row 267: *"everything is on left, too packed"*): `Sheet layout="page"`, MAIN | SIDE on a wide glass,
+// the key figures 24 px, the page scrolling when the stack is long (docs/dev-log/2026-11-02-stats-design.md has its numbers).
 //
 // AND EVERY READ, EVERY SECOND (0224 for the RIGHT NOW band; 0232 for every face — owner row 213: *"and why is next
 // count in minutes? i told you it should be in seconds?"*). Each face's read answers NOW on the server (the count's
@@ -46,9 +43,9 @@ import { useStatsLive } from './statsLive'
 // info without investment"* — reversing his 2026-10-20 gate). The Cities face draws what the server sends,
 // which is everything; there is no lock and no tier anywhere.
 //
-// THE LOOK is the desk's (docs/COMMAND_DESK.md §5): tokens, tabular Figures, hairlines, no boxes, green–red
-// only for gain–loss / up–down, one accent for what is yours; charts on their own scales, a stacked bar
-// for a composition, ranked bars for "which of these is big", sparklines where a chart is too much.
+// THE LOOK (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md): the port is a place. The roadstead with the live plates
+// leads every face (StatsPage.tsx places it), the figures stand on THE DESK in blocks with no box (`Desk`, `DeskRows`), and a pressed
+// row or chart unfolds ITS ONE PAPER under itself, never a docked sheet (`PaperFold`; one open at a time, statsFrame.ts `usePaper`).
 
 export function StatsScreen() {
   // THE TITLE IS THE TAB'S OWN WORD (navTabs.tabWord) — one authority with the lit nav cell.
@@ -70,7 +67,7 @@ function StatsBody({ title }: { title: string }) {
   const { live, liveAtMs } = useStatsLive()
   const updated = liveAtMs === null ? null : t('stats.updated', { time: formatKoreaTime(liveAtMs) })
 
-  // THE PAGE SCROLLS (2026-11-02, owner row 267): no `fill`, no inner scroll — a face is as tall as its cards.
+  // THE PAGE SCROLLS (2026-11-02, owner row 267): no `fill`, no inner scroll — a face is as tall as its blocks.
   return (
     <Sheet
       title={title}
@@ -108,7 +105,7 @@ function StatsBody({ title }: { title: string }) {
           />
         </div>
       )}
-      <LiveNow live={live} world={folded} />
+      <StatsFrame face={face} lead={<LiveNow live={live} world={folded} />}>
       {face === 'overview' && <OverviewFace live={live} />}
       {face === 'news' && <NewsFace live={live} />}
       {face === 'markets' && <MarketsFace />}
@@ -119,6 +116,7 @@ function StatsBody({ title }: { title: string }) {
       {face === 'cargo' && <FleetsFace key="CARGO" kind="CARGO" />}
       {face === 'ships' && <FleetsByKindFace />}
       {face === 'me' && <MeFace />}
+      </StatsFrame>
     </Sheet>
   )
 }

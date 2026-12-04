@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Empty, ListPanel, Segmented, Skeleton } from '../../components/ui'
+import { Button, DeskRows, Empty, Segmented, Skeleton } from '../../components/ui'
 import { useShellState } from '../../app/shellState'
 import { useT } from '../../lib/i18n'
 import { worldNewsFeed, type NewsFilter, type NewsItem, type StatsNow } from '../../lib/rpc'
@@ -8,6 +8,7 @@ import { newsAtMs } from '../../live/newsWords'
 import { WorldEventsLine } from '../../live/WorldEventLine'
 import { useDeskGood } from '../../store/deskGood'
 import { useNavigate } from 'react-router-dom'
+import { FacePage } from './StatsPage'
 
 // THE NEWS FACE (0347, owner row 216: *"major event, real time news-like feature"*; docs/NEWS_AND_MARKERS.md §4). Newest first, fifty
 // at a time; "Older" asks the fifty under the last. LIVE WITHOUT A SECOND POLL: the tab already asks world.stats_now every second
@@ -85,10 +86,13 @@ export function NewsFace({ live }: { live: StatsNow | null }) {
     setDeskCity(code)
     navigate('/command')
   }
-  // THE FACE'S LIST is a card list like every Stats face's (consistency.spec: each face stands one list panel)
+  // THE FACE'S LIST stands on the desk like every Stats face's (consistency.spec: each face stands one list panel); under the
+  // picture on a phone, beside it on a wide glass
   return (
-    <ListPanel
-      look="card"
+    <FacePage
+      main={
+    <DeskRows
+      icon="news"
       title={t('news.heading')}
       controls={
         <Segmented
@@ -110,22 +114,25 @@ export function NewsFace({ live }: { live: StatsNow | null }) {
     >
       {/* X8 (live/eventReach.ts): EVERY WORLD EVENT, near or far, heads the news; the Trade desk keeps only those within two hours'
           sail. A press opens the desk on that harbour. Nothing while dark or none is on. */}
-      <WorldEventsLine city={null} onCity={openHarbour} className="mx-3 mb-3" />
+      <WorldEventsLine city={null} onCity={openHarbour} className="col-span-full mb-3" />
       {shown === null ? (
-        <Skeleton className="h-40 w-full" />
+        <Skeleton className="col-span-full h-40 w-full" />
       ) : shown.items.length === 0 ? (
-        <Empty data-testid="news-empty">{t('news.none')}</Empty>
+        <Empty className="col-span-full" data-testid="news-empty">{t('news.none')}</Empty>
       ) : (
         <>
           <NewsTimeline items={shown.items} nowMs={nowMs} />
-          <div data-testid="news-list">
+          {/* each line is a cell of the list's grid: as many columns as the desk holds */}
+          <div className="contents" data-testid="news-list">
             {shown.items.map((item) => (
               <NewsLine key={item.id} item={item} nowMs={nowMs} />
             ))}
           </div>
         </>
       )}
-    </ListPanel>
+    </DeskRows>
+      }
+    />
   )
 }
 
@@ -149,7 +156,7 @@ function NewsTimeline({ items, nowMs }: { items: readonly NewsItem[]; nowMs: num
   const span = toMs - fromMs
   if (!(span > 0)) return null
   return (
-    <div role="img" aria-label={t('news.timeline')} className="relative mx-3 mb-3 mt-1 h-8" data-testid="news-timeline">
+    <div role="img" aria-label={t('news.timeline')} className="relative col-span-full mx-3 mb-3 mt-1 h-8" data-testid="news-timeline">
       <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-edge" />
       {[...marks]
         .sort((a, b) => a.importance - b.importance)
@@ -159,7 +166,7 @@ function NewsTimeline({ items, nowMs }: { items: readonly NewsItem[]; nowMs: num
             <span
               key={m.id}
               aria-hidden="true"
-              className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface ${m.importance >= 3 ? 'bg-ink' : 'bg-ink-faint'}`}
+              className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-bg ${m.importance >= 3 ? 'bg-ink' : 'bg-ink-faint'}`}
               style={{ left: `${((m.atMs - fromMs) / span) * 100}%`, width: side, height: side }}
             />
           )

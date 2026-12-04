@@ -1,4 +1,5 @@
 import type { useT } from '../../lib/i18n'
+import type { BerthState } from '../../components/ui'
 import type { StatsFleetState } from '../../lib/rpc'
 
 // THE FIVE STATES OF A FLEET — the one place the Stats faces name them (0448; the owner, 2026-11-16: *"stats is messed up. the ships at sea, in
@@ -24,4 +25,9 @@ type T = ReturnType<typeof useT>
 export function fleetStateWord(t: T, state: StatsFleetState): string {
   const known = FLEET_STATES.find((s) => s.id === state)
   return known ? t(known.word) : state
+}
+
+/** How a fleet's picture draws her served state (FleetPicture's three berths): under sail at sea, moored in every other state. */
+export function fleetBerthOf(state: StatsFleetState): BerthState {
+  return state === 'sea' ? 'sea' : 'idle'
 }

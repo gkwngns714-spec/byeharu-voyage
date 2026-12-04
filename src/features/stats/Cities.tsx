@@ -1,28 +1,27 @@
-import { useMemo, useState } from 'react'
-import { ALL, Button, Card, CardRow, DetailPage, Empty, FactsLine, FilterBar, Figure, Flag, FlagSlot, ListPanel, Note, PageSplit, RankBars, Row, Skeleton, StatCell, deltaTone, oneOf, useFilterChoice, type RankRow } from '../../components/ui'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { ALL, Button, CardRow, Desk, DeskRows, Empty, FactsLine, FilterBar, Figure, Flag, FlagSlot, Note, RankBars, Row, Skeleton, StatCell, deltaTone, oneOf, useFilterChoice, type RankRow } from '../../components/ui'
 import { formatDucats, formatDucatsDelta, formatInt } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import { worldStatsCities, type StatsCities, type StatsCityRow } from '../../lib/rpc'
 import { nationNameOf, useWorld } from '../../live/worldStore'
 import { KIND_FILTERS, kindFilterWord, matchesKind, type KindFilter } from '../../domain/port'
 import { useCityKinds } from '../../live/useCityKind'
-import { CityDetail } from './CityDetail'
+import { CityPaper } from './CityDetail'
+import { FacePage } from './StatsPage'
+import { usePaper } from './statsFrame'
 import { SeriesCard } from './WorldSeries'
 import { useWorldSeries } from './useWorldSeries'
 import { portName, wholeRows } from './statsFaces'
 import { useLiveRead } from '../../live/liveRead'
 import { CITY_SORTS, STATS_AREAS, areaWord, countriesOf, filterCities, sortCities, type CitySort } from './statsFilters'
 
-// ROW 2026-11-05 (*"in stats, make the cities tab like merchants"*): the page is Merchants' — MAIN is two chart cards (the cities'
-// money and the trade with them, over the shared span) over the ONE list card below; the SIDE (first on a phone) holds the cities'
-// day (in · out · taxes · traded: plain sums of the rows the list holds) and where the money sits (those purses summed by area).
-//
-// CITIES — every harbour, open to everyone (0223, owner row 197), ALL ON THE FACE (owner, 2026-11-01, row 260). It
-// was two summary rows — the filters on one page, the 246 cities on another. It is ONE list card across the whole page
-// (a face with ONE block and no second one has no side to fill, so the list takes both columns): the cities, with the
-// filters (area · country · sort · mine) in the card's own header, in as many columns as the page holds (1 on a phone, 2 from
-// 768, 3 from 1,280 — 2026-11-02, row 267: *"everything is on left, too packed"*). A press on a city opens THAT city's page
-// (its purse over time, what it buys and sells, every good it holds); Back returns to the list.
+// CITIES — every harbour, open to everyone (0223, owner row 197), ALL ON THE FACE (owner, 2026-11-01, row 260), on the desk with no
+// box (renewal 2026-12-03). MAIN: two chart blocks (the cities' money and the trade with them, over the shared span; row 2026-11-05,
+// *"make the cities tab like merchants"*) over ONE list of the page, the cities with their filters (area · kind · country · sort ·
+// mine) under its heading, in as many columns as the desk holds. SIDE (first on a phone, under the picture): the cities' day (in ·
+// out · taxes · traded: plain sums of the rows the list holds) and where the money sits (those purses summed by area).
+// A press on a city UNFOLDS HER PAPER under her row (CityDetail.tsx): her purse over time, her people, what she buys and sells,
+// every good she holds. Back, Escape or the row pressed again folds it; nothing above it moves.
 
 const FIRST = 60
 
@@ -31,7 +30,6 @@ export function CitiesFace() {
   const read = useLiveRead<StatsCities>('stats:cities', () => worldStatsCities(), '', true)
   const v = read.view
   const world = useWorldSeries()
-  const [open, setOpen] = useState<StatsCityRow | null>(null)
   const [all, setAll] = useState(false)
   const nationByCode = useWorld((s) => s.nationByCode)
   const [choice, choose] = useFilterChoice('stats.cities', { area: ALL, country: ALL, kind: ALL, mine: '0', sort: 'richest' })
@@ -45,8 +43,8 @@ export function CitiesFace() {
     [t],
   )
 
-  if (read.loading && !v) return <Skeleton className="h-64 w-full" data-testid="stats-waiting" />
-  if (!v) return <Note tone="danger">{t('stats.citiesFailed')}</Note>
+  if (read.loading && !v) return <FacePage main={<Skeleton className="h-64 w-full" data-testid="stats-waiting" />} />
+  if (!v) return <FacePage main={<Note tone="danger">{t('stats.citiesFailed')}</Note>} />
 
   const flag = (c: StatsCityRow) =>
     c.nation === null ? <FlagSlot /> : <Flag code={c.nation} name={nationNameOf(nationByCode, c.nation)} size="body" />
@@ -77,12 +75,11 @@ export function CitiesFace() {
   }))
     .filter((r) => r.value > 0)
     .sort((x, y) => y.value - x.value)
-  // the trade card is a SUM: it stops at the last whole period; the cities' money is a level and runs to now (owner, 2026-11-07: no right edge that goes down)
+  // the trade block is a SUM: it stops at the last whole period; the cities' money is a level and runs to now (owner, 2026-11-07: no right edge that goes down)
   const flows = world ? wholeRows(world, world.series) : []
 
   return (
-    <>
-      <PageSplit
+      <FacePage
         data-testid="stats-cities-page"
         sideFirst
         main={
@@ -95,6 +92,7 @@ export function CitiesFace() {
               series={world?.series ?? []}
               pick={(p) => p.cities}
               tone="accent"
+              icon="coin"
               data-testid="stats-chart-city-purses"
             />
             <SeriesCard
@@ -104,13 +102,13 @@ export function CitiesFace() {
               series={flows}
               pick={(p) => p.sold + p.bought}
               tone="info"
+              icon="scales"
               data-testid="stats-chart-city-trade"
             />
           </CardRow>
 
-          <ListPanel
-            look="card"
-            columns="fit"
+          <DeskRows
+            icon="people"
             title={t('stats.citiesCount')}
             count={formatInt(rows.length)}
             trailing={
@@ -165,73 +163,61 @@ export function CitiesFace() {
               </Empty>
             )}
             {shown.map((c) => (
-              <Row
-                key={c.id}
-                mark={flag(c)}
-                label={
-                  <span data-testid="stats-city-name" data-area={c.area ?? ''} data-purse={c.purse ?? 0}>
-                    {portName(c.name)}
-                  </span>
-                }
-                value={<Figure value={formatDucats(c.purse ?? 0)} />}
-                chevron
-                wholeName
-                onClick={() => setOpen(c)}
-                hairline={false}
-                data-testid="stats-city-open"
-              >
-                <FactsLine>
-                  {kindOf(c.code) && <span data-testid="stats-city-kind">{t(kindOf(c.code)!.label)}</span>}
-                  <span>{t('stats.inFigure', { amount: formatDucatsDelta(c.income_1d ?? 0) })}</span>
-                  <span>{t('stats.outFigure', { amount: formatDucatsDelta(-(c.spending_1d ?? 0)) })}</span>
-                  <span>{t('stats.taxesFigure', { amount: formatDucats(c.taxes_1d ?? 0) })}</span>
-                  {sort === 'traded' && <span>{t('stats.tradedFigure', { n: formatInt((c.sold_1d ?? 0) + (c.bought_1d ?? 0)) })}</span>}
-                  {sort === 'invested' && <span>{t('stats.investedFigure', { amount: formatDucats(c.invested ?? 0) })}</span>}
-                  {sort === 'stock' && c.stock != null && <span>{t('stats.stockFigure', { n: formatInt(c.stock) })}</span>}
-                </FactsLine>
-              </Row>
+              <CityRow key={c.id} c={c} flag={flag(c)} kind={kindOf(c.code) ? t(kindOf(c.code)!.label) : null} sort={sort} />
             ))}
-          </ListPanel>
-
+          </DeskRows>
           </>
         }
       side={
         <>
-          <Card title={t('stats.citiesDay')} data-testid="stats-cities-day">
+          <Desk icon="coin" title={t('stats.citiesDay')} data-testid="stats-cities-day">
             <StatCell look="stacked" label={t('stats.dayIn')} value={income} format={formatDucatsDelta} tone={deltaTone(income)} />
-            <div className="mt-3">
-              <StatCell look="line" label={t('stats.dayOut')} value={-spending} format={formatDucatsDelta} />
-              <StatCell look="line" label={t('stats.dayTaxes')} value={sum((c) => c.taxes_1d ?? 0)} format={formatDucats} />
-              <StatCell look="line" label={t('stats.dayTraded')} value={sum((c) => (c.sold_1d ?? 0) + (c.bought_1d ?? 0))} format={formatInt} />
+            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+              <StatCell look="stacked" label={t('stats.dayOut')} value={-spending} format={formatDucatsDelta} />
+              <StatCell look="stacked" label={t('stats.dayTaxes')} value={sum((c) => c.taxes_1d ?? 0)} format={formatDucats} />
+              <StatCell look="stacked" label={t('stats.dayTraded')} value={sum((c) => (c.sold_1d ?? 0) + (c.bought_1d ?? 0))} format={formatInt} />
             </div>
-          </Card>
-          <Card title={t('stats.moneySits')} data-testid="stats-cities-fold">
-            <RankBars rows={byArea} format={formatDucats} empty={t('stats.noFigures')} />
-          </Card>
+          </Desk>
+          <Desk icon="regions" title={t('stats.moneySits')} data-testid="stats-cities-fold">
+            <RankBars rules={false} rows={byArea} format={formatDucats} empty={t('stats.noFigures')} />
+          </Desk>
         </>
       }
       />
+  )
+}
 
-      {open !== null && (
-        <DetailPage
-          title={
-            <span className="flex items-center gap-2">
-              {flag(open)}
-              {portName(open.name)}
-              {kindOf(open.code) && (
-                <span className="text-t-label font-normal text-ink-muted" data-testid="stats-city-page-kind">
-                  {t(kindOf(open.code)!.label)}
-                </span>
-              )}
-            </span>
-          }
-          figure={<Figure value={formatDucats(open.purse ?? 0)} />}
-          onClose={() => setOpen(null)}
-          data-testid="stats-city-page"
-        >
-          <CityDetail portId={open.id} />
-        </DetailPage>
-      )}
-    </>
+/** A CITY'S ROW: her flag, her whole name, her purse, her day; pressed, her paper unfolds under it (CityDetail.tsx). */
+function CityRow({ c, flag, kind, sort }: { c: StatsCityRow; flag: ReactNode; kind: string | null; sort: CitySort }) {
+  const t = useT()
+  const paper = usePaper(`city:${c.id}`)
+  return (
+    <Fragment>
+      <Row
+        mark={flag}
+        label={
+          <span data-testid="stats-city-name" data-area={c.area ?? ''} data-purse={c.purse ?? 0}>
+            {portName(c.name)}
+          </span>
+        }
+        value={<Figure value={formatDucats(c.purse ?? 0)} />}
+        chevron
+        folds={paper.open}
+        wholeName
+        onClick={paper.toggle}
+        data-testid="stats-city-open"
+      >
+        <FactsLine>
+          {kind !== null && <span data-testid="stats-city-kind">{kind}</span>}
+          <span>{t('stats.inFigure', { amount: formatDucatsDelta(c.income_1d ?? 0) })}</span>
+          <span>{t('stats.outFigure', { amount: formatDucatsDelta(-(c.spending_1d ?? 0)) })}</span>
+          <span>{t('stats.taxesFigure', { amount: formatDucats(c.taxes_1d ?? 0) })}</span>
+          {sort === 'traded' && <span>{t('stats.tradedFigure', { n: formatInt((c.sold_1d ?? 0) + (c.bought_1d ?? 0)) })}</span>}
+          {sort === 'invested' && <span>{t('stats.investedFigure', { amount: formatDucats(c.invested ?? 0) })}</span>}
+          {sort === 'stock' && c.stock != null && <span>{t('stats.stockFigure', { n: formatInt(c.stock) })}</span>}
+        </FactsLine>
+      </Row>
+      {paper.open && <CityPaper city={c} flag={flag} kind={kind} onClose={paper.close} />}
+    </Fragment>
   )
 }
