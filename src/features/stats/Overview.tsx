@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import {
   Button,
-  Card,
   CardRow,
+  Desk,
+  DeskRows,
   Empty,
   FilterBar,
   Hint,
-  ListPanel,
   Note,
-  PageSplit,
   RankBars,
   Segmented,
   SignedBars,
@@ -34,20 +33,19 @@ import { BonusCard } from './BonusCard'
 import { HistoryChart } from '../../live/HistoryChart'
 import { worldLines } from '../../live/historyLines'
 import { firstAtMs, useChartNews } from '../../live/useChartNews'
+import { FacePage } from './StatsPage'
 
-// OVERVIEW — the world's money, ALL ON THE FACE, in cards (owner, 2026-11-01, row 260: *"everything is folded in stats this
-// is soo wrong"*; 2026-11-02, row 267: *"it looks so wrong. The past was better. right now everything is on left,
-// too packed"*). Under the live strip (LiveNow.tsx) the face is MAIN | SIDE (screenLayout.ts "THE PAGE"):
+// OVERVIEW — the world's money, ALL ON THE FACE (owner, 2026-11-01, row 260: *"everything is folded in stats this is soo wrong"*),
+// in blocks of the desk with no box (renewal 2026-12-03). Under the picture (StatsPage.tsx) the face is MAIN | SIDE:
 //
 //   MAIN  WHO HOLDS IT   the stacked bar and the four holders' figures, each with its trend beside it
 //         MONEY FLOWS    the net of the day, printed / burned / moved / trades, one bar a count
 //         ECONOMY WATCH  the seven figures the closed economy is judged by (Watch.tsx)
 //         THREE CHARTS   the world's money, what was sold to cities, what was bought from them — each 176 px tall, each
-//                        a press to its large view (StatsChart.tsx)
-//   SIDE  THE MONEY LOG  every move as it happens (or the day's money by kind) — the tray's column, as in the past
+//                        a press to its large paper (StatsChart.tsx)
+//   SIDE  THE MONEY LOG  every move as it happens (or the day's money by kind), under the picture
 //
-// The side is the tray's column and it is USED: the log stands where a tray opened from a chart slides over it. The log shows
-// its first fifteen moves, the rest one press away ("Show all"), so it ends about where the figures end. What moved, and where
+// The log shows its first fifteen moves, the rest one press away ("Show all"), so it ends about where the figures end. What moved, and where
 // (docs/dev-log/2026-11-01-unfold-stats.md §1): the old hero figure is the strip's `World money`, its "today" is the Money
 // flows figure. Every read is exactly what it was — asked every second (statsLive.ts).
 
@@ -61,11 +59,9 @@ export function OverviewFace({ live }: { live: StatsNow | null }) {
   const read = useLiveRead<StatsOverview>('stats:overview', () => worldStatsOverview(HOURS, span), span, true)
   const v = read.view
 
-  if (read.loading && !v) return <Waiting />
-  if (!v) return <Note tone="danger">{t('stats.worldFailed')}</Note>
-  if (!v.holders || !v.period) {
-    return <Empty data-testid="stats-empty">{t('stats.noFigures')}</Empty>
-  }
+  if (read.loading && !v) return <FacePage main={<Waiting />} />
+  if (!v) return <FacePage main={<Note tone="danger">{t('stats.worldFailed')}</Note>} />
+  if (!v.holders || !v.period) return <FacePage main={<Empty data-testid="stats-empty">{t('stats.noFigures')}</Empty>} />
   return <OverviewReady live={live} v={v} holders={v.holders} />
 }
 
@@ -104,13 +100,13 @@ function OverviewReady({ live, v, holders: h }: { live: StatsNow | null; v: Stat
   const more = view === 'moves' && !all && logRows.length > LOG_FIRST
 
   return (
-    <PageSplit
+    <FacePage
       data-testid="stats-overview"
       data-span={v.span ?? ''}
       main={
         <>
           <CardRow>
-            <Card title={t('stats.byHolder')} data-testid="stats-money">
+            <Desk icon="coin" title={t('stats.byHolder')} data-testid="stats-money">
               <StackedBar parts={holders} format={formatDucats} label={t('stats.byHolder')} legend={false} />
               <div className="mt-5 flex flex-col gap-4">
                 {holders.map((x) => (
@@ -126,15 +122,15 @@ function OverviewReady({ live, v, holders: h }: { live: StatsNow | null; v: Stat
                   />
                 ))}
               </div>
-            </Card>
+            </Desk>
 
-            <Card title={t('stats.newMoney')} data-testid="stats-new-money">
+            <Desk icon="plus" title={t('stats.newMoney')} data-testid="stats-new-money">
               <StatCell look="stacked" label={t('stats.netShort')} value={newMoney ?? 0} format={formatDucatsDelta} tone={deltaTone(newMoney ?? 0)} />
-              <div className="mt-3">
-                <StatCell look="line" label={t('stats.printed')} value={day?.minted ?? 0} format={formatDucatsDelta} tone="success" />
-                <StatCell look="line" label={t('stats.burned')} value={-(day?.removed ?? 0)} format={formatDucatsDelta} tone="danger" />
-                <StatCell look="line" label={t('stats.moved')} value={day?.moved ?? 0} format={formatDucats} />
-                <StatCell look="line" label={t('stats.trades')} value={day?.trades ?? 0} format={formatInt} />
+              <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+                <StatCell look="stacked" label={t('stats.printed')} value={day?.minted ?? 0} format={formatDucatsDelta} tone="success" />
+                <StatCell look="stacked" label={t('stats.burned')} value={-(day?.removed ?? 0)} format={formatDucatsDelta} tone="danger" />
+                <StatCell look="stacked" label={t('stats.moved')} value={day?.moved ?? 0} format={formatDucats} />
+                <StatCell look="stacked" label={t('stats.trades')} value={day?.trades ?? 0} format={formatInt} />
               </div>
               <SignedBars
                 bars={flows.slice(-STATS_BARS).map((p) => ({ id: p.at, value: p.minted - p.removed }))}
@@ -143,12 +139,12 @@ function OverviewReady({ live, v, holders: h }: { live: StatsNow | null; v: Stat
                 className="mt-5"
               />
               <span className="mt-2 block text-t-caption text-ink-muted">{t('stats.netBars')}</span>
-            </Card>
+            </Desk>
           </CardRow>
 
           <CardRow>
             <WatchCard live={live} />
-            <Card title={t('stats.purseSeries')} data-testid="stats-chart-world">
+            <Desk icon="chart" title={t('stats.purseSeries')} data-testid="stats-chart-world">
               <StatsChart
                 look="chart"
                 title={t('stats.purseSeries')}
@@ -160,13 +156,13 @@ function OverviewReady({ live, v, holders: h }: { live: StatsNow | null; v: Stat
                 height={CARD_CHART_H}
                 empty={<Hint>{t('stats.lineSoon')}</Hint>}
               />
-            </Card>
+            </Desk>
           </CardRow>
 
           {v.bonus && <BonusCard flows={day?.flows ?? []} bonus={v.bonus} />}
 
           <CardRow>
-            <Card title={t('stats.soldCities')} data-testid="stats-chart-sold">
+            <Desk icon="sellOut" title={t('stats.soldCities')} data-testid="stats-chart-sold">
               <StatsChart
                 look="chart"
                 title={t('stats.soldCities')}
@@ -178,8 +174,8 @@ function OverviewReady({ live, v, holders: h }: { live: StatsNow | null; v: Stat
                 height={CARD_CHART_H}
                 empty={<Hint>{t('stats.lineSoon')}</Hint>}
               />
-            </Card>
-            <Card title={t('stats.boughtCities')} data-testid="stats-chart-bought">
+            </Desk>
+            <Desk icon="buyIn" title={t('stats.boughtCities')} data-testid="stats-chart-bought">
               <StatsChart
                 look="chart"
                 title={t('stats.boughtCities')}
@@ -191,7 +187,7 @@ function OverviewReady({ live, v, holders: h }: { live: StatsNow | null; v: Stat
                 height={CARD_CHART_H}
                 empty={<Hint>{t('stats.lineSoon')}</Hint>}
               />
-            </Card>
+            </Desk>
           </CardRow>
 
           <HistoryChart what="world" title={t('stats.moneyHistory')} lines={worldLines(t)} data-testid="history-world" />
@@ -199,8 +195,8 @@ function OverviewReady({ live, v, holders: h }: { live: StatsNow | null; v: Stat
         </>
       }
       side={
-        <ListPanel
-          look="card"
+        <DeskRows
+          icon="ledger"
           title={t('feed.heading')}
           controls={
             <>
@@ -253,7 +249,7 @@ function OverviewReady({ live, v, holders: h }: { live: StatsNow | null; v: Stat
           ) : (
             <Kinds day={day} period={v.period} side={side} />
           )}
-        </ListPanel>
+        </DeskRows>
       }
     />
   )

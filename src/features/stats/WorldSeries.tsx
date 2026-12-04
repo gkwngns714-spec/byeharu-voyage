@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Card, Counter, Hint } from '../../components/ui'
+import { Counter, Desk, Hint, type IconName } from '../../components/ui'
 import type { StatsWorldPoint } from '../../lib/rpc'
 import { StatsChart } from './StatsChart'
 import { CARD_CHART_H, toSeries } from './statsFaces'
@@ -9,11 +9,11 @@ import { useT } from '../../lib/i18n'
 // general graph would be nice"*). stats_cities and stats_markets serve no series of their own, but the world read already serves
 // one across every city and every good — `world.stats_overview`'s `series`, per count, over the shared span (`useChartSpan`).
 // Cities and Markets read THAT, under the Overview's own subject (liveRead: one ask per subject, so the same RPC with the same
-// arguments), and draw it the way Merchants draws its two chart cards. Nothing is computed here but what `pick` returns. A card of
-// a SUM (sold, bought, trade) is handed the read's WHOLE rows (`wholeRows`), a card of a level (the cities' money) the series as
-// served, its live point included: the card draws what it is given.
+// arguments), and draw it the way Merchants draws its two chart blocks. Nothing is computed here but what `pick` returns. A block of
+// a SUM (sold, bought, trade) is handed the read's WHOLE rows (`wholeRows`), a block of a level (the cities' money) the series as
+// served, its live point included: the block draws what it is given.
 
-/** One chart card of a list face: the card's title is its label, the current figure above a 176 px line (Merchants' pattern). */
+/** One chart block of a list face, on the desk: its heading is its label, the current figure above a 176 px line (Merchants' pattern). */
 export function SeriesCard({
   title,
   value,
@@ -21,6 +21,7 @@ export function SeriesCard({
   series,
   pick,
   tone,
+  icon,
   ...rest
 }: {
   title: string
@@ -29,11 +30,14 @@ export function SeriesCard({
   series: readonly StatsWorldPoint[]
   pick: (p: StatsWorldPoint) => number
   tone: 'accent' | 'info'
+  icon: IconName
 } & { 'data-testid'?: string }): ReactNode {
   const t = useT()
   return (
-    <Card title={title} {...rest}>
-      <Counter value={value} format={format} size="figure" />
+    <Desk icon={icon} title={title} {...rest}>
+      <div className="min-w-0">
+        <Counter value={value} format={format} size="figure" />
+      </div>
       <StatsChart
         look="chart"
         title={title}
@@ -45,6 +49,6 @@ export function SeriesCard({
         className="mt-3"
         empty={<Hint className="mt-3">{t('stats.lineSoon')}</Hint>}
       />
-    </Card>
+    </Desk>
   )
 }

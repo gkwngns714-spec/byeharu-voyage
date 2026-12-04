@@ -263,7 +263,8 @@ test('Stats: a city row opens its page with its kind in the title and the People
   await rows.first().click()
   const cityPage = page.getByTestId('stats-city-page')
   await expect(cityPage).toBeVisible({ timeout: 60_000 })
-  await expect(cityPage.getByTestId('detail-title')).toContainText(name)
+  // the city's paper, unfolded under her row (renewal 2026-12-03), carries her name at its head
+  await expect(cityPage.getByRole('heading').first()).toContainText(name)
   const kindWord = (await page.getByTestId('stats-city-page-kind').innerText()).trim()
   expect(allowed.has(kindWord), `the page's kind word "${kindWord}"`).toBe(true)
   await expect(page.getByTestId('stats-city-people')).toBeVisible({ timeout: 60_000 })
@@ -276,8 +277,8 @@ test('Stats: a city row opens its page with its kind in the title and the People
   expect(people.population).toMatch(/\d/)
   expect(people.rank).toMatch(/\d/)
   await shot(page, 'stats-city-page-1280@2x')
-  await page.locator('[data-detail-back]').last().click()
-  await expect(page.locator('[data-detail-page]')).toHaveCount(0)
+  await page.goBack()
+  await expect(cityPage).toHaveCount(0)
   await expect(rows.first()).toBeVisible()
 })
 

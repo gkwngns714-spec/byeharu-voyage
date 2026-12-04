@@ -1,4 +1,4 @@
-import { FilterBar, PAGE_GAP, Hint, ListPanel, Note, RankBars, Skeleton, oneOf, useFilterChoice, type RankRow } from '../../components/ui'
+import { Crate, DeskRows, FilterBar, Hint, Note, RankBars, Skeleton, oneOf, useFilterChoice, type RankRow } from '../../components/ui'
 import { formatDucats, formatDucatsDelta, formatInt, formatRelative } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import { worldStatsMe, type StatsMe } from '../../lib/rpc'
@@ -6,6 +6,8 @@ import { useShellState } from '../../app/shellState'
 import { useLiveRead } from '../../live/liveRead'
 import { HistoryChart } from '../../live/HistoryChart'
 import { companyLines } from '../../live/historyLines'
+import { useWorld } from '../../live/worldStore'
+import { FacePage } from './StatsPage'
 
 // ME — what only you have: your money record and your best sales (owner, 2026-11-01, row 260; 2026-11-02, row 267).
 //
@@ -22,10 +24,11 @@ export function MeFace() {
   const me = useLiveRead<StatsMe>('stats:me', () => worldStatsMe())
   const { nowMs } = useShellState()
   const [choice, choose] = useFilterChoice('stats.me', { sales: 'profit' })
+  const goods = useWorld((s) => s.snapshot?.goods)
   const v = me.view
 
-  if (me.loading && !v) return <Skeleton className="h-64 w-full" data-testid="stats-waiting" />
-  if (!v) return <Note tone="danger">{t('stats.meFailed')}</Note>
+  if (me.loading && !v) return <FacePage main={<Skeleton className="h-64 w-full" data-testid="stats-waiting" />} />
+  if (!v) return <FacePage main={<Note tone="danger">{t('stats.meFailed')}</Note>} />
 
   const saleSort = oneOf(choice.sales, SALE_SORTS, 'profit')
   const sorted = [...v.best_trades].sort((a, b) =>
@@ -33,18 +36,21 @@ export function MeFace() {
   )
   const sales: RankRow[] = sorted.map((s) => ({
     id: `${s.at}-${s.good}`,
-    label: t('stats.saleLabel', { good: s.good, n: formatInt(s.qty) }),
+    // a sale's mark is its good's crate (the sale serves the good's NAME)
+    label: <SaleLabel crate={goods?.find((g) => g.name === s.good || g.code === s.good)} words={t('stats.saleLabel', { good: s.good, n: formatInt(s.qty) })} />,
     value: s.profit,
     tone: s.profit >= 0 ? ('success' as const) : ('danger' as const),
     note: `${s.fleet} · ${formatDucats(s.total)} · ${formatRelative(Date.parse(s.at), nowMs)}`,
   }))
 
   return (
-    <div className={`flex min-w-0 flex-col ${PAGE_GAP}`} data-testid="stats-me">
+    <FacePage
+      data-testid="stats-me"
+      main={
+        <>
       <HistoryChart what="me" title={t('stats.yourHistory')} lines={companyLines(t)} data-testid="history-me" />
-      <ListPanel
-        look="card"
-        columns="fit"
+      <DeskRows
+        icon="trophy"
         title={t('stats.bestSales')}
         count={formatInt(sales.length)}
         trailing={
@@ -68,7 +74,19 @@ export function MeFace() {
             two plain words, and it must not be lost from the reading. */}
         <Hint className="px-2 pb-1 pt-1 md:col-span-full">{t('stats.wWeek')}</Hint>
         <RankBars rows={sales} format={formatDucatsDelta} empty={t('stats.noSales')} className="contents" />
-      </ListPanel>
-    </div>
+      </DeskRows>
+        </>
+      }
+    />
+  )
+}
+
+/** A sale's words after its good's crate (none when the catalogue has no good by that name). */
+function SaleLabel({ crate, words }: { crate: { code: string; category: string } | undefined; words: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {crate && <Crate code={crate.code} category={crate.category} size="sm" />}
+      <span className="min-w-0 break-words">{words}</span>
+    </span>
   )
 }

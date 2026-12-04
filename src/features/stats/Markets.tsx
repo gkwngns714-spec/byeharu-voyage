@@ -1,18 +1,17 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import {
   Button,
-  Card,
-  CardMark,
   CardRow,
+  Crate,
+  Desk,
+  DeskRows,
   Empty,
   FactsLine,
   FilterBar,
   Figure,
   GoodKind,
-  Icon,
-  ListPanel,
+  IconDisc,
   Note,
-  PageSplit,
   RankBars,
   Row,
   Segmented,
@@ -21,7 +20,6 @@ import {
   StatCell,
   StockGauge,
   categoryLabel,
-  goodIcon,
   ALL,
   deltaTone,
   goodClassRow,
@@ -29,6 +27,7 @@ import {
   rarityLabel,
   RARITY_TIERS,
   useFilterChoice,
+  type IconName,
 } from '../../components/ui'
 import { formatDucats, formatInt, formatPctChange, formatPriceFigure } from '../../lib/format'
 import { useLocale, useT } from '../../lib/i18n'
@@ -36,22 +35,24 @@ import { useNavigate } from 'react-router-dom'
 import { tabHref, tabWord } from '../../app/navTabs'
 import { worldStatsMarkets, type StatsGood, type StatsMarkets } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
-import { GoodTray } from './GoodTray'
+import { GoodPaper } from './GoodPaper'
 import { SeriesCard } from './WorldSeries'
 import { useWorldSeries } from './useWorldSeries'
 import { goodName, movePct, wholeRows } from './statsFaces'
 import { useLiveRead } from '../../live/liveRead'
+import { FacePage } from './StatsPage'
+import { usePaper } from './statsFrame'
 
-// ROW 2026-11-05 (*"same for markets, a general graph would be nice"*): MAIN opens on two chart cards, as Merchants' do — the money
+// ROW 2026-11-05 (*"same for markets, a general graph would be nice"*): MAIN opens on two chart blocks, as Merchants' do — the money
 // sold to the cities and bought from them, across every city and every good, over the shared span (WorldSeries.tsx) — over the list.
 //
-// MARKETS — every good as a stock-market table, ALL ON THE FACE (owner, 2026-11-01, row 260), in cards (2026-11-02, row 267:
-// *"it looks so wrong … too packed"*). The face is MAIN | SIDE (screenLayout.ts "THE PAGE"): MAIN is ONE list card — the goods,
+// MARKETS — every good as a stock-market table, ALL ON THE FACE (owner, 2026-11-01, row 260), on the desk with no box (renewal 2026-12-03;
+// row 267: *"too packed"*). The face is MAIN | SIDE (StatsPage.tsx): MAIN is ONE list of the page — the goods, each with its crate,
 // with the filters (kind · rarity · sort) in its own header, in as many columns as the main holds (1 on a phone, 2 from 768 and
-// in the 840 px of main at 1,440); the SIDE is the tray's column, the day's figures and the movers — the window that sets them
-// (1 h · 1 day · 7 days, a segmented choice and not a drop-down), the day's four figures, then three cards of three goods: up,
-// down and most traded. On a phone the side comes first (what the list is read with), as P1 had it. A press on a good opens
-// its tray (GoodTray.tsx: its figures and its price chart); the row still carries its price, its move, what sold and bought, its stock.
+// in the 840 px of main at 1,440); the SIDE under the picture holds the day's figures and the movers — the window that sets them
+// (1 h · 1 day · 7 days, a segmented choice and not a drop-down), the day's four figures, then three blocks of three goods: up,
+// down and most traded. On a phone the side comes first (what the list is read with), as P1 had it. A press on a good unfolds
+// its paper under it (GoodPaper.tsx: its figures and its price chart); the row still carries its price, its move, what sold and bought, its stock.
 
 const SORTS = ['movers', 'rose', 'fell', 'traded', 'price', 'class', 'name'] as const
 type Window = '1h' | '1d' | '7d'
@@ -95,9 +96,9 @@ export function MarketsFace() {
     return list.sort((a, b) => Math.abs(b.move ?? -1) - Math.abs(a.move ?? -1) || byName(a, b))
   }, [v, sort, win, kind, rarity, goodByCode])
 
-  if (read.loading && !v) return <Skeleton className="h-64 w-full" data-testid="stats-waiting" />
-  if (!v) return <Note tone="danger">{t('stats.marketsFailed')}</Note>
-  if (v.goods.length === 0) return <Empty data-testid="stats-empty">{t('stats.noFigures')}</Empty>
+  if (read.loading && !v) return <FacePage main={<Skeleton className="h-64 w-full" data-testid="stats-waiting" />} />
+  if (!v) return <FacePage main={<Note tone="danger">{t('stats.marketsFailed')}</Note>} />
+  if (v.goods.length === 0) return <FacePage main={<Empty data-testid="stats-empty">{t('stats.noFigures')}</Empty>} />
 
   const moved = rows.filter((r) => r.move !== null)
   const risers = moved.filter((r) => (r.move ?? 0) > 0).sort((a, b) => (b.move ?? 0) - (a.move ?? 0)).slice(0, 3)
@@ -105,11 +106,11 @@ export function MarketsFace() {
   const traded = rows.filter((r) => r.traded > 0).sort((a, b) => b.traded - a.traded).slice(0, 3)
   const shown = all ? rows : rows.slice(0, FIRST)
   const unitsTraded = rows.reduce((n, r) => n + r.traded, 0)
-  // the two cards are SUMS: they stop at the last whole period (owner, 2026-11-07: no right edge that goes down)
+  // the two blocks are SUMS: they stop at the last whole period (owner, 2026-11-07: no right edge that goes down)
   const flows = world ? wholeRows(world, world.series) : []
 
   return (
-    <PageSplit
+    <FacePage
       data-testid="stats-markets"
       sideFirst
       main={
@@ -122,6 +123,7 @@ export function MarketsFace() {
               series={flows}
               pick={(p) => p.sold}
               tone="info"
+              icon="sellOut"
               data-testid="stats-chart-market-sold"
             />
             <SeriesCard
@@ -131,13 +133,13 @@ export function MarketsFace() {
               series={flows}
               pick={(p) => p.bought}
               tone="accent"
+              icon="buyIn"
               data-testid="stats-chart-market-bought"
             />
           </CardRow>
 
-          <ListPanel
-            look="card"
-            columns="fit"
+          <DeskRows
+            icon="crate"
             title={t('stats.everyGood')}
             count={formatInt(rows.length)}
             trailing={
@@ -197,12 +199,13 @@ export function MarketsFace() {
             {shown.map((r) => (
               <GoodRow key={r.g.code} g={r.g} move={r.move} goodClass={goodByCode[r.g.code]?.class} />
             ))}
-          </ListPanel>
+          </DeskRows>
         </>
       }
       side={
         <>
-          <Card
+          <Desk
+            icon="candles"
             title={t('stats.dayMarket')}
             // THE WINDOW IS THE DAY'S: it sets the rose and fell counts, the movers and every row's move, so it stands on the
             // heading of the figures it sets, not among the list's filters. Three choices: a segmented control, never a drop-down.
@@ -229,20 +232,23 @@ export function MarketsFace() {
               <StatCell look="stacked" label={t('stats.rose')} value={moved.filter((r) => (r.move ?? 0) > 0).length} format={formatInt} tone="success" />
               <StatCell look="stacked" label={t('stats.fell')} value={moved.filter((r) => (r.move ?? 0) < 0).length} format={formatInt} tone="danger" />
             </div>
-          </Card>
+          </Desk>
           <Board
+            icon="buyIn"
             title={t('stats.risers')}
             testid="stats-risers"
             empty={t('stats.nothingRose')}
             rows={risers.map((r) => ({ id: r.g.code, g: r.g, value: r.move ?? 0, text: formatPctChange(r.move ?? 0), tone: 'success' as const }))}
           />
           <Board
+            icon="sellOut"
             title={t('stats.fallers')}
             testid="stats-fallers"
             empty={t('stats.nothingFell')}
             rows={fallers.map((r) => ({ id: r.g.code, g: r.g, value: r.move ?? 0, text: formatPctChange(r.move ?? 0), tone: 'danger' as const }))}
           />
           <Board
+            icon="scales"
             title={t('stats.mostTraded24')}
             testid="stats-most-traded"
             empty={t('stats.nothingTraded')}
@@ -261,20 +267,17 @@ function LanesDoor() {
   const locale = useLocale()
   const navigate = useNavigate()
   return (
-    <Card compact data-testid="stats-lanes">
-      <Row
-        mark={<CardMark icon="route" />}
-        label={tabWord(locale, '/lanes')}
-        chevron
-        hairline={false}
-        href={tabHref('/lanes')}
-        onClick={(e) => {
-          e.preventDefault()
-          navigate('/lanes')
-        }}
-        data-testid="stats-lanes-row"
-      />
-    </Card>
+    <Row
+      mark={<IconDisc name="route" />}
+      label={tabWord(locale, '/lanes')}
+      chevron
+      href={tabHref('/lanes')}
+      onClick={(e) => {
+        e.preventDefault()
+        navigate('/lanes')
+      }}
+      data-testid="stats-lanes-row"
+    />
   )
 }
 
@@ -287,12 +290,11 @@ interface BoardRow {
   tone: 'success' | 'danger' | 'neutral'
 }
 
-/** A MOVERS CARD (2026-11-23, the visual overhaul's slice 8: a figure is a mark, a figure and a bar): three goods, each its own drawn
- *  mark and its whole name, its move or its count at the right, and a bar against the card's biggest (`RankBars`, one recipe). A good's
- *  name wraps rather than being cut, so a long one is read whole. */
-function Board({ title, rows, empty, testid }: { title: string; rows: readonly BoardRow[]; empty: string; testid: string }) {
+/** A MOVERS BLOCK: three goods, each its crate and its whole name, its move or its count at the right, and a thick bar against the
+ *  block's biggest (`RankBars`, one recipe). A good's name wraps rather than being cut, so a long one is read whole. */
+function Board({ title, icon, rows, empty, testid }: { title: string; icon: IconName; rows: readonly BoardRow[]; empty: string; testid: string }) {
   return (
-    <Card title={title} data-testid={testid}>
+    <Desk icon={icon} title={title} data-testid={testid}>
       {rows.length === 0 ? (
         <span className="block text-t-label text-ink-muted">{empty}</span>
       ) : (
@@ -303,7 +305,7 @@ function Board({ title, rows, empty, testid }: { title: string; rows: readonly B
             id: r.id,
             label: (
               <span className="flex min-w-0 items-center gap-2">
-                <Icon name={goodIcon(r.g.code, r.g.category)} size={18} className="shrink-0 text-ink-muted" aria-hidden="true" />
+                <Crate code={r.g.code} category={r.g.category} size="sm" />
                 <span className="min-w-0 break-words">{goodName(r.g)}</span>
               </span>
             ),
@@ -313,53 +315,52 @@ function Board({ title, rows, empty, testid }: { title: string; rows: readonly B
           }))}
         />
       )}
-    </Card>
+    </Desk>
   )
 }
 
+/** A GOOD'S ROW: its crate, its whole name and kind, its line, price and move; pressed, its paper unfolds under it. */
 function GoodRow({ g, move, goodClass }: { g: StatsGood; move: number | null; goodClass: number | undefined }) {
   const t = useT()
   const tone = move === null || move === 0 ? 'even' : move > 0 ? 'dear' : 'cheap'
-  const [open, setOpen] = useState(false)
+  const paper = usePaper(`good:${g.code}`)
   return (
-    <>
-    <Row
-      onClick={() => setOpen(true)}
-      {...goodClassRow(goodClass)}
-      label={
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 break-words text-ink">{goodName(g)}</span>
-          <span className="shrink-0 text-t-caption text-ink-faint">{categoryLabel(g.category)}</span>
-          <GoodKind compact goodClass={goodClass} className="shrink-0" />
-        </span>
-      }
-      // THE FIGURES FOLLOW THEIR NAME (owner, 2026-11-01, row 260: label and figure close): the line, the price and
-      // the move stand 12 px behind the good, not in fixed columns at the row's edge — the alignment law now reads
-      // a value's distance from its own label, so these are not `Col`s. A price or a move the server does not have
-      // is not drawn (the absence is an absence, never a dash where a figure is owed — consistency law 5): a good no
-      // city sells has no price, a record younger than the window has no move.
-      value={
-        <span className="flex items-center gap-3">
-          {/* THE LINE WANTS ROOM: it stands only where the row is at least 24 rem wide. The ROW's width decides (each row of a
-              card list is its own query container), not the window's. */}
-          <span className="hidden @[24rem]:block">
-            <Sparkline values={g.spark} tone={tone} width={48} height={18} label={t('stats.readings', { name: goodName(g), n: g.spark.length })} />
+    <Fragment>
+      <Row
+        onClick={paper.toggle}
+        folds={paper.open}
+        chevron
+        {...goodClassRow(goodClass)}
+        mark={<Crate code={g.code} category={g.category} size="sm" />}
+        label={
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <span className="min-w-0 break-words text-ink">{goodName(g)}</span>
+            <span className="shrink-0 text-t-caption text-ink-faint">{categoryLabel(g.category)}</span>
+            <GoodKind compact goodClass={goodClass} className="shrink-0" />
           </span>
-          {g.mid !== null && <Figure value={formatPriceFigure(g.mid)} />}
-          {move !== null && <Figure value={formatPctChange(move)} tone={deltaTone(move)} />}
-        </span>
-      }
-      hairline={false}
-      data-testid="stats-good"
-    >
-      <FactsLine>
-        <span>{t('stats.sold', { n: formatInt(g.sold_1d) })}</span>
-        <span>{t('stats.bought', { n: formatInt(g.bought_1d) })}</span>
-        {g.markets > 0 && <StockGauge stock={g.stock} target={g.stock_target} label={t('stats.everyMarket', { name: goodName(g) })} className="shrink-0 @max-[24rem]:basis-full" />}
-        {g.markets === 0 && <span>{t('stats.noCitySells')}</span>}
-      </FactsLine>
-    </Row>
-    {open && <GoodTray g={g} move={move} goodClass={goodClass} onClose={() => setOpen(false)} />}
-    </>
+        }
+        // THE FIGURES FOLLOW THEIR NAME (owner, 2026-11-01, row 260): the line, the price and the move stand behind the good. A price
+        // or a move the server does not have is not drawn (consistency law 5): a good no city sells has no price, a young record no move.
+        value={
+          <span className="flex items-center gap-3">
+            {/* THE LINE WANTS ROOM: it stands only where the row is at least 24 rem wide (each row is its own query container) */}
+            <span className="hidden @[24rem]:block">
+              <Sparkline values={g.spark} tone={tone} width={48} height={18} label={t('stats.readings', { name: goodName(g), n: g.spark.length })} />
+            </span>
+            {g.mid !== null && <Figure value={formatPriceFigure(g.mid)} />}
+            {move !== null && <Figure value={formatPctChange(move)} tone={deltaTone(move)} />}
+          </span>
+        }
+        data-testid="stats-good"
+      >
+        <FactsLine>
+          <span>{t('stats.sold', { n: formatInt(g.sold_1d) })}</span>
+          <span>{t('stats.bought', { n: formatInt(g.bought_1d) })}</span>
+          {g.markets > 0 && <StockGauge stock={g.stock} target={g.stock_target} label={t('stats.everyMarket', { name: goodName(g) })} className="shrink-0 @max-[24rem]:basis-full" />}
+          {g.markets === 0 && <span>{t('stats.noCitySells')}</span>}
+        </FactsLine>
+      </Row>
+      {paper.open && <GoodPaper g={g} move={move} goodClass={goodClass} onClose={paper.close} />}
+    </Fragment>
   )
 }
