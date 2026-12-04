@@ -65,9 +65,12 @@ async function openBuy(page: Page, units: string) {
   const good = (await plain.count()) > 0 ? plain.first() : board.locator('[data-testid="trade-good"][data-buy]').first()
   const code = (await good.getAttribute('data-good'))!
   await openGood(face, code, 'buy')
-  // a good whose best sale pays opens on its trip; its Buy chip over the bill is the plain buy where she lies
+  // a good whose best sale pays opens on its trip; the first line of its Details is the plain buy where she lies (the bargain is its own)
   await expect(page.getByTestId('trade-act')).toBeVisible({ timeout: 60_000 })
-  if ((await page.getByTestId('trade-act').getAttribute('data-act')) !== 'buy') await page.locator('[data-testid="bill-side"] [data-side="plain"]').click()
+  if ((await page.getByTestId('trade-act').getAttribute('data-act')) !== 'buy') {
+    await page.getByTestId('bill-more').click()
+    await page.locator('[data-testid="bill-mode"] [data-side="plain"]').click()
+  }
   await expect(page.getByTestId('trade-act'), 'the bill is not the plain buy where she lies (a trip opened)').toHaveAttribute('data-act', 'buy')
   const box = page.getByTestId('good-detail').getByTestId('stepper-figure')
   await box.fill(units)

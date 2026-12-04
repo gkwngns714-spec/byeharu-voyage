@@ -19,13 +19,15 @@ import { Scene } from './Scene'
 //   quay   moored together at ONE berth of a bigger picture (HQ's port, the market): no sky and no water of her own, laid over the
 //          picture in the berth's box (`berth`, in the picture's units, so her waterline is the picture's). Her plate stands under
 //          her when the box has water under the waterline, beside her when it has not. At sea, the berth is empty: her plate only.
+//   thumb  her hulls alone, small, on no water and with no plate: the mark of a strip or a chip that names her in words beside it
+//          (Trade's fleet strip and chip). The flagship and up to two ships astern, as the map's mark draws them.
 //   map    the chart's mark: one compact brass-edged plate, the brightest thing on the chart, with her flagship and up to two
 //          ships astern drawn small beside her name and her count.
 // THE DATA IS THE SERVED FLEET'S (`FleetView`): `name` and `ships` (`FleetShip`: `class_code`, `is_flagship`) go in as served.
 // WHICH state she is in is the server's (`public.fleet_state_of`): the caller says which of the three the port draws.
 // DETERMINISTIC: the art is a pure function of her hulls, her state, the hour and the frame; no randomness at render.
 
-export type FleetPlace = 'quay' | 'card' | 'map'
+export type FleetPlace = 'quay' | 'card' | 'map' | 'thumb'
 
 const MAP_HULLS = 3
 const CARD = {
@@ -50,8 +52,9 @@ type Common = {
 export type FleetPictureProps = Common &
   (
     | { place: 'card'; /** the game's hour, for the sky */ hour: number; size?: 'band' | 'tall' }
-    | { place: 'quay'; berth: FleetBerth }
+    | { place: 'quay'; berth: FleetBerth; /** false: no plate (the picture's own caption names her elsewhere) */ plate?: boolean }
     | { place: 'map' }
+    | { place: 'thumb'; /** the drawing's height in px */ height?: number }
   )
 
 /** HER PLATE, the same on every place: her state (glyph and word) and her COUNT on its first line, her name (whole) under it.
@@ -120,7 +123,7 @@ export function FleetPicture(props: FleetPictureProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, hour, state, key, frame, berth?.w, berth?.h, berth?.wl, berth?.maxS, below, sails])
 
-  const drawn = props.place === 'map' ? Math.min(MAP_HULLS, n) : props.place === 'quay' && state === 'sea' ? 0 : n
+  const drawn = props.place === 'map' || props.place === 'thumb' ? Math.min(MAP_HULLS, n) : props.place === 'quay' && state === 'sea' ? 0 : n
   const data = { 'data-fleet-picture': props.place, 'data-ship-count': n, 'data-hulls-drawn': drawn, 'data-fleet-state': state, 'data-testid': testId }
 
   if (frame !== null) {
@@ -148,7 +151,7 @@ export function FleetPicture(props: FleetPictureProps) {
             dangerouslySetInnerHTML={{ __html: art }}
           />
         )}
-        {below ? (
+        {props.place === 'quay' && props.plate === false ? null : below ? (
           // at the berth's foot: a plate taller than the water under her grows up over her hulls, never out of the picture
           <div className="absolute inset-0 flex items-end justify-center px-0.5 pb-1">
             <Corner>{plate}</Corner>
@@ -169,6 +172,23 @@ export function FleetPicture(props: FleetPictureProps) {
 
   // the chart's mark
   const b = fleetBounds(kinds.slice(0, MAP_HULLS))
+  if (props.place === 'thumb') {
+    const height = props.height ?? 32
+    return art === '' ? (
+      <span className={`inline-block ${className}`} style={{ height }} {...data} />
+    ) : (
+      <svg
+        viewBox={`${b.x0 - 2} ${b.y0 - 2} ${b.x1 - b.x0 + 4} ${b.y1 - b.y0 + 4}`}
+        height={height}
+        width={Math.round((height * (b.x1 - b.x0 + 4)) / (b.y1 - b.y0 + 4))}
+        role="img"
+        aria-label={label}
+        className={`shrink-0 ${className}`}
+        {...data}
+        dangerouslySetInnerHTML={{ __html: art }}
+      />
+    )
+  }
   const hulls =
     art === '' ? undefined : (
       <svg

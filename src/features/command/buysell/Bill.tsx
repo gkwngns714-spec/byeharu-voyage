@@ -7,7 +7,6 @@ import {
   Crate,
   Figure,
   FoldMark,
-  FOLD,
   GoodKind,
   KEEP_WORDS_CLASS,
   Note,
@@ -115,8 +114,10 @@ export interface BillProps {
   head?: boolean
   /** The desk's column: the figures two by two at the figure's size. */
   wide?: boolean
-  /** Over the paper's figures: the switch between the good's two sides, when it has both (Trade.tsx). */
-  sides?: ReactNode
+  /** Under the buttons: the outline press to the good's other side, when she carries it and it is also sold here (Trade.tsx). */
+  flip?: ReactNode
+  /** Top of the Details fold: the switch between the good's trip and its plain buy where she lies (the bargain and the tax are the plain buy's). */
+  modes?: ReactNode
   onDone: (done: TradeDone) => void
 }
 
@@ -166,7 +167,8 @@ function BillPaper({
   good,
   head,
   wide,
-  sides,
+  flip,
+  modes,
   warn,
   sellAt = null,
   choices = null,
@@ -189,7 +191,8 @@ function BillPaper({
   good: PanelGood
   head: boolean
   wide: boolean
-  sides?: ReactNode
+  flip?: ReactNode
+  modes?: ReactNode
   warn: boolean
   sellAt?: string | null
   choices?: BoardSellRow[] | null
@@ -229,7 +232,7 @@ function BillPaper({
   const b = place(to)
   const chart =
     a && b && from !== to ? (
-      <SmallPaperChart from={a} to={b} course={course} w={160} h={wide ? 180 : 186} label={t('desk.routeOf', { from: a.name, to: b.name })} data-testid="bill-chart" />
+      <SmallPaperChart from={a} to={b} course={course} w={wide ? 180 : 146} h={wide ? 198 : 134} label={t('desk.routeOf', { from: a.name, to: b.name })} data-testid="bill-chart" />
     ) : null
 
   const sell = choices && sellAt !== null && onChoose && (
@@ -240,7 +243,7 @@ function BillPaper({
       data-testid="trade-sale-choices"
       rows={choices.map((r) => ({
         value: r.port,
-        label: <span className="font-semibold">{portNameOf(portByCode, r.port)}</span>,
+        label: <span className="text-t-label font-semibold">{portNameOf(portByCode, r.port)}</span>,
         hint: (
           <span className="tabular-nums" data-testid="trade-sale-choice" data-port={r.port} data-on={r.port === sellAt}>
             <span className="font-semibold text-success" data-testid="trade-sale-choice-profit">
@@ -284,9 +287,8 @@ function BillPaper({
             </span>
           )}
         </div>
-        {sides}
         {(chart || sell) && (
-          <div className={chart && sell ? 'grid grid-cols-[minmax(0,9fr)_minmax(0,11fr)] items-start gap-3' : ''}>
+          <div className={chart && sell ? (wide ? 'grid grid-cols-[minmax(0,180fr)_minmax(0,158fr)] items-start gap-3' : 'grid grid-cols-[minmax(0,146fr)_minmax(0,180fr)] items-start gap-3') : ''}>
             {chart && (
               <div className="overflow-hidden rounded-paper ring-1 ring-paper-ink/60" data-testid="bill-map" data-legs={legs}>
                 {chart}
@@ -312,7 +314,11 @@ function BillPaper({
         </div>
         {/* THE FOUR FIGURES */}
         <div
-          className={wide ? 'grid grid-cols-2 gap-x-4 gap-y-2 border-t border-paper-ink/25 pt-2' : 'grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-3 gap-y-1'}
+          className={
+            wide
+              ? 'grid grid-cols-2 gap-x-4 gap-y-2 border-t border-paper-ink/25 pt-2 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-paper-ink/25 [&>*:nth-child(n+3)]:pt-2'
+              : 'grid grid-flow-col auto-cols-fr gap-x-2'
+          }
           data-testid="bill-figures"
         >
           {/* each figure under its word, as the mock draws it (b-port.mock.html); the pair never breaks across lines */}
@@ -341,17 +347,20 @@ function BillPaper({
       {deal}
       {button}
       {second}
-      <Button
-        {...FOLD}
+      {flip}
+      <button
+        type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
+        className="flex min-h-11 w-full items-center justify-center gap-1.5 text-t-label text-ink-muted transition hover:text-ink"
         data-testid="bill-more"
       >
         {t('desk.details')}
-        <FoldMark />
-      </Button>
+        <FoldMark className={open ? 'rotate-90' : ''} />
+      </button>
       {open && (
         <div className="flex min-w-0 flex-col gap-1 border-l-2 border-accent pl-3" data-testid="bill-more-fold">
+          {modes}
           <Row label={t('ui.kind')} value={<GoodKind category={good.category} rarity={good.rarity} goodClass={good.class} />} data-testid="bill-kind" />
           {more}
           <PastPrices name={good.name} portId={portId} goodId={good.good_id} />
@@ -418,7 +427,7 @@ function useBulk(code: string): number {
 }
 
 /** DOCKED AT THIS CITY: the trade itself, now (useTrade → cmd.issue). */
-function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head = false, wide = false, sides, onDone }: BillProps & { market: MarketGood; portId: string }) {
+function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head = false, wide = false, flip, modes, onDone }: BillProps & { market: MarketGood; portId: string }) {
   const t = useT()
   const [qty, setQty] = useState<number | null>(null)
   const sent = useRef<{ units: number; total: number | null } | null>(null)
@@ -472,7 +481,8 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
       good={{ good_id: good.good_id, code: good.code, name: good.name, category: good.category, rarity: good.rarity, class: good.class, price: side === 'buy' ? good.buy : good.sell }}
       head={head}
       wide={wide}
-      sides={sides}
+      flip={flip}
+      modes={modes}
       warn={side === 'buy' && noGain}
       hold={{ after: Math.max(0, used + (side === 'buy' ? chosen : -chosen) * bulk), total }}
       figures={figures}
@@ -547,7 +557,8 @@ function TripAct({
   trip,
   head = false,
   wide = false,
-  sides,
+  flip,
+  modes,
   onDone,
 }: BillProps & { portId: string; sellAt: string | null }) {
   const t = useT()
@@ -625,7 +636,8 @@ function TripAct({
       good={good}
       head={head}
       wide={wide}
-      sides={sides}
+      flip={flip}
+      modes={modes}
       warn={side === 'buy' && noGain}
       sellAt={sellAt}
       course={course}

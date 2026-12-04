@@ -2,9 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import {
   Bar,
   Button,
-  Chip,
   Crate,
-  FleetPicture,
   FOLD,
   Figure,
   FoldMark,
@@ -40,6 +38,8 @@ import { InsuredVoyages } from '../plans/InsuredVoyages'
 import { TradeMap, type OrderPick } from '../plans/TradeMap'
 import { useTripPlan } from '../plans/useTripPlan'
 import { Bill } from './Bill'
+import { FleetHead, FleetList, MeterMark } from './TradeFleet'
+import { useFleetFold } from './useFleetFold'
 import { CargoBest } from './CargoBest'
 import { CityChips } from './CityChips'
 import { ShipInfo } from './ShipInfo'
@@ -140,13 +140,13 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (first) pickGood(first.code, sideOf(first))
   }, [ready, fleet.id, city, rows, picked, pickGood])
 
+  // THE PLAIN BUY WHERE SHE LIES, chosen over a good's paying trip (Details' first line): the quay's own bill, with the bargain and the tax
+  const [plain, setPlain] = useState<string | null>(null)
   // THE SALE CHOSEN for a trip (P1, saleChoice.ts): the card's best sale unless another place was pressed
   const [tripTo, setTripTo] = useState<{ good: string; buyAt: string; sellAt: string; units: number } | null>(null)
   const row = picked && picked !== HOLD ? (rows.find((r) => r.code === picked) ?? null) : null
   const sale = row ? sales?.get(row.code) : undefined
-  // THE PLAIN BUY WHERE SHE LIES, chosen over a good's paying trip (its chip over the bill): the quay's own bill, with the bargain and the tax
-  const [plain, setPlain] = useState<string | null>(null)
-  const isPlain = here && row !== null && city !== null && plain === `${city}:${row.code}`
+  const isPlain = here && plain !== null && picked !== null && plain === `${city}:${picked}`
   const pays = side === 'buy' && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board' && city
   const tripSale = pays && !isPlain ? sale : null
   const tripNow = useMemo(
@@ -268,24 +268,30 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (d.sailTo !== null && !wide) back()
   }
 
-  // THE BILL'S SIDES, as chips over it (a press only changes what the bill names): a good she carries that is also sold here has Buy and
-  // Sell; where she lies, a good whose best sale pays has its trip (Buy & sell) and the plain buy here (Buy: the bargain, the tax)
+  // THE OTHER SIDE of a good she carries that is also sold here (a press only changes what the bill names): under the buttons, one outline
+  // press (Buy from a sale, Sell from a purchase). A good's trip and its plain buy are the bill's own two presses (Bill.tsx).
   const carried = row !== null && row.units > 0 && row.buy !== null
+  // Details' first line, where she lies and a good's best sale pays: the trip, or the plain buy (the bargain, the tax)
   const trips = here && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board'
-  const sideKeys: ('buy' | 'plain' | 'sell')[] = [...(row !== null && row.buy !== null && (carried || trips) ? (['buy'] as const) : []), ...(trips ? (['plain'] as const) : []), ...(carried ? (['sell'] as const) : [])]
-  const pressSide = (s: 'buy' | 'plain' | 'sell') => {
-    if (!row || !city) return
-    setPlain(s === 'plain' ? `${city}:${row.code}` : null)
-    pickGood(row.code, s === 'sell' ? 'sell' : 'buy')
-  }
-  const sides =
-    row !== null && sideKeys.length > 1 ? (
-      <div role="group" aria-label={t('desk.side')} className="flex flex-wrap gap-2" data-testid="bill-side">
-        {sideKeys.map((s) => (
-          <Chip key={s} on={s === 'sell' ? side === 'sell' : side === 'buy' && (s === 'plain') === isPlain} onClick={() => pressSide(s)} data-side={s}>
-            {t(s === 'sell' ? 'desk.sell' : s === 'plain' ? 'desk.buyHere' : trips ? 'desk.trip' : 'desk.buy')}
-          </Chip>
-        ))}
+  const modes =
+    trips && city && row ? (
+      <div data-testid="bill-mode">
+        <button
+          type="button"
+          onClick={() => setPlain(isPlain ? null : `${city}:${row.code}`)}
+          className="flex min-h-11 w-full items-center text-left text-t-label font-semibold text-accent"
+          data-side={isPlain ? 'trip' : 'plain'}
+        >
+          {t(isPlain ? 'desk.trip' : 'desk.buyHere')}
+        </button>
+      </div>
+    ) : undefined
+  const flip =
+    row !== null && carried ? (
+      <div data-testid="bill-side">
+        <Button size="lg" className="w-full" onClick={() => pickGood(row.code, side === 'sell' ? 'buy' : 'sell')} data-side={side === 'sell' ? 'buy' : 'sell'}>
+          {t(side === 'sell' ? 'desk.buy' : 'desk.sell')}
+        </Button>
       </div>
     ) : undefined
   const bill =
@@ -313,7 +319,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         onChoose={chooseSale}
         head={wide}
         wide={wide}
-        sides={sides}
+        flip={flip}
+        modes={modes}
         onDone={done}
       />
     ) : null
@@ -326,36 +333,32 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const { nowMs } = useShellState()
   const hour = Math.floor(gameTimeOfDayMs(nowMs) / 3_600_000)
   const place = city ? portNameOf(portByCode, city) : ''
-  const picture = (
+  const scene = (
     <MarketScene
       hour={hour}
       fleet={here ? { name: fleet.name, ships: fleet.ships, state: stateOf(fleet) } : undefined}
       tall={wide} label={t('desk.marketOf', { city: place })} className={wide ? 'rounded-plate ring-1 ring-edge' : ''} data-testid="trade-scene">
       {wide && <b className="absolute top-3 left-4 font-name text-t-hero font-bold text-ink [text-shadow:0_2px_6px_rgb(0_0_0/0.7)]">{t('desk.market')}</b>}
-      {/* her fleet alongside the market's quay is the picture's own (MarketScene → FleetPicture, place quay): her ships, her plate */}
-      {/* THE PRICES' CLOCK, once, on the screen it is about (b-port.md law 5: the top bar lost it) */}
-      {!wide && <PricesClock plate className="absolute top-2 right-3" />}
+      {/* her fleet alongside the market's quay is the picture's own (MarketScene → FleetPicture, place quay): her ships; no plate over it,
+          her name and hold stand on the chip at the picture's foot (phone) or the strip under the chips (desk) */}
     </MarketScene>
   )
 
-  // ── HER FLEETS (more than one): which fleet trades — each drawn as her ships (FleetPicture, the map's plate), the one in hand lit ──
-  const fleetChoice =
-    fleets.length > 1 ? (
-      <div role="group" aria-label={t('desk.fleetsHere')} className="flex flex-wrap gap-2" data-testid="fleet-strip">
-        {fleets.map((f) => (
-          <FleetPicture
-            key={f.id}
-            place="map"
-            name={f.name}
-            ships={f.ships}
-            state={stateOf(f)}
-            on={f.id === fleet.id}
-            onClick={() => onFleet(f.id)}
-            data-testid="fleet-row"
-          />
-        ))}
-      </div>
-    ) : null
+  // ── THE FLEET IN HAND (TradeFleet.tsx): one chip or strip however many fleets; with more than one it opens her fleets in place ──
+  const fold = useFleetFold()
+  const many = fleets.length > 1
+  const head = <FleetHead fleet={fleet} state={stateOf(fleet)} many={many} open={fold.open} onPress={fold.press} wide={wide} />
+  const fleetList =
+    many && fold.open ? <FleetList fleets={fleets} fleet={fleet} stateOf={stateOf} onChoose={(id) => fold.choose(() => onFleet(id))} /> : null
+  // PHONE: the picture with her chip at its foot
+  const picture = wide ? (
+    scene
+  ) : (
+    <div className="relative">
+      {scene}
+      <div className="absolute bottom-2 left-3 flex max-w-[calc(100%-1.5rem)]">{head}</div>
+    </div>
+  )
 
   // ── THE GOODS ────────────────────────────────────────────────────────────────────────────────
   // the goods stand once their best sales have landed too: they are ordered by them, so a list drawn before would re-order under the eye
@@ -419,14 +422,11 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           <section className="flex min-w-0 flex-col gap-3" data-testid="desk-pane-list">
             {picture}
             <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
-            {fleetChoice}
-            {/* HER FLEET: her plate with her ships (one fleet; with several, the strip above names and draws them all) */}
-            <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1" data-testid="trade-ship-head">
-              {/* at sea her plate stands here (in port the market's quay draws her); on her state, never on the city in hand */}
-              {fleets.length === 1 && docked === null && <FleetPicture place="map" name={fleet.name} ships={fleet.ships} state={stateOf(fleet)} />}
-              <div className="min-w-0 flex-1">
-                <TradeStatus fleet={fleet} compact board fill />
-              </div>
+            {/* HER FLEET: one strip (her hulls, name, class, state); with several it opens her fleets in place under it */}
+            <div className="flex min-w-0 flex-col" data-testid="trade-ship-head">
+              {head}
+              {fleetList}
+              <TradeStatus fleet={fleet} compact board fill />
             </div>
             <Meters fleet={fleet} />
             <PricesClock className="min-h-6" />
@@ -480,16 +480,16 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     <div ref={page} className={`${scrollRegionClass} px-0!`} data-testid="desk-trade">
       {picture}
       <div className="flex min-w-0 flex-col gap-3 px-gutter pt-3">
-        {/* AT SEA: her plate (her ships) and where she is bound; in port she is drawn at the quay. On her state, never on the city in hand,
-            so a chip pressed moves nothing under it */}
+        {fleetList}
+        {/* AT SEA: where she is bound (her chip is at the picture's foot). On her state, never on the city in hand, so a chip pressed
+            moves nothing under it */}
         {docked === null && (
           <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1" data-testid="trade-ship-head">
-            {fleets.length === 1 && <FleetPicture place="map" name={fleet.name} ships={fleet.ships} state={stateOf(fleet)} />}
             <TradeStatus fleet={fleet} compact board />
           </div>
         )}
-        {fleetChoice}
         <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
+        <PricesClock />
         <section className="flex min-w-0 flex-col" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'}>
           {goodsState ?? (
             <div className="flex min-w-0 flex-col" data-testid="trade-goods">
@@ -638,18 +638,31 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
       data-units={r.units}
       data-on={on || undefined}
     >
-      <Crate code={r.code} category={r.category} size="lg" className="mb-2" />
-      <b className={`text-t-label text-ink ${KEEP_WORDS_CLASS}`} data-name="">{r.name}</b>
+      {/* the crate, with her count aboard on its corner (a number: no line of its own, so a carried good's tile stands level with the rest) */}
+      <span className="relative mb-2">
+        <Crate code={r.code} category={r.category} size="lg" />
+        {r.units > 0 && (
+          <span
+            className="absolute -top-1.5 -right-3 rounded-chip border border-plate-edge bg-night-deep px-1.5 text-t-caption font-bold tabular-nums text-accent"
+            aria-label={t('desk.aboardN', { n: formatInt(r.units) })}
+            data-testid="trade-good-aboard"
+          >
+            {formatInt(r.units)}
+          </span>
+        )}
+      </span>
+      {/* EVERY TILE HOLDS THE SAME LINES (two for the name, one for the price, two for the city, one for the time), so Buy, profit, city and
+          time stand on one line across a row, whether a name or a city runs to one line or two */}
+      <b className={`flex min-h-10 items-center justify-center text-t-label text-ink ${KEEP_WORDS_CLASS}`} data-name="">{r.name}</b>
       <span className="text-t-caption text-ink-muted">
         {r.buy !== null ? t('desk.buy') : t('desk.sell')}{' '}
         <b className="tabular-nums text-ink">{formatPriceFigure((r.buy ?? r.sell) as number)}</b>
       </span>
-      {r.units > 0 && <span className="text-t-caption tabular-nums text-ink-muted">{t('desk.aboardN', { n: formatInt(r.units) })}</span>}
       {r.buy !== null && w.profit !== null && (
         <span className="mt-auto flex flex-col items-center pt-2" data-testid="trade-good-sale">
           <b className={`text-t-heading tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
-          <span className={`text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>{w.where}</span>
-          {w.time && <span className="text-t-caption tabular-nums text-ink-muted">{w.time}</span>}
+          <span className={`flex min-h-9 items-start justify-center text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>{w.where}</span>
+          <span className="text-t-caption tabular-nums text-ink-muted">{w.time ?? ' '}</span>
         </span>
       )}
     </button>
@@ -672,10 +685,13 @@ function Meters({ fleet }: { fleet: FleetView }) {
   const crew = fleetCrew(fleet)
   // the supplies' bar is her stores space, what is in it of how much (0345); a fleet with no stores space has the figure alone
   const space = fleetStoresSpace(fleet)
-  const meter = (key: string, label: string, figure: string, pct: number | null, tone: 'accent' | 'success' | 'danger') => (
+  const meter = (key: string, mark: 'hold' | 'cask' | 'crew', label: string, figure: string, pct: number | null, tone: 'accent' | 'success' | 'danger') => (
     <div className="flex flex-col gap-1.5" data-testid={`trade-meter-${key}`}>
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="text-t-label text-ink-muted">{label}</span>
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-t-label text-ink-muted">
+          <MeterMark name={mark} />
+          {label}
+        </span>
         <b className="text-t-body tabular-nums text-ink">{figure}</b>
       </span>
       {pct !== null && <Bar pct={pct} tone={tone} size="tall" label={label} />}
@@ -683,9 +699,9 @@ function Meters({ fleet }: { fleet: FleetView }) {
   )
   return (
     <div className="flex flex-col gap-3" data-testid="command-line">
-      {meter('hold', t('desk.holdRoom'), formatOfTotal(used, total), total > 0 ? (used / total) * 100 : 0, 'accent')}
-      {meter('supplies', t('desk.supplies'), formatVoyageDays(fleet.endurance_days), space && space.capT > 0 ? (space.aboardT / space.capT) * 100 : null, 'success')}
-      {meter('crew', t('desk.crewWord'), formatOfTotal(crew.aboard, crew.max), crew.max > 0 ? (crew.aboard / crew.max) * 100 : 0, crew.short > 0 ? 'danger' : 'success')}
+      {meter('hold', 'hold', t('desk.holdRoom'), formatOfTotal(used, total), total > 0 ? (used / total) * 100 : 0, 'accent')}
+      {meter('supplies', 'cask', t('desk.supplies'), formatVoyageDays(fleet.endurance_days), space && space.capT > 0 ? (space.aboardT / space.capT) * 100 : null, 'success')}
+      {meter('crew', 'crew', t('desk.crewWord'), formatOfTotal(crew.aboard, crew.max), crew.max > 0 ? (crew.aboard / crew.max) * 100 : 0, crew.short > 0 ? 'danger' : 'success')}
     </div>
   )
 }

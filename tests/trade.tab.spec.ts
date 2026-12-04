@@ -54,13 +54,21 @@ const mark = (page: Page) => page.evaluate(() => performance.now())
 const asksSince = (page: Page, from: number) =>
   page.evaluate((a) => (window as unknown as { __rpcLog: { at: number; label: string }[] }).__rpcLog.filter((e) => e.at >= a).map((e) => e.label), from)
 
-/** Her fleets on the desk (FleetPicture plates): the plate of the one named, pressed. */
-const fleetPlate = (page: Page, name: string) => page.getByTestId('fleet-strip').getByTestId('fleet-row').filter({ hasText: name }).getByRole('button')
+/** The fleet in hand is ONE chip or strip (fleet-head); with more than one it opens her fleets as rows under it, a row pressed chooses
+ *  that fleet and folds the list again. */
+const fleetHead = (page: Page) => page.getByTestId('fleet-head')
+const fleetRow = (page: Page, name: string) => page.getByTestId('fleet-strip').getByTestId('fleet-row').filter({ hasText: name })
+async function openFleets(page: Page) {
+  if ((await page.getByTestId('fleet-strip').count()) === 0) await fleetHead(page).click()
+  await expect(page.getByTestId('fleet-strip')).toBeVisible()
+}
 async function pickFleet(page: Page, name: string) {
-  const plate = fleetPlate(page, name)
-  expect((await rect(plate)).h, `the fleet plate "${name}" is under 44 px`).toBeGreaterThanOrEqual(44)
-  await plate.click()
-  await expect(plate).toHaveAttribute('aria-pressed', 'true')
+  await openFleets(page)
+  const row = fleetRow(page, name)
+  expect((await rect(row)).h, `the fleet row "${name}" is under 44 px`).toBeGreaterThanOrEqual(44)
+  await row.click()
+  await expect(page.getByTestId('fleet-strip'), 'a fleet chosen folds the list').toHaveCount(0)
+  await expect(fleetHead(page)).toContainText(name)
 }
 
 for (const size of [
@@ -81,18 +89,21 @@ for (const size of [
       await watchAsks(page)
       const face = page.getByTestId('desk-trade')
       const board = face.getByTestId('trade-board')
-      const strip = page.getByTestId('fleet-strip')
       await expect(board.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
       const home = (await board.getAttribute('data-city'))!
 
-      // HER FLEETS on the desk, the one in hand lit, above the goods and on the first screen
-      await expect(strip.getByTestId('fleet-row')).toHaveCount(2)
-      await expect(fleetPlate(page, FLAGSHIP)).toHaveAttribute('aria-pressed', 'true')
-      for (const name of [FLAGSHIP, SECOND_FLEET]) expect((await rect(fleetPlate(page, name))).h, `the fleet plate "${name}" is under 44 px`).toBeGreaterThanOrEqual(44)
-      const stripBox = await rect(strip)
-      if (size.width < 1024) expect(stripBox.y + stripBox.h, 'her fleets are not above the goods').toBeLessThanOrEqual((await rect(board)).y)
-      expect(stripBox.y + stripBox.h, 'her fleets are not on the first screen').toBeLessThanOrEqual(size.height)
+      // HER FLEET: one chip or strip, on the first screen, naming the fleet in hand; pressed it opens her fleets (two rows, the one in hand lit)
+      await expect(fleetHead(page)).toContainText(FLAGSHIP)
+      const headBox = await rect(fleetHead(page))
+      expect(headBox.y + headBox.h, 'her fleet is not on the first screen').toBeLessThanOrEqual(size.height)
+      expect(headBox.h, 'the fleet chip is under 44 px').toBeGreaterThanOrEqual(44)
+      await openFleets(page)
+      await expect(page.getByTestId('fleet-strip').getByTestId('fleet-row')).toHaveCount(2)
+      await expect(fleetRow(page, FLAGSHIP)).toHaveAttribute('aria-pressed', 'true')
+      for (const name of [FLAGSHIP, SECOND_FLEET]) expect((await rect(fleetRow(page, name))).h, `the fleet row "${name}" is under 44 px`).toBeGreaterThanOrEqual(44)
       await shot(page, `${size.width}${size.height < 800 ? `x${size.height}` : ''}-1-tab`)
+      await fleetHead(page).click()
+      await expect(page.getByTestId('fleet-strip')).toHaveCount(0)
 
       // BUY 1 where she lies (the plain Buy)
       const code = (await board.locator('[data-testid="trade-good"][data-buy]').first().getAttribute('data-good'))!
@@ -113,10 +124,10 @@ for (const size of [
       // ANOTHER FLEET, IN PLACE: same address; her fleets, the chips and the goods' frame stand still; the goods follow her
       const address = page.url()
       await face.evaluate((e) => e.scrollTo(0, 0))
-      const where = async () => ({ strip: await rect(strip), chips: await rect(page.getByTestId('city-chips')), board: (await rect(board)).y })
+      const where = async () => ({ head: (await rect(fleetHead(page))).y, chips: await rect(page.getByTestId('city-chips')), board: (await rect(board)).y })
       const before = await where()
       await pickFleet(page, SECOND_FLEET)
-      await expect(fleetPlate(page, FLAGSHIP)).toHaveAttribute('aria-pressed', 'false')
+      await expect(fleetHead(page)).toContainText(SECOND_FLEET)
       await expect(mine, 'the goods did not follow the fleet').toHaveAttribute('data-units', '0', { timeout: 60_000 })
       expect(page.url(), 'changing the fleet left the tab').toBe(address)
       expect(await where(), 'changing the fleet moved the desk').toEqual(before)

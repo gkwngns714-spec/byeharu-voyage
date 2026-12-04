@@ -242,15 +242,22 @@ async function openTrade(page: Page, request: Parameters<typeof reachable>[0], b
 }
 
 for (const size of [WIDE, PHONE]) {
-  test(`Trade, one fleet at ${size.width}px: her ships drawn with her count and name, no picker, no strip`, async ({ page, request, baseURL }) => {
+  test(`Trade, one fleet at ${size.width}px: one chip or strip names her with her hold; no picker, no list`, async ({ page, request, baseURL }) => {
     await page.setViewportSize(size)
     await openTrade(page, request, baseURL)
     await expect(page.getByTestId('fleet-picker')).toHaveCount(0)
     await expect(page.getByTestId('fleet-strip')).toHaveCount(0)
-    const drawn = page.getByTestId('desk-trade').locator('[data-fleet-picture]').first()
-    await expect(drawn).toBeVisible()
-    await expect(drawn).toHaveAttribute('data-ship-count', /^[1-9]/)
-    await expect(drawn).toContainText('Gaivota')
+    const head = page.getByTestId('fleet-head')
+    await expect(head).toHaveCount(1)
+    await expect(head).toBeVisible()
+    await expect(head).toContainText('Gaivota')
+    await expect(head, 'one fleet has nothing to choose: no press').not.toHaveAttribute('aria-expanded', /.*/)
+    // the strip draws her real ships (the desk); the chip says her hold (the phone)
+    if (size === WIDE) await expect(head.locator('[data-fleet-picture="thumb"]')).toHaveAttribute('data-ship-count', /^[1-9]/)
+    else await expect(head.getByTestId('fleet-head-hold')).toContainText(/\d+ \/ \d+/)
+    // her ships at the quay are drawn without a plate over the picture: her name stands on the chip or the strip
+    await expect(page.getByTestId('trade-scene').locator('[data-fleet-picture="quay"]')).toHaveAttribute('data-ship-count', /^[1-9]/)
+    await expect(page.getByTestId('trade-scene').getByText('Gaivota')).toHaveCount(0)
   })
 }
 
@@ -260,21 +267,27 @@ test.describe('Trade, several fleets', () => {
   })
 
   for (const size of [WIDE, PHONE]) {
-    test(`at ${size.width}px: a strip of her fleets drawn as plates, the one in hand lit, a press selects and moves nothing above it`, async ({ page, request, baseURL }) => {
+    test(`at ${size.width}px: one chip or strip; pressed it opens her fleets as rows in place, the one in hand lit; a row chosen folds the list and moves nothing above it`, async ({ page, request, baseURL }) => {
       await page.setViewportSize(size)
       await openTrade(page, request, baseURL)
+      const head = page.getByTestId('fleet-head')
+      await expect(head).toHaveAttribute('aria-expanded', 'false')
+      await expect(page.getByTestId('fleet-strip'), 'the list opens by itself').toHaveCount(0)
+      const before = { scene: await rect(page, '[data-testid="trade-scene"]'), head: (await rect(page, '[data-testid="fleet-head"]'))!.y }
+      await head.click()
       const strip = page.getByTestId('fleet-strip')
       await expect(strip).toBeVisible()
-      const plates = strip.getByTestId('fleet-row')
-      await expect(plates).toHaveCount(2)
-      for (const p of await plates.all()) await expect(p).toHaveAttribute('data-ship-count', /^[1-9]/)
-      const lit = strip.locator('[data-fleet-picture] button[aria-pressed="true"]')
-      await expect(lit).toHaveCount(1)
-      await expect(lit).toContainText('Gaivota')
-      const before = { scene: await rect(page, '[data-testid="trade-scene"]'), strip: await rect(page, '[data-testid="fleet-strip"]') }
-      await strip.locator('[data-fleet-picture]').filter({ hasText: SECOND_FLEET }).locator('button').click()
-      await expect(strip.locator('[data-fleet-picture] button[aria-pressed="true"]')).toContainText(SECOND_FLEET)
-      expect({ scene: await rect(page, '[data-testid="trade-scene"]'), strip: await rect(page, '[data-testid="fleet-strip"]') }, 'the press moved the picture or the strip').toEqual(before)
+      await expect(head).toHaveAttribute('aria-expanded', 'true')
+      const rows = strip.getByTestId('fleet-row')
+      await expect(rows).toHaveCount(2)
+      for (const r of await rows.all()) await expect(r.locator('[data-fleet-picture="thumb"]')).toHaveAttribute('data-ship-count', /^[1-9]/)
+      await expect(strip.locator('[data-testid="fleet-row"][aria-pressed="true"]')).toHaveCount(1)
+      await expect(strip.locator('[data-testid="fleet-row"][aria-pressed="true"]')).toContainText('Gaivota')
+      expect({ scene: await rect(page, '[data-testid="trade-scene"]'), head: (await rect(page, '[data-testid="fleet-head"]'))!.y }, 'opening the list moved the picture or the head').toEqual(before)
+      await rows.filter({ hasText: SECOND_FLEET }).click()
+      await expect(strip, 'a fleet chosen folds the list').toHaveCount(0)
+      await expect(head).toContainText(SECOND_FLEET)
+      expect({ scene: await rect(page, '[data-testid="trade-scene"]'), head: (await rect(page, '[data-testid="fleet-head"]'))!.y }, 'the press moved the picture or the head').toEqual(before)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
   }

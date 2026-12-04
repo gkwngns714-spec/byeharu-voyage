@@ -63,7 +63,7 @@ export function MarketScene({
           {
             key: 'fleet',
             ...box,
-            content: <FleetPicture place="quay" berth={berth} name={fleet.name} ships={fleet.ships} state={fleet.state} />,
+            content: <FleetPicture place="quay" plate={false} berth={berth} name={fleet.name} ships={fleet.ships} state={fleet.state} />,
           },
         ]
   return (
