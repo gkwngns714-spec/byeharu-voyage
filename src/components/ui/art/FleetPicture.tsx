@@ -154,7 +154,7 @@ export function FleetPicture(props: FleetPictureProps) {
             dangerouslySetInnerHTML={{ __html: art }}
           />
         )}
-        {below ? (
+        {berth.plated === false ? null : below ? (
           // at the berth's foot: a plate taller than the water under her grows up over her hulls, never out of the picture
           <div className="absolute inset-0 flex items-end justify-center px-0.5 pb-1">
             <Corner>{plate}</Corner>

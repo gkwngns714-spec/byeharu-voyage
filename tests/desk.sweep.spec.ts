@@ -123,21 +123,19 @@ for (const size of SIZES) {
       await page.getByRole('tab', { name: 'Invest', exact: true }).click()
       await expect(page.getByTestId('invest-hall')).toBeVisible({ timeout: 30_000 })
 
-      // Trade — its own tab: the docked city's goods as priced cards, and its Buy button in the trade panel (owner 2026-10-30)
+      // Trade — its own tab: the docked city's goods, priced, and a good's bill with its plain Buy (2026-12-03, the port renewal: the bill is
+      // in the page — under its row on a phone, the third column on the desk; a trip's bill carries the plain Buy as its brass outline)
       await page.locator('a[href$="/command"]:visible').first().click()
       const tradeFace = page.getByTestId('desk-trade')
-      // X1 (slice 3, #817): the desk keeps the good last handed to it (store/deskGood.ts), so it opens on the good the Sell above
-      // handed over; on a phone that good's sheet may stand over the cards, and its ✕ lets go of it before a card's Buy is pressed
-      await expect(tradeFace.getByTestId('trade-buy').first()).toBeVisible({ timeout: 60_000 })
-      await page.waitForTimeout(1_000)
-      const held = page.getByRole('dialog')
-      if ((await held.count()) > 0) {
-        await held.first().getByRole('button', { name: 'Close', exact: true }).click()
-        await expect(held).toHaveCount(0)
-      }
-      await tradeFace.getByTestId('trade-buy').first().click()
-      await expect(page.getByTestId('good-detail-price')).toContainText(/\d/, { timeout: 60_000 })
-      await expect(page.getByTestId('trade-act')).toHaveAttribute('data-act', 'buy', { timeout: 30_000 })
+      const good = tradeFace.locator('[data-testid="trade-good"][data-buy]').first()
+      await expect(good).toBeVisible({ timeout: 60_000 })
+      await expect(good).toContainText(/\d/)
+      const code = (await good.getAttribute('data-good'))!
+      if ((await good.getAttribute('data-on')) === null) await good.click()
+      const bill = page.getByTestId('good-detail')
+      await expect(bill).toHaveAttribute('data-good', code, { timeout: 60_000 })
+      if ((await bill.getAttribute('data-side')) !== 'buy') await page.locator('[data-testid="bill-side"] [data-side="buy"]').click()
+      await expect(page.locator('[data-testid="trade-act"][data-act="buy"], [data-testid="trade-act-here"][data-act="buy"]')).toHaveCount(1, { timeout: 30_000 })
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
       await page.screenshot({ path: test.info().outputPath(`sweep-${size.width}.png`) })

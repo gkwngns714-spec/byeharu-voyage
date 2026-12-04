@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
+import { openGood } from './deskMap.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
 import { awayLand, awayReport, AWAY_MS, parseSeenMark, seenMark, type SeenMark } from '../src/domain/route'
@@ -146,27 +147,32 @@ for (const run of RUNS) {
       await expect.poll(async () => (await mark(page)) !== null, { timeout: 120_000 }).toBe(true)
       await expect(page.getByTestId('away-card')).toHaveCount(0)
 
-      // A PROFITABLE NEAR TRIP, from the card's own best sale: buy here, sail and sell there
-      const sale = face.locator('[data-testid="trade-good"] [data-testid="best-sale"][data-state="sale"][data-pays="true"]:not(:has([data-testid="best-sale-money"]))')
+      // A PROFITABLE NEAR TRIP, from a good's own best sale (2026-12-03: the good's row / crate names it): the quickest that pays
+      const sale = face.locator('[data-testid="trade-good"][data-buy]:has([data-testid="trade-good-sale"] .text-success)')
       await expect(sale.first()).toBeVisible({ timeout: 180_000 })
+      const secs = (t: string) => {
+        const m = t.trim().match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/)
+        return m && m[0] ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : NaN
+      }
       const n = await sale.count()
       let pick = -1
       let best = Infinity
       for (let i = 0; i < n; i++) {
-        const s = Number(await sale.nth(i).getAttribute('data-seconds'))
-        if (Number.isFinite(s) && s < best) {
+        const words = (await sale.nth(i).getByTestId('trade-good-sale').innerText()).replace(/\s+/g, ' ').trim()
+        const s = secs(words.split('·').pop() ?? '')
+        if (Number.isFinite(s) && s > 0 && s < best) {
           best = s
           pick = i
         }
       }
-      expect(pick, 'no card serves a paying sale with a time').toBeGreaterThanOrEqual(0)
-      const to = (await sale.nth(pick).getAttribute('data-port'))!
-      await sale.nth(pick).click()
+      expect(pick, 'no good serves a paying sale with a time').toBeGreaterThanOrEqual(0)
+      await openGood(face, (await sale.nth(pick).getAttribute('data-good'))!, 'buy')
       const act = page.getByTestId('trade-act')
       await expect(act).toHaveAttribute('data-act', 'buy-sell', { timeout: 60_000 })
+      const to = (await page.getByTestId('good-detail').getAttribute('data-sell-at'))!
       await expect(act).toBeEnabled({ timeout: 60_000 })
       await act.click()
-      await expect(page.getByTestId('good-detail')).toHaveCount(0, { timeout: 60_000 })
+      await expect(page.getByTestId('trade-toast')).toBeVisible({ timeout: 60_000 })
       console.log(`${tag}: sailing to ${to} (${best} s quoted)`)
 
       // sit on Fleets while she sails
@@ -193,13 +199,14 @@ for (const run of RUNS) {
       // TRADE SAYS IT WHERE HER NAME STANDS, and the Route row is her route
       await page.goto('command')
       await ready(page)
-      // (on a phone at sea the passage line keeps the strip's room, TradeStatus.tsx; the Route row and Fleets say it)
-      const strip = page.getByTestId('trade-status').first()
-      await expect(strip).toBeVisible({ timeout: 60_000 })
+      // (2026-12-03, the port renewal: the line beside her name stands at the head of the desk's ship on a wide glass; a phone has no line
+      // for it, and there the Route row and Fleets say it)
       const wide = run.size.width >= 1024
-      await expect
-        .poll(async () => (await page.getByTestId('trade-status-route').count()) > 0 || (!wide && (await strip.getAttribute('data-state')) === 'sailing'), { timeout: 60_000 })
-        .toBe(true)
+      if (wide) {
+        const strip = page.getByTestId('trade-status').first()
+        await expect(strip).toBeVisible({ timeout: 60_000 })
+        await expect.poll(async () => (await page.getByTestId('trade-status-route').count()) > 0, { timeout: 60_000 }).toBe(true)
+      }
       await expect(page.getByTestId('route-row')).toContainText(run.lang === 'ko' ? '항로 ·' : 'Route ·', { timeout: 60_000 })
       expect(await noSideways(page)).toBe(true)
       await page.screenshot({ path: `${OUT}/trade-on-route-${tag}.png` })

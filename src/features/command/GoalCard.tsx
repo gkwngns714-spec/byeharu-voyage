@@ -74,7 +74,7 @@ const ROLE_WORD_GOAL = { guard: 'hq.roleGuard', fast: 'hq.roleFast', hold: 'hq.r
 
 const CARD = 'grid min-h-11 min-w-0 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] content-center items-baseline gap-x-2.5 rounded-control px-3 text-left'
 const PHONE = 'mb-1'
-const WIDE = 'mx-3 mb-2 w-[22rem] min-[90rem]:mx-6'
+const WIDE = 'mb-2 w-full'
 
 export function GoalCard() {
   const t = useT()

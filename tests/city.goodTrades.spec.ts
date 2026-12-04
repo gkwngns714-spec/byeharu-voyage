@@ -40,6 +40,13 @@ async function pressBuy(page: Page): Promise<{ code: string; name: string }> {
 const rowBuy = (page: Page, name: string) =>
   page.locator('[data-testid="trade-row"]').filter({ hasText: name }).first().getByRole('button', { name: /^buy/i }).first()
 
+/** The bill's Details fold (2026-12-03, the port renewal): the trades list stands under it. Opened if it is shut. */
+async function openDetails(page: Page): Promise<void> {
+  const more = page.getByTestId('good-detail').getByTestId('bill-more')
+  await expect(more).toBeVisible({ timeout: 30_000 })
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click()
+}
+
 const noSideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
 
@@ -58,6 +65,7 @@ test('City › a good pressed lists who bought it: my buy shows as mine, Bought,
 
   // THE SAME GOOD'S SHEET, STILL OPEN: its list carries the buy, as mine
   await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', good.code)
+  await openDetails(page)
   const list = page.getByTestId('city-good-trades')
   await expect(list).toBeVisible({ timeout: 30_000 })
   const first = list.locator('[data-testid="city-good-trade"]').first()
@@ -80,7 +88,8 @@ test('City › a good pressed lists who bought it: my buy shows as mine, Bought,
   await page.setViewportSize({ width: 1280, height: 900 })
   await expect(page.getByTestId('desk-pane-ticket'), 'the Office did not re-lay out for the wide glass').toBeVisible({ timeout: 60_000 })
   await expect(async () => {
-    if ((await list.count()) === 0) await rowBuy(page, good.name).click({ timeout: 2_000 })
+    if ((await page.getByTestId('good-detail').count()) === 0) await rowBuy(page, good.name).click({ timeout: 2_000 })
+    if ((await list.count()) === 0) await openDetails(page)
     await expect(first).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 60_000 })
   await expect(first).toContainText(/you/i)

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
-import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
+import { buyHere, findCarry, openGood, sailAndSell } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // PRESS MY SHIP, SEE HER WHOLE PATH (owner row 225, 2026-10-26: *"i want to see the full paths when i press my
@@ -42,29 +42,29 @@ for (const size of SIZES) {
         if (queuedMore >= 2) break
         if (other === city || other === home) continue
         await face.locator(`[data-testid="city-chip"][data-port="${other}"]`).click()
-        const card = face.locator('[data-testid="trade-good"]:has([data-testid="trade-buy"]:not([disabled]))').first()
         await expect(board).toHaveAttribute('data-city', other)
-        await expect(
-          face.locator('[data-testid="trade-good"]:has([data-testid="trade-buy"]:not([disabled]))').first().or(face.getByTestId('trade-board-empty')),
-        ).toBeVisible({ timeout: 60_000 })
-        if (!(await card.isVisible())) continue
-        await card.getByTestId('trade-buy').click()
+        // a good the city sells, opened as a trip there (Sail & buy, or Buy & sell when a sale pays: 2026-12-03, the port renewal)
+        const buyable = face.locator('[data-testid="trade-good"][data-buy]')
+        await expect(buyable.first().or(face.getByTestId('trade-board-empty'))).toBeVisible({ timeout: 60_000 })
+        if (!(await buyable.first().isVisible())) continue
+        await openGood(face, (await buyable.first().getAttribute('data-good'))!, 'buy')
         const act = page.getByTestId('trade-act')
-        await expect(act).toHaveAttribute('data-act', 'sail-buy')
+        await expect(act).toHaveAttribute('data-act', /^(sail-buy|buy-sell)$/)
         await expect(act).toBeEnabled({ timeout: 30_000 }).catch(() => {})
         if (!(await act.isEnabled())) {
           console.log(`no trip to ${other}: ${await act.innerText()}`)
-          await card.getByTestId('trade-buy').click()
           continue
         }
+        // the trip's toast says it is queued (the desk's bill stays open in its column; a phone's row folds)
+        const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
         await act.click()
-        await expect(page.getByTestId('good-detail')).toHaveCount(0, { timeout: 60_000 })
+        await toast
         queuedMore++
       }
       expect(queuedMore, 'two more trips could not be queued').toBe(2)
       // the queue is inside the folded Orders on a phone (the one-page law)
       await openDetail(page, 'command-queue')
-      expect(await page.getByTestId('queue-row').count()).toBeGreaterThanOrEqual(3)
+      await expect.poll(() => page.getByTestId('queue-row').count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(3)
 
       // the Map: press her in the fleets list
       await page.goto('map')

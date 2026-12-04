@@ -192,14 +192,13 @@ test('lit: black, grey where she has been, clear round her fleet; a known city i
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(wide).toBeLessThanOrEqual(0)
 
-  // THE TRADE MAP wears the same fog
+  // TRADE wears the same fog (2026-12-03, the port renewal: Trade has no map of its own; its harbour chips are the harbours in her light,
+  // read off the same served sight: tests/trade.litCities.spec.ts holds the whole law)
   await page.goto('command')
   await ready(page)
-  await page.getByTestId('trade-map-open').click()
-  const small = page.getByTestId('trade-map')
-  await expect(small.getByTestId('map-fog')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('city-chips')).toHaveAttribute('data-lit', /^\d+$/, { timeout: 30_000 })
   await page.waitForTimeout(1200)
-  await shot(page, 'phone-lit-trade-map')
+  await shot(page, 'phone-lit-trade')
   if (SHOTS) {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('map')

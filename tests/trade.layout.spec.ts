@@ -15,23 +15,23 @@ import { LOCALES } from './korean.paused'
 //   · on the wide desk the left pane held two rows and the centre pane everything else, and in a row of goods cards the
 //     prices and the buttons stood at two heights (a name on two lines pushed its own card's down, not its neighbours').
 //
-// THE LAWS, at 320, 390 and 1,280 px, in English and Korean:
-//   (1) NO CITY NAME IS BROKEN INSIDE A WORD OR CUT. Measured on the picker itself, for EVERY port name the world is seeded
-//       with (data/ports.json, 249 names; Korean through the game's own table) and not for three samples: each name is put
-//       in the picker's own cells, eight at a time, and each word of it must stand on one line, inside its cell, with no
-//       ellipsis. A name may turn at a space or after its own hyphen ("Saint-" / "Louis"), nowhere else. A Korean name has no
-//       spaces, so it is one word.
-//   (2) THE PICKER STAYS A GRID: a line that holds no over-long name is equal cells on the same column lines.
-//   (3) IN A ROW OF GOODS CARDS every card is one height, the prices and the Buy buttons stand level (also at 1,920), and no
-//       part of a card stands past its own edge.
-//   (4) NOTHING SCROLLS SIDEWAYS: not the page, not the picker.
-//   (5) ON THE WIDE DESK the left pane carries the picker and the doors (cargo, map, the route's line, orders), and the centre pane
-//       the goods.
-//   (6) NO BEST SALE'S CITY IS CUT IN A GOODS CARD (the owner's rule: a name is never cut with "…"; it was "Hag…" at 1,280 and
-//       one letter at 1,920). Measured on the cards' own best-sale lines, as they stand and with every seeded port name put in
-//       them, at 390, 1,280 and 1,920: each word on one line, the name inside its card, no ellipsis, no clip, and (3) still
-//       holds with the longest names in.
-//   (7) THE HQ MARKET DRAWS THE SAME CARD: its rows are one height with prices and buttons level, and no name in a card is cut.
+// THE LAWS, at 320, 390 and 1,280 px (Korean is paused, tests/korean.paused.ts). REDRAWN 2026-12-03 for the port renewal
+// (docs/design/renewal-2026-12-03/b-port.md): the harbour picker is a row of chips that WRAP; the goods are rows of the page on a
+// phone and crates on the desk; her cargo is the Sell row / crate; the map left Trade (a route is drawn on the bill's small chart,
+// tests/trade.map.spec.ts). Each law keeps the behaviour it guarded:
+//   (1) NO CITY NAME IS BROKEN INSIDE A WORD OR CUT. Measured on the chips themselves, for EVERY port name the world is seeded
+//       with (data/ports.json): each name is put in the chips' own labels, a batch at a time, and each word of it must stand on one
+//       line, inside its chip, with no ellipsis. A name may turn at a space or after its own hyphen ("Saint-" / "Louis").
+//   (2) THE CHIPS WRAP: no chip stands past the row's edges, and the row never scrolls sideways.
+//   (3) IN A ROW OF CRATES (the desk) every crate is one height and their best sales stand level; on a phone every good is one row of
+//       the page's width; no part of a good stands past its own edge.
+//   (4) NOTHING SCROLLS SIDEWAYS: not the page, not the chips.
+//   (5) ON THE WIDE DESK the left column carries the chips, the route and the orders; the centre the goods and her hold (Sell); the
+//       right the bill.
+//   (6) NO BEST SALE'S CITY IS CUT ON A GOOD (the owner's rule: a name is never cut with "…"). Measured on the goods' own best-sale
+//       lines, as they stand and with every seeded port name put in them, at 390, 1,280 and 1,920.
+//   (7) THE HQ MARKET DRAWS ITS CARD (live/TradeCard.tsx, the HQ builder's): its rows are one height with prices and buttons level, and
+//       no name in a card is cut.
 // Nothing here asserts a price or which cities are near: only names, boxes and lines.
 
 const SEEDED: string[] = (JSON.parse(readFileSync(path.resolve('data', 'ports.json'), 'utf8')) as { ports: { name: string }[] }).ports.map((p) => p.name)
@@ -43,25 +43,21 @@ async function openTrade(page: Page) {
   test.setTimeout(480_000)
   await page.goto('command')
   await ready(page)
-  await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
+  await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
   await expect(page.getByTestId('city-chip').first()).toBeVisible()
   // the fonts decide every width measured below
   await page.evaluate(() => document.fonts.ready)
 }
 
-/** Put `names` into the picker's cells (as many as there are cells) and read every law off them; the cells' own names are put
- *  back afterwards. Self-contained: Playwright ships this function's source into the page. With no names it reads the picker as
- *  it stands. */
-const READ_CHIPS = ({ names, columns }: { names: string[] | null; columns: number }) => {
+/** Put `names` into the chips' labels (as many as there are chips) and read every law off them; the chips' own names are put back
+ *  afterwards. Self-contained: Playwright ships this function's source into the page. With no names it reads the chips as they stand. */
+const READ_CHIPS = ({ names }: { names: string[] | null }) => {
   const grid = document.querySelector('[data-testid="city-chips"]') as HTMLElement
   const cells = [...grid.querySelectorAll('[data-testid="city-chip"]')] as HTMLElement[]
   const spans = cells.map((c) => c.querySelector('[data-testid="city-chip-name"]') as HTMLElement)
   const own = spans.map((s) => s.textContent ?? '')
-  if (names) spans.forEach((s, i) => (s.firstChild as Text).data = names[i % names.length])
+  if (names) spans.forEach((s, i) => ((s.firstChild as Text).data = names[i % names.length]))
   const faults: string[] = []
-  const boxes: { top: number; left: number; width: number; height: number; long: boolean }[] = []
-  // the column: the picker's line, less the gaps between its cells, by the count (tileStyles.ts WORDS_COLUMN_CLASS)
-  const column = (grid.clientWidth - parseFloat(getComputedStyle(grid).columnGap) * (columns - 1)) / columns
   cells.forEach((cell, i) => {
     const span = spans[i]
     const text = span.textContent ?? ''
@@ -74,29 +70,66 @@ const READ_CHIPS = ({ names, columns }: { names: string[] | null; columns: numbe
       range.setStart(node, m.index)
       range.setEnd(node, m.index + m[0].length)
       const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)))
-      if (lines.size !== 1) faults.push(`"${text}": the word "${m[0]}" stands on ${lines.size} lines in a ${Math.round(c.width)}-px cell`)
+      if (lines.size !== 1) faults.push(`"${text}": the word "${m[0]}" stands on ${lines.size} lines in a ${Math.round(c.width)}-px chip`)
     }
-    // cut: an ellipsis, a clip, or a name past its cell's edge
+    // cut: an ellipsis, a clip, or a name past its chip's edge
     for (let e: HTMLElement | null = span; e && e !== grid; e = e.parentElement) {
       const cs = getComputedStyle(e)
-      if (cs.textOverflow === 'ellipsis') faults.push(`"${text}": an ellipsis rule stands on its cell`)
+      if (cs.textOverflow === 'ellipsis') faults.push(`"${text}": an ellipsis rule stands on its chip`)
       if (e.scrollWidth > e.clientWidth + 1 && cs.overflowX !== 'visible') faults.push(`"${text}": clipped (${e.scrollWidth} px in ${e.clientWidth})`)
     }
     if (s.left < c.left - 0.5 || s.right > c.right + 0.5 || s.top < c.top - 0.5 || s.bottom > c.bottom + 0.5) {
-      faults.push(`"${text}": the name stands outside its cell (${Math.round(s.width)}×${Math.round(s.height)} in ${Math.round(c.width)}×${Math.round(c.height)})`)
+      faults.push(`"${text}": the name stands outside its chip (${Math.round(s.width)}×${Math.round(s.height)} in ${Math.round(c.width)}×${Math.round(c.height)})`)
     }
     if (/…|\.\.\.$/.test((cell.innerText ?? '').trim())) faults.push(`"${text}": printed with an ellipsis`)
-    boxes.push({ top: Math.round(c.top), left: Math.round(c.left), width: c.width, height: c.height, long: c.width > column + 0.5 })
   })
-  if (grid.scrollWidth > grid.clientWidth + 1) faults.push(`the picker scrolls sideways (${grid.scrollWidth} px in ${grid.clientWidth}) with ${JSON.stringify(names)}`)
+  // (2) THE CHIPS WRAP: none past the row's edges, and the row never scrolls sideways
+  if (grid.scrollWidth > grid.clientWidth + 1) faults.push(`the chips scroll sideways (${grid.scrollWidth} px in ${grid.clientWidth}) with ${JSON.stringify(names)}`)
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth) faults.push(`the page scrolls sideways with ${JSON.stringify(names)}`)
   const g = grid.getBoundingClientRect()
-  for (const b of boxes) if (b.left < g.left - 0.5 || b.left + b.width > g.right + 0.5) faults.push(`a cell stands outside the picker with ${JSON.stringify(names)}`)
-  if (names) spans.forEach((s, i) => (s.firstChild as Text).data = own[i])
-  return { faults, boxes, column, cells: cells.length, own }
+  for (const cell of cells) {
+    const c = cell.getBoundingClientRect()
+    if (c.left < g.left - 0.5 || c.right > g.right + 0.5) faults.push(`a chip stands outside the row with ${JSON.stringify(names)}`)
+  }
+  if (names) spans.forEach((s, i) => ((s.firstChild as Text).data = own[i]))
+  return { faults, cells: cells.length, own }
 }
 
-/** The goods cards by row: each card's height, and where its prices and its Buy button stand. */
+/** TRADE'S GOODS (2026-12-03): each good's box, and where its best sale stands; a part of a good past its own edge. */
+const READ_GOODS = () =>
+  [...document.querySelectorAll('[data-testid="desk-trade"] [data-testid="trade-good"]')].map((c) => {
+    const r = c.getBoundingClientRect()
+    const past = [...c.querySelectorAll('*')].filter((e) => {
+      if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') return false
+      const b = e.getBoundingClientRect()
+      return b.width > 0 && (b.left < r.left - 0.5 || b.right > r.right + 0.5)
+    }).length
+    const sale = c.querySelector('[data-testid="trade-good-sale"]')?.getBoundingClientRect()
+    return { good: c.getAttribute('data-good') ?? '', top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height), sale: sale ? Math.round(sale.bottom) : null, past }
+  })
+
+function goodsFaults(goods: Awaited<ReturnType<typeof READ_GOODS>>, phone: boolean, pageWidth: number | null): string[] {
+  const faults: string[] = []
+  for (const g of goods) if (g.past > 0) faults.push(`${g.good}: ${g.past} part(s) stand past its edge`)
+  if (phone) {
+    // a phone: one good per line, each the page's width
+    if (new Set(goods.map((g) => g.top)).size !== goods.length) faults.push('two goods share a line on a phone')
+    // (the open good stands inside its unfold's frame, a hair narrower: 2 px for the frame's edges)
+    if (pageWidth !== null) for (const g of goods) if (Math.abs(g.width - pageWidth) > 2) faults.push(`${g.good} is ${g.width} px wide, the rows are ${pageWidth}`)
+    return faults
+  }
+  const rows = new Map<number, typeof goods>()
+  for (const g of goods) rows.set(g.top, [...(rows.get(g.top) ?? []), g])
+  for (const row of rows.values()) {
+    const heights = [...new Set(row.map((g) => g.height))]
+    if (heights.length !== 1) faults.push(`the row at ${row[0].top} px: the crates are ${heights.join(' / ')} px tall`)
+    const sales = row.map((g) => g.sale).filter((x): x is number => x !== null)
+    if (sales.length > 1 && Math.max(...sales) - Math.min(...sales) > 1) faults.push(`the row at ${row[0].top} px: the best sales stand at ${[...new Set(sales)].join(' / ')} px`)
+  }
+  return faults
+}
+
+/** THE HQ MARKET'S CARDS (live/TradeCard.tsx) by row: each card's height, and where its prices and its Buy button stand. */
 const READ_CARDS = () =>
   [...document.querySelectorAll('[data-testid="trade-good"]')].map((c) => {
     const r = c.getBoundingClientRect()
@@ -109,43 +142,43 @@ const READ_CARDS = () =>
     return { good: c.getAttribute('data-good') ?? '', top: Math.round(r.top), height: Math.round(r.height), price: top('trade-good-buy'), buy: top('trade-buy'), past }
   })
 
-/** Put `names` into the cards' best-sale lines (cycled over the cards that carry a sale) and read law (6) off them. The names
- *  STAY IN until the next call, so the rows can be measured with them; a call with the names it returned as `own` puts the
- *  players' own back. Self-contained, shipped into the page. With no names it reads the lines as they stand. */
+/** Put `names` into the goods' best-sale cities (cycled over the goods that carry a sale) and read law (6) off them. The names STAY IN
+ *  until the next call, so the rows can be measured with them; a call with the names it returned as `own` puts the players' own back.
+ *  Self-contained, shipped into the page. With no names it reads the lines as they stand. */
 const SET_SALES = (names: string[] | null) => {
-  const spans = [...document.querySelectorAll('[data-testid="best-sale"][data-state="sale"] [data-testid="best-sale-city-name"]')] as HTMLElement[]
-  const own = spans.map((s) => s.textContent ?? '')
+  const spans = [...document.querySelectorAll('[data-testid="desk-trade"] [data-testid="trade-good"] [data-testid="trade-good-sale"] > span')] as HTMLElement[]
+  const own = spans.map((s) => (s.firstChild as Text).data)
   if (names) spans.forEach((s, i) => ((s.firstChild as Text).data = names[i % names.length]))
   const faults: string[] = []
   for (const span of spans) {
     const card = span.closest('[data-testid="trade-good"]') as HTMLElement
-    const text = span.textContent ?? ''
     const node = span.firstChild as Text
+    const text = node.data
     const c = card.getBoundingClientRect()
     for (const m of text.matchAll(/[^\s-]+-?/g)) {
       const range = document.createRange()
       range.setStart(node, m.index)
       range.setEnd(node, m.index + m[0].length)
       const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)))
-      if (lines.size !== 1) faults.push(`"${text}": the word "${m[0]}" stands on ${lines.size} lines in a ${Math.round(c.width)}-px card`)
+      if (lines.size !== 1) faults.push(`"${text}": the word "${m[0]}" stands on ${lines.size} lines in a ${Math.round(c.width)}-px good`)
     }
     for (let e: HTMLElement | null = span; e && e !== card.parentElement; e = e.parentElement) {
       const cs = getComputedStyle(e)
       if (cs.textOverflow === 'ellipsis') faults.push(`"${text}": an ellipsis rule stands on it`)
       if (e.scrollWidth > e.clientWidth + 1 && cs.overflowX !== 'visible') faults.push(`"${text}": clipped (${e.scrollWidth} px in ${e.clientWidth})`)
     }
-    // the name, the profit and the day line all stand inside the card
-    const line = span.closest('[data-testid="best-sale"]') as HTMLElement
-    for (const e of [span, ...line.querySelectorAll('[data-testid="best-sale-profit"], [data-testid="best-sale-time"], [data-testid="trade-good-spark"]')]) {
+    // the sale's lines all stand inside the good
+    const line = span.closest('[data-testid="trade-good-sale"]') as HTMLElement
+    for (const e of [line, ...line.children]) {
       const r = e.getBoundingClientRect()
-      if (r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5) faults.push(`"${text}": a part of its line stands outside the ${Math.round(c.width)}-px card`)
+      if (r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5) faults.push(`"${text}": a part of its sale stands outside the ${Math.round(c.width)}-px good`)
     }
   }
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth) faults.push(`the page scrolls sideways with ${JSON.stringify(names)}`)
   return { faults, own, lines: spans.length }
 }
 
-/** Any text inside a goods card that is cut: an ellipsis rule or a clip on a box narrower than its words. */
+/** Any text inside a good (a Trade row or crate, an HQ card) that is cut: an ellipsis rule or a clip on a box narrower than its words. */
 const CUT_IN_CARDS = () =>
   [...document.querySelectorAll('[data-testid="trade-good"] *')].flatMap((e) => {
     const cs = getComputedStyle(e)
@@ -181,24 +214,10 @@ for (const locale of LOCALES) {
       test('no city name is broken inside a word or cut, for every port the world has', async ({ page }) => {
         await openTrade(page)
         const where = `${locale} @${glass.width}`
-        // the picker as a player sees it
-        const columns = glass.width >= 1024 ? 2 : 3
-        const live = await page.evaluate(READ_CHIPS, { names: null, columns })
-        expect(live.cells, 'the picker has no cells').toBeGreaterThan(2)
-        expect(live.faults, `${where}: the picker as it stands`).toEqual([])
-        // (2) a line with no over-long name is equal cells on the picker's column lines
-        const lines = new Map<number, typeof live.boxes>()
-        for (const b of live.boxes) lines.set(b.top, [...(lines.get(b.top) ?? []), b])
-        const lefts = new Set<number>()
-        for (const line of lines.values()) {
-          expect(line.length, `${where}: a line holds more cells than the picker has columns`).toBeLessThanOrEqual(columns)
-          if (line.some((b) => b.long)) continue
-          for (const b of line) {
-            expect(Math.abs(b.width - live.column), `${where}: a cell is ${b.width} px wide in a ${live.column}-px column`).toBeLessThanOrEqual(1)
-            lefts.add(b.left)
-          }
-        }
-        expect(lefts.size, `${where}: the cells stand on ${lefts.size} column lines, the picker has ${columns}`).toBeLessThanOrEqual(columns)
+        // the chips as a player sees them
+        const live = await page.evaluate(READ_CHIPS, { names: null })
+        expect(live.cells, 'the picker has no chips').toBeGreaterThan(2)
+        expect(live.faults, `${where}: the chips as they stand`).toEqual([])
 
         // (1) every port name the world is seeded with, longest first, eight at a time in the picker's own cells
         const names = [...new Set(SEEDED.map((n) => shown(n, ko)))].sort((a, b) => b.length - a.length)
@@ -206,51 +225,55 @@ for (const locale of LOCALES) {
         const faults: string[] = []
         for (let i = 0; i < names.length; i += live.cells) {
           const batch = names.slice(i, i + live.cells)
-          faults.push(...(await page.evaluate(READ_CHIPS, { names: batch, columns })).faults)
+          faults.push(...(await page.evaluate(READ_CHIPS, { names: batch })).faults)
         }
         if (faults.length > 0) console.log(`CHIPS ${where}: ${faults.length} lines\n  ${faults.join('\n  ')}`)
-        expect(faults, `${where}: a port name is broken or cut in the picker`).toEqual([])
-        // the picker is the players' own again
-        expect((await page.evaluate(READ_CHIPS, { names: null, columns })).own).toEqual(live.own)
+        expect(faults, `${where}: a port name is broken or cut in the chips`).toEqual([])
+        // the chips are the players' own again
+        expect((await page.evaluate(READ_CHIPS, { names: null })).own).toEqual(live.own)
       })
 
-      test('a row of goods cards is one height, its prices and buttons level; nothing scrolls sideways', async ({ page }) => {
+      test('the goods: a row of crates is one height with their sales level, a phone\'s goods are rows of the page; nothing scrolls sideways', async ({ page }) => {
         await openTrade(page)
         const where = `${locale} @${glass.width}`
-        // the cards settle as their reads land (the day's line, the best sale): two equal reads 300 ms apart
-        let cards = await page.evaluate(READ_CARDS)
+        const phone = glass.width < 1024
+        const rowsWidth = () => page.getByTestId('trade-goods').evaluate((e) => Math.round(e.getBoundingClientRect().width))
+        // the goods settle as their reads land (the best sales): two equal reads 300 ms apart
+        let goods = await page.evaluate(READ_GOODS)
         for (let i = 0; i < 40; i++) {
           await page.waitForTimeout(300)
-          const next = await page.evaluate(READ_CARDS)
-          if (JSON.stringify(next) === JSON.stringify(cards)) break
-          cards = next
+          const next = await page.evaluate(READ_GOODS)
+          if (JSON.stringify(next) === JSON.stringify(goods)) break
+          goods = next
         }
-        expect(cards.length, 'no goods cards').toBeGreaterThan(2)
-        expect(new Set(cards.map((c) => c.top)).size, `${where}: every card stands alone on its line`).toBeLessThan(cards.length)
-        expect(cardFaults(cards), `${where}: a row of cards is uneven`).toEqual([])
+        expect(goods.length, 'no goods').toBeGreaterThan(2)
+        if (!phone) expect(new Set(goods.map((c) => c.top)).size, `${where}: every crate stands alone on its line`).toBeLessThan(goods.length)
+        expect(goodsFaults(goods, phone, phone ? await rowsWidth() : null), `${where}: the goods are uneven`).toEqual([])
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${where}: the page scrolls sideways`).toBe(true)
 
-        if (glass.width >= 1024) {
-          // (5) the wide desk: where and what she has on the left, the goods in the centre
+        if (!phone) {
+          // (5) the wide desk: where and what she has on the left, the goods and her hold in the centre, the bill on the right
           const left = page.getByTestId('desk-pane-list')
           await expect(left.getByTestId('city-chips')).toBeVisible()
-          for (const door of ['cargo-open', 'trade-map-open', 'command-queue']) await expect(left.getByTestId(door), `${door} is not in the left pane`).toBeVisible()
-          const centre = page.getByTestId('desk-pane-chart')
+          await expect(left.getByTestId('command-queue'), 'the orders are not in the left column').toBeVisible()
+          const centre = page.getByTestId('trade-board')
           await expect(centre.getByTestId('trade-good').first()).toBeVisible()
+          await expect(centre.getByTestId('trade-hold'), 'her hold is not with the goods').toBeVisible()
           await expect(centre.getByTestId('city-chip')).toHaveCount(0)
+          await expect(page.getByTestId('desk-pane-ticket').getByTestId('good-detail')).toBeVisible({ timeout: 60_000 })
 
-          // (3) at 1,920 too, where six cards stand in a row
+          // (3) at 1,920 too, where more crates stand in a row
           await page.setViewportSize({ width: 1920, height: 1080 })
           await page.waitForTimeout(600)
-          const wide = await page.evaluate(READ_CARDS)
-          expect(cardFaults(wide), `${locale} @1920: a row of cards is uneven`).toEqual([])
+          const wide = await page.evaluate(READ_GOODS)
+          expect(goodsFaults(wide, false, null), `${locale} @1920: a row of crates is uneven`).toEqual([])
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${locale} @1920: the page scrolls sideways`).toBe(true)
         }
       })
 
-      test("no best sale's city is cut in a goods card, for every port the world has", async ({ page }) => {
+      test("no best sale's city is cut on a good, for every port the world has", async ({ page }) => {
         await openTrade(page)
-        await expect(page.locator('[data-testid="best-sale"][data-state="sale"]').first(), 'no best sale landed').toBeVisible({ timeout: 180_000 })
+        await expect(page.locator('[data-testid="desk-trade"] [data-testid="trade-good-sale"]').first(), 'no best sale landed').toBeVisible({ timeout: 180_000 })
         const names = [...new Set(SEEDED.map((n) => shown(n, ko)))].sort((a, b) => b.length - a.length)
         for (const width of glass.width >= 1024 ? [glass.width, 1920] : [glass.width]) {
           if (width !== glass.width) {
@@ -259,18 +282,18 @@ for (const locale of LOCALES) {
           }
           const where = `${locale} @${width}`
           const live = await page.evaluate(SET_SALES, null)
-          expect(live.lines, `${where}: no card carries a best sale`).toBeGreaterThan(0)
+          expect(live.lines, `${where}: no good carries a best sale`).toBeGreaterThan(0)
           expect(live.faults, `${where}: a best sale's city as it stands`).toEqual([])
-          expect(await page.evaluate(CUT_IN_CARDS), `${where}: a text in a goods card is cut`).toEqual([])
+          expect(await page.evaluate(CUT_IN_CARDS), `${where}: a text on a good is cut`).toEqual([])
           const faults: string[] = []
           for (let i = 0; i < names.length; i += live.lines) {
             faults.push(...(await page.evaluate(SET_SALES, names.slice(i, i + live.lines))).faults)
             // (3) holds with these names in: the first batch is the longest names the world has
-            if (i === 0) faults.push(...cardFaults(await page.evaluate(READ_CARDS)).map((f) => `with the longest names in, ${f}`))
+            if (i === 0) faults.push(...goodsFaults(await page.evaluate(READ_GOODS), width < 1024, null).map((f) => `with the longest names in, ${f}`))
           }
           await page.evaluate(SET_SALES, live.own)
           if (faults.length > 0) console.log(`SALES ${where}: ${faults.length} lines\n  ${faults.join('\n  ')}`)
-          expect(faults, `${where}: a best sale's city is broken or cut in its card`).toEqual([])
+          expect(faults, `${where}: a best sale's city is broken or cut on its good`).toEqual([])
         }
       })
 

@@ -1,86 +1,94 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DetailPage, Icon, SummaryRow, useWide } from '../../../components/ui'
-import { fleetCargoByCode, fleetHoldTotal, fleetHoldUsed } from '../../../domain/fleet'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  Bar,
+  Button,
+  Crate,
+  FOLD,
+  Figure,
+  FoldMark,
+  KEEP_WORDS_CLASS,
+  MarketScene,
+  masteredTone,
+  Note,
+  Skeleton,
+  scrollRegionClass,
+  useBackLayer,
+  useWide,
+} from '../../../components/ui'
+import { fleetCargoByCode, fleetCrew, fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, whereabouts } from '../../../domain/fleet'
+import { tradeRows, type TradeGoodRow } from '../../../domain/market'
+import type { PlanDraft } from '../../../domain/plan'
 import { useBestSales, usePriceWhy } from '../../../live/useDesk'
 import { usePortMarket } from '../../../live/usePortMarket'
 import { portNameOf, useWorld } from '../../../live/worldStore'
+import { WorldEventsLine } from '../../../live/WorldEventLine'
+import { useNearEvent } from '../../../live/eventReach'
+import { FirstVoyageLine } from '../../../live/FirstVoyageLine'
+import { useShellState } from '../../../app/shellState'
 import type { BestSale, FleetView } from '../../../lib/rpc'
 import { useDeskGood } from '../../../store/deskGood'
 import { useDeskHandoff } from '../../../store/deskHandoff'
-import { useDeskView } from '../deskView'
-import { formatInt, formatOfTotal } from '../../../lib/format'
+import { formatInt, formatOfTotal, formatPriceFigure, MINUS, formatVoyageDays, gameTimeOfDayMs } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
-import type { DeskLayout } from '../DeskFrame'
+import { useDeskView } from '../deskView'
+import { GoalCard } from '../GoalCard'
+import { PricesClock } from '../PricesClock'
 import { Queue } from '../Queue'
 import { RouteFold } from '../RouteFold'
 import { InsuredVoyages } from '../plans/InsuredVoyages'
-import type { PlanDraft } from '../../../domain/plan'
-import { useDeskPlan } from '../plans/planDraft'
 import { TradeMap, type OrderPick } from '../plans/TradeMap'
-import { useTripBoard } from '../plans/useTripBoard'
+import { useTripPlan } from '../plans/useTripPlan'
+import { Bill } from './Bill'
+import { FleetHead, FleetList, MeterMark } from './TradeFleet'
+import { useFleetFold } from './useFleetFold'
+import { passageTime } from './passageTime'
+import { useMasteryLevels } from '../../../live/goodsMastery'
 import { CargoBest } from './CargoBest'
-import { CityPrices } from './CityPrices'
+import { CityChips } from './CityChips'
 import { ShipInfo } from './ShipInfo'
-import { CityChips, TradeBoard } from './TradeBoard'
-import { FromHere } from './FromHere'
-import { tradeRows, type TradeGoodRow } from '../../../domain/market'
-import { TradePanel } from './TradePanel'
 import { saleChoices } from './saleChoice'
 import { doneWords, type TradeDone } from './tradeDone'
 import { useTradeCity } from './tradeCity'
 import { TradeStatus } from './TradeStatus'
 import { TradeToast } from './TradeToast'
-import { WorldEventsLine } from '../../../live/WorldEventLine'
-import { useNearEvent } from '../../../live/eventReach'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// TRADE — ONE SCREEN, BOTH SIDES, AND THE SMALL MAP AT THE BOTTOM (owner 2026-10-30)
+// TRADE — THE MARKET IS A PLACE (2026-12-03, the port renewal; docs/design/renewal-2026-12-03/b-port.md, b-port.mock.html "Trade")
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
-// *"the map on command - buy and sell - is quiet the bad feeling. i am thinking of removing the map, just have
-// combined buy and sell tab with trade goods when docked, choosing a fleet."* → *"make the map small, and show at
-// bottom, foldable."*
+// Three layers, as on every screen of the port: the picture (the market's arcade and its crates, her fleet at the quay, the prices'
+// clock on a plate), the desk (the harbour chips, the goods), and ONE paper: the bill of the good in hand (Bill.tsx, the one trade
+// surface).
 //
-// The Buy and Sell faces (BuySell.tsx, row 218) were two faces over ONE city — picked on a mini-map at the top — and
-// the map did the city-picking. They are ONE face now. Its goods stand in ONE list (TradeBoard.tsx): every row carries
-// BOTH prices — the city's ask (Buy) and its bid (Sell) side by side — and the panel (TradePanel.tsx) opens on
-// whichever button is pressed: Buy / Sell where she lies, Sail & buy / Sail & sell anywhere else (owner row 229/231).
+//   PHONE    the goods are plain rows OF THE PAGE (no box of their own: the review's breach 1). A row pressed unfolds IN PLACE into
+//            its bill and its one brass button; pressed again, or Back, it folds. Nothing above it moves.
+//   DESKTOP  three columns: the place (picture, chips, her ship, her hold, supplies and crew, the prices' clock), the goods as crates,
+//            and the bill, ALWAYS THERE AND ALWAYS FULL: the best good is chosen on arrival, and a crate pressed only changes what the
+//            bill names.
 //
-//   CHIPS      a short strip of harbours nearest her — a city pressed on it (or on the map) is the city in hand.
-//   BOARD      that city's goods as cards: both prices, ▲▼ on the day, the day's line, her units aboard, and a Buy
-//              and a Sell button on each (dead where there is no such side).
-//   CARGO      her cargo, and the best places to sell it (CargoBest.tsx, owner row 231).
-//   MAP        the small map (plans/TradeMap.tsx) at the BOTTOM, FOLDABLE: a thin toggle; expanded, the map and the
-//              pressed order's estimate. The fold changes only the map's own height — the board above never moves.
-//   PANEL      a button pressed opens THE trade panel (TradePanel.tsx): the chart, the units, the money, ONE button.
-//   ORDERS     the standing route, the queue, the insured voyages, and the ship under them.
-//
-// A city pressed MOVES the map to it (row 231); an order pressed draws its route and estimate on it (row 217).
-//
-// THE BEST SALE (0348, owner row 307): each card names the good's best sale from the city in hand (world.best_sales, ONE
-// read here for the whole board). Pressed: a good aboard opens Sail & sell at that city (as a cargo row does); a good
-// not aboard opens THE TRIP — bought here (the city in hand), sold there — at the units the figure was priced for, in the
-// same panel, even where she lies: its first profit is the card's, from the same served row.
+// What a row opens: the good's BEST SALE from here (world.best_sales) as a trip, Buy & sell, when one pays; else a plain Buy where she
+// lies, or Sail & buy. A good she carries is sold from SELL (her hold, CargoBest.tsx): a place pressed there opens that sale. The
+// standing route, her orders and the ship stand under the goods, each a fold.
 
-export function Trade({ fleet, layout }: { fleet: FleetView; layout: DeskLayout }) {
+/** The orders' map takes no harbour press (it draws a pressed order). */
+const NO_CITY = () => {}
+
+/** The hold's place in the pick: the Sell crate / row (her cargo and where it sells best). */
+const HOLD = '__hold'
+
+export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]; fleet: FleetView; onFleet: (id: string) => void }) {
   const t = useT()
   const wide = useWide()
-  const cancel = useWorld((s) => s.cancel)
-  const clearQueue = useWorld((s) => s.clear)
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
   const picked = useDeskGood((s) => s.code)
-  const pickGood = useDeskGood((s) => s.pick)
+  const side = useDeskGood((s) => s.side)
+  const pickGood = useCallback((code: string | null, s: 'buy' | 'sell' = 'buy') => useDeskGood.setState({ code, side: s }), [])
   const setFocus = useDeskGood((s) => s.setFocus)
-  const plan = useDeskPlan((s) => s.plan)
-  const openPlan = useDeskPlan((s) => s.open)
-
-  // The city in hand (tradeCity.ts: the one reading; the line that says where she is reads the same)
-  const { home, city, here, docked } = useTradeCity(fleet)
-  // AN ARRIVAL HANDS THE BOARD BACK TO WHERE SHE LIES (2026-11-23, third play-test finding 27): a Cadiz chip pressed at Gibraltar stayed
-  // the city in hand after she sailed to Lisbon, "In port Lisbon" over Cadiz's board. When this fleet comes into a harbour (a new
-  // `docked`), a city pressed elsewhere is let go; one she has just arrived at is the same city and stays.
   const focus = useDeskGood((s) => s.focus)
+
+  // THE CITY IN HAND (tradeCity.ts). AN ARRIVAL HANDS THE MARKET BACK TO WHERE SHE LIES (2026-11-23, finding 27).
+  const { home, city, here, docked } = useTradeCity(fleet)
   const lay = useRef<{ fleet: string; docked: string | null }>({ fleet: fleet.id, docked })
   useEffect(() => {
     const was = lay.current
@@ -89,134 +97,147 @@ export function Trade({ fleet, layout }: { fleet: FleetView; layout: DeskLayout 
     if (focus !== null && focus !== docked) setFocus(null)
   }, [fleet.id, docked, focus, setFocus])
   const cityPort = city ? (portByCode[city] ?? null) : null
-  const nearEvent = useNearEvent(home, fleet.speed_kn)
   const quay = usePortMarket(cityPort?.id ?? null)
   const aboard = useMemo(() => fleetCargoByCode(fleet), [fleet])
+  const nearEvent = useNearEvent(home, fleet.speed_kn)
 
-  // THE CARDS: the city's goods in one list, both sides' prices in each row.
-  const rows = useMemo<TradeGoodRow[]>(() => tradeRows(quay.market?.goods ?? [], aboard, goodByCode), [quay.market, aboard, goodByCode])
-
-  // THE BEST SALES (0348): one read for the board — per city in hand, at the market's edge, never on the beat
+  // THE BEST SALES (0348): one read for the market — per city in hand, at the market's edge, never on the beat
   const best = useBestSales(fleet.id, fleet.version, cityPort?.id ?? null)
   const sales = useMemo<ReadonlyMap<string, BestSale> | null>(
     () => (best.view && best.view.port === city ? new Map(best.view.goods.map((g) => [g.good, g])) : null),
     [best.view, city],
   )
+  // THE GOODS, the best paying sale first (the mock's order): what pays, by its profit; then the rest as the market lists them.
+  // THE ORDER IS TAKEN ONCE PER CITY, when its sales first land, and kept while she stays on it: a sale re-read (a trade, a new price)
+  // changes the figures on the rows, never where the rows stand (b-port.md law 1: nothing moves by itself).
+  const listed = useMemo(() => tradeRows(quay.market?.goods ?? [], aboard, goodByCode), [quay.market, aboard, goodByCode])
+  const [order, setOrder] = useState<{ key: string; codes: readonly string[] } | null>(null)
+  const orderKey = `${fleet.id}:${city ?? ''}`
+  if (sales !== null && listed.length > 0 && order?.key !== orderKey) {
+    const pay = (r: TradeGoodRow) => {
+      const s = sales.get(r.code)
+      return r.buy !== null && s && s.pays && s.profit !== null ? s.profit : null
+    }
+    const codes = listed
+      .map((r, i) => ({ r, i, p: pay(r) }))
+      .sort((a, b) => (a.p === null ? (b.p === null ? a.i - b.i : 1) : b.p === null ? -1 : b.p - a.p || a.i - b.i))
+      .map((x) => x.r.code)
+    setOrder({ key: orderKey, codes })
+  }
+  const rows = useMemo<TradeGoodRow[]>(() => {
+    if (!order || order.key !== orderKey) return listed
+    const at = new Map(order.codes.map((c, i) => [c, i]))
+    // a good the market lists later than the order stands after the ordered ones, in the market's own order
+    return listed.map((r, i) => ({ r, k: at.get(r.code) ?? order.codes.length + i })).sort((a, b) => a.k - b.k).map((x) => x.r)
+  }, [listed, order, orderKey])
 
-  // THE TRIP A BEST SALE OPENS (0348): bought at the city in hand, sold at its best city, for the units it was priced at
+  // THE BEST GOOD ON ARRIVAL: once per fleet and city, when the market and its sales have landed and nothing is in hand there
+  const arrived = useRef<string | null>(null)
+  const ready = quay.market !== undefined && !best.loading
+  useEffect(() => {
+    const key = `${fleet.id}:${city ?? ''}`
+    if (!ready || arrived.current === key) return
+    arrived.current = key
+    if (picked === HOLD || (picked !== null && rows.some((r) => r.code === picked))) return
+    const first = rows.find((r) => r.buy !== null) ?? rows[0]
+    if (first) pickGood(first.code, sideOf(first))
+  }, [ready, fleet.id, city, rows, picked, pickGood])
+
+  // THE PLAIN BUY WHERE SHE LIES, chosen over a good's paying trip (Details' first line): the quay's own bill, with the bargain and the tax
+  const [plain, setPlain] = useState<string | null>(null)
+  // THE SALE CHOSEN for a trip (P1, saleChoice.ts): the card's best sale unless another place was pressed
   const [tripTo, setTripTo] = useState<{ good: string; buyAt: string; sellAt: string; units: number } | null>(null)
-
-  // THE SIDE OF THE OPEN PANEL — the combined board's Buy and Sell buttons each open one; the same good pressed on
-  // the side already open closes it.
-  // (X1: a good handed over from the HQ Market or Office > City > Market opens on the side pressed there, live/tradeOnDesk.ts)
-  const [side, setSide] = useState<'buy' | 'sell'>(() => useDeskGood.getState().side)
-  // THE PAGES (the compact face, below) and the page a tray was opened from: closing that tray goes back to it
-  const [page, setPage] = useState<'cargo' | 'map' | 'orders' | null>(null)
-  const [backTo, setBackTo] = useState<'cargo' | null>(null)
-  const openSide = useCallback(
-    (s: 'buy' | 'sell', code: string) => {
-      // the same good's Buy pressed while its best-sale trip is open switches to the plain Buy, never closes (0348)
-      const fromTrip = tripTo !== null && tripTo.good === code
-      setTripTo(null)
-      setBackTo(null)
-      if (picked === code && side === s && !fromTrip) pickGood(null)
-      else {
-        setSide(s)
-        pickGood(code)
-      }
-    },
-    [picked, side, pickGood, tripTo],
+  const row = picked && picked !== HOLD ? (rows.find((r) => r.code === picked) ?? null) : null
+  const sale = row ? sales?.get(row.code) : undefined
+  const isPlain = here && plain !== null && picked !== null && plain === `${city}:${picked}`
+  const pays = side === 'buy' && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board' && city
+  const tripSale = pays && !isPlain ? sale : null
+  const tripNow = useMemo(
+    () =>
+      tripSale && row && city
+        ? tripTo && tripTo.good === row.code && tripTo.buyAt === city
+          ? tripTo
+          : { good: row.code, buyAt: city, sellAt: tripSale.port as string, units: tripSale.units ?? 0 }
+        : null,
+    [tripSale, row, city, tripTo],
   )
 
-  // Sell at a city she is NOT at: a carried good its quay does not list is bid for by world.price_why (owner row 231).
-  const pickedAny = rows.find((r) => r.code === picked) ?? null
-  const sellUnlisted = side === 'sell' && !here && pickedAny && pickedAny.sell === null && pickedAny.units > 0
-  const pickedBid = usePriceWhy(sellUnlisted ? (cityPort?.id ?? null) : null, pickedAny?.goodId ?? null)
-  const price = pickedAny ? (side === 'buy' ? pickedAny.buy : (pickedAny.sell ?? (sellUnlisted ? (pickedBid.view?.bid ?? null) : null))) : null
-  const pickedRow = pickedAny && pickedAny.goodId && price !== null && (side === 'buy' || pickedAny.sell !== null || sellUnlisted) ? pickedAny : null
-  // the best-sale trip stands while its good is the one open, on Buy, at the city it was opened from
-  const tripNow = tripTo && pickedRow && tripTo.good === pickedRow.code && tripTo.buyAt === city && side === 'buy' ? tripTo : null
+  // Sell at a city she is NOT at: a carried good its quay does not list is bid for by world.price_why (owner row 231)
+  const sellUnlisted = side === 'sell' && !here && row !== null && row.sell === null && row.units > 0
+  const bid = usePriceWhy(sellUnlisted ? (cityPort?.id ?? null) : null, row?.goodId ?? null)
+  const price = row ? (side === 'buy' ? row.buy : (row.sell ?? (sellUnlisted ? (bid.view?.bid ?? null) : null))) : null
+  const billRow = row && row.goodId && price !== null ? row : null
 
-  // THE TRIP (not docked at the city in hand): Sail & buy plans buy there; Sail & sell plans sell what is aboard there.
-  // A best sale pressed (0348) plans buy here AND sell there, docked or not.
+  // THE PLAN (useTripPlan, the one plan-sync): the trip, or a one-ended trade at a city she is not at
+  const also = tripNow && tripSale && tripNow.sellAt === tripSale.port && tripSale.top ? { ...tripSale.top, with: tripNow.units, on: true } : null
   const want: PlanDraft | null =
-    pickedRow && city && tripNow
-      ? { good: pickedRow.code, buyAt: city, sellAt: tripNow.sellAt, units: tripNow.units, max: null, min: null, insure: false }
-      : pickedRow && city && !here
-        ? { good: pickedRow.code, buyAt: side === 'buy' ? city : null, sellAt: side === 'sell' ? city : null, units: null, max: null, min: null, insure: false }
+    billRow && city && tripNow
+      ? { good: billRow.code, buyAt: city, sellAt: tripNow.sellAt, units: tripNow.units, max: null, min: null, insure: false, also }
+      : billRow && city && !here
+        ? { good: billRow.code, buyAt: side === 'buy' ? city : null, sellAt: side === 'sell' ? city : null, units: null, max: null, min: null, insure: false }
         : null
-  const matches = (p: PlanDraft | null, w: PlanDraft) => p !== null && p.good === w.good && p.buyAt === w.buyAt && p.sellAt === w.sellAt
-  const tripPlan = want && matches(plan, want) ? plan : null
-  useEffect(() => {
-    if (want && !matches(plan, want)) openPlan(want)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `want` is rebuilt every render; its four keys are the dependency
-  }, [want?.good, want?.buyAt, want?.sellAt, plan, openPlan])
-  const trip = useTripBoard(fleet, tripPlan)
+  const { plan: tripPlan, trip } = useTripPlan(fleet, want)
+  const choicesNow = useMemo(
+    () => (tripNow ? saleChoices(trip.board, tripNow.buyAt, tripNow.sellAt, tripSale?.port ?? null) : null),
+    [tripNow, trip.board, tripSale],
+  )
+  // while the board is read again (a sale pressed, More opened) the places stand as they were: the list never empties under the eye
+  const choiceKey = tripNow ? `${tripNow.good}:${tripNow.buyAt}` : null
+  const [heldChoices, setHeldChoices] = useState<{ key: string; rows: NonNullable<typeof choicesNow> } | null>(null)
+  if (choicesNow && choiceKey && (heldChoices?.key !== choiceKey || heldChoices.rows !== choicesNow)) setHeldChoices({ key: choiceKey, rows: choicesNow })
+  const choices = choicesNow ?? (heldChoices && heldChoices.key === choiceKey ? heldChoices.rows : null)
+  const chooseSale = (port: string) => {
+    if (!tripNow || port === tripNow.sellAt) return
+    setTripTo({ ...tripNow, sellAt: port, units: tripPlan?.units ?? tripNow.units })
+  }
 
-  // THE ORDER PRESSED (row 217): one of hers, for this fleet. Pressed again, or Close, clears it.
-  const [orderPick, setOrderPick] = useState<(OrderPick & { fleet: string }) | null>(null)
-  const pickNow: OrderPick | null = orderPick?.fleet === fleet.id ? orderPick : null
-  const choose = (p: OrderPick | null) => setOrderPick(p ? { ...p, fleet: fleet.id } : null)
-
-  // A CITY PRESSED (the map, the chip strip, a cargo row): it is the city in hand, and the map glides to it (row 231)
-  const [goTo, setGoTo] = useState<{ code: string; n: number; fleet: string } | null>(null)
-  const pressCity = (code: string) => {
-    setFocus(code)
-    setGoTo((g) => ({ code, n: (g?.n ?? 0) + 1, fleet: fleet.id }))
+  // A CITY PRESSED (a chip, a cargo place): the city in hand; its market is read and its best good chosen
+  const pressCity = (code: string) => setFocus(code)
+  // A GOOD PRESSED: on a phone the open one folds again (and Back folds it); on the desk the bill only changes what it names
+  const close = useCallback(() => useDeskGood.setState({ code: null }), [])
+  const back = useBackLayer(close, !wide && picked !== null)
+  // A PRESS NEVER MOVES THE ROW UNDER THE FINGER (b-port.md law 1). A row pressed below an open one folds the open one away; the page is
+  // then scrolled by exactly what the pressed row rose, so it stands where it was pressed (and its bill opens under it).
+  const page = useRef<HTMLDivElement>(null)
+  const anchor = useRef<{ key: string; top: number } | null>(null)
+  const rowOf = (key: string) => page.current?.querySelector<HTMLElement>(key === HOLD ? '[data-testid="trade-hold"]' : `[data-testid="trade-good"][data-good="${CSS.escape(key)}"]`) ?? null
+  const hold = (key: string) => {
+    const el = rowOf(key)
+    anchor.current = el ? { key, top: el.getBoundingClientRect().top } : null
   }
-  // A PLACE PRESSED ON THE MAP (owner 2026-11-25: "click them for info – price info"): it is the city in hand, as it was, and
-  // its prices stand over the map (CityPrices.tsx, the board's own read and rows). Shut by its own close, by "Trade here"
-  // (the map closes on that city's board) and with the map's page.
-  const [pricesOpen, setPricesOpen] = useState(false)
-  const pressPlace = (code: string) => {
-    pressCity(code)
-    // one thing over the foot of the glass at a time: a good's panel gives way to the place's prices
-    pickGood(null)
-    // with an order's estimate up the press only takes the city in hand, as before: a sheet shut now would open by itself when the estimate closes
-    setPricesOpen(orderPick?.fleet !== fleet.id)
+  useLayoutEffect(() => {
+    const a = anchor.current
+    anchor.current = null
+    const el = a ? rowOf(a.key) : null
+    if (!a || !el || !page.current) return
+    page.current.scrollTop += el.getBoundingClientRect().top - a.top
+  }, [picked])
+  const pressGood = (r: TradeGoodRow) => {
+    hold(r.code)
+    if (!wide && picked === r.code) return back()
+    setTripTo(null)
+    setPlain(null)
+    pickGood(r.code, sideOf(r))
   }
-  const closePage = () => {
-    setPricesOpen(false)
-    setPage(null)
+  const pressHold = () => {
+    hold(HOLD)
+    if (!wide && picked === HOLD) return back()
+    pickGood(HOLD)
   }
-  // a cargo row: that city and that good, ready to go — it is a SELL there (CargoBest is the sell aid, owner row 231).
-  // It always OPENS for that city — never the board buttons' toggle (a second row for the same good must switch the
-  // city, not close: openSide's `picked === good && side === 'sell'` would read the stale good and close instead).
-  //
-  // IT CLOSES THE PAGE IT WAS PRESSED ON (2026-11-11, the trade-flow slice). Your cargo is a full-screen page and the panel
-  // stands on the Trade screen under it, so a row pressed lit up and showed nothing: the tray had opened behind the page.
-  // The page closes, the tray shows; closing the tray (its Back) opens the page again, so she is back where she pressed.
+  // A CARGO PLACE PRESSED: that city and that good, ready to sell
   const pressCargo = (code: string, good: string) => {
     setTripTo(null)
     pressCity(code)
-    setSide('sell')
-    pickGood(good)
-    setBackTo(page === 'cargo' ? 'cargo' : null)
-    setPage(null)
+    pickGood(good, 'sell')
   }
 
-  // A BEST SALE PRESSED (0348): her cargo — Sail & sell there (the cargo row's press); else the trip from the city in
-  // hand, its plan opened at the card's units (the effect above keeps it while its good, buy and sell cities stand)
-  // 0351: `to` is the sale's other served choice — the same trip, to that city, at that sale's served units
-  const pressBest = (s: BestSale, to: { port: string; units: number | null } | null = null) => {
-    const sellAt = to?.port ?? s.port
-    if (!city || sellAt === null) return
-    if (s.basis === 'on_board') {
-      pressCargo(sellAt, s.good)
-      return
-    }
-    const units = (to ?? s).units ?? 0
-    // 0475: the card's second good for the same harbour rides along (the sheet's line, ticked); another city pressed: none
-    const top = !to && s.top ? { ...s.top, with: units, on: true } : null
-    setTripTo({ good: s.good, buyAt: city, sellAt, units })
-    openPlan({ good: s.good, buyAt: city, sellAt, units, max: null, min: null, insure: false, also: top })
-    setSide('buy')
-    pickGood(s.good)
-    setBackTo(null)
+  // A BEST SALE HANDED OVER FROM HQ (store/deskHandoff.ts): once that fleet is in hand at the city it was priced from, it is pressed here
+  const pressBest = (s: BestSale) => {
+    if (!city || s.port === null) return
+    if (s.basis === 'on_board') return pressCargo(s.port, s.good)
+    setTripTo({ good: s.good, buyAt: city, sellAt: s.port, units: s.units ?? 0 })
+    pickGood(s.good, 'buy')
   }
-  // A BEST SALE HANDED OVER FROM HQ'S BOARD (store/deskHandoff.ts, docs/design/hq-command-2026-11-23.md): once that fleet is in hand
-  // at the city the board priced it from, it is pressed here, by the one press a card on this board makes. Taken once.
-  // It is taken in the store's callback (now, and on any later hand-over), so the press runs as an event, not in the render.
   useEffect(() => {
     let live = true
     const take = () => {
@@ -233,7 +254,7 @@ export function Trade({ fleet, layout }: { fleet: FleetView; layout: DeskLayout 
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pressBest` is rebuilt every render; the fleet and the city are the dependency
   }, [fleet.id, city])
-  // A ROUTE ASKED FOR FROM HQ'S FLEET ROW: the route page opens for this fleet (RouteFold's own page).
+  // A ROUTE ASKED FOR FROM HQ: the route page opens for this fleet (RouteFold's own page)
   const routeAsk = useDeskHandoff((s) => s.route)
   const setRouteOpen = useDeskView((s) => s.setRouteOpen)
   useEffect(() => {
@@ -241,266 +262,481 @@ export function Trade({ fleet, layout }: { fleet: FleetView; layout: DeskLayout 
     useDeskHandoff.getState().clearRoute()
     setRouteOpen(true)
   }, [routeAsk, fleet.id, setRouteOpen])
-  const pickedSale = pickedRow ? sales?.get(pickedRow.code) : undefined
-  // A CHOICE OF WHERE TO SELL (2026-11-22, P1; saleChoice.ts): the open trip's best three places to sell, rows of the trip's
-  // own board (served, at the units the sheet holds); the card's sale is the default. A place pressed is the same trip
-  // to that city AT THE SAME UNITS — the units its row was priced for, so the sheet's profit is the row's to the coin.
-  const choices = useMemo(
-    () => (tripNow ? saleChoices(trip.board, tripNow.buyAt, tripNow.sellAt, pickedSale?.port ?? null) : null),
-    [tripNow, trip.board, pickedSale],
-  )
-  const chooseSale = (port: string) => {
-    if (!tripNow || port === tripNow.sellAt) return
-    const units = (tripPlan?.units ?? null) !== null ? (tripPlan?.units as number) : tripNow.units
-    setTripTo({ ...tripNow, sellAt: port, units })
-    openPlan({ good: tripNow.good, buyAt: tripNow.buyAt, sellAt: port, units, max: null, min: null, insure: tripPlan?.insure ?? false })
-  }
 
-  // THE TOAST after a trade or a trip queued
+  // THE TOAST after a trade or a trip queued. A trip sent: she has left, the bill goes; a trade where she lies keeps it, for the next lot.
   const [toast, setToast] = useState<string | null>(null)
   const clearToast = useCallback(() => setToast(null), [])
-  const done = (d: TradeDone) => {
+  // ONLY ITS OWN BILL GOES (PR #907, tests/map.shipFullPath.spec.ts at 390): a trip is queued after its press, on the wire; by the time it
+  // lands the player may have opened another city's good, and the fold that `back` closes is THAT bill. So a trip that lands folds the
+  // row only while the bill that sent it is still the one open (its key, the one Trade gives the Bill below); its toast is said either way.
+  const openBill = useRef<string | null>(null)
+  const done = (d: TradeDone, from: string) => {
     setToast(doneWords(t, d, (c) => portNameOf(portByCode, c)))
-    pickGood(null)
-    setBackTo(null)
-  }
-  // the tray's Back: the good is put down, and a tray opened from a page goes back to that page
-  const closePanel = () => {
-    pickGood(null)
-    if (backTo) setPage(backTo)
-    setBackTo(null)
+    if (d.sailTo !== null && !wide && openBill.current === from) back()
   }
 
-  // THE COMPACT FACE (owner, 2026-10-31): the board is the subject; Cargo, Map and Orders are
-  // summary rows with their key figures, each opening a full-screen page. Nothing unfolds in place.
-  const cargoFigure = formatOfTotal(fleetHoldUsed(fleet), fleetHoldTotal(fleet))
-  const mapFigure = city ? portNameOf(portByCode, city) : undefined
-  const cargo = <CargoBest fleet={fleet} city={city} picked={pickedRow ? pickedRow.code : null} onPress={pressCargo} />
-
-  // THE CITY PICKER stands at the head of the board on a phone, and in the wide desk's left pane (the layout below)
-  const chips = <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
-  // 0469: the world events (a famine, a festival, a blockade); a press puts the harbour in hand. Nothing while dark or none is on.
-  // X8 (live/eventReach.ts): only the events within two hours' sail of her place; the far ones stand on Stats > News.
-  const events = <WorldEventsLine city={city} onCity={pressCity} near={nearEvent} />
-  // FROM HERE (roadmap slice 4; X3 folded the Routes tab into it): where she lies, the best sale to each of up to three harbours,
-  // read off the board's own cards; a tile pressed is that card pressed. Only where she lies: a city pressed elsewhere is not "here".
-  // So it stands UNDER the city chips (and on a phone under the orders), never above them: it comes and goes with a chip press, and a
-  // chip press moves no chip and nothing under the chips (tests/trade.flow.spec.ts T8; it stood above them from #822 and pulled the
-  // chips 174 px up when another city was pressed).
-  const fromHere = here ? <FromHere sales={sales} open={tripNow ? { good: tripNow.good, sellAt: tripNow.sellAt } : null} onBest={pressBest} /> : null
-  // WHERE SHE IS, at the head of the wide desk's left pane: in port, or under way to her destination (TradeStatus.tsx).
-  // On a phone the same line stands beside her name (CommandScreen.tsx): the glass has no line to spare (tests/onepage.spec.ts).
-  const status = <TradeStatus fleet={fleet} />
-  const board = (
-    <TradeBoard
-      city={city}
-      docked={here}
-      quay={quay}
-      rows={rows}
-      picked={pickedRow ? pickedRow.code : null}
-      onBuy={(code) => openSide('buy', code)}
-      onSell={(code) => openSide('sell', code)}
-      sales={sales}
-      onBest={pressBest}
-    />
-  )
-
-  const panel =
-    pickedRow && city ? (
-      <TradePanel
-        key={`${city}:${pickedRow.code}:${side}:${here && !tripNow ? 'here' : 'trip'}:${tripNow?.sellAt ?? ''}`}
+  // THE OTHER SIDE of a good she carries that is also sold here (a press only changes what the bill names): under the buttons, one outline
+  // press (Buy from a sale, Sell from a purchase). A good's trip and its plain buy are the bill's own two presses (Bill.tsx).
+  const carried = row !== null && row.units > 0 && row.buy !== null
+  // Details' first line, where she lies and a good's best sale pays: the trip, or the plain buy (the bargain, the tax)
+  const trips = here && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board'
+  const modes =
+    trips && city && row ? (
+      <div data-testid="bill-mode">
+        <button
+          type="button"
+          onClick={() => setPlain(isPlain ? null : `${city}:${row.code}`)}
+          className="flex min-h-11 w-full items-center text-left text-t-label font-semibold text-accent"
+          data-side={isPlain ? 'trip' : 'plain'}
+        >
+          {t(isPlain ? 'desk.trip' : 'desk.buyHere')}
+        </button>
+      </div>
+    ) : undefined
+  const flip =
+    row !== null && carried ? (
+      <div data-testid="bill-side">
+        <Button size="lg" className="w-full" onClick={() => pickGood(row.code, side === 'sell' ? 'buy' : 'sell')} data-side={side === 'sell' ? 'buy' : 'sell'}>
+          {t(side === 'sell' ? 'desk.buy' : 'desk.sell')}
+        </Button>
+      </div>
+    ) : undefined
+  const billKey = billRow && city ? `${city}:${billRow.code}:${side}:${here && !tripNow ? 'here' : 'trip'}:${tripNow?.sellAt ?? ''}` : null
+  useLayoutEffect(() => {
+    openBill.current = billKey
+  }, [billKey])
+  const bill =
+    billRow && city && billKey ? (
+      <Bill
+        key={billKey}
         side={side}
         fleet={fleet}
         city={city}
         good={{
-          good_id: pickedRow.goodId as string,
-          code: pickedRow.code,
-          name: pickedRow.name,
-          category: pickedRow.category,
-          rarity: pickedRow.row?.rarity,
-          // the class is the same served number in both payloads, so a carried good this quay does not list still has one
-          class: pickedRow.row?.class ?? goodByCode[pickedRow.code]?.class,
+          good_id: billRow.goodId as string,
+          code: billRow.code,
+          name: billRow.name,
+          category: billRow.category,
+          rarity: billRow.row?.rarity,
+          class: billRow.row?.class ?? goodByCode[billRow.code]?.class,
           price: price as number,
         }}
-        market={pickedRow.row}
+        market={billRow.row}
         docked={here && !tripNow}
         sellAt={tripNow?.sellAt ?? null}
-        // "no sale pays" is not the word for a good she cannot pay for (0351 `short`): that one's card says "No money"
-        noGain={side === 'buy' && pickedSale !== undefined && !pickedSale.pays && !pickedSale.short}
+        noGain={side === 'buy' && sale !== undefined && !sale.pays && !sale.short}
         trip={trip}
-        mode={wide ? 'pane' : 'docked'}
         choices={choices}
         onChoose={chooseSale}
-        onClose={closePanel}
-        onDone={done}
+        head={wide}
+        wide={wide}
+        flip={flip}
+        modes={modes}
+        onDone={(d) => done(d, billKey)}
       />
     ) : null
+  const cargo = <CargoBest fleet={fleet} city={city} picked={side === 'sell' && row ? row.code : null} onPress={pressCargo} />
+  const used = fleetHoldUsed(fleet)
+  const holdTotal = fleetHoldTotal(fleet)
+  const holdFigure = formatOfTotal(used, holdTotal)
 
-  // the standing route above the queue (0092, COMMAND_DESK §3.5: the one thing that writes orders by
-  // itself); the row opens the route's page (consistency row 38)
-  const routeRow = <RouteFold fleet={fleet} picked={pickNow?.kind === 'route'} onPick={(on) => choose(on ? { kind: 'route' } : null)} />
-  const queue = (
-    <Queue
-      fleet={fleet}
-      onCancel={(position) => cancel(fleet.id, position)}
-      onClear={() => clearQueue(fleet.id)}
-      picked={pickNow?.kind === 'order' ? pickNow.id : pickNow?.kind === 'voyage' ? 'voyage' : null}
-      onPick={choose}
-    />
+  // ── THE PICTURE ──────────────────────────────────────────────────────────────────────────────
+  const { nowMs } = useShellState()
+  const hour = Math.floor(gameTimeOfDayMs(nowMs) / 3_600_000)
+  const place = city ? portNameOf(portByCode, city) : ''
+  const scene = (
+    <MarketScene
+      hour={hour}
+      fleet={here ? { name: fleet.name, ships: fleet.ships, state: stateOf(fleet) } : undefined}
+      tall={wide} label={t('desk.marketOf', { city: place })} className={wide ? 'rounded-plate ring-1 ring-edge' : ''} data-testid="trade-scene">
+      {wide && <b className="absolute top-3 left-4 font-name text-t-hero font-bold text-ink [text-shadow:0_2px_6px_rgb(0_0_0/0.7)]">{t('desk.market')}</b>}
+      {/* her fleet alongside the market's quay is the picture's own (MarketScene → FleetPicture, place quay): her ships; no plate over it,
+          her name and hold stand on the chip at the picture's foot (phone) or the strip under the chips (desk) */}
+    </MarketScene>
   )
-  // THE CARGO DOOR CARRIES NO FIGURE (owner, 2026-10-31: *"no info duplicate info needed"*): the
-  // desk's strip already prints her hold, and Fleets is the cargo fact's home. The door opens the
-  // board whole, whose own title carries the figure — one readout, one home.
-  // ON A PHONE THE TWO DOORS SHARE ONE LINE (2026-11-12; the layout below). Neither prints the word "Open" since 2026-11-23 (the
-  // chevron says it; docs/design/visual-overhaul-2026-11-23.md, slice 1). So the Map door carries the city it opens on at every
-  // width: alone it would read "Map", the nav's own cell (tests/consistency.spec.ts: two controls never share a label).
-  const cargoRow = <SummaryRow title={t('desk.cargo')} onClick={() => setPage('cargo')} data-testid="cargo-open" />
-  const mapRow = <SummaryRow title={t('desk.bigMap')} onClick={() => setPage('map')} data-testid="trade-map-open" />
-  const ordersRow = <SummaryRow title={t('desk.orders')} figure={formatInt(fleet.queue.length)} onClick={() => setPage('orders')} data-testid="command-queue" />
-  // THE MAP OF PLACES STANDS ON THE FACE (owner, 2026-11-25: "In the trade tab there should be a map"). Its box is the glass's (on a
-  // phone its middle, where a pressed place glides, stays above a sheet over the lower half, 667 px tall included), so nothing
-  // under it moves; while the big map's page is open the box stands empty (two charts never draw at once).
-  const faceMap = (
-    <div className="mb-2 h-[clamp(10rem,calc(100dvh-30rem),260px)] lg:h-[max(16rem,calc(100dvh-32rem))]" data-testid="trade-face-map-box">
-      {page !== 'map' && (
-        <TradeMap key={fleet.id} fleet={fleet} plan={null} pick={null} onClose={() => choose(null)} scrollOnPick={false} city={city} onCity={pressPlace} goTo={goTo?.fleet === fleet.id ? goTo : null} face />
+
+  // ── THE FLEET IN HAND (TradeFleet.tsx): one chip or strip however many fleets; with more than one it opens her fleets in place ──
+  const fold = useFleetFold()
+  const many = fleets.length > 1
+  const head = <FleetHead fleet={fleet} state={stateOf(fleet)} many={many} open={fold.open} onPress={fold.press} wide={wide} />
+  const fleetList =
+    many && fold.open ? <FleetList fleets={fleets} fleet={fleet} stateOf={stateOf} onChoose={(id) => fold.choose(() => onFleet(id))} /> : null
+  // PHONE: the picture with her chip at its foot
+  const picture = wide ? (
+    scene
+  ) : (
+    <div className="relative">
+      {scene}
+      <div className="absolute bottom-2 left-3 flex max-w-[calc(55%-0.75rem)]">{head}</div>
+    </div>
+  )
+
+  // ── THE GOODS ────────────────────────────────────────────────────────────────────────────────
+  // the goods stand once their best sales have landed too: they are ordered by them, so a list drawn before would re-order under the eye
+  const goodsState =
+    !city ? (
+      <Note tone="neutral">{t('desk.pickCity')}</Note>
+    ) : quay.market === undefined || (sales === null && best.loading) ? (
+      quay.refusal ? (
+        <Note tone="danger">{quay.refusal.sentence}</Note>
+      ) : (
+        <div className={wide ? 'grid grid-cols-4 gap-3' : 'flex flex-col gap-2'}>
+          {Array.from({ length: wide ? 8 : 4 }, (_, i) => (
+            <Skeleton key={i} className={wide ? 'h-52 w-full' : 'h-15 w-full'} />
+          ))}
+        </div>
+      )
+    ) : rows.length === 0 ? (
+      <Note tone="neutral" data-testid="trade-board-empty">
+        {t('desk.noBuy')}
+      </Note>
+    ) : null
+
+  const saleOf = (r: TradeGoodRow) => sales?.get(r.code)
+  const holdOpen = picked === HOLD
+
+  // her standing route: only once the routes are open (a door that says "Not open yet" is a dead end, the review's flows finding)
+  const routesOpen = useWorld((s) => s.routes?.enabled === true)
+  const routeRow = routesOpen ? <RouteFold fleet={fleet} /> : null
+  const [ordersOpen, setOrdersOpen] = useState(false)
+  const orders = (
+    <div className="flex flex-col gap-2">
+      <Button {...FOLD} aria-expanded={ordersOpen} onClick={() => setOrdersOpen((o) => !o)} data-testid="command-queue">
+        <span className="flex-1 text-left">{t('desk.orders')}</span>
+        <Figure value={formatInt(fleet.queue.length)} />
+        <FoldMark />
+      </Button>
+      {ordersOpen && (
+        <div className="flex min-w-0 flex-col gap-2 border-l-2 border-accent pl-3" data-testid="command-queue-page">
+          <OrdersBody fleet={fleet} />
+        </div>
       )}
     </div>
   )
-  // THE DOORS UNDER THE MAP, at both sizes, and nothing moves them
-  const doors = (
-    <div className="mb-2 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
-      <div>{cargoRow}</div>
-      <div>{mapRow}</div>
+  const foot = (
+    <div className="flex min-w-0 flex-col gap-3" data-testid="trade-foot">
+      {routeRow}
+      {orders}
+      <WorldEventsLine city={city} onCity={pressCity} near={nearEvent} />
+      <GoalCard />
+      <FirstVoyageLine />
     </div>
   )
-  const prices = pricesOpen && city && !pickNow && (
-    <CityPrices city={city} docked={here} quay={quay} rows={rows} onTrade={closePage} onClose={() => setPricesOpen(false)} pane={page === null} />
-  )
-  const pages = (
-    <>
-      {!wide && page === null && prices}
-      {page === 'cargo' && (
-        <DetailPage title={t('desk.cargo')} figure={cargoFigure} onClose={() => setPage(null)} data-testid="cargo-open-page">
-          {cargo}
-        </DetailPage>
-      )}
-      {page === 'map' && (
-        <DetailPage title={t('shell.tab_Map')} figure={mapFigure} onClose={closePage} data-testid="trade-map-open-page">
-          <TradeMap
-            fleet={fleet}
-            plan={trip.drawing}
-            pick={pickNow}
-            onClose={() => choose(null)}
-            scrollOnPick={!wide}
-            city={city}
-            onCity={pressPlace}
-            goTo={goTo}
-          />
-          {/* the place's prices, inside the page so they stand over it; not while an order's estimate is up (its map takes no press) */}
-          {prices}
-        </DetailPage>
-      )}
-      {page === 'orders' && (
-        <DetailPage title={t('desk.orders')} figure={formatInt(fleet.queue.length)} onClose={() => setPage(null)} data-testid="command-queue-page">
-          {queue}
-          {/* 0213: the insured voyages under way and what the insurance paid — only when there are any. */}
-          <InsuredVoyages />
-          {/* row 233: the ship under the orders */}
-          <ShipInfo fleet={fleet} />
-        </DetailPage>
-      )}
-    </>
-  )
-
   const toastLine = <TradeToast text={toast} onGone={clearToast} />
 
-  return layout(
-    wide
-      ? {
-          // THE WIDE DESK'S THREE PANES (2026-11-11, the trade-layout slice; docs/dev-log/2026-11-11-trade-layout.md). Measured
-          // at 1,280 before it: the left pane held two rows (Route, Orders) in 626 px of height, and the centre pane, 430 px
-          // wide, held everything else. The frame is the desk's and the same on every face (DeskFrame.tsx), so the parts move,
-          // not the panes: WHERE AND WHAT SHE HAS on the left (the city picker, her cargo, the map, the route, the orders), THE
-          // GOODS alone in the centre, the trade panel on the right.
-          testid: 'desk-trade',
-          list: (
-            <>
-              {status}
-              {events}
-              {faceMap}
-              {doors}
-              {chips}
-              {routeRow}
-              {ordersRow}
-              {/* last: it stands only once her best sales land, so above the doors it moved them on every change of fleet (2026-11-25) */}
-              {fromHere}
-            </>
-          ),
-          main: (
-            <>
-              {board}
-              {toastLine}
-              {pages}
-            </>
-          ),
-          // a place's prices stand in the right pane, so they cover neither the map nor the list
-          side: prices && page === null ? (
-            <div className="h-full min-h-0">{prices}</div>
-          ) : panel ? (
-            <div className="h-full min-h-0" data-testid="here-tray">
-              {panel}
+  if (wide) {
+    return (
+      <div className={`${scrollRegionClass} pt-4`} data-testid="desk-trade">
+        {/* the three share the width by ratio (25rem : 1fr : 23.75rem at 1440), so the stalls keep room for two crates at 1024 */}
+        <div className="grid grid-cols-[minmax(16rem,0.8fr)_minmax(0,1fr)_minmax(19rem,0.76fr)] items-start gap-4" data-testid="trade-desk">
+          {/* THE PLACE */}
+          <section className="flex min-w-0 flex-col gap-3" data-testid="desk-pane-list">
+            {picture}
+            <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
+            {/* HER FLEET: one strip (her hulls, name, class, state); with several it opens her fleets in place under it */}
+            <div className="flex min-w-0 flex-col" data-testid="trade-ship-head">
+              {head}
+              {fleetList}
+              <TradeStatus fleet={fleet} compact board fill />
             </div>
-          ) : (
-            // THE PANE WITH NO GOOD PRESSED CARRIES HER SHIP (2026-11-13). It was one line, "Press a good.", in a pane 350 px
-            // wide and the whole desk tall: 34 px of it used. The ship block (owner row 233: cargo, crew, wages, stores,
-            // provisions, the buying skills) stood only behind the Orders door; on the wide desk it stands here until a good
-            // is pressed, under the same line. Not while a page is open: the Orders page draws the same block, and one
-            // screen never holds two of it.
-            <div className="bv-scroll h-full min-h-0 overflow-y-auto px-4 pb-4" data-testid="desk-idle">
-              {/* the hint wears the desk's own mark, the scales (visual pass 2), so the line reads as the Trade pane's and not a stray caption */}
-              <p className="flex items-center gap-2 pt-4 text-t-caption text-ink-faint" data-testid="desk-slot-hint">
-                <Icon name="scales" size={16} className="shrink-0 text-accent" />
-                {t('desk.pickGood')}
-              </p>
-              {page === null && <ShipInfo fleet={fleet} aside />}
+            <Meters fleet={fleet} />
+            <PricesClock className="min-h-6" />
+            {foot}
+          </section>
+          {/* THE STALLS: a crate pressed only selects; the bill on the right is always there */}
+          <section className="min-w-0" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'}>
+            {goodsState ?? (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3" data-testid="trade-goods">
+                {rows.map((r) => (
+                  <GoodTile key={r.code} r={r} sale={saleOf(r)} on={picked === r.code} onPress={() => pressGood(r)} />
+                ))}
+                <button
+                  type="button"
+                  aria-pressed={holdOpen}
+                  onClick={pressHold}
+                  className={`col-span-2 flex min-h-52 flex-col items-center justify-center gap-1 rounded-plate border border-dashed p-3 text-center transition hover:bg-desk-raised ${
+                    holdOpen ? 'border-brass shadow-halo ring-1 ring-brass' : 'border-edge'
+                  }`}
+                  data-testid="trade-hold"
+                >
+                  <span className="text-ink-muted">
+                    <CrateMark />
+                  </span>
+                  <b className="text-t-body text-ink">{t('desk.sell')}</b>
+                  <span className="text-t-caption text-ink-muted">
+                    {t('desk.holdRoom')} <b className="tabular-nums text-ink">{holdFigure}</b>
+                  </span>
+                </button>
+              </div>
+            )}
+          </section>
+          {/* THE BILL: always there, always full */}
+          <section className="flex min-w-0 flex-col gap-3" data-testid="desk-pane-ticket">
+            {holdOpen ? (
+              <div className="bv-paper flex flex-col gap-2 p-3" data-testid="trade-hold-bill">
+                <h2 className="font-name text-t-heading font-bold">{t('desk.cargo')}</h2>
+                {cargo}
+              </div>
+            ) : (
+              (bill ?? (city && quay.market !== undefined && rows.length > 0 ? <Skeleton className="h-[32rem] w-full" /> : null))
+            )}
+            {toastLine}
+          </section>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div ref={page} className={`${scrollRegionClass} px-0!`} data-testid="desk-trade">
+      {picture}
+      <div className="flex min-w-0 flex-col gap-3 px-gutter pt-3">
+        {fleetList}
+        {/* AT SEA: where she is bound (her chip is at the picture's foot). On her state, never on the city in hand, so a chip pressed
+            moves nothing under it */}
+        {docked === null && (
+          <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1" data-testid="trade-ship-head">
+            <TradeStatus fleet={fleet} compact board />
+          </div>
+        )}
+        <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
+        <PricesClock />
+        <section className="flex min-w-0 flex-col" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'}>
+          {goodsState ?? (
+            <div className="flex min-w-0 flex-col" data-testid="trade-goods">
+              {rows.map((r) => (
+                <Unfold key={r.code} open={picked === r.code} head={<GoodRow r={r} sale={saleOf(r)} open={picked === r.code} onPress={() => pressGood(r)} />}>
+                  {bill}
+                </Unfold>
+              ))}
+              <Unfold
+                open={holdOpen}
+                head={
+                  <button type="button" aria-expanded={holdOpen} onClick={pressHold} className="flex min-h-15 w-full items-center gap-3 border-b border-edge py-2 text-left" data-testid="trade-hold">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-plate border border-dashed border-edge text-ink-muted">
+                      <CrateMark />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <b className="text-t-body text-ink">{t('desk.sell')}</b>
+                      <span className="text-t-caption text-ink-muted">
+                        {t('desk.holdRoom')} <b className="tabular-nums text-ink">{holdFigure}</b>
+                      </span>
+                    </span>
+                    <FoldMark className={holdOpen ? 'rotate-90' : ''} />
+                  </button>
+                }
+              >
+                <div className="pt-2" data-testid="trade-hold-bill">
+                  {cargo}
+                </div>
+              </Unfold>
             </div>
-          ),
-        }
-      : {
-          testid: 'desk-trade',
-          order: ['list', 'main', 'side'],
-          list: (
-            <>
-              {/* The summaries stand ABOVE the board so they stay reachable while the trade
-                  panel (a docked tray) covers the lower half. */}
-              {/* SIDE BY SIDE, ONE LINE (2026-11-12): the two doors took two 44-px lines of a 390-px glass that has none to
-                  spare. The goods card is 14 px taller since its best sale's city is printed whole, and the cards' pane must
-                  hold a whole row of them (TradeBoard.tsx); with the doors on one line the face still fits the glass without
-                  scrolling (tests/onepage.spec.ts), with 22 px in hand. */}
-              {faceMap}
-              {doors}
-              <div className="min-h-[12.5rem]">{board}</div>
-              {events}
-              <div className="mb-2" />
-              {chips}
-            </>
-          ),
-          main: (
-            <>
-              {panel}
-              {toastLine}
-              {pages}
-            </>
-          ),
-          side: (
-            <div className="mt-2">
-              {routeRow}
-              {ordersRow}
-              {/* last, as on the wide glass: it lands late, and above them it moved Route and Orders */}
-              <div className="-mb-2 mt-2">{fromHere}</div>
-            </div>
-          ),
-        },
+          )}
+        </section>
+        {toastLine}
+        <div className="pt-2 pb-4">{foot}</div>
+      </div>
+    </div>
+  )
+}
+
+/** A row and, while it is open, what it unfolds into: one frame round both, so the bill reads as the row's. */
+function Unfold({ open, head, children }: { open: boolean; head: ReactNode; children: ReactNode }) {
+  return open ? (
+    // the frame's top edge lies over the row's own place (-1 px for its 1-px edge), so the row it opens round does not move a pixel
+    <div className="-mx-2 -mt-px mb-1 rounded-sheet border border-edge px-2 pb-3" data-testid="trade-unfold">
+      {head}
+      <div className="pt-2">{children}</div>
+    </div>
+  ) : (
+    <>{head}</>
+  )
+}
+
+/** A good opens on Sell when she carries it (a city that does not list it still bids: world.price_why); else on Buy. */
+function sideOf(r: TradeGoodRow): 'buy' | 'sell' {
+  return r.units > 0 || r.buy === null ? 'sell' : 'buy'
+}
+
+/** Her state as the port draws it: Idle (in port, nothing to do), Loading (orders waiting), At sea. */
+function stateOf(f: FleetView): 'idle' | 'loading' | 'sea' {
+  const w = whereabouts(f)
+  if (w.kind === 'sailing') return 'sea'
+  return f.queue.length > 0 ? 'loading' : 'idle'
+}
+
+/** What a good's best sale says on its row and its crate: the profit, the city, the time; "no gain" faint. */
+function saleWords(sale: BestSale | undefined, nameOf: (c: string) => string): { profit: string | null; where: string | null; time: string | null } {
+  if (!sale || sale.port === null || sale.profit === null) return { profit: null, where: null, time: null }
+  return {
+    profit: (sale.profit > 0 ? '+' : sale.profit < 0 ? MINUS : '') + formatPriceFigure(Math.abs(sale.profit)),
+    where: nameOf(sale.port),
+    time: sale.days != null ? passageTime(sale.days) : null,
+  }
+}
+
+/** THE PHONE'S ROW: the crate, the name and its price; the best sale's profit, city and time at the right. */
+function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; open: boolean; onPress: () => void }) {
+  const t = useT()
+  const portByCode = useWorld((s) => s.portByCode)
+  const w = saleWords(sale, (c) => portNameOf(portByCode, c))
+  const pays = sale?.pays === true
+  const mastered = useMasteryLevels().mastered(r.code)
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onPress}
+      className={`flex min-h-15 w-full items-start gap-3 py-2 text-left ${open ? '' : 'border-b border-edge'}`}
+      data-testid="trade-good"
+      data-good={r.code}
+      data-buy={r.buy !== null || undefined}
+      data-sell={r.sell !== null || undefined}
+      data-units={r.units}
+      data-on={open || undefined}
+    >
+      {/* ONE LINE PER ROW (tests/align.spec.ts): every cell's first line sits on the crate's middle, however many lines a cell runs to */}
+      <Crate code={r.code} category={r.category} />
+      <span className="flex min-w-0 flex-1 flex-col pt-2.75">
+        <b className={`text-t-body ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
+        <span className="text-t-caption text-ink-muted">
+          {/* the price is one unit: its word and its figure never part */}
+          <span className="whitespace-nowrap">
+            {r.buy !== null ? (
+              <>
+                {t('desk.buy')} <b className="tabular-nums text-ink">{formatPriceFigure(r.buy)}</b>
+              </>
+            ) : (
+              <>
+                {t('desk.sell')} <b className="tabular-nums text-ink">{r.sell === null ? '—' : formatPriceFigure(r.sell)}</b>
+              </>
+            )}
+          </span>
+          {r.units > 0 && <span className="tabular-nums"> · {t('desk.aboardN', { n: formatInt(r.units) })}</span>}
+        </span>
+      </span>
+      {r.buy !== null && w.profit !== null && (
+        <span className="flex shrink-0 flex-col items-end pt-2.75 text-right" data-testid="trade-good-sale">
+          <b className={`text-t-body tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
+          <span className={`max-w-28 text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>
+            {w.where}
+            {w.time && ` · ${w.time}`}
+          </span>
+        </span>
+      )}
+      <FoldMark className={`mt-3.5 text-ink-muted ${open ? 'rotate-90' : ''}`} />
+    </button>
+  )
+}
+
+/** THE DESK'S CRATE: the good's crate, name, price, and its best sale (profit, city, time). Lit when it is the bill's. */
+function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; on: boolean; onPress: () => void }) {
+  const t = useT()
+  const portByCode = useWorld((s) => s.portByCode)
+  const w = saleWords(sale, (c) => portNameOf(portByCode, c))
+  const pays = sale?.pays === true
+  const mastered = useMasteryLevels().mastered(r.code)
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onPress}
+      className={`flex min-h-52 min-w-0 flex-col items-center gap-0.5 rounded-plate border bg-desk p-3 text-center transition hover:bg-desk-raised ${
+        on ? 'border-brass shadow-halo ring-1 ring-brass' : 'border-edge'
+      }`}
+      data-testid="trade-good"
+      data-good={r.code}
+      data-buy={r.buy !== null || undefined}
+      data-sell={r.sell !== null || undefined}
+      data-units={r.units}
+      data-on={on || undefined}
+    >
+      {/* the crate, with her count aboard on its corner (a number: no line of its own, so a carried good's tile stands level with the rest) */}
+      <span className="relative mb-2">
+        <Crate code={r.code} category={r.category} size="lg" />
+        {r.units > 0 && (
+          <span
+            className="absolute -top-1.5 -right-3 rounded-chip bg-accent px-1.5 text-t-caption font-bold tabular-nums text-night-deep"
+            aria-label={t('desk.aboardN', { n: formatInt(r.units) })}
+            data-testid="trade-good-aboard"
+          >
+            {formatInt(r.units)}
+          </span>
+        )}
+      </span>
+      {/* EVERY TILE HOLDS THE SAME LINES (two for the name, one for the price, two for the city, one for the time), so Buy, profit, city and
+          time stand on one line across a row, whether a name or a city runs to one line or two */}
+      <b className={`flex min-h-10 items-center justify-center text-t-label ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
+      <span className="text-t-caption text-ink-muted">
+        {r.buy !== null ? t('desk.buy') : t('desk.sell')}{' '}
+        <b className="tabular-nums text-ink">{formatPriceFigure((r.buy ?? r.sell) as number)}</b>
+      </span>
+      {r.buy !== null && w.profit !== null && (
+        <span className="mt-auto flex flex-col items-center pt-2" data-testid="trade-good-sale">
+          <b className={`text-t-heading tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
+          <span className={`flex min-h-9 items-start justify-center text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>{w.where}</span>
+          <span className="text-t-caption tabular-nums text-ink-muted">{w.time ?? ' '}</span>
+        </span>
+      )}
+    </button>
+  )
+}
+
+function CrateMark() {
+  return (
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 8l8-4 8 4v8l-8 4-8-4V8zM4 8l8 4 8-4M12 12v8" />
+    </svg>
+  )
+}
+
+/** HER HOLD, SUPPLIES AND CREW: three thick bars on the desk, word over figure (b-port.md: brass for load, green for condition). */
+function Meters({ fleet }: { fleet: FleetView }) {
+  const t = useT()
+  const used = fleetHoldUsed(fleet)
+  const total = fleetHoldTotal(fleet)
+  const crew = fleetCrew(fleet)
+  // the supplies' bar is her stores space, what is in it of how much (0345); a fleet with no stores space has the figure alone
+  const space = fleetStoresSpace(fleet)
+  const meter = (key: string, mark: 'hold' | 'cask' | 'crew', label: string, figure: string, pct: number | null, tone: 'accent' | 'success' | 'danger') => (
+    <div className="flex flex-col gap-1.5" data-testid={`trade-meter-${key}`}>
+      <span className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-t-label text-ink-muted">
+          <MeterMark name={mark} />
+          {label}
+        </span>
+        <b className="text-t-body tabular-nums text-ink">{figure}</b>
+      </span>
+      {pct !== null && <Bar pct={pct} tone={tone} size="tall" label={label} />}
+    </div>
+  )
+  return (
+    <div className="flex flex-col gap-3" data-testid="command-line">
+      {meter('hold', 'hold', t('desk.holdRoom'), formatOfTotal(used, total), total > 0 ? (used / total) * 100 : 0, 'accent')}
+      {meter('supplies', 'cask', t('desk.supplies'), formatVoyageDays(fleet.endurance_days), space && space.capT > 0 ? (space.aboardT / space.capT) * 100 : null, 'success')}
+      {meter('crew', 'crew', t('desk.crewWord'), formatOfTotal(crew.aboard, crew.max), crew.max > 0 ? (crew.aboard / crew.max) * 100 : 0, crew.short > 0 ? 'danger' : 'success')}
+    </div>
+  )
+}
+
+/** HER ORDERS, folded open: the queue (an order pressed: its route on a small map, and its estimate, under it — row 217), the insured
+ *  voyages, the ship. */
+function OrdersBody({ fleet }: { fleet: FleetView }) {
+  const cancel = useWorld((s) => s.cancel)
+  const clearQueue = useWorld((s) => s.clear)
+  const [pick, setPick] = useState<OrderPick | null>(null)
+  return (
+    <>
+      <Queue
+        fleet={fleet}
+        onCancel={(position) => cancel(fleet.id, position)}
+        onClear={() => clearQueue(fleet.id)}
+        picked={pick?.kind === 'order' ? pick.id : pick?.kind === 'voyage' ? 'voyage' : null}
+        onPick={setPick}
+      />
+      {pick && <TradeMap fleet={fleet} plan={null} pick={pick} onClose={() => setPick(null)} scrollOnPick={false} city={null} onCity={NO_CITY} />}
+      <InsuredVoyages />
+      <ShipInfo fleet={fleet} />
+    </>
   )
 }

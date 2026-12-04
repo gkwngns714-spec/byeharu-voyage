@@ -63,7 +63,9 @@ test('COMMAND composes no verb — it keeps whose orders, and her queue', () => 
   // under features/command still composes no verb. D5 rewrites this rule to COMMAND_DESK §2.2.
   // 2026-10-26, OWNER ROW 229: the doorway is THE trade panel of the mirrored Buy / Sell screen
   // (features/command/buysell/TradePanel.tsx) — the same `useTrade` act, its own stepper; DeskTrade.tsx is gone.
-  const DOORWAYS = new Set(['features/command/buysell/TradePanel.tsx'])
+  // 2026-12-03, THE PORT RENEWAL: the doorway is THE BILL (features/command/buysell/Bill.tsx), the one trade surface the panel and the
+  // quay's tray (TradeTray, deleted) became; TradePanel.tsx is only HQ's name for it until HQ mounts the bill itself.
+  const DOORWAYS = new Set(['features/command/buysell/Bill.tsx'])
   // 2026-10-25 — OWNER ROW 183: *"It should show map (without npcs or name of the cities that aren't
   // associated with the route/plan"*. The Plans face's chart is a PICTURE of the plan, not a doorway:
   // `SmallChart` takes no tap (its header, point 1), so it composes nothing; the plan's SAIL lines are still

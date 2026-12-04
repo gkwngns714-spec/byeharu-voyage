@@ -416,7 +416,14 @@ test.describe('wide glass', () => {
     await ready(page)
     // the route and the queue are on the desk's trading faces (docs/COMMAND_DESK.md §3.5); Trade since 2026-10-30
     const row = page.getByTestId('route-row')
-    await expect(row).toContainText(/Not open yet|No route|Route ·/)
+    // 2026-12-03 (the port renewal): while routes are DARK (the local build) the row is not drawn at all, a "Not open yet" door being a
+    // dead end (as tests/layout.spec.ts holds it); the column law below is held once routes are lit.
+    await page.waitForTimeout(1500)
+    if ((await row.count()) === 0) {
+      await expect(page.getByTestId('desk-trade'), 'a closed route still stands as a dead end').not.toContainText('Not open yet')
+      return
+    }
+    await expect(row).toContainText(/No route|Route ·/)
     // since the Trade tab's map (2026-11-25, #875) the row stands under the left pane's scroll at 1440 × 900 (871 to 923 px on a 900-px
     // glass): the click's own scroll-into-view moved it 40 px, not the press. Brought into view first, the press is measured alone.
     await row.scrollIntoViewIfNeeded()
