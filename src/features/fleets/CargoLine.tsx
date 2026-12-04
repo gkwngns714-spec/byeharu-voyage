@@ -25,16 +25,17 @@ import { CARGO_LINE_HEIGHT, type RunLeg } from './cargoLeg'
 
 const NO_FIGURE = '—'
 
-function Cell({ word, children, testid, each }: { word: string; children: string; testid: string; each?: number | null }) {
+function Cell({ word, children, testid, each, unit }: { word: string; children: string; testid: string; each?: number | null; unit?: string }) {
   return (
     <span className="flex min-w-0 flex-col" data-testid={testid} data-each={each ?? undefined}>
       <span className="text-t-caption text-ink-muted">{word}</span>
-      <Figure value={children} size="body" />
+      <Figure value={children} size="body" unit={unit} />
     </span>
   )
 }
 
-export function CargoLine({ fleet, leg }: { fleet: FleetView; leg: RunLeg | null }) {
+// `hold`: HQ's row prints her hold as used / total; the Fleets card has the Hold meter under the line and passes false (one hold figure there).
+export function CargoLine({ fleet, leg, hold = true }: { fleet: FleetView; leg: RunLeg | null; hold?: boolean }) {
   const t = useT()
   const goodByCode = useWorld((s) => s.goodByCode)
   const portByCode = useWorld((s) => s.portByCode)
@@ -58,7 +59,7 @@ export function CargoLine({ fleet, leg }: { fleet: FleetView; leg: RunLeg | null
         return (
           <span key={c.code} className="flex items-end gap-2" data-testid="cargo-line-good" data-good={c.code} data-units={c.qty}>
             <Crate code={c.code} category={good?.category ?? ''} size="sm" label={good?.name ?? c.code} />
-            <Cell word={good?.name ?? c.code} testid="cargo-line-units">
+            <Cell word={good?.name ?? c.code} testid="cargo-line-units" unit={t('trade.units')}>
               {formatInt(c.qty)}
             </Cell>
             <Cell word={t('fleets.cargoBuy')} testid="cargo-line-buy" each={paid}>
@@ -70,9 +71,11 @@ export function CargoLine({ fleet, leg }: { fleet: FleetView; leg: RunLeg | null
           </span>
         )
       })}
-      <Cell word={t('fleets.hold')} testid="cargo-line-hold">
-        {formatOfTotal(fleetHoldUsed(fleet), total)}
-      </Cell>
+      {hold && (
+        <Cell word={t('fleets.hold')} testid="cargo-line-hold">
+          {formatOfTotal(fleetHoldUsed(fleet), total)}
+        </Cell>
+      )}
     </div>
   )
 }

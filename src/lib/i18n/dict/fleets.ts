@@ -109,7 +109,6 @@ export const fleetsDict = defineDict({
     // THE ASSIGNED CARGO LINE (owner 2026-12-04): what she carries, her hold, what she paid a tun, what it sells for at her sale harbour
     cargoBuy: 'Buy',
     cargoSell: 'Sell',
-    holdEmpty: 'Hold empty',
     income: 'Income',
   },
   ko: {
