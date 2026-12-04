@@ -6,6 +6,8 @@ import { formatDucatsDelta, formatInt, formatOfTotal, formatPct, formatVoyageDay
 import { useT } from '../../lib/i18n'
 import type { FleetView, WorkerRow } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
+import { CargoLine } from './CargoLine'
+import { legOf } from './cargoLeg'
 import { berthOf, canSend, hullTone, workFraction } from './fleetBerth'
 import { fleetDue } from './fleetLine'
 import { SendFold } from './SendFold'
@@ -65,6 +67,8 @@ export function FleetCard({
         </button>
         <div className="flex flex-col gap-3 px-3 pb-3 pt-2 lg:gap-4 lg:px-4 lg:pb-4">
           <Task fleet={fleet} worker={worker} nowMs={nowMs} send={jobs && canSend(fleet, worker)} sendOpen={sendOpen} onSend={() => (sendOpen ? closeSend() : onSend(true))} />
+          {/* THE ASSIGNED CARGO LINE (owner 2026-12-04): what she carries, her hold, what she paid a tun and what it sells for */}
+          {ships && <CargoLine fleet={fleet} leg={legOf(worker?.action)} />}
           {ships && <Meters fleet={fleet} wide={wide} />}
           {ships && <Foot fleet={fleet} worker={worker} />}
           {sendOpen && <SendFold fleet={fleet} onDone={closeSend} />}
