@@ -113,18 +113,19 @@ for (const glass of GLASSES) {
     await expect(rows.first()).toBeVisible({ timeout: 60_000 })
     await expect(sheet.locator('[data-testid="ledger-row"][data-kind="SOLD"]')).toHaveCount(4)
     await expect(sheet.getByTestId('away-bars')).toHaveAttribute('data-values', '4071 -800 2500 3100')
-    // A RECORD WITH A REPORT opens it as on History: its tray stands OVER the sheet, and Escape closes the tray, not the sheet
+    // A RECORD WITH A REPORT opens it as on History: its paper unfolds under its row, in the sheet, and Escape closes the paper, not the sheet
     await sheet.locator('[data-testid="ledger-row"][data-kind="VOYAGE_REPORT"]').click()
     const tray = page.getByTestId('ledger-report')
     await expect(tray).toBeVisible()
     await expect(tray).toContainText('Fair wind')
+    await tray.scrollIntoViewIfNeeded()
     expect(
       await tray.evaluate((el) => {
         const r = el.getBoundingClientRect()
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60))
         return top !== null && el.contains(top)
       }),
-      'the report tray lies under the sheet',
+      'the report paper lies under the sheet',
     ).toBe(true)
     await page.keyboard.press('Escape')
     await expect(tray).toHaveCount(0)

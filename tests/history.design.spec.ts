@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, playedWorld, readGlass } from './unfold.fixture'
-import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, settled as settledSheet, trayBox } from './design.fixture'
+import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, settled as settledSheet } from './design.fixture'
+import { paperFoldLaws } from './paperFold.fixture'
 import { LOCALES } from './korean.paused'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -226,23 +227,16 @@ for (const glass of DESIGN_GLASSES) {
     const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
 
     await withReport.first().click()
-    const tray = page.getByTestId('ledger-report')
-    await expect(tray).toBeVisible()
-    await expect(tray).toContainText(/sailed|winds|losses/i)
-    await page.waitForTimeout(500)
-    expect(await boxesOf(page, SHEET, ids), "a row's press moved the page behind its tray").toEqual(before)
-    const box = await trayBox(page)
-    expect(box, 'the tray has no box').not.toBeNull()
-    if (glass.width >= 1024) {
-      expect(side, 'the page has no side column for the tray to stand over').not.toBeNull()
-      expect(Math.abs(box!.l - side!.l), `the tray stands at x=${Math.round(box!.l)} and the side column at x=${Math.round(side!.l)}`).toBeLessThanOrEqual(2)
-      expect(Math.abs(box!.w - side!.w), `the tray is ${Math.round(box!.w)} px wide and the side column ${Math.round(side!.w)}`).toBeLessThanOrEqual(2)
-    } else {
-      expect(box!.t + box!.h, 'the tray hangs below the glass').toBeLessThanOrEqual(glass.height + 1)
-    }
-    await page.getByTestId('tray-close').click({ timeout: 10_000 })
-    await expect(tray).toHaveCount(0)
-    expect(await boxesOf(page, SHEET, ids), 'closing the tray moved the page').toEqual(before)
+    const paper = page.getByTestId('ledger-report')
+    await expect(paper).toBeVisible()
+    await expect(paper).toContainText(/sailed|winds|losses/i)
+    // the paper is in the list, under its row: from 1,024 the desk's blocks beside the list do not move for it
+    if (glass.width >= 1024) expect(await boxesOf(page, SHEET, SIDE), "a row's press moved the desk beside the list").toEqual(Object.fromEntries(SIDE.map((id) => [id, before[id]])))
+    expect(side === null, 'the page has a side column exactly from 1,024').toBe(glass.width < 1024)
+    await withReport.first().click()
+    await expect(paper).toHaveCount(0)
+    expect(await paperFoldLaws(page, { sheet: SHEET, rows: 'button[data-testid="ledger-row"]', paper: 'ledger-report', where: `History @${glass.width}` }), "a report's paper breaks the fold's laws").toEqual([])
+    expect(await boxesOf(page, SHEET, ids), 'opening and closing the paper moved the page').toEqual(before)
     await expect(rows).toHaveCount(FACES[0].served)
 
     // A FACE PRESSED SELECTS. The strip and the list card keep their place and width (the list is as tall as its entries, so its

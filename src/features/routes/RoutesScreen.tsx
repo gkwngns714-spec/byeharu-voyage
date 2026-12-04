@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Button, Desk, DeskRows, Empty, Figure, FigurePair, Flag, Hairline, Hint, ListHeading, MarkRow, Note, PageSplit, PaperFold, Plate, RankBars, type RankRow, Row, Segmented, Sheet, Skeleton, StackedBar, type StackedPart, shareOf, togglePaperFold, useWide } from '../../components/ui'
+import { Button, Desk, DeskRows, Empty, Figure, FigurePair, Flag, Hairline, Hint, Icon, ListHeading, Note, PageSplit, PaperFold, Plate, RankBars, type RankRow, Row, Segmented, Sheet, Skeleton, StackedBar, type StackedPart, StatCell, togglePaperFold, useWide } from '../../components/ui'
 import { formatDucats, formatInt, formatMiles, formatRelative } from '../../lib/format'
 import type { RouteBoard, RouteBoardRow, SnapshotPort } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
@@ -14,23 +14,17 @@ import { t, useLocale, useT, type TKey } from '../../lib/i18n'
 import { companiesOf, figuresOf, groupsOf, rankedOf, sortRoutes, topOf, type Order } from './routesFigures'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// ROUTES — every lane the world sails, ON THE PAGE (owner row 115, 2026-10-11; row 267, 2026-11-02).
+// LANES, THE WORLD'S ROUTES (owner row 115, 2026-10-11: "show all trade routes created ... rank them with distance, earning
+// prices, etc."; renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md).
 //
-// The owner: *"show all trade routes created"* · *"rank them with distance, earning prices, etc."* — and then, of the
-// packing that followed: *"it looks so wrong. The past was better. right now everything is on left, too packed. this was
-// a mistake"*.
-//
-// THE PAGE, NOT THE PACKED COLUMN (2026-11-03). The unfold slice (2026-11-02, row 260) put the board in ONE list panel in a
-// 75-rem column with 26 rem kept clear at the right — the lanes packed to their reach floor, scrolling inside the panel. Routes
-// is now a PAGE (`Sheet layout="page"`, screenLayout.ts "THE PAGE") on the pattern Stats set (docs/dev-log/2026-11-02-stats-
-// design.md, Card.tsx) and the Codex, History and Rank followed: MAIN | SIDE from 1,024 px — MAIN the lanes as ONE list card
-// whose rows stand in as many columns as the main holds (hers under their own heading, then the merchants'; the sort and the
-// board's one button in the card's header, as they were); the SIDE the tray's column, holding THE BOARD'S SHAPE AS GRAPHICS
-// (the lanes and yours at 24 px, within reach and out of reach as one stacked bar, the merchants' and the fleetless as lines),
-// the TOP LANES of the order on the glass as ranked bars (the boards follow the sort, as the Codex's follow its filters), and
-// the LANES BY COMPANY as ranked bars. The page scrolls, never a list inside itself; nothing is pinned and nothing follows the
-// scroll (the side is three cards tall — taller than a 768 glass — so it stands where it is). The numbers it was measured to
-// are in docs/dev-log/2026-11-03-routes-design.md.
+// THE PICTURE LEADS: the roadstead under the hour's sky (`PortLead`), and on its plates the merchants' lanes and the fleetless ones.
+// THE LANES are rows of the page, hers under their own heading and then the merchants', in the order the three cells choose.
+// A LANE PRESSED UNFOLDS ITS PAPER under itself (`PaperFold`; the owner's law: a route is shown on a small map where it is chosen):
+// the small chart with the harbour the loop begins at and its farthest call, the calls in order, and the lap's figures. One history
+// step: Back or a second press closes it; nothing above it moves and nothing covers the tab bar.
+// THE DESK (beside the lanes on a wide glass, after them on a phone): the lanes and yours as the two big figures, within reach and
+// out of it as one thick bar, the top lanes of the order on the glass and the lanes by company as ranked bars. No box stands
+// round any of it; the page scrolls, never a list inside itself, and nothing follows the scroll.
 //
 // ── IT CONSULTS; IT DOES NOT ACT ────────────────────────────────────────────────────────────────
 // This screen lives in the CABIN group for the reason navTabs gives that group: *"none of them acts
@@ -102,21 +96,20 @@ function RoutesBody({ title }: { title: string }) {
     </Fragment>
   )
   const figures = useMemo(() => (board === null ? null : figuresOf(board)), [board])
-  // THE PICTURE: the roadstead, and on its plates the board's two counts. Across a phone it leads; on a wide glass it heads the desk.
+  // THE PICTURE: the roadstead, and on its plates whose the lanes are not (the merchants') and how many have no fleet. Across a phone
+  // it leads; on a wide glass it heads the desk.
   const lead =
     figures === null ? null : (
       <PortLead label={t('routes.lanes')} data-testid="routes-lead">
-        <Plate label={t('routes.lanes')} data-testid="routes-lanes">
-          {formatInt(figures.lanes)}
+        <Plate label={t('stats.merchants')} data-testid="routes-merchants-n">
+          {formatInt(figures.merchants)}
         </Plate>
-        <Plate label={t('routes.yours')} data-testid="routes-mine">
-          {formatInt(figures.mine)}
+        <Plate label={t('routes.noFleet')} data-testid="routes-no-fleet">
+          {formatInt(figures.noFleet)}
         </Plate>
       </PortLead>
     )
 
-  // THE BOARD IS A PHOTOGRAPH, HONESTLY DATED — the title's line says how old it is, and the card offers to ask again (its
-  // one button) rather than pretending to be live.
   const read = readAt === null ? null : formatRelative(readAt, nowMs)
 
   // THE PAGE SCROLLS (2026-11-03, owner row 267): no `fill`, no inner scroll — the board is as tall as its lanes.
@@ -240,17 +233,15 @@ function Side({ board, rows, order }: { board: RouteBoard; rows: readonly RouteB
 
   return (
     <>
-      {/* THE BOARD'S SHAPE: in reach and out of it as one thick bar, the merchants' and the fleetless lanes as bars against the lanes.
-          A board with no lane stands nothing here: the plates say 0, and the list says "No routes" over its mark. */}
-      {figures.lanes > 0 && (
-        <Desk icon="compass" title={t('stats.overview')} data-testid="routes-overview">
-          <StackedBar parts={reach} format={formatInt} label={t('routes.byReach')} data-testid="routes-reach" />
-          <div className="mt-3">
-            <MarkRow icon="merchant" label={t('stats.merchants')} figure={<Figure value={formatInt(figures.merchants)} />} pct={shareOf(figures.merchants, figures.lanes)} />
-            <MarkRow icon="ship" label={t('routes.noFleet')} figure={<Figure value={formatInt(figures.noFleet)} />} pct={shareOf(figures.noFleet, figures.lanes)} />
-          </div>
-        </Desk>
-      )}
+      {/* THE BOARD'S SHAPE: the lanes and yours as the two big figures, in reach and out of it as one thick bar. A board with no lane
+          draws no bar: the two figures say 0, and the list says "No routes" over its mark. */}
+      <Desk icon="compass" title={t('stats.overview')} data-testid="routes-overview">
+        <div className="grid grid-cols-2 gap-4">
+          <StatCell look="stacked" mark={<Icon name="route" size={18} className="text-ink-muted" />} label={t('routes.lanes')} value={figures.lanes} format={formatInt} tone="accent" data-testid="routes-lanes" />
+          <StatCell look="stacked" mark={<Icon name="person" size={18} className="text-ink-muted" />} label={t('routes.yours')} value={figures.mine} format={formatInt} data-testid="routes-mine" />
+        </div>
+        {figures.lanes > 0 && <StackedBar parts={reach} format={formatInt} label={t('routes.byReach')} className="mt-5" data-testid="routes-reach" />}
+      </Desk>
       {/* THE TOP LANES FOLLOW THE ORDER ON THE GLASS: the card's one small control is the order's word */}
       <Desk icon="trophy" title={t('routes.top')} aside={<span className="text-t-label text-ink-muted">{t(ORDERS.find((o) => o.id === order)!.label)}</span>} data-testid="routes-top">
         <RankBars rules={false} format={format} empty={empty} rows={topRows} />

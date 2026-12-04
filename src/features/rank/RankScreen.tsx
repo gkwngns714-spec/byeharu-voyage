@@ -32,32 +32,18 @@ import { leadersOf, linesOf, type Line } from './rankFigures'
 import { useLocale, useT } from '../../lib/i18n'
 import { tabWord } from '../../app/navTabs'
 
-// RANK — the board, ON THE PAGE. docs/UI_DIRECTION.md §6 "RANK".
+// RANK, THE BOARDS (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md).
 //
-// THE PAGE, NOT THE PACKED COLUMN (2026-11-03, owner row 267: *"it looks so wrong. The past was better. right now
-// everything is on left, too packed. this was a mistake"*). The unfold slice (2026-11-02, row 260) put the two faces over ONE
-// list panel in a 75-rem column with 26 rem kept clear at the right — your line pinned in its header, the board scrolling
-// under it inside the panel. Rank is now a PAGE (`Sheet layout="page"`, screenLayout.ts "THE PAGE") on the pattern Stats set
-// (docs/dev-log/2026-11-02-stats-design.md, Card.tsx) and the Codex and History followed: MAIN | SIDE from 1,024 px — MAIN
-// the board as ONE list card whose rows stand in as many columns as the main holds (the place as each row's mark, so two
-// columns still read as one ladder); the SIDE the tray's column, holding YOUR STANDING AS GRAPHICS (the place and the fame
-// at 24 px, the two fames the total is made of as one stacked bar, the ports and the companies as lines). The leaders are the podium, ONCE (2026-11-24,
-// simplify S8: the "Leaders" card and the list's repeat of the first three are gone). The page scrolls, never a list inside itself; nothing is pinned and nothing
-// follows the scroll. The numbers it was measured to are in docs/dev-log/2026-11-03-rank-design.md.
-//
-// YOUR LINE IS PINNED AT THE HEAD OF THE LIST (2026-11-23, the visual overhaul's slice 8): under the podium of the top three, lit,
-// whether you placed or stand off the board's end (0025 serves `you` off the end for exactly this), and lit again in its place when
-// you placed. It is pinned in the flow, not docked: it does not follow the scroll (the page pattern pins nothing that moves; it
-// stood in the panel's header and followed the scroll until 2026-11-03). Every row is the place, the flag and the whole name, the
-// figure, and a bar against the first row (Podium.tsx).
-//
-// YOUR LINE OPENS THE FAME TRAY — the place, the country, the two fames the total is made of, the ports, the cities you are
-// mayor of, the total — and it slides over the side column and moves nothing, as it always did. The other rows are read-only,
-// as they were: 0025 serves the two fames and the ports on every row, but for another company they were never a decision
-// (its header says what it deliberately does NOT serve — no purse, no cargo, no fleet, no port — and that is not restated
-// here). A first cut of this slice made every row a button; tests/i18n.ko.spec.ts refused it, rightly — a button is the
-// client's own element, and ten served company names stood in it that no data file lists. The `Line` shape and the tray's
-// rows are one house's, so the tray COULD open any row; that it opens yours is a choice, not a limit of the payload.
+// THE PICTURE LEADS: the board's first three stand on the PODIUM, drawn on the roadstead under the hour's sky, each a plate (flag,
+// whole name, figure) on a step as tall as its figure (Podium.tsx). Across a phone it leads the page; on a wide glass it heads the
+// desk's column (`BoardPage`). EACH COMPANY ONCE: the rows stand from the fourth.
+// YOUR LINE IS PINNED AT THE HEAD OF THE LIST, lit, whether you placed or stand off the board's end (0025 serves `you` off the end
+// for exactly this). It is pinned in the flow, not docked: nothing follows the scroll. Every row is the place, the flag and the
+// whole name, the figure, and a thick bar against the first row.
+// YOUR LINE PRESSED UNFOLDS YOUR FAME'S PAPER under itself (`PaperFold`): your place, the two fames the total is made of, the ports,
+// the total, the cities you are mayor of. One history step: Back or a second press closes it, and nothing above it moves. The
+// other rows are read-only, as they were (tests/i18n.ko.spec.ts refused served company names inside a button).
+// THE DESK: your standing as figures (the place and the fame at 26 px, the two fames as one thick bar, the ports), with no box.
 //
 // ONE CLOCK. Everything on this screen is the PHOTOGRAPH `public.standings` took (0025), and the title's trailing line says
 // how old it is, measured by the server (`age_seconds`), never by this browser's clock. Your own live record is PROFILE's.
