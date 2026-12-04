@@ -169,11 +169,11 @@ export function PlaceOrder({
       </div>
 
       {/* THE ONE BRASS BUTTON, always here: dead until the fleet in hand can go. */}
-      <footer className="shrink-0 px-4 pt-2 pb-3">
+      <footer className="flex shrink-0 gap-2 px-4 pt-2 pb-3 lg:flex-col">
         <Button
           variant="primary"
           size="lg"
-          className="w-full"
+          className="min-w-0 flex-1 lg:w-full lg:flex-none"
           disabled={!sendable || (picked !== null && flow.verdicts[picked.id]?.kind === 'refused')}
           busy={busy}
           busyLabel={t('map.sending')}
@@ -186,7 +186,7 @@ export function PlaceOrder({
         </Button>
         {/* THE SECOND CHOICE under the one brass button (the mock): HQ at this harbour, an outline */}
         {dest.kind === 'port' && !unseen && (
-          <Button variant="secondary" size="lg" className="mt-2 w-full" onClick={() => navigate(`/city?port=${dest.code}`)} data-testid="map-hq-here">
+          <Button variant="secondary" size="lg" className="shrink-0 lg:w-full" onClick={() => navigate(`/city?port=${dest.code}`)} data-testid="map-hq-here">
             {t('map.hqHere')}
           </Button>
         )}

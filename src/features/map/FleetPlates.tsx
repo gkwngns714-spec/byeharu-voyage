@@ -125,7 +125,7 @@ function FleetPlate({
       onPointerDown={stop}
       data-fleet-plate={f.fleet.id}
     >
-      <FleetPicture place="map" name={f.fleet.name} ships={ships} state={stateOf(view, f, nowMs)} on={on} onClick={() => onPress(f.fleet.id)} data-testid="map-fleet-mark" />
+      <FleetPicture place="map" tag="line" name={f.fleet.name} ships={ships} state={stateOf(view, f, nowMs)} on={on} onClick={() => onPress(f.fleet.id)} data-testid="map-fleet-mark" />
     </div>
   )
 }

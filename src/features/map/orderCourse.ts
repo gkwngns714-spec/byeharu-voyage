@@ -8,8 +8,8 @@ export interface OrderCourse {
   readonly days: number | null
 }
 
-/** The point half way along the course, on the glass (CSS px): by length along the drawn legs, nothing invented. */
-export function halfwayOnGlass(legs: OrderCourse['legs'], box: ViewBox, unitsPerPx: number): { x: number; y: number } | null {
+/** The point `at` (0-1) of the way along the course, on the glass (CSS px): by length along the drawn legs, nothing invented. */
+export function pointOnGlass(legs: OrderCourse['legs'], box: ViewBox, unitsPerPx: number, at: number): { x: number; y: number } | null {
   const pts = legs.flat().map(([lat, lon]) => glassAt({ lat, lon }, box, unitsPerPx))
   if (pts.length < 2) return null
   let total = 0
@@ -17,8 +17,8 @@ export function halfwayOnGlass(legs: OrderCourse['legs'], box: ViewBox, unitsPer
   let run = 0
   for (let i = 1; i < pts.length; i++) {
     const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
-    if (seg > 0 && run + seg >= total / 2) {
-      const k = (total / 2 - run) / seg
+    if (seg > 0 && run + seg >= total * at) {
+      const k = (total * at - run) / seg
       return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k }
     }
     run += seg

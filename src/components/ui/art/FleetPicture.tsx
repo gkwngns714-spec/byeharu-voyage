@@ -29,7 +29,7 @@ export type FleetPlace = 'quay' | 'card' | 'map' | 'hulls'
 
 const MAP_HULLS = 3
 /** the chart mark's hulls stand this tall (px) over her plate: a fleet is the brightest, biggest named thing on the paper */
-const MAP_HULL_H = 46
+const MAP_HULL_H = 34
 const CARD = {
   // `plate`: the left part of the frame her plate stands over, kept clear of her hulls (the tall frame's plate is over the sky)
   band: { w: 358, h: 112, wl: 98, maxS: 0.95, plate: 0.42 },
@@ -53,7 +53,8 @@ export type FleetPictureProps = Common &
   (
     | { place: 'card'; /** the game's hour, for the sky */ hour: number; size?: 'band' | 'tall' }
     | { place: 'quay'; berth: FleetBerth }
-    | { place: 'map' }
+    /** `tag: 'line'` is the chart's own tag (state, name and count on ONE line); the order strip's tiles keep the two-line plate */
+    | { place: 'map'; tag?: 'line' }
     /** 2026-12-03 (HQ's desk, a fleet's row): the chart mark's hulls alone, `height` px tall, with no plate (the row says her name) */
     | { place: 'hulls'; height?: number }
   )
@@ -66,10 +67,10 @@ function FleetPlate({ name, n, state, onClick, on, lead, bright = false, oneLine
   if (oneLine) {
     return (
       <Plate name onClick={onClick} on={on} aria-pressed={onClick === undefined ? undefined : on} className={bright ? 'border-brass! bg-night-deep!' : ''}>
-        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 text-t-label leading-5 whitespace-nowrap">
           <StateGlyph state={state} />
           <span>{name}</span>
-          <span className="font-sans text-t-label text-brass tabular-nums" data-fleet-count={n}>
+          <span className="font-sans text-brass tabular-nums" data-fleet-count={n}>
             {t('ui.fleetCount', { n })}
           </span>
         </span>
@@ -208,7 +209,7 @@ export function FleetPicture(props: FleetPictureProps) {
   return (
     <span className={`inline-flex max-w-full flex-col items-start ${className}`} {...data}>
       {hulls !== undefined && <span className="ml-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]">{hulls}</span>}
-      <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} bright oneLine />
+      <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} bright oneLine={props.place === 'map' && props.tag === 'line'} />
     </span>
   )
 }
