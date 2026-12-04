@@ -44,31 +44,42 @@ type Common = {
   /** her plate becomes a press (opens her fold); `on` lights it */
   onClick?: () => void
   on?: boolean
+  /** on her plate, beside her state: her load's percent or her voyage's time */
+  detail?: ReactNode
+  /** on her plate, under her state: her bar (a berth's: her load or her voyage) */
+  foot?: ReactNode
   className?: string
   'data-testid'?: string
 }
 export type FleetPictureProps = Common &
   (
     | { place: 'card'; /** the game's hour, for the sky */ hour: number; size?: 'band' | 'tall' }
-    | { place: 'quay'; berth: FleetBerth }
+    | { place: 'quay'; berth: FleetBerth; /** where her berth stands in the picture: an end berth's plate grows inward, never past the picture's edge */ edge?: 'start' | 'mid' | 'end'; /** the berths share the row in equal widths (a phone's picture) */ fill?: boolean }
     | { place: 'map' }
     /** 2026-12-03 (HQ's desk, a fleet's row): the chart mark's hulls alone, `height` px tall, with no plate (the row says her name) */
     | { place: 'hulls'; height?: number }
   )
 
-/** HER PLATE, the same on every place: her state (glyph and word) and her COUNT on its first line, her name (whole) under it.
+/** HER PLATE, the same on every place (the mock's order): her name on the first line with her ship COUNT small beside it, her state under it
+ *  (glyph and word, and `detail` beside it: her load's percent, her voyage's time), and her bar under that when she has one (`foot`).
  *  `lead` stands before her name (the chart mark's small hulls); `bright` is the chart's brightest edge. */
-function FleetPlate({ name, n, state, onClick, on, lead, bright = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; bright?: boolean }) {
+function FleetPlate({ name, n, state, onClick, on, lead, detail, foot, bright = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; detail?: ReactNode; foot?: ReactNode; bright?: boolean }) {
   const t = useT()
   return (
     <Plate
-      label={
-        <span className="inline-flex items-center gap-2 whitespace-nowrap">
-          <StateGlyph state={state} />
-          <span className="font-bold text-ink tabular-nums" data-fleet-count={n}>
-            {t('ui.fleetCount', { n })}
-          </span>
+      tag={
+        <span className="tabular-nums" data-fleet-count={n}>
+          {t('ui.fleetCount', { n })}
         </span>
+      }
+      foot={
+        <>
+          <span className="inline-flex items-center gap-2 whitespace-nowrap">
+            <StateGlyph state={state} />
+            {detail !== undefined && <span className="text-t-caption font-semibold tabular-nums text-ink-muted">{detail}</span>}
+          </span>
+          {foot}
+        </>
       }
       name
       onClick={onClick}
@@ -89,7 +100,7 @@ function FleetPlate({ name, n, state, onClick, on, lead, bright = false }: { nam
 }
 
 export function FleetPicture(props: FleetPictureProps) {
-  const { name, ships, state, onClick, on, className = '', 'data-testid': testId } = props
+  const { name, ships, state, onClick, on, detail, foot, className = '', 'data-testid': testId } = props
   const t = useT()
   const id = useId().replace(/:/g, '')
   const kinds = useMemo(() => fleetHullsOf(ships), [ships])
@@ -97,7 +108,7 @@ export function FleetPicture(props: FleetPictureProps) {
   const n = ships.length
   const label = t('ui.fleetPicture', { name, n })
   const sails = state === 'sea' ? 'set' : 'furled'
-  const plate = <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} />
+  const plate = <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} detail={detail} foot={foot} />
 
   const hour = props.place === 'card' ? props.hour : 0
   const frame = props.place === 'card' ? CARD[props.size ?? 'band'] : null
@@ -155,9 +166,20 @@ export function FleetPicture(props: FleetPictureProps) {
           />
         )}
         {below ? (
-          // at the berth's foot: a plate taller than the water under her grows up over her hulls, never out of the picture
-          <div className="absolute inset-0 flex items-end justify-center px-0.5 pb-1">
-            <Corner>{plate}</Corner>
+          // at the berth's foot: her plate under her, in the berth's width (`fill`: the berths of a phone's picture share the row in equal
+          // widths, as the mock draws them). The box is IN FLOW, so its least width (the plate's longest word) is its berth slot's
+          // (Scene grows the slot): a word longer than the berth widens only its own plate, inward from an end berth (which keeps the page's
+          // gutter from the glass's edge) and both ways from a middle one: never cut.
+          <div
+            className={`relative flex h-full w-full min-w-min items-end pb-1 ${
+              props.place === 'quay' && props.edge === 'start'
+                ? 'justify-start pl-4'
+                : props.place === 'quay' && props.edge === 'end'
+                  ? 'justify-end pr-4'
+                  : 'justify-center px-2'
+            }`}
+          >
+            <Corner className={props.place === 'quay' && props.fill ? 'min-w-min flex-1 *:w-full' : 'min-w-min shrink-0'}>{plate}</Corner>
           </div>
         ) : (
           // at her bow, her name turning at its spaces in the room the bow leaves; only a word longer than that room moves the plate

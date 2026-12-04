@@ -37,6 +37,10 @@ export interface PortBerth {
   /** her plate is a press (opens her fold); `on` lights it */
   onClick?: () => void
   on?: boolean
+  /** on her plate, beside her state: her load's percent or her voyage's time */
+  detail?: ReactNode
+  /** on her plate, under her state: her bar */
+  foot?: ReactNode
 }
 
 const PHONE = { w: 390, h: 372, Q: 150, wallH: 46, sunX: 300, skyEnd: 112 }
@@ -108,6 +112,7 @@ export function PortScene({
     // her fleet, laid over her berth: the box's waterline is the jetty's, so her hulls lie at it
     ...berths.map((b, i) => ({
       key: `berth-${b.id}`,
+      grow: (nb === 1 ? 'both' : i === 0 ? 'right' : i === nb - 1 ? 'left' : 'both') as SceneSlot['grow'],
       x: berthX(i) + (wide ? 30 : 2) * berthS,
       y: boxTop,
       w: berthW - (wide ? 34 : 4) * berthS,
@@ -115,12 +120,16 @@ export function PortScene({
       content: (
         <FleetPicture
           place="quay"
+          fill={!wide && nb > 1}
+          edge={nb === 1 ? 'mid' : i === 0 ? 'start' : i === nb - 1 ? 'end' : 'mid'}
           berth={{ w: berthW - (wide ? 34 : 4) * berthS, h: boxH, wl: berthY - boxTop, maxS: berthS }}
           name={b.name}
           ships={b.ships}
           state={b.state}
           onClick={b.onClick}
           on={b.on}
+          detail={b.detail}
+          foot={b.foot}
         />
       ),
     })),

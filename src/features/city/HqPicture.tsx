@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
-import { FoldArea, Icon, Plate, PortScene, skylineOf, type IconName, type PortBerth, type PortDoor } from '../../components/ui'
+import { Bar, Countdown, FoldArea, Icon, Plate, PortScene, skylineOf, type IconName, type PortBerth, type PortDoor } from '../../components/ui'
 import { useShellState } from '../../app/shellState'
 import { askKey, toggleHq, useHqPlace, type HqAsk, type HqPlaceId } from '../../app/hqPlace'
 import { alongsideAt } from '../../domain/fleet'
@@ -9,8 +9,8 @@ import { useT } from '../../lib/i18n'
 import type { SnapshotPort } from '../../lib/rpc'
 import { usePortMarket } from '../../live/usePortMarket'
 import { useTownHall } from '../../live/useTownHall'
-import { useWorld } from '../../live/worldStore'
-import { useWorkers, workerAsk } from './corp/workerRows'
+import { portNameOf, useWorld } from '../../live/worldStore'
+import { barFill, barTone, useWorkers, workerAsk, type WorkerRow } from './corp/workerRows'
 import { PLACE_WORD } from './placeWords'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -37,10 +37,10 @@ const subscribe = (on: () => void) => {
 }
 const useLong = () => useSyncExternalStore(subscribe, () => window.matchMedia(LONG).matches, () => false)
 
-/** The most fleets the jetty holds; the rest are rows of the desk. A phone's square picture holds two: a berth there must be wide
- *  enough for her plate's longest word (a name is never cut: tests/names.whole.spec.ts puts in the longest the data holds). */
+/** The most fleets the jetty holds; the rest are rows of the desk. A phone's picture holds three, as the mock draws it: each plate stands under her fleet in her berth's width, a name
+ *  turns at its spaces, and a word longer than the berth widens its plate inward (FleetPicture `edge`): never cut. */
 const BERTHS = 4
-const PHONE_BERTHS = 2
+const PHONE_BERTHS = 3
 
 const DOORS: readonly { id: HqPlaceId; icon: IconName }[] = [
   { id: 'hall', icon: 'banner' },
@@ -55,6 +55,18 @@ function hourAt(nowMs: number, lon: number): number {
   const day = 86_400_000
   const utc = (((gameSunInstantMs(nowMs) % day) + day) % day) / 3_600_000
   return (((utc + lon / 15) % 24) + 24) % 24
+}
+
+/** A voyage's time to go, and (on a long glass) where she is bound: her row's served stamps and her action's harbour. */
+function SeaDetail({ row, nowMs, dest }: { row: WorkerRow; nowMs: number; dest: boolean }) {
+  const portByCode = useWorld((s) => s.portByCode)
+  const to = row.action.kind === 'sail' ? row.action.to : row.action.kind === 'fixed' ? row.action.sell : null
+  return (
+    <>
+      {dest && to ? `${portNameOf(portByCode, to)} · ` : ''}
+      {row.bar && <Countdown untilMs={row.bar.toMs} nowMs={nowMs} />}
+    </>
+  )
 }
 
 export function HqPicture({ port }: { port: SnapshotPort }) {
@@ -90,7 +102,7 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
           on={on}
           aria-pressed={on}
           onClick={() => toggleHq(a)}
-          className="w-max items-center! whitespace-nowrap px-1! text-center sm:px-1.5!"
+          className={`${long ? 'w-max' : 'w-[calc(100%-4px)]'} items-center! whitespace-nowrap px-1! text-center sm:px-1.5!`}
           data-testid={`city-building-${d.id}`}
         >
           <span className="inline-flex items-center gap-1 whitespace-nowrap" data-plate-figure="">
@@ -116,6 +128,10 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
       ships: f.ships,
       state: row?.berth ?? (f.status === 'DOCKED' ? 'idle' : 'sea'),
       on: open === askKey(a),
+      // her bar on her plate, as the mock draws it: her load while she loads, her voyage at sea (the served stamps of her row's bar); the
+      // track stands empty when she has none, so every plate is one height in every state
+      detail: row?.bar ? (row.berth === 'sea' ? <SeaDetail row={row} nowMs={nowMs} dest={long} /> : `${Math.round(barFill(row.bar, nowMs))}%`) : undefined,
+      foot: row ? <Bar pct={barFill(row.bar, nowMs)} tone={barTone(row)} size="thin" label={f.name} /> : undefined,
       onClick: () => {
         selectFleet(f.id)
         toggleHq(a)
@@ -126,8 +142,8 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
   return (
     // THE PICTURE IS A FOLD AREA: what a door or a berth opens unfolds at its foot (components/ui/foldPlace.ts)
     <FoldArea name="quay">
-      {/* inside the page's gutter: every plate on it stands inside the page (a bleed to the glass put the end berths' names past it) */}
-      <div className="relative" data-testid="city-buildings" aria-label={t('city.buildings')}>
+      {/* full-bleed on a phone, as the mock draws it: the picture's edges are the glass's; each plate stands inside its own berth or door (names whole) */}
+      <div className="relative -mx-gutter" data-testid="city-buildings" aria-label={t('city.buildings')}>
         <PortScene
           kind={skylineOf(port.culture)}
           hour={hourAt(nowMs, port.lon)}

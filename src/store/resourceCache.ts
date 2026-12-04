@@ -83,17 +83,23 @@ const flying = new Map<string, FlyingRead>()
  *  caller, but it may not write the cache: its answer was computed before the mutation. */
 let epoch = 0
 
+/** The entry while it is still true. An expired entry is NOT dropped here: it stays in the one store, aged, for `agedResource`
+ *  (a remount draws it, marked stale, while its own ask refreshes it) until the next answer replaces it or a write drops it. */
 function freshEntry(key: string): KeptEntry | undefined {
   const entry = kept.get(key)
   if (!entry) return undefined
-  if (Date.now() >= entry.untilMs) {
-    kept.delete(key)
-    return undefined
-  }
-  return entry
+  return Date.now() >= entry.untilMs ? undefined : entry
 }
 
 /** The fresh answer kept for `key`, or undefined. Drawn synchronously on a remount. */
+/** The answer kept for `key` PAST its lifetime, or undefined (fresh or none). The same entry `peekResource` reads, aged: a remount draws
+ *  it marked stale (2026-12-04, tests/drive.nav.spec.ts: on a slow glass a stay on another tab outlived one beat and HQ drew a skeleton
+ *  on a screen already seen). Every write drops it with the rest (`invalidate*`), so an answer from before a write is never drawn. */
+export function agedResource<V>(key: string): V | undefined {
+  const entry = kept.get(key)
+  return entry && Date.now() >= entry.untilMs ? (entry.value as V) : undefined
+}
+
 export function peekResource<V>(key: string): V | undefined {
   return freshEntry(key)?.value as V | undefined
 }

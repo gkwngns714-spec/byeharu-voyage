@@ -89,6 +89,7 @@ export function useAwayReport(): ServedRead<FleetJobsReport> {
     question,
     trigger: 0,
     name: 'away_report',
+    drawAged: true,
     freshMs: (v: FleetJobsReport) => (v.on && v.company ? LIT_MS : DARK_MS),
   })
 }

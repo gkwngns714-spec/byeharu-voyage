@@ -42,6 +42,7 @@ export function BerthSend({ fleet }: { fleet: FleetView }) {
         size="lg"
         className="w-full sm:w-auto sm:self-start"
         data-testid="hq-send-go"
+        disabled={best?.stale === true}
         onClick={() => {
           if (best) send(best)
           else {

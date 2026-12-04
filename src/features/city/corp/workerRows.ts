@@ -286,13 +286,13 @@ export function rateWords(r: WorkerRates | null, t: (key: TKey, vars?: Record<st
 /** The Land's names for HQ (world.land of Mining, the read the Land tab keeps): lit for her company, else null. world.workers and
  *  world.actions serve a land's CODE; its name is this catalogue's. */
 export function useCorpLand(): { land: LitLand | null; loading: boolean } {
-  const read = useServedRead<LandView>('land:mining', () => worldLand('mining'), { name: 'worldLand' })
+  const read = useServedRead<LandView>('land:mining', () => worldLand('mining'), { name: 'worldLand', drawAged: true })
   const v = read.view
   return { land: v && v.enabled && v.company ? v : null, loading: read.loading }
 }
 
 /** Her workers, from world.workers(); `ready` once it has answered (so the list is ordered once, on what is true). */
-export function useWorkers(): { rows: WorkerRow[]; jobs: LitJobs | null; land: LitLand | null; ready: boolean; names: ActionNames } {
+export function useWorkers(): { rows: WorkerRow[]; jobs: LitJobs | null; land: LitLand | null; ready: boolean; names: ActionNames; stale: boolean } {
   const fleets = useWorld((s) => s.fleets)
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
@@ -314,7 +314,7 @@ export function useWorkers(): { rows: WorkerRow[]; jobs: LitJobs | null; land: L
   // ready ONCE each read has answered: a re-read (after an Assign) keeps the rows standing, so nothing under them is re-drawn (an Assign
   // unfolded under her row stays where it is: components/ui/foldPlace.ts)
   const answered = (r: { view: unknown; loading: boolean }) => r.view !== null || !r.loading
-  return { rows, jobs, land, ready: answered(read) && answered(awayRead), names }
+  return { rows, jobs, land, ready: answered(read) && answered(awayRead), names, stale: read.stale || awayRead.stale }
 }
 
 /** WHAT A WORKER'S PRESS OPENS (her row, her berth on HQ's quay): an idle worker's the one Assign sheet; any other her own sheet. While
@@ -323,4 +323,16 @@ export function workerAsk(r: Pick<WorkerRow, 'id' | 'kind' | 'assignable' | 'sta
   if (r.kind === 'fleet' && !r.assignable) return { sheet: 'fleet', fleet: r.id }
   if (r.state === 'idle') return { sheet: 'assign', worker: r.id }
   return { sheet: 'worker', worker: r.id }
+}
+
+
+/** Where a worker's bar stands between its two served stamps, 0 to 100: THE one reading (her row's bar and her berth's plate's). */
+export function barFill(bar: WorkerRow['bar'], nowMs: number): number {
+  if (!bar) return 0
+  return Math.max(0, Math.min(100, ((nowMs - bar.fromMs) / (bar.toMs - bar.fromMs)) * 100))
+}
+
+/** The tone of a worker's bar: red stopped, blue at sea, brass otherwise (her row's and her berth's plate's). */
+export function barTone(row: Pick<WorkerRow, 'state' | 'berth'>): 'danger' | 'info' | 'accent' {
+  return row.state === 'stopped' ? 'danger' : row.berth === 'sea' ? 'info' : 'accent'
 }

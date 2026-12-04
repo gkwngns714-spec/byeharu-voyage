@@ -20,6 +20,9 @@ export interface SceneSlot {
   h: number
   /** where its content stands inside the box */
   place?: 'foot' | 'head' | 'middle'
+  /** when its content is wider than the box (a plate's longest word), which way the box grows: right (the default), left (an end berth
+   *  at the picture's right edge), or both. The box is never narrower than its content, so every box around a name holds the name. */
+  grow?: 'right' | 'left' | 'both'
   content: ReactNode
 }
 
@@ -48,10 +51,17 @@ export function Scene({
     <div className={`relative w-full overflow-hidden ${className}`} style={{ aspectRatio: `${w} / ${h}` }} {...rest}>
       <svg viewBox={`0 0 ${w} ${h}`} width="100%" height="100%" role="img" aria-label={label} className="absolute inset-0 block" dangerouslySetInnerHTML={{ __html: art }} />
       {slots.map((s) => {
-        const box: CSSProperties = { left: `${(s.x / w) * 100}%`, top: `${(s.y / h) * 100}%`, width: `${(s.w / w) * 100}%`, height: `${(s.h / h) * 100}%` }
+        const top = `${(s.y / h) * 100}%`
+        const size = { width: `${(s.w / w) * 100}%`, height: `${(s.h / h) * 100}%` }
+        const box: CSSProperties =
+          s.grow === 'left'
+            ? { right: `${((w - s.x - s.w) / w) * 100}%`, top, ...size }
+            : s.grow === 'both'
+              ? { left: `${((s.x + s.w / 2) / w) * 100}%`, top, ...size, transform: 'translateX(-50%)' }
+              : { left: `${(s.x / w) * 100}%`, top, ...size }
         const place = s.place === 'head' ? 'justify-start' : s.place === 'middle' ? 'justify-center' : 'justify-end'
         return (
-          <div key={s.key} style={box} className={`pointer-events-none absolute flex flex-col items-center ${place} *:pointer-events-auto`} data-scene-slot={s.key}>
+          <div key={s.key} style={box} className={`pointer-events-none absolute flex min-w-min flex-col items-center ${place} *:pointer-events-auto`} data-scene-slot={s.key}>
             {s.content}
           </div>
         )
