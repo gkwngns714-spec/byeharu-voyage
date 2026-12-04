@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ALL, Button, Card, CardRow, DetailPage, Empty, FactsLine, FilterBar, Figure, Flag, FlagSlot, ListPanel, Note, PageSplit, RankBars, Row, Skeleton, StatCell, deltaTone, oneOf, useFilterChoice, type RankRow } from '../../components/ui'
+import { ALL, Button, Card, CardRow, DetailPage, FoldArea, Empty, FactsLine, FilterBar, Figure, Flag, FlagSlot, ListPanel, Note, PageSplit, RankBars, Row, Skeleton, StatCell, deltaTone, oneOf, useFilterChoice, type RankRow } from '../../components/ui'
 import { formatDucats, formatDucatsDelta, formatInt } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import { worldStatsCities, type StatsCities, type StatsCityRow } from '../../lib/rpc'
@@ -164,9 +164,10 @@ export function CitiesFace() {
                 {t('stats.noMatch')}
               </Empty>
             )}
+            {/* EACH ROW IS ITS FOLD AREA: its city unfolds under it, in the list; a press again closes it */}
             {shown.map((c) => (
+              <FoldArea key={c.id}>
               <Row
-                key={c.id}
                 mark={flag(c)}
                 label={
                   <span data-testid="stats-city-name" data-area={c.area ?? ''} data-purse={c.purse ?? 0}>
@@ -176,7 +177,7 @@ export function CitiesFace() {
                 value={<Figure value={formatDucats(c.purse ?? 0)} />}
                 chevron
                 wholeName
-                onClick={() => setOpen(c)}
+                onClick={() => (open?.id === c.id ? window.history.back() : setOpen(c))}
                 hairline={false}
                 data-testid="stats-city-open"
               >
@@ -190,6 +191,7 @@ export function CitiesFace() {
                   {sort === 'stock' && c.stock != null && <span>{t('stats.stockFigure', { n: formatInt(c.stock) })}</span>}
                 </FactsLine>
               </Row>
+              </FoldArea>
             ))}
           </ListPanel>
 
@@ -214,6 +216,7 @@ export function CitiesFace() {
 
       {open !== null && (
         <DetailPage
+          key={open.id}
           title={
             <span className="flex items-center gap-2">
               {flag(open)}

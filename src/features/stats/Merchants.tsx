@@ -20,7 +20,8 @@ import {
   Segmented,
   Skeleton,
   StatCell,
-  Tray,
+  DetailPage,
+  FoldArea,
   ALL,
   deltaTone,
   oneOf,
@@ -42,7 +43,7 @@ import { MERCHANT_SORTS, countriesOf, sortMerchants } from './statsFilters'
 import { FleetStates } from './FleetStatesBar'
 
 // MERCHANTS — the companies the world keeps, ALL ON THE FACE (owner, 2026-11-01, row 260), in cards (2026-11-02, row 267:
-// *"it looks so wrong … too packed"*). MAIN | SIDE (screenLayout.ts "THE PAGE"): the SIDE — the tray's column — holds the
+// *"it looks so wrong … too packed"*). MAIN | SIDE (screenLayout.ts "THE PAGE"): the SIDE holds the
 // companies' day (what they earned, with its chart, the loss share, the laps closed) and where the fleets are (the stacked bar
 // and its five states); MAIN holds two charts side by side (their money, the fleets at sea) over ONE list card with three views
 // of the same companies: every company (with its country and its sort), the five best days and the five worst. None is behind a
@@ -201,13 +202,13 @@ export function MerchantsFace() {
                   </Empty>
                 )}
                 {shown.map(([name, nation, purse, fleets, day, laps]) => (
+                  <FoldArea key={name}>
                   <Row
-                    key={name}
                     mark={nation === null ? <FlagSlot /> : <Flag code={nation} name={nationNameOf(nationByCode, nation)} size="body" />}
                     label={<Clip>{name}</Clip>}
                     value={<Figure value={formatDucats(purse)} />}
                     hairline={false}
-                    onClick={() => setCompany(name)}
+                    onClick={() => (company === name ? window.history.back() : setCompany(name))}
                     data-testid="stats-merchant"
                   >
                     <FactsLine>
@@ -216,15 +217,16 @@ export function MerchantsFace() {
                       <span>{t('stats.laps', { n: formatInt(laps), count: laps })}</span>
                     </FactsLine>
                   </Row>
+                  </FoldArea>
                 ))}
               </>
             )}
           </ListPanel>
           {merchantNews.card}
           {company !== null && (
-            <Tray detent="full" onDetentChange={(next) => next === 'closed' && setCompany(null)} title={company} data-testid="stats-company-tray">
+            <DetailPage key={company} title={company} onClose={() => setCompany(null)} data-testid="stats-company-fold">
               <HistoryChart what="company" subject={company} title={t('stats.yourHistory')} lines={companyLines(t)} data-testid="history-company" />
-            </Tray>
+            </DetailPage>
           )}
         </>
       }

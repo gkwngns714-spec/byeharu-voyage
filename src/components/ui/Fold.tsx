@@ -120,7 +120,7 @@ export function DetailFold({
       {/* the title, its figure and word turn onto a second line before the close is pushed off a 320-px glass */}
       <header className="flex min-h-12 items-center gap-2 border-b border-hairline pl-3 pr-1">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 py-1">
-          <h2 data-name="" className={`min-w-0 flex-1 ${KEEP_WORDS_CLASS} text-t-heading font-semibold`}>
+          <h2 data-name="" className={`min-w-0 flex-1 ${KEEP_WORDS_CLASS} text-t-heading font-semibold`} data-testid="detail-title">
             {title}
           </h2>
           {figure !== undefined && <span className={TRAIL_FIGURE_CLASS}>{figure}</span>}

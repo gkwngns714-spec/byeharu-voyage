@@ -1,8 +1,11 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import {
-  BackLayer,
   Card,
+  DetailFolds,
+  DetailPage,
+  Desk,
   Figure,
+  FoldArea,
   IconDisc,
   ListHeading,
   ListPanel,
@@ -14,12 +17,10 @@ import {
   Sheet,
   SignedBars,
   StatCell,
-  Tray,
   deltaTone,
   shareOf,
   type IconName,
   type RankRow,
-  type TrayDetent,
 } from '../../components/ui'
 import { MINUS, formatClock, formatDate, formatDucatsDelta, formatInt } from '../../lib/format'
 import { goodWordOf, nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
@@ -38,11 +39,13 @@ import { tabWord } from '../../app/navTabs'
 // ONE list panel in a 75-rem column with 26 rem kept clear at the right, its rows at their text line, scrolling inside
 // itself. History is now a PAGE (`Sheet layout="page"`, screenLayout.ts "THE PAGE") on the pattern Stats set
 // (docs/dev-log/2026-11-02-stats-design.md, Card.tsx) and the Codex followed: MAIN | SIDE from 1,024 px — MAIN the entries
-// as ONE list card whose rows stand in as many columns as the main holds, under the DAY they happened on; the SIDE the
-// tray's column, holding the record's figures AS GRAPHICS (never a paragraph where a figure would do): the money of the
+// as ONE list card whose rows stand in as many columns as the main holds, under the DAY they happened on; the SIDE
+// holding the record's figures AS GRAPHICS (never a paragraph where a figure would do): the money of the
 // entries on the face (net, in, out, every move a bar), the record by kind (ranked bars), the biggest moves on the face
-// (ranked bars). The page scrolls, never a list inside itself. A row with a report opens the report tray, which slides over
-// the side column and moves nothing — as it always did. Nothing removed. The numbers it was measured to are in
+// (ranked bars). The page scrolls, never a list inside itself. A row with a report UNFOLDS ITS REPORT under itself, in the
+// list (renewal 2026-12-03: the tray over the side column is gone, b-port.md "Go: Tray"); nothing above it moves, and a press
+// again, its close, Escape or Back fold it away. The page stands on the desk (`Desk`): bands parted by brass hairlines, no box.
+// Nothing removed. The numbers it was measured to are in
 // docs/dev-log/2026-11-03-history-design.md.
 //
 // WHAT THE SIDE PRINTS, AND WHY IT IS HONEST (ledgerFigures.ts): every figure is a sum or a count over the SERVED entries'
@@ -113,6 +116,8 @@ function LedgerBody({ title }: { title: string }) {
   // THE PAGE SCROLLS (2026-11-03, owner row 267): no `fill`, no inner scroll — the record is as tall as its entries.
   return (
     <Sheet title={title} layout="page" data-testid="ledger">
+      <Desk>
+      <DetailFolds>
       <Segmented
         segments={FACES.map((f) => ({ id: f.id, label: t(f.label), icon: f.icon }))}
         value={face}
@@ -152,40 +157,37 @@ function LedgerBody({ title }: { title: string }) {
           </>
         }
       />
+      </DetailFolds>
+      </Desk>
     </Sheet>
   )
 }
 
 /** THE ENTRIES, ONE LIST (owner 2026-12-01: HQ's While away opens its records as History draws them, no second row): the entries under their
- *  day, each a row, and the report tray a row with a report opens. History draws it over the face's entries; HQ's away sheet over the
+ *  day, each a row, and the report a row with a report unfolds under itself (each row is its own fold area: on History, and inside HQ's
+ *  While away fold alike). History draws it over the face's entries; HQ's away sheet over the
  *  entries since she last pressed OK. `controls`: what stands under the title (the away sheet's Older / Newer). */
 export function LedgerEntries({
   events,
   empty,
   controls,
-  over = false,
   ...rest
 }: {
   events: readonly LedgerEvent[]
   empty: string
   controls?: ReactNode
-  /** The list stands on a pop-up page (the away sheet): its report tray stands over that page (Tray's own `over`). */
-  over?: boolean
 } & { 'data-testid'?: string }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const nationByCode = useWorld((s) => s.nationByCode)
   const [open, setOpen] = useState<LedgerEvent | null>(null)
-  const [detent, setDetent] = useState<TrayDetent>('closed')
   const portName = (code: string) => portNameOf(portByCode, code)
   const nationName = (code: string) => nationNameOf(nationByCode, code)
   const fights = open === null ? [] : payloadFights(open.payload)
   // the entries under their day (one date per group, spanning the card's columns)
   const days = useMemo(() => byDay(events, (atMs) => formatDate(atMs, { year: 'numeric', month: 'short', day: 'numeric' })), [events])
-  const show = (event: LedgerEvent) => {
-    setOpen(event)
-    setDetent('half')
-  }
+  // a press again folds it away (the fold's own back: one history step)
+  const show = (event: LedgerEvent) => (open?.id === event.id ? window.history.back() : setOpen(event))
   return (
     <>
       <ListPanel look="card" columns="fit" icon="ledger" title={t('history.entries')} count={formatInt(events.length)} controls={controls} data-testid={rest['data-testid'] ?? 'ledger-list'}>
@@ -200,8 +202,8 @@ export function LedgerEntries({
                 const atMs = Date.parse(event.at)
                 const report = payloadLines(event.payload)
                 return (
+                  <FoldArea key={event.id}>
                   <Row
-                    key={event.id}
                     data-testid="ledger-row"
                     data-kind={event.kind}
                     mark={<IconDisc name={markOf(event.kind)} />}
@@ -213,16 +215,15 @@ export function LedgerEntries({
                   >
                     <span className="block text-t-caption tabular-nums text-ink-faint">{Number.isFinite(atMs) ? formatClock(atMs) : '--:--'}</span>
                   </Row>
+                  </FoldArea>
                 )
               })}
             </Fragment>
           ))
         )}
       </ListPanel>
-      {/* over a pop-up page the report is the layer opened last: Escape closes it first, the page second */}
-      {open !== null && detent !== 'closed' && over && <BackLayer onClose={() => setDetent('closed')} />}
       {open !== null && (
-        <Tray detent={detent} onDetentChange={setDetent} title={headline(open, portName, nationName, goodWordOf)} over={over} data-testid="ledger-report">
+        <DetailPage key={open.id} title={headline(open, portName, nationName, goodWordOf)} onClose={() => setOpen(null)} data-testid="ledger-report">
           <div className="space-y-3 pb-2">
             {payloadLines(open.payload).map((line, i) => {
               const fight = fights.find((f) => f.line === i)
@@ -244,7 +245,7 @@ export function LedgerEntries({
               )
             })}
           </div>
-        </Tray>
+        </DetailPage>
       )}
     </>
   )

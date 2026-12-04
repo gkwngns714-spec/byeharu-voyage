@@ -114,18 +114,24 @@ for (const glass of GLASSES) {
     await expect(rows.first()).toBeVisible({ timeout: 60_000 })
     await expect(sheet.locator('[data-testid="ledger-row"][data-kind="SOLD"]')).toHaveCount(4)
     await expect(sheet.getByTestId('away-bars')).toHaveAttribute('data-values', '4071 -800 2500 3100')
-    // A RECORD WITH A REPORT opens it as on History: its tray stands OVER the sheet, and Escape closes the tray, not the sheet
-    await sheet.locator('[data-testid="ledger-row"][data-kind="VOYAGE_REPORT"]').click()
+    // A RECORD WITH A REPORT opens it as on History: its report unfolds under its row, INSIDE the sheet (renewal 2026-12-03: the tray
+    // is gone), it is not covered by anything, and Escape closes the report, not the sheet
+    const reported = sheet.locator('[data-testid="ledger-row"][data-kind="VOYAGE_REPORT"]')
+    await reported.click()
     const tray = page.getByTestId('ledger-report')
     await expect(tray).toBeVisible()
     await expect(tray).toContainText('Fair wind')
+    expect(await sheet.evaluate((el, t) => el.contains(t), await tray.elementHandle()), 'the report does not stand in the sheet').toBe(true)
+    const rowBottom = await reported.evaluate((el) => el.getBoundingClientRect().bottom)
+    expect(await tray.evaluate((el) => el.getBoundingClientRect().top), 'the report does not stand under its row').toBeGreaterThanOrEqual(rowBottom - 1)
+    await tray.scrollIntoViewIfNeeded()
     expect(
       await tray.evaluate((el) => {
         const r = el.getBoundingClientRect()
         const top = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 60))
         return top !== null && el.contains(top)
       }),
-      'the report tray lies under the sheet',
+      'the report is covered',
     ).toBe(true)
     await page.keyboard.press('Escape')
     await expect(tray).toHaveCount(0)

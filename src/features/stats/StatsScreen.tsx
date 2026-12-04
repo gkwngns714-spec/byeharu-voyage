@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Dot, Segmented, Sheet } from '../../components/ui'
+import { DetailFolds, Desk, Dot, FoldArea, PAGE_GAP, Segmented, Sheet } from '../../components/ui'
 import { formatKoreaTime } from '../../lib/format'
 import { useLocale, useT } from '../../lib/i18n'
 import { tabWord } from '../../app/navTabs'
@@ -32,7 +32,7 @@ import { useStatsLive } from './statsLive'
 // THE PAGE, NOT THE PACKED COLUMN (2026-11-02, owner row 267: *"it looks so wrong. The past was better. right now
 // everything is on left, too packed. this was a mistake"*). The unfold slice put each face in one 75-rem column with
 // 26 rem kept clear at the right and every row at its text line; the face is now a PAGE (`Sheet layout="page"`,
-// screenLayout.ts "THE PAGE"): MAIN | SIDE on the glass (the side is the tray's column), the figures in cards with room, the
+// screenLayout.ts "THE PAGE"): MAIN | SIDE on the glass, the figures in cards with room, the
 // figures themselves 24 px, the page scrolling when the stack is long. This screen is the PATTERN — Card.tsx has it
 // — and docs/dev-log/2026-11-02-stats-design.md the numbers it was measured to.
 //
@@ -45,6 +45,11 @@ import { useStatsLive } from './statsLive'
 // EVERY CITY IS OPEN TO EVERYONE (0223; the owner, 2026-10-25, row 197: *"on cities, i want to see all the
 // info without investment"* — reversing his 2026-10-20 gate). The Cities face draws what the server sends,
 // which is everything; there is no lock and no tier anywhere.
+//
+// THE PORT'S DESK (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md): the page stands on the desk (`Desk`): every
+// card is a band parted by brass hairlines, no box; the live strip is one band of figures. EVERYTHING OPENS IN PLACE (`DetailFolds`):
+// a chart's large view, a good, a city, a merchant, a fleet unfold under what was pressed, in the page. No tray stands over the
+// page and no page covers the tab bar; Back, Escape or the press again closes the last fold.
 //
 // THE LOOK is the desk's (docs/COMMAND_DESK.md §5): tokens, tabular Figures, hairlines, no boxes, green–red
 // only for gain–loss / up–down, one accent for what is yours; charts on their own scales, a stacked bar
@@ -88,6 +93,9 @@ function StatsBody({ title }: { title: string }) {
         )
       }
     >
+      <Desk>
+      <DetailFolds>
+      <FoldArea top className={`flex min-w-0 flex-col ${PAGE_GAP}`}>
       {/* FIVE FACES AND "MORE" (2026-11-23, slice 2, X5): six cells, three over three on a phone and one row from 640 px (Segmented's
           own rule for six). Pressing More opens its first face; the folded faces stand as a second strip while one of them is up. */}
       <Segmented<StatsFace | 'more'>
@@ -119,6 +127,9 @@ function StatsBody({ title }: { title: string }) {
       {face === 'cargo' && <FleetsFace key="CARGO" kind="CARGO" />}
       {face === 'ships' && <FleetsByKindFace />}
       {face === 'me' && <MeFace />}
+      </FoldArea>
+      </DetailFolds>
+      </Desk>
     </Sheet>
   )
 }

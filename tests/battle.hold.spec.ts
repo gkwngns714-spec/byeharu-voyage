@@ -107,7 +107,7 @@ test('the card counts the battle, in port and at sea, and only the battle', () =
   expect(inBattle({ ...base, busy_until: null })).toBe(false)
 })
 
-test('the History tray names a battle report', () => {
+test('the History report names a battle', () => {
   const line = headline({ id: 'e', kind: 'BATTLE_REPORT', payload: { fleet: 'Gaivota', lines: ['We broke off.'], fights: [{ line: 0, rounds: ['Round 1'] }] }, created_at: iso(T0) } as never, (c) => c)
   expect(line).toBe('Gaivota fought a battle.')
 })

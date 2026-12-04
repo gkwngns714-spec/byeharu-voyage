@@ -18,7 +18,8 @@ import {
   Row,
   Skeleton,
   StatCell,
-  Tray,
+  DetailPage,
+  FoldArea,
   ALL,
   oneOf,
   useFilterChoice,
@@ -52,7 +53,7 @@ import { countriesOf } from './statsFilters'
 // it took, fixing fees, and so much more. same for pirates as well. for cargoships i want to see from what city to what city it delivered"*).
 //
 // ONE READ A FACE, world.stats_fleet_list(kind): the newest Stats count's list of the kind (every fleet: country, home, ships, state, her 7 days)
-// and the kind's 24 h and 7 d. A press on a fleet opens HER PAGE in a tray, ONE READ, world.stats_fleet(fleet): where she is and what she does,
+// and the kind's 24 h and 7 d. A press on a fleet unfolds HER PAGE under her row, ONE READ, world.stats_fleet(fleet): where she is and what she does,
 // her ships, her 24 h and 7 days, her log, and a cargo ship's gold trips. Both asked on the tab's one rule (useLiveRead, each second). The faces
 // decide nothing: every figure, every state and every line is the server's (public.fleet_book, public.fleet_lines, public.convoy_cargo).
 //
@@ -166,13 +167,13 @@ export function FleetsFace({ kind }: { kind: StatsFleetKindId }) {
               </Empty>
             )}
             {shown.map((r) => (
+              <FoldArea key={r.id}>
               <Row
-                key={r.id}
                 mark={r.nation ? <Flag code={r.nation} name={nationNameOf(nationByCode, r.nation)} size="body" /> : <FlagSlot />}
                 label={<Clip>{nameOf(r)}</Clip>}
                 value={<Figure value={head.money ? formatDucats(fig(r.week, head.key)) : formatInt(fig(r.week, head.key))} />}
                 hairline={false}
-                onClick={() => setOpen(r)}
+                onClick={() => (open?.id === r.id ? window.history.back() : setOpen(r))}
                 data-testid="stats-fleet"
               >
                 <FactsLine>
@@ -183,12 +184,13 @@ export function FleetsFace({ kind }: { kind: StatsFleetKindId }) {
                   {costs(r.week) > 0 && <span>{`${t('stats.costs')} ${formatDucats(costs(r.week))}`}</span>}
                 </FactsLine>
               </Row>
+              </FoldArea>
             ))}
           </ListPanel>
           {open !== null && (
-            <Tray detent="full" onDetentChange={(next) => next === 'closed' && setOpen(null)} title={nameOf(open)} data-testid="stats-fleet-tray">
+            <DetailPage key={open.id} title={nameOf(open)} onClose={() => setOpen(null)} data-testid="stats-fleet-fold">
               <FleetPage id={open.id} />
-            </Tray>
+            </DetailPage>
           )}
         </>
       }
@@ -260,7 +262,7 @@ function BookTable({ kind, day, week }: { kind: StatsFleetKindId; day: StatsFlee
   )
 }
 
-/** ONE FLEET'S PAGE (world.stats_fleet), in the tray: where she is, her 24 h and 7 days, her ships, a cargo ship's gold trips, her log. */
+/** ONE FLEET'S PAGE (world.stats_fleet), unfolded under her row: where she is, her 24 h and 7 days, her ships, a cargo ship's gold trips, her log. */
 function FleetPage({ id }: { id: string }) {
   const t = useT()
   const ko = useLocale() === 'ko'

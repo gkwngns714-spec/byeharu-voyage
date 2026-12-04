@@ -17,6 +17,7 @@ import {
   Row,
   Segmented,
   Skeleton,
+  FoldArea,
   Sparkline,
   StatCell,
   StockGauge,
@@ -36,7 +37,7 @@ import { useNavigate } from 'react-router-dom'
 import { tabHref, tabWord } from '../../app/navTabs'
 import { worldStatsMarkets, type StatsGood, type StatsMarkets } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
-import { GoodTray } from './GoodTray'
+import { GoodFold } from './GoodFold'
 import { SeriesCard } from './WorldSeries'
 import { useWorldSeries } from './useWorldSeries'
 import { goodName, movePct, wholeRows } from './statsFaces'
@@ -48,10 +49,10 @@ import { useLiveRead } from '../../live/liveRead'
 // MARKETS — every good as a stock-market table, ALL ON THE FACE (owner, 2026-11-01, row 260), in cards (2026-11-02, row 267:
 // *"it looks so wrong … too packed"*). The face is MAIN | SIDE (screenLayout.ts "THE PAGE"): MAIN is ONE list card — the goods,
 // with the filters (kind · rarity · sort) in its own header, in as many columns as the main holds (1 on a phone, 2 from 768 and
-// in the 840 px of main at 1,440); the SIDE is the tray's column, the day's figures and the movers — the window that sets them
+// in the 840 px of main at 1,440); the SIDE holds the day's figures and the movers — the window that sets them
 // (1 h · 1 day · 7 days, a segmented choice and not a drop-down), the day's four figures, then three cards of three goods: up,
 // down and most traded. On a phone the side comes first (what the list is read with), as P1 had it. A press on a good opens
-// its tray (GoodTray.tsx: its figures and its price chart); the row still carries its price, its move, what sold and bought, its stock.
+// its fold under its row (GoodFold.tsx: its figures and its price chart); the row still carries its price, its move, what sold and bought, its stock.
 
 const SORTS = ['movers', 'rose', 'fell', 'traded', 'price', 'class', 'name'] as const
 type Window = '1h' | '1d' | '7d'
@@ -322,9 +323,10 @@ function GoodRow({ g, move, goodClass }: { g: StatsGood; move: number | null; go
   const tone = move === null || move === 0 ? 'even' : move > 0 ? 'dear' : 'cheap'
   const [open, setOpen] = useState(false)
   return (
-    <>
+    // THE ROW IS ITS OWN FOLD AREA: its good unfolds under it, in the list (Fold.tsx); a press again closes it
+    <FoldArea>
     <Row
-      onClick={() => setOpen(true)}
+      onClick={() => (open ? window.history.back() : setOpen(true))}
       {...goodClassRow(goodClass)}
       label={
         <span className="flex min-w-0 items-center gap-2">
@@ -359,7 +361,7 @@ function GoodRow({ g, move, goodClass }: { g: StatsGood; move: number | null; go
         {g.markets === 0 && <span>{t('stats.noCitySells')}</span>}
       </FactsLine>
     </Row>
-    {open && <GoodTray g={g} move={move} goodClass={goodClass} onClose={() => setOpen(false)} />}
-    </>
+    {open && <GoodFold g={g} move={move} goodClass={goodClass} onClose={() => setOpen(false)} />}
+    </FoldArea>
   )
 }

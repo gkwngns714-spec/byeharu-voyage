@@ -1,16 +1,16 @@
 import { useState, type ComponentProps } from 'react'
-import { SeriesChart, SpanPicker, Sparkline, Tray, type TrayDetent } from '../../components/ui'
+import { DetailPage, FOLD, SeriesChart, SpanPicker, Sparkline } from '../../components/ui'
 import { useT } from '../../lib/i18n'
 import { useChartSpan } from '../../store/chartSpan'
 
 // A STATS CHART THAT OPENS LARGE (owner row 232, 2026-10-26: "i want to see in large graph, like sell and buy, for stats
 // chart to when tapped. it needs data that saves for months too").
 //
-// The chart is a press target. Pressing it opens the SAME `Tray` the Buy / Sell good page opens its price chart in
-// (TradePanel.tsx: the bottom tray on a phone, the side pane on a wide glass), holding the SAME `SpanPicker`
+// The chart is a press target. Pressing it UNFOLDS THE LARGE VIEW IN PLACE (renewal 2026-12-03: the tray is gone, b-port.md "Go:
+// Tray"), at the foot of the band it stands in (a desk band is a fold area, desk.ts), holding the SAME `SpanPicker`
 // (1d · 1w · 1m · 1y · All, the one `useChartSpan` for every chart) over the SAME `SeriesChart`, drawn large. One chart
-// component, one picker, one tray: no second chart system. The tray is `position: fixed`, so pressing never moves
-// the page under it (the desk's law). The span reaches the server through the face's read (0246: world.stats_* take a
+// component, one picker: no second chart system. The fold opens under what was pressed and moves nothing above it; pressing
+// the chart again, the fold's close, Escape or Back close it. The span reaches the server through the face's read (0246: world.stats_* take a
 // span), so the small line and the large one are always the same series.
 //
 // ON A FACE IT IS A MINI (owner, 2026-11-01: *"everything is folded in stats… make it compact showing everything
@@ -28,14 +28,14 @@ export function StatsChart({
   look = 'mini',
   ...chart
 }: {
-  /** The tray's title: what the large chart is. */
+  /** The fold's title: what the large chart is. */
   title: string
   /** What the mini says it is (default: the title). */
   caption?: string
   look?: 'mini' | 'line' | 'chart'
 } & ComponentProps<typeof SeriesChart>) {
   const t = useT()
-  const [detent, setDetent] = useState<TrayDetent>('closed')
+  const [open, setOpen] = useState(false)
   const { span, setSpan } = useChartSpan()
   const { className = '', ...big } = chart
   const drawn = chart.points.length >= 2
@@ -43,7 +43,9 @@ export function StatsChart({
     <>
       <button
         type="button"
-        onClick={() => setDetent('full')}
+        // a press again closes it (the fold's own back: one history step)
+        onClick={() => (open ? window.history.back() : setOpen(true))}
+        {...FOLD}
         aria-label={title}
         className={`block min-h-11 min-w-0 text-left ${look === 'line' ? 'flex-1' : 'w-full'} ${className}`}
         data-testid="stats-chart-tap"
@@ -61,11 +63,11 @@ export function StatsChart({
           </>
         )}
       </button>
-      {detent !== 'closed' && (
-        <Tray detent={detent} onDetentChange={setDetent} title={title} data-testid="stats-big-chart">
+      {open && (
+        <DetailPage title={title} onClose={() => setOpen(false)} data-testid="stats-big-chart">
           <SpanPicker value={span} onChange={setSpan} />
           <SeriesChart {...big} size={BIG} className="mt-3" />
-        </Tray>
+        </DetailPage>
       )}
     </>
   )

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, readGlass } from './unfold.fixture'
-import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, trayBox } from './design.fixture'
+import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, foldLaws, pressedTopOf, readDesign } from './design.fixture'
 import { LOCALES } from './korean.paused'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -27,8 +27,8 @@ import { LOCALES } from './korean.paused'
 //       size (the one-letter wrap), no cut text without its full text, every control at least 44 × 44.
 //   (c) THE HIERARCHY: a key figure at least 24 px, its label at least 13 px, a list row at least 52 px — and no list row wider
 //       than 36 rem, so the 2026-09-13 complaint ("too much blank space" between a name and its price) cannot come back.
-//   (d) A TRAY OPENED FROM A CHART MOVES NOTHING BEHIND IT, and from 1,024 it slides over the page's SIDE column — the same x and
-//       width — because the side is the tray's column.
+//   (d) A CHART'S LARGE VIEW UNFOLDS UNDER IT and moves nothing above or beside it (renewal 2026-12-03: it was a tray over the
+//       side column until the tray was deleted).
 //   (f) NO SCROLL TRAP: nothing but the sheet scrolls — the page scrolls (the owner, 2026-11-02: a long stack may), a list never
 //       scrolls inside itself.
 //
@@ -85,7 +85,7 @@ for (const locale of LOCALES) {
     test.use({ locale })
 
     for (const glass of DESIGN_GLASSES) {
-      test(`every Stats face, at ${glass.width}×${glass.height}: the glass used, the hierarchy, no overlap, no trap, a tray over the side`, async ({ page, request, baseURL }) => {
+      test(`every Stats face, at ${glass.width}×${glass.height}: the glass used, the hierarchy, no overlap, no trap`, async ({ page, request, baseURL }) => {
         test.setTimeout(900_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
         await open(page, glass)
@@ -152,42 +152,39 @@ for (const locale of LOCALES) {
   })
 }
 
-// (d) A TRAY OPENED FROM A CHART MOVES NOTHING BEHIND IT; from 1,024 it stands over the SIDE column — same x, same width
+// (d) A CHART'S LARGE VIEW UNFOLDS UNDER IT (renewal 2026-12-03: the tray that slid over the side column is gone, b-port.md "Go:
+// Tray"; the law it held, a press moves nothing behind it, is kept as the fold's): the chart pressed does not move, its large view
+// stands under it inside its band, everything above it and (from 1,024) the side column stand where they stood; closed, the page is
+// exactly as it was.
 for (const glass of DESIGN_GLASSES) {
-  test(`a chart's tray moves nothing behind it and stands over the side column, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+  test(`a chart's large view unfolds under it and moves nothing above or beside it, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await open(page, glass, 'stats?face=overview')
     await expect(page.getByTestId('stats-overview')).toBeVisible({ timeout: 120_000 })
-    // the watch and the log stand after the first live read: measure once they do, or a card arriving would read as a move
+    // the watch and the log stand after the first live read: measure once they do, or a block arriving would read as a move
     await expect(page.getByTestId('stats-watch')).toBeVisible({ timeout: 60_000 })
     await expect(page.getByTestId('money-log')).toBeVisible({ timeout: 60_000 })
-    const ids = ['stats-live-world', 'stats-money', 'stats-new-money', 'stats-watch', 'money-log']
-    const taps = page.getByTestId('stats-chart-tap')
-    await expect.poll(() => taps.count(), { timeout: 60_000 }).toBeGreaterThanOrEqual(3)
-    // bring the first chart under the finger FIRST, then measure: a scroll the browser makes to reach a control is not a move
-    await taps.first().scrollIntoViewIfNeeded()
+    const above = ['stats-live-world', 'stats-money', 'stats-new-money']
+    const ids = [...above, 'stats-watch', 'stats-chart-world', 'money-log']
+    // the world's chart: the first chart of the face, in its own band (stats-chart-world)
+    const tap = page.getByTestId('stats-chart-world').getByTestId('stats-chart-tap')
+    await expect(tap).toHaveCount(1, { timeout: 60_000 })
+    // bring the chart under the finger FIRST, then measure: a scroll the browser makes to reach a control is not a move
+    await tap.scrollIntoViewIfNeeded()
     await page.waitForTimeout(400)
     const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
-    await taps.first().click()
+    const pressedTop = await pressedTopOf(tap, SHEET)
+    await tap.click()
     const big = page.getByTestId('stats-big-chart')
     await expect(big).toBeVisible()
     await expect(big.getByTestId('span-picker')).toBeVisible()
     await page.waitForTimeout(500)
-    expect(await boxesOf(page, SHEET, ids), 'a chart press moved the cards behind its tray').toEqual(before)
-    const tray = await trayBox(page)
-    expect(tray, 'the tray has no box').not.toBeNull()
-    if (glass.width >= 1024) {
-      expect(side, 'the page has no side column for the tray to stand over').not.toBeNull()
-      expect(Math.abs(tray!.l - side!.l), `the tray stands at x=${Math.round(tray!.l)} and the side column at x=${Math.round(side!.l)}`).toBeLessThanOrEqual(2)
-      expect(Math.abs(tray!.w - side!.w), `the tray is ${Math.round(tray!.w)} px wide and the side column ${Math.round(side!.w)}`).toBeLessThanOrEqual(2)
-    } else {
-      expect(tray!.t + tray!.h, 'the tray hangs below the glass').toBeLessThanOrEqual(glass.height + 1)
-    }
-    await page.getByTestId('tray-close').click({ timeout: 10_000 })
+    const still = glass.width >= 1024 ? [...above, 'money-log'] : above
+    expect(await foldLaws(page, SHEET, { pressed: tap, fold: big, within: 'stats-chart-world', still, before: { pressedTop, boxes: before } }), "a chart's fold broke the fold's laws").toEqual([])
+    await big.locator('[data-detail-back]').click({ timeout: 10_000 })
     await expect(big).toHaveCount(0)
-    expect(await boxesOf(page, SHEET, ids), 'closing the tray moved the cards').toEqual(before)
+    expect(await boxesOf(page, SHEET, ids), 'closing the large view left the page moved').toEqual(before)
   })
 }
 
@@ -221,8 +218,8 @@ test('a city row opens its page and Back returns; the Merchants views are views,
   expect(await page.locator('[data-detail-page]').count(), 'a view opened a page').toBe(0)
 })
 
-// THE SHORT GLASS: a chart's tray must be on the glass and under a finger at 320×640 (a `mask-image` fade once clipped the fixed tray to
-// its scroller's box — drawn and unpressable; Playwright's click is the proof: it fails if anything else is on top at the point it presses)
+// THE SHORT GLASS: a chart's large view must be under a finger at 320×640, and its span picker must answer (Playwright's click is the
+// proof: it fails if anything else is on top at the point it presses); the fold's close takes it away.
 test('the large chart opens and answers a press on the short glass', async ({ page, request, baseURL }) => {
   test.setTimeout(480_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
@@ -233,7 +230,7 @@ test('the large chart opens and answers a press on the short glass', async ({ pa
   await expect(big).toBeVisible()
   await big.getByTestId('span-picker').getByRole('tab', { name: '1 week', exact: true }).click({ timeout: 10_000 })
   await big.getByTestId('span-picker').getByRole('tab', { name: '1 day', exact: true }).click({ timeout: 10_000 })
-  await page.getByTestId('tray-close').click({ timeout: 10_000 })
+  await big.locator('[data-detail-back]').click({ timeout: 10_000 })
   await expect(big).toHaveCount(0)
 })
 

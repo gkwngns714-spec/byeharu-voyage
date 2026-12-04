@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CARD_HEAD, CARD_PAD, CARD_SURFACE, CARD_TITLE } from './cardStyles'
+import { CARD_HEAD, CARD_PAD, CARD_SURFACE, CARD_TITLE, DESK_BAND, DESK_HEAD } from './cardStyles'
+import { useDesk } from './desk'
 import { CardMark } from './Card'
 import type { IconName } from './icons'
 
@@ -60,7 +61,8 @@ const PACKED =
  *  A row of a card list is one COLUMN wide (20 rem at the least), so the figures of a list stand on one edge
  *  and the eye runs down them — the label never shrinks below its own text (it wraps). */
 const CARD_ROWS =
-  '[&_[data-row-line]]:grid-cols-[auto_minmax(0,1fr)_max-content_0px_auto]! [&_[data-row-line]]:rounded-control [&_[data-row-line]]:border-b-0 [&_[data-row-line]]:px-2 lg:[&_[data-row-line]]:min-h-15 [@media(hover:hover)]:[&_[data-row-line]:hover]:bg-surface-2'
+  // a fold that unfolds under a row (Fold.tsx) stands on the card's padding line, as the rows' text does, never in their 8-px overhang
+  '[&_[data-fold-slot]]:mx-2 [&_[data-row-line]]:grid-cols-[auto_minmax(0,1fr)_max-content_0px_auto]! [&_[data-row-line]]:rounded-control [&_[data-row-line]]:border-b-0 [&_[data-row-line]]:px-2 lg:[&_[data-row-line]]:min-h-15 [@media(hover:hover)]:[&_[data-row-line]:hover]:bg-surface-2'
 
 /** THE COLUMNS OF A `columns="fit"` CARD LIST: as many as hold 20 rem each (1 on a phone, 2 from 768, 3 from 1,152 of card);
  *  every row is its own query container, so a row asks the column it stands in and never the page. */
@@ -197,17 +199,19 @@ export function ListPanel({
   const named = typeof title === 'string' ? title : undefined
   // WHETHER ROWS LIE BELOW THE FOLD — the cut edge draws itself only then (a list that ends does not fade).
   const [more, setMore] = useState(false)
+  // on the desk (desk.ts) the card list is a band of the desk: no box, its head over the band's hairline
+  const desk = useDesk()
   if (look === 'card') {
     return (
       <section
         data-list-panel=""
         data-list-look="card"
         aria-label={named}
-        className={`${CARD_SURFACE} ${CARD_PAD} ${className}`}
+        className={`${desk ? DESK_BAND : `${CARD_SURFACE} ${CARD_PAD}`} ${className}`}
         {...rest}
       >
         {(title !== undefined || count !== undefined || trailing !== undefined || controls !== undefined) && (
-          <header className={`${CARD_HEAD} flex flex-col gap-3`} data-list-header="">
+          <header className={`${desk ? DESK_HEAD : CARD_HEAD} flex flex-col gap-3`} data-list-header="">
             {(title !== undefined || count !== undefined || trailing !== undefined) && (
               <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
                 {/* THE TITLE KEEPS 8 REM (2026-11-02, the Codex at 320×640): beside a 176-px search the title of a 256-px card was

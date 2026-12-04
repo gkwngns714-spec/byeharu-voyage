@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { CARD_HEAD, CARD_PAD, CARD_PAD_COMPACT, CARD_SURFACE, CARD_TITLE } from './cardStyles'
+import { CARD_HEAD, CARD_PAD, CARD_PAD_COMPACT, CARD_SURFACE, CARD_TITLE, DESK_BAND, DESK_HEAD } from './cardStyles'
+import { useDesk } from './desk'
 import { PAGE_GAP, pageSplitClass, pageThreeClass } from './screenLayout'
 import { StatCell } from './StatCell'
 import { Icon } from './Icon'
@@ -57,6 +58,16 @@ export function StatStrip({
   children: ReactNode
   'aria-label'?: string
 } & { 'data-testid'?: string }) {
+  // ON THE DESK (desk.ts) the strip is one band of figures under a brass hairline, its figures side by side parted by upright
+  // hairlines, wrapping when they do not fit (two on a phone, the world's money under them): no box. Every cell draws its own left and
+  // top rule and 16 px before its figure; the band hides the rule and the room at a line's start and the rules over its first line (a negative margin under `overflow-hidden`).
+  if (useDesk()) {
+    return (
+      <section className={`overflow-hidden border-t border-hairline ${className}`} data-stat-strip="" {...rest}>
+        <div className="-mt-px -ml-[calc(1rem+1px)] flex flex-wrap">{children}</div>
+      </section>
+    )
+  }
   return (
     <section
       className={`grid grid-cols-1 ${PAGE_GAP} max-sm:gap-0! max-sm:px-4 ${STRIP_PHONE} sm:grid-cols-2 xl:grid-cols-4 ${className}`}
@@ -148,18 +159,21 @@ export function Card({
   className?: string
   children?: ReactNode
 } & { 'data-testid'?: string }) {
+  const desk = useDesk()
   return (
     <section
       className={[
-        CARD_SURFACE,
-        flush ? '' : compact ? CARD_PAD_COMPACT : CARD_PAD,
+        desk ? DESK_BAND : CARD_SURFACE,
+        desk || flush ? '' : compact ? CARD_PAD_COMPACT : CARD_PAD,
         className,
       ].join(' ')}
       data-card=""
+      // ON THE DESK A BAND IS A FOLD AREA (Fold.tsx): a page opened by a press inside it unfolds at its foot, in the page, never over it
+      data-fold-area={desk ? '' : undefined}
       {...rest}
     >
       {(title !== undefined || aside !== undefined) && (
-        <header className={`${CARD_HEAD} flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2`}>
+        <header className={`${desk ? DESK_HEAD : CARD_HEAD} flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-2`}>
           {title !== undefined &&
             (icon === undefined ? (
               <h2 className={`min-w-0 ${CARD_TITLE}`}>{title}</h2>
@@ -173,6 +187,7 @@ export function Card({
         </header>
       )}
       {children}
+      {desk && <div data-fold-slot="" />}
     </section>
   )
 }
@@ -183,6 +198,14 @@ export function Card({
  *  down (tests/stats.watchHold.spec.ts), and a figure shrunk to the line's 16 px broke the 24-px figure law. On a phone the card
  *  is a line of the strip (no box). The figure counts to its new value (`StatCell` → `Counter`). Every other prop is a `StatCell`'s. */
 export function StatCard({ className = '', ...stat }: Omit<ComponentProps<typeof StatCell>, 'look'>) {
+  // on the desk (desk.ts) a stat is a cell of its strip's band: no card, no line of its own (the strip parts its cells)
+  if (useDesk()) {
+    return (
+      <div className="min-w-0 flex-[1_1_9rem] border-t border-l border-hairline py-3 pl-4 pr-2 sm:min-w-48 sm:flex-none sm:pr-10">
+        <StatCell look="stacked" className={className} {...stat} />
+      </div>
+    )
+  }
   return (
     <Card compact className={STRIP_LINE_PHONE}>
       <StatCell look="stacked" className={className} {...stat} />

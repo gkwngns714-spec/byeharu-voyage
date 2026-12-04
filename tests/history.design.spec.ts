@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, playedWorld, readGlass } from './unfold.fixture'
-import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, settled as settledSheet, trayBox } from './design.fixture'
+import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, foldLaws, pressedTopOf, readDesign, settled as settledSheet } from './design.fixture'
 import { LOCALES } from './korean.paused'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -19,7 +19,7 @@ import { LOCALES } from './korean.paused'
 // inside its panel" and U1 "the panel stands inside the glass with N whole rows before any press". Row 267 reverses exactly
 // that — *"too packed"* — so U1 and U2 are gone. What it was right about stands here, restated: U3 (nothing removed: the rows,
 // the four face tabs, the count, the empty state), U5 (no overlap; cut text carries its full text), U8 (a row with a report
-// opens THAT entry's tray and closing it leaves the list; a face tab narrows the feed), and the young world (one entry, and an
+// unfolds THAT entry's report under it and closing it leaves the list; a face tab narrows the feed), and the young world (one entry, and an
 // empty face that says so).
 //
 // TWO WORLDS, BOTH READ, NO SKIP (kept from the unfold spec). The canary a CI run boots serves ONE entry (the founding); the
@@ -37,8 +37,8 @@ import { LOCALES } from './korean.paused'
 //   (c) THE HIERARCHY: the record's key figure (the face's net) at least 24 px with its label at least 13; a list row at least
 //       52 px — and no list row wider than 36 rem, so the 2026-09-13 complaint ("too much blank space" between a name and its
 //       figure) cannot come back.
-//   (d) A TRAY OPENED FROM A ROW MOVES NOTHING BEHIND IT, and from 1,024 it slides over the page's SIDE column — the same x and
-//       width — because the side is the tray's column.
+//   (d) A REPORT OPENED FROM A ROW UNFOLDS UNDER IT, inside the list, and moves nothing beside it (renewal 2026-12-03: it was a
+//       tray over the side column until the tray was deleted).
 //   (e) THE SIDE IS USED: the record has its figures as graphics — the Money card, the By kind board, the Biggest board — and
 //       from 1,024 they stand in the side column; a page never has an empty band at its right.
 //   (f) NO SCROLL TRAP: nothing but the sheet scrolls — the page scrolls, a list never scrolls inside itself.
@@ -204,12 +204,14 @@ for (const locale of LOCALES) {
   })
 }
 
-// (d) A TRAY OPENED FROM A ROW MOVES NOTHING BEHIND IT; from 1,024 it stands over the SIDE column — same x, same width.
+// (d) A REPORT UNFOLDS UNDER ITS ROW (renewal 2026-12-03: the report tray that slid over the side column is gone, b-port.md "Go:
+// Tray"; the law it held, a press moves nothing behind it, is kept as the fold's: the row pressed does not move, the report stands
+// under it inside the list, and from 1,024 the side's cards stand where they stood; closed, the page is exactly as it was).
 // And A FACE PRESSED SELECTS (owner rows 6, 15, 25: *"Pressing a control SELECTS. It never collapses, re-flows, replaces or
 // destroys the surface it was pressed on"*): the list narrows to the face's entries and the strip, the list card and (from 1,024)
 // the side's cards stand where they stood — the list's rows are the only thing that changed.
 for (const glass of DESIGN_GLASSES) {
-  test(`a report's tray moves nothing behind it and stands over the side column; a face pressed selects, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+  test(`a report unfolds under its row and moves nothing beside it; a face pressed selects, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await open(page, glass)
@@ -223,26 +225,18 @@ for (const glass of DESIGN_GLASSES) {
     await withReport.first().scrollIntoViewIfNeeded()
     await settled(page)
     const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
+    const pressedTop = await pressedTopOf(withReport.first(), SHEET)
 
     await withReport.first().click()
-    const tray = page.getByTestId('ledger-report')
-    await expect(tray).toBeVisible()
-    await expect(tray).toContainText(/sailed|winds|losses/i)
+    const fold = page.getByTestId('ledger-report')
+    await expect(fold).toBeVisible()
+    await expect(fold).toContainText(/sailed|winds|losses/i)
     await page.waitForTimeout(500)
-    expect(await boxesOf(page, SHEET, ids), "a row's press moved the page behind its tray").toEqual(before)
-    const box = await trayBox(page)
-    expect(box, 'the tray has no box').not.toBeNull()
-    if (glass.width >= 1024) {
-      expect(side, 'the page has no side column for the tray to stand over').not.toBeNull()
-      expect(Math.abs(box!.l - side!.l), `the tray stands at x=${Math.round(box!.l)} and the side column at x=${Math.round(side!.l)}`).toBeLessThanOrEqual(2)
-      expect(Math.abs(box!.w - side!.w), `the tray is ${Math.round(box!.w)} px wide and the side column ${Math.round(side!.w)}`).toBeLessThanOrEqual(2)
-    } else {
-      expect(box!.t + box!.h, 'the tray hangs below the glass').toBeLessThanOrEqual(glass.height + 1)
-    }
-    await page.getByTestId('tray-close').click({ timeout: 10_000 })
-    await expect(tray).toHaveCount(0)
-    expect(await boxesOf(page, SHEET, ids), 'closing the tray moved the page').toEqual(before)
+    const still = glass.width >= 1024 ? SIDE : []
+    expect(await foldLaws(page, SHEET, { pressed: withReport.first(), fold, within: 'ledger-list', still, before: { pressedTop, boxes: before } }), "a report's fold broke the fold's laws").toEqual([])
+    await fold.locator('[data-detail-back]').click({ timeout: 10_000 })
+    await expect(fold).toHaveCount(0)
+    expect(await boxesOf(page, SHEET, ids), 'closing the report left the page moved').toEqual(before)
     await expect(rows).toHaveCount(FACES[0].served)
 
     // A FACE PRESSED SELECTS. The strip and the list card keep their place and width (the list is as tall as its entries, so its

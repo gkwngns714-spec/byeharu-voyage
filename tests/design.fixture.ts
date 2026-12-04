@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE PAGE LAWS' ONE MEASURING APPARATUS (2026-11-02, owner row 267)
@@ -208,4 +208,43 @@ export async function trayBox(page: Page): Promise<{ l: number; t: number; w: nu
     const r = e.getBoundingClientRect()
     return { l: r.left, t: r.top, w: r.width, h: r.height }
   })
+}
+
+/** A FOLD OPENED IN PLACE (renewal 2026-12-03: the tray over the side column is gone, b-port.md "Go: Tray"; Fold.tsx). The laws of a
+ *  press that unfolds something, measured once for every screen that opens one: the control pressed does not move; the fold stands
+ *  UNDER it (its top at or below the control's foot) and inside `within` (the band it unfolds in), never wider than it; and every
+ *  block in `still` (what stands beside or above the fold: the side column from 1,024) stands exactly where it stood. Returns the
+ *  failures, worded; the caller expects them empty. */
+export async function foldLaws(
+  page: Page,
+  sheet: string,
+  { pressed, fold, within, still, before }: { pressed: Locator; fold: Locator; within: string; still: readonly string[]; before: { pressedTop: number; boxes: Record<string, [number, number, number, number] | null> } },
+): Promise<string[]> {
+  const out: string[] = []
+  const p = await pressed.evaluate((el, s) => {
+    const r = el.getBoundingClientRect()
+    return { top: r.top + (document.querySelector(s)?.scrollTop ?? 0), bottom: r.bottom }
+  }, sheet)
+  if (Math.abs(p.top - before.pressedTop) > 1) out.push(`the control pressed moved ${Math.round(p.top - before.pressedTop)} px`)
+  const f = await fold.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { top: r.top, left: r.left, right: r.right }
+  })
+  if (f.top < p.bottom - 1) out.push(`the fold stands at y=${Math.round(f.top)}, above the foot of what was pressed (${Math.round(p.bottom)})`)
+  const w = await page.evaluate((id) => {
+    const e = document.querySelector(`[data-testid="${id}"]`)
+    if (!e) return null
+    const r = e.getBoundingClientRect()
+    return { left: r.left, right: r.right }
+  }, within)
+  if (w === null) out.push(`there is no ${within} for the fold to stand in`)
+  else if (f.left < w.left - 1 || f.right > w.right + 1) out.push(`the fold (${Math.round(f.left)}..${Math.round(f.right)}) runs out of ${within} (${Math.round(w.left)}..${Math.round(w.right)})`)
+  const now = await boxesOf(page, sheet, still)
+  for (const id of still) if (JSON.stringify(now[id]) !== JSON.stringify(before.boxes[id])) out.push(`${id} moved: ${JSON.stringify(before.boxes[id])} → ${JSON.stringify(now[id])}`)
+  return out
+}
+
+/** Where a control stands before it is pressed, in the sheet's own coordinates (what `foldLaws` measures the press against). */
+export async function pressedTopOf(pressed: Locator, sheet: string): Promise<number> {
+  return pressed.evaluate((el, s) => el.getBoundingClientRect().top + (document.querySelector(s)?.scrollTop ?? 0), sheet)
 }

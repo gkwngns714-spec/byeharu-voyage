@@ -44,9 +44,9 @@ import { firstAtMs, useChartNews } from '../../live/useChartNews'
 //         ECONOMY WATCH  the seven figures the closed economy is judged by (Watch.tsx)
 //         THREE CHARTS   the world's money, what was sold to cities, what was bought from them — each 176 px tall, each
 //                        a press to its large view (StatsChart.tsx)
-//   SIDE  THE MONEY LOG  every move as it happens (or the day's money by kind) — the tray's column, as in the past
+//   SIDE  THE MONEY LOG  every move as it happens (or the day's money by kind)
 //
-// The side is the tray's column and it is USED: the log stands where a tray opened from a chart slides over it. The log shows
+// The side is USED. The log shows
 // its first fifteen moves, the rest one press away ("Show all"), so it ends about where the figures end. What moved, and where
 // (docs/dev-log/2026-11-01-unfold-stats.md §1): the old hero figure is the strip's `World money`, its "today" is the Money
 // flows figure. Every read is exactly what it was — asked every second (statsLive.ts).

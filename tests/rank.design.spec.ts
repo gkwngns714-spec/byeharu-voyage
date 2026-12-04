@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, readGlass } from './unfold.fixture'
-import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, settled as settledSheet, trayBox } from './design.fixture'
+import { DESIGN_GLASSES, ROW_MAX_REM, readDesign, settled as settledSheet } from './design.fixture'
 import { LOCALES } from './korean.paused'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -20,8 +20,8 @@ import { LOCALES } from './korean.paused'
 // glass while the board scrolls" — a line pinned in the panel's header, docking and following the scroll, which the page
 // pattern does not do. Row 267 reverses exactly that — *"too packed"* — so U1, U2 and the pin are gone. What it was right about
 // stands here, restated: U3 (nothing removed: your line, the rows, the countries, the face tabs and the settled caption), U5 (no
-// overlap; cut text carries its full text), U8 (a press on your line opens the fame tray, and closing it leaves the board as it
-// was).
+// overlap; cut text carries its full text), U8 (until 2026-12-03 a press on your line opened the fame tray; the
+// renewal deleted that tray, see (d)).
 //
 // THE LAWS (docs/dev-log/2026-11-03-rank-design.md; screenLayout.ts "THE PAGE"), at 1,440×900, 1,280×800, 1,024×768, 390×844
 // and 320×640:
@@ -33,8 +33,8 @@ import { LOCALES } from './korean.paused'
 //   (c) THE HIERARCHY: the face's key figure (your place on the board; the cities your country holds) at least 24 px with its
 //       label at least 13; a list row at least 52 px — and no list row wider than 36 rem, so the 2026-09-13 complaint ("too much
 //       blank space" between a name and its figure) cannot come back.
-//   (d) A TRAY OPENED FROM A ROW MOVES NOTHING BEHIND IT, and from 1,024 it slides over the page's SIDE column — the same x and
-//       width — because the side is the tray's column.
+//   (d) YOUR LINE IS READ-ONLY (renewal 2026-12-03: its fame tray, which repeated Your standing over the side column, is deleted);
+//       Your standing says your place and fame once.
 //   (e) THE SIDE IS USED: each face has its figures as graphics — Your standing and the Leaders beside the board, Your country and
 //       Cities held beside the countries — and from 1,024 they stand in the side column; a page never has an empty band at its right.
 //   (f) NO SCROLL TRAP: nothing but the sheet scrolls — the page scrolls, a list never scrolls inside itself.
@@ -198,13 +198,14 @@ for (const locale of LOCALES) {
   })
 }
 
-// (d) THE FAME TRAY, OPENED FROM YOUR LINE, MOVES NOTHING BEHIND IT; from 1,024 it stands over the SIDE column — same x, same width.
-// U8 (kept from rank.unfold.spec.ts): a press on your line opens the fame tray, and closing it leaves the board as it was. The
-// other rows are read-only (RankScreen.tsx says why), so the one press the board has is the one measured.
+// (d) YOUR LINE IS READ-ONLY AND YOUR STANDING IS ONE BLOCK (renewal 2026-12-03, one authority per concept): your line opened a fame
+// tray over the side column that said again what Your standing beside it says (the place, the two fames, the ports, the total).
+// The tray is deleted with the overlay it was (b-port.md "Go: Tray"); this spec held it as U8, so U8 is now its replacement: your
+// line is pinned and lit, and it is no button; Your standing carries the place, its count of companies, the fame and its split.
 // And A FACE PRESSED SELECTS (owner rows 6, 15, 25: *"Pressing a control SELECTS. It never collapses, re-flows, replaces or
 // destroys the surface it was pressed on"*): the strip stands where it stood, the other face's card takes the main, and back again.
 for (const glass of DESIGN_GLASSES) {
-  test(`your line's tray moves nothing behind it and stands over the side column; a face pressed selects, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+  test(`your line is read-only and your standing says it once; a face pressed selects, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await open(page, glass)
@@ -215,37 +216,19 @@ for (const glass of DESIGN_GLASSES) {
     // EACH COMPANY ONCE (simplify S8): no Leaders card; the rows stand from the podium's fourth, so a place on the podium is no row
     await expect(page.getByTestId('rank-leaders')).toHaveCount(0)
     for (const place of await page.getByTestId('rank-podium-step').evaluateAll((els) => els.map((e) => e.getAttribute('data-place')))) {
-      expect(await rows.filter({ hasText: new RegExp(`^${place}\b`) }).count(), `place ${place} stands on the podium and again as a row`).toBe(0)
+      expect(await rows.filter({ hasText: new RegExp(`^${place}`) }).count(), `place ${place} stands on the podium and again as a row`).toBe(0)
     }
-    const ids = ['rank-list', ...FACES[0].side]
 
-    // Bring your line under the finger FIRST, then measure: a scroll the browser makes to reach a control is not a move.
     const you = page.getByTestId('rank-you')
     await expect(you, 'the board does not name you').toHaveCount(1)
-    await you.scrollIntoViewIfNeeded()
-    await settled(page)
-    const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
-    await you.click()
-    const tray = page.getByTestId('fame-tray')
-    await expect(tray).toBeVisible()
-    await expect(tray).toContainText(/Trade/)
-    await page.waitForTimeout(500)
-    expect(await boxesOf(page, SHEET, ids), "your line's press moved the page behind its tray").toEqual(before)
-    const box = await trayBox(page)
-    expect(box, 'the tray has no box').not.toBeNull()
-    if (glass.width >= 1024) {
-      expect(side, 'the page has no side column for the tray to stand over').not.toBeNull()
-      expect(Math.abs(box!.l - side!.l), `the tray stands at x=${Math.round(box!.l)} and the side column at x=${Math.round(side!.l)}`).toBeLessThanOrEqual(2)
-      expect(Math.abs(box!.w - side!.w), `the tray is ${Math.round(box!.w)} px wide and the side column ${Math.round(side!.w)}`).toBeLessThanOrEqual(2)
-    } else {
-      expect(box!.t + box!.h, 'the tray hangs below the glass').toBeLessThanOrEqual(glass.height + 1)
-    }
-    await page.getByTestId('tray-close').click({ timeout: 10_000 })
-    await expect(tray).toHaveCount(0)
-    expect(await boxesOf(page, SHEET, ids), 'closing the tray moved the page').toEqual(before)
-    await expect(rows).toHaveCount(total)
-    await expect(you).toHaveCount(1)
+    expect(await you.evaluate((el) => el.tagName), 'your line is a button: it opens a second copy of Your standing').not.toBe('BUTTON')
+    await expect(page.getByTestId('fame-tray')).toHaveCount(0)
+    const standing = page.getByTestId('rank-standing')
+    await expect(standing.getByTestId('rank-place')).toContainText(/of \d/)
+    await expect(standing.getByTestId('rank-fame')).toBeVisible()
+    await expect(standing).toContainText(/Trade/)
+    await expect(standing).toContainText(/Exploration/)
+    await expect(standing).toContainText(/Ports/)
 
     // A FACE PRESSED SELECTS: the strip holds its place and width; the countries take the main and the side; back again, the board
     await page.locator(SHEET).evaluate((e) => e.scrollTo(0, 0))

@@ -55,7 +55,7 @@ async function shot(of: { screenshot: (o: { path: string }) => Promise<Buffer> }
 const noSideways = async (page: Page, what: string) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${what}: the page scrolls sideways`).toBe(true)
 
-/** Open the report in History whose tray holds `testid`; the tray stays open. */
+/** Open the report in History whose fold holds `testid`; the fold stays open. */
 async function openReport(page: Page, testid: string) {
   const rows = page.getByTestId('ledger-row')
   await expect(rows.first()).toBeVisible()

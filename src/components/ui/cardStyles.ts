@@ -45,3 +45,10 @@ export const FLOAT_CARD_CLASS = 'bv-fade-in pointer-events-auto w-full max-w-sm 
  *  the jetty by the plate's ring and one faint raise, its folds clipped to its corner. Both cards wear THIS; they had a copy each
  *  (tests/duplication.spec.ts, 2026-12-04). */
 export const JETTY_CARD_CLASS = 'flex min-w-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-raise ring-1 ring-plate-edge'
+
+/** A BAND OF THE DESK (renewal 2026-12-03, desk.ts): what a card is on a page drawn on the desk. No box, no fill: a brass hairline over
+ *  it and its content on the bare desk. Its head carries no second rule. */
+export const DESK_BAND = 'min-w-0 border-t border-hairline pt-4'
+
+/** The head of a band of the desk: the title over its content, no rule under it (the band's own hairline is over it). */
+export const DESK_HEAD = 'mb-3'

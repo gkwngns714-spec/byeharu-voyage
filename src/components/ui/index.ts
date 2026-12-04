@@ -140,6 +140,7 @@ export { GroupHeading } from './GroupHeading'
 // the whole glass, the side being the tray's column. `Sheet layout="page"` is its container; `StatCell look="stacked|line"`
 // and `ListPanel look="card"` are its figure and its list. Stats is the first screen on it; the rest follow.
 export { Card, CardMark, CardRow, PageSplit, PageThree, StatCard, StatStrip } from './Card'
+export { Desk, useDesk } from './desk'
 export { LanguageSwitch } from './LanguageSwitch'
 
 // 9. BUTTON — flat: primary / secondary / quiet / destructive, 44 and 36, icon.
