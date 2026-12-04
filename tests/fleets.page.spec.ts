@@ -432,6 +432,11 @@ for (const glass of GLASSES) {
         await newPage.getByTestId('fleet-new-yard').click()
         await expect(page).toHaveURL(/\/city\?port=[A-Z]+&place=port$/)
         await expect(page.getByTestId('city-face-panel')).toBeVisible({ timeout: 120_000 })
+        // the door opens as a fold under HQ's picture, its own history step (renewal B, 2026-12-03: "Back closes the last thing
+        // opened, then leaves the tab"): the first Back shuts it on HQ, the second returns to Fleets
+        await page.goBack()
+        await expect(page.getByTestId('city-open-panel')).toHaveCount(0)
+        await expect(page).toHaveURL(/\/city(\?|$)/)
         await page.goBack()
         await expect(page.getByTestId('fleets')).toBeVisible({ timeout: 120_000 })
       })

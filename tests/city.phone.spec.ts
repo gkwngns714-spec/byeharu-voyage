@@ -52,8 +52,8 @@ async function walk(page: Page, glass: Glass): Promise<string[]> {
   await page.goto('city')
   await ready(page)
   await expect(page.getByTestId('city-screen')).toBeVisible()
-  await expect(page.getByTestId('city-hall-panel')).toBeVisible()
-  await settled(page.getByTestId('city-hall-panel'))
+  // 2026-12-03 (HQ is a place): no door stands open on arrival; each is pressed on the picture, and its fold opens under it
+  await expect(page.getByTestId('city-picture')).toBeVisible()
   const found: string[] = []
   const at = `${glass.width}×${glass.height}`
   for (const tile of TILES) {
@@ -88,7 +88,7 @@ async function walk(page: Page, glass: Glass): Promise<string[]> {
       // …and PLACE it: the house's own open request is a line on the Requests face (what it is, the sum held, a Cancel) — its Cancel stood 43 px past the
       // panel's edge at 390 and 78 at 320, a button nobody could press, because the canary has no open request until one is placed
       await page.getByTestId('city-request-place').click()
-      await expect(page.locator('[data-detail-page]')).toHaveCount(0)
+      await expect(page.locator('[data-detail-page]:not([data-testid^="hq-sheet-"])')).toHaveCount(0)
       await expect(page.locator('[data-testid^="city-open-request-"]').first()).toBeVisible({ timeout: 30_000 })
       await page.waitForTimeout(600)
       found.push(...defects(`${at} market requests · one open`, await readGlass(page, 'city-face-panel', null, '[data-testid="city-face-panel"]')))
@@ -177,8 +177,7 @@ async function innGuests(page: Page, glass: Glass): Promise<string[]> {
   await page.setViewportSize(glass)
   await page.goto('city')
   await ready(page)
-  await expect(page.getByTestId('city-screen')).toBeVisible()
-  await expect(page.getByTestId('city-hall-panel')).toBeVisible()
+  await expect(page.getByTestId('city-picture')).toBeVisible()
   await press(page, 'inn')
   // the room is a page of its own in the HQ (Captains here > the Inn page: crew, supplies, the guests)
   await page.getByTestId('city-inn-captains').click()

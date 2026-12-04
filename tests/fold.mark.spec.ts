@@ -4,7 +4,8 @@ import { serveHqLit } from './hqLit.fixture'
 
 // THE FOLD MARK (owner 2026-12-02: "i can't distinguish which to fold"; components/ui/Fold.tsx `FoldMark`, foldPlace.ts `FOLD`).
 // Every control on HQ that opens a fold wears the one chevron and `aria-expanded`; the one whose fold stands is open (true) and lit;
-// a control that does not fold (the five places, the filter chips) wears none; nothing is wider than the glass.
+// a control that does not fold wears none: the five places' plates on HQ's picture (their open state is the brass halo, 2026-12-03) and
+// the filter chips; nothing is wider than the glass.
 
 test.beforeEach(async ({ request, baseURL }) => {
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
@@ -49,8 +50,8 @@ for (const glass of GLASSES) {
     expect(await page.locator('[data-testid^="city-building-"] svg.fold-mark, [data-testid^="hq-filter-"] svg.fold-mark').count()).toBe(0)
     expect(await page.locator('[data-testid^="city-building-"][data-fold-trigger], [data-testid^="hq-filter-"][data-fold-trigger]').count()).toBe(0)
 
-    // OPEN: press a worker's row, the Report plate and More in turn; the control pressed is open and lit while its fold stands
-    for (const id of ['corp-worker', 'city-office-report', 'hq-moves-more', 'corp-ledger-open']) {
+    // OPEN: press a worker's row, the Invest door, More and the Ledger's Report in turn; the control pressed is open and lit while its fold stands
+    for (const id of ['corp-worker', 'city-office-invest', 'hq-moves-more', 'corp-ledger-open']) {
       const trigger = page.getByTestId(id).first()
       if ((await trigger.count()) === 0 || !(await trigger.isEnabled())) continue
       await trigger.scrollIntoViewIfNeeded()

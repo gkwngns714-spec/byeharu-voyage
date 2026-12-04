@@ -157,35 +157,8 @@ for (const locale of LOCALES) {
   test.describe(`lit screens — ${locale} at 320×640`, () => {
     test.use({ locale, viewport: { width: 320, height: 640 } })
 
-    test("the HQ's title: the name and the kind are one line each, the kind under the name where they do not fit", async ({ page }) => {
-      await open(page, 'city')
-      await expect(page.getByTestId('city-building-grid')).toBeVisible({ timeout: 120_000 })
-      const read = await page.evaluate(() => {
-        const set = (id: string, text: string) => {
-          const el = document.querySelector(`[data-testid="${id}"]`)
-          if (!el) return null
-          const node = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text | null
-          if (!node) return null
-          node.data = text
-          const r = document.createRange()
-          r.selectNodeContents(node)
-          const rects = [...r.getClientRects()].filter((b) => b.width > 0.5)
-          return { lines: new Set(rects.map((b) => Math.round(b.top))).size, box: el.getBoundingClientRect() }
-        }
-        set('city-name', 'Port Royal')
-        set('city-kind', 'Island capital')
-        const name = set('city-name', 'Port Royal')
-        const kind = set('city-kind', 'Island capital')
-        if (!name || !kind) return null
-        const over = kind.box.left < name.box.right - 1 && kind.box.right > name.box.left + 1 && kind.box.top < name.box.bottom - 1 && kind.box.bottom > name.box.top + 1
-        return { name: name.lines, kind: kind.lines, over, right: Math.max(name.box.right, kind.box.right), glass: window.innerWidth }
-      })
-      expect(read, 'the HQ draws no title with a kind').not.toBeNull()
-      expect(read!.name, `${locale}: "Port Royal" stands on ${read!.name} lines`).toBe(1)
-      expect(read!.kind, `${locale}: "Island capital" stands on ${read!.kind} lines`).toBe(1)
-      expect(read!.over, `${locale}: the kind stands over the name`).toBe(false)
-      expect(read!.right, `${locale}: the title stands past the glass`).toBeLessThanOrEqual(read!.glass)
-    })
+    // the HQ's title (the city's name and its kind) went with the old frame (2026-12-03): the city's name is the top bar's place, printed
+    // whole there (tests/nav.geometry.spec.ts, the bar's place at 320)
 
     test('five choices keep their words inside their own cells', async ({ page }) => {
       // THE CODEX'S FIVE FACES: the game's set of five since Trade's face strip went (2026-11-16, #755: City · Invest · Report

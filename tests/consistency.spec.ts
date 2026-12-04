@@ -1,6 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { toPlaces } from './hqPlaces.fixture'
 import { NAV_CELLS, tabWord } from '../src/app/navTabs'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -414,7 +413,7 @@ for (const size of SIZES) {
       if (route !== 'stats') panelsMet += await panelsHere()
       // THE CITY'S FIGURES ARE SERVED, NOT PLACEHOLDERS: wait for the hall read before the dash
       // sweep, or a slow first read would be mistaken for a dash where a figure is owed.
-      if (route === 'city') await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
+      if (route === 'city') await page.getByTestId('city-picture').waitFor({ timeout: 60_000 })
       // The desk is held to the dash ban too (row 37 fixed): its good sparkline draws nothing below
       // two served points, and `sparkAbsence` below proves every gap is the served absence itself.
       failures.push(...violations(await snapshot(page), `${size.width} ${route}`))
@@ -479,62 +478,9 @@ for (const size of SIZES) {
   })
 }
 
-// ── THE CITY PAGE — the doors, the figures and the glass (passing today) ────────────────────────
-for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }] as const) {
-  test(`HQ at ${size.width}×${size.height}: every building door visible, the page's own scroll, the rail at the foot`, async ({ page, request, baseURL }) => {
-    test.setTimeout(300_000)
-    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-    await page.setViewportSize(size)
-    await screen(page, 'city')
-    // 2026-11-23 (the HQ command board, docs/design/hq-command-2026-11-23.md): the board stands first and the doors under it, so the
-    // doors are whole on the glass once she has scrolled to them (the places' own glass, as hq.design's laws (g) and (h) read it)
-    await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
-    await toPlaces(page)
-    const m = await page.evaluate(() => {
-      const pick = (id: string) => {
-        const el = document.querySelector(`[data-testid="${id}"]`)
-        if (!el) return null
-        const r = el.getBoundingClientRect()
-        return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }
-      }
-      const tiles = [...document.querySelectorAll('[data-testid^="city-building-"]')]
-        .filter((e) => /^city-building-(hall|market|production|port|inn)$/.test(e.getAttribute('data-testid') ?? ''))
-        .map((e) => {
-          const r = e.getBoundingClientRect()
-          return {
-            id: e.getAttribute('data-testid') ?? '',
-            w: Math.round(r.width),
-            h: Math.round(r.height),
-            inView: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1,
-          }
-        })
-      const de = document.documentElement
-      return {
-        tiles,
-        boxes: { header: pick('city-header'), buildings: pick('city-buildings'), split: pick('city-top'), grid: pick('city-building-grid'), rail: pick('city-rail'), hall: pick('city-hall-panel'), image: pick('city-info-image') },
-        doc: { sw: de.scrollWidth, cw: de.clientWidth, sh: de.scrollHeight, ch: de.clientHeight },
-      }
-    })
-    expect(m.doc.sh, 'the HQ page scrolls down').toBeLessThanOrEqual(m.doc.ch + 1)
-    expect(m.doc.sw, 'the HQ page scrolls sideways').toBeLessThanOrEqual(m.doc.cw + 1)
-    expect(m.tiles.length, 'the HQ frame must show all five doors (Hall · Market · Production · Port · Inn)').toBe(5)
-    for (const t of m.tiles) {
-      expect(t.inView, `${t.id} is pushed off the glass at ${size.width}`).toBe(true)
-      expect(t.h, `${t.id} is ${t.h}px tall`).toBeGreaterThanOrEqual(44)
-      expect(t.w, `${t.id} is ${t.w}px wide`).toBeGreaterThanOrEqual(44)
-    }
-    // THE FRAME'S ORDER AND AIR (owner, 2026-10-31: "Pack them up … without scrolling down"): the
-    // six doors stand above the split, the figures below it, and the rail follows the figures with
-    // no dead band. (2026-11-11: the frame's "Your earnings" card is gone, the status strip prints the purse; the split is read by its own box.)
-    const b = m.boxes
-    expect(b.header !== null && b.buildings !== null && b.grid !== null && b.split !== null && b.rail !== null, 'a HQ frame block is missing').toBe(true)
-    expect(b.grid!.b, 'the six doors overlap the split below them').toBeLessThanOrEqual(b.split!.t + 1)
-    // (2026-11-04, the HQ is a page: row 267 reverses the packed frame — the page scrolls above a rail that stays on the glass's foot, so the "no dead band"
-    // law of the 100dvh frame becomes "the rail stands at the glass's bottom edge"; the doors stand above the panel.)
-    expect(Math.abs(b.rail!.b - size.height), 'the rail is not at the glass foot').toBeLessThanOrEqual(1)
-    expect(b.rail!.b, 'the rail hangs below the glass').toBeLessThanOrEqual(size.height + 1)
-  })
-}
+
+// HQ's frame tests (the six doors' grid, the split, the hall at 320) went with the frame itself (2026-12-03, the port: HQ is a picture
+// whose doors fold open under it; tests/hq.port.spec.ts holds its laws: a press moves no door, one history step, nothing sideways).
 
 // ── THE CITY RAIL IS THE SHELL RAIL (#426) ─────────────────────────────────────────────────────
 test('the City rail equals the shell rail, cell for cell', async ({ page, request, baseURL }) => {
@@ -552,102 +498,6 @@ test('the City rail equals the shell rail, cell for cell', async ({ page, reques
   for (const [i, c] of city.entries()) expect(c.href).toBe(shell[i].href)
 })
 
-test('HQ: a building press changes only the split; the six doors and the frame stay at 390 and 320', async ({ page, request, baseURL }) => {
-  test.setTimeout(300_000)
-  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-  const FRAME = ['city-header', 'city-buildings', 'city-building-grid', 'city-rail']
-  for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
-    await page.setViewportSize(size)
-    await screen(page, 'city')
-    await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
-    // the doors stand under the command board (2026-11-23): the frame is read where the player scrolls to them
-    await toPlaces(page)
-    const boxes = () =>
-      page.evaluate((ids: string[]) =>
-        ids
-          .map((id) => {
-            const el = document.querySelector(`[data-testid="${id}"]`)
-            if (!el) return `${id}:missing`
-            const r = el.getBoundingClientRect()
-            return `${id}:${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`
-          })
-          .join('|'), FRAME)
-    const before = await boxes()
-    // AT 390 THE HALL ITSELF NEEDS NO SCROLL (owner: "right now city hall i need to scroll down").
-    if (size.width === 390) {
-      const fit = await page.getByTestId('city-hall-scroll').evaluate((el) => ({ sh: (el as HTMLElement).scrollHeight, ch: (el as HTMLElement).clientHeight }))
-      expect(fit.sh, 'the hall panel scrolls at 390').toBeLessThanOrEqual(fit.ch + 1)
-    }
-    // (Production takes the whole page under the doors, owner 2026-11-06: tests/city.production.spec.ts holds it.)
-    for (const b of ['hall', 'market', 'port', 'inn']) {
-      await page.getByTestId(`city-building-${b}`).click()
-      await page.waitForTimeout(350)
-      if (b === 'hall') {
-        expect(await page.getByTestId('city-face-panel').count(), 'the hall opened a face panel').toBe(0)
-        await expect(page.getByTestId('city-hall-panel')).toBeVisible()
-      } else {
-        const panel = page.getByTestId('city-face-panel')
-        await expect(panel).toBeVisible()
-        await expect(panel).toHaveAttribute('data-building', b)
-        const w = (await panel.boundingBox())!.width
-        expect(w, `the ${b} face is a full-screen layer, not the in-place panel`).toBeLessThan(size.width - 1)
-      }
-      expect(await boxes(), `pressing ${b} moved the HQ frame at ${size.width}`).toBe(before)
-      const m = await page.evaluate(() => ({
-        sw: document.documentElement.scrollWidth,
-        cw: document.documentElement.clientWidth,
-        sh: document.documentElement.scrollHeight,
-        ch: document.documentElement.clientHeight,
-      }))
-      expect(m.sh, `pressing ${b} scrolled the page at ${size.width}`).toBeLessThanOrEqual(m.ch + 1)
-      expect(m.sw, `pressing ${b} sheared the page sideways at ${size.width}`).toBeLessThanOrEqual(m.cw + 1)
-    }
-    // Back to the hall; the frame is still where it was.
-    await page.getByTestId('city-building-hall').click()
-    await expect(page.getByTestId('city-hall-panel')).toBeVisible()
-    expect(await boxes(), `returning to the hall moved the frame at ${size.width}`).toBe(before)
-  }
-})
-
-// THE HALL AT 320 — MEASURED, NOT EXCUSED (the city slice packed it: #429/#430). The old
-// `test.fixme` here excused a defect that no longer exists; a skip is a red in CI's counting, so
-// this is a real test now, held to the numbers measured on the served build (2026-11-01,
-// origin/main 0ef5281f): FOLDED — page 568/568, panel 278/278 (no scroll); EXPANDED — page
-// 568/568 (still flat), the book 125 px inside a 278-px panel, panel scroll 289/278: 11 px of
-// scroll INSIDE the panel and never on the page. A regression past those numbers fails here.
-test('HQ at 320: the page never scrolls; the folded hall fits, and the expanded book keeps its measured 11 px', async ({ page, request, baseURL }) => {
-  test.setTimeout(300_000)
-  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-  await page.setViewportSize({ width: 320, height: 568 })
-  await screen(page, 'city')
-  await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
-  const read = () =>
-    page.evaluate(() => {
-      const de = document.documentElement
-      const panel = document.querySelector('[data-testid="city-hall-scroll"]') as HTMLElement
-      const book = document.querySelector('[data-testid="city-hall-book"]')
-      return {
-        page: { sh: de.scrollHeight, ch: de.clientHeight },
-        panel: { sh: panel.scrollHeight, ch: panel.clientHeight },
-        book: book === null ? null : Math.round(book.getBoundingClientRect().height),
-      }
-    })
-
-  // FOLDED — the page is flat and the panel fits
-  const folded = await read()
-  expect(folded.page.sh, `the page scrolls at 320: ${folded.page.sh}/${folded.page.ch}`).toBeLessThanOrEqual(folded.page.ch + 1)
-  expect(folded.panel.sh, `the folded hall scrolls: ${folded.panel.sh}/${folded.panel.ch}`).toBeLessThanOrEqual(folded.panel.ch + 1)
-  expect(folded.book, 'the book stands open before its fold is pressed').toBeNull()
-
-  // EXPANDED — the page stays flat; the book scrolls INSIDE the panel by its measured 11 px
-  await page.getByTestId('city-hall-influence').click()
-  await expect(page.getByTestId('city-hall-book')).toBeVisible()
-  const open = await read()
-  expect(open.page.sh, `expanding the book scrolled the page at 320: ${open.page.sh}/${open.page.ch}`).toBeLessThanOrEqual(open.page.ch + 1)
-  const inner = open.panel.sh - open.panel.ch
-  expect(inner, `the expanded book no longer overflows its panel — re-state this truth: ${open.panel.sh}/${open.panel.ch}`).toBeGreaterThanOrEqual(0)
-  expect(inner, `the expanded book's internal scroll grew past its measured 11 px: ${open.panel.sh}/${open.panel.ch}`).toBeLessThanOrEqual(12)
-})
 
 // ── ONE HOME PER FACT (owner, 2026-10-31: *"no info duplicate info needed… this goes for every
 // parts of the game"*) ─────────────────────────────────────────────────────────────────────────

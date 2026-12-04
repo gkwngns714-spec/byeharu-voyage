@@ -108,6 +108,11 @@ for (const size of SIZES) {
       await expect(page.getByTestId('port-production')).toBeVisible({ timeout: 30_000 })
       if (size.width < 1024) await page.getByTestId('port-production').getByRole('tab', { name: 'Cargo', exact: true }).click()
       await expect(page.getByTestId('cargo-row').first()).toBeVisible({ timeout: 30_000 })
+      // HQ's Production door is a fold under the quay picture, its own Back step (renewal B, 2026-12-03, app/HqSheet.tsx): the first
+      // Back closes it on HQ, the second returns to the Office
+      await page.goBack()
+      await expect(page).toHaveURL(/\/city(\?|$)/)
+      await expect(page.getByTestId('city-open-panel')).toHaveCount(0)
       await page.goBack()
       await expect(page.getByTestId('desk-city')).toBeVisible({ timeout: 30_000 })
       // Inn: hire crew
