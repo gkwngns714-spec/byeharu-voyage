@@ -10,7 +10,7 @@ import { CaptainAshore, CaptainDismiss, CaptainPlacesLine, CaptainUpgrades, Capt
 import { useWorld } from './worldStore'
 import { t as tl } from '../lib/i18n'
 import { ROLE_ORDER, jobWord, roleKeyWord, roleOf, roleRank, roleWord, traitWorks } from './captainWords'
-import { CaptainPortrait, LevelRing, TraitChips } from './captainLook'
+import { CaptainPortrait, LevelLine, TraitChips } from './captainLook'
 import { Mark } from './LevelTiles'
 import { levelsThatMatter } from './captainMarks'
 
@@ -164,10 +164,10 @@ function CaptainSheet({ captain, face }: { captain: YourCaptain; face: YourCapta
           </span>
         </div>
       </div>
-      {/* HER LEVELS AS RINGS, the two that matter first; a level her company's caps holds back says so under them */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-2" data-testid="captain-levels">
+      {/* HER LEVELS, a line each, the two that matter first; a level her company's caps holds back says so under them */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 pb-2" data-testid="captain-levels">
         {[...matter, ...captain.levels.filter((l) => !matter.includes(l))].map((l) => (
-          <LevelRing key={l.track} level={l} size={40} />
+          <LevelLine key={l.track} level={l} />
         ))}
       </div>
       {captain.levels.flatMap((l) =>

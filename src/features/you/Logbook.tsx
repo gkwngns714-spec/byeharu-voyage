@@ -160,15 +160,13 @@ function Slot({ seen, name, level, children }: { seen: boolean; name: string; le
       data-testid="logbook-slot"
       data-seen={seen ? 'true' : 'false'}
       data-level={level}
-      className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-plate ring-1 ring-inset ${
-        seen ? 'bg-surface-2 text-accent ring-plate-edge' : 'bg-night-deep text-ink-faint ring-edge'
-      }`}
+      className={`relative flex aspect-square items-center justify-center ${seen ? 'text-accent' : 'text-ink-faint'}`}
     >
       <span className={seen ? 'flex' : 'flex opacity-45 grayscale'} aria-hidden="true">
         {children}
       </span>
       {level !== undefined && (
-        <span className="absolute right-0 bottom-0 rounded-tl-plate bg-night-deep px-1 text-t-caption leading-4 font-bold tabular-nums text-accent" aria-hidden="true">
+        <span className="absolute right-0 bottom-0 px-1 text-t-caption leading-4 font-bold tabular-nums text-accent" aria-hidden="true">
           {formatInt(level)}
         </span>
       )}

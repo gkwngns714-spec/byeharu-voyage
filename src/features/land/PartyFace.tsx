@@ -116,7 +116,7 @@ export function PartyFace({ v }: { v: Lit }) {
           <FigurePair label={t('land.toBook')} value={<span data-testid="land-to-book-n">{formatInt(waits)}</span>} tone={waits > 0 ? 'accent' : 'ink'} />
         </div>
         {/* what waits, by name: the good and the rare finds (the line's room is held, so a Collect moves nothing) */}
-        <p className="min-h-5 text-t-caption break-words tabular-nums text-ink-muted" data-testid="land-to-book">
+        <p className="-mt-2 min-h-5 text-t-caption break-words tabular-nums text-ink-muted" data-testid="land-to-book">
           {[waits > 0 ? `${formatInt(waits)} ${goodName(p.good ?? p.waiting_good)}` : '', foundWord(p.found_waiting, goodName)].filter(Boolean).join(' · ')}
         </p>
         <Hairline />
@@ -137,15 +137,8 @@ export function PartyFace({ v }: { v: Lit }) {
             />
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="primary" size="lg" busy={busy === 'collect'} disabled={busy !== null || nothingWaits} onClick={() => press('collect', () => cmdLandCollect())} data-testid="land-collect">
-            {t('land.collect')}
-          </Button>
-          <Button variant="secondary" size="lg" busy={busy === 'home'} disabled={busy !== null || !out || pr.state === 'returning'} onClick={() => press('home', () => cmdLandHome())} data-testid="land-home">
-            {t('land.home')}
-          </Button>
-        </div>
-        <div className="min-h-6" data-testid="land-refusal-slot">
+        {/* the answer's line stands above the presses, its room held, so the card ends on the presses */}
+        <div className="-my-1 min-h-6" data-testid="land-refusal-slot">
           {refusal ? (
             <Note tone="danger" code={refusal.code} figures={refusal.figures}>
               {refusal.sentence}
@@ -159,6 +152,14 @@ export function PartyFace({ v }: { v: Lit }) {
               {t('land.back', { list: foundWord(back, goodName) })}
             </Note>
           ) : null}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="primary" size="lg" busy={busy === 'collect'} disabled={busy !== null || nothingWaits} onClick={() => press('collect', () => cmdLandCollect())} data-testid="land-collect">
+            {t('land.collect')}
+          </Button>
+          <Button variant="secondary" size="lg" busy={busy === 'home'} disabled={busy !== null || !out || pr.state === 'returning'} onClick={() => press('home', () => cmdLandHome())} data-testid="land-home">
+            {t('land.home')}
+          </Button>
         </div>
         {out && terms && !terms.home && (
           <p className="text-t-caption break-words text-ink-faint" data-testid="land-far-line">

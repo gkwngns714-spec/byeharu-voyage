@@ -27,6 +27,7 @@ export function MarkRowHead({ aside, figure }: { aside: ReactNode; figure: React
 
 export function MarkRow({
   icon,
+  mark,
   label,
   figure,
   aside,
@@ -35,7 +36,9 @@ export function MarkRow({
   className = '',
   ...rest
 }: {
-  icon: IconName
+  /** The row's glyph from the icon set; or `mark`, a glyph drawn by the caller (a level's own mark). One of the two. */
+  icon?: IconName
+  mark?: ReactNode
   /** One or two words: the figure's name. */
   label: ReactNode
   /** The figure (a `Figure` or a `Counter`). */
@@ -48,9 +51,9 @@ export function MarkRow({
   className?: string
 } & { 'data-testid'?: string }) {
   return (
-    <div className={`min-w-0 py-1.5 ${className}`} data-mark-row={icon} {...rest}>
+    <div className={`min-w-0 py-1.5 ${className}`} data-mark-row={icon ?? ''} {...rest}>
       <div className="flex min-h-8 items-center gap-2">
-        <Icon name={icon} size={18} className="shrink-0 text-ink-muted" />
+        {icon ? <Icon name={icon} size={18} className="shrink-0 text-ink-muted" /> : <span className="flex w-[18px] shrink-0 justify-center">{mark}</span>}
         <span className="min-w-0 flex-1 break-words text-t-label text-ink-muted">{label}</span>
         {aside !== undefined && <span className={COLUMN}>{aside}</span>}
         <span className={aside !== undefined ? COLUMN : 'shrink-0'}>{figure}</span>
