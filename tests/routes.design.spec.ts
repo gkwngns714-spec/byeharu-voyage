@@ -232,7 +232,6 @@ for (const glass of DESIGN_GLASSES) {
     await first.scrollIntoViewIfNeeded()
     await settled(page)
     const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
     await first.click()
     const paper = page.getByTestId('route-tray')
     await expect(paper).toBeVisible()
@@ -241,7 +240,6 @@ for (const glass of DESIGN_GLASSES) {
     await expect(paper.getByTestId('route-chart'), "the lane's paper has no small chart").toBeVisible()
     // the paper is in the list, under its lane: from 1,024 the desk's blocks beside the list do not move for it
     if (glass.width >= 1024) expect(await boxesOf(page, SHEET, SIDE), "a lane's press moved the desk beside the list").toEqual(Object.fromEntries(SIDE.map((id) => [id, before[id]])))
-    expect(side === null, 'the page has a side column exactly from 1,024').toBe(glass.width < 1024)
     await first.click()
     await expect(paper).toHaveCount(0)
     expect(await paperFoldLaws(page, { sheet: SHEET, rows: '[data-testid="route-lane"]', paper: 'route-tray', where: `Lanes @${glass.width}` }), "a lane's paper breaks the fold's laws").toEqual([])

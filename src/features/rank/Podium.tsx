@@ -99,7 +99,7 @@ function EmptyPodium({ label }: { label: string }) {
   )
 }
 
-/** YOUR LINE, PINNED: the first thing under the podium, a whole line of the card (no wider than a row may be). */
+/** YOUR LINE, PINNED: the first thing under the podium, a whole line of the list (no wider than a row may be). */
 export function Pinned({ children }: { children: ReactNode }) {
   return (
     <div className="col-span-full mb-2 max-w-[36rem]" data-testid="rank-pinned">

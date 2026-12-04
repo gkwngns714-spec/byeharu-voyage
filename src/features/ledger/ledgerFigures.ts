@@ -2,8 +2,8 @@ import type { LedgerEvent } from '../../lib/rpc'
 import type { TKey } from '../../lib/i18n'
 import type { IconName } from '../../components/ui'
 
-// THE RECORD'S FIGURES — what the History page's side column prints, derived from the SERVED entries and nothing else
-// (2026-11-03, the page slice; owner row 267: *"too packed"* — the side column is the tray's and is used).
+// THE RECORD'S FIGURES — what the History page's desk prints, derived from the SERVED entries and nothing else
+// (2026-11-03, the page slice; owner row 267: *"too packed"*).
 //
 // WHAT THIS IS. Pure readings of `world.ledger`'s page: which face an entry belongs to, the entries under their day, the money
 // of a set of entries (in, out, net, every move as a bar), the record's shape by kind, and the biggest moves. Every figure is a

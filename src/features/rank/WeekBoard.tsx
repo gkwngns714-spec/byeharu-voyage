@@ -9,7 +9,7 @@ import { BoardPage, BoardRow, Pinned, Podium } from './Podium'
 // profit (earned less lost, public.history_company_day), counted by the history job's run. ONE read, `world.houses_week()`, asked by
 // RankScreen (it decides whether this face exists: dark, the server answers {on: false} and the face is not offered). Nothing is ranked
 // here: every place, tie, count and gap is served. The page is Captains' pattern (2026-11-23, slice 8: Podium.tsx): MAIN the board as
-// one list card — the top three on a podium, your line pinned at its head and lit, every row the place, the flag and the whole name,
+// rows of the page: the top three on a podium, your line pinned at its head and lit, every row the place, the flag and the whole name,
 // the profit and a bar against the first (green a gain, red a loss); SIDE your standing: the place "of 874", the profit, the house ahead.
 
 export function WeekBoard({ read }: { read: HousesWeek | null }) {

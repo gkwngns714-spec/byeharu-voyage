@@ -143,7 +143,7 @@ function RoutesBody({ title }: { title: string }) {
                 icon="route"
                 title={t('routes.lanes')}
                 count={formatInt(board.routes.length)}
-                // THE 44-PX FLOOR (the audit, 2026-10-31): it is the card's one secondary action, so it takes the md size.
+                // THE 44-PX FLOOR (the audit, 2026-10-31): it is the list's one secondary action, so it takes the md size.
                 trailing={
                   <Button variant="quiet" onClick={refresh} busy={refreshing} busyLabel={t('routes.reading')} data-testid="routes-refresh">
                     {t('routes.readAgain')}
@@ -159,7 +159,7 @@ function RoutesBody({ title }: { title: string }) {
                     <Segmented segments={ORDERS.map((o) => ({ id: o.id, label: t(o.label) }))} value={order} onChange={setOrder} label={t('routes.sortLabel')} />
                   </>
                 }
-                // THE LANES THE WORLD HOLDS BEYOND THE BOARD: the one caption of the card says the cut
+                // THE LANES THE WORLD HOLDS BEYOND THE BOARD: the one caption of the list says the cut
                 footer={board.omitted > 0 ? <Hint>{t('routes.omitted', { n: formatInt(board.omitted), count: board.omitted })}</Hint> : undefined}
                 data-testid="routes-list"
               >
@@ -242,7 +242,7 @@ function Side({ board, rows, order }: { board: RouteBoard; rows: readonly RouteB
         </div>
         {figures.lanes > 0 && <StackedBar parts={reach} format={formatInt} label={t('routes.byReach')} className="mt-5" data-testid="routes-reach" />}
       </Desk>
-      {/* THE TOP LANES FOLLOW THE ORDER ON THE GLASS: the card's one small control is the order's word */}
+      {/* THE TOP LANES FOLLOW THE ORDER ON THE GLASS: the block's one small word is the order's word */}
       <Desk icon="trophy" title={t('routes.top')} aside={<span className="text-t-label text-ink-muted">{t(ORDERS.find((o) => o.id === order)!.label)}</span>} data-testid="routes-top">
         <RankBars rules={false} format={format} empty={empty} rows={topRows} />
       </Desk>

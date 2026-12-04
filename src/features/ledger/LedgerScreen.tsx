@@ -56,8 +56,8 @@ const markOf = (kind: string): IconName => {
   return face === undefined ? 'ledger' : FACE_ICON[face]
 }
 
-/** How many moves the Biggest board ranks, and how many bars the Money card draws (about forty is the most that reads in a
- *  side card — SignedBars.tsx). */
+/** How many moves the Biggest board ranks, and how many bars the Money block draws (about forty is the most that reads in a
+ *  desk block — SignedBars.tsx). */
 const BOARD = 5
 const BARS = 40
 

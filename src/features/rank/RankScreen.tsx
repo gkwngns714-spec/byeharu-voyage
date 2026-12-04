@@ -219,7 +219,7 @@ function Board({
   // THE BAR'S MEASURE: the board's first row (the server's order is the ranking — a slice, never a sort)
   const widest = Math.abs(lines.rows[0]?.total_fame ?? 0)
   // 2026-11-23 (slice 8): a row is a mark, a figure and a bar — the place, the flag and the whole name, the fame, a bar against the
-  // first. "tied" left the row: two houses level wear the same place, and the tray still says it. Your line in its place is lit; the
+  // first. "tied" left the row: two houses level wear the same place, and your fame's paper still says it. Your line in its place is lit; the
   // one press it opens is your PINNED line at the head of the list (`rank-you`).
   const row = (r: Line, pinned = false) => (
     <BoardRow

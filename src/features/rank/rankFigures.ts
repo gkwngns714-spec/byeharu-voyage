@@ -1,7 +1,7 @@
 import type { NationStandings, StandingsBoard } from '../../lib/rpc'
 
-// THE BOARD'S FIGURES — what the Rank page's side column prints, read off the SERVED board and nothing else (2026-11-03, the
-// page slice; owner row 267: *"too packed"* — the side column is the tray's and is used).
+// THE BOARD'S FIGURES — what the Rank page's desk prints, read off the SERVED board and nothing else (2026-11-03, the
+// page slice; owner row 267: *"too packed"*).
 //
 // WHAT THIS IS. Pure readings of `world.standings` (0025) and `world.nation_standings` (0148): one house's line in one shape
 // whether it is a row of the board or the `you` the board carries off its end, the leaders (the first rows, as served — the

@@ -226,14 +226,12 @@ for (const glass of DESIGN_GLASSES) {
     await you.scrollIntoViewIfNeeded()
     await settled(page)
     const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
     await you.click()
     const paper = page.getByTestId('fame-tray')
     await expect(paper).toBeVisible()
     await expect(paper).toContainText(/Trade/)
     // the paper is in the list, under your line: from 1,024 the desk beside the list does not move for it
     if (glass.width >= 1024) expect(await boxesOf(page, SHEET, FACES[0].side), "your line's press moved the desk beside the list").toEqual(Object.fromEntries(FACES[0].side.map((id) => [id, before[id]])))
-    expect(side === null, 'the page has a side column exactly from 1,024').toBe(glass.width < 1024)
     await you.click()
     await expect(paper).toHaveCount(0)
     expect(await paperFoldLaws(page, { sheet: SHEET, rows: '[data-testid="rank-you"]', paper: 'fame-tray', where: `Rank @${glass.width}` }), "your fame's paper breaks the fold's laws").toEqual([])

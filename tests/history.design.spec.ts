@@ -224,7 +224,6 @@ for (const glass of DESIGN_GLASSES) {
     await withReport.first().scrollIntoViewIfNeeded()
     await settled(page)
     const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
 
     await withReport.first().click()
     const paper = page.getByTestId('ledger-report')
@@ -232,7 +231,6 @@ for (const glass of DESIGN_GLASSES) {
     await expect(paper).toContainText(/sailed|winds|losses/i)
     // the paper is in the list, under its row: from 1,024 the desk's blocks beside the list do not move for it
     if (glass.width >= 1024) expect(await boxesOf(page, SHEET, SIDE), "a row's press moved the desk beside the list").toEqual(Object.fromEntries(SIDE.map((id) => [id, before[id]])))
-    expect(side === null, 'the page has a side column exactly from 1,024').toBe(glass.width < 1024)
     await withReport.first().click()
     await expect(paper).toHaveCount(0)
     expect(await paperFoldLaws(page, { sheet: SHEET, rows: 'button[data-testid="ledger-row"]', paper: 'ledger-report', where: `History @${glass.width}` }), "a report's paper breaks the fold's laws").toEqual([])

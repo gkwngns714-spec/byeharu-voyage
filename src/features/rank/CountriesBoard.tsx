@@ -13,9 +13,9 @@ import { useT } from '../../lib/i18n'
 // `world.nation_standings()`: every country's cities — home and won — the cities won this week, and
 // its three biggest givers. Nothing is counted here; the server counts `public.port_nation`.
 //
-// ON THE PAGE (2026-11-03, owner row 267; RankScreen.tsx has the pattern): MAIN is the countries as ONE list card — a row a
+// ON THE PAGE (2026-11-03, owner row 267; RankScreen.tsx has the pattern): MAIN is the countries as rows of the page, a row a
 // country, the cities it holds at the row's edge, home · won · this week · its givers under the line, the rows in as many
-// columns as the main holds; the SIDE is the tray's column, holding YOUR COUNTRY as graphics (the cities it holds at 24 px,
+// columns as the main holds; the DESK beside them holds YOUR COUNTRY as figures (the cities it holds at 24 px,
 // home and won as one stacked bar, this week as a line) and CITIES HELD — every country's figure as ranked bars, yours lit.
 // Every figure is a served field; the bars are the served rows in the served order. The page scrolls.
 
