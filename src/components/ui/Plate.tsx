@@ -12,15 +12,27 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 const FACE = 'bv-plate-face inline-flex min-w-0 flex-col items-start justify-center rounded-plate border px-2 py-1 text-left shadow-plate'
 
-function Words({ label, children, name }: { label?: ReactNode; children?: ReactNode; name: boolean }) {
+function Words({ label, children, name, tag, foot }: { label?: ReactNode; children?: ReactNode; name: boolean; tag?: ReactNode; foot?: ReactNode }) {
+  const figure =
+    children !== undefined && (
+      <span className={`max-w-full text-t-body leading-5 font-bold tabular-nums text-ink ${name ? 'font-name' : ''}`} data-name={name ? '' : undefined}>
+        {children}
+      </span>
+    )
   return (
     <>
       {label !== undefined && <span className="max-w-full text-t-caption leading-4 text-ink-muted">{label}</span>}
-      {children !== undefined && (
-        <span className={`max-w-full text-t-body leading-5 font-bold tabular-nums text-ink ${name ? 'font-name' : ''}`} data-name={name ? '' : undefined}>
-          {children}
+      {/* a `tag` (her ship count) stands small beside the name on its line, and turns under it when the line is full */}
+      {tag !== undefined ? (
+        <span className="flex max-w-full flex-wrap items-baseline gap-x-1.5">
+          {figure}
+          <span className="text-t-caption leading-4 text-ink-muted">{tag}</span>
         </span>
+      ) : (
+        figure
       )}
+      {/* a `foot` stands under the name: the plate's second and third lines (her state, her bar) */}
+      {foot !== undefined && <span className="flex w-full min-w-0 flex-col gap-1">{foot}</span>}
     </>
   )
 }
@@ -28,6 +40,8 @@ function Words({ label, children, name }: { label?: ReactNode; children?: ReactN
 export function Plate({
   label,
   children,
+  tag,
+  foot,
   name = false,
   on = false,
   className = '',
@@ -38,6 +52,10 @@ export function Plate({
   label?: ReactNode
   /** The figure, or the name. */
   children?: ReactNode
+  /** Small, beside the name (a fleet's ship count). */
+  tag?: ReactNode
+  /** Under the name: the plate's further lines. */
+  foot?: ReactNode
   /** The second line is a NAME (a ship, a city): it wears the name face and carries `data-name`, the mark tests/names.whole.spec.ts
    *  reads every name by (whole, never cut). */
   name?: boolean
@@ -48,7 +66,7 @@ export function Plate({
   if (onClick === undefined) {
     return (
       <span className={`${FACE} border-plate-edge ${className}`} data-plate="still" data-testid={(rest as { 'data-testid'?: string })['data-testid']}>
-        <Words label={label} name={name}>
+        <Words label={label} name={name} tag={tag} foot={foot}>
           {children}
         </Words>
       </span>
@@ -63,7 +81,7 @@ export function Plate({
       data-on={on || undefined}
       {...rest}
     >
-      <Words label={label} name={name}>
+      <Words label={label} name={name} tag={tag} foot={foot}>
         {children}
       </Words>
     </button>

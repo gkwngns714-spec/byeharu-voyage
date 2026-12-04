@@ -63,23 +63,23 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
         )}
       </span>
       <span className="flex min-w-0 flex-col gap-1.5">
-        {/* her name whole over her bar, as the mock draws a row; her action is not drawn in the row (a sentence of harbour names does not
-            fit a compact row without being cut): it is read by a screen reader here and stands whole in her fold (`title` too) */}
-        <span className={`${KEEP_WORDS_CLASS} font-name text-t-body font-bold leading-tight text-ink`} data-testid="corp-worker-name">
-          {name}
+        {/* her name whole, and her clock at the line's end (her voyage's time, or the server's next ask), over her bar, which runs the
+            column's whole width up to her figure at the right, as the mock draws a row. Her action is not drawn in the row (a sentence of
+            harbour names does not fit a compact row without being cut): it is read by a screen reader here and stands whole in her fold. */}
+        <span className="flex min-w-0 items-baseline justify-between gap-2">
+          <span className={`${KEEP_WORDS_CLASS} font-name text-t-body font-bold leading-tight text-ink`} data-testid="corp-worker-name">
+            {name}
+          </span>
+          <span className="min-h-[1.125rem] shrink-0 text-right text-t-caption tabular-nums text-ink-muted" data-testid="corp-worker-clock">
+            {/* under way: the clock to her arrival; waiting for a price (0497): the clock to the server's next ask, as served */}
+            {row.bar ? <Countdown untilMs={row.bar.toMs} nowMs={nowMs} /> : row.wait && row.wait.retryMs > nowMs ? <span data-testid="corp-worker-retry"><Countdown untilMs={row.wait.retryMs} nowMs={nowMs} /></span> : null}
+          </span>
         </span>
         <span className="sr-only" title={said === state ? undefined : said} data-testid="corp-worker-action">
           {said === state && rate.coin === null && !pill && !act ? '' : said}
         </span>
-        {/* the bar's line stands in every state, empty or not, so the row is one height */}
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1" data-testid="corp-worker-bar" data-on={row.bar !== null} data-fill={barFill(row.bar, nowMs).toFixed(2)}>
-            <Bar pct={barFill(row.bar, nowMs)} tone={barTone(row)} label={name} />
-          </span>
-          <span className="h-[1.125rem] w-12 shrink-0 text-right text-t-caption tabular-nums text-ink-muted" data-testid="corp-worker-clock">
-            {/* under way: the clock to her arrival; waiting for a price (0497): the clock to the server's next ask, as served */}
-            {row.bar ? <Countdown untilMs={row.bar.toMs} nowMs={nowMs} /> : row.wait && row.wait.retryMs > nowMs ? <span data-testid="corp-worker-retry"><Countdown untilMs={row.wait.retryMs} nowMs={nowMs} /></span> : null}
-          </span>
+        <span className="min-w-0" data-testid="corp-worker-bar" data-on={row.bar !== null} data-fill={barFill(row.bar, nowMs).toFixed(2)}>
+          <Bar pct={barFill(row.bar, nowMs)} tone={barTone(row)} label={name} />
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-1">
@@ -123,7 +123,7 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
               </span>
             )}
             {rate.goods !== null && <span data-testid="corp-worker-goods">{rate.goods}</span>}
-            {rate.xp !== null && (
+            {rate.xp !== null && rate.coin === null && (
               <span className="text-ink-muted" data-testid="corp-worker-xp">
                 {rate.xp}
               </span>

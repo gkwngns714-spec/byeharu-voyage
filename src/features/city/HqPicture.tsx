@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from 'react'
-import { Bar, FoldArea, Icon, Plate, PortScene, skylineOf, type IconName, type PortBerth, type PortDoor } from '../../components/ui'
+import { Bar, Countdown, FoldArea, Icon, Plate, PortScene, skylineOf, type IconName, type PortBerth, type PortDoor } from '../../components/ui'
 import { useShellState } from '../../app/shellState'
 import { askKey, toggleHq, useHqPlace, type HqAsk, type HqPlaceId } from '../../app/hqPlace'
 import { alongsideAt } from '../../domain/fleet'
@@ -9,8 +9,8 @@ import { useT } from '../../lib/i18n'
 import type { SnapshotPort } from '../../lib/rpc'
 import { usePortMarket } from '../../live/usePortMarket'
 import { useTownHall } from '../../live/useTownHall'
-import { useWorld } from '../../live/worldStore'
-import { barFill, barTone, useWorkers, workerAsk } from './corp/workerRows'
+import { portNameOf, useWorld } from '../../live/worldStore'
+import { barFill, barTone, useWorkers, workerAsk, type WorkerRow } from './corp/workerRows'
 import { PLACE_WORD } from './placeWords'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -57,6 +57,18 @@ function hourAt(nowMs: number, lon: number): number {
   return (((utc + lon / 15) % 24) + 24) % 24
 }
 
+/** A voyage's time to go, and (on a long glass) where she is bound: her row's served stamps and her action's harbour. */
+function SeaDetail({ row, nowMs, dest }: { row: WorkerRow; nowMs: number; dest: boolean }) {
+  const portByCode = useWorld((s) => s.portByCode)
+  const to = row.action.kind === 'sail' ? row.action.to : row.action.kind === 'fixed' ? row.action.sell : null
+  return (
+    <>
+      {dest && to ? `${portNameOf(portByCode, to)} · ` : ''}
+      {row.bar && <Countdown untilMs={row.bar.toMs} nowMs={nowMs} />}
+    </>
+  )
+}
+
 export function HqPicture({ port }: { port: SnapshotPort }) {
   const t = useT()
   const long = useLong()
@@ -90,7 +102,7 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
           on={on}
           aria-pressed={on}
           onClick={() => toggleHq(a)}
-          className="w-max items-center! whitespace-nowrap px-1! text-center sm:px-1.5!"
+          className={`${long ? 'w-max' : 'w-[calc(100%-4px)]'} items-center! whitespace-nowrap px-1! text-center sm:px-1.5!`}
           data-testid={`city-building-${d.id}`}
         >
           <span className="inline-flex items-center gap-1 whitespace-nowrap" data-plate-figure="">
@@ -116,8 +128,10 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
       ships: f.ships,
       state: row?.berth ?? (f.status === 'DOCKED' ? 'idle' : 'sea'),
       on: open === askKey(a),
-      // her bar on her plate, as the mock draws it: her load while she loads, her voyage at sea (the served stamps of her row's bar)
-      foot: row?.bar ? <Bar pct={barFill(row.bar, nowMs)} tone={barTone(row)} size="thin" label={f.name} /> : undefined,
+      // her bar on her plate, as the mock draws it: her load while she loads, her voyage at sea (the served stamps of her row's bar); the
+      // track stands empty when she has none, so every plate is one height in every state
+      detail: row?.bar ? (row.berth === 'sea' ? <SeaDetail row={row} nowMs={nowMs} dest={long} /> : `${Math.round(barFill(row.bar, nowMs))}%`) : undefined,
+      foot: row ? <Bar pct={barFill(row.bar, nowMs)} tone={barTone(row)} size="thin" label={f.name} /> : undefined,
       onClick: () => {
         selectFleet(f.id)
         toggleHq(a)

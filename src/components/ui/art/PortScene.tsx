@@ -37,7 +37,9 @@ export interface PortBerth {
   /** her plate is a press (opens her fold); `on` lights it */
   onClick?: () => void
   on?: boolean
-  /** under her name on her plate: her bar */
+  /** on her plate, beside her state: her load's percent or her voyage's time */
+  detail?: ReactNode
+  /** on her plate, under her state: her bar */
   foot?: ReactNode
 }
 
@@ -118,6 +120,7 @@ export function PortScene({
       content: (
         <FleetPicture
           place="quay"
+          fill={!wide && nb > 1}
           edge={nb === 1 ? 'mid' : i === 0 ? 'start' : i === nb - 1 ? 'end' : 'mid'}
           berth={{ w: berthW - (wide ? 34 : 4) * berthS, h: boxH, wl: berthY - boxTop, maxS: berthS }}
           name={b.name}
@@ -125,6 +128,7 @@ export function PortScene({
           state={b.state}
           onClick={b.onClick}
           on={b.on}
+          detail={b.detail}
           foot={b.foot}
         />
       ),

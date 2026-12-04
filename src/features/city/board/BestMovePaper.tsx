@@ -171,7 +171,7 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-3 lg:gap-2" data-testid="hq-board" data-source={board.source ?? undefined} data-paper-source={deal?.source ?? (deal === null ? 'next' : 'asking')}>
-      <Paper className="min-h-[14.5rem] lg:min-h-[14rem]" data-testid="hq-best" label={t('hq.bestMove')}>
+      <Paper className="min-h-[13.5rem] lg:min-h-[14rem]" data-testid="hq-best" label={t('hq.bestMove')}>
         {deal === undefined ? (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4" aria-busy>
             <Skeleton className="aspect-[150/190] w-full rounded-paper lg:aspect-[30/19]" />

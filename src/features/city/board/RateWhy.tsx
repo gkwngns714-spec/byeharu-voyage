@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { FOLD, FoldMark } from '../../../components/ui'
 import { useT } from '../../../lib/i18n'
 import { CompanyPage } from './CompanyPage'
-import { signed, spent, toneOf, wordOf } from './rateLines'
+import { signed, toneOf } from './rateLines'
 import { useWorkers } from '../corp/workerRows'
 import type { Board } from './useBoard'
 import type { Money } from '../corp/money'
@@ -10,16 +10,13 @@ import type { Money } from '../corp/money'
 // THE RATE SAYS WHY (owner, 2026-11-24: "i am -19.649 / hour. it should say why"; then "why investing causes les money? wtf?").
 // 0493's one authority (public.company_rate_for, served as world.hq_board().rate) groups her last 24 hours of ledger into plain lines.
 // The headline is her RUNNING income and costs only; a purchase made once (investing, a hull, hiring) stands under it in a neutral
-// tone, never as an hourly loss. Under the figure: one fixed-height line naming the biggest causes (the server's `top`). A press on
-// the figure opens, over HQ, the sheet of every line in two groups, Running and One time.
+// tone, never as an hourly loss. NOTHING stands under the figure (2026-12-04, the mock: the desk's rows start right under it, and no empty
+// lines are held): the causes are in the fold the figure opens, over HQ, the sheet of every line in two groups, Running and One time.
 // EVERY FIGURE IS THE SERVER'S: this file formats and picks rows; it adds, divides and ranks nothing.
 // v1's board (the switch dark) and a server before 0493 serve no lines: the plain figure, as before.
 
 // 2026-12-03 (docs/design/renewal-2026-12-03/b-port.md): THE DESK'S ONE HERO FIGURE (44 px), HQ's ONE money reading (corp/money.ts):
 // the served rate an hour when the board serves it, else TODAY's coin from the Report (the same ledger History lists), never nothing.
-
-/** A slot one caption line high, held whether its words are here yet or not: nothing under the figure moves when they arrive. */
-const HELD_LINE = 'flex h-[1.125rem] min-w-0 flex-wrap content-start gap-x-1 overflow-hidden text-t-caption tabular-nums text-ink-muted'
 
 /** The figure, signed, and its span's word beside it. */
 function Grand({ n, unit, muted = false }: { n: number | null; unit: string; muted?: boolean }) {
@@ -50,12 +47,6 @@ export function RateWhy({ board, money }: { board: Board; money: Money }) {
   // every fleet at work is on her first runs (the server serves no rate for her: basis none).
   const working = rows.filter((r) => r.kind === 'fleet' && r.state === 'working')
   const fresh = rate.per_hour < 0 && working.length > 0 && working.every((r) => r.rates?.basis === 'none')
-  const byLine = new Map(lines.map((l) => [l.line, l]))
-  const top = (rate.top ?? []).flatMap((code) => {
-    const l = byLine.get(code)
-    return l && !l.one_time ? [l] : []
-  })
-  const once = lines.filter((l) => l.one_time)
   return (
     <span className="flex min-w-0 flex-col">
       <button
@@ -73,20 +64,6 @@ export function RateWhy({ board, money }: { board: Board; money: Money }) {
           <FoldMark size={16} />
         </span>
       </button>
-      <span className={HELD_LINE} data-testid="hq-rate-causes">
-        {(fresh ? [] : top).map((l, i) => (
-          <span key={l.line} className="whitespace-nowrap" data-line={l.line}>
-            {`${t(wordOf(l.line))} ${signed(l.total_24h)}${i < top.length - 1 ? ' ·' : ''}`}
-          </span>
-        ))}
-      </span>
-      {/* her biggest purchase of the day (the server's order: the largest first), neutral; the rest are in the sheet */}
-      {once.length > 0 && (
-        <span className={HELD_LINE} data-testid="hq-rate-once" data-line={once[0].line}>
-          <span className="whitespace-nowrap">{`${t(wordOf(once[0].line))} ${spent(once[0].total_24h)}`}</span>
-          <span className="whitespace-nowrap">{`· ${t('hq.rateOnceLow')}`}</span>
-        </span>
-      )}
       {open && <CompanyPage rate={rate} lines={lines} onClose={close} />}
     </span>
   )

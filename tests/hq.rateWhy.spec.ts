@@ -9,7 +9,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // at once), and every new company handed the owner's own day as ledger rows: she invested twice (SHARE -461,384), was towed (-6,932),
 // signed a captain (-3,250) and paid wages (-480); a probe row, which the rate leaves out, squares her purse.
 //   - the headline is her running costs only (the tow and the wages), never the investment;
-//   - under it one fixed-height line names the biggest causes, and a neutral line says "Invested 461,384 · one time";
+//   - under it NOTHING stands (the causes, and the neutral "Invested ... one time" line, are in the sheet it opens);
 //   - a press on the figure (44 px) opens the Company page over HQ (board/CompanyPage.tsx; its other blocks: tests/hq.company.spec.ts).
 //     Its Money block: the running lines (under Income and Costs) and One time; each group's lines sum to its figure;
 //   - its back arrow and Escape each close it and leave HQ as it was (the browser's back is DetailPage's own: useBackLayer);
@@ -79,7 +79,7 @@ for (const glass of [
     test.setTimeout(600_000)
     await openHq(page, glass.width, glass.height)
 
-    // THE BRIDGE: the figure is a 44 px press; the causes line has one fixed height; the investment is neutral and apart
+    // THE BRIDGE: the figure is a 44 px press; nothing stands under it; the causes are in its sheet
     const figure = page.getByTestId('hq-bridge-rate')
     await expect(figure).toHaveAttribute('data-span', '24h')
     // figures, not sentences (2026-12-03): the hero says "/ hour"; which hours it is of is the company sheet's head (hq.company.spec.ts)
@@ -89,14 +89,9 @@ for (const glass of [
     const perHour = await num(page, 'hq-bridge-rate', 'data-per-hour')
     expect(perHour, 'the headline is the running costs, not the investment (which alone is -19,224 an hour)').toBeGreaterThan(-1000)
     expect(perHour).toBeLessThan(0)
-    const causes = page.getByTestId('hq-rate-causes')
-    await expect(causes).toContainText('Tow −6,932')
-    await expect(causes).toContainText('Wages −480')
-    await expect(causes).not.toContainText('Invested')
-    expect((await causes.boundingBox())!.height, 'the causes line has a fixed height').toBe(18)
-    const once = page.getByTestId('hq-rate-once')
-    await expect(once).toHaveText(/Invested 461,384\s*· one time/)
-    expect(await once.evaluate((el) => getComputedStyle(el).color === getComputedStyle(document.querySelector('[data-testid="hq-rate-causes"]')!).color), 'a purchase is neutral, not red').toBe(true)
+    // nothing is held empty under the figure (2026-12-04): the causes are in the fold it opens, below
+    await expect(page.getByTestId('hq-rate-causes')).toHaveCount(0)
+    await expect(page.getByTestId('hq-rate-once')).toHaveCount(0)
     expect(await noSideways(page), 'no sideways scroll on HQ').toBe(true)
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/rate-why-${glass.width}.png` })
 
