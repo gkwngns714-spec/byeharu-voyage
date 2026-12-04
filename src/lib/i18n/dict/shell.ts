@@ -29,9 +29,8 @@ export const shellDict = defineDict({
     rebuilt: 'World rebuilt from scratch.',
     imageRefused: 'World rebuilt here.',
     ok: 'OK',
-    signinHint: 'Sign in to play.',
-    // 2026-11-15 owner: shorter words. It read "Enter a name to get a ship" over a form that asks no name.
-    signupHint: 'Start with one ship.',
+    // the front of the game: what its picture shows, for assistive tech
+    frontPicture: 'A harbour at dawn',
     email: 'Email',
     password: 'Password',
     working: 'Working…',
@@ -72,8 +71,6 @@ export const shellDict = defineDict({
     rebuilt: '세계가 새로 만들어짐.',
     imageRefused: '세계가 여기서 새로 만들어짐.',
     ok: '확인',
-    signinHint: '로그인하고 시작.',
-    signupHint: '배 한 척으로 시작.',
     email: '이메일',
     password: '비밀번호',
     working: '처리 중…',

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Clip, Facts, Icon, LanguageSwitch, Note, PageSplit, PlateDisc, Row, Sheet } from '../../components/ui'
+import { Button, Clip, DeskBlock, Facts, Icon, LanguageSwitch, Note, PageSplit, Paper, Row, Sheet } from '../../components/ui'
 import { cmdChangeCountry, type Refusal } from '../../lib/rpc'
 import { HullCountry } from '../../live/HullCountry'
 import { NationPicker } from '../../live/NationPicker'
@@ -12,43 +12,14 @@ import { properName, useLocale, useT } from '../../lib/i18n'
 import { RenameCompany } from './RenameCompany'
 import { RestartCompany } from './RestartCompany'
 
-// PROFILE (in Cabin) — docs/UI_DIRECTION.md §6:
-//
-//   Casa de Aveiro · Portugal · since 9 Sep
-//   Trading     ▔▔▔▔▔▔▔▔▔▔ 1
-//   Exploration ▔▔▔▔▔▔▔▔▔▔ 1               ← levels live here, as Bars
-//   (no Appearance row: the game is dark only; the owner removed the light scheme on 2026-11-12)
-//   [Sign out]
-//
-// ── WHAT §2 ITEM 18 COUNTED, AND WHERE EACH THING WENT ─────────────────────────────────────────
-//   `This world` (mode, phase, port count, good count, `9,600x`)   → deleted. Developer telemetry
-//                on a player screen; the mode and the compression are on the console at boot
-//                (supabase.ts), which is where a diagnostic belongs.
-//   `Not in the game yet` (three bullets of unbuilt features)       → deleted. A roadmap is this
-//                repository's, not the player's — the bullets are in git history and
-//                docs/OWNER_REQUESTS.md, where a to-do list lives.
-//   `Session` card (a sentence, a ⓘ, `Sign out`, `No account…`)     → one row at the foot: the
-//                account it signs out of, or the reason it cannot.
-//   `The house` card (company, nation, level, founded, lying at)     → the one house line. "Lying
-//                at" is where her fleet is, and FLEETS says so; `company_level` is read by no
-//                rule and printed nowhere now.
-//   Rank's `Levels` card (the three tracks, 0069)                    → here as Bars, and SINCE
-//                2026-10-20 (owner row 181) on the YOU tab: the levels went to the first screen
-//                §6 had for them, and have now gone to the one the owner asked for by name.
-//                features/you/YouScreen.tsx carries them, and this screen prints no ladder — two
-//                screens drawing one is two answers to "what level am I".
-//
-// ── SIGN-OUT KEEPS ITS REASON ──────────────────────────────────────────────────────────────────
-// In local mode `authStore.signOut()` opens with `if (!supabase) return`, so the button used to be
-// enabled and inert — the one option that teaches a player their taps may mean nothing. It stays
-// DISABLED with the reason beside it, and the reason is the one thing a player must not learn by
-// losing a save: this house lives in this browser and clearing its storage ends it.
+// THE ACCOUNT (redrawn 2026-12-04 in the port's language): the company's line (its flag, its name in the name face, its country
+// and founding day, and the one rename), the country, and beside them the language, the sign-in and the restart. Blocks of the
+// desk parted by hairlines; the one decision this page holds (sailing for another country) opens as ONE paper under the row
+// that asked for it, with its one brass button. The levels, the captains and the room are You's.
 
 export function ProfileScreen() {
   const t = useT()
-  // THE TITLE IS THE TAB'S OWN WORD (navTabs.tabWord) — one authority with the lit nav cell.
   const title = tabWord(useLocale(), '/profile')
-  // FIELDS, NOT THE STORE (worldStore.ts rule 4).
   const player = useWorld((s) => s.player)
   const user = useAuthStore((s) => s.user)
   const authMode = useAuthStore((s) => s.mode)
@@ -57,28 +28,22 @@ export function ProfileScreen() {
   const [busy, setBusy] = useState(false)
 
   return (
-    // THE PAGE (2026-11-05, owner row 267): MAIN the company and its country as cards, SIDE (the tray's column) the language and
-    // the account. One column on a phone, the company first. The page scrolls; nothing inside it does.
     <Sheet title={title} layout="page" data-testid="profile">
       <PageSplit
         data-testid="profile-page"
         main={
           <>
-            {/* THE HEADER IS A PLATE (2026-11-23, visual pass 3), You's: the house's flag on its disc, the name whole at the card's size,
-                and its country and founding day quiet under it. */}
-            <Card>
+            <DeskBlock>
               {player ? (
-                <div data-testid="house-line" className="flex min-w-0 flex-wrap items-center gap-3">
-                  {player.nation && (
-                    <PlateDisc>
-                      <HullCountry nation={player.nation} compact size="title" />
-                    </PlateDisc>
-                  )}
-                  <div className="min-w-0 flex-[1_1_10rem]">
-                    <h2 className="text-t-card text-ink">
+                // THE RENAME PRESS HAS ITS OWN PLACE: under the name on a phone, at the right from a tablet, whatever its words and
+                // the name's length are. It never wraps by fit, so saving a new name moves nothing under this line.
+                <div data-testid="house-line" className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                  {player.nation && <HullCountry nation={player.nation} compact size="title" />}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-name text-t-heading font-bold text-ink">
                       <Clip>{player.company_name}</Clip>
                     </h2>
-                    {/* THE FACTS TURN ONLY AT A DOT (owner, 2026-11-12): "11월 / 12일 설립" and "since / Nov 12" broke a date in two */}
                     <Facts
                       className="block text-t-caption text-ink-muted"
                       items={[
@@ -87,31 +52,25 @@ export function ProfileScreen() {
                       ]}
                     />
                   </div>
-                  {/* THE RENAME PRESS, BESIDE THE NAME (0503). Served `rename_free` decides its word; absent (a server before 0503): no press. */}
-                  {player.rename_free !== undefined && <RenameCompany name={player.company_name} free={player.rename_free} className="ml-auto shrink-0" />}
+                  </div>
+                  {player.rename_free !== undefined && <RenameCompany name={player.company_name} free={player.rename_free} className="shrink-0 self-start sm:self-center" />}
                 </div>
               ) : (
                 <Row label={t('profile.noCompany')} tone="muted" hairline={false} />
               )}
-            </Card>
+            </DeskBlock>
 
             {player && player.nation && <CountrySection nation={player.nation} changeAt={player.nation_change_at} nowMs={nowMs} />}
           </>
         }
         side={
           <>
-            {/* ONE WORD FOR LANGUAGE: the switch's own accessible name is `common.language`; this
-          heading read `profile.language`, a second key for the same idea (the audit, 2026-10-31). */}
-            <Card title={t('common.language')} data-testid="profile-language">
+            <DeskBlock title={t('common.language')} data-testid="profile-language">
               <LanguageSwitch className="w-fit" />
-            </Card>
+            </DeskBlock>
 
-            <Card data-testid="profile-account">
+            <DeskBlock data-testid="profile-account">
               {authMode === 'local' ? (
-                // THE SENTENCE TAKES THE CARD'S WIDTH AND THE BUTTON STANDS UNDER IT (owner, 2026-11-12): beside the button it was
-                // three cramped lines in half a card at 320 px
-                // A MARK AND ONE SHORT LINE (visual pass 3): the warning's glyph in the warning tone, and the line that this save lives in
-                // this browser only (clearing it ends the game)
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                   <p className="flex min-w-0 flex-[1_1_12rem] items-center gap-2" data-testid="profile-local">
                     <Icon name="info" size={20} className="shrink-0 text-warning" />
@@ -142,9 +101,8 @@ export function ProfileScreen() {
                   }
                 />
               )}
-            </Card>
+            </DeskBlock>
 
-            {/* 0509: served only while the owner's switch is on; dark draws nothing */}
             {player?.restart && <RestartCompany name={player.company_name} card={player.restart} />}
           </>
         }
@@ -153,10 +111,8 @@ export function ProfileScreen() {
   )
 }
 
-/** YOUR COMPANY'S COUNTRY (0143, owner 2026-10-17: like Uncharted Waters, a company belongs to a
- *  country and can change it). The flag it sails under, and a change through `cmd.change_country`
- *  — which decides (once every few days, `nation_change_at`) and whose refusal is printed as it
- *  arrives. After a change the house is read again; nothing here writes the store. */
+/** THE COUNTRY (0113): the flag she sails under, and the one press that changes it. The server judges (the wait between
+ *  changes, the powers that may be joined); a refusal is printed in its own sentence. */
 function CountrySection({ nation, changeAt, nowMs }: { nation: string; changeAt: string | null; nowMs: number }) {
   const t = useT()
   const refresh = useWorld((s) => s.refresh)
@@ -177,9 +133,9 @@ function CountrySection({ nation, changeAt, nowMs }: { nation: string; changeAt:
     setBusy(false)
   }
   return (
-    <Card title={t('profile.country')} data-testid="country">
+    <DeskBlock title={t('profile.country')} data-testid="country">
       <Row
-        hairline={open}
+        hairline={false}
         label={<HullCountry nation={nation} />}
         value={
           waiting ? (
@@ -192,26 +148,22 @@ function CountrySection({ nation, changeAt, nowMs }: { nation: string; changeAt:
               })}
             </span>
           ) : (
-            <Button variant="secondary" data-testid="country-change" onClick={() => setOpen((o) => !o)}>
+            <Button variant="secondary" aria-expanded={open} data-testid="country-change" onClick={() => setOpen((o) => !o)}>
               {t(open ? 'profile.keep' : 'profile.change')}
             </Button>
           )
         }
       />
+      {/* THE ONE PAPER: the decision opens under the row that asked for it, and the row does not move */}
       {open && !waiting && (
-        <div className="mt-3">
-          <NationPicker value={pick} onChange={setPick} label={t('profile.country')} />
-          <p className="mt-2 text-t-caption text-ink-muted" data-testid="country-cost">
-            {t('profile.influenceStays')}
-          </p>
-          {refusal && (
-            <Note tone="danger" code={refusal.code} figures={refusal.figures} className="mt-3">
-              {refusal.sentence}
-            </Note>
-          )}
-          <div className="mt-3">
+        <Paper
+          className="mt-2"
+          data-testid="country-paper"
+          foot={
             <Button
               variant="primary"
+              size="lg"
+              className="w-full"
               busy={busy}
               busyLabel={t('profile.changing')}
               disabled={pick === nation}
@@ -222,15 +174,24 @@ function CountrySection({ nation, changeAt, nowMs }: { nation: string; changeAt:
                 nation: nationByCode[pick]?.name ?? pick,
               })}
             </Button>
-          </div>
-        </div>
+          }
+        >
+          <NationPicker value={pick} onChange={setPick} label={t('profile.country')} />
+          <p className="text-t-caption text-ink-muted" data-testid="country-cost">
+            {t('profile.influenceStays')}
+          </p>
+          {refusal && (
+            <Note tone="danger" code={refusal.code} figures={refusal.figures}>
+              {refusal.sentence}
+            </Note>
+          )}
+        </Paper>
       )}
-    </Card>
+    </DeskBlock>
   )
 }
 
-/** "Sep 9", and the year only when it is not this one — the register date, in the player's
- *  calendar rather than the game's. `nowMs` is the shell's clock (shellState), never Date.now(). */
+/** The founding day, short: the year only when it is not this one. */
 function founded(iso: string, nowMs: number): string {
   const d = new Date(iso)
   if (!Number.isFinite(d.getTime())) return iso.slice(0, 10)

@@ -1,22 +1,24 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
-import { Button, Field, Hint, LanguageSwitch, Note } from '../../components/ui'
+import { Button, Field, HarbourScene, LanguageSwitch, Note, Paper, useWide } from '../../components/ui'
 import { HOME_TAB } from '../../app/navTabs'
 import { useT } from '../../lib/i18n'
 
-// The sign-in / sign-up screen. Functionally identical to byeharu's: one form, two modes, the
-// auth store does the work and this file only renders.
-//
-// DRAWN FROM THE TWELVE (2026-10-14). It was the last screen on the deprecated half — a `Card`
-// with a `CardHeader`, two `Input`s and two `Notice`s. It is now the same vocabulary every tab
-// speaks: one `surface` panel on the lit sea (a tone step, never a border — §4.3), the title in the
-// title step, the subtitle in the caption voice (`Hint`), `Field`s and `Note`s.
+// THE FRONT OF THE GAME (2026-12-04, the renewal's direction B: "the port is a place"). The first thing anyone sees is a place:
+// a harbour at dawn with a fleet at anchor, the game's name over it, and ONE paper lying on it with the one act (sign in, or
+// create the account) on its one brass button. One form, two modes; the auth store does the work and this file only draws.
 
 type Mode = 'signin' | 'signup'
 
+/** The fleet at anchor on the front: a picture, not anyone's ships (a nau leading a caravel and a pinnace). */
+const AT_ANCHOR = ['nau', 'caravel', 'pinnace'] as const
+/** Dawn: the hour the front is drawn at (no world is open yet, so there is no game clock to read). */
+const DAWN = 6
+
 export function AuthPage() {
   const t = useT()
+  const wide = useWide()
   const [mode, setMode] = useState<Mode>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -51,61 +53,73 @@ export function AuthPage() {
   }
 
   return (
-    /* THE FIRST THING ANYONE SEES, so it gets the world behind it (docs/UI_DIRECTION.md rule 6).
-       This was a flat `bg-app` field — the same colour as an unstyled page. It is the lit sea now,
-       the same one the shell paints, so signing in and playing are visibly the same place. */
-    <div className="bv-sea flex min-h-[100dvh] items-center justify-center px-4 py-8 text-ink">
-      <section className="w-full max-w-sm rounded-tile bg-surface px-gutter py-6">
-        <LanguageSwitch className="mb-4" />
-        <h1 className="text-t-title">Byeharu Voyage</h1>
-        <Hint className="mt-1">
-          {mode === 'signin'
-            ? t('shell.signinHint')
-            : t('shell.signupHint')}
-        </Hint>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <Field
-            icon={null}
-            type="email"
-            required
-            placeholder={t('shell.email')}
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <Field
-            icon={null}
-            type="password"
-            required
-            minLength={6}
-            placeholder={t('shell.password')}
-            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-
-          {error && <Note tone="danger">{error}</Note>}
-          {notice && <Note tone="success">{notice}</Note>}
-
-          <Button type="submit" variant="primary" busy={busy} busyLabel={t('shell.working')} className="w-full">
-            {t(mode === 'signin' ? 'shell.signIn' : 'shell.createAccount')}
-          </Button>
+    <div className="bv-sea flex min-h-[100dvh] flex-col items-center px-4 py-4 text-ink lg:py-6" data-testid="auth">
+      <div className="flex w-full max-w-5xl flex-col gap-3">
+        <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+          <h1 className="min-w-0 font-name text-t-hero font-bold break-words text-ink lg:text-t-grand">Byeharu Voyage</h1>
+          <LanguageSwitch />
+        </header>
+        <HarbourScene
+          hour={DAWN}
+          kinds={AT_ANCHOR}
+          size={wide ? 'wide' : 'gate'}
+          label={t('shell.frontPicture')}
+          className="rounded-sheet shadow-raise ring-1 ring-plate-edge"
+          data-testid="auth-picture"
+        />
+        {/* THE ONE PAPER. Both modes are the same sheet at the same size: changing the mode changes its words, never its place. */}
+        <form onSubmit={handleSubmit} className="relative z-10 mx-auto -mt-2 w-full max-w-sm lg:-mt-8">
+          <Paper
+            name={t(mode === 'signin' ? 'shell.signIn' : 'shell.createAccount')}
+            data-testid="auth-paper"
+            foot={
+              <>
+                <Button type="submit" variant="primary" size="lg" busy={busy} busyLabel={t('shell.working')} className="w-full">
+                  {t(mode === 'signin' ? 'shell.signIn' : 'shell.createAccount')}
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="w-full"
+                  onClick={() => {
+                    setMode((m) => (m === 'signin' ? 'signup' : 'signin'))
+                    setError(null)
+                    setNotice(null)
+                  }}
+                >
+                  {t(mode === 'signin' ? 'shell.toSignup' : 'shell.toSignin')}
+                </Button>
+              </>
+            }
+          >
+            <Field
+              icon={null}
+              type="email"
+              required
+              placeholder={t('shell.email')}
+              aria-label={t('shell.email')}
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <Field
+              icon={null}
+              type="password"
+              required
+              minLength={6}
+              placeholder={t('shell.password')}
+              aria-label={t('shell.password')}
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {/* the answer's room is held, so a refusal does not push the button down under the finger */}
+            <div className="min-h-6">
+              {error && <Note tone="danger">{error}</Note>}
+              {notice && <Note tone="success">{notice}</Note>}
+            </div>
+          </Paper>
         </form>
-
-        <Button
-          variant="quiet"
-          size="sm"
-          className="mt-4 w-full"
-          onClick={() => {
-            setMode((m) => (m === 'signin' ? 'signup' : 'signin'))
-            setError(null)
-            setNotice(null)
-          }}
-        >
-          {t(mode === 'signin' ? 'shell.toSignup' : 'shell.toSignin')}
-        </Button>
-      </section>
+      </div>
     </div>
   )
 }
