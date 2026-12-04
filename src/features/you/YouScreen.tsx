@@ -1,4 +1,4 @@
-import { Bar, Clip, HOUSE_NAME_CLASS, Hairline, Icon, ListPanel, MasteryRing, PageSplit, PlateDisc, Sheet, goodIcon, masteredTone } from '../../components/ui'
+import { Bar, Clip, HOUSE_NAME_CLASS, Hairline, Icon, ListPanel, MasteryRing, PageSplit, PlateDisc, Row, Sheet, goodIcon, masteredTone } from '../../components/ui'
 import { useMasteryLevels } from '../../live/goodsMastery'
 import { formatInt } from '../../lib/format'
 import type { PlayerHouse } from '../../lib/rpc'
@@ -93,20 +93,19 @@ function AccountRow() {
   return (
     <div data-testid="you-account">
       <Hairline className="mb-1" />
-      <a
+      <Row
+        mark={<Icon name="cog" size={18} className="text-accent" />}
+        label={tabWord(locale, '/profile')}
+        value={<span className="text-t-caption text-ink-muted">{t(locale === 'ko' ? 'common.korean' : 'common.english')}</span>}
+        chevron
+        hairline={false}
         href={tabHref('/profile')}
         onClick={(e) => {
           e.preventDefault()
           navigate('/profile')
         }}
-        className="flex min-h-11 items-center gap-2 rounded-control text-t-body text-ink hover:text-accent"
         data-testid="you-account-row"
-      >
-        <Icon name="cog" size={18} className="shrink-0 text-accent" />
-        <span className="min-w-0 flex-1 font-semibold">{tabWord(locale, '/profile')}</span>
-        <span className="text-t-caption text-ink-muted">{t(locale === 'ko' ? 'common.korean' : 'common.english')}</span>
-        <Icon name="chevron" size={16} className="shrink-0 text-ink-muted" />
-      </a>
+      />
     </div>
   )
 }

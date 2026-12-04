@@ -80,7 +80,9 @@ export function ProfileScreen() {
                         <HullCountry nation={player.nation} compact size="title" />
                       </PlateDisc>
                     )}
-                    <div className="min-w-0 flex-[1_1_10rem]">
+                    {/* under 768 px the name takes the line beside the disc and Rename stands under it, whatever its word: a press whose word shortens
+                        after a rename ("Rename (1 free)" to "Rename") never pulls it up beside the name and moves the page under it */}
+                    <div className="min-w-0 flex-[1_1_10rem] max-md:basis-[calc(100%-3.75rem)]">
                       <h2 className={HOUSE_NAME_CLASS}>
                         <Clip>{player.company_name}</Clip>
                       </h2>
