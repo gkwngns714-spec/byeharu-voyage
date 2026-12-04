@@ -76,7 +76,10 @@ for (const size of SIZES) {
       await expect(sellAct).toHaveText('Sell')
       await expect(sellAct).toBeEnabled({ timeout: 60_000 })
       await sellAct.click()
-      await expect(page.getByTestId('trade-toast')).toContainText(/^Sold 1 /, { timeout: 60_000 })
+      // a refused sale is named by the bill (trade-tray-refusal) and never toasts: when it is, the failure says the server's words
+      const refusal = page.getByTestId('trade-tray-refusal')
+      await expect(page.getByTestId('trade-toast').filter({ hasText: /^Sold 1 / }).or(refusal)).toBeVisible({ timeout: 60_000 })
+      if ((await refusal.count()) > 0) throw new Error(`the sale was refused: ${await refusal.first().innerText()}`)
       await expect(row).toHaveAttribute('data-units', '0', { timeout: 60_000 })
 
       // no sideways scroll
