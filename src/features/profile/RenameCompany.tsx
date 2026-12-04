@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, DetailPage, Field, Hint, Note } from '../../components/ui'
+import { Button, DetailPage, FOLD, Field, FoldMark, Hint, Note } from '../../components/ui'
 import { cmdRenameCompany } from '../../lib/rpc'
 import type { Refusal } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
@@ -10,15 +10,17 @@ import { COMPANY_NAME_MAX, companyNameToSend } from '../../domain/company'
 // later ... you will have to pay (real money currency - not decided yet)"). The server judges the name (`cmd.rename_company`, the one
 // rule a founding is judged by) and this prints its answer. `free` is the server's (`world.player().rename_free`): while it is true
 // the press says so; once it is used the page says, in plain words, that another rename is not available yet, and offers no field.
-// Nothing here knows a price: there is none. The field stands on a pop-up page, so the press moves nothing on the page behind it.
+// Nothing here knows a price: there is none. The field's page unfolds in place under the house (ProfileScreen's DetailFolds, renewal
+// 2026-12-03): the press stays where it was, Back closes it.
 
 export function RenameCompany({ name, free, className = '' }: { name: string; free: boolean; className?: string }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="secondary" className={className} onClick={() => setOpen(true)} data-testid="company-rename">
+      <Button variant="secondary" className={className} {...FOLD} onClick={() => (open ? window.history.back() : setOpen(true))} data-testid="company-rename">
         {t(free ? 'profile.renameFree' : 'profile.rename')}
+        <FoldMark size={16} />
       </Button>
       {open && <RenamePage name={name} free={free} onClose={() => setOpen(false)} />}
     </>

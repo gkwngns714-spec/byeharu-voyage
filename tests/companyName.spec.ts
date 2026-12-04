@@ -6,7 +6,9 @@ import { translate } from '../src/lib/i18n'
 // phone and a laptop:
 //   * the rename press stands beside the company's name, says the first is free, is at least 44 px each way and inside the glass,
 //     and the name beside it is whole (never cut);
-//   * the press opens a page OVER Profile: nothing on Profile moves (the pages-stand-still law), and the page's own controls are 44 px;
+//   * the press opens its page IN PLACE, a fold under the company line (renewal 2026-12-03: the page over Profile covered the tab bar):
+//     the company line and the press do not move, nor anything beside them; what stands under the fold makes room for it. The page's
+//     own controls are 44 px;
 //   * a name with a special character, a country's name and a place's name are refused with the server's own sentence, printed;
 //   * a good name is saved: Profile prints it, the press now says only Rename, and the card under the name has not moved;
 //   * the next press says, in plain words, that another rename is not available yet, and offers no field.
@@ -52,12 +54,19 @@ for (const glass of GLASSES) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), 'Profile scrolls sideways').toBe(false)
     await page.screenshot({ path: `test-results/company-name/profile-free-${glass.width}.png` })
 
-    // the page opens OVER Profile: nothing behind it moves
+    // the page opens IN PLACE under the company line: the line and the press stand still, and so does the side column beside it (a
+    // desk); the fold stands under the press
     const before = await Promise.all(BEHIND.map((s) => box(page, s)))
+    const still = glass.width >= 1024 ? [0, 2, 3] : [0]
+    const pressBefore = await box(page, '[data-testid="company-rename"]')
     await press.click()
     const sheet = page.getByTestId('company-rename-page')
     await expect(sheet).toBeVisible()
-    expect(await Promise.all(BEHIND.map((s) => box(page, s))), 'Profile moved when the rename page opened').toEqual(before)
+    const opened = await Promise.all(BEHIND.map((s) => box(page, s)))
+    expect(still.map((i) => opened[i]), 'Profile moved above or beside the rename fold').toEqual(still.map((i) => before[i]))
+    expect(await box(page, '[data-testid="company-rename"]'), 'the press moved when its fold opened').toEqual(pressBefore)
+    const fold = await box(page, '[data-testid="company-rename-page"]')
+    expect(fold && pressBefore && fold.y >= pressBefore.y + pressBefore.h, `the fold does not stand under the press: ${JSON.stringify(fold)}`).toBe(true)
     const field = page.getByTestId('company-rename-name')
     await expect(field).toHaveValue(name0)
     await expect(field).toHaveAttribute('maxlength', '24')

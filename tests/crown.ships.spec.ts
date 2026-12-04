@@ -111,7 +111,7 @@ for (const glass of GLASSES) {
       await expect(page.getByTestId('codex-crown-build')).toBeVisible()
       await noSideways(page, 'the Codex tray')
       await page.screenshot({ path: info.outputPath('codex-tray.png') })
-      await page.getByTestId('tray-close').click()
+      await page.getByTestId('ship-tray').locator('[data-detail-back]').click()
 
       // the word finds her too
       await pick.selectOption('all')

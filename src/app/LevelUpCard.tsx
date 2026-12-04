@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Icon, Ring, glassBesideRailClass } from '../components/ui'
+import { FLOAT_CARD_CLASS, Icon, Plate, Ring, glassBesideRailClass } from '../components/ui'
 import { formatInt } from '../lib/format'
 import { useLocale, useT } from '../lib/i18n'
 import { worldLevels, type LevelsView } from '../lib/rpc'
@@ -21,6 +21,10 @@ import { levelLines, type LevelLine } from './levelLines'
 //
 // IT TAKES NO PRESS: the card lets every touch through (pointer-events none) and goes by itself after SHOWN_MS, so it never stands
 // between a player and the button under it; the Levels page has the whole of it. Several levels at once are one card, one row each.
+//
+// THE PORT'S LANGUAGE (renewal 2026-12-03): the card is the floating notice card (FLOAT_CARD_CLASS: the plate's brass edge, raised;
+// not a gold-ringed navy card), the level's name in the name face beside its figure, and what it opened stands on plates (Plate),
+// each a mark and its served phrase. It still takes no press.
 
 const SHOWN_MS = 6_000
 
@@ -63,7 +67,7 @@ export function LevelUpCard() {
         role="status"
         aria-live="polite"
         data-testid="level-up-card"
-        className="bv-level-card pointer-events-none relative w-full max-w-sm overflow-hidden rounded-card bg-surface-2 p-5 text-ink shadow-float ring-2 ring-accent"
+        className={`${FLOAT_CARD_CLASS} bv-level-card pointer-events-none! relative overflow-hidden p-5!`}
       >
         <span aria-hidden="true" className="bv-level-rays pointer-events-none absolute" />
         <div className="relative flex flex-col gap-4">
@@ -98,7 +102,7 @@ function LevelUpRow({ line, beat }: { line: LevelLine; beat: number }) {
         </span>
       </span>
       <span className="flex items-baseline gap-2">
-        <span className="text-t-card text-ink">{name}</span>
+        <span className="font-name text-t-heading font-bold text-ink">{name}</span>
         <span key={`n-${beat}`} className="bv-level-pop text-t-hero font-semibold tabular-nums text-accent" data-testid="level-up-level">
           {formatInt(line.level)}
         </span>
@@ -106,15 +110,23 @@ function LevelUpRow({ line, beat }: { line: LevelLine; beat: number }) {
       {(opened.length > 0 || line.reputation > 0) && (
         <ul className="flex flex-wrap justify-center gap-2" data-testid="level-up-opened">
           {opened.map((what) => (
-            <li key={what} className="flex items-center gap-1.5 rounded-control bg-accent-soft px-2 py-1 text-t-label text-ink" data-testid="level-up-opens">
-              <Icon name="levelUp" size={14} className="shrink-0 text-accent" />
-              <span className="break-words">{what}</span>
+            <li key={what} data-testid="level-up-opens">
+              <Plate>
+                <span className="flex items-center gap-1.5 text-t-label font-semibold">
+                  <Icon name="levelUp" size={14} className="shrink-0 text-accent" />
+                  <span className="break-words">{what}</span>
+                </span>
+              </Plate>
             </li>
           ))}
           {line.reputation > 0 && (
-            <li className="flex items-center gap-1.5 rounded-control bg-accent-soft px-2 py-1 text-t-label tabular-nums text-ink" data-testid="level-up-gift" data-reputation={line.reputation}>
-              <Icon name="laurel" size={14} className="shrink-0 text-accent" />
-              {t('command.lvGiftAt', { n: formatInt(line.reputation) })}
+            <li data-testid="level-up-gift" data-reputation={line.reputation}>
+              <Plate>
+                <span className="flex items-center gap-1.5 text-t-label font-semibold">
+                  <Icon name="laurel" size={14} className="shrink-0 text-accent" />
+                  {t('command.lvGiftAt', { n: formatInt(line.reputation) })}
+                </span>
+              </Plate>
             </li>
           )}
         </ul>

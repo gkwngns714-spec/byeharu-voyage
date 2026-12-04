@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, DetailPage, Field, Hint, Note, TileChoice, TileGrid } from '../../components/ui'
+import { Button, DetailPage, FOLD, Field, FoldMark, Hint, Note, TileChoice, TileGrid } from '../../components/ui'
 import { cmdRestartCompany } from '../../lib/rpc'
 import type { Refusal, RestartCard } from '../../lib/rpc'
 import { HullCountry } from '../../live/HullCountry'
@@ -11,18 +11,23 @@ import { COMPANY_NAME_MAX, companyNameToSend } from '../../domain/company'
 // RESTART (0509; the owner, 2026-11-25: "I need a way to restart the game"). The player closes their own company and founds again: her name
 // typed to confirm, a new name, a country of Europe. The server decides all of it (`cmd.restart_company`) and its sentence is printed as it
 // arrives; `restart` is served only while the owner's switch is on, so dark draws nothing. After a restart the page is loaded again: every
-// read and draft in memory belongs to the closed company. The form stands on a pop-up page, so the press moves nothing behind it.
+// read and draft in memory belongs to the closed company. The form unfolds in place under its press (ProfileScreen's DetailFolds,
+// renewal 2026-12-03); Back closes it.
 
 export function RestartCompany({ name, card }: { name: string; card: RestartCard }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   return (
-    <Card title={t('profile.restartTitle')} data-testid="profile-restart">
-      <Button variant="secondary" onClick={() => setOpen(true)} data-testid="restart-open">
-        {t('profile.restart')}
-      </Button>
+    <section className="min-w-0" data-testid="profile-restart">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+        <h3 className="text-t-body font-semibold text-ink">{t('profile.restartTitle')}</h3>
+        <Button variant="secondary" {...FOLD} onClick={() => (open ? window.history.back() : setOpen(true))} data-testid="restart-open">
+          {t('profile.restart')}
+          <FoldMark size={16} />
+        </Button>
+      </div>
       {open && <RestartPage name={name} card={card} onClose={() => setOpen(false)} />}
-    </Card>
+    </section>
   )
 }
 

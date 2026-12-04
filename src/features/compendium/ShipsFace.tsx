@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { ALL, Card, Facts, FactsLine, FilterBar, Figure, Hint, Icon, ListPanel, PageSplit, RankBars, Row, Tray, type TrayDetent } from '../../components/ui'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { ALL, Card, Facts, FactsLine, FilterBar, Figure, FigurePair, Hint, ListPanel, PageSplit, RankBars, Row, ShipMark, hullOfTier } from '../../components/ui'
 import { CargoHull, NavyHull, PirateHull } from '../../live/CargoHull'
 import { ShipsKey } from '../../live/ShipsKey'
 import { useServedRead } from '../../live/useServedRead'
@@ -17,6 +17,9 @@ import type { HullJobCode } from '../../live/hullJobs.generated'
 import { nationNameOf, useWorld } from '../../live/worldStore'
 import { optionsOf } from './codexFilters'
 import { NoAnswer } from './NoAnswer'
+import { CodexFold, FoldFigures } from './CodexFold'
+import { foldRow, useCodexFold } from './useCodexFold'
+import { shipTierOf } from '../../chart'
 import { useT, t as tNow, translateMaybe, getLocale } from '../../lib/i18n'
 
 // THE SHIPS FACE — every class of hull, as the shipwright rates her, ON THE PAGE (2026-11-02, owner row 267; the pattern
@@ -24,7 +27,7 @@ import { useT, t as tNow, translateMaybe, getLocale } from '../../lib/i18n'
 // line of pickers in its header, the search on its title line, the rows in as many columns as the main holds; the SIDE is the
 // tray's column and holds the two figures a hull is chosen by AS GRAPHICS — the biggest holds and the fastest hulls among the
 // classes the filters leave, five each, ranked bars (the question a list of figures cannot answer: which of these is big).
-// A press on a row opens the class's tray, which slides over the side column and moves nothing.
+// A press on a row opens the class's facts in place, a fold under its line (useCodexFold.ts; the renewal of 2026-12-03: no tray).
 //
 // HOLD, SPEED, CREW, AND NOTHING ELSE ON THE ROW (docs/UI_DIRECTION.md §6). `build 40 h` and
 // `cost 2,400 d.` described hulls no order can commission — domain/fleet/statGloss.ts says so in
@@ -126,8 +129,7 @@ export function ShipsFace({ query, search }: { query: string; search: ReactNode 
   const snapshot = useWorld((s) => s.snapshot)
   const nationByCode = useWorld((s) => s.nationByCode)
   const classes = snapshot?.ship_classes ?? EMPTY
-  const [open, setOpen] = useState<SnapshotShipClass | null>(null)
-  const [detent, setDetent] = useState<TrayDetent>('half')
+  const opened = useCodexFold()
 
   const [filters, setFilters] = useState<Filters>(NO_FILTER)
 
@@ -190,36 +192,35 @@ export function ShipsFace({ query, search }: { query: string; search: ReactNode 
             {rows.length === 0 ? (
               <NoAnswer />
             ) : (
-              rows.map((s) => (
-                <Row
-                  key={s.code}
-                  mark={<Icon name="ship" size={20} />}
-                  // THE NAME IS NEVER CUT: the row's first line is the name and the hold; the speed leads the facts line
-                  // under it. With both figures beside the name a 320-px glass left it 45–55 px (measured: "Niaochuan"
-                  // needs 71, "Queen's Pinnace" 112), so the first cut build showed "Niao…".
-                  label={s.name}
-                  value={<Figure value={formatInt(s.hold)} unit={t('trade.tonsUnit')} />}
-                  chevron
-                  // at 320 px "Spiegelretourschip" had 101 px beside the hold and was turned inside the word: there the hold
-                  // goes under the name (Row, `wholeName`)
-                  wholeName
-                  hairline={false}
-                  onClick={() => {
-                    setDetent('half')
-                    setOpen(s)
-                  }}
-                  data-testid="ship-tile"
-                >
-                  <FactsLine>
-                    <Figure value={formatFixed(s.speed_kn, 1)} unit={t('trade.knotsUnit')} />
-                    {s.line_nation && <HullCountry nation={s.line_nation} compact />}
-                    <HullTech tech={s.tech} />
-                    <HullCrown crown={s.crown} />
-                    <HullJob code={s.code} />
-                    <Facts items={[sizeWord(s.size), roleWord(s.role), familyWord(s.family), rigWord(s.rig)]} />
-                    <span className="whitespace-nowrap">{t('codex.crewOf', { n: formatOfTotal(s.crew_required, s.crew_max) })}</span>
-                  </FactsLine>
-                </Row>
+              rows.map((s, i) => (
+                <Fragment key={s.code}>
+                  <Row
+                    // HER SIDE-VIEW HULL (b-port.md: "three hull types, furled sails"), by her class's tier, as on the quay and the chart
+                    mark={<ShipMark hull={hullOfTier(shipTierOf(s.tier))} size={32} />}
+                    // THE NAME IS NEVER CUT: the row's first line is the name and the hold; the speed leads the facts line
+                    // under it. With both figures beside the name a 320-px glass left it 45–55 px (measured: "Niaochuan"
+                    // needs 71, "Queen's Pinnace" 112), so the first cut build showed "Niao…".
+                    label={s.name}
+                    value={<Figure value={formatInt(s.hold)} unit={t('trade.tonsUnit')} />}
+                    // at 320 px "Spiegelretourschip" had 101 px beside the hold and was turned inside the word: there the hold
+                    // goes under the name (Row, `wholeName`)
+                    wholeName
+                    hairline={false}
+                    {...foldRow(opened.press(s.code))}
+                    data-testid="ship-tile"
+                  >
+                    <FactsLine>
+                      <Figure value={formatFixed(s.speed_kn, 1)} unit={t('trade.knotsUnit')} />
+                      {s.line_nation && <HullCountry nation={s.line_nation} compact />}
+                      <HullTech tech={s.tech} />
+                      <HullCrown crown={s.crown} />
+                      <HullJob code={s.code} />
+                      <Facts items={[sizeWord(s.size), roleWord(s.role), familyWord(s.family), rigWord(s.rig)]} />
+                      <span className="whitespace-nowrap">{t('codex.crewOf', { n: formatOfTotal(s.crew_required, s.crew_max) })}</span>
+                    </FactsLine>
+                  </Row>
+                  {opened.after(i, rows.length, (k) => rows[k].code) && <ShipFold cls={rows.find((r) => r.code === opened.open)!} onClose={opened.close} />}
+                </Fragment>
               ))
             )}
           </ListPanel>
@@ -248,38 +249,48 @@ export function ShipsFace({ query, search }: { query: string; search: ReactNode 
         }
       />
 
-      {open && (
-        <Tray
-          detent={detent}
-          onDetentChange={(next) => (next === 'closed' ? setOpen(null) : setDetent(next))}
-          title={open.name}
-          data-testid="ship-tray"
-        >
-          {open.crown && <Row label={t('codex.type')} value={<HullCrown crown={open.crown} />} />}
-          {open.line_nation && <Row label={t('codex.country')} value={<HullCountry nation={open.line_nation} />} />}
-          {open.size != null && <Row label={t('codex.size')} value={sizeWord(open.size)} />}
-          {open.role && <Row label={t('codex.role')} value={roleWord(open.role)} />}
-          {hullJobOf(open.code) && <Row label={t('codex.hullJob')} value={<HullJob code={open.code} />} data-testid="codex-ship-job" />}
-          {open.tech && <Row label={t('codex.tech')} value={techWord(open.tech)} />}
-          <Row label={t('codex.cargo')} value={<Figure value={formatInt(open.hold)} unit={t('codex.tons')} />} />
-          <Row label={t('codex.speed')} value={<Figure value={formatFixed(open.speed_kn, 1)} unit={t('codex.knots')} />} />
-          {/* crew she must have / berths she carries — two served figures, one pair. */}
-          <Row label={t('codex.crewNeeded')} value={<Figure value={formatOfTotal(open.crew_required, open.crew_max)} />} />
-          <Row label={t('codex.draft')} value={<Figure value={formatInt(open.draft)} />} />
-          <Row label={t('codex.hull')} value={<Figure value={formatInt(open.durability)} />} />
-          {/* 0215: what the sea conditions read of her. A fleet's figure is the average of her ships' (the Seas face). */}
-          {open.wave != null && <Row label={t('desk.waveResistance')} value={<Figure value={formatInt(open.wave)} />} data-testid="codex-ship-wave" />}
-          {/* 0366: the five figures the fight reads, as the class has them */}
-          <HullFight cls={open} />
-          <Row label={t('codex.class')} value={<Figure value={formatInt(open.tier)} />} hairline={false} />
-          {open.crown && (
-            <Hint className="mt-2" data-testid="codex-crown-build">
-              {t('codex.crownBuild')}
-            </Hint>
-          )}
-          <Hint className="mt-2">{t('codex.baseFigures')}</Hint>
-        </Tray>
-      )}
     </>
+  )
+}
+
+/** A CLASS'S FOLD: what she is (her type, line, size, role, job, tech) and her figures as the shipwright rates her, before bonuses;
+ *  then the five the fight reads (HullFight). Draft is a fact of the hull only (0139 removed the gate that read it). */
+function ShipFold({ cls, onClose }: { cls: SnapshotShipClass; onClose: () => void }) {
+  const t = useT()
+  return (
+    <CodexFold title={cls.name} onClose={onClose} data-testid="ship-tray">
+      <div className="mb-3 flex items-center gap-3">
+        <ShipMark hull={hullOfTier(shipTierOf(cls.tier))} size={64} />
+        <FactsLine>
+          {cls.crown && <HullCrown crown={cls.crown} />}
+          {cls.line_nation && <HullCountry nation={cls.line_nation} />}
+          <Facts items={[sizeWord(cls.size), roleWord(cls.role), techWord(cls.tech)]} />
+          {hullJobOf(cls.code) && (
+            <span data-testid="codex-ship-job">
+              <HullJob code={cls.code} />
+            </span>
+          )}
+        </FactsLine>
+      </div>
+      <FoldFigures>
+        <FigurePair label={t('codex.cargo')} value={formatInt(cls.hold)} unit={t('codex.tons')} />
+        <FigurePair label={t('codex.speed')} value={formatFixed(cls.speed_kn, 1)} unit={t('codex.knots')} />
+        {/* crew she must have / berths she carries — two served figures, one pair */}
+        <FigurePair label={t('codex.crewNeeded')} value={formatOfTotal(cls.crew_required, cls.crew_max)} />
+        <FigurePair label={t('codex.hull')} value={formatInt(cls.durability)} />
+        <FigurePair label={t('codex.draft')} value={formatInt(cls.draft)} />
+        {/* 0215: what the sea conditions read of her */}
+        {cls.wave != null && <FigurePair label={t('desk.waveResistance')} value={formatInt(cls.wave)} data-testid="codex-ship-wave" />}
+        <FigurePair label={t('codex.class')} value={formatInt(cls.tier)} />
+      </FoldFigures>
+      {/* 0366: the five figures the fight reads, as the class has them */}
+      <div className="mt-3">
+        <HullFight cls={cls} />
+      </div>
+      <p className="mt-2 text-t-caption text-ink-muted">
+        {cls.crown && <span data-testid="codex-crown-build">{t('codex.crownBuild')} </span>}
+        {t('codex.baseFigures')}
+      </p>
+    </CodexFold>
   )
 }

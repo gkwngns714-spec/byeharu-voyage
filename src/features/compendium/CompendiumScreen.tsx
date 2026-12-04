@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Field, Segmented, Sheet } from '../../components/ui'
+import { DetailFolds, Field, Segmented, Sheet } from '../../components/ui'
 import { useWorld } from '../../live/worldStore'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
 import { CaptainsFace } from './CaptainsFace'
@@ -22,8 +22,11 @@ import { useLocale, useT } from '../../lib/i18n'
 // now a PAGE (`Sheet layout="page"`, screenLayout.ts "THE PAGE") on the pattern Stats set (docs/dev-log/2026-11-02-stats-design.md,
 // Card.tsx): MAIN | SIDE on the glass, the face's list a card whose rows stand in columns, the side column — the tray's — holding
 // the face's second block (the Goods' kind and rarity choices, the Ships' and Captains' boards, the local rulers), the page
-// scrolling, never a list inside itself. A tray opened from a row slides over the side column and nothing under it moves.
-// The numbers it was measured to are in docs/dev-log/2026-11-02-codex-design.md.
+// scrolling, never a list inside itself. The numbers it was measured to are in docs/dev-log/2026-11-02-codex-design.md.
+//
+// THE PORT'S LANGUAGE (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md): a row opens IN PLACE, a fold under its own
+// line of the list (useCodexFold.ts), never a tray over the page: the row pressed stays where it was, the tab bar stays pressable, and
+// Back closes the fold. The goods stand on their crates and the hulls are drawn side-on, as on the quay.
 
 const FACES = [
   { id: 'goods', label: 'codex.goods', noun: 'codex.filter_goods' },
@@ -88,22 +91,24 @@ function CompendiumBody({ title }: { title: string }) {
   // THE PAGE SCROLLS (2026-11-02, owner row 267): no `fill`, no inner scroll — a face is as tall as its cards.
   return (
     <Sheet title={title} layout="page" data-testid="codex">
-      <Segmented
-        label={t('codex.faces')}
-        segments={FACES.map((f) => ({ id: f.id, label: t(f.label) }))}
-        value={face}
-        onChange={(next) => {
-          // A filter belongs to the face it was typed against.
-          setFace(next)
-          setQuery('')
-        }}
-        className="w-fit max-w-full max-sm:w-full"
-      />
-      {face === 'goods' && <GoodsFace query={query} search={search} />}
-      {face === 'ships' && <ShipsFace query={query} search={search} />}
-      {face === 'captains' && <CaptainsFace query={query} search={search} answered={rosterAnswered} />}
-      {face === 'nations' && <NationsFace query={query} search={search} />}
-      {face === 'seas' && <SeasFace query={query} search={search} />}
+      <DetailFolds>
+        <Segmented
+          label={t('codex.faces')}
+          segments={FACES.map((f) => ({ id: f.id, label: t(f.label) }))}
+          value={face}
+          onChange={(next) => {
+            // A filter belongs to the face it was typed against.
+            setFace(next)
+            setQuery('')
+          }}
+          className="w-fit max-w-full max-sm:w-full"
+        />
+        {face === 'goods' && <GoodsFace query={query} search={search} />}
+        {face === 'ships' && <ShipsFace query={query} search={search} />}
+        {face === 'captains' && <CaptainsFace query={query} search={search} answered={rosterAnswered} />}
+        {face === 'nations' && <NationsFace query={query} search={search} />}
+        {face === 'seas' && <SeasFace query={query} search={search} />}
+      </DetailFolds>
     </Sheet>
   )
 }

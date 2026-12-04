@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import {
   ALL,
   Card,
@@ -6,6 +6,7 @@ import {
   FactsLine,
   FilterBar,
   Figure,
+  FigurePair,
   Hint,
   ListPanel,
   Note,
@@ -13,9 +14,7 @@ import {
   RankBars,
   Row,
   Skeleton,
-  Tray,
   type RankRow,
-  type TrayDetent,
 } from '../../components/ui'
 import { COIN, formatInt, formatPctPoints } from '../../lib/format'
 import type { Officer } from '../../lib/rpc'
@@ -25,6 +24,8 @@ import { jobWord, roleKeyWord, roleOf, roleRank, roleWord, speaksWords, traitIdl
 import { CaptainPortrait } from '../../live/captainLook'
 import { optionsOf } from './codexFilters'
 import { NoAnswer } from './NoAnswer'
+import { CodexFold, FoldFigures } from './CodexFold'
+import { foldRow, useCodexFold } from './useCodexFold'
 import { useLocale, useT, t as tNow } from '../../lib/i18n'
 
 // THE CAPTAINS FACE — every captain in the world, signed or not, ON THE PAGE (2026-11-02, owner row 267; the pattern is
@@ -32,12 +33,12 @@ import { useLocale, useT, t as tNow } from '../../lib/i18n'
 // line of pickers in its header, the search on its title line, the rows in as many columns as the main holds; the SIDE is the
 // tray's column and holds the roster's shape AS GRAPHICS — how many captains of each grade and of each role stand among the
 // rows the filters leave, as ranked bars. Each captain is found in an Inn and hired there (PORT's Inn); nothing here hires
-// anyone. A press on a row opens her tray, which slides over the side column and moves nothing.
+// anyone. A press on a row opens her card in place, a fold under her line (useCodexFold.ts; the renewal of 2026-12-03: no tray).
 //
 // GRADE, JOB AND VALUE ON THE ROW, AND NOTHING ELSE (docs/UI_DIRECTION.md §6). A bonus nothing
 // reads is still shown — hiding it would sell a bonus that does nothing — but as a MUTED row,
 // with the reason in the tray rather than as a line of fine print printed a hundred times down the
-// face. The traits, the languages, the blurb, the wage, the port and the flag are the tray's.
+// face. The traits, the languages, the blurb, the wage, the port and the flag are her fold's.
 //
 // THE CARD IS THE SERVER'S (0156, K4): grade, job, focus, the traits she knows with their lines,
 // and the "Speaks …" sentence come from world.captain_card through world.officers. The three
@@ -69,14 +70,12 @@ function countBy(rows: readonly Officer[], key: (o: Officer) => string | undefin
 
 export function CaptainsFace({ query, search, answered }: { query: string; search: ReactNode; answered: boolean }) {
   const t = useT()
-  const locale = useLocale()
   const roster = useWorld((s) => s.officers)
   const portByCode = useWorld((s) => s.portByCode)
   const nationByCode = useWorld((s) => s.nationByCode)
   const officers = roster?.officers ?? null
   const all = officers ?? EMPTY
-  const [open, setOpen] = useState<Officer | null>(null)
-  const [detent, setDetent] = useState<TrayDetent>('half')
+  const opened = useCodexFold()
   const [filters, setFilters] = useState<Filters>(NO_FILTER)
 
   // best first, by the served ladder (`grade_ord`): a grade above S costs the server a row, not this file a letter
@@ -159,37 +158,35 @@ export function CaptainsFace({ query, search, answered }: { query: string; searc
             {rows.length === 0 ? (
               <NoAnswer />
             ) : (
-              rows.map((o) => (
+              rows.map((o, i) => (
                 // THE ROW is a captain as the Inn prints her. SIGNED is a fact about the world, not an offer: whose
                 // company holds her is read from the roster and only read; a bonus nothing reads is MUTED.
-                <Row
-                  key={o.code}
-                  mark={<CaptainPortrait captain={o} />}
-                  label={o.name}
-                  value={<Figure value={`+${formatPctPoints(o.bonus_pct)}`} tone={o.takes_effect ? 'success' : 'faint'} />}
-                  tone={o.takes_effect ? 'default' : 'muted'}
-                  chevron
-                  hairline={false}
-                  onClick={() => {
-                    setDetent('half')
-                    setOpen(o)
-                  }}
-                  data-testid="officer-tile"
-                >
-                  <FactsLine>
-                    {[
-                      o.grade ?? null,
-                      jobWord(o.job_word) ?? o.specialty.toLowerCase(),
-                      o.hired ? t('ui.signed') : null,
-                      o.level != null ? t('ui.level', { n: o.level }) : null,
-                      o.port ? portNameOf(portByCode, o.port) : null,
-                    ]
-                      .filter(Boolean)
-                      .map((part, i) => (
-                        <span key={i}>{part}</span>
-                      ))}
-                  </FactsLine>
-                </Row>
+                <Fragment key={o.code}>
+                  <Row
+                    mark={<CaptainPortrait captain={o} />}
+                    label={o.name}
+                    value={<Figure value={`+${formatPctPoints(o.bonus_pct)}`} tone={o.takes_effect ? 'success' : 'faint'} />}
+                    tone={o.takes_effect ? 'default' : 'muted'}
+                    hairline={false}
+                    {...foldRow(opened.press(o.code))}
+                    data-testid="officer-tile"
+                  >
+                    <FactsLine>
+                      {[
+                        o.grade ?? null,
+                        jobWord(o.job_word) ?? o.specialty.toLowerCase(),
+                        o.hired ? t('ui.signed') : null,
+                        o.level != null ? t('ui.level', { n: o.level }) : null,
+                        o.port ? portNameOf(portByCode, o.port) : null,
+                      ]
+                        .filter(Boolean)
+                        .map((part, k) => (
+                          <span key={k}>{part}</span>
+                        ))}
+                    </FactsLine>
+                  </Row>
+                  {opened.after(i, rows.length, (k) => rows[k].code) && <CaptainFold officer={rows.find((r) => r.code === opened.open)!} onClose={opened.close} />}
+                </Fragment>
               ))
             )}
           </ListPanel>
@@ -206,54 +203,50 @@ export function CaptainsFace({ query, search, answered }: { query: string; searc
         }
       />
 
-      {open && (
-        <Tray
-          detent={detent}
-          onDetentChange={(next) => (next === 'closed' ? setOpen(null) : setDetent(next))}
-          title={open.name}
-          data-testid="officer-tray"
-        >
-          {open.grade && <Row label={t('codex.grade')} value={open.grade} data-testid="captain-grade" />}
-          <Row
-            label={open.job_word ? <Facts items={[jobWord(open.job_word), roleWord(open)]} /> : open.specialty.toLowerCase()}
-            value={
-              <Figure
-                value={`+${formatPctPoints(open.bonus_pct)}`}
-                tone={open.takes_effect ? 'success' : 'faint'}
-              />
-            }
-          />
-          {/* A TRAIT IS ITS NAME ON LINE 1 AND ITS SENTENCE ON LINE 2 (2026-11-02). The sentence is a clause or two of prose
-              ("−4.2% crew lost to pirates · −4.2 points of homesickness", 436 px) and `Row` keeps a `value` on one line, so
-              as the value it shoved the tray 74 px sideways at 390 and left "Surgeon" one letter wide; on line 2 it wraps
-              under its label and the row is as wide as the tray. The row's tone and the served `in_use` still colour it. */}
-          {(open.traits ?? []).map((t) => (
-            <Row key={t.code} label={jobWord(t.word)} tone={t.in_use ? 'default' : 'muted'} data-testid={`captain-trait-${t.code}`}>
-              <span className={`block text-t-body ${t.in_use ? 'text-success' : ''}`}>{traitLines(t.lines)}</span>
-              {traitIdle(t.note) && <Hint>{traitIdle(t.note)}</Hint>}
+    </>
+  )
+}
+
+/** HER FOLD: her grade, her job and its bonus, her wage, her port and flag as figures; then each trait she knows, its name over its
+ *  lines (the served `in_use` colours it), the tongues she speaks, and her bio (the server's English prose: not on a Korean glass). */
+function CaptainFold({ officer: o, onClose }: { officer: Officer; onClose: () => void }) {
+  const t = useT()
+  const locale = useLocale()
+  const portByCode = useWorld((s) => s.portByCode)
+  const nationByCode = useWorld((s) => s.nationByCode)
+  return (
+    <CodexFold title={o.name} onClose={onClose} data-testid="officer-tray">
+      <FoldFigures>
+        {o.grade && <FigurePair label={t('codex.grade')} value={o.grade} data-testid="captain-grade" />}
+        <FigurePair
+          label={o.job_word ? <Facts items={[jobWord(o.job_word), roleWord(o)]} /> : o.specialty.toLowerCase()}
+          value={`+${formatPctPoints(o.bonus_pct)}`}
+          tone={o.takes_effect ? 'success' : 'faint'}
+        />
+        {/* "signs for" is the server's own phrase (0015's refusal says it word for word) */}
+        <FigurePair label={t('codex.wage')} value={formatInt(o.wage)} unit={t('codex.perVoyage', { coin: COIN })} />
+        <FigurePair label={t('codex.port')} value={o.port === null ? t('codex.noneFixed') : portNameOf(portByCode, o.port)} tone={o.port === null ? 'muted' : 'ink'} />
+        {o.nation !== null && <FigurePair label={t('codex.nation')} value={nationNameOf(nationByCode, o.nation)} />}
+        {o.hired && <FigurePair label={t('codex.workingFor')} value={o.fleet ?? t('codex.nobody')} tone="accent" />}
+      </FoldFigures>
+      {/* A TRAIT IS ITS NAME ON LINE 1 AND ITS LINES ON LINE 2 (2026-11-02): as a value its sentence shoved the fold sideways at 390 */}
+      {(o.traits ?? []).length > 0 && (
+        <div className="mt-3 border-t border-hairline pt-1">
+          {(o.traits ?? []).map((tr) => (
+            <Row key={tr.code} label={jobWord(tr.word)} tone={tr.in_use ? 'default' : 'muted'} hairline={false} data-testid={`captain-trait-${tr.code}`}>
+              <span className={`block text-t-body ${tr.in_use ? 'text-success' : ''}`}>{traitLines(tr.lines)}</span>
+              {traitIdle(tr.note) && <Hint>{traitIdle(tr.note)}</Hint>}
             </Row>
           ))}
-          {speaksWords(open) && <Row label={speaksWords(open)} tone="muted" data-testid="captain-speaks" />}
-          {/* "signs for" is the server's own phrase (0015's refusal says it word for word). */}
-          <Row label={t('codex.wage')} value={<Figure value={formatInt(open.wage)} unit={t('codex.perVoyage', { coin: COIN })} />} />
-          <Row
-            label={t('codex.port')}
-            value={open.port === null ? t('codex.noneFixed') : portNameOf(portByCode, open.port)}
-            tone={open.port === null ? 'muted' : 'default'}
-          />
-          {open.nation !== null && <Row label={t('codex.nation')} value={nationNameOf(nationByCode, open.nation)} />}
-          {open.hired && (
-            <Row label={t('codex.workingFor')} value={open.fleet ?? t('codex.nobody')} tone="accent" hairline={false} />
-          )}
-          {/* her bio is the server's English prose: on a Korean glass it is not printed (2026-11-23 play-test) */}
-          {locale === 'en' && <p className="pt-2 text-t-label text-ink-muted">{open.blurb}</p>}
-          {!open.takes_effect && (
-            <Note tone="neutral" className="mt-2">
-              {t('codex.noEffect')}
-            </Note>
-          )}
-        </Tray>
+        </div>
       )}
-    </>
+      {speaksWords(o) && <Row label={speaksWords(o)} tone="muted" hairline={false} data-testid="captain-speaks" />}
+      {locale === 'en' && <p className="pt-2 text-t-label text-ink-muted">{o.blurb}</p>}
+      {!o.takes_effect && (
+        <Note tone="neutral" className="mt-2">
+          {t('codex.noEffect')}
+        </Note>
+      )}
+    </CodexFold>
   )
 }

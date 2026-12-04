@@ -12,6 +12,7 @@ import { Studies } from './Studies'
 // to the act that raises it (live/LevelTiles.tsx). SIDE the Academy's studies from Trading 5 (X6), seamanship and the countries.
 // A pressed tile opens its tray (the experience table, what raises it, what levels give). Lit under You in the nav (navTabs.ts):
 // You's levels card is its door. Composition only: the one levels read and the Academy's book, nothing worked out.
+// THE PORT'S LANGUAGE (renewal 2026-12-03): no card round any block; the side's blocks are parted by brass hairlines (LevelsSide).
 
 export function LevelsScreen() {
   const title = tabWord(useLocale(), LEVELS_ROUTE)

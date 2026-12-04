@@ -97,7 +97,7 @@ for (const [locale, tag] of ([['en-US', 'English'], ['ko-KR', 'Korean']] as cons
           broken.push(...trayViolations(read, `${glass.width}×${glass.height} · grade ${grade} · ${tag}`, (r) => r.id === 'captain-speaks'))
           traitRows += read.rows.filter((r) => r.id.startsWith('captain-trait-')).length
           surgeons += read.rows.filter((r) => r.id === 'captain-trait-SURGEON').length
-          await tray.getByTestId('tray-close').click()
+          await tray.locator('[data-detail-back]').click()
           await expect(tray).toHaveCount(0)
         }
       }

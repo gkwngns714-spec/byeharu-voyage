@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, Flag, Icon, KEEP_WORDS_CLASS, MasteryRing, Ring, Segmented, Skeleton, goodIcon, categoryLabel, masteredTone, Portrait, type IconName } from '../../components/ui'
+import { Flag, Icon, KEEP_WORDS_CLASS, MasteryRing, Ring, Segmented, Skeleton, goodIcon, categoryLabel, masteredTone, Portrait, type IconName } from '../../components/ui'
 import { useMasteryLevels } from '../../live/goodsMastery'
 import { ShipArtIcon } from '../../live/battle/ShipArt'
 import { shipTierOf } from '../../chart'
@@ -10,6 +10,7 @@ import type { LogbookView } from '../../lib/rpc'
 import { nationWordOf, useWorld } from '../../live/worldStore'
 import { tabWord } from '../../app/navTabs'
 import { readyLogbook, useLogbook } from './useLogbook'
+import { DoorHead } from './DoorHead'
 
 // THE LOGBOOK (0478, roadmap 2026-11-23 slice 9: "The logbook: discovery and collections"; RS3's collection log, Uncharted Waters'
 // discoveries). A page of counts drawn as collection grids: five rings for the totals, then one collection at a time, each set a card
@@ -19,6 +20,9 @@ import { readyLogbook, useLogbook } from './useLogbook'
 // ONE READ, NOTHING WORKED OUT: `world.logbook()` serves every count, every list in order and what she has seen. Dark it serves
 // {on: false} and nothing here is drawn, the door on You included. Names come from the world the client already holds (ports, goods,
 // ship classes) in the viewer's language; a code the client does not know is drawn by its code.
+//
+// THE PORT'S LANGUAGE (renewal 2026-12-03): no card round the totals or round a set. Each set stands on the desk under a brass
+// hairline, its ring and its name over its slots.
 
 type Ready = Extract<LogbookView, { company: true }>
 type Collection = 'harbours' | 'goods' | 'hulls' | 'captains'
@@ -72,11 +76,12 @@ export function LogbookDoor() {
   const v = readyLogbook(useLogbook().view)
   if (!v) return null
   return (
-    <Card icon="compass" title={t('logbook.title')} aside={<span className="text-ink-muted"><Icon name="chevron" size={16} /></span>} data-testid="you-logbook">
-      <Link to={LOGBOOK_ROUTE} className="-m-1 block min-h-11 rounded-control p-1 hover:bg-surface-2" aria-label={tabWord(locale, LOGBOOK_ROUTE)} data-testid="you-logbook-door">
+    <section className="min-w-0 border-t border-hairline pt-3" data-testid="you-logbook">
+      <Link to={LOGBOOK_ROUTE} className="group block min-h-11 rounded-control" aria-label={tabWord(locale, LOGBOOK_ROUTE)} data-testid="you-logbook-door">
+        <DoorHead icon="compass" title={t('logbook.title')} door />
         <TotalRings v={v} size={36} />
       </Link>
-    </Card>
+    </section>
   )
 }
 
@@ -87,13 +92,13 @@ export function LogbookBody() {
   const v = readyLogbook(read.view)
   const [shown, setShown] = useState<Collection>('harbours')
   if (!v) {
-    return <Card data-testid="logbook">{read.loading ? <Skeleton className="h-[200px] w-full" /> : null}</Card>
+    return <section data-testid="logbook">{read.loading ? <Skeleton className="h-[200px] w-full" /> : null}</section>
   }
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="logbook">
-      <Card>
+      <div className="border-b border-hairline pb-4">
         <TotalRings v={v} size={52} />
-      </Card>
+      </div>
       <Segmented<Collection>
         label={t('logbook.title')}
         fill
@@ -134,7 +139,7 @@ function SetCard({
 }) {
   const t = useT()
   return (
-    <Card compact data-testid="logbook-set" data-code={code} data-n={n} data-of={of} data-done={done ? 'true' : 'false'}>
+    <section className="min-w-0 border-t border-hairline pt-3" data-testid="logbook-set" data-code={code} data-n={n} data-of={of} data-done={done ? 'true' : 'false'}>
       <div className="mb-2 flex items-center gap-3">
         <Ring pct={fill(n, of)} size={44} label={t('logbook.ring', { what: name, n: formatInt(n), of: formatInt(of) })} className={done ? 'bv-level-pop' : ''}>
           {done ? (
@@ -146,7 +151,7 @@ function SetCard({
           )}
         </Ring>
         <div className="min-w-0 flex-1">
-          <p className={`${KEEP_WORDS_CLASS} text-t-label font-semibold text-ink`}>{name}</p>
+          <p className={`${KEEP_WORDS_CLASS} font-name text-t-body font-bold text-ink`}>{name}</p>
           <p className="text-t-caption tabular-nums text-ink-muted">
             {t('logbook.of', { n: formatInt(n), of: formatInt(of) })}
             {done ? <span className="ml-2 font-semibold text-accent">{t('logbook.done')}</span> : null}
@@ -155,7 +160,7 @@ function SetCard({
         </div>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(2.5rem,1fr))] gap-1">{children}</div>
-    </Card>
+    </section>
   )
 }
 
@@ -192,7 +197,7 @@ function HarbourSets({ v }: { v: Ready }) {
   const reward = t('logbook.reward', { rep: formatInt(v.reward.rep), pct: pctWord(v.reward.region_cut) })
   return (
     <>
-      <Card compact data-testid="logbook-seas" data-n={v.totals.seas.n} data-of={v.totals.seas.of}>
+      <section className="min-w-0" data-testid="logbook-seas" data-n={v.totals.seas.n} data-of={v.totals.seas.of}>
         <div className="mb-2 flex items-center gap-2 text-t-label font-semibold text-ink">
           <span className="text-accent">
             <Icon name="waves" size={18} />
@@ -217,7 +222,7 @@ function HarbourSets({ v }: { v: Ready }) {
             )
           })}
         </div>
-      </Card>
+      </section>
       {v.regions.map((r) => (
         <SetCard key={r.code} code={r.code} name={properName('region', r.code, r.name, locale)} n={r.n} of={r.of} done={r.done} reward={reward}>
           {r.harbours.map((code) => {

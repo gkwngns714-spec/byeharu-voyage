@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Clip, Facts, Icon, LanguageSwitch, Note, PageSplit, PlateDisc, Row, Sheet } from '../../components/ui'
+import { Button, Clip, HOUSE_NAME_CLASS, DetailFolds, FOLD, Facts, FoldArea, FoldMark, Hairline, Icon, LanguageSwitch, Note, PageSplit, PlateDisc, Sheet } from '../../components/ui'
 import { cmdChangeCountry, type Refusal } from '../../lib/rpc'
 import { HullCountry } from '../../live/HullCountry'
 import { NationPicker } from '../../live/NationPicker'
@@ -38,6 +38,11 @@ import { RestartCompany } from './RestartCompany'
 //                features/you/YouScreen.tsx carries them, and this screen prints no ladder — two
 //                screens drawing one is two answers to "what level am I".
 //
+// ── THE PORT'S LANGUAGE (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md) ──────────────────────────────────────────
+// No card round any block: the house, its country, the language and the account stand on the desk, parted by brass hairlines, the
+// house's name in the name face. Rename and Restart OPEN IN PLACE (DetailFolds): their page unfolds under the press that opened it,
+// the tab bar stays pressable and Back closes it (the review of 2026-12-03, breaches 7 and 8: the pop-up page covered the bar).
+//
 // ── SIGN-OUT KEEPS ITS REASON ──────────────────────────────────────────────────────────────────
 // In local mode `authStore.signOut()` opens with `if (!supabase) return`, so the button used to be
 // enabled and inert — the one option that teaches a player their taps may mean nothing. It stays
@@ -60,72 +65,71 @@ export function ProfileScreen() {
     // THE PAGE (2026-11-05, owner row 267): MAIN the company and its country as cards, SIDE (the tray's column) the language and
     // the account. One column on a phone, the company first. The page scrolls; nothing inside it does.
     <Sheet title={title} layout="page" data-testid="profile">
-      <PageSplit
-        data-testid="profile-page"
-        main={
-          <>
-            {/* THE HEADER IS A PLATE (2026-11-23, visual pass 3), You's: the house's flag on its disc, the name whole at the card's size,
-                and its country and founding day quiet under it. */}
-            <Card>
-              {player ? (
-                <div data-testid="house-line" className="flex min-w-0 flex-wrap items-center gap-3">
-                  {player.nation && (
-                    <PlateDisc>
-                      <HullCountry nation={player.nation} compact size="title" />
-                    </PlateDisc>
-                  )}
-                  <div className="min-w-0 flex-[1_1_10rem]">
-                    <h2 className="text-t-card text-ink">
-                      <Clip>{player.company_name}</Clip>
-                    </h2>
-                    {/* THE FACTS TURN ONLY AT A DOT (owner, 2026-11-12): "11월 / 12일 설립" and "since / Nov 12" broke a date in two */}
-                    <Facts
-                      className="block text-t-caption text-ink-muted"
-                      items={[
-                        player.nation ? properName('nation', player.nation, player.nation_name ?? player.nation) : player.nation_name,
-                        <span className="whitespace-nowrap">{t('profile.since', { date: founded(player.founded_at, nowMs) })}</span>,
-                      ]}
-                    />
+      <DetailFolds>
+        <PageSplit
+          data-testid="profile-page"
+          main={
+            <>
+              {/* THE HOUSE, ON THE DESK: her flag on its disc, her name whole in the name face, her country and founding day quiet under it;
+                  Rename beside the name opens its fold under this block */}
+              <FoldArea className="min-w-0">
+                {player ? (
+                  <div data-testid="house-line" className="flex min-w-0 flex-wrap items-center gap-3 border-b border-hairline pb-4">
+                    {player.nation && (
+                      <PlateDisc>
+                        <HullCountry nation={player.nation} compact size="title" />
+                      </PlateDisc>
+                    )}
+                    <div className="min-w-0 flex-[1_1_10rem]">
+                      <h2 className={HOUSE_NAME_CLASS}>
+                        <Clip>{player.company_name}</Clip>
+                      </h2>
+                      {/* THE FACTS TURN ONLY AT A DOT (owner, 2026-11-12): "since / Nov 12" broke a date in two */}
+                      <Facts
+                        className="block text-t-caption text-ink-muted"
+                        items={[
+                          player.nation ? properName('nation', player.nation, player.nation_name ?? player.nation) : player.nation_name,
+                          <span className="whitespace-nowrap">{t('profile.since', { date: founded(player.founded_at, nowMs) })}</span>,
+                        ]}
+                      />
+                    </div>
+                    {/* THE RENAME PRESS, BESIDE THE NAME (0503). Served `rename_free` decides its word; absent (a server before 0503): no press. */}
+                    {player.rename_free !== undefined && <RenameCompany name={player.company_name} free={player.rename_free} className="ml-auto shrink-0" />}
                   </div>
-                  {/* THE RENAME PRESS, BESIDE THE NAME (0503). Served `rename_free` decides its word; absent (a server before 0503): no press. */}
-                  {player.rename_free !== undefined && <RenameCompany name={player.company_name} free={player.rename_free} className="ml-auto shrink-0" />}
-                </div>
-              ) : (
-                <Row label={t('profile.noCompany')} tone="muted" hairline={false} />
-              )}
-            </Card>
-
-            {player && player.nation && <CountrySection nation={player.nation} changeAt={player.nation_change_at} nowMs={nowMs} />}
-          </>
-        }
-        side={
-          <>
-            {/* ONE WORD FOR LANGUAGE: the switch's own accessible name is `common.language`; this
-          heading read `profile.language`, a second key for the same idea (the audit, 2026-10-31). */}
-            <Card title={t('common.language')} data-testid="profile-language">
-              <LanguageSwitch className="w-fit" />
-            </Card>
-
-            <Card data-testid="profile-account">
-              {authMode === 'local' ? (
-                // THE SENTENCE TAKES THE CARD'S WIDTH AND THE BUTTON STANDS UNDER IT (owner, 2026-11-12): beside the button it was
-                // three cramped lines in half a card at 320 px
-                // A MARK AND ONE SHORT LINE (visual pass 3): the warning's glyph in the warning tone, and the line that this save lives in
-                // this browser only (clearing it ends the game)
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-                  <p className="flex min-w-0 flex-[1_1_12rem] items-center gap-2" data-testid="profile-local">
-                    <Icon name="info" size={20} className="shrink-0 text-warning" />
-                    <Facts className="min-w-0 text-t-label text-ink-muted" items={[t('profile.localOnly'), t('profile.localWhere')]} />
+                ) : (
+                  <p className="text-t-body text-ink-muted" data-testid="house-line">
+                    {t('profile.noCompany')}
                   </p>
-                  <Button variant="secondary" disabled data-testid="sign-out">
-                    {t('profile.signOut')}
-                  </Button>
-                </div>
-              ) : (
-                <Row
-                  hairline={false}
-                  label={<span className="text-ink-muted">{user?.email ?? t('profile.signedIn')}</span>}
-                  value={
+                )}
+              </FoldArea>
+
+              {player && player.nation && <CountrySection nation={player.nation} changeAt={player.nation_change_at} nowMs={nowMs} />}
+            </>
+          }
+          side={
+            // on a phone the side stands under the country: a brass hairline parts them
+            <div className="flex min-w-0 flex-col gap-4 max-lg:border-t max-lg:border-hairline max-lg:pt-4">
+              {/* ONE WORD FOR LANGUAGE: the switch's own accessible name is `common.language` (the audit, 2026-10-31) */}
+              <section className="min-w-0" data-testid="profile-language">
+                <h3 className="mb-2 text-t-body font-semibold text-ink">{t('common.language')}</h3>
+                <LanguageSwitch className="w-fit" />
+              </section>
+              <Hairline />
+              <section className="min-w-0" data-testid="profile-account">
+                {authMode === 'local' ? (
+                  // A MARK AND ONE SHORT LINE (visual pass 3): this save lives in this browser only (clearing it ends the game)
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                    <p className="flex min-w-0 flex-[1_1_12rem] items-center gap-2" data-testid="profile-local">
+                      <Icon name="info" size={20} className="shrink-0 text-warning" />
+                      <Facts className="min-w-0 text-t-label text-ink-muted" items={[t('profile.localOnly'), t('profile.localWhere')]} />
+                    </p>
+                    <Button variant="secondary" disabled data-testid="sign-out">
+                      {t('profile.signOut')}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                    <span className="min-w-0 break-words text-t-label text-ink-muted">{user?.email ?? t('profile.signedIn')}</span>
                     <Button
                       variant="secondary"
                       busy={busy}
@@ -139,16 +143,23 @@ export function ProfileScreen() {
                     >
                       {t('profile.signOut')}
                     </Button>
-                  }
-                />
-              )}
-            </Card>
+                  </div>
+                )}
+              </section>
 
-            {/* 0509: served only while the owner's switch is on; dark draws nothing */}
-            {player?.restart && <RestartCompany name={player.company_name} card={player.restart} />}
-          </>
-        }
-      />
+              {/* 0509: served only while the owner's switch is on; dark draws nothing */}
+              {player?.restart && (
+                <>
+                  <Hairline />
+                  <FoldArea className="min-w-0">
+                    <RestartCompany name={player.company_name} card={player.restart} />
+                  </FoldArea>
+                </>
+              )}
+            </div>
+          }
+        />
+      </DetailFolds>
     </Sheet>
   )
 }
@@ -177,29 +188,29 @@ function CountrySection({ nation, changeAt, nowMs }: { nation: string; changeAt:
     setBusy(false)
   }
   return (
-    <Card title={t('profile.country')} data-testid="country">
-      <Row
-        hairline={open}
-        label={<HullCountry nation={nation} />}
-        value={
-          waiting ? (
-            <span className="text-t-caption text-ink-faint" data-testid="country-next">
-              {t('profile.nextChange', {
-                date: formatDate(Date.parse(changeAt), {
-                  month: 'short',
-                  day: 'numeric',
-                }),
-              })}
-            </span>
-          ) : (
-            <Button variant="secondary" data-testid="country-change" onClick={() => setOpen((o) => !o)}>
-              {t(open ? 'profile.keep' : 'profile.change')}
-            </Button>
-          )
-        }
-      />
+    // ON THE DESK: the word, then her flag and name with Change at the right; Change unfolds the picker in place, under it
+    <section className="min-w-0 pt-4" data-testid="country">
+      <h3 className="mb-2 text-t-body font-semibold text-ink">{t('profile.country')}</h3>
+      <div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <HullCountry nation={nation} />
+        {waiting ? (
+          <span className="text-t-caption text-ink-faint" data-testid="country-next">
+            {t('profile.nextChange', {
+              date: formatDate(Date.parse(changeAt), {
+                month: 'short',
+                day: 'numeric',
+              }),
+            })}
+          </span>
+        ) : (
+          <Button variant="secondary" {...FOLD} aria-expanded={open} data-testid="country-change" onClick={() => setOpen((o) => !o)}>
+            {t(open ? 'profile.keep' : 'profile.change')}
+            <FoldMark size={16} />
+          </Button>
+        )}
+      </div>
       {open && !waiting && (
-        <div className="mt-3">
+        <div className="mt-3 border-l-2 border-accent pl-3">
           <NationPicker value={pick} onChange={setPick} label={t('profile.country')} />
           <p className="mt-2 text-t-caption text-ink-muted" data-testid="country-cost">
             {t('profile.influenceStays')}
@@ -225,7 +236,7 @@ function CountrySection({ nation, changeAt, nowMs }: { nation: string; changeAt:
           </div>
         </div>
       )}
-    </Card>
+    </section>
   )
 }
 

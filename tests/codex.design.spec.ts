@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, readGlass } from './unfold.fixture'
-import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, trayBox } from './design.fixture'
+import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign } from './design.fixture'
 import { LOCALES } from './korean.paused'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -209,42 +209,47 @@ for (const locale of LOCALES) {
   })
 }
 
-// (d) A TRAY OPENED FROM A ROW MOVES NOTHING BEHIND IT; from 1,024 it stands over the SIDE column — same x, same width.
-// And a KIND pressed in the side SELECTS: the list narrows, and the side's own cards and the search stand where they stood.
+// (d) A ROW OPENS IN PLACE AND MOVES NOTHING ABOVE IT (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md: the tray over the side
+// column is replaced by a fold under the row's own line, so this part of the spec is rewritten; its law is kept): the pressed row, the
+// rows beside it on its line, the list's head, the search and the side stand where they stood; the fold stands under the line, as wide
+// as the list; its close puts everything back. And a KIND pressed in the side SELECTS: the list narrows, the side and the search stand still.
 for (const glass of DESIGN_GLASSES) {
-  test(`a good's tray moves nothing behind it and stands over the side column; a kind pressed selects, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+  test(`a good's fold opens under its line and moves nothing above it; a kind pressed selects, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await open(page, glass)
     const goods = page.getByTestId('good-tile')
     await expect.poll(() => goods.count(), { timeout: 60_000 }).toBeGreaterThan(100)
+    // where a box stands (its left, top and width): the list grows under an open fold by design, so its height is not read
+    const place = (b: Record<string, [number, number, number, number] | null>) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v === null ? null : [v[0], v[1], v[2]]]))
     const ids = ['codex-list', 'codex-kinds', 'codex-rarity', 'codex-search', 'good-kind', 'good-tile']
     // bring the first row under the finger FIRST, then measure: a scroll the browser makes to reach a control is not a move
     await goods.first().scrollIntoViewIfNeeded()
     await page.waitForTimeout(400)
     const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
+    const second = await goods.nth(1).boundingBox()
     const total = await goods.count()
-    const first = (await goods.first().innerText()).split('\n')[0]
+    const first = (await goods.first().innerText()).split(/\r?\n/)[0]
     await goods.first().click()
-    const tray = page.getByTestId('good-tray')
-    await expect(tray).toBeVisible()
-    await expect(tray).toContainText(first.trim().slice(0, 5))
+    const fold = page.getByTestId('good-tray')
+    await expect(fold).toBeVisible()
+    await expect(fold).toContainText(first.trim().slice(0, 5))
+    await expect(fold.locator('xpath=ancestor-or-self::*[@data-tray-mode]'), 'the good opened a tray, not a fold').toHaveCount(0)
     await page.waitForTimeout(500)
-    expect(await boxesOf(page, SHEET, ids), "a row's press moved the page behind its tray").toEqual(before)
-    const box = await trayBox(page)
-    expect(box, 'the tray has no box').not.toBeNull()
-    if (glass.width >= 1024) {
-      expect(side, 'the page has no side column for the tray to stand over').not.toBeNull()
-      expect(Math.abs(box!.l - side!.l), `the tray stands at x=${Math.round(box!.l)} and the side column at x=${Math.round(side!.l)}`).toBeLessThanOrEqual(2)
-      expect(Math.abs(box!.w - side!.w), `the tray is ${Math.round(box!.w)} px wide and the side column ${Math.round(side!.w)}`).toBeLessThanOrEqual(2)
-    } else {
-      expect(box!.t + box!.h, 'the tray hangs below the glass').toBeLessThanOrEqual(glass.height + 1)
-    }
-    await page.getByTestId('tray-close').click({ timeout: 10_000 })
-    await expect(tray).toHaveCount(0)
-    expect(await boxesOf(page, SHEET, ids), 'closing the tray moved the page').toEqual(before)
-    expect(await goods.count(), 'closing the tray changed the list').toBe(total)
+    expect(place(await boxesOf(page, SHEET, ids)), "a row's press moved what stands above its fold").toEqual(place(before))
+    const box = (await fold.boundingBox())!
+    const row = (await goods.first().boundingBox())!
+    const sec = (await goods.nth(1).boundingBox())!
+    const body = (await page.locator('[data-testid="codex-list"] [data-list-body]').boundingBox())!
+    expect(box.y, 'the fold does not stand under the pressed row').toBeGreaterThanOrEqual(row.y + row.height - 1)
+    // the row beside it on its line stays beside it (a fold under the line, not between two rows of it)
+    if (second && Math.abs(second.y - row.y) < 2) expect([Math.round(sec.x), Math.round(sec.y)], 'the row beside the pressed one moved').toEqual([Math.round(second.x), Math.round(second.y)])
+    expect(Math.abs(box.width - body.width), `the fold is ${Math.round(box.width)} px and the list ${Math.round(body.width)}`).toBeLessThanOrEqual(2)
+    expect(box.x + box.width, 'the fold runs past the glass').toBeLessThanOrEqual(glass.width + 1)
+    await fold.locator('[data-detail-back]').click({ timeout: 10_000 })
+    await expect(fold).toHaveCount(0)
+    expect(await boxesOf(page, SHEET, ids), 'closing the fold moved the page').toEqual(before)
+    expect(await goods.count(), 'closing the fold changed the list').toBe(total)
 
     // A KIND PRESSED SELECTS (owner rows 6, 15, 25: *"Pressing a control SELECTS. It never collapses, re-flows, replaces or
     // destroys the surface it was pressed on"*): the list holds that kind alone, the control says it is on, and the side's cards
@@ -287,7 +292,7 @@ for (const glass of DESIGN_GLASSES) {
 }
 
 // U8 — THE SEARCH NARROWS AND THE FILTERS PICK, on the page as on the panel (kept from codex.unfold.spec.ts)
-test('the search narrows the goods and clearing it brings them back; a Ships picker narrows the hulls; a hull opens its tray', async ({ page, request, baseURL }) => {
+test('the search narrows the goods and clearing it brings them back; a Ships picker narrows the hulls; a hull opens its fold', async ({ page, request, baseURL }) => {
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await open(page, { width: 1280, height: 800 })
@@ -300,7 +305,7 @@ test('the search narrows the goods and clearing it brings them back; a Ships pic
   await page.getByTestId('codex-search').fill('')
   await expect.poll(() => goods.count(), { timeout: 15_000 }).toBe(total)
 
-  // SHIPS: the pickers stand over the rows, each naming itself; one picked narrows the list; a row opens its tray and closing it leaves the list
+  // SHIPS: the pickers stand over the rows, each naming itself; one picked narrows the list; a row opens its fold and closing it leaves the list
   await openFace(page, 1)
   const ships = page.getByTestId('ship-tile')
   await expect.poll(() => ships.count(), { timeout: 60_000 }).toBeGreaterThan(10)
@@ -319,7 +324,7 @@ test('the search narrows the goods and clearing it brings them back; a Ships pic
   await expect.poll(() => ships.count(), { timeout: 15_000 }).toBe(shipTotal)
   await ships.first().click()
   await expect(page.getByTestId('ship-tray')).toBeVisible()
-  await page.getByTestId('tray-close').click()
+  await page.getByTestId('ship-tray').locator('[data-detail-back]').click()
   await expect(page.getByTestId('ship-tray')).toHaveCount(0)
-  expect(await ships.count(), 'closing the tray changed the list').toBe(shipTotal)
+  expect(await ships.count(), 'closing the fold changed the list').toBe(shipTotal)
 })

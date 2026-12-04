@@ -224,7 +224,7 @@ export function Row({
           style={{ gridRow: 1, gridColumn: chevronCol }}
           data-row-cell="chevron"
         >
-          <Icon name="chevron" size={20} className="text-ink-faint" />
+          <Icon name="chevron" size={20} className="fold-mark text-ink-faint" />
         </span>
       )}
       {children !== undefined && children !== null && children !== false && (

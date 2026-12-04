@@ -45,3 +45,7 @@ export function fineClass(extra = ''): string {
  *  loading line), body size, semibold, tabular, never shrinking. Written out in four places before 2026-12-04
  *  (tests/duplication.spec.ts); this is the one spelling. */
 export const TRAIL_FIGURE_CLASS = 'shrink-0 text-t-body font-semibold tabular-nums text-ink'
+
+/** A HOUSE'S NAME AT THE HEAD OF ITS PAGE (renewal 2026-12-03): the company's name in the name face, 20 px on a phone and 26 from 768, on
+ *  You's head and the Account page's. One spelling for both. */
+export const HOUSE_NAME_CLASS = 'min-w-0 font-name text-t-title font-bold text-ink md:text-t-figure'

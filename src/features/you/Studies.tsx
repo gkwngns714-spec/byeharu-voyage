@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, Countdown, Icon, Note, Ring, Skeleton, Tile, TileField } from '../../components/ui'
+import { Countdown, Icon, Note, Ring, Skeleton, Tile, TileField } from '../../components/ui'
 import { useShellState } from '../../app/shellState'
 import { formatInt } from '../../lib/format'
 import { properName, useLocale, useT } from '../../lib/i18n'
@@ -8,6 +8,7 @@ import { FROM, useLevelGate } from '../../live/levelGate'
 import { openAcademy } from '../../live/levelWays'
 import { levelName } from '../../live/levelWords'
 import { useWorld } from '../../live/worldStore'
+import { DoorHead } from './DoorHead'
 
 // THE ACADEMY'S SKILLS AS CAPTAIN STUDIES (roadmap 2026-11-23, X6 and slice 10). The Academy's book (`world.skills()`, 0131: every
 // skill, its group, its level, the training queue) stands on the Levels page from Trading 5, by the ONE level gate
@@ -33,25 +34,28 @@ export function Studies() {
 
   if (held)
     return (
-      <Card icon="books" title={t('town.f_academy')} data-testid="studies" data-held="">
+      <section className="min-w-0" data-testid="studies" data-held="">
+        <DoorHead icon="books" title={t('town.f_academy')} />
         <span className="flex min-h-11 items-center gap-2 text-t-body text-ink-faint" data-testid="studies-held">
           <Icon name="levelUp" size={16} />
           <span className="tabular-nums">
             {levelName(locale, FROM.track)} {formatInt(FROM.level)}
           </span>
         </span>
-      </Card>
+      </section>
     )
 
   const studied = book ? book.skills.filter((s) => s.level > 0).length : 0
   const head = book?.queue[0] ?? null
   return (
-    <Card
-      icon="books"
-      title={t('town.f_academy')}
-      aside={book ? <span className="tabular-nums text-ink-muted" data-testid="studies-count">{`${formatInt(studied)} / ${formatInt(book.skills.length)}`}</span> : undefined}
-      data-testid="studies"
-    >
+    // ON THE DESK (renewal 2026-12-03): no card; its head is the Academy's mark and word with the count of studies, its body held at
+    // its height before the book lands
+    <section className="min-w-0" data-testid="studies">
+      <DoorHead
+        icon="books"
+        title={t('town.f_academy')}
+        aside={book ? <span className="text-t-body tabular-nums text-ink-muted" data-testid="studies-count">{`${formatInt(studied)} / ${formatInt(book.skills.length)}`}</span> : undefined}
+      />
       {!book ? (
         <Skeleton className="h-24 w-full" />
       ) : book.skills.length === 0 ? (
@@ -99,6 +103,6 @@ export function Studies() {
           </TileField>
         </>
       )}
-    </Card>
+    </section>
   )
 }

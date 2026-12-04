@@ -131,7 +131,7 @@ for (const locale of LANGS) {
       const read = await readTray(page, 'officer-tray')
       expect(read.overflowX, `${at}: the captain's tray is wider than itself`).toBeLessThanOrEqual(0)
       expect(read.pageOverflowX, `${at}: the page scrolls sideways under the tray`).toBeLessThanOrEqual(0)
-      await tray.getByTestId('tray-close').click()
+      await tray.locator('[data-detail-back]').click()
       await expect(tray).toHaveCount(0)
     }
   })
