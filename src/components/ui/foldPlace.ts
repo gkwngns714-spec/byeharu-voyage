@@ -23,8 +23,12 @@ export function useFolds(): boolean {
 
 /** The element pressed last under the provider (set by its capture listener; read when a page mounts). */
 let lastPress: Element | null = null
-/** Where the page that holds the press stood AT the press (its scroller, its scrollTop, when): what a fold opened by it gives back. */
-let pressScroll: { scroller: HTMLElement; top: number; at: number } | null = null
+/** Where the page that holds the press stood AT the press (its scroller, its scrollTop): what a fold opened by it gives back. */
+let pressScroll: { scroller: HTMLElement; top: number } | null = null
+/** A pointer or key went down and its click has not come yet: the click is the same press, and reads no second scroll. */
+let downPending = false
+/** How many times she has scrolled the page herself (wheel, touch, scroll keys): a fold's close never undoes her own scroll. */
+let ownScrolls = 0
 
 /** The box that scrolls round `el` (HQ's page), or the document's. */
 export function scrollerOf(el: Element): HTMLElement {
@@ -35,21 +39,41 @@ export function scrollerOf(el: Element): HTMLElement {
   return document.scrollingElement as HTMLElement
 }
 
-export function notePress(target: EventTarget | null): void {
+const SCROLL_KEYS = new Set(['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'])
+
+/** THE PRESS, NOTED SYNCHRONOUSLY BEFORE ANYTHING ANSWERS IT (HQ's capture listeners, Fold.tsx DetailFolds): the element, and where its
+ *  page stood. Read at pointerdown (or the key's keydown); the click that ends the same press reads nothing again, so a page shifted
+ *  between the two (a box inserted, a read landing) is never taken for where she was. A click with no down before it (an assistive
+ *  tech's) is a press of its own. Her own scrolling (wheel, touch, the scroll keys) drops the note: what she scrolled to is hers. */
+export function notePress(e: Event): void {
+  if (e.type === 'wheel' || e.type === 'touchmove' || (e.type === 'keydown' && SCROLL_KEYS.has((e as KeyboardEvent).key))) {
+    pressScroll = null
+    ownScrolls++
+    return
+  }
+  const target = e.target
   if (!(target instanceof Element)) return
   lastPress = target
+  if (e.type === 'click' && downPending) {
+    downPending = false
+    return
+  }
+  downPending = e.type !== 'click'
   const scroller = scrollerOf(target)
-  pressScroll = { scroller, top: scroller.scrollTop, at: performance.now() }
+  pressScroll = { scroller, top: scroller.scrollTop }
 }
 
-/** A PRESS THIS MOMENT AGO IN `scroller`: where it stood then (2026-12-04, hq.inplace at 390 on CI). A fold read the page's scroll in
- *  its own first commit, when the box just put in had shifted the page (16 px, the browser's scroll anchoring of that frame), and its
- *  close gave back that moved place, not the one under her finger. A fold with no such press (a link's sheet) reads the page itself. */
+/** WHERE `scroller` STOOD AT THE LAST PRESS IN IT (2026-12-04, hq.inplace market-buy at 390 on CI): a fold read the page's scroll in
+ *  its own first commit, after the box just put in had shifted the page 16 px, and its close gave back that moved place. Null: no
+ *  press in this page since she last scrolled it herself (a link's sheet): the fold reads the page then. */
 export function scrollAtPress(scroller: HTMLElement): number | null {
-  return pressScroll && pressScroll.scroller === scroller && performance.now() - pressScroll.at < PRESS_FRESH_MS ? pressScroll.top : null
+  return pressScroll && pressScroll.scroller === scroller ? pressScroll.top : null
 }
-/** How long after a press a fold it opened may still be mounting (its reads answered from the kept cache, or after one ask). */
-const PRESS_FRESH_MS = 2_000
+
+/** Her own scrolls so far (a fold's close compares the count before giving its scroll back a second time). */
+export function ownScrollCount(): number {
+  return ownScrolls
+}
 
 /** THE CONTROL THAT OPENED A FOLD (the one the player pressed last, or what holds it): the one that wears the fold mark (`FOLD`,
  *  Fold.tsx), or null when the press was no marked control (a link's sheet, an arrival). */
