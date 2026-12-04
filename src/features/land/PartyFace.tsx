@@ -20,6 +20,9 @@ type Lit = Extract<LandView, { company: true }>
 // along as the trip bar under it; the Storage lists each good by its mark.
 
 /** A good's name in the reader's language: the catalogue's (the snapshot's English, names/goods.ts in Korean), else the code. */
+/** The tools' Buy presses: one width, so the column of them is one edge whatever each price reads. */
+const BUY_CLASS = 'w-40'
+
 function useGoodName(): (code: string | null) => string {
   const goods = useWorld((s) => s.goodByCode)
   return (code) => (code ? properName('good', code, goods[code]?.name ?? code) : '')
@@ -171,7 +174,7 @@ export function PartyFace({ v }: { v: Lit }) {
     <>
       <DeskBlock icon="crate" title={t('land.stored')} data-testid="land-stored">
         {stored.length === 0 ? (
-          <Empty icon="crate">{t('city.cargoEmpty')}</Empty>
+          <Empty bare>{t('city.cargoEmpty')}</Empty>
         ) : (
           stored.map(([code, n], i) => (
             <Row
@@ -192,11 +195,12 @@ export function PartyFace({ v }: { v: Lit }) {
             label={t('land.faster', { n: tool.speed_pct })}
             end
             hairline
+            className="py-4!"
             value={
               tool.owned ? (
                 <span className="text-t-label font-semibold text-accent">{t('land.owned')}</span>
               ) : (
-                <Button variant="secondary" busy={busy === 'tool'} disabled={busy !== null} onClick={() => press('tool', () => cmdLandTool(tool.code))} data-testid={`land-tool-${tool.code}`}>
+                <Button variant="secondary" busy={busy === 'tool'} disabled={busy !== null} onClick={() => press('tool', () => cmdLandTool(tool.code))} className={BUY_CLASS} data-testid={`land-tool-${tool.code}`}>
                   {`${t('land.buy')} ${formatDucats(tool.price)}`}
                 </Button>
               )
@@ -207,10 +211,11 @@ export function PartyFace({ v }: { v: Lit }) {
           label={t('land.mules')}
           end
           hairline={false}
+          className="py-4!"
           data-testid="land-mules"
           value={
             v.packs.next ? (
-              <Button variant="secondary" busy={busy === 'pack'} disabled={busy !== null} onClick={() => press('pack', () => cmdLandPack())} data-testid="land-mule-buy">
+              <Button variant="secondary" busy={busy === 'pack'} disabled={busy !== null} onClick={() => press('pack', () => cmdLandPack())} className={BUY_CLASS} data-testid="land-mule-buy">
                 {`${t('land.buy')} ${formatDucats(v.packs.next.price)}`}
               </Button>
             ) : (
@@ -227,7 +232,7 @@ export function PartyFace({ v }: { v: Lit }) {
       </DeskBlock>
       <DeskBlock icon="crew" title={`${t('land.here')} · ${regionWord(locale, v.site.region, v.regions)}`} data-testid="land-here">
         {v.site.parties.filter((x) => !x.mine).length === 0 ? (
-          <Empty icon="crew">{t('land.nobody')}</Empty>
+          <Empty bare>{t('land.nobody')}</Empty>
         ) : (
           v.site.parties
             .filter((x) => !x.mine)

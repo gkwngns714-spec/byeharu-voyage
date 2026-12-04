@@ -68,7 +68,7 @@ export function AuthPage() {
           data-testid="auth-picture"
         />
         {/* THE ONE PAPER. Both modes are the same sheet at the same size: changing the mode changes its words, never its place. */}
-        <form onSubmit={handleSubmit} className="relative z-10 mx-auto -mt-2 w-full max-w-sm lg:-mt-8">
+        <form onSubmit={handleSubmit} className="relative z-10 mx-auto -mt-2 w-full max-w-sm lg:mt-4">
           <Paper
             name={t(mode === 'signin' ? 'shell.signIn' : 'shell.createAccount')}
             data-testid="auth-paper"

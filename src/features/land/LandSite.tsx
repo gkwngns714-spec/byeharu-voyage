@@ -14,7 +14,7 @@ import { useId, type ReactNode } from 'react'
 // the road a fraction falls. Decoration (`aria-hidden`): the rows under it say where the party is and how long it has.
 
 const W = 320
-const H = 96
+const H = 89
 const G = 80
 
 /** The road: a quadratic curve from the town's gate to the mine's mouth. */
@@ -58,7 +58,7 @@ export function LandSite({
       preserveAspectRatio="xMidYMax slice"
       width="100%"
       aria-hidden="true"
-      className="block h-36 lg:h-44"
+      className="block h-auto lg:h-56"
       data-testid="land-site"
       data-at={Math.round(at)}
       data-far={far ? 'true' : 'false'}
@@ -89,7 +89,8 @@ export function LandSite({
       <path d={`M236 ${G}V${G - 8}A8 8 0 0 1 252 ${G - 8}V${G}Z`} fill="#0a1220" stroke="#e2b45c" strokeOpacity={0.9} strokeWidth={1} />
       <circle cx={256} cy={G - 13} r={1.6} fill="#ffd58a" />
       {/* the ground */}
-      <rect x="0" y={G} width={W} height={H - G} fill="#131d33" />
+      <rect x="0" y={G} width={W} height={H - G} fill="#16223c" />
+      <rect x="0" y={G} width={W} height="0.8" fill="#465377" />
       {/* the home town: a church, a hall, three houses */}
       <g fill="#42567c">
         <path d={`M8 ${G}V${G - 12}L15 ${G - 18}L22 ${G - 12}V${G}Z`} />

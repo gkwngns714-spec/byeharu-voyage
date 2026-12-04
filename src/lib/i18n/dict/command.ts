@@ -162,6 +162,7 @@ export const commandDict = defineDict({
     lvLevel: 'Level {n}',
     lvOf: '/ {max}',
     lvTop: 'Top level',
+    lvClosed: 'Not open',
     lvNextGift: 'Next +{n}',
     lvOpens: 'Opens: {what}',
     lvSeas: '{n} seas',

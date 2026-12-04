@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bar, Crate, DeskBlock, HarbourScene, Icon, ListPanel, MarkRow, PageSplit, Plate, Row, Sheet, fleetHullsOf, masteredTone, useWide } from '../../components/ui'
+import { Bar, Crate, DeskBlock, HarbourScene, Icon, MarkRow, PageSplit, Plate, Row, Sheet, fleetHullsOf, masteredTone, useWide } from '../../components/ui'
 import { useMasteryLevels } from '../../live/goodsMastery'
 import { formatInt, gameTimeOfDayMs } from '../../lib/format'
 import type { PlayerHouse } from '../../lib/rpc'
@@ -55,16 +55,14 @@ function YouBody({ title }: { title: string }) {
         main={
           <>
             {player === null && <RoomLine />}
-            <ListPanel
-              look="card"
-              columns="fit"
+            <DeskBlock
               icon="crew"
               title={t('books.captains')}
-              count={face.captains.length === 0 ? undefined : <span data-testid="your-captains-count">{formatInt(face.captains.length)}</span>}
+              aside={face.captains.length === 0 ? undefined : <span className="text-t-title tabular-nums" data-testid="your-captains-count">{formatInt(face.captains.length)}</span>}
               data-testid="your-captains"
             >
               <CaptainRows face={face} />
-            </ListPanel>
+            </DeskBlock>
           </>
         }
         side={

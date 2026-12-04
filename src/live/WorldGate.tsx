@@ -1,4 +1,4 @@
-import { Card, Hint, Note, PageSplit, Row, Sheet, Skeleton } from '../components/ui'
+import { DeskBlock, Hint, Note, PageSplit, Row, Sheet, Skeleton } from '../components/ui'
 import type { Refusal } from '../lib/rpc'
 import { useT } from '../lib/i18n'
 
@@ -24,12 +24,13 @@ import { useT } from '../lib/i18n'
 export function WorldFailed({ title, refusal }: { title: string; refusal: Refusal | null }) {
   const t = useT()
   return (
+    // THE PORT'S LANGUAGE (the renewal, 2026-12-04): blocks of the desk under a hairline (`DeskBlock`), not boxed cards.
     // A DOOR IS A PAGE (2026-11-05, owner row 267): the tab behind it is a `Sheet layout="page"`, so the door stands on the SAME grid
     // — MAIN | SIDE from 1,024, one column below — and nothing jumps when the world arrives. tests/gates.design.spec.ts holds it.
     <Sheet title={title} layout="page">
       <PageSplit
         main={
-          <Card data-testid="gate-failed">
+          <DeskBlock data-testid="gate-failed">
             {/* THE ONE NOTE: the sentence a player is owed. The code goes to console.debug (Note's own
                 rule), never to the screen — §2 item 13, a code is for a log. */}
             <Note tone="danger" code={refusal?.code ?? 'E_UNKNOWN'}>
@@ -43,17 +44,17 @@ export function WorldFailed({ title, refusal }: { title: string; refusal: Refusa
                 ))}
               </div>
             )}
-          </Card>
+          </DeskBlock>
         }
         side={
           // THE DETAIL IS A DEVELOPER'S NOTE, one tap away rather than on the screen: a PL/pgSQL line
           // number on the one screen that appears when the game is already broken reads as the game
           // being MORE broken — and a bug report with it is worth ten without.
-          <Card data-testid="gate-detail">
+          <DeskBlock data-testid="gate-detail">
             <Hint more={refusal?.detail ? <span className="font-mono break-words">{refusal.detail}</span> : undefined} moreTitle={t('port.serverSaid')}>
               {t('port.nothingLost')}
             </Hint>
-          </Card>
+          </DeskBlock>
         }
       />
     </Sheet>
@@ -78,8 +79,8 @@ export function WorldLoading({ title, rows = 6 }: { title: string; rows?: number
         {t('port.opening')}
       </p>
       <PageSplit
-        main={<Card data-testid="gate-loading">{Array.from({ length: rows }, (_, i) => skeletonRow(i))}</Card>}
-        side={<Card data-testid="gate-loading-side">{Array.from({ length: 3 }, (_, i) => skeletonRow(i))}</Card>}
+        main={<DeskBlock data-testid="gate-loading">{Array.from({ length: rows }, (_, i) => skeletonRow(i))}</DeskBlock>}
+        side={<DeskBlock data-testid="gate-loading-side">{Array.from({ length: 3 }, (_, i) => skeletonRow(i))}</DeskBlock>}
       />
     </Sheet>
   )

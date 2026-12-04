@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Button, DeskBlock, DetailPage, Field, Hint, Note, Paper, TileChoice, TileGrid } from '../../components/ui'
+import { Button, DeskBlock, DetailPage, Field, Hint, Note, Paper } from '../../components/ui'
 import { cmdRestartCompany } from '../../lib/rpc'
 import type { Refusal, RestartCard } from '../../lib/rpc'
-import { HullCountry } from '../../live/HullCountry'
+import { NationChoice } from '../../live/NationPicker'
 import { useWorld } from '../../live/worldStore'
 import { useAuthStore } from '../../store/authStore'
 import { useT } from '../../lib/i18n'
@@ -93,13 +93,7 @@ function RestartPage({ name, card, onClose }: { name: string; card: RestartCard;
           </div>
           <div>
             <p className="mb-2 text-t-label text-ink-muted">{t('found.countryQ')}</p>
-            <TileGrid label={t('found.country')} words={2} wordsWide={3} data-testid="restart-nations">
-              {card.nations.map((code) => (
-                <TileChoice key={code} on={code === nation} onClick={() => setNation(code)} data-testid={`restart-nation-${code}`}>
-                  <HullCountry nation={code} />
-                </TileChoice>
-              ))}
-            </TileGrid>
+            <NationChoice codes={card.nations} value={nation} onChange={setNation} label={t('found.country')} prefix="restart-nation" data-testid="restart-nations" />
           </div>
           <div>
             <p className="text-t-label text-ink-muted">{t('profile.restartConfirm', { name })}</p>

@@ -68,7 +68,7 @@ for (const glass of GLASSES) {
       // choosing a country only selects: the field, the picker and the button stay where they were
       const before = [await box(page, 'nation-picker'), await box(page, 'found-start'), await box(page, 'found-form')]
       await page.getByTestId('nation-ENG').click()
-      await expect(page.getByTestId('nation-ENG')).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByTestId('nation-ENG')).toHaveAttribute('aria-checked', 'true')
       expect([await box(page, 'nation-picker'), await box(page, 'found-start'), await box(page, 'found-form')], 'choosing a country moved the paper').toEqual(before)
       await page.locator('#house-name').fill('Casa Nova')
       await expect(start).toBeEnabled()
