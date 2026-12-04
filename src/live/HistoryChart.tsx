@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Card, FactsLine, Hint, Segmented, SeriesChart, wholePeriods, Skeleton } from '../components/ui'
+import { Desk, FactsLine, Hint, Segmented, SeriesChart, wholePeriods, Skeleton } from '../components/ui'
 import { formatPriceFigure, instantMs } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { serverNow } from '../lib/serverClock'
@@ -57,7 +57,7 @@ export function HistoryChart<P extends { at: string }>({
   const word: Record<HistoryPeriod, string> = { day: t('stats.periodDay'), week: t('stats.periodWeek'), month: t('stats.periodMonth') }
   const points = read.view?.points ?? []
   return (
-    <Card
+    <Desk icon="coin"
       title={title}
       aside={
         <Segmented<HistoryPeriod>
@@ -88,7 +88,8 @@ export function HistoryChart<P extends { at: string }>({
                 <span className="min-w-0 break-words text-ink-faint">{line.label}</span>
                 {newest !== undefined && <span className="shrink-0 text-ink">{line.format(newest.value)}</span>}
               </div>
-              <div className="mt-1" style={{ height: LINE_H }}>
+              {/* the line's room is held while the read is awaited and while a line stands; a record with no line yet keeps only its note */}
+              <div className="mt-1" style={(read.loading && read.view === null) || drawn.length >= 2 ? { height: LINE_H } : undefined}>
                 {read.loading && read.view === null ? (
                   <Skeleton className="h-full w-full" />
                 ) : (
@@ -107,6 +108,6 @@ export function HistoryChart<P extends { at: string }>({
         })}
       </div>
       {Under && <Under last={points.at(-1)} />}
-    </Card>
+    </Desk>
   )
 }

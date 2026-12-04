@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, playedWorld, readGlass } from './unfold.fixture'
-import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, settled as settledSheet, trayBox } from './design.fixture'
+import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, settled as settledSheet } from './design.fixture'
+import { paperFoldLaws } from './paperFold.fixture'
 import { LOCALES } from './korean.paused'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -231,25 +232,18 @@ for (const glass of DESIGN_GLASSES) {
     await first.scrollIntoViewIfNeeded()
     await settled(page)
     const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
     await first.click()
-    const tray = page.getByTestId('route-tray')
-    await expect(tray).toBeVisible()
-    await expect(tray, 'the tray is not the pressed lane').toContainText(name)
-    await page.waitForTimeout(500)
-    expect(await boxesOf(page, SHEET, ids), "a lane's press moved the page behind its tray").toEqual(before)
-    const box = await trayBox(page)
-    expect(box, 'the tray has no box').not.toBeNull()
-    if (glass.width >= 1024) {
-      expect(side, 'the page has no side column for the tray to stand over').not.toBeNull()
-      expect(Math.abs(box!.l - side!.l), `the tray stands at x=${Math.round(box!.l)} and the side column at x=${Math.round(side!.l)}`).toBeLessThanOrEqual(2)
-      expect(Math.abs(box!.w - side!.w), `the tray is ${Math.round(box!.w)} px wide and the side column ${Math.round(side!.w)}`).toBeLessThanOrEqual(2)
-    } else {
-      expect(box!.t + box!.h, 'the tray hangs below the glass').toBeLessThanOrEqual(glass.height + 1)
-    }
-    await page.getByTestId('tray-close').click({ timeout: 10_000 })
-    await expect(tray).toHaveCount(0)
-    expect(await boxesOf(page, SHEET, ids), 'closing the tray moved the page').toEqual(before)
+    const paper = page.getByTestId('route-tray')
+    await expect(paper).toBeVisible()
+    await expect(paper, 'the paper is not the pressed lane').toContainText(name)
+    // THE OWNER'S LAW: a route is shown on a small map where it is chosen
+    await expect(paper.getByTestId('route-chart'), "the lane's paper has no small chart").toBeVisible()
+    // the paper is in the list, under its lane: from 1,024 the desk's blocks beside the list do not move for it
+    if (glass.width >= 1024) expect(await boxesOf(page, SHEET, SIDE), "a lane's press moved the desk beside the list").toEqual(Object.fromEntries(SIDE.map((id) => [id, before[id]])))
+    await first.click()
+    await expect(paper).toHaveCount(0)
+    expect(await paperFoldLaws(page, { sheet: SHEET, rows: '[data-testid="route-lane"]', paper: 'route-tray', where: `Lanes @${glass.width}` }), "a lane's paper breaks the fold's laws").toEqual([])
+    expect(await boxesOf(page, SHEET, ids), 'opening and closing the paper moved the page').toEqual(before)
     await expect(lanes).toHaveCount(SERVED)
 
     // AN ORDER PRESSED SELECTS: the strip, the list card and (from 1,024) the side's cards hold their place and width; the lanes re-rank

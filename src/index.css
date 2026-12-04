@@ -106,6 +106,8 @@
        on brass #e2b45c       brass-ink 9.3 (the word on the brass button) */
   --color-night: #0a1220;
   --color-night-deep: #060b14;
+  /* the sunk strip a set of choices lies in (Segmented): the deep night at 60%; on paper, a wash of ink (.bv-paper) */
+  --color-track: rgb(6 11 20 / 0.6);
   --color-desk: #101b2b;
   --color-desk-raised: #17263a;
   --color-brass: #e2b45c;
@@ -676,6 +678,8 @@ html:lang(ko) body {
     --color-edge: rgb(43 32 21 / 0.22);
     --color-hairline: rgb(43 32 21 / 0.25);
     --color-plate-edge: var(--color-paper-ink);
+    /* a sunk strip on paper (a Segmented's track) is a wash of ink, never the night */
+    --color-track: rgb(43 32 21 / 0.09);
   }
   .bv-paper::after {
     content: '';
@@ -1265,6 +1269,11 @@ html:lang(ko) body {
 [data-fold-trigger][aria-expanded='true'] {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+/* ON THE DESK OF A RECORD SCREEN (components/ui/Desk.tsx; the review of #917, 2026-12-04) the open row wears NO outline and no
+   panel: what marks it is its turned chevron and the paper standing under it. */
+[data-desk] [data-fold-trigger][aria-expanded='true'] {
+  outline: none;
 }
 [data-fold-trigger][aria-expanded='true'] .fold-mark {
   transform: rotate(90deg);

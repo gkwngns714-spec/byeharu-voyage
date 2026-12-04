@@ -1,4 +1,4 @@
-import { Card, StatCell } from '../../components/ui'
+import { Desk, StatCell } from '../../components/ui'
 import { formatDucats } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import type { StatsBonus, StatsFlowLine } from '../../lib/rpc'
@@ -11,13 +11,13 @@ export function BonusCard({ flows, bonus }: { flows: readonly StatsFlowLine[]; b
   const t = useT()
   const b = bonusBook(flows, bonus)
   return (
-    <Card title={t('stats.bonus')} data-testid="stats-bonus">
-      <div className="flex flex-col gap-1">
-        <StatCell look="line" label={t('stats.bonusHeld')} value={b.held} format={formatDucats} data-testid="stats-bonus-held" />
-        <StatCell look="line" label={t('stats.bonusBudget')} value={b.budget} format={formatDucats} data-testid="stats-bonus-budget" />
-        <StatCell look="line" label={t('stats.bonusPaid')} value={b.paid} format={formatDucats} data-testid="stats-bonus-paid" />
-        <StatCell look="line" label={t('stats.bonusBack')} value={b.returned} format={formatDucats} data-testid="stats-bonus-returned" />
+    <Desk icon="coin" title={t('stats.bonus')} data-testid="stats-bonus">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <StatCell look="stacked" label={t('stats.bonusHeld')} value={b.held} format={formatDucats} data-testid="stats-bonus-held" />
+        <StatCell look="stacked" label={t('stats.bonusBudget')} value={b.budget} format={formatDucats} data-testid="stats-bonus-budget" />
+        <StatCell look="stacked" label={t('stats.bonusPaid')} value={b.paid} format={formatDucats} data-testid="stats-bonus-paid" />
+        <StatCell look="stacked" label={t('stats.bonusBack')} value={b.returned} format={formatDucats} data-testid="stats-bonus-returned" />
       </div>
-    </Card>
+    </Desk>
   )
 }

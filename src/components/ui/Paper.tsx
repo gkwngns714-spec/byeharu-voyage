@@ -53,9 +53,14 @@ export function Paper({
           {trailing !== undefined && <span className="shrink-0">{trailing}</span>}
         </header>
       )}
-      {chart !== undefined && <div className="min-w-0 overflow-hidden rounded-paper ring-1 ring-edge">{chart}</div>}
+      {chart !== undefined && <ChartMount>{chart}</ChartMount>}
       {children}
       {foot !== undefined && <div className="flex min-w-0 flex-col gap-2 pt-1">{foot}</div>}
     </section>
   )
+}
+
+/** THE FRAME A SMALL CHART WEARS ON A PAPER: one recipe, for the chart at a paper's head and for one set among its figures. */
+export function ChartMount({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`min-w-0 overflow-hidden rounded-paper ring-1 ring-edge ${className}`}>{children}</div>
 }

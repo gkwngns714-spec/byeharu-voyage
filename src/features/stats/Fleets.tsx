@@ -1,24 +1,26 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import {
   Button,
-  Card,
   Clip,
+  Desk,
+  DeskRows,
   Empty,
   FactsLine,
   FilterBar,
   Figure,
   Flag,
   FlagSlot,
+  FleetPicture,
   Hint,
-  ListPanel,
   MarkRow,
   MarkRowHead,
   Note,
-  PageSplit,
+  PaperFold,
   Row,
+  ShipMark,
   Skeleton,
   StatCell,
-  Tray,
+  fleetHullsOf,
   ALL,
   oneOf,
   useFilterChoice,
@@ -44,7 +46,9 @@ import { cargoStateWordKey } from '../../live/cargoState'
 import { useShellState } from '../../app/shellState'
 import { portName } from './statsFaces'
 import { FleetStates } from './FleetStatesBar'
-import { fleetStateWord } from './fleetStates'
+import { fleetBerthOf, fleetStateWord } from './fleetStates'
+import { FacePage, PaperPart } from './StatsPage'
+import { usePaper } from './statsFrame'
 import { countriesOf } from './statsFilters'
 
 // NAVY, PIRATES, CARGO — one face each, the Merchants face's pattern (0431; the owner, 2026-11-15: *"in stats, i would like to have a separate tab
@@ -52,11 +56,11 @@ import { countriesOf } from './statsFilters'
 // it took, fixing fees, and so much more. same for pirates as well. for cargoships i want to see from what city to what city it delivered"*).
 //
 // ONE READ A FACE, world.stats_fleet_list(kind): the newest Stats count's list of the kind (every fleet: country, home, ships, state, her 7 days)
-// and the kind's 24 h and 7 d. A press on a fleet opens HER PAGE in a tray, ONE READ, world.stats_fleet(fleet): where she is and what she does,
+// and the kind's 24 h and 7 d. A press on a fleet UNFOLDS HER PAPER under her row (renewal 2026-12-03), ONE READ, world.stats_fleet(fleet): where she is and what she does,
 // her ships, her 24 h and 7 days, her log, and a cargo ship's gold trips. Both asked on the tab's one rule (useLiveRead, each second). The faces
 // decide nothing: every figure, every state and every line is the server's (public.fleet_book, public.fleet_lines, public.convoy_cargo).
 //
-// MAIN | SIDE (screenLayout.ts "THE PAGE"), as Merchants: the SIDE holds the kind's figures (its fleets and where they are, its last 24 h, its
+// MAIN | SIDE (StatsPage.tsx), as Merchants, on the desk with no box: the SIDE, under the picture, holds the kind's figures (its fleets and where they are, its last 24 h, its
 // 7 days); MAIN holds the one list (by country or home, a sort). On a phone the side comes first.
 
 const FIRST = 60
@@ -87,12 +91,11 @@ export function FleetsFace({ kind }: { kind: StatsFleetKindId }) {
   const portByCode = useWorld((s) => s.portByCode)
   const [choice, choose] = useFilterChoice(`stats.fleets.${kind}`, { place: ALL, sort: 'figure' })
   const [all, setAll] = useState(false)
-  const [open, setOpen] = useState<StatsFleetListRow | null>(null)
   const testid = FACE_TESTID[kind]
 
-  if (read.loading && !v) return <Skeleton className="h-64 w-full" data-testid="stats-waiting" />
-  if (!v) return <Note tone="danger">{t('stats.fleetsFailed')}</Note>
-  if (v.counted_at === null || v.list === undefined) return <Empty data-testid="stats-empty">{t('stats.noFigures')}</Empty>
+  if (read.loading && !v) return <FacePage main={<Skeleton className="h-64 w-full" data-testid="stats-waiting" />} />
+  if (!v) return <FacePage main={<Note tone="danger">{t('stats.fleetsFailed')}</Note>} />
+  if (v.counted_at === null || v.list === undefined) return <FacePage main={<Empty data-testid="stats-empty">{t('stats.noFigures')}</Empty>} />
 
   const cityOf = (code: string) => portName(portNameOf(portByCode, code))
   const nameOf = (row: { name: string; name_ko?: string }) => (ko && row.name_ko ? row.name_ko : row.name)
@@ -117,7 +120,7 @@ export function FleetsFace({ kind }: { kind: StatsFleetKindId }) {
     id === 'name' ? t('stats.name') : id === 'damage' ? t('stats.damage') : id === 'costs' ? t('stats.costs') : kind === 'NAVY' ? t('stats.fights') : kind === 'PIRATE' ? t('stats.loot') : t('stats.delivered')
 
   return (
-    <PageSplit
+    <FacePage
       data-testid={testid}
       sideFirst
       main={
@@ -126,9 +129,10 @@ export function FleetsFace({ kind }: { kind: StatsFleetKindId }) {
             {countedMs !== null && t('stats.countedAt', { time: formatKoreaTime(countedMs) })}
             {young && sinceMs !== null && <> · {t('stats.dayFrom', { time: formatKoreaTime(sinceMs) })}</>}
           </Hint>
-          <ListPanel
-            look="card"
-            columns="fit"
+          <DeskRows
+            icon={KIND_MARK[kind]}
+            title={t('stats.fleetsWord')}
+            count={formatInt(rows.length)}
             controls={
               <>
                 <FilterBar
@@ -166,44 +170,50 @@ export function FleetsFace({ kind }: { kind: StatsFleetKindId }) {
               </Empty>
             )}
             {shown.map((r) => (
-              <Row
-                key={r.id}
-                mark={r.nation ? <Flag code={r.nation} name={nationNameOf(nationByCode, r.nation)} size="body" /> : <FlagSlot />}
-                label={<Clip>{nameOf(r)}</Clip>}
-                value={<Figure value={head.money ? formatDucats(fig(r.week, head.key)) : formatInt(fig(r.week, head.key))} />}
-                hairline={false}
-                onClick={() => setOpen(r)}
-                data-testid="stats-fleet"
-              >
-                <FactsLine>
-                  <span>{fleetStateWord(t, r.state)}</span>
-                  {r.home && <span>{cityOf(r.home)}</span>}
-                  <span>{t('stats.shipsN', { n: formatInt(r.ships), count: r.ships })}</span>
-                  {fig(r.week, 'hull') > 0 && <span>{`${t('stats.damage')} ${formatInt(Math.round(fig(r.week, 'hull')))}`}</span>}
-                  {costs(r.week) > 0 && <span>{`${t('stats.costs')} ${formatDucats(costs(r.week))}`}</span>}
-                </FactsLine>
-              </Row>
+              <FleetRow key={r.id} r={r} name={nameOf(r)} flag={r.nation ? <Flag code={r.nation} name={nationNameOf(nationByCode, r.nation)} size="body" /> : <FlagSlot />} home={r.home ? cityOf(r.home) : null} figure={head.money ? formatDucats(fig(r.week, head.key)) : formatInt(fig(r.week, head.key))} />
             ))}
-          </ListPanel>
-          {open !== null && (
-            <Tray detent="full" onDetentChange={(next) => next === 'closed' && setOpen(null)} title={nameOf(open)} data-testid="stats-fleet-tray">
-              <FleetPage id={open.id} />
-            </Tray>
-          )}
+          </DeskRows>
         </>
       }
       side={
         <>
-          <Card title={kindWord} data-testid={`${testid}-figures`}>
+          <Desk icon={KIND_MARK[kind]} title={kindWord} data-testid={`${testid}-figures`}>
             {/* 0448: the same count, words and order as this kind's card on the Ships face (FleetStatesBar.tsx) */}
             <FleetStates tally={v} label={kindWord} data-testid={`${testid}-states`} />
-          </Card>
-          <Card title={t('stats.totals')} data-testid={`${testid}-book`}>
+          </Desk>
+          <Desk icon="ledger" title={t('stats.totals')} data-testid={`${testid}-book`}>
             <BookTable kind={kind} day={v.day} week={v.week} />
-          </Card>
+          </Desk>
         </>
       }
     />
+  )
+}
+
+/** A FLEET'S ROW: her flag, her whole name, the kind's headline figure, her state, home, ships and costs; pressed, her paper unfolds
+ *  under it (`FleetPaper`). */
+function FleetRow({ r, name, flag, home, figure }: { r: StatsFleetListRow; name: string; flag: ReactNode; home: string | null; figure: string }) {
+  const t = useT()
+  const paper = usePaper(`fleet:${r.id}`)
+  return (
+    <Fragment>
+      <Row mark={flag} label={<Clip>{name}</Clip>} wholeName value={<Figure value={figure} />} chevron folds={paper.open} onClick={paper.toggle} data-testid="stats-fleet">
+        <FactsLine>
+          <span>{fleetStateWord(t, r.state)}</span>
+          {home !== null && <span>{home}</span>}
+          <span>{t('stats.shipsN', { n: formatInt(r.ships), count: r.ships })}</span>
+          {fig(r.week, 'hull') > 0 && <span>{`${t('stats.damage')} ${formatInt(Math.round(fig(r.week, 'hull')))}`}</span>}
+          {costs(r.week) > 0 && <span>{`${t('stats.costs')} ${formatDucats(costs(r.week))}`}</span>}
+        </FactsLine>
+      </Row>
+      {paper.open && (
+        // the figure stands in the paper, not beside the name: beside it a long name was squeezed and broke inside a word
+        <PaperFold lead={flag} name={name} onClose={paper.close} data-testid="stats-fleet-tray">
+          <Figure value={figure} size="figure" />
+          <FleetPage id={r.id} />
+        </PaperFold>
+      )}
+    </Fragment>
   )
 }
 
@@ -283,9 +293,12 @@ function FleetPage({ id }: { id: string }) {
   const young = atMs !== null && sinceMs !== null && atMs - sinceMs < 6.9 * 86_400_000
   const cargoWord = p.cargo ? cargoStateWordKey(p.cargo.state, p.cargo.aboard) : null
 
+  const hulls = p.ships.map((s, i) => ({ id: `${i}`, class_code: s.class_code, is_flagship: s.flagship }))
   return (
-    <div className="flex flex-col gap-4" data-testid="stats-fleet-page">
-      <Card title={t('stats.where')} data-testid="stats-fleet-where">
+    <div className="flex min-w-0 flex-col gap-4" data-testid="stats-fleet-page">
+      {/* HER PICTURE: her flagship and the ships astern, her count and her state, on the fleets' one mark (FleetPicture) */}
+      {hulls.length > 0 && <FleetPicture place="map" name={ko && p.name_ko ? p.name_ko : p.name} ships={hulls} state={fleetBerthOf(p.state)} className="self-start" />}
+      <PaperPart title={t('stats.where')} data-testid="stats-fleet-where">
         <Row
           mark={p.nation ? <Flag code={p.nation} name={nationNameOf(nationByCode, p.nation)} size="body" /> : <FlagSlot />}
           label={<Clip>{ko && p.house_ko ? p.house_ko : (p.house ?? (p.nation ? nationNameOf(nationByCode, p.nation) : ''))}</Clip>}
@@ -304,10 +317,10 @@ function FleetPage({ id }: { id: string }) {
             {leftMs !== null && <Hint>{t('stats.leftAt', { time: formatKoreaTime(leftMs) })}</Hint>}
           </div>
         )}
-      </Card>
+      </PaperPart>
 
       {p.cargo && (
-        <Card title={t('stats.goldTrips')} data-testid="stats-fleet-gold">
+        <PaperPart title={t('stats.goldTrips')} data-testid="stats-fleet-gold">
           {/* 0437: with nothing on board her page says what she is doing (Returning, At home, Laid up), not 0 gold */}
           {cargoWord ? (
             <StatCell look="stacked" label={t('stats.cargoAboard')} text={t(cargoWord)} data-testid="stats-cargo-state" />
@@ -321,31 +334,31 @@ function FleetPage({ id }: { id: string }) {
               <GoldRow key={`${r.at}-${i}`} r={r} cityOf={cityOf} nowMs={nowMs} />
             ))}
           </div>
-        </Card>
+        </PaperPart>
       )}
 
-      <Card title={t('stats.totals')} data-testid="stats-fleet-book-card">
+      <PaperPart title={t('stats.totals')} data-testid="stats-fleet-book-card">
         <BookTable kind={p.kind} day={p.day} week={p.week} />
         {young && sinceMs !== null && <Hint className="mt-3">{t('stats.dayFrom', { time: formatKoreaTime(sinceMs) })}</Hint>}
-      </Card>
+      </PaperPart>
 
-      <Card title={t('stats.shipsWord')} data-testid="stats-fleet-ships">
+      <PaperPart title={t('stats.shipsWord')} data-testid="stats-fleet-ships">
         {p.ships.map((s, i) => (
-          <Row key={`${s.name}-${i}`} label={<Clip>{s.name}</Clip>} value={<Figure value={s.hull_max ? `${formatInt(Math.round(s.hull))}/${formatInt(Math.round(s.hull_max))}` : formatInt(Math.round(s.hull))} />} hairline={false}>
+          <Row key={`${s.name}-${i}`} mark={<ShipMark hull={fleetHullsOf([hulls[i]])[0]} sails={fleetBerthOf(p.state) === 'sea' ? 'set' : 'furled'} size={32} ink />} label={<Clip>{s.name}</Clip>} value={<Figure value={s.hull_max ? `${formatInt(Math.round(s.hull))}/${formatInt(Math.round(s.hull_max))}` : formatInt(Math.round(s.hull))} />} hairline={false}>
             <FactsLine>
               <span>{s.class}</span>
               <span>{t('stats.crewN', { n: formatInt(s.crew) })}</span>
             </FactsLine>
           </Row>
         ))}
-      </Card>
+      </PaperPart>
 
-      <Card title={t('stats.log')} data-testid="stats-fleet-log">
+      <PaperPart title={t('stats.log')} data-testid="stats-fleet-log">
         {p.lines.length === 0 && <Empty className="my-1">{t('stats.nothingYet')}</Empty>}
         {p.lines.map((l, i) => (
           <LogRow key={`${l.at}-${i}`} l={l} cityOf={cityOf} nowMs={nowMs} />
         ))}
-      </Card>
+      </PaperPart>
     </div>
   )
 }

@@ -109,9 +109,10 @@ for (const glass of GLASSES) {
 
       await pressKeepsPlace(page, rows.first(), 'ship-tray')
       await expect(page.getByTestId('codex-crown-build')).toBeVisible()
-      await noSideways(page, 'the Codex tray')
+      await noSideways(page, 'the Codex paper')
       await page.screenshot({ path: info.outputPath('codex-tray.png') })
-      await page.getByTestId('tray-close').click()
+      await rows.first().click()
+      await expect(page.getByTestId('ship-tray')).toHaveCount(0)
 
       // the word finds her too
       await pick.selectOption('all')

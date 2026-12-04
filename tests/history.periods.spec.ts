@@ -7,7 +7,7 @@
 // grouped: a flow adds, a state is the last day's, a price is first open, highest high, lowest low, last close. A company sees its own books,
 // a merchant company's are public, another player's are not.
 // THE PAGE: HistoryChart.tsx on Stats and on the Report: Day / Week / Month, one press, EN + KO, nothing moves and nothing scrolls sideways.
-// It names HistoryChart.tsx, Overview.tsx, CityDetail.tsx, GoodTray.tsx, Me.tsx, Merchants.tsx and Report.tsx so CI's rule N selects it.
+// It names HistoryChart.tsx, Overview.tsx, CityDetail.tsx, GoodPaper.tsx, Me.tsx, Merchants.tsx and Report.tsx so CI's rule N selects it.
 
 import { test, expect } from '@playwright/test'
 import { openLocalDb, type LocalDb } from '../src/lib/db/localDb'

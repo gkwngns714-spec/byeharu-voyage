@@ -1,15 +1,15 @@
-import { Card, Hint, ListPanel, PageSplit, Row, Skeleton, StatCell } from '../../components/ui'
+import { Desk, DeskRows, Hint, Row, Skeleton, StatCell } from '../../components/ui'
 import { formatInt, formatRelative } from '../../lib/format'
 import type { HouseWeekRow, HousesWeek } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
 import { useT } from '../../lib/i18n'
-import { BoardRow, Pinned, Podium } from './Podium'
+import { BoardPage, BoardRow, Pinned, Podium } from './Podium'
 
 // RANK → WEEK (0467, docs/design/content-plan-2026-11.md 5.3 item 5): the merchant houses and the companies with a login, by THIS WEEK's
 // profit (earned less lost, public.history_company_day), counted by the history job's run. ONE read, `world.houses_week()`, asked by
 // RankScreen (it decides whether this face exists: dark, the server answers {on: false} and the face is not offered). Nothing is ranked
 // here: every place, tie, count and gap is served. The page is Captains' pattern (2026-11-23, slice 8: Podium.tsx): MAIN the board as
-// one list card — the top three on a podium, your line pinned at its head and lit, every row the place, the flag and the whole name,
+// rows of the page: the top three on a podium, your line pinned at its head and lit, every row the place, the flag and the whole name,
 // the profit and a bar against the first (green a gain, red a loss); SIDE your standing: the place "of 874", the profit, the house ahead.
 
 export function WeekBoard({ read }: { read: HousesWeek | null }) {
@@ -18,12 +18,12 @@ export function WeekBoard({ read }: { read: HousesWeek | null }) {
 
   if (!read || !read.on || !read.board) {
     return (
-      <ListPanel look="card" title={t('rank.houses')} data-testid="rank-week">
+      <DeskRows title={t('rank.houses')} data-testid="rank-week">
         <div className="space-y-2 py-1">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
         </div>
-      </ListPanel>
+      </DeskRows>
     )
   }
 
@@ -43,7 +43,6 @@ export function WeekBoard({ read }: { read: HousesWeek | null }) {
       text={formatInt(r.net)}
       widest={widest}
       mine={r.is_you}
-      pinned={pinned}
       tone={r.is_you ? 'accent' : tone(r.net)}
       // a company with a login beside the merchant houses: its one word stays (a fact no mark carries); the flag is a picture
       caption={r.company && !r.is_you ? t('rank.company') : undefined}
@@ -65,38 +64,37 @@ export function WeekBoard({ read }: { read: HousesWeek | null }) {
         })
 
   return (
-    <PageSplit
+    <BoardPage
       data-testid="rank-week-page"
+      picture={
+        <Podium
+          label={t('rank.podium')}
+          steps={read.board.slice(0, 3).map((r) => ({
+            key: `${r.position}-${r.company_name}`,
+            place: r.position,
+            name: r.company_name,
+            nation: r.nation,
+            value: r.net,
+            text: formatInt(r.net),
+            mine: r.is_you,
+          }))}
+        />
+      }
       main={
-        <ListPanel
-          look="card"
-          columns="fit"
+        <DeskRows
+          icon="calendar"
           title={t('rank.houses')}
           count={formatInt(houses)}
-          // 0473: your figure is live; the board's other rows are the history job's count, and the word says so (not "Updated", the
-          // page's word for the Captains' photograph)
           footer={settled === null ? undefined : <Hint data-testid="rank-week-counted">{t('rank.othersCounted', { when: settled })}</Hint>}
           data-testid="rank-week"
         >
           {read.board.length === 0 && <Row label={t('rank.empty')} tone="muted" hairline={false} />}
-          <Podium
-            label={t('rank.podium')}
-            steps={read.board.slice(0, 3).map((r) => ({
-              key: `${r.position}-${r.company_name}`,
-              place: r.position,
-              name: r.company_name,
-              nation: r.nation,
-              value: r.net,
-              text: formatInt(r.net),
-              mine: r.is_you,
-            }))}
-          />
           {mine !== null && <Pinned>{row(mine, true)}</Pinned>}
           {read.board.map((r) => row(r))}
-        </ListPanel>
+        </DeskRows>
       }
       side={
-        <Card title={t('rank.standing')} data-testid="rank-week-standing">
+        <Desk icon="trophy" title={t('rank.standing')} data-testid="rank-week-standing">
           {you === null ? (
             <Row label={t('rank.notRanked')} tone="muted" hairline={false} />
           ) : (
@@ -116,7 +114,7 @@ export function WeekBoard({ read }: { read: HousesWeek | null }) {
               )}
             </>
           )}
-        </Card>
+        </Desk>
       }
     />
   )

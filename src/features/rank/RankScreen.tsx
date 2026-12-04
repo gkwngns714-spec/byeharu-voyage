@@ -1,27 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Card,
-  Figure,
+  Desk,
+  DeskRows,
+  FigurePair,
+  Flag,
+  Hairline,
   Hint,
   Icon,
-  ListPanel,
   Note,
-  PageSplit,
+  PaperFold,
   Row,
   Segmented,
   Sheet,
   Skeleton,
   StackedBar,
   StatCell,
-  Tray,
+  togglePaperFold,
   type StackedPart,
-  type TrayDetent,
 } from '../../components/ui'
-import { BoardRow, Pinned, Podium, type PodiumStep } from './Podium'
+import { BoardPage, BoardRow, Pinned, Podium, type PodiumStep } from './Podium'
 import { formatInt, formatRelative } from '../../lib/format'
 import { worldHousesWeek, type PlayerHouse, type StandingsBoard } from '../../lib/rpc'
-import { HullCountry } from '../../live/HullCountry'
-import { useWorld } from '../../live/worldStore'
+import { nationNameOf, useWorld } from '../../live/worldStore'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
 import { CountriesBoard } from './CountriesBoard'
 import { WeekBoard } from './WeekBoard'
@@ -32,32 +32,18 @@ import { leadersOf, linesOf, type Line } from './rankFigures'
 import { useLocale, useT } from '../../lib/i18n'
 import { tabWord } from '../../app/navTabs'
 
-// RANK — the board, ON THE PAGE. docs/UI_DIRECTION.md §6 "RANK".
+// RANK, THE BOARDS (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md).
 //
-// THE PAGE, NOT THE PACKED COLUMN (2026-11-03, owner row 267: *"it looks so wrong. The past was better. right now
-// everything is on left, too packed. this was a mistake"*). The unfold slice (2026-11-02, row 260) put the two faces over ONE
-// list panel in a 75-rem column with 26 rem kept clear at the right — your line pinned in its header, the board scrolling
-// under it inside the panel. Rank is now a PAGE (`Sheet layout="page"`, screenLayout.ts "THE PAGE") on the pattern Stats set
-// (docs/dev-log/2026-11-02-stats-design.md, Card.tsx) and the Codex and History followed: MAIN | SIDE from 1,024 px — MAIN
-// the board as ONE list card whose rows stand in as many columns as the main holds (the place as each row's mark, so two
-// columns still read as one ladder); the SIDE the tray's column, holding YOUR STANDING AS GRAPHICS (the place and the fame
-// at 24 px, the two fames the total is made of as one stacked bar, the ports and the companies as lines). The leaders are the podium, ONCE (2026-11-24,
-// simplify S8: the "Leaders" card and the list's repeat of the first three are gone). The page scrolls, never a list inside itself; nothing is pinned and nothing
-// follows the scroll. The numbers it was measured to are in docs/dev-log/2026-11-03-rank-design.md.
-//
-// YOUR LINE IS PINNED AT THE HEAD OF THE LIST (2026-11-23, the visual overhaul's slice 8): under the podium of the top three, lit,
-// whether you placed or stand off the board's end (0025 serves `you` off the end for exactly this), and lit again in its place when
-// you placed. It is pinned in the flow, not docked: it does not follow the scroll (the page pattern pins nothing that moves; it
-// stood in the panel's header and followed the scroll until 2026-11-03). Every row is the place, the flag and the whole name, the
-// figure, and a bar against the first row (Podium.tsx).
-//
-// YOUR LINE OPENS THE FAME TRAY — the place, the country, the two fames the total is made of, the ports, the cities you are
-// mayor of, the total — and it slides over the side column and moves nothing, as it always did. The other rows are read-only,
-// as they were: 0025 serves the two fames and the ports on every row, but for another company they were never a decision
-// (its header says what it deliberately does NOT serve — no purse, no cargo, no fleet, no port — and that is not restated
-// here). A first cut of this slice made every row a button; tests/i18n.ko.spec.ts refused it, rightly — a button is the
-// client's own element, and ten served company names stood in it that no data file lists. The `Line` shape and the tray's
-// rows are one house's, so the tray COULD open any row; that it opens yours is a choice, not a limit of the payload.
+// THE PICTURE LEADS: the board's first three stand on the PODIUM, drawn on the roadstead under the hour's sky, each a plate (flag,
+// whole name, figure) on a step as tall as its figure (Podium.tsx). Across a phone it leads the page; on a wide glass it heads the
+// desk's column (`BoardPage`). EACH COMPANY ONCE: the rows stand from the fourth.
+// YOUR LINE IS PINNED AT THE HEAD OF THE LIST, lit, whether you placed or stand off the board's end (0025 serves `you` off the end
+// for exactly this). It is pinned in the flow, not docked: nothing follows the scroll. Every row is the place, the flag and the
+// whole name, the figure, and a thick bar against the first row.
+// YOUR LINE PRESSED UNFOLDS YOUR FAME'S PAPER under itself (`PaperFold`): your place, the two fames the total is made of, the ports,
+// the total, the cities you are mayor of. One history step: Back or a second press closes it, and nothing above it moves. The
+// other rows are read-only, as they were (tests/i18n.ko.spec.ts refused served company names inside a button).
+// THE DESK: your standing as figures (the place and the fame at 26 px, the two fames as one thick bar, the ports), with no box.
 //
 // ONE CLOCK. Everything on this screen is the PHOTOGRAPH `public.standings` took (0025), and the title's trailing line says
 // how old it is, measured by the server (`age_seconds`), never by this browser's clock. Your own live record is PROFILE's.
@@ -196,8 +182,9 @@ function Board({
   house: PlayerHouse | null
 }) {
   const t = useT()
-  const [open, setOpen] = useState<Line | null>(null)
-  const [detent, setDetent] = useState<TrayDetent>('closed')
+  const nationByCode = useWorld((s) => s.nationByCode)
+  // YOUR LINE'S PAPER (your fame, by kind) stands under your pinned line while this is set
+  const [open, setOpen] = useState(false)
 
   const yourName = house?.company_name ?? t('rank.yourCompany')
   const yourNation = house?.nation ?? null
@@ -205,7 +192,7 @@ function Board({
 
   if (!board || lines === null) {
     return (
-      <ListPanel look="card" title={t('rank.captains')} data-testid="rank-list">
+      <DeskRows icon="helm" title={t('rank.captains')} data-testid="rank-list">
         {answered ? (
           <Note tone="warning" className="my-1">
             {t('rank.failed')}
@@ -217,26 +204,22 @@ function Board({
             <Skeleton className="h-12 w-2/3" />
           </div>
         )}
-      </ListPanel>
+      </DeskRows>
     )
   }
   if (board.board.length === 0) {
     return (
-      <ListPanel look="card" title={t('rank.captains')} data-testid="rank-list">
+      <DeskRows icon="helm" title={t('rank.captains')} data-testid="rank-list">
         <Row label={board.why ?? t('rank.empty')} tone="muted" hairline={false} />
-      </ListPanel>
+      </DeskRows>
     )
   }
 
   const mine = lines.mine
-  const show = (line: Line) => {
-    setOpen(line)
-    setDetent('half')
-  }
   // THE BAR'S MEASURE: the board's first row (the server's order is the ranking — a slice, never a sort)
   const widest = Math.abs(lines.rows[0]?.total_fame ?? 0)
   // 2026-11-23 (slice 8): a row is a mark, a figure and a bar — the place, the flag and the whole name, the fame, a bar against the
-  // first. "tied" left the row: two houses level wear the same place, and the tray still says it. Your line in its place is lit; the
+  // first. "tied" left the row: two houses level wear the same place, and your fame's paper still says it. Your line in its place is lit; the
   // one press it opens is your PINNED line at the head of the list (`rank-you`).
   const row = (r: Line, pinned = false) => (
     <BoardRow
@@ -248,11 +231,11 @@ function Board({
       text={formatInt(r.total_fame)}
       widest={widest}
       mine={r.mine}
-      pinned={pinned}
       caption={
         r.mayor_of.length > 0 ? <span data-testid="rank-mayor-of">{t('rank.mayorOf', { cities: r.mayor_of.join(', ') })}</span> : undefined
       }
-      onClick={pinned ? () => show(r) : undefined}
+      folds={pinned ? open : undefined}
+      onClick={pinned ? () => togglePaperFold(open, () => setOpen(true)) : undefined}
       data-testid={pinned ? 'rank-you' : 'rank-row'}
     />
   )
@@ -275,79 +258,82 @@ function Board({
           { id: 'exploration', label: t('rank.exploration'), value: mine.exploration_fame, tone: 'info' },
         ]
   return (
-    <>
-      <PageSplit
-        data-testid="rank-page"
-        // no `sideFirst`: on a phone your standing stands AFTER the board — the screen's purpose is the board, and its first
-        // row is on the first glass (the Codex's lesson, 2026-11-02)
-        main={
-          <ListPanel
-            look="card"
-            columns="fit"
-            title={t('rank.captains')}
-            count={formatInt(lines.rows.length)}
-            // OFF THE BOARD'S END (0025 serves `you` whether or not you placed): the one caption of the card says the cut
-            footer={mine !== null && !lines.onBoard ? <Hint>{t('rank.below', { n: formatInt(board.board_size) })}</Hint> : undefined}
-            data-testid="rank-list"
-          >
-            <Podium steps={podium} label={t('rank.podium')} />
-            {/* YOUR LINE, PINNED AT THE HEAD OF THE LIST (slice 8), whether you placed or stand off the board's end */}
-            {mine !== null ? <Pinned>{row(mine, true)}</Pinned> : <Row label={t('rank.notRanked')} tone="muted" hairline={false} />}
-            {/* EACH COMPANY ONCE: the podium holds the first three, the rows stand from the fourth (your line is pinned above, lit) */}
-            {lines.rows.slice(PODIUM).map((r) => row(r))}
-          </ListPanel>
-        }
-        side={
-          <>
-            <Card title={t('rank.standing')} data-testid="rank-standing">
-              {mine === null ? (
-                <Row label={t('rank.notRanked')} tone="muted" hairline={false} />
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 gap-4">
-                    <StatCell look="stacked" label={t('rank.place')} value={mine.position} format={formatInt} tone="accent" data-testid="rank-place">
-                      <span className="block text-t-caption text-ink-faint">{t('rank.ofN', { of: formatInt(board.houses) })}</span>
-                    </StatCell>
-                    <StatCell look="stacked" label={t('rank.fame')} value={mine.total_fame} format={formatInt} data-testid="rank-fame" />
-                  </div>
-                  {/* THE SPLIT, drawn — the bar draws itself only once there is fame to split; before that the two lines say 0 */}
-                  {mine.trade_fame + mine.exploration_fame > 0 ? (
-                    <StackedBar parts={split} format={formatInt} label={t('rank.fameByKind')} className="mt-5" data-testid="rank-fame-split" />
-                  ) : (
-                    <div className="mt-3">
-                      <StatCell look="line" mark={<Icon name="coin" size={18} aria-hidden="true" />} label={t('rank.trade')} value={mine.trade_fame} format={formatInt} />
-                      <StatCell look="line" mark={<Icon name="compass" size={18} aria-hidden="true" />} label={t('rank.exploration')} value={mine.exploration_fame} format={formatInt} />
-                    </div>
-                  )}
-                  {/* the companies' count stands under the place ("of 846"); the ports reached keep their line, with the port's anchor */}
-                  <div className="mt-3">
-                    <StatCell look="line" mark={<Icon name="anchor" size={18} aria-hidden="true" />} label={t('rank.ports')} value={mine.ports_reached} format={formatInt} />
-                  </div>
-                </>
-              )}
-            </Card>
-          </>
-        }
-      />
-
-      {open !== null && (
-        <Tray
-          detent={detent}
-          onDetentChange={(next) => (next === 'closed' ? setOpen(null) : setDetent(next))}
-          title={open.name}
-          data-testid="fame-tray"
+    <BoardPage
+      data-testid="rank-page"
+      picture={<Podium steps={podium} label={t('rank.podium')} />}
+      main={
+        <DeskRows
+          icon="helm"
+          title={t('rank.captains')}
+          count={formatInt(lines.rows.length)}
+          footer={mine !== null && !lines.onBoard ? <Hint>{t('rank.below', { n: formatInt(board.board_size) })}</Hint> : undefined}
+          data-testid="rank-list"
         >
-          <Row label={t('rank.place')} value={<Figure value={formatInt(open.position)} tone={open.mine ? 'accent' : 'ink'} />}>
-            {open.tied && <span className="block text-t-caption text-ink-faint">{t('rank.tied')}</span>}
-          </Row>
-          {open.nation !== null && <Row label={t('codex.country')} value={<HullCountry nation={open.nation} />} />}
-          <Row label={t('rank.trade')} value={<Figure value={formatInt(open.trade_fame)} />} />
-          <Row label={t('rank.exploration')} value={<Figure value={formatInt(open.exploration_fame)} />} />
-          <Row label={t('rank.ports')} value={<Figure value={formatInt(open.ports_reached)} />} />
-          {open.mayor_of.length > 0 && <Row label={t('rank.mayorOf', { cities: open.mayor_of.join(', ') })} />}
-          <Row label={t('rank.total')} value={<Figure value={formatInt(open.total_fame)} tone="accent" />} hairline={false} />
-        </Tray>
+          {/* YOUR LINE, PINNED AT THE HEAD OF THE LIST (slice 8), whether you placed or stand off the board's end; pressed, it unfolds
+              your fame's paper under itself */}
+          {mine !== null ? <Pinned>{row(mine, true)}</Pinned> : <Row label={t('rank.notRanked')} tone="muted" hairline={false} />}
+          {mine !== null && open && <Fame line={mine} flag={mine.nation === null ? null : nationNameOf(nationByCode, mine.nation)} onClose={() => setOpen(false)} />}
+          {/* EACH COMPANY ONCE: the podium holds the first three, the rows stand from the fourth (your line is pinned above, lit) */}
+          {lines.rows.slice(PODIUM).map((r) => row(r))}
+        </DeskRows>
+      }
+      side={
+        <Desk icon="trophy" title={t('rank.standing')} data-testid="rank-standing">
+          {mine === null ? (
+            <Row label={t('rank.notRanked')} tone="muted" hairline={false} />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <StatCell look="stacked" label={t('rank.place')} value={mine.position} format={formatInt} tone="accent" data-testid="rank-place">
+                  <span className="block text-t-caption text-ink-faint">{t('rank.ofN', { of: formatInt(board.houses) })}</span>
+                </StatCell>
+                <StatCell look="stacked" label={t('rank.fame')} value={mine.total_fame} format={formatInt} data-testid="rank-fame" />
+              </div>
+              {/* THE SPLIT, drawn: the bar draws itself only once there is fame to split; before that the two lines say 0 */}
+              {mine.trade_fame + mine.exploration_fame > 0 ? (
+                <StackedBar parts={split} format={formatInt} label={t('rank.fameByKind')} className="mt-5" data-testid="rank-fame-split" />
+              ) : (
+                <div className="mt-3">
+                  <StatCell look="line" mark={<Icon name="coin" size={18} aria-hidden="true" />} label={t('rank.trade')} value={mine.trade_fame} format={formatInt} />
+                  <StatCell look="line" mark={<Icon name="compass" size={18} aria-hidden="true" />} label={t('rank.exploration')} value={mine.exploration_fame} format={formatInt} />
+                </div>
+              )}
+              {/* the companies' count stands under the place ("of 846"); the ports reached keep their line, with the port's anchor */}
+              <div className="mt-3">
+                <StatCell look="line" mark={<Icon name="anchor" size={18} aria-hidden="true" />} label={t('rank.ports')} value={mine.ports_reached} format={formatInt} />
+              </div>
+            </>
+          )}
+        </Desk>
+      }
+    />
+  )
+}
+
+/** YOUR FAME, ON ITS PAPER: your place and the three figures your total is made of, and the cities you are mayor of. */
+function Fame({ line, flag, onClose }: { line: Line; flag: string | null; onClose: () => void }) {
+  const t = useT()
+  return (
+    <PaperFold
+      name={line.name}
+      lead={line.nation !== null && flag !== null ? <Flag code={line.nation} name={flag} size="title" /> : undefined}
+      trailing={<FigurePair label={t('rank.place')} value={formatInt(line.position)} unit={line.tied ? t('rank.tied') : undefined} size="figure" align="end" />}
+      onClose={onClose}
+      data-testid="fame-tray"
+    >
+      {flag !== null && <span className="text-t-label text-ink-muted">{flag}</span>}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        <FigurePair label={t('rank.trade')} value={formatInt(line.trade_fame)} size="figure" />
+        <FigurePair label={t('rank.exploration')} value={formatInt(line.exploration_fame)} size="figure" />
+        <FigurePair label={t('rank.ports')} value={formatInt(line.ports_reached)} size="figure" />
+        <FigurePair label={t('rank.total')} value={formatInt(line.total_fame)} size="figure" />
+      </div>
+      {line.mayor_of.length > 0 && (
+        <>
+          <Hairline />
+          <span className="text-t-label text-ink">{t('rank.mayorOf', { cities: line.mayor_of.join(', ') })}</span>
+        </>
       )}
-    </>
+    </PaperFold>
   )
 }

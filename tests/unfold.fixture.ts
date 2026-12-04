@@ -399,7 +399,7 @@ function ledgerPage(ports: string[]) {
             'VOYAGE_REPORT',
             {
               fleet, voyage_id: 'v', from: port(i * 3), to: port(i * 3 + 7), total_nm: nm,
-              lines: [`${fleet} sailed ${nm} nm from the home port.`, 'Fair winds for two days, a calm on the third.', 'No losses; the hold came in whole.'],
+              lines: [`${fleet} sailed ${nm} miles from the home port.`, 'Fair winds for two days, a calm on the third.', 'No losses; the hold came in whole.'],
             },
             null,
           ]

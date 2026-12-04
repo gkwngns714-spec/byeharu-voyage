@@ -1,7 +1,7 @@
 import type { RouteBoard, RouteBoardRow } from '../../lib/rpc'
 
-// THE BOARD'S FIGURES — what the Routes page's side column prints and the order its list is read in, read off the SERVED
-// board and nothing else (2026-11-03, the page slice; owner row 267: *"too packed"* — the side column is the tray's and is used).
+// THE BOARD'S FIGURES — what the Lanes page's desk prints and the order its list is read in, read off the SERVED
+// board and nothing else (2026-11-03, the page slice; owner row 267: *"too packed"*).
 //
 // WHAT THIS IS. Pure readings of `world.route_board` (0106): the order the lanes are read in (the ONE sort this screen has
 // always done — the server serves every figure and no order, RoutesScreen.tsx says why the seam is here), hers apart from the

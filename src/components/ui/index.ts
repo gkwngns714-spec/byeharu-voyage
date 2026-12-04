@@ -246,11 +246,16 @@ export { TapAway } from './TapAway'
 export { Countdown } from './Clock'
 // ── THE PORT'S PRIMITIVES (2026-12-03, docs/design/renewal-2026-12-03/b-port.md) ─────────────────────────────────────────
 export { Plate } from './Plate'
-export { Paper } from './Paper'
+export { ChartMount, Paper } from './Paper'
 export { Hairline } from './Hairline'
 export { StateGlyph, type FleetStateGlyph } from './StateGlyph'
 export { Crate, type CrateSize } from './Crate'
 export { ChoiceRows, type ChoiceOption } from './ChoiceRows'
+// THE RECORD SCREENS' DESK (Stats, Rank, History, Codex, Lanes): blocks with no box, a list on the page, the paper a row unfolds into
+export { Desk, DeskGroup, DeskRows } from './Desk'
+export { PaperFold } from './PaperFold'
+export { togglePaperFold } from './paperFoldPress'
+export { Roadstead } from './art/Roadstead'
 // THE ART KIT: the drawn places (art/portArt.ts is the mock's own art, ported), and the paper chart's pieces
 export { Scene, type SceneSlot } from './art/Scene'
 export { PortScene, type PortBerth, type PortDoor } from './art/PortScene'

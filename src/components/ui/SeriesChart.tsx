@@ -39,6 +39,7 @@ export function SeriesChart({
   size,
   height,
   empty = null,
+  pending = false,
   news,
   className = '',
 }: {
@@ -62,6 +63,10 @@ export function SeriesChart({
    *  that can say why ("the line starts with the next count") passes that line here; a caller that
    *  cannot leaves it null, which is the old behaviour exactly. */
   empty?: ReactNode
+  /** THE ANSWER HAS NOT LANDED YET (a chart of a stated `height` only): the chart's whole height is held, so the answer landing late
+   *  moves nothing under it. Answered with fewer than two points, the note takes only its own height: an empty state reserves nothing
+   *  (the review of #917, 2026-12-04). */
+  pending?: boolean
   /** THE NEWS this chart is about (0347, owner row 216): a dot on the time axis at each item's instant; a press is the caller's. */
   news?: ChartNews
   className?: string
@@ -81,10 +86,11 @@ export function SeriesChart({
   const sheet = useMemo(() => (height !== undefined && boxW > 0 ? { width: boxW, height } : size), [height, boxW, size])
   const model = useMemo(() => seriesChartModel(points, sheet), [points, sheet])
   const [hover, setHover] = useState<number | null>(null)
-  // A CHART OF A STATED HEIGHT RESERVES IT FROM FIRST PAINT: what stands where the line would be (the note, or nothing) is as tall as the
-  // chart that replaces it (reading line + `height`), so the answer landing late moves nothing under it. Found 2026-11-06: the
-  // Cities and Markets cards held a 44 px note until `world.stats_overview` answered, then grew 152 px and pushed the list down.
-  if (!model) return height === undefined ? <>{empty}</> : <div className={`flow-root w-full ${className}`} style={{ minHeight: READING_H + height }}>{empty}</div>
+  // A CHART OF A STATED HEIGHT HOLDS IT WHILE ITS ANSWER IS AWAITED (`pending`): what stands where the line would be is as tall as the
+  // chart that replaces it (reading line + `height`), so the answer landing late moves nothing under it. Found 2026-11-06: the Cities
+  // and Markets cards held a 44 px note until `world.stats_overview` answered, then grew 152 px and pushed the list down. Once the
+  // answer is in and holds no line, the note stands at its own height: no empty band is kept for a chart that is not there.
+  if (!model) return height !== undefined && pending ? <div className={`flow-root w-full ${className}`} style={{ minHeight: READING_H + height }}>{empty}</div> : <>{empty}</>
   const { plot } = model
   const floor = plot.y + plot.h
   const dot = hover === null ? null : nearestDot(model, hover)

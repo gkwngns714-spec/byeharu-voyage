@@ -1,24 +1,19 @@
-import { useState, type ComponentProps } from 'react'
-import { SeriesChart, SpanPicker, Sparkline, Tray, type TrayDetent } from '../../components/ui'
+import type { ComponentProps } from 'react'
+import { PaperFold, SeriesChart, SpanPicker, Sparkline } from '../../components/ui'
 import { useT } from '../../lib/i18n'
 import { useChartSpan } from '../../store/chartSpan'
+import { usePaper } from './statsFrame'
 
-// A STATS CHART THAT OPENS LARGE (owner row 232, 2026-10-26: "i want to see in large graph, like sell and buy, for stats
-// chart to when tapped. it needs data that saves for months too").
+// A STATS CHART THAT OPENS LARGE (owner row 232, 2026-10-26: "i want to see in large graph, like sell and buy, for stats chart to when
+// tapped. it needs data that saves for months too").
 //
-// The chart is a press target. Pressing it opens the SAME `Tray` the Buy / Sell good page opens its price chart in
-// (TradePanel.tsx: the bottom tray on a phone, the side pane on a wide glass), holding the SAME `SpanPicker`
-// (1d · 1w · 1m · 1y · All, the one `useChartSpan` for every chart) over the SAME `SeriesChart`, drawn large. One chart
-// component, one picker, one tray: no second chart system. The tray is `position: fixed`, so pressing never moves
-// the page under it (the desk's law). The span reaches the server through the face's read (0246: world.stats_* take a
-// span), so the small line and the large one are always the same series.
+// The chart is a press target. Pressing it UNFOLDS ITS PAPER under itself (renewal 2026-12-03: a press opens the thing's one paper in
+// place, never a docked sheet): the SAME `SpanPicker` (1d · 1w · 1m · 1y · All, the one `useChartSpan` for every chart) over the SAME
+// `SeriesChart`, drawn large. Back, Escape or the chart pressed again folds it away; nothing above it moves. The span reaches the server
+// through the face's read (0246: world.stats_* take a span), so the small line and the large one are always the same series.
 //
-// ON A FACE IT IS A MINI (owner, 2026-11-01: *"everything is folded in stats… make it compact showing everything
-// possible"*). A face used to hold a 128-px `SeriesChart` per chart, which is why every block had to fold. Now the
-// face draws the SHAPE — a `Sparkline`, 24 px tall, in a 44-px press target — and the large chart is one press
-// away. `mini` carries its caption over the line; `line` is the line alone, for a place that already says what it
-// is (a block's own title row). In a page (a city's own page) there is room, so it stays the full chart
-// (`chart`). Below two points there is no line to draw: a word says why, as it always did.
+// `mini` is the SHAPE alone (a `Sparkline`, 24 px, in a 44-px press target) with its caption over it; `line` the line alone, for a place
+// that already says what it is; `chart` the whole chart, where there is room. Below two points there is no line: a word says why.
 
 const BIG = { width: 640, height: 280 }
 
@@ -28,14 +23,14 @@ export function StatsChart({
   look = 'mini',
   ...chart
 }: {
-  /** The tray's title: what the large chart is. */
+  /** The paper's name: what the large chart is. */
   title: string
   /** What the mini says it is (default: the title). */
   caption?: string
   look?: 'mini' | 'line' | 'chart'
 } & ComponentProps<typeof SeriesChart>) {
   const t = useT()
-  const [detent, setDetent] = useState<TrayDetent>('closed')
+  const paper = usePaper()
   const { span, setSpan } = useChartSpan()
   const { className = '', ...big } = chart
   const drawn = chart.points.length >= 2
@@ -43,9 +38,11 @@ export function StatsChart({
     <>
       <button
         type="button"
-        onClick={() => setDetent('full')}
+        onClick={paper.toggle}
         aria-label={title}
-        className={`block min-h-11 min-w-0 text-left ${look === 'line' ? 'flex-1' : 'w-full'} ${className}`}
+        aria-expanded={paper.open}
+        data-fold-trigger=""
+        className={`block min-h-11 min-w-0 rounded-tile text-left ${look === 'line' ? 'flex-1' : 'w-full'} ${className}`}
         data-testid="stats-chart-tap"
       >
         {look === 'chart' ? (
@@ -61,11 +58,11 @@ export function StatsChart({
           </>
         )}
       </button>
-      {detent !== 'closed' && (
-        <Tray detent={detent} onDetentChange={setDetent} title={title} data-testid="stats-big-chart">
+      {paper.open && (
+        <PaperFold name={title} onClose={paper.close} data-testid="stats-big-chart">
           <SpanPicker value={span} onChange={setSpan} />
-          <SeriesChart {...big} size={BIG} className="mt-3" />
-        </Tray>
+          <SeriesChart {...big} size={BIG} />
+        </PaperFold>
       )}
     </>
   )

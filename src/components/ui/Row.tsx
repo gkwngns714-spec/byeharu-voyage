@@ -105,6 +105,7 @@ export function Row({
   pair = false,
   wholeName = false,
   end = false,
+  folds,
   children,
   ...rest
 }: {
@@ -140,6 +141,9 @@ export function Row({
   wholeName?: boolean
   /** The value is the row's ACT, not its figure: it stands at the right edge, so a list's cells make one straight column. */
   end?: boolean
+  /** THE ROW OPENS A FOLD UNDER ITSELF (renewal 2026-12-03: a record's paper unfolds in place). Set to whether that fold stands now:
+   *  the row then wears the one fold mark (`FOLD`: the chevron that turns, the lit look of index.css) in place of the plain chevron. */
+  folds?: boolean
 } & { 'data-testid'?: string }) {
   // THE LINE, AND THE LINE UNDER IT (2026-10-25, owner rows 196 and 198: "it is not in the same
   // line"). The row is a GRID, not a flex box. Line 1 holds the mark, the label and the value in
@@ -224,7 +228,7 @@ export function Row({
           style={{ gridRow: 1, gridColumn: chevronCol }}
           data-row-cell="chevron"
         >
-          <Icon name="chevron" size={20} className="text-ink-faint" />
+          {folds === undefined ? <Icon name="chevron" size={20} className="text-ink-faint" /> : <Icon name="chevron" size={20} className="fold-mark text-ink-faint" />}
         </span>
       )}
       {children !== undefined && children !== null && children !== false && (
@@ -259,7 +263,16 @@ export function Row({
   }
   if (onClick !== undefined) {
     return (
-      <button type="button" onClick={onClick} disabled={disabled} className={`${shell} ${DEAD_INK_CLASS}`} style={grid} data-row-line {...rest}>
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        className={`${shell} ${DEAD_INK_CLASS}`}
+        style={grid}
+        data-row-line
+        {...(folds === undefined ? {} : { 'data-fold-trigger': '', 'aria-expanded': folds })}
+        {...rest}
+      >
         {body}
       </button>
     )

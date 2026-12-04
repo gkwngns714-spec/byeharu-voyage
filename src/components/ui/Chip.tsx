@@ -108,7 +108,7 @@ export function Segmented<T extends string>({
       label={label}
       columns={cols}
       words={words}
-      className={['rounded-control bg-night-deep/60 p-1 ring-1 ring-inset ring-hairline', six && !words ? 'sm:grid-cols-6' : '', fill ? 'w-full' : 'w-fit max-w-full', className].filter(Boolean).join(' ')}
+      className={['rounded-control bg-track p-1 ring-1 ring-inset ring-hairline', six && !words ? 'sm:grid-cols-6' : '', fill ? 'w-full' : 'w-fit max-w-full', className].filter(Boolean).join(' ')}
     >
       {segments.map((s) => {
         const on = s.id === value

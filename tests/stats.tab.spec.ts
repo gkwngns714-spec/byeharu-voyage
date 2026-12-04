@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { PHONE, closeDetail, reachable, ready } from './appReady.fixture'
+import { PHONE, reachable, ready } from './appReady.fixture'
 
 // THE STATS TAB (0214; the owner: "a statistic tab along with command, map etc. … updated regularly"). The
 // five faces render on a phone with no sideways scroll, the "Updated HH:MM:SS" line says when the live figures are from,
@@ -62,7 +62,7 @@ for (const vp of [PHONE, WIDE]) {
     await page.getByRole('tab', { name: 'Cities', exact: true }).click()
     await expect(page.getByTestId('stats-cities')).toBeVisible({ timeout: 60_000 })
     // nothing invested anywhere, and every harbour is open (0223, owner row 197): no lock, no "Invest",
-    // and the first row opens ITS PAGE with its overview AND its detail (Back returns)
+    // and the first row unfolds ITS PAPER with its overview AND its detail (Back folds it)
     expect(await page.getByTestId('stats-city-open').count()).toBeGreaterThan(10)
     await expect(page.getByTestId('stats-city-locked')).toHaveCount(0)
     await expect(page.getByTestId('stats-cities')).not.toContainText(/Invest|Locked/)
@@ -71,7 +71,8 @@ for (const vp of [PHONE, WIDE]) {
     await expect(page.getByTestId('stats-city-detail')).toBeVisible()
     await expect(page.getByTestId('stats-city-lock')).toHaveCount(0)
     await noSidewaysScroll(page)
-    await closeDetail(page)
+    await page.goBack()
+    await expect(page.getByTestId('stats-city-page')).toHaveCount(0)
 
     await page.getByRole('tab', { name: 'More', exact: true }).click()
     await page.getByRole('tab', { name: 'Merchants', exact: true }).click()

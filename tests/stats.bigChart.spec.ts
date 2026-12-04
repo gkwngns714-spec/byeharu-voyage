@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
 
-// A STATS CHART OPENS LARGE (owner row 232, 0246; StatsChart.tsx): tapping a Stats chart opens the same Tray the Buy / Sell
-// good page opens its price chart in, with the shared span picker (1d · 1w · 1m · 1y · All) over the same SeriesChart,
-// drawn large. Pressing a span asks the server for that span — the Overview's root names the span its newest answer
-// came back with (`data-span`, the read's own echo, world.stats_overview 0246) — and closing leaves the page as it was.
+// A STATS CHART OPENS LARGE (owner row 232, 0246; StatsChart.tsx): tapping a Stats chart unfolds its paper under it (renewal
+// 2026-12-03; it was a docked tray), with the shared span picker (1d · 1w · 1m · 1y · All) over the same SeriesChart, drawn large.
+// Pressing a span asks the server for that span — the Overview's root names the span its newest answer came back with (`data-span`,
+// the read's own echo, world.stats_overview 0246) — and nothing above the paper moves.
 // It names StatsChart.tsx and Overview.tsx so CI's rule N selects it.
 
 const WIDE = { width: 1280, height: 707 }
@@ -22,7 +22,7 @@ for (const vp of [PHONE, WIDE]) {
     // press target and the large chart is closed until it is pressed
     await expect(page.getByTestId('stats-big-chart')).toHaveCount(0)
 
-    // the page under the tray does not move when it opens
+    // the page above the paper does not move when it unfolds
     // the tapped chart's place against the first holder cell, both in the tab's own scroll box: a press may scroll that box, it may not re-flow it
     const gap = () => page.evaluate(() => document.querySelector('[data-testid="stats-chart-tap"]')!.getBoundingClientRect().top - document.querySelector('[data-testid="stats-holder"]')!.getBoundingClientRect().top)
     const before = await gap()
