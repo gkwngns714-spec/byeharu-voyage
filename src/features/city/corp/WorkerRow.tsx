@@ -1,7 +1,7 @@
 import { Bar, Countdown, FleetPicture, FOLD, FoldMark, Icon, KEEP_WORDS_CLASS, Portrait, StateGlyph } from '../../../components/ui'
 import { useT } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
-import { actionWord, figureWord, rateWords, stateWord, type ActionNames, type WorkerRow as Row } from './workerRows'
+import { actionWord, barFill, barTone, figureWord, rateWords, stateWord, type ActionNames, type WorkerRow as Row } from './workerRows'
 
 // ONE WORKER, ONE ROW, ONE FIXED HEIGHT (docs/design/hq-corp-2026-11-24.md C1, C2; slice H1): her picture (her ship with her
 // captain's face, or the party's pick), her name, her action in a few words, a progress bar to the next completion with its clock,
@@ -16,17 +16,10 @@ import { actionWord, figureWord, rateWords, stateWord, type ActionNames, type Wo
 // 2026-12-03 (docs/design/renewal-2026-12-03/b-port.md, the desk): THE ROW IS ON THE DESK, NOT IN A BOX. Her picture, her name in the
 // name face over her action, a THICK bar (brass at work, blue at sea, red stopped) with its clock, and at the right her one figure: her
 // served coin an hour (green or red), else her state as a glyph and a word; Assign or a fix as a brass pill. Rows are parted by a
-// brass hairline. Every row is one height in every state: her action holds two lines (three in the desk's narrow column on a wide
-// glass) and her clock its line, empty or not.
+// brass hairline. Every row is one height in every state (her name's, over her bar): her action is her fold's (and a screen reader's), and her clock stands at her bar's end, empty or not.
 
 /** The row's height: every state's. */
-const HEIGHT = 'min-h-[96px] py-2 lg:min-h-[112px]'
-
-/** Where the bar stands between its two served stamps, 0 to 100. */
-function fillOf(bar: Row['bar'], nowMs: number): number {
-  if (!bar) return 0
-  return Math.max(0, Math.min(100, ((nowMs - bar.fromMs) / (bar.toMs - bar.fromMs)) * 100))
-}
+const HEIGHT = 'min-h-[64px] py-2'
 
 export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixCost, fixKind, note }: { row: Row; /** False when her press does something else than unfold her sheet (a paid fix, a tow): no fold mark. */ folds?: boolean; names: ActionNames; nowMs: number; onPress: (row: Row) => void; pill?: string; fixCost?: number | null; /** 0497: which press the pill is, when the row's `fix` is resolved by the server (a wreck: sell | tow). */ fixKind?: string; /** 0497: words for her action's line while a press stands ("Tow to Colombo"). */ note?: string }) {
   const t = useT()
@@ -69,18 +62,19 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
           </span>
         )}
       </span>
-      <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex min-w-0 flex-col gap-1.5">
+        {/* her name whole over her bar, as the mock draws a row; her action is not drawn in the row (a sentence of harbour names does not
+            fit a compact row without being cut): it is read by a screen reader here and stands whole in her fold (`title` too) */}
         <span className={`${KEEP_WORDS_CLASS} font-name text-t-body font-bold leading-tight text-ink`} data-testid="corp-worker-name">
           {name}
         </span>
-        <span className="min-w-0 break-words text-t-caption leading-tight text-ink-muted min-h-[2lh] lg:min-h-[3lh]" data-testid="corp-worker-action">
-          {/* her state's word is the glyph's at the right: said once (an idle fleet's line stands empty, at its height) */}
-          {said === state && rate.coin === null && !pill && !act ? ' ' : said}
+        <span className="sr-only" title={said === state ? undefined : said} data-testid="corp-worker-action">
+          {said === state && rate.coin === null && !pill && !act ? '' : said}
         </span>
         {/* the bar's line stands in every state, empty or not, so the row is one height */}
         <span className="flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1" data-testid="corp-worker-bar" data-on={row.bar !== null} data-fill={fillOf(row.bar, nowMs).toFixed(2)}>
-            <Bar pct={fillOf(row.bar, nowMs)} tone={row.state === 'stopped' ? 'danger' : row.berth === 'sea' ? 'info' : 'accent'} label={name} />
+          <span className="min-w-0 flex-1" data-testid="corp-worker-bar" data-on={row.bar !== null} data-fill={barFill(row.bar, nowMs).toFixed(2)}>
+            <Bar pct={barFill(row.bar, nowMs)} tone={barTone(row)} label={name} />
           </span>
           <span className="h-[1.125rem] w-12 shrink-0 text-right text-t-caption tabular-nums text-ink-muted" data-testid="corp-worker-clock">
             {/* under way: the clock to her arrival; waiting for a price (0497): the clock to the server's next ask, as served */}

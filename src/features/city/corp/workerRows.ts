@@ -324,3 +324,15 @@ export function workerAsk(r: Pick<WorkerRow, 'id' | 'kind' | 'assignable' | 'sta
   if (r.state === 'idle') return { sheet: 'assign', worker: r.id }
   return { sheet: 'worker', worker: r.id }
 }
+
+
+/** Where a worker's bar stands between its two served stamps, 0 to 100: THE one reading (her row's bar and her berth's plate's). */
+export function barFill(bar: WorkerRow['bar'], nowMs: number): number {
+  if (!bar) return 0
+  return Math.max(0, Math.min(100, ((nowMs - bar.fromMs) / (bar.toMs - bar.fromMs)) * 100))
+}
+
+/** The tone of a worker's bar: red stopped, blue at sea, brass otherwise (her row's and her berth's plate's). */
+export function barTone(row: Pick<WorkerRow, 'state' | 'berth'>): 'danger' | 'info' | 'accent' {
+  return row.state === 'stopped' ? 'danger' : row.berth === 'sea' ? 'info' : 'accent'
+}

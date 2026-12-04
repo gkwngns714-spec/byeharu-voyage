@@ -44,13 +44,15 @@ type Common = {
   /** her plate becomes a press (opens her fold); `on` lights it */
   onClick?: () => void
   on?: boolean
+  /** under her name on her plate: her bar (a berth's: her load or her voyage) */
+  foot?: ReactNode
   className?: string
   'data-testid'?: string
 }
 export type FleetPictureProps = Common &
   (
     | { place: 'card'; /** the game's hour, for the sky */ hour: number; size?: 'band' | 'tall' }
-    | { place: 'quay'; berth: FleetBerth }
+    | { place: 'quay'; berth: FleetBerth; /** where her berth stands in the picture: an end berth's plate grows inward, never past the picture's edge */ edge?: 'start' | 'mid' | 'end' }
     | { place: 'map' }
     /** 2026-12-03 (HQ's desk, a fleet's row): the chart mark's hulls alone, `height` px tall, with no plate (the row says her name) */
     | { place: 'hulls'; height?: number }
@@ -58,7 +60,7 @@ export type FleetPictureProps = Common &
 
 /** HER PLATE, the same on every place: her state (glyph and word) and her COUNT on its first line, her name (whole) under it.
  *  `lead` stands before her name (the chart mark's small hulls); `bright` is the chart's brightest edge. */
-function FleetPlate({ name, n, state, onClick, on, lead, bright = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; bright?: boolean }) {
+function FleetPlate({ name, n, state, onClick, on, lead, foot, bright = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; foot?: ReactNode; bright?: boolean }) {
   const t = useT()
   return (
     <Plate
@@ -76,7 +78,12 @@ function FleetPlate({ name, n, state, onClick, on, lead, bright = false }: { nam
       aria-pressed={onClick === undefined ? undefined : on}
       className={bright ? 'border-brass! bg-night-deep!' : ''}
     >
-      {lead === undefined ? (
+      {lead === undefined && foot !== undefined ? (
+        <span className="flex flex-col gap-1">
+          <span>{name}</span>
+          {foot}
+        </span>
+      ) : lead === undefined ? (
         name
       ) : (
         <span className="inline-flex max-w-full flex-wrap items-end gap-x-1.5">
@@ -89,7 +96,7 @@ function FleetPlate({ name, n, state, onClick, on, lead, bright = false }: { nam
 }
 
 export function FleetPicture(props: FleetPictureProps) {
-  const { name, ships, state, onClick, on, className = '', 'data-testid': testId } = props
+  const { name, ships, state, onClick, on, foot, className = '', 'data-testid': testId } = props
   const t = useT()
   const id = useId().replace(/:/g, '')
   const kinds = useMemo(() => fleetHullsOf(ships), [ships])
@@ -97,7 +104,7 @@ export function FleetPicture(props: FleetPictureProps) {
   const n = ships.length
   const label = t('ui.fleetPicture', { name, n })
   const sails = state === 'sea' ? 'set' : 'furled'
-  const plate = <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} />
+  const plate = <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} foot={foot} />
 
   const hour = props.place === 'card' ? props.hour : 0
   const frame = props.place === 'card' ? CARD[props.size ?? 'band'] : null
@@ -156,8 +163,18 @@ export function FleetPicture(props: FleetPictureProps) {
         )}
         {below ? (
           // at the berth's foot: a plate taller than the water under her grows up over her hulls, never out of the picture
-          <div className="absolute inset-0 flex items-end justify-center px-0.5 pb-1">
-            <Corner>{plate}</Corner>
+          // (the box is the berth's width and never less than its plate's longest word: a word longer than the berth widens the box
+          // INWARD from an end berth (which keeps the page's gutter from the glass's edge) and both ways from a middle one: never cut)
+          <div
+            className={`absolute inset-y-0 flex w-full min-w-min items-end pb-1 ${
+              props.place === 'quay' && props.edge === 'start'
+                ? 'left-0 justify-start pl-4'
+                : props.place === 'quay' && props.edge === 'end'
+                  ? 'right-0 justify-end pr-4'
+                  : 'left-1/2 -translate-x-1/2 justify-center px-0.5'
+            }`}
+          >
+            <Corner className="min-w-min shrink-0">{plate}</Corner>
           </div>
         ) : (
           // at her bow, her name turning at its spaces in the room the bow leaves; only a word longer than that room moves the plate
