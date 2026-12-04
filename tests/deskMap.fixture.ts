@@ -127,7 +127,8 @@ export async function sailAndSell(page: Page, code: string, city: string): Promi
   for (const label of await page.getByTestId('bill-figures').locator('[data-figure] > span:first-child').allInnerTexts()) {
     if (label.trim()) expect(label.trim().split(/\s+/).length, `a label is not 1–2 words: "${label}"`).toBeLessThanOrEqual(2)
   }
-  const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
+  // the TRIP's own toast ("Sailing to ..."), never the Buy's, which stays up 3.2 s and would let a fast run move on before the trip was sent
+  const toast = page.getByTestId('trade-toast').filter({ hasText: /^Sailing to/ }).waitFor({ state: 'visible', timeout: 60_000 })
   await act.click()
   await toast
 }

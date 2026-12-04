@@ -83,7 +83,8 @@ export function SmallPaperChart({
     const below = p.y > h * 0.5 ? false : true
     return (
       <span
-        className="absolute w-max max-w-[46%] font-name text-t-caption leading-4 font-bold break-keep text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
+        title={text}
+        className="absolute w-max max-w-[46%] truncate font-name text-t-caption leading-4 font-bold break-keep text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
         style={{
           // a name is at most 46% of the sheet wide, so its edge stands no further in than 54%: near the frame it slides inward
           ...(right ? { left: `${Math.min(54, (p.x / w) * 100 + 2.5)}%` } : { right: `${Math.min(54, 100 - (p.x / w) * 100 + 2.5)}%` }),

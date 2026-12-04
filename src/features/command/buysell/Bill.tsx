@@ -312,12 +312,12 @@ function BillPaper({
         </div>
         {/* THE FOUR FIGURES */}
         <div
-          className={wide ? 'grid grid-cols-2 gap-x-4 gap-y-2 border-t border-paper-ink/25 pt-2' : 'grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-x-3 gap-y-1'}
+          className={wide ? 'grid grid-cols-2 gap-x-4 gap-y-2 border-t border-paper-ink/25 pt-2' : 'grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-3 gap-y-1'}
           data-testid="bill-figures"
         >
-          {/* each figure beside its word, on one line (tests/align.spec.ts: a figure never breaks across lines) */}
+          {/* each figure under its word, as the mock draws it (b-port.mock.html); the pair never breaks across lines */}
           {figures.map((f) => (
-            <span key={f.key} className="flex min-w-0 items-center gap-1.5 whitespace-nowrap" data-testid={f.testid} data-figure={f.key}>
+            <span key={f.key} className="flex min-w-0 flex-col items-start whitespace-nowrap" data-testid={f.testid} data-figure={f.key}>
               <span className="text-t-caption text-ink-muted" data-row-cell="label">
                 {f.label}
               </span>
