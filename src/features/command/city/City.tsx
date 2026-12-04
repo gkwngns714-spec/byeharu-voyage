@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Button, Clip, Icon, Note, ScrollPane, Segmented, Skeleton, WRAP_ROW_CLASS } from '../../../components/ui'
+import { Button, Clip, Icon, Note, ScrollPane, Segmented, Skeleton, WRAP_ROW_CLASS, useWide } from '../../../components/ui'
 import { alongsideAt, boundForLabel, fleetPortCode, whereabouts } from '../../../domain/fleet'
 import { buildingTier, hasBuilding } from '../../../domain/port'
 import { PORT_FACES, productionHref, type PortFace } from '../../../live/cityFaces'
@@ -55,6 +55,7 @@ export function City({ fleet, layout }: { fleet: FleetView; layout: DeskLayout }
   const face = useOfficeView((s) => s.cityFace)
   const setFace = useOfficeView((s) => s.setCityFace)
   const gate = useLevelGate()
+  const wide = useWide()
 
   const where = whereabouts(fleet)
   const code = fleetPortCode(fleet)
@@ -137,7 +138,7 @@ export function City({ fleet, layout }: { fleet: FleetView; layout: DeskLayout }
         // columns stand: a fifth of 320 px is under the 44-px floor.
         className={`mt-3 max-sm:w-full lg:flex lg:flex-wrap lg:*:min-w-11 lg:*:flex-auto lg:*:px-1! ${offered.length > 8 ? NINE_ON_TWO_LINES : ''}`}
       />
-      <QuayFair portId={port.id} />
+      {wide && <QuayFair portId={port.id} />}
       <QuayEvents portCode={port.code} />
       {/* 0255 (E6b, CLOSED_ECONOMY §4b): what this city wants now and pays a multiple for (absent while dark) */}
       {quay.market?.wants && quay.market.wants.length > 0 && (
@@ -158,6 +159,11 @@ export function City({ fleet, layout }: { fleet: FleetView; layout: DeskLayout }
             crush it) — and a QUERY CONTAINER (index.css, `pair:`), so a Trade row in a 288-px pane at 320 stands its name over its two
             price cells instead of squeezing the name to one letter. */}
         <ScrollPane className="@container min-h-28 flex-1 lg:max-h-none">
+        {/* THE FAIR ON A PHONE STANDS IN THE PANE (PR #907's CI, run 47349807614): above it, at 320×640, the fair's 52-px row pushed the
+            stack past the glass while the pane held its 7-rem floor, and the Sheet scrolled by 37 px whenever a fair happened to be on (the
+            clock and the world's seed: main's own runs had none on). In the pane it scrolls with the goods it is about; the desk's wide
+            left pane keeps it under the city. */}
+        {!wide && <QuayFair portId={port.id} />}
         {shown.id === 'market' &&
           (quay.market === undefined ? (
             quay.refusal !== null ? (
