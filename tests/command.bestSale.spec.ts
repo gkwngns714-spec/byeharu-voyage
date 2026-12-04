@@ -97,8 +97,8 @@ for (const size of SIZES) {
       expect(new Set(ports).size, 'the places are different cities').toBe(n)
       const times = await bill.getByTestId('trade-sale-choice-time').allTextContents()
       expect(new Set(times).size, 'the places differ in time (near and quick against far and rich)').toBeGreaterThan(1)
-      const t = times.map(secs)
-      expect(t, 'the places stand quickest first').toEqual([...t].sort((x, y) => x - y))
+      // THE ORDER IS THE MOCK'S: best profit per day first (ties, the nearer first), so the default sale, the server's best per day, is on top
+      expect(ports[0], 'the default sale stands on top of the list').toBe(port)
       const to = ports.find((p) => p !== port)!
       const toFigure = (await choiceProfit(bill, to).textContent())!.trim()
       expect(toFigure).toMatch(/^\+\d/)
@@ -114,9 +114,17 @@ for (const size of SIZES) {
       await expect(board).toHaveAttribute('data-city', home!)
 
       // A NEARLY FULL HOLD: the plain Buy here, all but five
-      const filler = (await board.locator('[data-testid="trade-good"][data-buy]').first().getAttribute('data-good'))!
+      // the CHEAPEST good fills it: a dear one would end on the purse, not on the hold (the goods stand by profit now, not in the market's order)
+      const priced = await board.locator('[data-testid="trade-good"][data-buy]').evaluateAll((els) =>
+        els.map((e) => ({ good: e.getAttribute('data-good') ?? '', buy: Number(((e.textContent ?? '').match(/Buy\s*([\d,.]+)/)?.[1] ?? '').replace(/,/g, '')) })).filter((x) => x.buy > 0),
+      )
+      const filler = priced.sort((x, y) => x.buy - y.buy)[0].good
       await openGood(face, filler, 'buy')
       const buyBill = page.getByTestId('good-detail')
+      // the PLAIN Buy: a trip's Max leaves room in the hold for its stores, and this step wants the hold full but five (Details, first line)
+      if ((await buyBill.getByTestId('bill-more').count()) > 0 && (await buyBill.getByTestId('bill-more-fold').count()) === 0) await buyBill.getByTestId('bill-more').click()
+      const plain = buyBill.locator('[data-testid="bill-mode"] [data-side="plain"]')
+      if ((await plain.count()) > 0) await plain.click()
       const act = await brassHere(page)
       await expect(act).toHaveAttribute('data-act', 'buy')
       const max = buyBill.getByRole('button', { name: 'Max', exact: true })

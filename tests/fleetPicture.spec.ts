@@ -30,7 +30,8 @@ for (const size of SIZES) {
             const box = el.getBoundingClientRect()
             // the box a picture must stay inside: the scene it is laid over (quay), else its own
             const frame = (el.closest('[data-scene="quay"], [data-scene="market"]') as HTMLElement | null)?.getBoundingClientRect() ?? box
-            const plate = el.querySelector('[data-fleet-count]')!.closest('[data-plate]')!.getBoundingClientRect()
+            // a picture whose caption stands elsewhere (the market's berth: Trade's fleet chip names her) draws no plate
+            const plate = el.querySelector('[data-fleet-count]')?.closest('[data-plate]')?.getBoundingClientRect() ?? null
             return {
               place: el.dataset.fleetPicture!,
               ships: Number(el.dataset.shipCount),
@@ -41,7 +42,8 @@ for (const size of SIZES) {
               flagships: el.querySelectorAll('[data-fleet-hull][data-flagship]').length,
               word: el.querySelector('[data-state-glyph]')?.textContent?.trim() ?? '',
               boxInFrame: inside(box, frame),
-              plateInFrame: inside(plate, frame),
+              plated: plate !== null,
+              plateInFrame: plate === null ? true : inside(plate, frame),
               wider: box.right > document.documentElement.clientWidth + 1,
             }
           }),
@@ -54,9 +56,11 @@ for (const size of SIZES) {
     expect(new Set(d.fleets.map((f) => f.place)), 'a place of FleetPicture is missing from the gallery').toEqual(new Set(['card', 'quay', 'map']))
     for (const f of d.fleets) {
       const who = `a ${f.place} picture of ${f.ships} ships`
-      expect(f.count, `${who}: the count mark`).toBe(`×${f.ships}`)
-      expect(f.countOf, `${who}: the count mark's number`).toBe(f.ships)
-      expect(f.word.length, `${who}: her state has no word`).toBeGreaterThan(1)
+      if (f.plated) {
+        expect(f.count, `${who}: the count mark`).toBe(`×${f.ships}`)
+        expect(f.countOf, `${who}: the count mark's number`).toBe(f.ships)
+        expect(f.word.length, `${who}: her state has no word`).toBeGreaterThan(1)
+      }
       // one hull per ship wherever she is drawn; the chart's mark draws her flagship and up to two astern; a quay berth whose fleet
       // is at sea is empty water
       expect(f.hulls, `${who}: hull drawings`).toBe(f.drawnSaid)

@@ -55,7 +55,7 @@ export function FleetHead({
   ) : (
     <>
       <StateGlyph state={state} wordless />
-      <b className="min-w-0 text-t-label text-ink [overflow-wrap:anywhere]" data-name="">
+      <b className="min-w-min text-t-label text-ink" data-name="">
         {fleet.name}
       </b>
       <span className="shrink-0 text-t-label tabular-nums text-ink-muted" data-testid="fleet-head-hold">
@@ -65,7 +65,7 @@ export function FleetHead({
   )
   const shell = wide
     ? 'flex min-h-14 w-full items-center gap-3 py-1'
-    : 'inline-flex min-h-11 max-w-full items-center gap-2 rounded-plate border border-plate-edge bg-night-deep/90 px-3 py-1 shadow-plate'
+    : 'inline-flex min-h-11 min-w-min max-w-full items-center gap-2 rounded-plate border border-plate-edge bg-night-deep/90 px-3 py-1 shadow-plate'
   return many ? (
     <button type="button" aria-expanded={open} aria-label={t('desk.fleetsHere')} onClick={onPress} className={`${shell} ${className}`} data-testid="fleet-head" data-fleet={fleet.id}>
       {body}

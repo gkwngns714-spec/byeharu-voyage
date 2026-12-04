@@ -20,7 +20,9 @@ import type { BoardSellRow, GoodBoard } from '../../../lib/rpc'
 //   then the next best by profit per day, to three. Only rows that pay, that she can sail, and whose stores fit beside the
 //   units. Where nothing quick pays (every paying city is far), the list shows what exists. The per-day figure only RANKS
 //   the fill; it is never printed.
-// They stand nearest first, so near-and-quick reads above far-and-rich.
+// They stand BEST PROFIT PER DAY FIRST (the owner-approved mock's order; ties, the nearer first): the server's best sale, the default,
+// is the top of that measure, so the lit row is on top. The per-day figure is `profit / days` of two served figures, never printed;
+// each row prints its total profit.
 
 export const SALE_CHOICES = 3
 
@@ -29,7 +31,7 @@ function usable(r: BoardSellRow, buyAt: string): boolean {
   return r.port !== buyAt && r.price_each != null && r.sailable === true && r.profit != null && r.profit > 0 && r.supplies?.fits !== false
 }
 
-/** The places the Buy & sell sheet offers — rows of the trip's board, nearest first. `open` (the city the sheet sells at now)
+/** The places the Buy & sell sheet offers — rows of the trip's board, best profit per day first (ties: nearer first). `open` (the city the sheet sells at now)
  *  is kept whatever it is, so the lit row never vanishes. Fewer than two: there is no choice to offer (null). */
 export function saleChoices(board: GoodBoard | null, buyAt: string, open: string, best: string | null): BoardSellRow[] | null {
   if (!board) return null
@@ -51,5 +53,5 @@ export function saleChoices(board: GoodBoard | null, buyAt: string, open: string
   add(richest[0])
   for (const r of byRate) add(r)
   if (pick.length < 2) return null
-  return pick.sort((x, y) => (x.days ?? Infinity) - (y.days ?? Infinity) || x.port.localeCompare(y.port))
+  return pick.sort((x, y) => perDay(y) - perDay(x) || (x.days ?? Infinity) - (y.days ?? Infinity) || x.port.localeCompare(y.port))
 }

@@ -32,33 +32,35 @@ interface NameSpec {
   below: boolean
 }
 
-/** THE TWO HARBOURS' NAMES on the sheet, whole (tests/names.whole.spec.ts: a name is never cut). A name turns onto a second line at a
- *  space, and a one-word name wider than the room keeps its word's width (min-content). Measured in layout (before paint) and again when
- *  the sheet's width changes: each label slides sideways until it lies inside the sheet, and if the two would cover each other the
- *  second goes to the other side of its mark (the first, if that is not enough). */
+/** THE TWO HARBOURS' NAMES on the sheet, whole (tests/names.whole.spec.ts: a name is never cut, at whatever text is put in, measured at
+ *  once). A name turns onto a second line at a space, and a one-word name wider than the room keeps its word's width (min-content).
+ *  Its SIDEWAYS place is CSS alone: a row across the sheet whose spacer (as wide as the mark's distance from the edge) gives way when
+ *  the name needs the room, so the name slides inward until it lies inside the sheet, at any text. Only the UP-AND-DOWN place is
+ *  measured (in layout, and again when the sheet or a name changes size): if the two names would cover each other, the second goes to
+ *  the other side of its mark (the first, if that is not enough). */
+/** How far inside the sheet's inner rule a name keeps (px): the rule stands about 4 px in, and a name stands a few clear of it (the Map's rule). */
+const EDGE = 8
+
 function ChartNames({ a, b }: { a: NameSpec; b: NameSpec }) {
-  const refs = [useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null)]
+  const rows = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)]
   const specs = [a, b]
   useLayoutEffect(() => {
-    const els = refs.map((r) => r.current)
-    const sheet = els[0]?.parentElement
-    if (!sheet || els.some((e) => e === null)) return
-    const gap = 3
+    const boxes = rows.map((r) => r.current)
+    const sheet = boxes[0]?.parentElement
+    if (!sheet || boxes.some((e) => e === null)) return
+    const labels = boxes.map((e) => e!.querySelector('[data-name]') as HTMLElement)
     const place = () => {
-      const room = sheet.clientWidth
       const high = sheet.clientHeight
       const put = (i: number, below: boolean) => {
-        const el = els[i]!
-        const { at, right } = specs[i]
-        const own = el.offsetWidth
-        const want = right ? at.x * room + gap : at.x * room - gap - own
-        el.style.left = `${Math.max(gap, Math.min(want, room - own - gap))}px`
-        el.style.top = below ? `${at.y * high + 3}px` : `${Math.max(0, at.y * high - 3 - el.offsetHeight)}px`
-        return el.getBoundingClientRect()
+        const row = boxes[i]!
+        const { at } = specs[i]
+        row.style.top = below ? `${at.y * high + 3}px` : 'auto'
+        row.style.bottom = below ? 'auto' : `${(1 - at.y) * high + 3}px`
+        return labels[i].getBoundingClientRect()
       }
       const apart = (x: DOMRect, y: DOMRect) => x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top
       const top = sheet.getBoundingClientRect().top
-      const inside = (r: DOMRect) => r.top >= top - 0.5 && r.bottom <= top + high + 0.5
+      const inside = (r: DOMRect) => r.top >= top + EDGE - 0.5 && r.bottom <= top + high - EDGE + 0.5
       // the wanted sides first, then the second one flipped, then the first, then both
       for (const [fa, fb] of [[false, false], [false, true], [true, false], [true, true]]) {
         const ra = put(0, fa ? !a.below : a.below)
@@ -71,20 +73,28 @@ function ChartNames({ a, b }: { a: NameSpec; b: NameSpec }) {
     place()
     const seen = new ResizeObserver(place)
     seen.observe(sheet)
+    for (const l of labels) seen.observe(l)
     return () => seen.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a.text, b.text, a.at.x, a.at.y, b.at.x, b.at.y, a.right, b.right, a.below, b.below])
+  const GAP = 3
   return (
     <>
       {specs.map((n, i) => (
-        <span
+        <div
           key={i}
-          ref={refs[i]}
-          data-name=""
-          className="absolute w-max max-w-[62%] min-w-min font-name text-t-caption leading-4 font-bold break-keep text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
+          ref={rows[i]}
+          className={`pointer-events-none absolute inset-x-2 flex ${n.right ? '' : 'flex-row-reverse text-right'}`}
+          style={n.below ? { top: `calc(${n.at.y * 100}% + 3px)` } : { bottom: `calc(${(1 - n.at.y) * 100}% + 3px)` }}
         >
-          {n.text}
-        </span>
+          <span aria-hidden className="min-w-0 shrink" style={{ flexBasis: `calc(${(n.right ? n.at.x : 1 - n.at.x) * 100}% + ${2 * EDGE * (n.right ? n.at.x : 1 - n.at.x) - EDGE + GAP}px)` }} />
+          <span
+            data-name=""
+            className="w-max max-w-[62%] min-w-min shrink-0 font-name text-t-caption leading-4 font-bold break-keep text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
+          >
+            {n.text}
+          </span>
+        </div>
       ))}
     </>
   )

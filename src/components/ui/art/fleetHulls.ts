@@ -16,6 +16,8 @@ export interface FleetBerth {
   readonly h: number
   readonly wl: number
   readonly maxS: number
+  /** false: no plate stands beside her (the picture's own caption names her elsewhere), so her hulls take the whole water */
+  readonly plated?: boolean
 }
 
 /** A served class code → her tier (1-4), or null for a code no snapshot named. The chart owns that rule (src/chart/glyphs.ts
@@ -43,7 +45,7 @@ const BELOW_ROOM = 50
  *  the market reads it too, to lay its gangplank to her flagship. Null `fit`: no hull to draw. */
 export function fleetAtBerth(kinds: readonly ShipKind[], berth: FleetBerth) {
   const below = berth.h - berth.wl >= BELOW_ROOM
-  const fit = kinds.length === 0 ? null : fleetFit(kinds, { x0: 4, x1: below ? berth.w - 4 : Math.max(40, berth.w - PLATE_ROOM), wl: berth.wl, top: 2, maxS: berth.maxS })
+  const fit = kinds.length === 0 ? null : fleetFit(kinds, { x0: 4, x1: below || berth.plated === false ? berth.w - 4 : Math.max(40, berth.w - PLATE_ROOM), wl: berth.wl, top: 2, maxS: berth.maxS })
   return { below, fit }
 }
 

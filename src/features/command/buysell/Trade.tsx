@@ -8,6 +8,7 @@ import {
   FoldMark,
   KEEP_WORDS_CLASS,
   MarketScene,
+  masteredTone,
   Note,
   Skeleton,
   scrollRegionClass,
@@ -27,7 +28,7 @@ import { useShellState } from '../../../app/shellState'
 import type { BestSale, FleetView } from '../../../lib/rpc'
 import { useDeskGood } from '../../../store/deskGood'
 import { useDeskHandoff } from '../../../store/deskHandoff'
-import { formatInt, formatOfTotal, formatPriceFigure, MINUS, formatRealShort, formatVoyageDays, gameTimeOfDayMs } from '../../../lib/format'
+import { formatInt, formatOfTotal, formatPriceFigure, MINUS, formatVoyageDays, gameTimeOfDayMs } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { useDeskView } from '../deskView'
 import { GoalCard } from '../GoalCard'
@@ -40,6 +41,8 @@ import { useTripPlan } from '../plans/useTripPlan'
 import { Bill } from './Bill'
 import { FleetHead, FleetList, MeterMark } from './TradeFleet'
 import { useFleetFold } from './useFleetFold'
+import { passageTime } from './passageTime'
+import { useMasteryLevels } from '../../../live/goodsMastery'
 import { CargoBest } from './CargoBest'
 import { CityChips } from './CityChips'
 import { ShipInfo } from './ShipInfo'
@@ -356,7 +359,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   ) : (
     <div className="relative">
       {scene}
-      <div className="absolute bottom-2 left-3 flex max-w-[56%]">{head}</div>
+      <div className="absolute bottom-2 left-3 flex max-w-[calc(55%-0.75rem)]">{head}</div>
     </div>
   )
 
@@ -560,7 +563,7 @@ function saleWords(sale: BestSale | undefined, nameOf: (c: string) => string): {
   return {
     profit: (sale.profit > 0 ? '+' : sale.profit < 0 ? MINUS : '') + formatPriceFigure(Math.abs(sale.profit)),
     where: nameOf(sale.port),
-    time: sale.seconds != null ? formatRealShort(sale.seconds * 1000) : null,
+    time: sale.days != null ? passageTime(sale.days) : null,
   }
 }
 
@@ -570,6 +573,7 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
   const portByCode = useWorld((s) => s.portByCode)
   const w = saleWords(sale, (c) => portNameOf(portByCode, c))
   const pays = sale?.pays === true
+  const mastered = useMasteryLevels().mastered(r.code)
   return (
     <button
       type="button"
@@ -586,7 +590,7 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
       {/* ONE LINE PER ROW (tests/align.spec.ts): every cell's first line sits on the crate's middle, however many lines a cell runs to */}
       <Crate code={r.code} category={r.category} />
       <span className="flex min-w-0 flex-1 flex-col pt-2.75">
-        <b className={`text-t-body text-ink ${KEEP_WORDS_CLASS}`} data-name="">{r.name}</b>
+        <b className={`text-t-body ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
         <span className="text-t-caption text-ink-muted">
           {/* the price is one unit: its word and its figure never part */}
           <span className="whitespace-nowrap">
@@ -623,6 +627,7 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
   const portByCode = useWorld((s) => s.portByCode)
   const w = saleWords(sale, (c) => portNameOf(portByCode, c))
   const pays = sale?.pays === true
+  const mastered = useMasteryLevels().mastered(r.code)
   return (
     <button
       type="button"
@@ -643,7 +648,7 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
         <Crate code={r.code} category={r.category} size="lg" />
         {r.units > 0 && (
           <span
-            className="absolute -top-1.5 -right-3 rounded-chip border border-plate-edge bg-night-deep px-1.5 text-t-caption font-bold tabular-nums text-accent"
+            className="absolute -top-1.5 -right-3 rounded-chip bg-accent px-1.5 text-t-caption font-bold tabular-nums text-night-deep"
             aria-label={t('desk.aboardN', { n: formatInt(r.units) })}
             data-testid="trade-good-aboard"
           >
@@ -653,7 +658,7 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
       </span>
       {/* EVERY TILE HOLDS THE SAME LINES (two for the name, one for the price, two for the city, one for the time), so Buy, profit, city and
           time stand on one line across a row, whether a name or a city runs to one line or two */}
-      <b className={`flex min-h-10 items-center justify-center text-t-label text-ink ${KEEP_WORDS_CLASS}`} data-name="">{r.name}</b>
+      <b className={`flex min-h-10 items-center justify-center text-t-label ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
       <span className="text-t-caption text-ink-muted">
         {r.buy !== null ? t('desk.buy') : t('desk.sell')}{' '}
         <b className="tabular-nums text-ink">{formatPriceFigure((r.buy ?? r.sell) as number)}</b>
