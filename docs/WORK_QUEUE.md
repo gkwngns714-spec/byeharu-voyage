@@ -17,6 +17,8 @@ This block is the current state. The hand-off blocks further down (2026-11-13 an
 8. `sea-asks-more`, section 3: hull and gear figures and the reachability proof first; dark.
 `hq-cities`: build dark, numbers are the owner's (R2). Every deploy rule, gate and after-check in CLAUDE.md stands. Anything marked default or PROPOSED: build it as data, say "decided by default".
 
+**2026-12-05 ~02:33 KST, #921 live (`70cd48e`):** HQ's More column holds the room its rows need; a long harbour name no longer shifts the desk 4 px (the hq.moves 1280 red under #907). Next: renewal slice 3 (delete the old) building on `renewal-delete`.
+
 **2026-12-05 ~01:40 KST, #907 Trade live (`8263f40`):** merged on the owner's word with one red, `tests/hq.moves.spec.ts:148` @1280 (HQ paper and board shift up 4 px when the board answers; intermittent, passed on 3 earlier runs). A builder is finding the cause on `hq-shift`. Also fixed in #907: the fair notice scrolls with the goods on phones (desk.city 320 with a fair on).
 
 **2026-12-04 ~19:00 KST, #914 merged (`70528fc`):** HQ fold closes to the exact pixel; no skeleton on a second visit (fixes main's drive.nav:53 red). Publishing now. Closed as superseded (decided by default, one authority per screen): #906 by #916 Map, #910 by #917 records, #911-#913 by #909 + #918. Open from this session: #907 Trade, main merged in; a builder is fixing its three reds (flicker trade-act, requests.hq Marble job, map.battleClose).
