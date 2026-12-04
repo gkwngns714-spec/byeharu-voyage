@@ -43,7 +43,6 @@ export function WeekBoard({ read }: { read: HousesWeek | null }) {
       text={formatInt(r.net)}
       widest={widest}
       mine={r.is_you}
-      pinned={pinned}
       tone={r.is_you ? 'accent' : tone(r.net)}
       // a company with a login beside the merchant houses: its one word stays (a fact no mark carries); the flag is a picture
       caption={r.company && !r.is_you ? t('rank.company') : undefined}

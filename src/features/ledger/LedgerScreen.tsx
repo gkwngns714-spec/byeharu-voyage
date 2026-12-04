@@ -163,9 +163,6 @@ export function LedgerEntries({
   events: readonly LedgerEvent[]
   empty: string
   controls?: ReactNode
-  /** Was: the report tray stands over a pop-up page. The report is a fold in the list now and needs no telling; the away sheet
-   *  (src/app/AwayRecords.tsx) still passes it, and it is read by nothing. */
-  over?: boolean
 } & { 'data-testid'?: string }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)

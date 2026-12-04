@@ -1270,6 +1270,11 @@ html:lang(ko) body {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+/* ON THE DESK OF A RECORD SCREEN (components/ui/Desk.tsx; the review of #917, 2026-12-04) the open row wears NO outline and no
+   panel: what marks it is its turned chevron and the paper standing under it. */
+[data-desk] [data-fold-trigger][aria-expanded='true'] {
+  outline: none;
+}
 [data-fold-trigger][aria-expanded='true'] .fold-mark {
   transform: rotate(90deg);
 }

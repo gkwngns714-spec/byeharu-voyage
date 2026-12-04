@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Hairline } from './Hairline'
 import { Icon } from './Icon'
 import type { IconName } from './icons'
-import { CARD_COLUMNS, CARD_ROWS, ListHeading } from './ListPanel'
+import { CARD_COLUMNS, DESK_ROWS, ListHeading } from './ListPanel'
 
 // THE DESK (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "the desk (dark, under or beside the picture): figures
 // with no boxes around them, split by brass hairlines").
@@ -98,7 +98,7 @@ export function DeskRows({
   return (
     <section data-list-panel="" data-list-look="desk" data-desk="" aria-label={typeof title === 'string' ? title : undefined} className={`min-w-0 ${className}`} {...rest}>
       <Head title={title} icon={icon} count={count} aside={trailing} controls={controls} />
-      <div className={`${CARD_ROWS} ${columns === 'fit' ? `${CARD_COLUMNS} grid-flow-row-dense` : '@container'}`} data-list-body="">
+      <div className={`${DESK_ROWS} ${columns === 'fit' ? `${CARD_COLUMNS} grid-flow-row-dense` : '@container'}`} data-list-body="">
         {children}
       </div>
       {footer !== undefined && <div className="pt-3">{footer}</div>}

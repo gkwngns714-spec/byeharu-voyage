@@ -118,10 +118,12 @@ for (const locale of LOCALES) {
           if (flat.sheet !== null && flat.sheet.top > 0) failures.push(`${where}: (b) the Sheet arrived scrolled`)
           for (const c of d.smallControls) failures.push(`${where}: (b) a control under 44 px — ${c}`)
 
-          // (c) THE HIERARCHY — key figures 24 px, their labels 13, a list row 52 and no wider than 35 rem
+          // (c) THE HIERARCHY — the live figures are PLATES on the tab's picture (renewal 2026-12-03, the review of #917: one pattern on
+          // the five record screens; LiveNow.tsx), so their size is the plate's own: a 16-px figure under a 13-px word. A list row 52
+          // and no wider than 35 rem.
           for (const f of d.figures) {
             figuresMet++
-            if (f.font < 24) failures.push(`${where}: (c) the figure ${f.id} is ${f.font} px — the law is 24`)
+            if (f.font < 16) failures.push(`${where}: (c) the plate figure ${f.id} is ${f.font} px — a plate's figure is 16`)
             if (f.label !== null && f.label < 13) failures.push(`${where}: (c) the label of ${f.id} is ${f.label} px — the law is 13`)
           }
           // (a row is counted once per rule: the worst one is named, the rest are a number)

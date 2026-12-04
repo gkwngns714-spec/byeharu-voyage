@@ -93,6 +93,7 @@ export function CitiesFace() {
               pick={(p) => p.cities}
               tone="accent"
               icon="coin"
+              pending={world === null}
               data-testid="stats-chart-city-purses"
             />
             <SeriesCard
@@ -103,6 +104,7 @@ export function CitiesFace() {
               pick={(p) => p.sold + p.bought}
               tone="info"
               icon="scales"
+              pending={world === null}
               data-testid="stats-chart-city-trade"
             />
           </CardRow>

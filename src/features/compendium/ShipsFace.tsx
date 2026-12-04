@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { ALL, Desk, DeskRows, Facts, FactsLine, FilterBar, Figure, FigurePair, Hairline, Hint, PageSplit, PaperFold, RankBars, Row, ShipMark, hullOfTier, type IconName } from '../../components/ui'
 import { CargoHull, NavyHull, PirateHull } from '../../live/CargoHull'
+import { hullTierOf } from '../../chart'
 import { ShipsKey } from '../../live/ShipsKey'
 import { useServedRead } from '../../live/useServedRead'
 import { formatFixed, formatInt, formatKnots, formatOfTotal, formatTons } from '../../lib/format'
@@ -108,8 +109,19 @@ function CargoShipEntry({ classes }: { classes: readonly SnapshotShipClass[] }) 
   )
 }
 
-/** HER DRAWN HULL: the side view of her tier's hull (the one reader of a served tier, `hullOfTier`). */
-const hullOf = (tier: number) => hullOfTier(tier as 1 | 2 | 3 | 4)
+/** HER DRAWN HULL: the side view FleetPicture draws a ship of her class with, by the chart's one rule from a served class to her tier
+ *  (`hullTierOf`, off her served size) and the art's one rule from a tier to a hull (`hullOfTier`). */
+const hullOf = (code: string) => hullOfTier(hullTierOf(code))
+/** A row's hull is as LARGE AS HER TIER, px, so a sloop reads small beside a flagship before a figure is read; each stands on the
+ *  foot of one box, so the names beside them start on one line. */
+const ROW_HULL = { 1: 48, 2: 60, 3: 72, 4: 84 } as const
+function RowHull({ code }: { code: string }) {
+  return (
+    <span className="flex w-[5.25rem] shrink-0 items-end justify-center" data-testid="ship-hull" data-tier={hullTierOf(code) ?? undefined}>
+      <ShipMark hull={hullOf(code)} size={ROW_HULL[hullTierOf(code) ?? 1]} />
+    </span>
+  )
+}
 
 export function ShipsFace({ query, search }: { query: string; search: ReactNode }) {
   const t = useT()
@@ -181,7 +193,7 @@ export function ShipsFace({ query, search }: { query: string; search: ReactNode 
               rows.map((s) => (
                 <Fragment key={s.code}>
                   <Row
-                    mark={<ShipMark hull={hullOf(s.tier)} size={44} />}
+                    mark={<RowHull code={s.code} />}
                     // THE NAME IS NEVER CUT: the row's first line is the name and the hold; the speed leads the facts line under it
                     label={s.name}
                     value={<Figure value={formatInt(s.hold)} unit={t('trade.tonsUnit')} />}
@@ -243,7 +255,7 @@ function ShipPaper({ cls, onClose }: { cls: SnapshotShipClass; onClose: () => vo
   return (
     <PaperFold
       name={cls.name}
-      lead={<ShipMark hull={hullOf(cls.tier)} size={88} ink />}
+      lead={<ShipMark hull={hullOf(cls.code)} size={88} ink />}
       trailing={<FigurePair label={t('codex.cargo')} value={formatInt(cls.hold)} unit={t('codex.tons')} size="figure" align="end" />}
       onClose={onClose}
       data-testid="ship-tray"

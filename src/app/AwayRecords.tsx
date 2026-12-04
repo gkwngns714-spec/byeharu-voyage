@@ -87,7 +87,6 @@ export function AwayRecords({ onClose }: { onClose: () => void }) {
             events={entries}
             empty={t('codex.nothingYet')}
             data-testid="away-list"
-            over
             controls={
               hasOlder || hasNewer ? (
                 <div className="flex items-center gap-2" data-testid="away-pager" data-page={at}>

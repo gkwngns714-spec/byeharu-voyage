@@ -88,7 +88,8 @@ export function HistoryChart<P extends { at: string }>({
                 <span className="min-w-0 break-words text-ink-faint">{line.label}</span>
                 {newest !== undefined && <span className="shrink-0 text-ink">{line.format(newest.value)}</span>}
               </div>
-              <div className="mt-1" style={{ height: LINE_H }}>
+              {/* the line's room is held while the read is awaited and while a line stands; a record with no line yet keeps only its note */}
+              <div className="mt-1" style={(read.loading && read.view === null) || drawn.length >= 2 ? { height: LINE_H } : undefined}>
                 {read.loading && read.view === null ? (
                   <Skeleton className="h-full w-full" />
                 ) : (

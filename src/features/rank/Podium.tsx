@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Bar, Figure, Flag, FlagSlot, Icon, PageSplit, Plate, Row, useWide, type BarTone } from '../../components/ui'
 import { formatInt } from '../../lib/format'
 import { useT } from '../../lib/i18n'
@@ -7,7 +7,7 @@ import { PortLead } from '../../live/PortLead'
 
 // THE RANK BOARDS' TWO PICTURES (2026-11-23, the visual overhaul's slice 8: docs/design/visual-overhaul-2026-11-23.md §3.8). The three
 // boards (Week, Captains, Countries) read the same way: the top three stand on a PODIUM (the trophy over the first, each house's flag,
-// its whole name, its figure, and a step whose height is its figure against the first's), your own line is pinned at the head of the
+// its whole name, its figure, each plate as high over the quay as its figure against the first's), your own line is pinned at the head of the
 // list and lit, and every row is a mark, a figure and a bar — the place, the flag and the name, the figure at the right, and under them
 // a bar measured against the board's first row. Nothing is ranked or summed here: the places, ties and figures are the server's, in the
 // served order (rankFigures.ts says why), and a bar is only a served figure drawn against another served figure of the same list.
@@ -25,26 +25,18 @@ export interface PodiumStep {
   mine: boolean
 }
 
-/** The height of the shortest and the tallest step, px. */
-const STEP_MIN = 14
-const STEP_MAX = 56
+/** How far over the quay the first of a board stands, px: the others stand at their figure's share of it. */
+const RISE = 28
 
 /** THREE ON A PHONE: a third of a phone's picture cannot hold a name's longest word whole, so under 640 px the first stands alone
- *  on the upper tier and the second and third share the lower one (each half the picture); from 640 px, three abreast. */
-const FIRST_OVER = 'order-first col-span-2 mx-auto w-1/2 sm:order-none sm:col-span-1 sm:mx-0 sm:w-auto'
-
-/** A STEP OF THE PODIUM: stone with a brass tread, the served place cut into it. */
-function Step({ height, place, mine }: { height: number; place: number | null; mine: boolean }) {
-  return (
-    <div className={`flex w-full items-start justify-center rounded-t-plate border-x border-t-2 border-x-edge bg-desk-raised ${mine ? 'border-t-brass' : 'border-t-plate-edge'}`} style={{ height }} aria-hidden="true">
-      {place !== null && height >= 22 && <span className={`text-t-caption font-semibold tabular-nums ${mine ? 'text-accent' : 'text-ink-muted'}`}>{formatInt(place)}</span>}
-    </div>
-  )
-}
+ *  on the upper tier and the second and third share the lower one (each half the picture); from 640 px, three abreast, each at its
+ *  own height. */
+const FIRST_OVER = 'order-first col-span-2 sm:order-none sm:col-span-1 sm:mb-(--rise)'
 
 /** THE PODIUM, THE BOARD'S PICTURE (renewal 2026-12-03: the picture leads, and a plate is the only word on it). The first three of a
- *  board stand on the roadstead under the hour's sky: second · first · third (on a phone the first over the other two), each a PLATE (flag, whole name, figure) on a step
- *  as tall as its figure against the first's. Yours is lit (the brass edge and halo). */
+ *  board stand on the roadstead's quay under the hour's sky: second · first · third (on a phone the first over the other two), each a
+ *  PLATE (the place, the flag, the figure, the whole name) and nothing else: no step, no block, the harbour shows round them. Abreast,
+ *  a plate stands as high over the quay as its figure against the first's. Yours wears the brass edge and the brass figure. */
 export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: string }) {
   const nationByCode = useWorld((s) => s.nationByCode)
   if (steps.length === 0) return null
@@ -53,18 +45,19 @@ export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: 
   const order = steps.length === 1 ? [0] : steps.length === 2 ? [1, 0] : [1, 0, 2]
   return (
     <PortLead label={label} size="tall" data-testid="rank-lead">
-      <div role="list" aria-label={label} className={`grid w-full items-end gap-1.5 ${steps.length === 1 ? 'grid-cols-1' : steps.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`} data-testid="rank-podium">
+      <div role="list" aria-label={label} className={`grid w-full items-end justify-items-center gap-1.5 ${steps.length === 1 ? 'grid-cols-1' : steps.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`} data-testid="rank-podium">
         {order.map((i) => {
           const s = steps[i]
-          const height = STEP_MIN + Math.round((Math.abs(s.value) / widest) * (STEP_MAX - STEP_MIN))
+          const rise = { '--rise': `${Math.round((Math.abs(s.value) / widest) * RISE)}px` } as CSSProperties
           return (
-            <div key={s.key} role="listitem" className={`flex min-w-0 flex-col items-stretch ${steps.length === 3 && i === 0 ? FIRST_OVER : ''}`} data-testid="rank-podium-step" data-place={s.place ?? undefined} data-mine={s.mine ? '' : undefined}>
+            <div key={s.key} role="listitem" className={`min-w-0 max-w-full ${steps.length === 3 && i === 0 ? FIRST_OVER : 'mb-(--rise)'}`} style={rise} data-testid="rank-podium-step" data-place={s.place ?? undefined} data-mine={s.mine ? '' : undefined}>
               <Plate
                 name
-                className={`w-full ${s.mine ? 'border-brass! shadow-halo!' : ''}`}
+                className={s.mine ? 'border-brass!' : ''}
                 label={
                   <span className="flex items-center gap-1.5">
                     {i === 0 && <Icon name="trophy" size={16} className="shrink-0 text-accent" aria-hidden="true" />}
+                    {s.place !== null && <span className="tabular-nums">{formatInt(s.place)}</span>}
                     {s.nation === null ? <FlagSlot /> : <Flag code={s.nation} name={nationNameOf(nationByCode, s.nation)} />}
                     <span className={`font-bold tabular-nums ${s.mine ? 'text-accent' : 'text-ink'}`}>{s.text}</span>
                   </span>
@@ -74,7 +67,6 @@ export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: 
                   {s.name}
                 </span>
               </Plate>
-              <Step height={height} place={s.place} mine={s.mine} />
             </div>
           )
         })}
@@ -83,21 +75,13 @@ export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: 
   )
 }
 
-/** The step heights of a bare podium (second · first · third), px: the classic shape, no figure behind it. */
-const BARE = [36, 56, 24] as const
-
-/** THE BARE PODIUM: three empty steps on the roadstead in the podium's shape, and one plate that says no one leads. No place, no name. */
+/** THE BARE PODIUM: the roadstead and one plate that says no one leads. No place, no name. */
 function EmptyPodium({ label }: { label: string }) {
   const t = useT()
   return (
     <PortLead label={`${label}: ${t('rank.podiumEmpty')}`} size="tall" data-testid="rank-lead">
-      <div className="flex w-full flex-col items-center gap-1.5" data-testid="rank-podium" data-empty="">
+      <div className="flex w-full justify-center" data-testid="rank-podium" data-empty="">
         <Plate label={<Icon name="trophy" size={16} className="text-ink-faint" aria-hidden="true" />}>{t('rank.podiumEmpty')}</Plate>
-        <div className="grid w-full max-w-xs grid-cols-3 items-end gap-1.5" aria-hidden="true">
-          {BARE.map((h, i) => (
-            <Step key={i} height={h} place={null} mine={false} />
-          ))}
-        </div>
       </div>
     </PortLead>
   )
@@ -123,7 +107,6 @@ export function BoardRow({
   mine,
   tone,
   caption,
-  pinned = false,
   folds,
   onClick,
   ...rest
@@ -140,8 +123,6 @@ export function BoardRow({
   tone?: BarTone
   /** A short caption beside the bar (a country's home and won, the cities a company is mayor of). */
   caption?: ReactNode
-  /** Your line at the head of the list: a gold edge as well as the gold wash. */
-  pinned?: boolean
   /** The row opens its paper under itself: whether that paper stands now (`Row folds`). */
   folds?: boolean
   onClick?: () => void
@@ -161,7 +142,7 @@ export function BoardRow({
       tone={mine ? 'accent' : 'default'}
       chevron={onClick !== undefined}
       // ONE FIGURE COLUMN (owner, 2026-11-12): a row without the chevron keeps the chevron's room
-      className={`${onClick === undefined ? 'pr-8' : ''} ${pinned ? 'ring-1 ring-accent/50 ring-inset' : ''}`}
+      className={onClick === undefined ? 'pr-8' : ''}
       wholeName
       hairline={false}
       folds={folds}

@@ -124,6 +124,7 @@ export function MarketsFace() {
               pick={(p) => p.sold}
               tone="info"
               icon="sellOut"
+              pending={world === null}
               data-testid="stats-chart-market-sold"
             />
             <SeriesCard
@@ -134,6 +135,7 @@ export function MarketsFace() {
               pick={(p) => p.bought}
               tone="accent"
               icon="buyIn"
+              pending={world === null}
               data-testid="stats-chart-market-bought"
             />
           </CardRow>

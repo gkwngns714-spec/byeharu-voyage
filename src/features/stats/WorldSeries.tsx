@@ -22,6 +22,7 @@ export function SeriesCard({
   pick,
   tone,
   icon,
+  pending,
   ...rest
 }: {
   title: string
@@ -31,6 +32,8 @@ export function SeriesCard({
   pick: (p: StatsWorldPoint) => number
   tone: 'accent' | 'info'
   icon: IconName
+  /** the world's read has not answered yet: the chart's height is held (SeriesChart `pending`) */
+  pending: boolean
 } & { 'data-testid'?: string }): ReactNode {
   const t = useT()
   return (
@@ -46,6 +49,7 @@ export function SeriesCard({
         label={title}
         tone={tone}
         height={CARD_CHART_H}
+        pending={pending}
         className="mt-3"
         empty={<Hint className="mt-3">{t('stats.lineSoon')}</Hint>}
       />

@@ -60,7 +60,6 @@ export function CountriesBoard() {
       text={formatInt(c.held)}
       widest={widest}
       mine={c.nation === mine?.nation}
-      pinned={pinned}
       caption={[
         t('rank.homeWon', { home: formatInt(c.home), won: formatInt(c.won) }),
         c.won_week > 0 ? t('rank.thisWeek', { n: formatInt(c.won_week) }) : null,

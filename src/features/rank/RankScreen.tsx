@@ -231,7 +231,6 @@ function Board({
       text={formatInt(r.total_fame)}
       widest={widest}
       mine={r.mine}
-      pinned={pinned}
       caption={
         r.mayor_of.length > 0 ? <span data-testid="rank-mayor-of">{t('rank.mayorOf', { cities: r.mayor_of.join(', ') })}</span> : undefined
       }

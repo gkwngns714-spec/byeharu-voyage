@@ -7,6 +7,7 @@ import { ShipArtIcon } from './battle/ShipArt'
 // graphics. this goes to every kinds of ship too"*): on the Codex's Ships face, every family at its four tiers, drawn by
 // the one component the battle stage draws them with (./battle/ShipArt.tsx), and the chart's own mark for a fleet of
 // one, two, three and four or more (src/chart/shipShapes.ts `fleetCountMark`). It draws; it decides nothing.
+// On the desk each family is RULED OFF by a hairline (renewal 2026-12-03): no panel stands behind the hulls.
 
 const TIER_WORD = { 1: 'ship.tier_sloop', 2: 'ship.tier_brig', 3: 'ship.tier_frigate', 4: 'ship.flagship' } as const satisfies Record<ShipTier, string>
 const FAMILY_WORD = {
@@ -42,18 +43,18 @@ export function ShipsKey() {
           ))}
         </div>
         {SHIP_FAMILIES.map((family) => (
-          <div key={family} data-testid="ships-key-family" data-family={family}>
+          <div key={family} className="border-t border-edge pt-2" data-testid="ships-key-family" data-family={family}>
             <div className="text-t-caption font-semibold text-ink">{t(FAMILY_WORD[family])}</div>
-            <div className="grid grid-cols-4 place-items-center gap-1 rounded-control bg-chart-sea py-1">
+            <div className="grid grid-cols-4 place-items-center gap-1 py-1">
               {SHIP_TIERS.map((tier) => (
                 <ShipArtIcon key={tier} family={family} tier={tier} width={68} />
               ))}
             </div>
           </div>
         ))}
-        <div data-testid="ships-key-sizes">
+        <div className="border-t border-edge pt-2" data-testid="ships-key-sizes">
           <div className="text-t-caption font-semibold text-ink">{t('ship.fleetSize')}</div>
-          <div className="grid grid-cols-4 place-items-center gap-1 rounded-control bg-chart-sea py-1">
+          <div className="grid grid-cols-4 place-items-center gap-1 py-1">
             {([1, 2, 3, 4] as const).map((ships) => (
               <div key={ships} className="flex flex-col items-center">
                 <FleetSizeMark ships={ships} />
