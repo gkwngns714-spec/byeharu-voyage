@@ -494,6 +494,19 @@ export function ChartCanvas({
               <TracksLayer model={model} unitsPerPx={unitsPerPx} lanes={laneBand} />
               {plannedD && (
                 <path
+                  data-testid="map-plan-halo"
+                  d={plannedD}
+                  className="fill-none stroke-paper-chart-sea"
+                  strokeWidth={GLYPH.trackStroke + 4.8}
+                  strokeOpacity={0.85}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                />
+              )}
+              {plannedD && (
+                <path
                   data-testid="map-plan-course"
                   d={plannedD}
                   className="fill-none stroke-paper-chart-route"
