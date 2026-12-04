@@ -160,6 +160,7 @@ export function PortForge({
 
       {open && (
         <Tray
+          mode="fold"
           detent={detent}
           onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
           title={open.name}

@@ -5,6 +5,7 @@ import { detentHeight, nearestDetent, stepDetent, TRAY_PEEK, type TrayDetent } f
 import { scrollRegionClass, trayDockPageClass, traySideEdgeClass, traySideNextClass } from './screenLayout'
 import { InTray, useTraySlot } from './trayContext'
 import { useWide } from './useWide'
+import { useBackLayer } from './useBackLayer'
 import { useT } from '../../lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -65,8 +66,10 @@ export type { TrayDetent } from './trayDetents'
 
 /** Where a tray stands. 'side-next' slides out beside an open 'side' panel (the map's drill-down).
  *  'pane' fills a pane its caller already laid out (the COMMAND desk's ticket column, 2026-10-18): in
- *  flow, its parent's full height, no handle and no shadow — the pane is the slot, the tray its content. */
-export type TrayMode = 'docked' | 'inline' | 'side' | 'side-next' | 'pane'
+ *  flow, its parent's full height, no handle and no shadow — the pane is the slot, the tray its content.
+ *  'fold' (renewal slice 2, the owner's law 4: HQ opens in place): in flow where the caller placed it, as tall as what it holds (no
+ *  detents, no handle, no scroll box of its own), one step on the history (Back and Escape fold it), its ✕ kept. HQ's door folds use it. */
+export type TrayMode = 'docked' | 'inline' | 'side' | 'side-next' | 'pane' | 'fold'
 
 const HEIGHT: Record<Exclude<TrayDetent, 'closed'>, string> = {
   peek: `${TRAY_PEEK}px`,
@@ -138,11 +141,15 @@ export function Tray({
   const slot = useTraySlot()
   const slotted = slot !== null && asked === 'docked'
   const mode: TrayMode = slotted ? 'pane' : asked
-  const side = mode === 'side' || mode === 'side-next' || mode === 'pane' || (wide && mode === 'docked')
+  const side = mode === 'side' || mode === 'side-next' || mode === 'pane' || mode === 'fold' || (wide && mode === 'docked')
+  const fold = mode === 'fold'
+  // a fold is one step on the history while it stands: Back, Escape and its ✕ take that step, and the close follows
+  const foldBack = useBackLayer(() => report.current('closed'), fold && detent !== 'closed')
 
   if (detent === 'closed') return null
 
   const isSidePanel = mode === 'side' || mode === 'side-next'
+  const close = () => (fold ? foldBack() : change('closed'))
   const change = (next: TrayDetent) => {
     if (next === 'closed' && isSidePanel && !leaving) setLeaving(true)
     else if (!leaving) onDetentChange(next)
@@ -178,8 +185,8 @@ export function Tray({
     <section
       ref={element}
       // A pane (the desk's slot, the desk's ticket pane) is a region of the page, not a dialog over it.
-      role={mode === 'pane' ? 'region' : 'dialog'}
-      aria-modal={mode === 'pane' ? undefined : false}
+      role={mode === 'pane' || fold ? 'region' : 'dialog'}
+      aria-modal={mode === 'pane' || fold ? undefined : false}
       data-tray-slotted={slotted ? '' : undefined}
       aria-label={typeof title === 'string' ? title : undefined}
       data-tray-mode={mode}
@@ -199,6 +206,8 @@ export function Tray({
         // HQ panel it was opened from. A pane stands IN a panel and asks the panel.
         mode === 'pane'
           ? 'flex flex-col overflow-hidden bg-surface'
+          : fold
+          ? '@container my-2 flex flex-col border-l-2 border-accent'
           : '@container flex flex-col overflow-hidden rounded-t-sheet border-t border-plate-edge bg-surface shadow-sheet',
         'transition-[height] duration-sheet ease-sheet',
         mode === 'side-next'
@@ -209,6 +218,8 @@ export function Tray({
             ? `fixed inset-x-0 bottom-0 ${trayDockPageClass()}`
             : mode === 'pane'
               ? 'relative h-full w-full'
+              : fold
+              ? 'relative w-full'
               : 'relative w-full',
         leaving ? 'bv-slide-to-right pointer-events-none' : '',
         className,
@@ -218,10 +229,12 @@ export function Tray({
       {/* THE HANDLE IS THE DRAG SURFACE AND A REAL CONTROL. A grab bar that only responds to a
           pointer is unreachable from a keyboard, so it is a button: ↑ and ↓ step the detent
           ladder, which is the same ladder the drag snaps to. */}
-      <div className="flex items-center gap-2 px-gutter pt-2">
+      <div className={`flex items-center gap-2 pt-2 ${fold ? 'pb-2 pl-3' : 'px-gutter'}`}>
         {/* A side panel has nothing to drag: the handle gives way to a spacer and the close button
             keeps its place at the right. */}
-        {side ? (
+        {fold ? (
+          <h2 className="min-w-0 flex-1 break-words font-name text-t-heading font-bold">{title}</h2>
+        ) : side ? (
           <span className="flex-1" />
         ) : (
           <button
@@ -250,7 +263,7 @@ export function Tray({
             type="button"
             aria-label={t('ui.close')}
             data-testid="tray-close"
-            onClick={() => change('closed')}
+            onClick={close}
             className="flex h-11 w-11 items-center justify-center rounded-control text-ink-muted"
           >
             <Icon name="close" size={20} />
@@ -258,13 +271,13 @@ export function Tray({
         )}
       </div>
 
-      <h2 className="shrink-0 px-gutter pb-2 text-t-title">{title}</h2>
+      {!fold && <h2 className="shrink-0 px-gutter pb-2 text-t-title">{title}</h2>}
 
       {/* The one scrolling region. The action below it never enters this box, per §6's sketch:
           "the ONE primary button, always at the bottom edge, never in the scroll". */}
-      <div className={scrollRegionClass}>{children}</div>
+      <div className={fold ? 'min-w-0 pl-3' : scrollRegionClass}>{children}</div>
 
-      {action !== undefined && <div className="shrink-0 px-gutter pb-4 pt-2">{action}</div>}
+      {action !== undefined && <div className={`shrink-0 pb-4 pt-2 ${fold ? 'pl-3' : 'px-gutter'}`}>{action}</div>}
     </section>
     </InTray.Provider>
   )

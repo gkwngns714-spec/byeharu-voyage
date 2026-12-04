@@ -55,11 +55,16 @@ async function move(page: Page, cell: string, qty: number, word: RegExp) {
   await page.getByTestId(cell).scrollIntoViewIfNeeded()
   await page.waitForTimeout(250)
   const before = await list.boundingBox()
+  const pressed = await page.getByTestId(cell).boundingBox()
   await page.getByTestId(cell).click()
   const tray = page.getByTestId('storage-tray')
   await expect(tray).toBeVisible()
   await page.waitForTimeout(400)
-  expect(await list.boundingBox(), `opening ${cell} moved the columns`).toEqual(before)
+  // the move unfolds IN PLACE under its row (renewal slice 2: no tray over the tab bar): the columns grow below it, but neither they
+  // nor the pressed cell move
+  const after = await list.boundingBox()
+  expect({ x: after?.x, y: after?.y, width: after?.width }, `opening ${cell} moved the columns`).toEqual({ x: before?.x, y: before?.y, width: before?.width })
+  expect(await page.getByTestId(cell).boundingBox(), `opening ${cell} moved the cell pressed`).toEqual(pressed)
   // the quantity is typed into the stepper's figure (the slider is deleted, 2026-12-03)
   const figure = tray.getByTestId('storage-qty').getByTestId('stepper-figure')
   await figure.fill(String(qty))

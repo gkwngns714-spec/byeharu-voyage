@@ -1,5 +1,6 @@
 import { formatInt, formatRealDuration } from '../../lib/format'
 import { properName, translate, translateMaybe, type Locale } from '../../lib/i18n'
+import { useWorld } from '../../live/worldStore'
 import type { LandProgress } from '../../lib/rpc'
 
 // THE LAND'S WORDS (0455): a site's name, a region's, a phase's, a span of seconds. Every figure is the server's (`world.land`); this
@@ -43,4 +44,10 @@ export function foundWord(found: Readonly<Record<string, number>>, goodName: (co
     .filter(([, n]) => n > 0)
     .map(([code, n]) => `${formatInt(n)} ${goodName(code)}`)
     .join(', ')
+}
+
+/** A good's name in the reader's language: the catalogue's (the snapshot's English, names/goods.ts in Korean), else the code. */
+export function useGoodName(): (code: string | null) => string {
+  const goods = useWorld((s) => s.goodByCode)
+  return (code) => (code ? properName('good', code, goods[code]?.name ?? code) : '')
 }

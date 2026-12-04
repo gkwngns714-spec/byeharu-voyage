@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, Field, Hint, LanguageSwitch, Note, PageSplit, Row, Sheet } from '../../components/ui'
+import { Button, Field, GroupHeading, Hairline, Hint, LanguageSwitch, Note, PageSplit, Paper, Row, Sheet } from '../../components/ui'
 import { cmdFoundHouse } from '../../lib/rpc'
 import type { Refusal } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
@@ -64,74 +64,75 @@ export function SignTheBook() {
   }
 
   return (
-    // THE PAGE (2026-11-05, owner row 267): MAIN the form as one card, SIDE (the tray's column) how you begin and the language. One
-    // column on a phone, the form first. "How you begin" was behind an (i) tray; the side column has the room, so it is printed.
+    // THE PAGE (renewal slice 2, docs/design/renewal-2026-12-03/b-port.md "one paper holds the one decision"): MAIN the book's page she
+    // signs, one paper with its one brass button; SIDE (the page's side column) what she begins with, as figures, and the language. One
+    // column on a phone, the paper first. No card anywhere.
     <Sheet title={t('found.title')} layout="page" data-testid="found">
       <PageSplit
         data-testid="found-page"
         side={
-          <>
-            <Card title={t('found.moreTitle')} data-testid="found-begin">
-              <p className="text-t-body text-ink">{t('found.more', { coin: COIN, capital: capital ?? t('found.yourCapital') })}</p>
-            </Card>
-            <Card title={t('common.language')} data-testid="found-language">
-              <LanguageSwitch className="w-fit" />
-            </Card>
-          </>
+          <div className="flex min-w-0 flex-col gap-5">
+            <section className="min-w-0" aria-label={t('found.moreTitle')} data-testid="found-begin">
+              <GroupHeading>{t('found.moreTitle')}</GroupHeading>
+              <Hairline className="mb-2" />
+              <span className="block text-right text-t-figure tabular-nums text-ink">{t('found.more', { coin: COIN, capital: capital ?? t('found.yourCapital') })}</span>
+            </section>
+            <section className="min-w-0" aria-label={t('common.language')} data-testid="found-language">
+              <GroupHeading>{t('common.language')}</GroupHeading>
+              <Hairline className="mb-2" />
+              <LanguageSwitch className="w-full" />
+            </section>
+          </div>
         }
         main={
-          <>
-      <Card data-testid="found-form">
-        <label htmlFor="house-name" className="block text-t-label text-ink-muted">
-          {t('found.nameQ')}
-        </label>
-        {/* The house's name is typed in the game's display face, not the UI face: this is the one
-            field in the app that is a SIGNATURE. `Field` owns the chrome; the serif is this
-            screen's own decision, passed through className (the input inherits the face). */}
-        <Field
-          icon={null}
-          id="house-name"
-          value={name}
-          maxLength={COMPANY_NAME_MAX}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && name.trim() && !busy) void sign()
-          }}
-          placeholder="Casa de Aveiro"
-          autoComplete="off"
-          autoFocus
-          className="mt-2 font-serif"
-        />
-        <Hint className="mt-2">{t('found.nameRule')}</Hint>
-
-        <p className="mt-4 text-t-label text-ink-muted">{t('found.countryQ')}</p>
-        <div className="mt-2">
-          <NationPicker value={nation} onChange={setNation} founding label={t('found.country')} />
-        </div>
-
-        {/* A refusal is DATA (DESIGN F.5): a sentence and at least one fix, printed as it arrives —
-            this screen does not translate server errors into its own words. The code goes to
-            console.debug (Note's own rule, the one WorldGate keeps), never to the screen. */}
-        {refusal && (
-          <Note tone="danger" code={refusal.code} figures={refusal.figures} className="mt-3">
-            {refusal.sentence}
-          </Note>
-        )}
-        <div className="mt-4">
-          <Button variant="primary" disabled={busy || name.trim().length === 0} onClick={() => void sign()}>
-            {t(busy ? 'found.starting' : 'found.start')}
-          </Button>
-        </div>
-      </Card>
-
-      {refusal && refusal.fixes.length > 0 && (
-        <Card title={t('found.try')} data-testid="found-try">
-          {refusal.fixes.slice(0, 4).map((fix, i, shown) => (
-            <Row key={fix} label={fix} hairline={i < shown.length - 1} />
-          ))}
-        </Card>
-      )}
-          </>
+          <Paper
+            label={t('found.title')}
+            name={t('found.nameQ')}
+            data-testid="found-form"
+            foot={
+              <>
+                {/* A refusal is DATA (DESIGN F.5): the server's sentence as it arrives, and its fixes under it; the code goes to
+                    console.debug (Note's own rule), never to the screen */}
+                {refusal && (
+                  <Note tone="danger" code={refusal.code} figures={refusal.figures}>
+                    {refusal.sentence}
+                  </Note>
+                )}
+                {refusal && refusal.fixes.length > 0 && (
+                  <div className="flex min-w-0 flex-col" data-testid="found-try" aria-label={t('found.try')}>
+                    {refusal.fixes.slice(0, 4).map((fix, i, shown) => (
+                      <Row key={fix} label={fix} hairline={i < shown.length - 1} />
+                    ))}
+                  </div>
+                )}
+                <Button variant="primary" size="lg" className="w-full" disabled={busy || name.trim().length === 0} onClick={() => void sign()}>
+                  {t(busy ? 'found.starting' : 'found.start')}
+                </Button>
+              </>
+            }
+          >
+            {/* The house's name is typed in the name face: this is the one field in the game that is a SIGNATURE. `Field` owns the
+                chrome; the serif is this screen's own decision, passed through className (the input inherits the face). */}
+            <Field
+              icon={null}
+              id="house-name"
+              aria-label={t('found.nameQ')}
+              value={name}
+              maxLength={COMPANY_NAME_MAX}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && name.trim() && !busy) void sign()
+              }}
+              placeholder="Casa de Aveiro"
+              autoComplete="off"
+              autoFocus
+              className="font-name"
+            />
+            <Hint>{t('found.nameRule')}</Hint>
+            <Hairline />
+            <span className="text-t-label text-ink-muted">{t('found.countryQ')}</span>
+            <NationPicker value={nation} onChange={setNation} founding label={t('found.country')} />
+          </Paper>
         }
       />
     </Sheet>

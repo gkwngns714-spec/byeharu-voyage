@@ -460,6 +460,7 @@ export function PortYard({
 
       {open && hull && plan && (
         <Tray
+          mode="fold"
           detent={detent}
           onDetentChange={(next) => (next === 'closed' ? setOpen(null) : setDetent(next))}
           title={hullName(hull.name)}

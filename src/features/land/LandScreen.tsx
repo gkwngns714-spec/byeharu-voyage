@@ -23,8 +23,8 @@ import { SkillFace } from './SkillFace'
 // skills open now: Mining, and Smithing once its own switch is lit); the strip is drawn from the Mining read, which every face keeps,
 // so a press on the strip never re-flows it; a skill other than Mining is its own read, asked only while its face is shown.
 //
-// THE PRESS LAW: a press never moves the page. Send opens the kit's Tray over the page; Collect and Call home are buttons whose
-// place does not change; a refusal is a Note in a place that is always there.
+// THE PRESS LAW (renewal slice 2): a press only selects. A job's row unfolds its paper in place under it and the row under the finger
+// never moves (SkillFace); Collect and Call home are buttons whose place does not change; a refusal is said in a place always there.
 //
 // DARK (land_enabled false): the bar has no Land cell; a typed /land prints "Not open yet." and nothing else.
 

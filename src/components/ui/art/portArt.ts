@@ -778,3 +778,66 @@ export function fleetSceneArt(o: FleetSceneArtOpts): string {
   }
   return s
 }
+
+/* ------------------------------------------------------------------- land */
+
+/** THE LAND SITE (renewal slice 2, the Land tab's picture): her home town at the left, the road, the mountains at the right with the
+ *  mine's mouth lit at their foot. A far land puts the sea across the road (the passage); the party is laid over by the caller (a
+ *  Plate), at `party` along the road (0..1), or in the town. The frame is `LAND_FRAME`. */
+export const LAND_FRAME = { w: 390, h: 150, ground: 118 } as const
+export interface LandArtOpts {
+  id: string
+  sky?: SkyPhase
+  /** the sea lies across the road */
+  far: boolean
+  /** where the party stands on the road, 0 (the town's gate) to 1 (the mine's mouth); null: at home in the town */
+  party: number | null
+}
+/** The road, from the town's gate to the mine's mouth (a quadratic curve), in the frame's units. */
+const LAND_ROAD = { x0: 112, y0: 128, cx: 200, cy: 104, x1: 300, y1: 118 } as const
+/** Where a fraction of the road falls (the caller places the party's plate there). */
+export function landRoadAt(t: number): { x: number; y: number } {
+  const u = Math.max(0, Math.min(1, t))
+  const a = (1 - u) * (1 - u)
+  const b = 2 * (1 - u) * u
+  const c = u * u
+  const R = LAND_ROAD
+  return { x: a * R.x0 + b * R.cx + c * R.x1, y: a * R.y0 + b * R.cy + c * R.y1 }
+}
+export function landArt(o: LandArtOpts): string {
+  const { w, h, ground: G } = LAND_FRAME
+  const id = o.id
+  const sky = SKIES[o.sky ?? 'dawn']
+  let s = `<defs>${skyDefs(id, G, sky)}</defs>`
+  s += skyBits(sky, id, w, G, 190, 23)
+  // the far ridge, then the mountains of the site with a snow line on the peak
+  s += `<path d="M0,${G - 30} L48,${G - 52} L96,${G - 36} L150,${G - 64} L210,${G - 40} L262,${G - 70} L320,${G - 46} L${w},${G - 62} V${G} H0Z" fill="${sky.wall[2]}" opacity=".75"/>`
+  s += `<path d="M206,${G} L250,${G - 50} L272,${G - 38} L318,${G - 92} L356,${G - 48} L374,${G - 60} L${w},${G - 44} V${G}Z" fill="#2c3f65"/>`
+  s += `<path d="M306,${G - 70} L318,${G - 92} L332,${G - 72} L324,${G - 76} L318,${G - 69} L312,${G - 75}Z" fill="#e8eef8" opacity=".8"/>`
+  s += `<path d="M250,${G - 50} L272,${G - 38} L262,${G - 30}Z" fill="#22314f"/>`
+  // the ground and the road
+  s += `<rect x="0" y="${G}" width="${w}" height="${h - G}" fill="#1c2a47"/><rect x="0" y="${G}" width="${w}" height="1.6" fill="#506690" opacity=".6"/>`
+  const R = LAND_ROAD
+  s += `<path d="M${R.x0},${R.y0} Q${R.cx},${R.cy} ${R.x1},${R.y1}" fill="none" stroke="#7a5133" stroke-width="5" stroke-linecap="round"/>`
+  s += `<path d="M${R.x0},${R.y0} Q${R.cx},${R.cy} ${R.x1},${R.y1}" fill="none" stroke="#b98a55" stroke-width="1.2" stroke-dasharray="4 4" opacity=".8"/>`
+  // the mine's mouth at the mountains' foot: timbers, the dark, its lamp
+  s += `<circle cx="${R.x1 + 6}" cy="${G - 8}" r="26" fill="url(#${id}glow)"/>`
+  s += `<path d="M${R.x1 - 8},${G} V${G - 14} A14,14 0 0 1 ${R.x1 + 20},${G - 14} V${G}Z" fill="#0b1220" stroke="#7a5133" stroke-width="3"/>`
+  s += `<rect x="${R.x1 + 22}" y="${G - 26}" width="2" height="26" fill="#2a1d14"/><circle cx="${R.x1 + 23}" cy="${G - 27}" r="3" fill="${LAMP}"/>`
+  s += crate(R.x1 - 22, G, 9) + crate(R.x1 - 13, G, 8) + barrel(R.x1 + 30, G, 7, 10)
+  // the home town: houses, the hall's tower, its lamps
+  s += houses(-4, 104, () => G, { seed: 41, minW: 10, maxW: 18, minH: 14, maxH: 30, fill: WALL, roof: ROOF, lit: 0.28 })
+  s += `<rect x="40" y="${G - 58}" width="14" height="58" fill="${WALL2}"/><path d="M37,${G - 58} L47,${G - 74} L57,${G - 58}Z" fill="${ROOF}"/>`
+  s += `<circle cx="47" cy="${G - 46}" r="4" fill="${LAMP}" stroke="${DARK}" stroke-width="1"/>`
+  s += line(47, G - 74, 47, G - 86, 1.1, '#2a1d14') + `<path d="M47,${G - 86} l11,2 l-5,2 l5,2 l-11,1.6Z" fill="#e2b45c"/>`
+  if (o.far) {
+    // a far land: the sea across the road, the passage
+    s += `<rect x="168" y="${G - 4}" width="64" height="${h - G + 4}" fill="url(#${id}w)"/>`
+    for (let x = 174; x < 228; x += 14) s += `<rect x="${x}" y="${G + 8 + ((x / 14) % 3) * 6}" width="9" height="1.2" rx=".6" fill="${sky.glitter}" opacity=".5"/>`
+  }
+  // the party: a lantern and a mule's pack where it stands
+  const p = o.party === null ? { x: 92, y: G } : landRoadAt(o.party)
+  s += `<circle cx="${f(p.x)}" cy="${f(p.y - 6)}" r="14" fill="url(#${id}glow)"/>`
+  s += `<g transform="translate(${f(p.x)},${f(p.y)})"><rect x="-7" y="-11" width="14" height="7" rx="2" fill="#7a5133"/><rect x="-5" y="-15" width="10" height="5" fill="#cfbb90"/><path d="M-6,-4V0M6,-4V0" stroke="#2a1d14" stroke-width="1.6"/><circle cx="9" cy="-13" r="2.2" fill="${LAMP}"/></g>`
+  return s
+}

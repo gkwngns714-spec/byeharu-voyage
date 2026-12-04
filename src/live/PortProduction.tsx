@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ActCell,
   Bar,
   Button,
-  Card,
   CargoBar,
   Clip,
-  Empty,
+  FigurePair,
+  Hairline,
+  InFold,
+  GroupHeading,
+  useBackLayer,
   Figure,
   GoodKind,
   Note,
@@ -15,9 +18,7 @@ import {
   Segmented,
   Skeleton,
   Stepper,
-  Tray,
   goodClassRow,
-  type TrayDetent,
 } from '../components/ui'
 import { fleetHoldBreakdown, fleetHoldTotal, fleetHoldUsed } from '../domain/fleet'
 import { findVerb, moveEstimate, orderText, useCommandDraft } from '../domain/order'
@@ -62,6 +63,8 @@ import { useT } from '../lib/i18n'
 
 type Move = 'put' | 'take'
 type Column = 'storage' | 'cargo' | 'recipes'
+/** The list a move was pressed in (a Finished line is also a stored line: its move unfolds where it was pressed). */
+type Side = 'storage' | 'cargo' | 'finished'
 type Open = { kind: 'move'; code: string; move: Move } | { kind: 'recipe'; product: string }
 
 /** Tons a served line takes: the server's own `tuns` for a stored line; a hold line carries `bulk` and no `tuns` (0070). */
@@ -101,13 +104,34 @@ export function PortProduction({
   const products = new Set((forge.view?.recipes ?? []).map((r) => r.product))
   const finished = stored.filter((g) => products.has(g.good))
   const held = open?.kind === 'move' ? open : null
-  const pickMove = (code: string, move: Move) => setOpen({ kind: 'move', code, move })
+  // THE MOVE UNFOLDS UNDER THE ROW PRESSED (renewal slice 2: no tray over the tab bar), in the column it was pressed in; the same act
+  // pressed again folds it (as Back and Escape do)
+  const [from, setFrom] = useState<Side | null>(null)
+  const pickMove = (code: string, move: Move, side: Side) => {
+    if (held && held.code === code && held.move === move && from === side) return window.history.back()
+    setFrom(side)
+    setOpen({ kind: 'move', code, move })
+  }
   const shown = (id: Column) => (column === id ? 'min-w-0' : 'hidden min-w-0 lg:block')
 
   // The world is re-read every few seconds; a line the re-read emptied on both sides takes its tray with it.
   const heldStored = held ? stored.find((g) => g.good === held.code) : undefined
   const heldAboard = held ? aboard.find((g) => g.good === held.code) : undefined
   const heldLine = heldStored ?? heldAboard
+  const foldFor = (code: string, move: Move, side: Side) =>
+    held && held.code === code && held.move === move && from === side && heldLine && fleet ? (
+      <MoveFold
+        key={`${fleet.id}:${held.code}:${held.move}`}
+        code={held.code}
+        name={heldLine.name}
+        bulk={heldLine.bulk}
+        inStorage={heldStored ? Math.floor(heldStored.qty) : 0}
+        onBoard={heldAboard ? Math.floor(heldAboard.qty) : 0}
+        move={held.move}
+        fleet={fleet}
+        onClose={() => setOpen(null)}
+      />
+    ) : null
 
   return (
     // Below lg one column stands at a time and HQ is taller than the glass: the face holds a glass of height, or a shorter column would
@@ -128,7 +152,7 @@ export function PortProduction({
 
       <PageThree data-testid="production-columns">
         <div className={shown('storage')}>
-          <Card icon="crate" title={t('city.storage')} data-testid="production-storage">
+          <Shelf title={t('city.storage')} data-testid="production-storage">
             <div className="@container min-w-0">
               {!hasBuilding(port, 'warehouse') ? (
                 <Note tone="neutral">{t('inn.noStorage')}</Note>
@@ -136,22 +160,22 @@ export function PortProduction({
                 read.loading ? <Skeleton className="h-28 w-full" /> : <Note tone="neutral">{t('inn.noStorage')}</Note>
               ) : (
                 <>
-                  <Row
+                  <FigurePair
                     label={t('inn.space')}
-                    value={<Figure value={formatOfTotal(shed.used, shed.cap)} unit={t('trade.tonsUnit')} size="figure" />}
-                    hairline={false}
+                    value={formatOfTotal(shed.used, shed.cap)}
+                    unit={t('trade.tonsUnit')}
+                    size="figure"
+                    className="mb-2"
                     data-testid="storage-space"
                   />
                   <Bar
                     pct={shed.cap > 0 ? (shed.used / shed.cap) * 100 : 0}
+                    size="tall"
                     tone={free > 0 ? 'accent' : 'warning'}
                     label={t('inn.howFull')}
                   />
                   {stored.length === 0 ? (
-                    // an empty store is a drawn crate over its one word (visual pass 2): it was a grey "Empty" under the bar
-                    <Empty icon="crate" className="mt-3">
-                      {t('inn.nothing')}
-                    </Empty>
+                    <Row label={t('inn.nothing')} tone="muted" hairline={false} />
                   ) : (
                     stored.map((g, i) => (
                       <GoodRow
@@ -160,21 +184,22 @@ export function PortProduction({
                         act={t('inn.take')}
                         dead={fleet ? null : t('inn.noShip')}
                         selected={held?.code === g.good && held.move === 'take'}
-                        onPress={() => pickMove(g.good, 'take')}
+                        onPress={() => pickMove(g.good, 'take', 'storage')}
                         hairline={i < stored.length - 1}
                         testid="storage-row"
                         cellTestid={`storage-take-${g.good}`}
+                        fold={foldFor(g.good, 'take', 'storage')}
                       />
                     ))
                   )}
                 </>
               )}
             </div>
-          </Card>
+          </Shelf>
         </div>
 
         <div className={shown('cargo')}>
-          <Card icon="hold" title={t('city.cargo')} data-testid="production-cargo">
+          <Shelf title={t('city.cargo')} data-testid="production-cargo">
             <div className="@container min-w-0">
               {fleet === null ? (
                 <Note tone="neutral">{t('inn.noShip')}</Note>
@@ -209,10 +234,11 @@ export function PortProduction({
                           act={t('inn.put')}
                           dead={null}
                           selected={held?.code === g.good && held.move === 'put'}
-                          onPress={() => pickMove(g.good, 'put')}
+                          onPress={() => pickMove(g.good, 'put', 'cargo')}
                           hairline={i < aboard.length - 1 || supplies > 0}
                           testid="cargo-row"
                           cellTestid={`storage-put-${g.good}`}
+                          fold={foldFor(g.good, 'put', 'cargo')}
                         />
                       ))}
                       {/* The supplies' tons, a plain line: no act, since supplies are not stored (STORE and TAKE move goods). */}
@@ -229,11 +255,11 @@ export function PortProduction({
                 </>
               )}
             </div>
-          </Card>
+          </Shelf>
         </div>
 
         <div className={shown('recipes')}>
-          <Card icon="mallet" title={t('city.recipes')} data-testid="production-recipes">
+          <Shelf title={t('city.recipes')} data-testid="production-recipes">
             <div className="@container min-w-0">
               <h3 className="pb-1 text-t-body font-semibold text-ink">{t('city.finished')}</h3>
               {finished.length === 0 ? (
@@ -246,10 +272,11 @@ export function PortProduction({
                     act={t('inn.take')}
                     dead={fleet ? null : t('inn.noShip')}
                     selected={held?.code === g.good && held.move === 'take'}
-                    onPress={() => pickMove(g.good, 'take')}
+                    onPress={() => pickMove(g.good, 'take', 'finished')}
                     hairline={i < finished.length - 1}
                     testid="finished-row"
                     cellTestid={`finished-take-${g.good}`}
+                    fold={foldFor(g.good, 'take', 'finished')}
                   />
                 ))
               )}
@@ -270,23 +297,10 @@ export function PortProduction({
                 )}
               </div>
             </div>
-          </Card>
+          </Shelf>
         </div>
       </PageThree>
 
-      {held && heldLine && fleet && (
-        <MoveTray
-          key={`${fleet.id}:${held.code}:${held.move}`}
-          code={held.code}
-          name={heldLine.name}
-          bulk={heldLine.bulk}
-          inStorage={heldStored ? Math.floor(heldStored.qty) : 0}
-          onBoard={heldAboard ? Math.floor(heldAboard.qty) : 0}
-          move={held.move}
-          fleet={fleet}
-          onClose={() => setOpen(null)}
-        />
-      )}
     </div>
   )
 }
@@ -301,6 +315,7 @@ function GoodRow({
   hairline,
   testid,
   cellTestid,
+  fold,
 }: {
   good: StoredGood
   act: string
@@ -310,10 +325,13 @@ function GoodRow({
   hairline: boolean
   testid: string
   cellTestid: string
+  /** The move, unfolded under the row while it is the one pressed. */
+  fold: ReactNode
 }) {
   // the premium class (0294), off the served catalogue by the line's code, as the name's own lookup is
   const goodClass = useWorld((s) => s.goodByCode[good.good]?.class)
   return (
+    <>
     <Row
       {...goodClassRow(goodClass)}
       label={
@@ -339,13 +357,15 @@ function GoodRow({
     >
       <span className="block text-t-caption text-ink-faint">{formatTons(tonsOf(good), 1)}</span>
     </Row>
+    {fold}
+    </>
   )
 }
 
 /** The pressed cell, unfolded: the count, the ship's cargo, the server's answer, one button. Split so its hooks run only while a cell
  *  is open. NOTHING serves "tons on board after" for a STORE or a TAKE, so the `CargoBar` carries no `after` and the `Cargo space` row
  *  is the trade tray's own line, for reading a count against the bar. */
-function MoveTray({
+function MoveFold({
   code,
   name,
   bulk,
@@ -365,7 +385,8 @@ function MoveTray({
   onClose: () => void
 }) {
   const t = useT()
-  const [detent, setDetent] = useState<TrayDetent>('half')
+  // one step on the history while it stands: Back and Escape fold it
+  const back = useBackLayer(onClose)
   const [qty, setQty] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
@@ -391,35 +412,19 @@ function MoveTray({
     void (async () => {
       const okay = await issue(fleet.id, text, null)
       setSending(false)
-      if (okay) onClose()
+      if (okay) back()
       else setRefusal(useWorld.getState().refusal)
     })()
   }
 
   return (
-    <Tray
-      detent={detent}
-      onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
-      title={`${name} · ${t(move === 'put' ? 'inn.put' : 'inn.take')}`}
-      data-testid="storage-tray"
-      action={
-        <Button
-          variant="primary"
-          className="w-full"
-          busy={sending}
-          busyLabel={t('inn.sending')}
-          disabled={!live}
-          onClick={send}
-          data-testid="storage-act"
-        >
-          {move === 'put' ? t('inn.putN', { units: formatUnits(chosen) }) : t('inn.takeN', { units: formatUnits(chosen) })}
-        </Button>
-      }
-    >
-      <Row label={t('inn.inStorage')} value={<Figure value={formatUnits(inStorage)} size="figure" />} />
-      <Row label={t('inn.onBoard')} value={<Figure value={formatUnits(onBoard)} size="figure" />} />
-
-      <div className="py-3">
+    <InFold className="my-2 flex flex-col gap-3 py-1" data-testid="storage-tray">
+      <div className="flex min-w-0 flex-wrap items-stretch gap-x-5 gap-y-2">
+        <FigurePair label={t('inn.inStorage')} value={formatUnits(inStorage)} size="figure" />
+        <Hairline upright />
+        <FigurePair label={t('inn.onBoard')} value={formatUnits(onBoard)} size="figure" />
+      </div>
+      <div>
         <Stepper
           value={chosen}
           onChange={setQty}
@@ -464,6 +469,29 @@ function MoveTray({
           {refusal.sentence}
         </Note>
       )}
-    </Tray>
+      <Button
+        variant="primary"
+        size="lg"
+        className="w-full"
+        busy={sending}
+        busyLabel={t('inn.sending')}
+        disabled={!live}
+        onClick={send}
+        data-testid="storage-act"
+      >
+        {move === 'put' ? t('inn.putN', { units: formatUnits(chosen) }) : t('inn.takeN', { units: formatUnits(chosen) })}
+      </Button>
+    </InFold>
+  )
+}
+
+/** A COLUMN OF THE DESK (renewal slice 2: no card): its word over a brass hairline, then its lines. */
+function Shelf({ title, children, ...rest }: { title: string; children: ReactNode } & { 'data-testid'?: string }) {
+  return (
+    <section aria-label={title} className="min-w-0" {...rest}>
+      <GroupHeading>{title}</GroupHeading>
+      <Hairline className="mb-1" />
+      {children}
+    </section>
   )
 }

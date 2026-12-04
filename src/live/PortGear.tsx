@@ -74,6 +74,7 @@ export function PortGear({ fleet }: { fleet: FleetView | null }) {
       </TileField>
       {open && (
         <Tray
+          mode="fold"
           detent={detent}
           onDetentChange={(next) => (next === 'closed' ? setOpen(null) : setDetent(next))}
           title={pieceName(open)}

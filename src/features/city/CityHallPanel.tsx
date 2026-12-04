@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { FoldMark, Icon, type IconName, Note, Row, Skeleton, StatCell, useBackLayer } from '../../components/ui'
+import { FigurePair, FoldMark, Hairline, Icon, Note, Row, Skeleton, useBackLayer } from '../../components/ui'
 import { InvestorRow } from '../../live/CityInvestors'
 import { FundsOnWay } from '../../live/FundsOnWay'
 import { TownHallInfluence } from '../../live/TownHallInfluence'
@@ -113,64 +113,43 @@ export function CityHallPanel({
       </button>
       {influenceOpen && (
         <div data-testid="city-hall-book">
-          <TownHallInfluence port={port} influence={hall.influence} docked={hall.you.docked} showTax={false} compact />
+          <TownHallInfluence port={port} influence={hall.influence} docked={hall.you.docked} showTax={false} compact trayMode="fold" />
         </div>
       )}
 
-      {/* THE FIVE FIGURES — Population · Gold · Status · Relationship · Employees, at 24 px with their labels over them, two across
-          (the page pattern's stacked figure; the hall is their single home, no other city face prints one of these words). */}
-      {/* TWO ACROSS WHERE BOTH FIT, AND NEVER NARROWER THAN ITS FIGURE (2026-11-14, owner row 318): the two were equal grid columns, and on
-          a 320-px glass a rich city's gold ("99,960,000" and its coin, 170 px in a 119-px column) stood past the card's edge. A cell
-          is now half the line at least, as wide as its figure when that is wider, and the cell that no longer fits beside it takes
-          the next line. */}
-      <div data-testid="city-hall-figures" className="mt-5 flex flex-wrap gap-x-4 gap-y-5 *:min-w-min! *:flex-[1_1_calc(50%-0.5rem)]">
-        <StatCell
-          look="stacked"
-          label={t('city.population')}
-          mark={<HallMark icon="people" />}
-          text={people ? formatInt(people.population) : '—'}
-          tone="ink"
-          delta={people ? { text: stepWords(t, people), tone: STEP_TONE[people.kind] } : undefined}
-          data-testid="city-population"
-          data-population={people?.population ?? 'none'}
-          data-kind={people?.kind ?? 'none'}
-          data-reason={people?.reason ?? 'none'}
-        />
-        <StatCell
-          look="stacked"
-          label={t('city.gold')}
-          mark={<HallMark icon="coin" />}
-          text={formatDucats(hall.purse.ducats)}
-          tone="ink"
-          delta={people ? { text: t('city.perDay', { n: formatDucats(people.per_day) }), tone: 'muted' } : undefined}
-          data-testid="city-gold"
-          data-per-day={people?.per_day ?? 'none'}
-        />
-        <StatCell look="stacked" label={t('city.status')} mark={<HallMark icon="banner" />} text={you ? formatInt(you.points) : '—'} tone="ink" data-testid="city-status" />
-        <StatCell look="stacked" label={t('city.employees')} mark={<HallMark icon="crew" />} text={formatInt(employees)} tone="ink" data-testid="city-employees" />
-        <StatCell
-          look="stacked"
-          label={t('city.relationship')}
-          mark={<HallMark icon="pact" />}
-          text={relation.word}
-          tone="ink"
-          className="basis-full!"
-          data-testid="city-relationship"
-          data-stance={relation.stance ?? 'none'}
-          data-band={relation.band ?? 'none'}
-          data-nation={relation.nation ?? 'none'}
-        />
+      {/* THE FIVE FIGURES (renewal slice 2): a desk of word-over-figure pairs with no boxes, parted by brass hairlines; Population and
+          Gold lead at the figure size with their one line under them (the last step and why; the tax a day). The cells wrap, never
+          narrower than their figure, so a rich city's gold never stands past the glass (owner row 318). The hall is their one home. */}
+      <div data-testid="city-hall-figures" className="mt-4 flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 flex-wrap items-stretch gap-x-5 gap-y-3">
+          <span className="flex min-w-0 flex-col" data-testid="city-population" data-population={people?.population ?? 'none'} data-kind={people?.kind ?? 'none'} data-reason={people?.reason ?? 'none'}>
+            <FigurePair label={t('city.population')} value={people ? formatInt(people.population) : '—'} size="figure" />
+            {people && <span className={`text-t-caption ${STEP_TEXT[STEP_TONE[people.kind]]}`}>{stepWords(t, people)}</span>}
+          </span>
+          <Hairline upright />
+          <span className="flex min-w-0 flex-col" data-testid="city-gold" data-per-day={people?.per_day ?? 'none'}>
+            <FigurePair label={t('city.gold')} value={formatDucats(hall.purse.ducats)} size="figure" />
+            {people && <span className="text-t-caption text-ink-muted">{t('city.perDay', { n: formatDucats(people.per_day) })}</span>}
+          </span>
+        </div>
+        <Hairline />
+        <div className="flex min-w-0 flex-wrap items-stretch gap-x-5 gap-y-3">
+          <FigurePair label={t('city.status')} value={you ? formatInt(you.points) : '—'} data-testid="city-status" />
+          <Hairline upright />
+          <FigurePair label={t('city.employees')} value={formatInt(employees)} data-testid="city-employees" />
+          <Hairline upright />
+          <span className="min-w-0" data-testid="city-relationship" data-stance={relation.stance ?? 'none'} data-band={relation.band ?? 'none'} data-nation={relation.nation ?? 'none'}>
+            <FigurePair label={t('city.relationship')} value={relation.word} />
+          </span>
+        </div>
       </div>
       <FundsOnWay hall={hall} />
     </CityPanel>
   )
 }
 
-/** A HALL FIGURE'S MARK (visual pass 2, 2026-11-23): the five figures were five words over five numbers of one weight, a column to read;
- *  each now leads with its glyph in gold, so the eye finds the gold by its coin and the people by their roofs. */
-function HallMark({ icon }: { icon: IconName }) {
-  return <Icon name={icon} size={18} className="shrink-0 text-accent" />
-}
+/** The last step's line takes the tone of what it says (grown, held, shrunk): the step's tone, in the hall's one ink each. */
+const STEP_TEXT: Record<(typeof STEP_TONE)[keyof typeof STEP_TONE], string> = { success: 'text-success', muted: 'text-ink-muted', danger: 'text-danger' }
 
 /** THE INVESTORS, folded in place under their row: the served board, one row each. */
 function Investors({ investors }: { investors: readonly CityInvestor[] }) {

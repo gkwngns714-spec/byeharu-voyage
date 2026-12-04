@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Clip, compactPlaneHeight, Figure, Note, PriceChart, Row, Skeleton, SpanPicker, StockGauge } from '../components/ui'
+import { compactPlaneHeight, FigurePair, Hairline, Note, PriceChart, Skeleton, SpanPicker, StockGauge } from '../components/ui'
 import { useShellState } from '../app/shellState'
 import { formatOfTotal, formatPriceFigure } from '../lib/format'
 import type { MarketGood, SnapshotPort } from '../lib/rpc'
@@ -15,10 +15,9 @@ import { firstAtMs, useChartNews } from './useChartNews'
 // (usePriceSeries over world.price_series) and decides nothing: the good in hand is the pick store's
 // answer (marketPick.ts), the points are the read's, the words are the dictionaries'.
 //
-// THE CHART IS ALWAYS DRAWN, never folded (the owner's "enough with folding things"): the row set
-// under it is the design system's Row/StockGauge with the same ui.* words PriceRows prints, so this
-// panel is a column of the same facts, not a second price block. The span control is the one
-// SpanPicker over the one chart-span store.
+// THE CHART IS ALWAYS DRAWN, never folded (the owner's "enough with folding things"). Over it the good's name and its two prices,
+// under it its range and its stock, all as figures on the desk (renewal slice 2) in the same ui.* words PriceRows prints. The span
+// control is the one SpanPicker over the one chart-span store.
 /** The compact chart's legend line under its plane (PriceChart's `mt-1` and one caption line). */
 const LEGEND_H = 22
 
@@ -54,7 +53,7 @@ export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; g
 
   if (!good) {
     return (
-      <div className="flex h-full min-h-0 flex-col rounded-tile bg-surface p-2" data-testid="city-market-chart">
+      <div className="flex h-full min-h-0 flex-col" data-testid="city-market-chart">
         {quay.market === undefined ? (
           <Skeleton className="h-24 w-full" />
         ) : (
@@ -70,14 +69,14 @@ export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; g
     // the chart, a three-line legend, the span picker and the two rows are 450 px of a 395-px card) — nothing is clipped out of reach; at
     // 390×844 and 1280×800 it all stands at once and nothing scrolls.
     <div className="@container flex min-h-0 flex-col px-0 py-1" data-testid="city-market-chart">
-      {/* THE GOOD'S NAME IS PRINTED WHOLE (2026-11-11): it was cut to make room for the two prices. The line wraps instead: where the
-          name and the prices do not fit one line (a long name in a phone's 128-px card) the prices stand under the name. */}
-      <div className="flex min-h-6 shrink-0 flex-wrap items-baseline justify-between gap-x-2">
-        <Clip className="text-t-caption text-ink-faint" data-testid="city-market-chart-good">
+      {/* THE GOOD IN HAND: its name whole, in the name face (it wraps, never cut: 2026-11-11), and its two prices here as figures */}
+      <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="min-w-0 break-words font-name text-t-heading text-ink" data-name="" data-testid="city-market-chart-good">
           {good.name}
-        </Clip>
-        <span className="shrink-0 text-t-caption tabular-nums text-ink-muted">
-          {formatPriceFigure(good.buy)} · {formatPriceFigure(good.sell)}
+        </span>
+        <span className="flex shrink-0 gap-x-4">
+          <FigurePair label={t('trade.buy')} value={formatPriceFigure(good.buy)} />
+          <FigurePair label={t('trade.sell')} value={formatPriceFigure(good.sell)} />
         </span>
       </div>
       <div className="shrink-0">
@@ -99,18 +98,14 @@ export function MarketLeft({ port, good: given = null }: { port: SnapshotPort; g
         <SpanPicker value={trend.span} onChange={trend.setSpan} className="mt-1" />
         {news.card}
       </div>
-      <div className="shrink-0">
-        <Row
-          label={t('ui.range')}
-          value={<Figure value={`${formatPriceFigure(good.range_lo)}–${formatPriceFigure(good.range_hi)}`} />}
-        />
-        <Row
-          label={t('ui.inStock')}
-          value={<Figure value={formatOfTotal(good.stock, good.stock_target)} unit={t('ui.unitUnits')} />}
-          data-testid="city-market-stock"
-        >
-          <StockGauge stock={good.stock} target={good.stock_target} label={good.name} showFigure={false} className="mt-1" />
-        </Row>
+      {/* the good's two facts as figures on the desk (renewal slice 2): its range and what this quay holds, the stock's gauge under it */}
+      <div className="mt-2 flex shrink-0 flex-wrap items-stretch gap-x-5 gap-y-2">
+        <FigurePair label={t('ui.range')} value={`${formatPriceFigure(good.range_lo)}–${formatPriceFigure(good.range_hi)}`} />
+        <Hairline upright />
+        <span className="flex min-w-0 flex-1 flex-col gap-1" data-testid="city-market-stock">
+          <FigurePair label={t('ui.inStock')} value={formatOfTotal(good.stock, good.stock_target)} unit={t('ui.unitUnits')} />
+          <StockGauge stock={good.stock} target={good.stock_target} label={good.name} showFigure={false} />
+        </span>
       </div>
     </div>
   )

@@ -47,8 +47,9 @@ async function atRest(page: Page) {
     .toBe(true)
 }
 
-/** The sheet's own close: a DetailPage's back arrow, else a tray's ✕. */
-async function closeBy(page: Page, way: Way, layer: unknown, sheet: Locator) {
+/** The sheet's own close: a DetailPage's back arrow, a face's own chip pressed again (a door's face that opens under its chip,
+ *  `data-closed-by-opener`: renewal slice 2), else a tray's ✕. */
+async function closeBy(page: Page, way: Way, layer: unknown, sheet: Locator, opener: Locator) {
   if (way === 'escape') await page.keyboard.press('Escape')
   else if (way === 'back') await page.goBack()
   else {
@@ -56,6 +57,7 @@ async function closeBy(page: Page, way: Way, layer: unknown, sheet: Locator) {
     // the door and everything in it)
     const own = sheet.locator('[data-detail-back]')
     if ((await own.count()) > 0) await own.first().click()
+    else if ((await sheet.getAttribute('data-closed-by-opener')) !== null) await opener.click()
     else await page.getByTestId('tray-close').last().click()
   }
   // the history entry the sheet pushed is taken back before the next press: HQ is back on the layer it stood on (none, or the door's
@@ -82,7 +84,7 @@ async function inPlace(page: Page, what: string, opener: Locator, sheet: Locator
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
     expect(sideways, `${what} scrolls sideways`).toBe(false)
     if (way === 'arrow') await page.screenshot({ path: `${OUT}/${what}-${size.width}.png` })
-    await closeBy(page, way, layer, sheet)
+    await closeBy(page, way, layer, sheet, opener)
     await expect(sheet, `${what}: ${way} did not close it`).toHaveCount(0)
     await page.waitForTimeout(300)
     expect(await hqState(page), `${what}: ${way} left HQ other than it was`).toEqual(before)
