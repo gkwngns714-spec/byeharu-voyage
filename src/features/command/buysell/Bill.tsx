@@ -409,9 +409,13 @@ function PastPrices({ name, portId, goodId }: { name: string; portId: string; go
   )
 }
 
-/** THE ONE BRASS BUTTON: same place, same size on every act; only its word changes. */
-function Brass({ act, label, disabled, busy, onClick }: { act: string; label: string; disabled: boolean; busy: boolean; onClick: () => void }) {
+/** THE ONE BRASS BUTTON: same place, same size on every act; only its word changes.
+ *  WAITING IS NOT "NO" (tests/flicker.spec.ts): until the bill's first answer lands (the trip's board, the quay's buy ceiling) the
+ *  button's place is held by a pulse of its own size, never a grey button: a grey button that turns on by itself a moment later
+ *  is the blink the owner asked gone (2026-09-30), and it says "you cannot" when the truth is "not known yet". */
+function Brass({ act, label, disabled, waiting = false, busy, onClick }: { act: string; label: string; disabled: boolean; waiting?: boolean; busy: boolean; onClick: () => void }) {
   const t = useT()
+  if (waiting) return <Skeleton className="h-12 w-full rounded-control" data-testid="trade-act-waiting" data-act={act} />
   return (
     <Button variant="primary" size="lg" className="w-full" onClick={onClick} disabled={disabled} busy={busy} busyLabel={t('ui.sending')} data-testid="trade-act" data-act={act}>
       {label}
@@ -515,6 +519,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
           act={side}
           label={t(side === 'buy' ? 'desk.buy' : 'desk.sell')}
           disabled={!live}
+          waiting={side === 'buy' && capacity.loading && capacity.bound === null}
           busy={act.sending}
           onClick={() => {
             sent.current = { units: chosen, total: act.total ?? (act.preview?.qty === chosen ? act.preview.total : null) }
@@ -674,7 +679,7 @@ function TripAct({
               {go.why}
             </Note>
           )}
-          <Brass act={sellAt !== null ? 'buy-sell' : side === 'buy' ? 'sail-buy' : 'sail-sell'} label={label} disabled={!mine || !go.ready} busy={go.pending} onClick={go.go} />
+          <Brass act={sellAt !== null ? 'buy-sell' : side === 'buy' ? 'sail-buy' : 'sail-sell'} label={label} disabled={!mine || !go.ready} waiting={!mine || trip.loading} busy={go.pending} onClick={go.go} />
         </>
       }
       second={
