@@ -240,7 +240,8 @@ for (const run of RUNS) {
       if (m1.ducats !== m0.ducats) expect(Number(money)).toBe(m1.ducats! - m0.ducats!)
       // each FLEET's route earnings (2026-11-23, the roadmap's slice 6): the fleet that ran it, with her picture, the route under it
       await expect(row.getByTestId('away-route-fleet')).not.toBeEmpty()
-      await expect(row.locator('[data-ship-picture]')).toHaveCount(1)
+      // renewal slice 2 (2026-12-04): her picture is her FLEET drawn as her ships (FleetPicture hulls), never one ship
+      await expect(row.locator('[data-fleet-picture="hulls"]')).toHaveCount(1)
       await expect(row.getByTestId('away-route-title')).toBeVisible()
       const netWords = (await row.getByTestId('away-route-net').innerText()).trim()
       console.log(`${tag}: away card ${JSON.stringify((await away.innerText()).replace(/\s+/g, ' '))}`)
