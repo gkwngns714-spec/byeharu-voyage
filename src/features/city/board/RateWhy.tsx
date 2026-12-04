@@ -21,8 +21,8 @@ import type { Money } from '../corp/money'
 /** The figure, signed, and its span's word beside it. */
 function Grand({ n, unit, muted = false }: { n: number | null; unit: string; muted?: boolean }) {
   return (
-    <span className="flex flex-wrap items-baseline gap-x-2 whitespace-nowrap">
-      <span className={`text-t-grand font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>{n === null ? '—' : signed(n)}</span>
+    <span className="flex items-baseline gap-x-2 whitespace-nowrap">
+      <span className={`text-[1.375rem] leading-8 sm:text-t-grand sm:leading-[3rem] font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>{n === null ? '—' : signed(n)}</span>
       <span className="text-t-body text-ink-muted">{unit}</span>
     </span>
   )
@@ -57,7 +57,7 @@ export function RateWhy({ board, money }: { board: Board; money: Money }) {
         data-testid="hq-bridge-rate"
         data-span="24h"
         data-per-hour={rate.per_hour}
-        className="-mx-1 flex min-h-14 min-w-0 flex-wrap items-center gap-x-2 rounded-control px-1 text-left tabular-nums transition hover:bg-desk-raised"
+        className="-mx-1 flex min-h-14 min-w-0 items-center gap-x-2 rounded-control px-1 text-left tabular-nums transition hover:bg-desk-raised"
       >
         <span className="flex items-center gap-1 whitespace-nowrap" data-testid="hq-rate-figure" data-fresh={fresh}>
           {fresh ? <span className="text-t-figure text-ink-muted">{t('hq.measuring')}</span> : <Grand n={rate.per_hour} unit={unit} />}

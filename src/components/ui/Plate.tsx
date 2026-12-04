@@ -13,24 +13,33 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 const FACE = 'bv-plate-face inline-flex min-w-0 flex-col items-start justify-center rounded-plate border px-2 py-1 text-left shadow-plate'
 
 function Words({ label, children, name, tag, foot }: { label?: ReactNode; children?: ReactNode; name: boolean; tag?: ReactNode; foot?: ReactNode }) {
+  // her ship count is tied to the name's LAST word (no break between them): a pair that does not fit the first line widens the plate
+  // (min-content) as a long word does, and the count never drops alone to a line of its own
+  const countTag = tag !== undefined && typeof children === 'string'
+  const cut = countTag ? (children as string).lastIndexOf(' ') + 1 : 0
   const figure =
     children !== undefined && (
       <span className={`max-w-full text-t-body leading-5 font-bold tabular-nums text-ink ${name ? 'font-name' : ''}`} data-name={name ? '' : undefined}>
-        {children}
+        {countTag ? (
+          <>
+            {(children as string).slice(0, cut)}
+            <span className="whitespace-nowrap">
+              {(children as string).slice(cut)}
+              <span className="ml-1.5 text-t-caption font-normal leading-4 text-ink-muted">{tag}</span>
+            </span>
+          </>
+        ) : (
+          <>
+            {children}
+            {tag !== undefined && <span className="ml-1.5 text-t-caption font-normal leading-4 text-ink-muted">{tag}</span>}
+          </>
+        )}
       </span>
     )
   return (
     <>
       {label !== undefined && <span className="max-w-full text-t-caption leading-4 text-ink-muted">{label}</span>}
-      {/* a `tag` (her ship count) stands small beside the name on its line, and turns under it when the line is full */}
-      {tag !== undefined ? (
-        <span className="flex max-w-full flex-wrap items-baseline gap-x-1.5">
-          {figure}
-          <span className="text-t-caption leading-4 text-ink-muted">{tag}</span>
-        </span>
-      ) : (
-        figure
-      )}
+      {figure}
       {/* a `foot` stands under the name: the plate's second and third lines (her state, her bar) */}
       {foot !== undefined && <span className="flex w-full min-w-0 flex-col gap-1">{foot}</span>}
     </>
