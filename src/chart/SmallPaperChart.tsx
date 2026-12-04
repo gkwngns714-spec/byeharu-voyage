@@ -38,6 +38,9 @@ interface NameSpec {
  *  the name needs the room, so the name slides inward until it lies inside the sheet, at any text. Only the UP-AND-DOWN place is
  *  measured (in layout, and again when the sheet or a name changes size): if the two names would cover each other, the second goes to
  *  the other side of its mark (the first, if that is not enough). */
+/** How far inside the sheet's inner rule a name keeps (px): the rule stands about 4 px in, and a name stands a few clear of it (the Map's rule). */
+const EDGE = 8
+
 function ChartNames({ a, b }: { a: NameSpec; b: NameSpec }) {
   const rows = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)]
   const specs = [a, b]
@@ -57,7 +60,7 @@ function ChartNames({ a, b }: { a: NameSpec; b: NameSpec }) {
       }
       const apart = (x: DOMRect, y: DOMRect) => x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top
       const top = sheet.getBoundingClientRect().top
-      const inside = (r: DOMRect) => r.top >= top - 0.5 && r.bottom <= top + high + 0.5
+      const inside = (r: DOMRect) => r.top >= top + EDGE - 0.5 && r.bottom <= top + high - EDGE + 0.5
       // the wanted sides first, then the second one flipped, then the first, then both
       for (const [fa, fb] of [[false, false], [false, true], [true, false], [true, true]]) {
         const ra = put(0, fa ? !a.below : a.below)
@@ -81,10 +84,10 @@ function ChartNames({ a, b }: { a: NameSpec; b: NameSpec }) {
         <div
           key={i}
           ref={rows[i]}
-          className={`pointer-events-none absolute inset-x-0 flex ${n.right ? '' : 'flex-row-reverse text-right'}`}
+          className={`pointer-events-none absolute inset-x-2 flex ${n.right ? '' : 'flex-row-reverse text-right'}`}
           style={n.below ? { top: `calc(${n.at.y * 100}% + 3px)` } : { bottom: `calc(${(1 - n.at.y) * 100}% + 3px)` }}
         >
-          <span aria-hidden className="min-w-0 shrink" style={{ flexBasis: `calc(${(n.right ? n.at.x : 1 - n.at.x) * 100}% + ${GAP}px)` }} />
+          <span aria-hidden className="min-w-0 shrink" style={{ flexBasis: `calc(${(n.right ? n.at.x : 1 - n.at.x) * 100}% + ${2 * EDGE * (n.right ? n.at.x : 1 - n.at.x) - EDGE + GAP}px)` }} />
           <span
             data-name=""
             className="w-max max-w-[62%] min-w-min shrink-0 font-name text-t-caption leading-4 font-bold break-keep text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
