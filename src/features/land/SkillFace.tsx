@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bar, Button, Card, GroupHeading, Icon, Note, Row, Tile, TileField, Tray, goodIcon, type TrayDetent } from '../../components/ui'
+import { Bar, Button, Crate, GroupHeading, Note, Row, Tile, TileField, Tray, type TrayDetent } from '../../components/ui'
 import { formatInt } from '../../lib/format'
 import { properName, translate, useLocale, useT } from '../../lib/i18n'
 import { cmdLandSend, type LandJob, type LandView, type Refusal } from '../../lib/rpc'
@@ -31,17 +31,18 @@ export function SkillFace({ v }: { v: Lit }) {
 
   return (
     <div data-testid="land-skill" data-skill={v.skill.code}>
-      <Card data-testid="land-level">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-t-card" data-testid="land-level-n" data-level={v.skill.level}>
+      {/* THE LEVEL: its word, its figure, and one tall bar toward the next */}
+      <section className="min-w-0" data-card="" data-testid="land-level">
+        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-t-card text-ink" data-testid="land-level-n" data-level={v.skill.level}>
             {`${name} ${formatInt(v.skill.level)}`}
           </span>
-          <span className="text-t-body tabular-nums text-ink-muted">
+          <span className="text-t-body font-semibold tabular-nums text-ink-muted">
             {v.skill.next_at === null ? t('land.top') : t('land.expOf', { a: formatInt(v.skill.points), b: formatInt(v.skill.next_at) })}
           </span>
         </div>
-        <Bar pct={levelFill(v.skill)} label={name} tone="accent" className="mt-1" />
-      </Card>
+        <Bar pct={levelFill(v.skill)} size="tall" label={name} tone="accent" className="mt-1.5" />
+      </section>
       {/* the field stands on the page, not in a card: a card's own margin left a phone one tile across */}
       <div className="mt-4" data-testid="land-jobs">
         <GroupHeading>{t('land.jobs')}</GroupHeading>
@@ -51,7 +52,7 @@ export function SkillFace({ v }: { v: Lit }) {
               key={j.code}
               tap="whole"
               state={j.open ? 'rest' : 'muted'}
-              mark={<Icon name={goodIcon(j.good, goods[j.good]?.category ?? '')} size={22} className={j.open ? 'text-accent' : 'text-ink-faint'} />}
+              mark={<Crate code={j.good} category={goods[j.good]?.category ?? ''} size="md" className={j.open ? '' : 'opacity-45 grayscale'} />}
               name={goodName(j.good)}
               meta={
                 <span data-testid="land-job-land">
@@ -212,7 +213,7 @@ function SendFoot({ job, v, refusal, busy, send }: { job: LandJob; v: Lit; refus
           </Note>
         )}
       </div>
-      <Button variant="primary" className="mt-2 w-full" busy={busy} disabled={busy || !job.open} onClick={send} data-testid="land-send">
+      <Button variant="primary" size="lg" className="mt-2 w-full" busy={busy} disabled={busy || !job.open} onClick={send} data-testid="land-send">
         {t('land.send')}
       </Button>
     </>

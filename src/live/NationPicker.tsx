@@ -1,4 +1,4 @@
-import { Hint, TileChoice, TileGrid } from '../components/ui'
+import { ChoiceRows, Hint } from '../components/ui'
 import { useT } from '../lib/i18n'
 import { HullCountry } from './HullCountry'
 import { useWorld } from './worldStore'
@@ -8,9 +8,40 @@ import { useWorld } from './worldStore'
 // that is `joinable` as the server serves it in `snapshot.nations` - the ten, and the pirates only when the owner sets
 // pirates_joinable. The thirteen local rulers, and the pirates until then, are never a choice (cmd.found_house /
 // cmd.change_country refuse them, E_MINOR_POWER). `great` stays the Codex's word for a power; it is not this list. Alphabetical,
-// as chips — the flag and the name through HullCountry. Two callers: Start your company
+// the flag and the name through HullCountry, as the paper's own choice rows (the renewal, 2026-12-04: `ChoiceRows`, two to a
+// line, three from the desk; it was a grid of boxed tiles). Two callers: Start your company
 // (SignTheBook) and Profile's change of country. It chooses; the server decides (cmd.found_house,
 // cmd.change_country) and its refusal is printed by the caller.
+/** THE COUNTRIES AS ONE CHOICE, drawn once: the picker below (the world's own list) and the restart form (the list its card
+ *  serves) both draw this. Alphabetical order is the caller's; a press only selects. */
+export function NationChoice({
+  codes,
+  value,
+  onChange,
+  label,
+  prefix = 'nation',
+  ...rest
+}: {
+  codes: readonly string[]
+  value: string
+  onChange: (code: string) => void
+  /** Names the set for assistive tech. Not painted. */
+  label: string
+  /** Each row's test id is `<prefix>-<code>`. */
+  prefix?: string
+} & { 'data-testid'?: string }) {
+  return (
+    <ChoiceRows
+      label={label}
+      value={value}
+      onChange={onChange}
+      grid
+      rows={codes.map((code) => ({ value: code, label: <HullCountry nation={code} />, testid: `${prefix}-${code}` }))}
+      {...rest}
+    />
+  )
+}
+
 export function NationPicker({
   value,
   onChange,
@@ -31,25 +62,14 @@ export function NationPicker({
     .sort((a, b) => a.name.localeCompare(b.name))
   return (
     <>
-    {/* THE POWERS A COMPANY MAY SAIL FOR AS ONE ORDERED GRID (owner, 2026-10-31) — equal cells on fixed column lines,
-    alphabetical, never a ragged wall of pills.
-    A WORDS GRID (owner, 2026-11-12): in three fixed columns at 320 px "카스티야-에스파냐", "The Netherlands" and "Portugal" stood
-    out of their tiles and over their neighbours. Two columns on a phone, three from the desk, and a cell is never narrower
-    than its flag and name. */}
-    <TileGrid label={label} words={2} wordsWide={3} data-testid="nation-picker">
-      {nations.map((n) => (
-        <TileChoice key={n.code} on={n.code === value} onClick={() => onChange(n.code)} data-testid={`nation-${n.code}`}>
-          <HullCountry nation={n.code} />
-        </TileChoice>
-      ))}
-    </TileGrid>
-    {/* WHAT THE SKULL COSTS (0380), said before she picks: the pirate power is at war with every country (public.power_relations), so every
-        crown port prices her at the war rate, and no pirate home keeps a yard. The server names the power (`pirate`); the words are one line. */}
-    {nationByCode[value]?.pirate && (
-      <Hint className="mt-2" data-testid="nation-skull">
-        {t('found.skull')}
-      </Hint>
-    )}
+      <NationChoice codes={nations.map((n) => n.code)} value={value} onChange={onChange} label={label} data-testid="nation-picker" />
+      {/* WHAT THE SKULL COSTS (0380), said before she picks: the pirate power is at war with every country (public.power_relations), so every
+          crown port prices her at the war rate, and no pirate home keeps a yard. The server names the power (`pirate`); the words are one line. */}
+      {nationByCode[value]?.pirate && (
+        <Hint className="mt-2" data-testid="nation-skull">
+          {t('found.skull')}
+        </Hint>
+      )}
     </>
   )
 }

@@ -17,6 +17,8 @@ This block is the current state. The hand-off blocks further down (2026-11-13 an
 8. `sea-asks-more`, section 3: hull and gear figures and the reachability proof first; dark.
 `hq-cities`: build dark, numbers are the owner's (R2). Every deploy rule, gate and after-check in CLAUDE.md stands. Anything marked default or PROPOSED: build it as data, say "decided by default".
 
+**2026-12-04 ~15:45 KST, #909 Renewal 2 live (`0f06df8`):** You, Levels, Profile, Land, welcome and sign-in in the port's language. Merged with acceptance-shard 2/6 red on `tests/drive.nav.spec.ts:53` ("/city showed a loading skeleton on its second visit"), the same red main had at `08a4a04`; it is still open on main. Follow-up #918 (draft): Mining lines, Logbook slots, captain level bars, Land card.
+
 **2026-12-04 ~11:00 KST, renewal live so far:** #903 foundation, #904 FleetPicture, #905 Fleets, #908 HQ (live `08a4a04`). Open: #906 Map (rebased on HQ, CI), #907 Trade (CI; another Fable session also pushes fixes to renewal-hq/renewal-trade, source unknown). A squash merge carrying a "[skip ci]" WIP commit skipped main's publish once (#905): merge with --subject/--body. Next: Map, Trade, then slice 2 (every other screen), slice 3 (delete the old).
 
 **2026-12-03 ~23:15 KST, session closed mid-work again; resumed.** The four builders' unsaved work (HQ, Trade, Map, Fleets) was checkpointed as WIP commits and pushed on `renewal-hq`, `renewal-trade`, `renewal-map`, `renewal-fleets`; four builders restarted on them. #903 waiting on its last acceptance shard, then merge; then FleetPicture PR; then the four slices in order. Nothing of the renewal live yet.

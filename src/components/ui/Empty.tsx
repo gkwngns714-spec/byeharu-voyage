@@ -15,14 +15,24 @@ import type { IconName } from './icons'
 export function Empty({
   children,
   icon,
+  bare = false,
   className = '',
   ...rest
 }: {
   children: ReactNode
   /** The glyph of what would stand here (`icons.ts`): drawn on a disc over the line. Unset, the well is the line alone. */
   icon?: IconName
+  /** ONE QUIET LINE, no well: inside a block that already frames it (a desk block, a paper), where a well is a box in a box. */
+  bare?: boolean
   className?: string
 } & { 'data-testid'?: string }) {
+  if (bare) {
+    return (
+      <p className={`break-words text-t-label text-ink-muted ${className}`} data-empty-bare="" {...rest}>
+        {children}
+      </p>
+    )
+  }
   if (icon === undefined) {
     return (
       <p className={`rounded-control border border-hairline px-3 py-3 text-t-caption text-ink-muted ${className}`} {...rest}>

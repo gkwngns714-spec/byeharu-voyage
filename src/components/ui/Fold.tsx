@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } fr
 import { Icon } from './Icon'
 import { KEEP_WORDS_CLASS } from './tileStyles'
 import { TRAIL_FIGURE_CLASS } from './typography'
-import { DetailFoldContext, notePress, pressedTrigger, scrollAtPress, scrollerOf } from './foldPlace'
+import { DetailFoldContext, notePress, ownScrollCount, pressedTrigger, scrollAtPress, scrollerOf } from './foldPlace'
 import { useT } from '../../lib/i18n'
 
 // HQ's folds (foldPlace.ts says why and where). Three pieces: the provider HQ mounts, an area with its slot, and the fold itself.
@@ -11,12 +11,11 @@ import { useT } from '../../lib/i18n'
  *  known before the page mounts). */
 export function DetailFolds({ children }: { children: ReactNode }) {
   useEffect(() => {
-    const note = (e: Event) => notePress(e.target)
-    document.addEventListener('pointerdown', note, true)
-    document.addEventListener('click', note, true)
+    const note = (e: Event) => notePress(e)
+    const kinds = ['pointerdown', 'keydown', 'click', 'wheel', 'touchmove'] as const
+    for (const k of kinds) document.addEventListener(k, note, { capture: true, passive: true })
     return () => {
-      document.removeEventListener('pointerdown', note, true)
-      document.removeEventListener('click', note, true)
+      for (const k of kinds) document.removeEventListener(k, note, { capture: true })
     }
   }, [])
   return <DetailFoldContext.Provider value>{children}</DetailFoldContext.Provider>
@@ -67,7 +66,14 @@ function useScrollBack(ref: RefObject<HTMLElement | null>) {
     // where the page stood at the press that opened it (foldPlace.ts scrollAtPress), else where it stands now
     const was = scroller ? (scrollAtPress(scroller) ?? scroller.scrollTop) : null
     return () => {
-      if (scroller && was !== null) scroller.scrollTop = was
+      if (!scroller || was === null) return
+      scroller.scrollTop = was
+      // and once more on the next frame, after the close has committed and laid out (a box under her that shrank with the fold may
+      // have clamped the scroll for that frame); never over a scroll of her own made since
+      const own = ownScrollCount()
+      requestAnimationFrame(() => {
+        if (ownScrollCount() === own && scroller.scrollTop !== was) scroller.scrollTop = was
+      })
     }
   }, [ref])
 }

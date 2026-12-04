@@ -22,7 +22,7 @@ test('a new company is welcomed once: who, the goal, the first press; Start clos
   await expect(card.getByTestId('welcome-who')).toHaveText(/^Your trading house · Lisbon, 1[5-6]\d\d$/)
   // the goal: the goal card's own line, and a ring that says the same to a screen reader
   await expect(card.getByTestId('welcome-goal')).toHaveText('Second ship · materials 0 / 4', { timeout: 60_000 })
-  await expect(card.getByTestId('welcome-ring')).toHaveAttribute('aria-label', 'Second ship · materials 0 / 4')
+  await expect(card.getByTestId('welcome-bar').getByRole('meter')).toHaveAttribute('aria-label', 'Second ship · materials 0 / 4')
   await expect(page.getByTestId('goal-second-ship')).toHaveText('Second ship · materials 0 / 4')
   await expect(card.getByTestId('welcome-first')).toHaveText('First: press a good’s green line, then Buy & sell.')
   // an overlay: out of the flow (fixed), and the page does not scroll sideways
