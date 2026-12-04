@@ -18,11 +18,17 @@ import type { Money } from '../corp/money'
 // 2026-12-03 (docs/design/renewal-2026-12-03/b-port.md): THE DESK'S ONE HERO FIGURE (44 px), HQ's ONE money reading (corp/money.ts):
 // the served rate an hour when the board serves it, else TODAY's coin from the Report (the same ledger History lists), never nothing.
 
+/** The figure's size on a phone follows its LENGTH only (the data, never a press): the rate is the biggest thing on the desk, and a long
+ *  one steps down so it still stands in the left column at 390. Up to 6 characters (+8,670) 31 px; 7 (+16,667) 28 px; 8 or more
+ *  (+248,087) 26 px, and only there may "/ hour" stand under the figure. From `sm` up the one hero size (t-grand). */
+const phoneSize = (len: number) => (len <= 6 ? 'text-[1.9375rem] leading-9' : len === 7 ? 'text-[1.75rem] leading-8' : 'text-[1.625rem] leading-8')
+
 /** The figure, signed, and its span's word beside it. */
 function Grand({ n, unit, muted = false }: { n: number | null; unit: string; muted?: boolean }) {
+  const text = n === null ? '—' : signed(n)
   return (
-    <span className="flex items-baseline gap-x-2 whitespace-nowrap">
-      <span className={`text-[1.375rem] leading-8 sm:text-t-grand sm:leading-[3rem] font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>{n === null ? '—' : signed(n)}</span>
+    <span className={`flex items-baseline gap-x-2 whitespace-nowrap ${text.length >= 8 ? 'max-sm:flex-wrap' : ''}`}>
+      <span className={`${phoneSize(text.length)} sm:text-t-grand sm:leading-[3rem] font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`} data-len={text.length}>{text}</span>
       <span className="text-t-body text-ink-muted">{unit}</span>
     </span>
   )
