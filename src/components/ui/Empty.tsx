@@ -12,6 +12,8 @@ import type { IconName } from './icons'
 // A DRAWN MARK OVER ONE SHORT LINE (2026-11-23, visual pass 2: "empty-state screens that are just a sentence"). With `icon`, the well
 // stands its glyph on a disc over the line, centred, so an empty card reads as a picture of what would be there (a crate for an empty
 // store, a tricorne for no captains) rather than as a grey sentence. The line stays the one sentence it was; the mark adds no word.
+// NO BOX (renewal 2026-12-03, b-port.md: the desk has no boxes): the well is its line, and its mark where it has one; nothing is drawn
+// around them.
 export function Empty({
   children,
   icon,
@@ -25,13 +27,13 @@ export function Empty({
 } & { 'data-testid'?: string }) {
   if (icon === undefined) {
     return (
-      <p className={`rounded-control border border-hairline px-3 py-3 text-t-caption text-ink-muted ${className}`} {...rest}>
+      <p className={`px-3 py-3 text-t-caption text-ink-muted ${className}`} {...rest}>
         {children}
       </p>
     )
   }
   return (
-    <div className={`flex flex-col items-center gap-2 rounded-control border border-hairline px-3 py-4 text-center ${className}`} data-empty-mark={icon} {...rest}>
+    <div className={`flex flex-col items-center gap-2 px-3 py-4 text-center ${className}`} data-empty-mark={icon} {...rest}>
       <span className="flex h-11 w-11 items-center justify-center rounded-chip bg-surface-2 text-accent" aria-hidden="true">
         <Icon name={icon} size={24} strokeWidth={1.5} />
       </span>

@@ -42,7 +42,7 @@ export function StatsChart({
         aria-label={title}
         aria-expanded={paper.open}
         data-fold-trigger=""
-        className={`block min-h-11 min-w-0 text-left ${look === 'line' ? 'flex-1' : 'w-full'} ${className}`}
+        className={`block min-h-11 min-w-0 rounded-tile text-left ${look === 'line' ? 'flex-1' : 'w-full'} ${className}`}
         data-testid="stats-chart-tap"
       >
         {look === 'chart' ? (
