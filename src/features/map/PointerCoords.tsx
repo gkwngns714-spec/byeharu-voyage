@@ -68,7 +68,7 @@ export function PointerCoords({ chart, box }: { chart: RefObject<HTMLElement | n
   return (
     <p
       data-testid="map-pointer-coords"
-      className="pointer-events-none flex h-5 items-center rounded-chip bg-surface/90 px-2 text-t-caption tabular-nums text-ink-muted"
+      className="pointer-events-none flex h-5 items-center rounded-full border border-paper-chart-coast/40 bg-paper-chart-sea/90 px-2 text-t-caption tabular-nums text-[#5c4b35]"
     >
       {text}
     </p>

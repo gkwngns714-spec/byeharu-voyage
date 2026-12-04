@@ -68,6 +68,7 @@ export {
   formatGameClock,
   formatKoreaTime,
   gameSunInstantMs,
+  gameHourAt,
   type Season,
   type GameDate,
 } from './time'

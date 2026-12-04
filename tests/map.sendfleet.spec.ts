@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fitToViewBox } from '../src/lib/geo'
-import { FIT_PADDING, openingBounds } from '../src/chart'
+import { FIT_PADDING, OPENING_MIN_SPAN_DEG, openingBounds } from '../src/chart'
 import { sailOrigin, sailTarget } from '../src/domain/passage'
 import { REAL_PORTS, dockedFleet, portAt } from './mapWorld.fixture'
 import { ready, reachable } from './appReady.fixture'
@@ -99,8 +99,8 @@ test.describe('the opening frame is never a frame of empty water', () => {
   test('a fleet lying in a harbour is not re-framed — the rule only widens', () => {
     const lisbon = { lat: 38.72, lon: -9.13 }
     const bounds = openingBounds([lisbon], [lisbon], WORLD, PHONE_ASPECT)
-    // 12° across is `OPENING_MIN_SPAN_DEG`'s own floor, untouched by the coast rule.
-    expect(bounds.maxLon - bounds.minLon).toBeCloseTo(12, 6)
+    // the floor (`OPENING_MIN_SPAN_DEG`) across is the opening frame's own floor, untouched by the coast rule.
+    expect(bounds.maxLon - bounds.minLon).toBeCloseTo(OPENING_MIN_SPAN_DEG, 6)
     expect(harboursIn(opensOn(lisbon)).length).toBeGreaterThan(1)
   })
 })

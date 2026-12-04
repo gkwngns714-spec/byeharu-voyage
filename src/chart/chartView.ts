@@ -465,7 +465,7 @@ export const SEA_NAME_SPAN_LIMIT = Number.POSITIVE_INFINITY
  * across — Lisboa with Porto, Cádiz, Sevilla and the Straits on one sheet, which is the first
  * voyage the game is asking for. It only ever WIDENS a frame; fleets spread wider keep their own.
  */
-export const OPENING_MIN_SPAN_DEG = 12
+export const OPENING_MIN_SPAN_DEG = 8
 
 /**
  * The width below which the chart is treated as a phone rather than a small desktop.

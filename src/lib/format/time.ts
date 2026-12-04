@@ -372,6 +372,13 @@ export function gameSunInstantMs(nowMs: number): number {
   return nowMs - (((nowMs % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY) + gameTimeOfDayMs(nowMs)
 }
 
+/** The hour of the day over a place, 0-24, by the game's clock (the sun's: every player sees the same dawn there). The ONE reading
+ *  of "what hour is it at this harbour": HQ's quay and the Map's harbour picture both draw their sky from it. */
+export function gameHourAt(nowMs: number, lon: number): number {
+  const utc = (((gameSunInstantMs(nowMs) % MS_PER_DAY) + MS_PER_DAY) % MS_PER_DAY) / 3_600_000
+  return (((utc + lon / 15) % 24) + 24) % 24
+}
+
 /** A CALENDAR DATE in the viewer's language — the one door to Intl for dates, so no screen spells
  *  a locale of its own. `opts` are Intl.DateTimeFormat's ("Oct 20, 2026" · "2026년 10월 20일"). */
 export function formatDate(atMs: number, opts: Intl.DateTimeFormatOptions): string {

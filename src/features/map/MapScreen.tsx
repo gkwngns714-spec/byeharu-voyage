@@ -30,6 +30,8 @@ import { FleetRoster } from './FleetRoster'
 import { PlaceOrder } from './PlaceOrder'
 import { PortLine } from './placeLine'
 import { RouteBar } from './RouteBar'
+import { RoutePill } from './RoutePill'
+import type { OrderCourse } from './orderCourse'
 import { useChartTap } from './useChartTap'
 import { useGoToTaker } from './useGoToTaker'
 import { useMapLayers } from './useMapLayers'
@@ -250,9 +252,9 @@ function MapChart({
   const mark = useGoToTaker({ chart, harbourRows, trafficRows, setSelection })
 
   // THE COURSE OF THE ORDER IN HAND (PlaceOrder.tsx hands it up): drawn on the chart while a place is chosen.
-  const [orderCourse, setOrderCourse] = useState<[number, number][][] | null>(null)
+  const [orderCourse, setOrderCourse] = useState<OrderCourse | null>(null)
   const orderD = useMemo(
-    () => (place && orderCourse ? loopD(orderCourse.map((leg) => leg.map(([lat, lon]) => ({ lat, lon })))) : null),
+    () => (place && orderCourse ? loopD(orderCourse.legs.map((leg) => leg.map(([lat, lon]) => ({ lat, lon })))) : null),
     [place, orderCourse],
   )
 
@@ -381,6 +383,8 @@ function MapChart({
           keepOut={keepOut}
           plates={
             box && (
+              <>
+              {orderCourse && !route.routeView && <RoutePill course={orderCourse} box={box} unitsPerPx={surface.unitsPerPx} />}
               <FleetPlates
                 fleets={model.fleets}
                 places={plates.places}
@@ -393,6 +397,7 @@ function MapChart({
                 sizes={plateSizes}
                 onSize={onPlateSize}
               />
+              </>
             )
           }
         />

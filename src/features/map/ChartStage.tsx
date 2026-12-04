@@ -3,6 +3,7 @@ import type { LatLon } from '../../lib/geo'
 import { ChartCanvas, clampView, type ChromeBox, fitView, GoToMarker, Minimap, minimapChosen, useMinimapPrefs, ViewControls, type MapSelection, type PathStop, type ZonesOnChart } from '../../chart'
 import { useT } from '../../lib/i18n'
 import { PointerCoords } from './PointerCoords'
+import { ScaleBar } from './ScaleBar'
 import { viewLeftFrame } from './frame'
 import type { MapModel } from './useMapModel'
 
@@ -108,6 +109,7 @@ export function ChartStage({
               words={{ fold: t('map.miniFold'), open: t('map.miniOpen'), size: t('map.miniSize') }}
             />
           )}
+          <ScaleBar box={box} unitsPerPx={surface.unitsPerPx} />
         </div>
       </div>
     </div>

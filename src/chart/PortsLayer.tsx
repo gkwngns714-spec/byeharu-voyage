@@ -203,15 +203,11 @@ export const PortsLayer = memo(function PortsLayer({
             )}
 
             {selected && (
-              <circle
-                cx={x}
-                cy={y}
-                r={px(GLYPH.destinationRingRadius + 4)}
-                className="fill-none stroke-ink/60"
-                strokeWidth={GLYPH.glyphStroke}
-                vectorEffect="non-scaling-stroke"
-                pointerEvents="none"
-              />
+              <g pointerEvents="none" data-testid="map-destination-ring">
+                {/* the mock's destination: a cream collar under a bold red ring, so it reads on land and on sea */}
+                <circle cx={x} cy={y} r={px(GLYPH.destinationRingRadius + 4)} className="fill-none stroke-paper-chart-sea" strokeWidth={GLYPH.glyphStroke * 4.2} strokeOpacity={0.9} vectorEffect="non-scaling-stroke" />
+                <circle cx={x} cy={y} r={px(GLYPH.destinationRingRadius + 4)} className="fill-none stroke-paper-chart-route" strokeWidth={GLYPH.glyphStroke * 2} vectorEffect="non-scaling-stroke" />
+              </g>
             )}
           </g>
         )

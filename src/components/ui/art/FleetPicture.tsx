@@ -28,6 +28,8 @@ import { Scene } from './Scene'
 export type FleetPlace = 'quay' | 'card' | 'map' | 'hulls'
 
 const MAP_HULLS = 3
+/** the chart mark's hulls stand this tall (px) over her plate: a fleet is the brightest, biggest named thing on the paper */
+const MAP_HULL_H = 46
 const CARD = {
   // `plate`: the left part of the frame her plate stands over, kept clear of her hulls (the tall frame's plate is over the sky)
   band: { w: 358, h: 112, wl: 98, maxS: 0.95, plate: 0.42 },
@@ -58,8 +60,22 @@ export type FleetPictureProps = Common &
 
 /** HER PLATE, the same on every place: her state (glyph and word) and her COUNT on its first line, her name (whole) under it.
  *  `lead` stands before her name (the chart mark's small hulls); `bright` is the chart's brightest edge. */
-function FleetPlate({ name, n, state, onClick, on, lead, bright = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; bright?: boolean }) {
+function FleetPlate({ name, n, state, onClick, on, lead, bright = false, oneLine = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; bright?: boolean; oneLine?: boolean }) {
   const t = useT()
+  // THE CHART'S TAG (the mock): her state's glyph, her name and her count on ONE line, under her ships
+  if (oneLine) {
+    return (
+      <Plate name onClick={onClick} on={on} aria-pressed={onClick === undefined ? undefined : on} className={bright ? 'border-brass! bg-night-deep!' : ''}>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <StateGlyph state={state} />
+          <span>{name}</span>
+          <span className="font-sans text-t-label text-brass tabular-nums" data-fleet-count={n}>
+            {t('ui.fleetCount', { n })}
+          </span>
+        </span>
+      </Plate>
+    )
+  }
   return (
     <Plate
       label={
@@ -173,7 +189,7 @@ export function FleetPicture(props: FleetPictureProps) {
 
   // the chart's mark (and a row's hulls: the same drawing, taller, with no plate)
   const b = fleetBounds(kinds.slice(0, MAP_HULLS))
-  const tall = props.place === 'hulls' ? (props.height ?? 40) : 22
+  const tall = props.place === 'hulls' ? (props.height ?? 40) : MAP_HULL_H
   const hulls =
     art === '' ? undefined : (
       <svg
@@ -188,9 +204,11 @@ export function FleetPicture(props: FleetPictureProps) {
       />
     )
   if (props.place === 'hulls') return <span className={`inline-flex shrink-0 ${className}`} {...data}>{hulls}</span>
+  // her ships over her plate (the mock's mark: the group's picture, then her name tag with her state and count under it)
   return (
-    <span className={`inline-flex max-w-full ${className}`} {...data}>
-      <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} lead={hulls} bright />
+    <span className={`inline-flex max-w-full flex-col items-start ${className}`} {...data}>
+      {hulls !== undefined && <span className="ml-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]">{hulls}</span>}
+      <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} bright oneLine />
     </span>
   )
 }

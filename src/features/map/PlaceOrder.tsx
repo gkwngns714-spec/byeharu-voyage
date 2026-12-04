@@ -1,6 +1,10 @@
 import { useEffect, type ReactNode } from 'react'
+import { orderFigures } from './orderFigures'
+import type { OrderCourse } from './orderCourse'
 import { useNavigate } from 'react-router-dom'
-import { Button, FleetPicture, Icon, seaName, Skyline, skylineOf, type BerthState } from '../../components/ui'
+import { Button, FleetPicture, Icon, PortScene, seaName, skylineOf, type BerthState } from '../../components/ui'
+import { useShellState } from '../../app/shellState'
+import { gameHourAt } from '../../lib/format'
 import type { FleetView } from '../../lib/rpc'
 import { whereabouts } from '../../domain/fleet'
 import { useCommandDraft } from '../../domain/order'
@@ -49,7 +53,7 @@ export function PlaceOrder({
   /** 0526: a city she knows but does not have in sight: its name and the sending, and nothing about it. */
   unseen?: boolean
   /** The course of the fleet in hand, as the server judged it ([lat, lon] legs), for the chart to draw; null while unknown. */
-  onCourse: (legs: [number, number][][] | null) => void
+  onCourse: (course: OrderCourse | null) => void
 }) {
   const t = useT()
   const locale = useLocale()
@@ -61,6 +65,8 @@ export function PlaceOrder({
   const fleets = inArmada.size === 0 ? flow.fleets : flow.fleets.filter((f) => !inArmada.has(f.id))
   const draftId = useCommandDraft((s) => s.fleetId)
   const culture = useWorld((s) => (dest.kind === 'port' ? s.portByCode[dest.code]?.culture : undefined))
+  const lon = useWorld((s) => (dest.kind === 'port' ? (s.portByCode[dest.code]?.lon ?? 0) : 0))
+  const { nowMs } = useShellState()
   const roadsNm = useWorld((s) => (dest.kind === 'port' ? (s.portByCode[dest.code]?.roadstead.nm ?? 0) : 0))
   const goers = fleets.filter((f) => canGo(flow.standingOf(f)))
   const pickedId = flow.picked ?? (goers.find((f) => f.id === draftId) ?? goers[0])?.id ?? null
@@ -70,17 +76,29 @@ export function PlaceOrder({
   const sent = picked !== null && flow.act?.state === 'sent' && flow.act.fleetId === picked.id
   // HER COURSE ON THE CHART, where the order is chosen (the owner's law 4): the one the dry run judged.
   const course = picked !== null && canGo(flow.standingOf(picked)) ? flow.courseOf(picked) : null
+  const figures = picked !== null ? orderFigures(picked, flow) : null
+  const nm = figures?.nm ?? null
+  const days = figures?.days ?? null
   useEffect(() => {
-    onCourse(course)
-  }, [course, onCourse])
+    onCourse(course ? { legs: course, nm, days } : null)
+  }, [course, nm, days, onCourse])
   useEffect(() => () => onCourse(null), [onCourse])
 
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label={flow.destName} data-testid="map-detail-tray" data-unseen={unseen || undefined}>
       {/* THE HARBOUR'S PICTURE on a desktop's column (its regional skyline, from the served culture): decoration, never on a phone's strip */}
       {dest.kind === 'port' && !unseen && (
-        <div className="mx-4 mt-3 hidden overflow-hidden rounded-tile border border-plate-edge lg:block" data-testid="map-harbour-skyline-band">
-          <Skyline kind={skylineOf(culture)} height={112} data-testid="map-harbour-skyline" />
+        <div className="relative mx-4 mt-3 hidden h-[150px] overflow-hidden rounded-tile border border-plate-edge lg:block" data-testid="map-harbour-skyline-band">
+          {/* the harbour as the port's own picture (the mock): its town on the hills, the quay and the water, the sky of the GAME's hour there */}
+          <PortScene
+            kind={skylineOf(culture)}
+            hour={gameHourAt(nowMs, lon)}
+            label={flow.destName}
+            doors={[]}
+            berths={[]}
+            className="absolute inset-x-0 bottom-0"
+            data-testid="map-harbour-skyline"
+          />
         </div>
       )}
       <header className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-2">
@@ -101,11 +119,6 @@ export function PlaceOrder({
             )}
           </div>
         </div>
-        {dest.kind === 'port' && !unseen && (
-          <Button variant="secondary" size="sm" onClick={() => navigate(`/city?port=${dest.code}`)} data-testid="map-hq-here">
-            {t('map.hqHere')}
-          </Button>
-        )}
       </header>
 
       <div className="bv-scroll min-h-0 flex-1 overflow-y-auto px-4">
@@ -171,6 +184,12 @@ export function PlaceOrder({
           <Icon name="ship" size={20} />
           {picked ? t('map.sendLine', { name: picked.name, insured: flow.insureOf(picked) ? t('map.insuredTag') : '' }) : t('map.send')}
         </Button>
+        {/* THE SECOND CHOICE under the one brass button (the mock): HQ at this harbour, an outline */}
+        {dest.kind === 'port' && !unseen && (
+          <Button variant="secondary" size="lg" className="mt-2 w-full" onClick={() => navigate(`/city?port=${dest.code}`)} data-testid="map-hq-here">
+            {t('map.hqHere')}
+          </Button>
+        )}
       </footer>
     </section>
   )

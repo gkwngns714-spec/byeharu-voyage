@@ -11,7 +11,7 @@ import type { ChromeBox, FleetOnChart, MapPort } from '../../chart'
 
 /** How far from her point the plate stands, and the room one plate takes until the browser has measured it (CSS px). */
 export const LIFT = 26
-export const PLATE_H = 50
+export const PLATE_H = 92
 const GAP = 4
 /** No plate stands closer than this to the glass's edge. */
 const EDGE = 4

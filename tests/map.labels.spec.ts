@@ -14,6 +14,7 @@ import {
   mapPortsOf,
   minTierForSpan,
   openingBounds,
+  OPENING_MIN_SPAN_DEG,
   planLabels,
   unitsPerPixel,
   viewBoxOf,
@@ -328,7 +329,7 @@ test.describe('priority decides what survives a crowd', () => {
     // so OPENING_MIN_SPAN_DEG widens it — see chartView.ts.
     const alone = buildChartModel(mapFleetsOf([dockedFleet('gaivota', 'Gaivota', 'LIS')]), PORTS)
     const bounds = openingBounds(alone.focusPoints, alone.motionPoints, PORTS, 1280 / 800)
-    expect(bounds.maxLon - bounds.minLon).toBeGreaterThanOrEqual(12)
+    expect(bounds.maxLon - bounds.minLon).toBeGreaterThanOrEqual(OPENING_MIN_SPAN_DEG)
     const box = viewBoxOf(fitView(bounds, 1280 / 800), 1280 / 800)
     const drawn = visiblePorts(PORTS, alone.portRoles, box, minTierForSpan(box.width))
     // Neighbours to sail to are on the sheet, which is what the frame is for.

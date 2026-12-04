@@ -4,7 +4,7 @@ import { useShellState } from '../../app/shellState'
 import { askKey, toggleHq, useHqPlace, type HqAsk, type HqPlaceId } from '../../app/hqPlace'
 import { alongsideAt } from '../../domain/fleet'
 import { useCommandDraft } from '../../domain/order'
-import { formatInt, gameSunInstantMs } from '../../lib/format'
+import { formatInt, gameHourAt } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import type { SnapshotPort } from '../../lib/rpc'
 import { usePortMarket } from '../../live/usePortMarket'
@@ -49,13 +49,6 @@ const DOORS: readonly { id: HqPlaceId; icon: IconName }[] = [
   { id: 'port', icon: 'anchor' },
   { id: 'inn', icon: 'crew' },
 ]
-
-/** The hour of the day over a city, 0-24, by the game's clock (the sun's: every player sees the same dawn there). */
-function hourAt(nowMs: number, lon: number): number {
-  const day = 86_400_000
-  const utc = (((gameSunInstantMs(nowMs) % day) + day) % day) / 3_600_000
-  return (((utc + lon / 15) % 24) + 24) % 24
-}
 
 export function HqPicture({ port }: { port: SnapshotPort }) {
   const t = useT()
@@ -130,7 +123,7 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
       <div className="relative" data-testid="city-buildings" aria-label={t('city.buildings')}>
         <PortScene
           kind={skylineOf(port.culture)}
-          hour={hourAt(nowMs, port.lon)}
+          hour={gameHourAt(nowMs, port.lon)}
           label={t('hq.port', { city: port.name })}
           doors={doors}
           berths={berths}
