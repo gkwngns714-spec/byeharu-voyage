@@ -93,8 +93,3 @@ export function useWorldEvents(): readonly WorldEvent[] {
   }, [])
   return useWorldEventsStore((s) => s.events)
 }
-
-/** The events at one harbour, by port code (none while dark). */
-export function eventsAt(events: readonly WorldEvent[], portCode: string | null): WorldEvent[] {
-  return portCode === null ? [] : events.filter((e) => e.port_code === portCode)
-}

@@ -2,7 +2,7 @@ import type { IconName } from '../components/ui'
 import type { LevelSkill } from '../lib/rpc'
 import { translate, type Locale } from '../lib/i18n'
 import { navWord } from '../app/navTabs'
-import { openOfficeCity, OFFICE_TAB } from '../features/command/officeView'
+import { hqHref } from '../app/hqPlace'
 import { PRODUCTION_PLACE, yardHref } from './cityFaces'
 import type { GatedPlace } from './levelGate'
 
@@ -22,8 +22,6 @@ export interface LevelWay {
   icon: IconName
   /** The place's own word (the tab's, or the building's). */
   word: (locale: Locale) => string
-  /** Turns the Office to the right building first (a City-face building). */
-  prepare?: () => void
   /** A place the level gate may hold. */
   gated?: GatedPlace
 }
@@ -34,14 +32,8 @@ const TRADE: Way = { to: '/command', icon: 'scales', word: (l) => navWord(l, 'Tr
 const SAIL: Way = { to: '/map', icon: 'chart', word: (l) => navWord(l, 'Map') }
 const LAND: Way = { to: '/land', icon: 'mountain', word: (l) => navWord(l, 'Land') }
 const YARD: Way = { to: yardHref(null), icon: 'mallet', word: (l) => translate(l, 'town.f_building_yard') }
-const INVEST: Way = { to: '/office?face=invest', icon: 'invest', word: (l) => translate(l, 'command.f_invest'), gated: 'invest' }
-const CRAFT: Way = {
-  to: OFFICE_TAB,
-  icon: 'crate',
-  word: (l) => translate(l, 'town.f_workstation'),
-  prepare: () => void openOfficeCity('workstation'),
-  gated: 'workstation',
-}
+const INVEST: Way = { to: hqHref({ ask: { sheet: 'invest' } }), icon: 'invest', word: (l) => translate(l, 'command.f_invest'), gated: 'invest' }
+const CRAFT: Way = { to: hqHref({ place: 'port' }), icon: 'crate', word: (l) => translate(l, 'town.f_workstation'), gated: 'workstation' }
 const PRODUCE: Way = { to: `/city?place=${PRODUCTION_PLACE}`, icon: 'hold', word: (l) => translate(l, 'city.production') }
 
 /** THE TABLE: an activity, the place it is done. */
@@ -74,7 +66,5 @@ export function fastestWay(skill: Pick<LevelSkill, 'activities' | 'counted'>, sh
   return null
 }
 
-/** THE ACADEMY (X6): where the captain studies are trained. The Office's City face at its Academy. */
-export function openAcademy(): string {
-  return openOfficeCity('academy')
-}
+/** THE ACADEMY (X6): where the captain studies are trained, HQ's own sheet. */
+export const ACADEMY_HREF = hqHref({ ask: { sheet: 'academy' } })

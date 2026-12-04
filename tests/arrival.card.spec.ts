@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openOfficeFace } from './desk.fixture'
+import { openHqSheet } from './desk.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
 import { serveRaidWorld } from './raidWorld.fixture'
@@ -69,7 +69,7 @@ for (const size of SIZES) {
       // profit tax and dock fee are Trade, the wages it paid are Crew). Since 0474 the card says the trip's net (`trip_net`),
       // the Buy & sell sheet's figure. Not the Report's total: since 0454/0459 a trip buys its stores at departure, and the
       // total takes those (Supplies) too (main's red on 9636db6c: card +1 vs total 0, card +43 vs total +35).
-      await openOfficeFace(page, 'Report')
+      await openHqSheet(page, 'report')
       await expect(page.getByTestId('report-total')).toBeVisible()
       const amount = (s: string) => Number(s.replace(/[^\d−+-]/g, '').replace(/[−-]/, '-').replace('+', ''))
       const sections = (await page.getByTestId('report-sections').innerText()).replace(/\s+/g, ' ')

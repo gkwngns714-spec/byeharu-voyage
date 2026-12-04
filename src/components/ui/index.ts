@@ -195,7 +195,6 @@ export { PremiumRows } from './PremiumRows'
 //     here (owner request 178, 2026-10-20). The desk's good page draws it in its head (the city in
 //     focus) and on every row of its two ladders, so a figure beside a city is never a side the
 //     reader has to guess. It derives nothing: a side the server did not price prints as a dash.
-export { PricePair } from './PricePair'
 //     PRICE CHART — the sparkline unfolded: the same served line with a three-figure scale, an
 //     axis in hours before now, and the low / high / now marks (owner row 76, slice 3). The
 //     geometry is `priceChartModel`, pure, so tests/priceChart.spec.ts proves the axis in Node.

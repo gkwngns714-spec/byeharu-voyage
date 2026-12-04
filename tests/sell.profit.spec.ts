@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
-import { openOfficeFace } from './desk.fixture'
+import { openHqSheet } from './desk.fixture'
 import { openGood } from './deskMap.fixture'
 import { formatPriceDelta } from '../src/lib/format'
 import { translate } from '../src/lib/i18n'
@@ -35,8 +35,8 @@ function signed(text: string): number {
   return /[−-]/.test(s) ? -n : n
 }
 
-async function reportToday(page: Page, lang: 'en' | 'ko'): Promise<number> {
-  await openOfficeFace(page, translate(lang, 'command.f_report'))
+async function reportToday(page: Page): Promise<number> {
+  await openHqSheet(page, 'report')
   const total = page.getByTestId('desk-report').getByTestId('report-total')
   await expect(total).toContainText(/\d/, { timeout: 120_000 })
   return signed(await total.innerText())
@@ -87,7 +87,7 @@ for (const { locale, lang } of LANGS) {
         test.setTimeout(900_000)
         await page.goto('command')
         await ready(page)
-        const r0 = await reportToday(page, lang)
+        const r0 = await reportToday(page)
         await page.goto('command')
         await ready(page)
         const p0 = await purse(page)
@@ -133,7 +133,7 @@ for (const { locale, lang } of LANGS) {
 
         // THE FIGURE SHOWN IS THE ONE SETTLED: her purse moved it over the buy and the sale, and Report's Today profit too
         await expect.poll(() => purse(page), { timeout: 60_000 }).toBe(p0 + shown)
-        expect(await reportToday(page, lang), 'Report Today moved other than the profit shown before the press').toBe(r0 + shown)
+        expect(await reportToday(page), 'Report Today moved other than the profit shown before the press').toBe(r0 + shown)
       })
     })
   }

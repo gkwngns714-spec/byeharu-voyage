@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { KO_GOODS } from '../src/lib/i18n/names/goods'
 import { KO_PORTS } from '../src/lib/i18n/names/ports'
 import { ready, settled } from './appReady.fixture'
-import { TRADE_ON_DESK } from '../src/live/tradeOnDeskKnob'
 import { LOCALES } from './korean.paused'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -97,14 +96,6 @@ async function open(page: Page, route: string) {
   await page.evaluate(() => document.fonts.ready)
 }
 
-/** The lines a locator's own words stand on. */
-const linesOf = (el: Locator) =>
-  el.evaluate((e) => {
-    const range = document.createRange()
-    range.selectNodeContents(e)
-    return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size
-  })
-
 for (const locale of LOCALES) {
   const ko = locale === 'ko-KR'
 
@@ -156,25 +147,6 @@ for (const locale of LOCALES) {
       await expect(page.getByTestId('city-picture')).toBeVisible({ timeout: 120_000 })
       // 2026-12-03 (HQ is a place): the city's name is the top bar's, said once; HQ's page draws no title of its own to stand over anything
       await expect(page.locator('[data-testid="city-page"] [data-testid="sheet-title"]')).toHaveCount(0)
-    })
-
-    if (!TRADE_ON_DESK) test("the HQ Market's buy button is one line", async ({ page }) => {
-      // X1 (src/live/tradeOnDesk.ts): the HQ Market's tray is not reached while TRADE_ON_DESK stands (its Buy opens the Trade desk)
-      await open(page, 'city')
-      await page.getByTestId('city-building-market').click()
-      const panel = page.getByTestId('city-face-panel')
-      await expect(panel).toHaveAttribute('data-building', 'market')
-      await settled(panel)
-      await panel.locator('[data-testid="trade-buy"]:not([disabled])').first().click()
-      const send = panel.getByTestId('trade-tray-send')
-      await expect(send).toBeVisible({ timeout: 60_000 })
-      await expect(send).toHaveText(/\d/)
-      expect(await linesOf(send), `${locale}: the buy button's words stand on more than one line`).toBe(1)
-      const edge = (await panel.boundingBox())!
-      for (const id of ['trade-tray-send', 'trade-tray-stage']) {
-        const b = await panel.getByTestId(id).boundingBox()
-        if (b) expect(b.x + b.width, `${locale}: ${id} stands past the panel`).toBeLessThanOrEqual(edge.x + edge.width + 1)
-      }
     })
   })
 

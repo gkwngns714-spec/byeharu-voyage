@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { GREAT_POWERS, PIRATE_POWER } from '../scripts/lib/world-derive.mjs'
 import { translate } from '../src/lib/i18n'
 import { reachable, ready } from './appReady.fixture'
+import { openHqSheet } from './desk.fixture'
 import { serveBrethrenOpen, servePirateCompany } from './pirateWorld.fixture'
 import { LANGS } from './korean.paused'
 
@@ -98,9 +99,8 @@ for (const lang of LANGS) {
       await shot(page, `levels-${lang}-${size.width}`)
 
       // her own free port: a tax of 0 is not "half: your country"
-      await page.goto('office')
-      await ready(page)
-      await page.getByText(translate(lang, 'command.f_invest'), { exact: true }).first().click()
+      // the Invest book is HQ's sheet (the Office went in renewal slice 3)
+      await openHqSheet(page, 'invest')
       const tax = page.getByTestId('townhall-your-tax')
       await expect(tax).toBeVisible({ timeout: 60_000 })
       await expect(tax).not.toContainText(translate(lang, 'books.half').trim())

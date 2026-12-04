@@ -94,9 +94,10 @@ for (const locale of LOCALES) {
         await shot(page, `sheet-${lang}-${width}`)
 
         // ── THE YARD: the hull is whole, and she still has a reason to press ───────────────────────────────────────
-        await page.goto('port')
+        // HQ's Port place, its Repair row (renewal slice 3: the Office's City face is gone)
+        await page.goto('city?place=port')
         await ready(page, { quietMs: 90_000 })
-        await page.getByRole('tab', { name: translate(lang, 'town.f_shipyard'), exact: true }).click()
+        await page.getByTestId('city-port-repair').click({ timeout: 60_000 })
         const yard = page.getByTestId('port-shipyard')
         await expect(yard).toBeVisible({ timeout: 30_000 })
         const worn = yard.getByTestId('shipyard-worn')
@@ -148,9 +149,9 @@ test.describe('gear wear dark, as the world ships', () => {
     await expect(sheet.getByTestId('ship-worn')).toHaveCount(0)
     await shot(page, 'sheet-dark-390')
 
-    await page.goto('port')
+    await page.goto('city?place=port')
     await ready(page, { quietMs: 90_000 })
-    await page.getByRole('tab', { name: 'Repair', exact: true }).click()
+    await page.getByTestId('city-port-repair').click({ timeout: 60_000 })
     await expect(page.getByTestId('port-shipyard')).toBeVisible({ timeout: 30_000 })
     await expect(page.getByTestId('shipyard-worn')).toHaveCount(0)
   })

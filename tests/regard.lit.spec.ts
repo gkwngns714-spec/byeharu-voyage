@@ -12,8 +12,8 @@ import { LANGS } from './korean.paused'
 //      and the economy closed. Regard itself is NOT set by the patch: it is the chain's.
 
 const WORDS = {
-  en: { city: 'City', dark: 'Not open yet.', friendly: 'Friendly', wary: 'Wary', neutral: 'Neutral', home: 'Portugal' },
-  ko: { city: '도시', dark: '아직 안 열림', friendly: '우호', wary: '경계', neutral: '중립', home: '포르투갈' },
+  en: { dark: 'Not open yet.', friendly: 'Friendly', wary: 'Wary', neutral: 'Neutral', home: 'Portugal' },
+  ko: { dark: '아직 안 열림', friendly: '우호', wary: '경계', neutral: '중립', home: '포르투갈' },
 } as const
 const GLASSES = [{ width: 390, height: 844 }, { width: 320, height: 640 }] as const
 
@@ -81,12 +81,7 @@ for (const glass of GLASSES) {
         test.setTimeout(600_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await serveWorldImage(page, await pursesLit())
-        await page.goto('office')
-        await ready(page)
-        await page.getByRole('tab', { name: w.city, exact: true }).click()
-        await expect(page.getByTestId('desk-city')).toBeVisible()
-        await page.getByTestId('desk-city-open').click()
-        await expect(page).toHaveURL(/\/city\?port=[A-Z]{3}/)
+        await page.goto('city')
         await ready(page)
         // 2026-12-03 (HQ is a place): the hall's figures stand in the City hall's fold
         await page.getByTestId('city-building-hall').click()

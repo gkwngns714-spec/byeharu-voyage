@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
-import { tradeOnDesk } from './desk.fixture'
+import { openHqPlace, tradeOnDesk } from './desk.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE HQ'S PRODUCTION PAGE (owner, 2026-11-06)
@@ -22,24 +22,22 @@ import { tradeOnDesk } from './desk.fixture'
 const GOOD = 'silk-cloth'
 
 async function buyOneLot(page: Page) {
-  await page.goto('office')
+  await page.goto('city')
   await ready(page)
-  await page.getByRole('tab', { name: 'City', exact: true }).first().click()
-  await expect(page.getByTestId('desk-city')).toBeVisible()
-  const row = page.getByTestId('trade-row').filter({ hasText: 'Silk Cloth' }).first()
-  await expect(row).toBeVisible({ timeout: 60_000 })
-  await row.getByRole('button').filter({ hasText: /^buy/i }).first().click()
-  // X1 (src/live/tradeOnDesk.ts): the price opens the Trade desk on that good; the lot is bought there, and Back returns to the City
+  await openHqPlace(page, 'market')
+  const card = page.locator(`[data-testid="trade-good"][data-good="${GOOD}"]`)
+  await expect(card).toBeVisible({ timeout: 60_000 })
+  // HQ's Market: the good's Buy opens THE trade sheet in place; the lot is bought there, and Back closes the sheet
+  await card.getByRole('button').filter({ hasText: /^buy/i }).first().click()
   await tradeOnDesk(page, 5)
   await page.goBack()
-  await expect(page.getByTestId('desk-city')).toBeVisible({ timeout: 30_000 })
-  await expect(row).toContainText(/\d units? on board/, { timeout: 30_000 })
+  await expect(page.getByTestId('good-detail')).toHaveCount(0, { timeout: 30_000 })
+  await expect(card.getByTestId('trade-good-aboard')).not.toHaveText(/^\D*0\D*$/, { timeout: 30_000 })
 }
 
-/** The desk's tab is the door: an old way to Storage lands on the merged page. */
+/** HQ's Production door: storage, cargo and recipes on one page. */
 async function openProduction(page: Page) {
-  await page.getByRole('tab', { name: 'Production', exact: true }).first().click()
-  await expect(page).toHaveURL(/place=production/)
+  await openHqPlace(page, 'production')
   await expect(page.getByTestId('port-production')).toBeVisible({ timeout: 60_000 })
   // THE PAGE HAS LANDED: the hall's load meter has left and the recipes' read is drawn, so a box read now is the page's and not its loading.
   await expect(page.getByTestId('city-load-host')).toHaveCount(0, { timeout: 60_000 })

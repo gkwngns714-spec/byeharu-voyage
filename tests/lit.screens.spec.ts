@@ -96,8 +96,8 @@ for (const locale of LOCALES) {
       test.use({ locale, viewport: glass })
 
       test("the yard's hull tiles: a tonnage is one line and no name is turned inside a word", async ({ page }) => {
-        await open(page, 'port')
-        await page.getByRole('tablist', { name: translate(lang, 'desk.cityBuildings') }).getByRole('tab', { name: translate(lang, 'town.f_building_yard'), exact: true }).click()
+        await open(page, 'city?place=port')
+        await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
         const yard = page.getByTestId('port-yard')
         await expect(yard).toBeVisible({ timeout: 60_000 })
         await settled(yard)
