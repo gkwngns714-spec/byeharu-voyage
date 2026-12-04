@@ -2,10 +2,10 @@ import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import {
   Crate,
   Desk,
+  DeskGroup,
   DeskRows,
   Figure,
   IconDisc,
-  ListHeading,
   PageSplit,
   PaperFold,
   Plate,
@@ -189,9 +189,8 @@ export function LedgerEntries({
         <Row label={empty} tone="muted" hairline={false} />
       ) : (
         days.map((group) => (
-          <Fragment key={group.day}>
-            {/* THE DAY SPANS THE LIST'S COLUMNS (ListHeading), as a kind heading does in the Codex */}
-            <ListHeading data-testid="ledger-day">{group.day}</ListHeading>
+          // THE DAY OVER ITS OWN ENTRIES (DeskGroup), as a kind heads its goods in the Codex
+          <DeskGroup key={group.day} heading={group.day} data-testid="ledger-day">
             {group.rows.map((event) => {
               const atMs = Date.parse(event.at)
               const report = payloadLines(event.payload)
@@ -211,11 +210,12 @@ export function LedgerEntries({
                   >
                     <span className="block text-t-caption tabular-nums text-ink-faint">{Number.isFinite(atMs) ? formatClock(atMs) : '--:--'}</span>
                   </Row>
-                  {open && <Report event={event} name={words} onClose={() => setOpenId(null)} />}
+                  {/* the paper is named by her fleet where the entry has one (the row above says the rest), else by the entry's own words */}
+                  {open && <Report event={event} name={typeof event.payload.fleet === 'string' ? event.payload.fleet : words} onClose={() => setOpenId(null)} />}
                 </Fragment>
               )
             })}
-          </Fragment>
+          </DeskGroup>
         ))
       )}
     </DeskRows>

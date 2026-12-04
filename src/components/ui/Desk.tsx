@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Hairline } from './Hairline'
 import { Icon } from './Icon'
 import type { IconName } from './icons'
-import { CARD_COLUMNS, CARD_ROWS } from './ListPanel'
+import { CARD_COLUMNS, CARD_ROWS, ListHeading } from './ListPanel'
 
 // THE DESK (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "the desk (dark, under or beside the picture): figures
 // with no boxes around them, split by brass hairlines").
@@ -14,6 +14,9 @@ import { CARD_COLUMNS, CARD_ROWS } from './ListPanel'
 //   DeskRows   a list that stands on the page: `Row`s in as many columns as the block holds (`columns="fit"`), each ruled off by
 //              the row's own hairline. The grid is DENSE, so a paper unfolded under a pressed row (`PaperFold`, a whole line of
 //              the grid) moves no row that stood beside or before the pressed one.
+//   DeskGroup  a HEADED GROUP of a DeskRows' rows (a day's entries, a kind's goods): its heading over ITS OWN dense grid. A group is
+//              a grid of its own because a dense grid fills every earlier gap: in one grid, the first row under a heading would
+//              climb into the gap a short group left above that heading.
 // `data-card` / `data-list-panel` are the hooks the page laws measure a block by (tests/design.fixture.ts): a block is still a block.
 
 type DataAttrs = { [K in `data-${string}`]?: string | number | boolean | undefined }
@@ -100,5 +103,15 @@ export function DeskRows({
       </div>
       {footer !== undefined && <div className="pt-3">{footer}</div>}
     </section>
+  )
+}
+
+/** A HEADED GROUP OF ROWS inside a `DeskRows`: the heading, then the group's own columns. */
+export function DeskGroup({ heading, children, ...rest }: { heading: ReactNode; children: ReactNode } & DataAttrs) {
+  return (
+    <div className="col-span-full min-w-0" data-desk-group="">
+      <ListHeading {...rest}>{heading}</ListHeading>
+      <div className={`${CARD_COLUMNS} grid-flow-row-dense`}>{children}</div>
+    </div>
   )
 }

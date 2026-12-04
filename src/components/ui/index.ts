@@ -252,7 +252,7 @@ export { StateGlyph, type FleetStateGlyph } from './StateGlyph'
 export { Crate, type CrateSize } from './Crate'
 export { ChoiceRows, type ChoiceOption } from './ChoiceRows'
 // THE RECORD SCREENS' DESK (Stats, Rank, History, Codex, Lanes): blocks with no box, a list on the page, the paper a row unfolds into
-export { Desk, DeskRows } from './Desk'
+export { Desk, DeskGroup, DeskRows } from './Desk'
 export { PaperFold } from './PaperFold'
 export { togglePaperFold } from './paperFoldPress'
 export { Roadstead } from './art/Roadstead'

@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Button, Desk, DeskRows, Empty, Figure, FigurePair, Flag, Hairline, Hint, Icon, ListHeading, Note, PageSplit, PaperFold, Plate, RankBars, type RankRow, Row, Segmented, Sheet, Skeleton, StackedBar, type StackedPart, StatCell, togglePaperFold, useWide } from '../../components/ui'
+import { Button, Desk, DeskGroup, DeskRows, Empty, Figure, FigurePair, Flag, Hairline, Hint, Icon, Note, PageSplit, PaperFold, Plate, RankBars, type RankRow, Row, Segmented, Sheet, Skeleton, StackedBar, type StackedPart, StatCell, togglePaperFold, useWide } from '../../components/ui'
 import { formatDucats, formatInt, formatMiles, formatRelative } from '../../lib/format'
 import type { RouteBoard, RouteBoardRow, SnapshotPort } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
@@ -171,16 +171,16 @@ function RoutesBody({ title }: { title: string }) {
                 ) : mine.length === 0 ? (
                   others.map(lane)
                 ) : (
-                  // HERS FIRST, then the merchants' — each under its heading (ListHeading spans the card's columns); the order
+                  // HERS FIRST, then the merchants', each under its heading over its own columns (DeskGroup); the order
                   // picked ranks each group, and her lanes read as hers by their accent tone, as RANK draws the captain's line.
                   <>
-                    <ListHeading data-testid="routes-yours">{t('routes.yours')}</ListHeading>
-                    {mine.map(lane)}
+                    <DeskGroup heading={t('routes.yours')} data-testid="routes-yours">
+                      {mine.map(lane)}
+                    </DeskGroup>
                     {others.length > 0 && (
-                      <>
-                        <ListHeading data-testid="routes-merchants">{t('stats.merchants')}</ListHeading>
+                      <DeskGroup heading={t('stats.merchants')} data-testid="routes-merchants">
                         {others.map(lane)}
-                      </>
+                      </DeskGroup>
                     )}
                   </>
                 )}
@@ -213,7 +213,7 @@ function Side({ board, rows, order }: { board: RouteBoard; rows: readonly RouteB
   // WITHIN REACH AND OUT OF REACH, as the parts of one bar (0108: the gate read forward against your own levels)
   const reach: StackedPart[] = [
     { id: 'in', label: t('routes.inReach'), value: figures.inReach, tone: 'accent' },
-    { id: 'out', label: t('routes.outOfReach'), value: figures.outOfReach, tone: 'warning' },
+    { id: 'out', label: t('routes.outOfReach'), value: figures.outOfReach, tone: 'neutral' },
   ]
   const format = (v: number) => (order === 'nm' ? formatMiles(v) : order === 'earned' ? formatDucats(v) : formatInt(v))
   const topRows: RankRow[] = top.map(({ route, value }) => ({
@@ -342,50 +342,55 @@ function LanePaper({ route, onClose }: { route: RouteBoardRow; onClose: () => vo
       name={route.name}
       lead={route.nation_code === null ? undefined : <Flag code={route.nation_code} name={nationNameOf(nationByCode, route.nation_code)} size="title" />}
       trailing={<span className="text-t-label text-ink-muted">{route.state}</span>}
-      chart={
-        reach === null ? undefined : (
-          <SmallPaperChart
-            from={{ lat: reach.home.lat, lon: reach.home.lon, name: portNameOf(portByCode, reach.home.code) }}
-            to={{ lat: reach.far.lat, lon: reach.far.lon, name: portNameOf(portByCode, reach.far.code) }}
-            label={`${route.name}: ${calls.join(', ')}`}
-            data-testid="route-chart"
-          />
-        )
-      }
       onClose={onClose}
       data-testid="route-tray"
     >
-      {!route.mine && route.company !== null && (
-        <span className="text-t-label text-ink-muted" data-testid="route-company">
-          {[route.company, route.nation_code === null ? null : nationNameOf(nationByCode, route.nation_code)].filter(Boolean).join(' · ')}
-        </span>
-      )}
-      {/* The loop closes on its first harbour, so the arrow comes back to where it began: the owner's own shape for a route (row 122). */}
-      <span className="text-t-body break-words text-ink" data-testid="route-calls">{`${calls.join(' → ')} → ${calls[0] ?? '—'}`}</span>
-      <Hairline />
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-        <FigurePair label={t('routes.callsAt')} value={formatInt(route.stop_count)} size="figure" />
-        <FigurePair label={t('routes.lapSails')} value={route.nm === null ? unmeasured : formatMiles(route.nm)} size={route.nm === null ? 'body' : 'figure'} />
-        {route.regions > 1 && <FigurePair label={t('routes.regions')} value={formatInt(route.regions)} size="figure" />}
-        <FigurePair
-          label={t('routes.asks')}
-          value={route.requires.navigation === null ? unmeasured : t('routes.asksNav', { nav: formatInt(route.requires.navigation) })}
-          tone={route.closed ? 'warning' : 'ink'}
-        />
-        <FigurePair
-          label={t('routes.lapEarns')}
-          value={route.earnings.lap === null ? <span className="text-ink-muted">{t('routes.notYet')}</span> : formatDucats(route.earnings.lap)}
-          size={route.earnings.lap === null ? 'body' : 'figure'}
-        />
-        <FigurePair label={t('routes.lapsClosed')} value={formatInt(route.earnings.laps_done)} size="figure" />
+      {/* THE SMALL CHART BESIDE THE FIGURES from 640 px (the mock's paper: the chart at the left, the figures at its right); over them on a phone */}
+      <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        {reach !== null && (
+          <div className="min-w-0 self-start overflow-hidden rounded-paper ring-1 ring-edge">
+            <SmallPaperChart
+              from={{ lat: reach.home.lat, lon: reach.home.lon, name: portNameOf(portByCode, reach.home.code) }}
+              to={{ lat: reach.far.lat, lon: reach.far.lon, name: portNameOf(portByCode, reach.far.code) }}
+              label={`${route.name}: ${calls.join(', ')}`}
+              data-testid="route-chart"
+            />
+          </div>
+        )}
+        <div className="flex min-w-0 flex-col gap-3">
+          {!route.mine && route.company !== null && (
+            <span className="text-t-label text-ink-muted" data-testid="route-company">
+              {[route.company, route.nation_code === null ? null : nationNameOf(nationByCode, route.nation_code)].filter(Boolean).join(' · ')}
+            </span>
+          )}
+          {/* The loop closes on its first harbour, so the arrow comes back to where it began: the owner's own shape for a route (row 122). */}
+          <span className="text-t-body break-words text-ink" data-testid="route-calls">{`${calls.join(' → ')} → ${calls[0] ?? '—'}`}</span>
+          <Hairline />
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <FigurePair label={t('routes.callsAt')} value={formatInt(route.stop_count)} size="figure" />
+            <FigurePair label={t('routes.lapSails')} value={route.nm === null ? unmeasured : formatMiles(route.nm)} size={route.nm === null ? 'body' : 'figure'} />
+            {route.regions > 1 && <FigurePair label={t('routes.regions')} value={formatInt(route.regions)} size="figure" />}
+            <FigurePair
+              label={t('routes.asks')}
+              value={route.requires.navigation === null ? unmeasured : t('routes.asksNav', { nav: formatInt(route.requires.navigation) })}
+              tone={route.closed ? 'warning' : 'ink'}
+            />
+            <FigurePair
+              label={t('routes.lapEarns')}
+              value={route.earnings.lap === null ? <span className="text-ink-muted">{t('routes.notYet')}</span> : formatDucats(route.earnings.lap)}
+              size={route.earnings.lap === null ? 'body' : 'figure'}
+            />
+            <FigurePair label={t('routes.lapsClosed')} value={formatInt(route.earnings.laps_done)} size="figure" />
+          </div>
+          {/* 2026-11-15 owner: shorter words. Within reach says nothing the plain figure does not; only the short one gets a line. */}
+          {route.closed && <span className="text-t-caption text-warning">{t('routes.wouldRefuse')}</span>}
+          <span className="text-t-caption text-ink-muted">
+            {route.earnings.lap === null
+              ? t('routes.twoLaps', { n: formatInt(route.earnings.lap_basis) })
+              : t('routes.meanOf', { n: formatInt(route.earnings.lap_basis), count: route.earnings.lap_basis })}
+          </span>
+        </div>
       </div>
-      {/* 2026-11-15 owner: shorter words. Within reach says nothing the plain figure does not; only the short one gets a line. */}
-      {route.closed && <span className="text-t-caption text-warning">{t('routes.wouldRefuse')}</span>}
-      <span className="text-t-caption text-ink-muted">
-        {route.earnings.lap === null
-          ? t('routes.twoLaps', { n: formatInt(route.earnings.lap_basis) })
-          : t('routes.meanOf', { n: formatInt(route.earnings.lap_basis), count: route.earnings.lap_basis })}
-      </span>
       {!route.assigned && <Hint>{t('routes.plan')}</Hint>}
     </PaperFold>
   )

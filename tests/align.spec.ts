@@ -194,7 +194,8 @@ function measure(): string[] {
             // figure glued at 12-85 px, where the past held 300-577). A row of a card list is one COLUMN wide (20 rem at the least), so
             // its figure ends where its neighbours' end: compared by the right edge, like any column. Every other list keeps HUG until
             // its own slice takes the card list.
-            if (other.closest('[data-list-look="card"]') !== null) {
+            // 2026-12-03, the renewal: a list on the desk (`DeskRows`, no box) keeps the card list's rows, so it keeps this law.
+            if (other.closest('[data-list-look="card"], [data-list-look="desk"]') !== null) {
               const drift = Math.abs(a.right - b.right)
               if (drift > 2) {
                 out.push(`COLUMN ${label(other)}: its figure ends ${Math.round(drift)}px from ${label(first)}'s`)
