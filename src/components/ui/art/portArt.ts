@@ -202,6 +202,16 @@ function skyDefs(id: string, Q: number, sky: Sky): string {
 <linearGradient id="${id}q" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.wall[0]}"/><stop offset=".12" stop-color="${sky.wall[1]}"/><stop offset="1" stop-color="${sky.wall[2]}"/></linearGradient>`
 }
 
+/** The sea's own colour `t` of the way down the water (0 the horizon, 1 the frame's foot): the three stops `water()` paints,
+ *  read at one depth. What is laid OVER the water to sit a hull in it (her keel's mask, the swell at her waterline) is this
+ *  colour, never a fixed one: a fixed blue stood out of a night's water as a pale box under the ship (2026-12-04). */
+function waterAt(sky: Sky, t: number): string {
+  const [a, b, u] = t <= 0.45 ? [sky.water[0], sky.water[1], t / 0.45] : [sky.water[1], sky.water[2], (t - 0.45) / 0.55]
+  const k = Math.min(1, Math.max(0, u))
+  const ch = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16)
+  return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * k).toString(16).padStart(2, '0')).join('')}`
+}
+
 function water(sky: Sky, id: string, w: number, y0: number, y1: number, sunX: number | null | undefined, seed: number): string {
   const r = rng(seed)
   let g = `<rect x="0" y="${y0}" width="${w}" height="${y1 - y0}" fill="url(#${id}w)"/><rect x="0" y="${y0}" width="${w}" height="9" fill="rgba(4,9,18,.38)"/>`
@@ -765,12 +775,22 @@ export function fleetSceneArt(o: FleetSceneArtOpts): string {
     const bx = Math.max(6 * fs + 2, fit.left - 12 * fs)
     s += `<ellipse cx="${f(bx)}" cy="${f(wl + 4 * fs)}" rx="${f(6 * fs)}" ry="${f(4 * fs)}" fill="#c9553f"/><rect x="${f(bx - fs)}" y="${f(wl - 5 * fs)}" width="${f(2 * fs)}" height="${f(8 * fs)}" fill="#2a1d14"/>`
   }
-  s += fleetArt(kinds, { x: sx, y: wl, s: fs, sails: mode === 'sea' ? 'set' : 'furled', water: '#1a2b49' })
-  s += `<rect x="${f(sx - 46 * fs)}" y="${f(wl + 6 * fs)}" width="${f(9 * fs)}" height="${f(14 * fs)}" fill="${LAMP}" opacity=".12"/>`
+  // the sea at her waterline, in this hour's own colour: her keel's mask and the swell over it
+  const depth = (y: number) => waterAt(sky, (y - Q) / (h - Q))
+  const sea = depth(wl + 6 * fs)
+  // the keel's mask runs from just under her waterline to 12 of her units down: it wears the water's own run of colour over that
+  // stretch (a flat colour showed its edge against the water's gradient)
+  s += `<defs><linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${depth(wl + fs)}"/><stop offset="1" stop-color="${depth(wl + 12 * fs)}"/></linearGradient></defs>`
+  s += fleetArt(kinds, { x: sx, y: wl, s: fs, sails: mode === 'sea' ? 'set' : 'furled', water: `url(#${id}k)` })
+  // her stern lantern on the water: short strokes of its light, narrowing as they go down (it was one pale square)
+  for (let i = 0; i < 4; i++) {
+    const lw = (8 - i * 1.6) * fs
+    s += `<rect x="${f(sx - 41.5 * fs - lw / 2)}" y="${f(wl + (5 + i * 3.4) * fs)}" width="${f(lw)}" height="${f(1.3 * fs)}" rx="${f(0.65 * fs)}" fill="${LAMP}" opacity="${f(0.5 - i * 0.11)}"/>`
+  }
   let wd = `M${f(fit.left - 10 * fs)},${f(wl + 3)}`
   const n = Math.ceil((fit.right - fit.left + 20 * fs) / (10 * fs))
   for (let i = 0; i < n; i++) wd += ` q${f(5 * fs)},${f(-2.6 * fs)} ${f(10 * fs)},0`
-  s += `<path d="${wd} V${f(wl + 11 * fs)} H${f(fit.left - 10 * fs)}Z" fill="#16264280"/><path d="${wd}" stroke="#dbe7ff" stroke-width="1.1" fill="none" opacity=".55"/>`
+  s += `<path d="${wd} V${f(wl + 11 * fs)} H${f(fit.left - 10 * fs)}Z" fill="${sea}" opacity=".5"/><path d="${wd}" stroke="#dbe7ff" stroke-width="1.1" fill="none" opacity=".55"/>`
   if (mode === 'sea') {
     // the flagship's bow wave, and the fleet's wake astern
     s += `<path d="M${f(sx + 40 * fs)},${f(wl + 2)} q${f(9 * fs)},${f(-9 * fs)} ${f(16 * fs)},${f(1 * fs)} q${f(-8 * fs)},${f(-2 * fs)} ${f(-16 * fs)},${f(3 * fs)}Z" fill="#eef4ff" opacity=".85"/>`

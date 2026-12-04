@@ -9,6 +9,7 @@ import { TRAIL_FIGURE_CLASS } from './typography'
 //   · CHOOSING MOVES NOTHING: every row is the same height in both states (the bar is an inset shadow, the weight never changes),
 //     so the list under the finger stays where it was (the owner's law: a press only selects).
 //   · a row is at least 44 px; the arrows move the choice, as a radio group's do.
+//   · `grid`: more than a handful of short choices (the countries) stand two to a line, three from the desk, on the same rules.
 // On the desk the marks are brass; on paper they are ink (index.css `.bv-paper`). Chips are for filters; this is for a decision.
 
 export interface ChoiceOption<V extends string> {
@@ -20,6 +21,8 @@ export interface ChoiceOption<V extends string> {
   /** One short line under the label. */
   hint?: ReactNode
   disabled?: boolean
+  /** The row's own id for a browser spec. */
+  testid?: string
 }
 
 export function ChoiceRows<V extends string>({
@@ -27,6 +30,7 @@ export function ChoiceRows<V extends string>({
   value,
   onChange,
   rows,
+  grid = false,
   className = '',
   ...rest
 }: {
@@ -35,6 +39,8 @@ export function ChoiceRows<V extends string>({
   value: V | null
   onChange: (next: V) => void
   rows: readonly ChoiceOption<V>[]
+  /** Two to a line, three from the desk: for many short choices. Default one a line. */
+  grid?: boolean
   className?: string
 } & { 'data-testid'?: string }) {
   const root = useRef<HTMLDivElement>(null)
@@ -51,7 +57,7 @@ export function ChoiceRows<V extends string>({
   }
   const tabStop = rows.some((r) => r.value === value && !r.disabled) ? value : (rows.find((r) => !r.disabled)?.value ?? null)
   return (
-    <div ref={root} role="radiogroup" aria-label={label} onKeyDown={onKey} className={`flex min-w-0 flex-col ${className}`} {...rest}>
+    <div ref={root} role="radiogroup" aria-label={label} onKeyDown={onKey} className={`${grid ? 'grid grid-cols-2 gap-x-3 lg:grid-cols-3' : 'flex flex-col'} min-w-0 ${className}`} {...rest}>
       {rows.map((r) => {
         const on = r.value === value
         return (
@@ -64,6 +70,7 @@ export function ChoiceRows<V extends string>({
             tabIndex={r.value === tabStop ? 0 : -1}
             onClick={() => onChange(r.value)}
             data-choice={r.value}
+            data-testid={r.testid}
             className={`flex min-h-11 min-w-0 items-start gap-3 border-b border-edge px-2 py-[0.6875rem] text-left transition ${DEAD_INK_CLASS} ${
               on ? 'bg-accent-soft shadow-[inset_3px_0_0_var(--color-accent)]' : 'hover:bg-accent-soft/50'
             }`}

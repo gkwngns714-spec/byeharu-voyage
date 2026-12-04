@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bar, GroupHeading, Icon, Ring, Tile, Tray, type TrayDetent } from '../components/ui'
+import { Bar, GroupHeading, Icon, Tray, type TrayDetent } from '../components/ui'
 import { formatInt, formatRelative } from '../lib/format'
 import { translateMaybe, useLocale, useT } from '../lib/i18n'
 import type { LevelSkill, LevelSkillsCard } from '../lib/rpc'
@@ -13,7 +13,7 @@ import { useLevelGate } from './levelGate'
 // "with exp table, exp info, with benefits when leveling up, what activity needs done etc.").
 //
 // ONE READ, NO SUM: everything here is `world.levels().level_skills` (`public.level_skills_card`). A tile is a level's mark, name,
-// level and its bar to the next. Pressed, a level shows four things, all served: her experience (now, into this level, today
+// level and its thick bar to the next (no box, no ring). Pressed, a level shows four things, all served: her experience (now, into this level, today
 // against the day's limit, the newest grants), what raises it and by how much, what every level gives, and the whole experience
 // table with her own level marked and the next one lit. No figure, threshold or reward is worked out or typed in the client.
 //
@@ -77,7 +77,7 @@ function TileGroup({
   testid: string
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2" data-testid={testid}>
+    <div className="grid grid-cols-2 gap-x-4 gap-y-5" data-testid={testid}>
       {skills.map((s) => (
         <LevelTile key={s.code} s={s} on={selected === s.code} onSelect={onSelect} />
       ))}
@@ -106,11 +106,11 @@ function useRises(code: string, level: number): number {
   return seen.rises
 }
 
-/** One level as a Melvor-style tile: its mark in a ring filling to the next level, the level figure, its name, the 6-px bar to the
- *  next, and the experience against the next level with the next level's gift. Slice 10 (the Levels page, roadmap 2026-11-23): under
- *  them what the next level that opens something opens (`nextOpening`, the served benefits), and at the foot "fastest way", one press
- *  to the place where the act that raises it is done (levelWays.ts). The level is one button (it opens the tray); the way is a link
- *  beside it on the same tile, never inside it. */
+/** One level in the port's language (the renewal, 2026-12-04): no box and no ring. Under a hairline: its mark, its name and the
+ *  level as the figure; ONE thick bar to the next level; the experience against the next level with the next level's gift; what
+ *  the next level that opens something opens (`nextOpening`, the served benefits); and at the foot "fastest way", one press to the
+ *  place where the act that raises it is done (levelWays.ts). The level is one button (it opens the tray); the way is a link under
+ *  it, never inside it. The chosen level's hairline and name are gold. A level not counted yet says so in two words. */
 function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: (code: string) => void }) {
   const t = useT()
   const locale = useLocale()
@@ -122,10 +122,8 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
   const opens = s.counted && s.next_at !== null ? nextOpening(locale, s.level, s.benefits) : null
   const way = fastestWay(s, gate.shut)
   return (
-    // THE KIT'S TILE (2026-11-15; tests/duplication.spec.ts "no inline border+bg skin"): its skin, its selected wash and hairline;
-    // the body is the level's own (no head). A level tile is tighter than a catalogue tile and stands inset on its sheet.
-    <Tile state={on ? 'selected' : 'rest'} className={`relative min-w-0 gap-1! p-2! ${on ? '' : 'bg-surface-2!'} ${s.counted ? '' : 'text-ink-faint'}`} data-testid="level-tile">
-      {/* THE LEVEL-UP MOMENT: a gold glow round the tile and a chevron rising off the ring, once (1.4 s). Keyed by the rise, so a
+    <div className={`relative flex min-w-0 flex-col border-t pt-2 ${on ? 'border-accent' : 'border-hairline'} ${s.counted ? '' : 'text-ink-faint'}`} data-testid="level-tile" data-on={on || undefined}>
+      {/* THE LEVEL-UP MOMENT: a gold glow over the level and a chevron rising off its mark, once (1.4 s). Keyed by the rise, so a
           second rise plays it again; under reduced motion it is not drawn at all (index.css `.bv-level-*`). */}
       {rises > 0 && <span key={`glow-${rises}`} aria-hidden="true" className="bv-level-glow pointer-events-none absolute inset-0 rounded-tile" />}
       <button
@@ -135,30 +133,30 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
         data-testid={`levels-${s.code}`}
         data-level={s.level}
         data-rose={rises > 0 ? rises : undefined}
-        className="flex min-h-11 w-full min-w-0 flex-col gap-1 text-left"
+        className="flex min-h-11 w-full min-w-0 flex-col gap-1.5 text-left"
       >
-        <span className="flex w-full items-center justify-between gap-2">
-          <span className="relative inline-flex">
-            <Ring pct={fill} size={40} track="edge" tone={s.counted ? 'accent' : 'muted'} label={t('books.levelRing', { track: name, n: formatInt(s.level) })}>
-              <span key={`mark-${rises}`} className={`inline-flex ${s.counted ? 'text-accent' : 'text-ink-faint'} ${rises > 0 ? 'bv-level-pop' : ''}`}>
-                <Mark code={s.code} size={20} />
-              </span>
-            </Ring>
+        <span className="flex w-full items-center gap-2">
+          <span className="relative inline-flex shrink-0">
+            <span key={`mark-${rises}`} className={`inline-flex ${s.counted ? 'text-accent' : 'text-ink-faint'} ${rises > 0 ? 'bv-level-pop' : ''}`}>
+              <Mark code={s.code} size={22} />
+            </span>
             {rises > 0 && (
-              <span key={`up-${rises}`} aria-hidden="true" className="bv-level-up pointer-events-none absolute -top-1 left-1/2 -ml-2 text-accent">
+              <span key={`up-${rises}`} aria-hidden="true" className="bv-level-up pointer-events-none absolute -top-2 left-1/2 -ml-2 text-accent">
                 <Icon name="levelUp" size={16} />
               </span>
             )}
           </span>
-          <span key={`level-${rises}`} className={`text-t-title tabular-nums ${rises > 0 ? 'bv-level-pop text-accent' : ''}`} data-testid="level-tile-level">
+          <span className={`min-w-0 flex-1 break-words text-t-body font-semibold ${on ? 'text-accent' : ''}`}>{name}</span>
+          <span key={`level-${rises}`} className={`shrink-0 text-t-title tabular-nums ${rises > 0 ? 'bv-level-pop text-accent' : ''}`} data-testid="level-tile-level">
             {formatInt(s.level)}
           </span>
         </span>
-        <span className="block break-words text-t-body">{name}</span>
         <Bar pct={fill} label={t('you.levelOf', { name })} tone={s.counted ? 'accent' : 'neutral'} className="w-full" />
         <span className="flex flex-wrap gap-x-2 text-t-caption text-ink-faint">
-          {/* a level not counted yet (Combat) says nothing: "Not counted yet" was a builder's note (2026-11-22, P0) */}
-          {!s.counted ? null : s.next_at === null ? (
+          {/* a level not counted yet (Combat) says why it is dim, in two words; it has no figures to show */}
+          {!s.counted ? (
+            <span data-testid="levels-closed">{t('command.lvClosed')}</span>
+          ) : s.next_at === null ? (
             t('command.lvTop')
           ) : (
             <>
@@ -188,7 +186,7 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
           to={way.to}
           onClick={() => way.prepare?.()}
           aria-label={`${t('you.fastest')} · ${way.word(locale)}`}
-          className="-mx-1 flex min-h-11 items-center gap-1.5 rounded-control border-t border-edge px-1 text-t-caption text-ink-muted hover:text-accent"
+          className="flex min-h-11 items-center gap-1.5 text-t-caption text-ink-muted hover:text-accent"
           data-testid={`levels-way-${s.code}`}
           data-activity={way.activity}
         >
@@ -198,7 +196,7 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
           <Icon name="chevron" size={14} className="shrink-0" />
         </Link>
       )}
-    </Tile>
+    </div>
   )
 }
 
