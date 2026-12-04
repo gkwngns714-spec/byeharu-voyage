@@ -423,6 +423,17 @@ function Brass({ act, label, disabled, waiting = false, busy, onClick }: { act: 
   )
 }
 
+/** WAITING ENDS ONCE (PR #907, tests/map.shipFullPath.spec.ts): true only until the bill's FIRST answer is in, and never again on
+ *  this mount. Read straight off `loading`, the pulse came back on every later question of the same bill (her version moves as she
+ *  sails, the units are written in): with a refused board there is no view to hold, so each re-ask put the pulse back and the real
+ *  button, with its answer, was gone again. After the first answer the button stands and greys only for a reason of its own. A new
+ *  bill (another city, good or side) is a new mount (Trade.tsx keys it), so it waits afresh. */
+function useFirstAnswer(pending: boolean): boolean {
+  const [answered, setAnswered] = useState(!pending)
+  if (!answered && !pending) setAnswered(true)
+  return !answered && pending
+}
+
 /** The tons a count of this good takes. */
 function useBulk(code: string): number {
   return useWorld((s) => s.goodByCode[code]?.bulk ?? 1)
@@ -456,6 +467,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
   if (ceiling > 0 && qty !== chosen) setQty(chosen)
   const refused = side === 'buy' && (good.available === false || good.offered === false)
   const live = !act.sending && chosen > 0 && act.ready && !refused
+  const waiting = useFirstAnswer(side === 'buy' && capacity.loading && capacity.bound === null)
   const sale = side === 'sell' && chosen > 0 ? act.preview : null
   const bulk = useBulk(good.code)
   const used = fleetHoldUsed(fleet)
@@ -519,7 +531,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
           act={side}
           label={t(side === 'buy' ? 'desk.buy' : 'desk.sell')}
           disabled={!live}
-          waiting={side === 'buy' && capacity.loading && capacity.bound === null}
+          waiting={waiting}
           busy={act.sending}
           onClick={() => {
             sent.current = { units: chosen, total: act.total ?? (act.preview?.qty === chosen ? act.preview.total : null) }
@@ -577,6 +589,8 @@ function TripAct({
   const capNow = b && (b.qty.basis === 'capacity' || b.qty.basis === 'step') ? b.qty.units : null
   const [cap, setCap] = useState<number | null>(null)
   if (capNow !== null && capNow !== cap) setCap(capNow)
+  // the plan for this bill is opened by useTripPlan's effect (a render or two), then its board is read: the button waits for that first answer
+  const waiting = useFirstAnswer(!mine || trip.loading)
   const go = useTripGo({
     fleet,
     plan: mine ?? { good: good.code, buyAt: null, sellAt: null, units: null, max: null, min: null },
@@ -679,7 +693,7 @@ function TripAct({
               {go.why}
             </Note>
           )}
-          <Brass act={sellAt !== null ? 'buy-sell' : side === 'buy' ? 'sail-buy' : 'sail-sell'} label={label} disabled={!mine || !go.ready} waiting={!mine || trip.loading} busy={go.pending} onClick={go.go} />
+          <Brass act={sellAt !== null ? 'buy-sell' : side === 'buy' ? 'sail-buy' : 'sail-sell'} label={label} disabled={!mine || !go.ready} waiting={waiting} busy={go.pending} onClick={go.go} />
         </>
       }
       second={
