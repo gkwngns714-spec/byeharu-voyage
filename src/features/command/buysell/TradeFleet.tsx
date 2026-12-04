@@ -109,7 +109,7 @@ export function FleetList({
             {f.name}
           </b>
           <StateGlyph state={stateOf(f)} />
-          <span className="w-16 shrink-0 text-right text-t-label tabular-nums">{formatOfTotal(fleetHoldUsed(f), fleetHoldTotal(f))}</span>
+          <span className="min-w-[4.75rem] shrink-0 whitespace-nowrap text-right text-t-label tabular-nums">{formatOfTotal(fleetHoldUsed(f), fleetHoldTotal(f))}</span>
         </button>
       ))}
     </div>

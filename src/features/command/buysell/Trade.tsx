@@ -356,7 +356,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   ) : (
     <div className="relative">
       {scene}
-      <div className="absolute bottom-2 left-3 flex max-w-[calc(100%-1.5rem)]">{head}</div>
+      <div className="absolute bottom-2 left-3 flex max-w-[56%]">{head}</div>
     </div>
   )
 

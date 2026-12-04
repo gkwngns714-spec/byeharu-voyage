@@ -17,7 +17,7 @@ import { Scene, type SceneSlot } from './Scene'
 const BAND = {
   w: 390, h: 134, Q: 88, wallH: 12, z: 1, sunX: 250, arcX: 14, arcW: 176, arches: 5,
   goods: [['c', 198, 11], ['c', 210, 11], ['c', 204, 10, 11], ['b', 226, 9], ['s', 238, 0.9], ['b', 252, 8]],
-  berth: { x0: 120, x1: 390, y: 116, top: 6, s: 0.86 },
+  berth: { x0: 236, x1: 390, y: 116, top: 6, s: 0.86 },
 } as const
 const TALL = {
   w: 400, h: 262, Q: 180, wallH: 18, z: 1.7, sunX: 262, arcX: 14, arcW: 226, arches: 5,
