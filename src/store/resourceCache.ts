@@ -78,6 +78,11 @@ interface FlyingRead {
 }
 
 const kept = new Map<string, KeptEntry>()
+/** THE LAST ANSWER of every key, past its lifetime too (2026-12-04, row 250: HQ's Storage was a skeleton on every return once its
+ *  beat-long answers had aged out). Never served as fresh: a read that asks to `keep` (useServedRead) draws it on a new mount while
+ *  its own ask refreshes it. Any act of hers drops it with the live entries (invalidateLiveResources): nothing she changed is drawn
+ *  as it was. */
+const last = new Map<string, unknown>()
 const flying = new Map<string, FlyingRead>()
 /** Bumped by every invalidation. A read that started before the bump may still answer its own
  *  caller, but it may not write the cache: its answer was computed before the mutation. */
@@ -91,6 +96,11 @@ function freshEntry(key: string): KeptEntry | undefined {
     return undefined
   }
   return entry
+}
+
+/** The last answer to `key`, however old, or undefined (dropped by any mutation). Drawn on a remount by a read that keeps. */
+export function peekLastResource<V>(key: string): V | undefined {
+  return last.get(key) as V | undefined
 }
 
 /** The fresh answer kept for `key`, or undefined. Drawn synchronously on a remount. */
@@ -142,8 +152,12 @@ export function readResource<V>(
       if (epochAtStart !== epoch) return result
       if (!result.ok) {
         kept.delete(key)
+        last.delete(key)
         return result
       }
+      last.delete(key)
+      last.set(key, result.value)
+      if (last.size > MAX_KEPT) last.delete(last.keys().next().value as string)
       const ms = lifetimeOf(freshMs, result.value)
       const session = ms === SESSION_MS
       const untilMs = session ? SESSION_MS : Date.now() + ms
@@ -188,6 +202,7 @@ export function invalidateLiveResources(extra: readonly string[] = []): void {
     const named = extra.some((name) => belongsTo(key, name))
     if (!entry.session || named) kept.delete(key)
   }
+  for (const key of [...last.keys()]) if (!kept.has(key)) last.delete(key)
   flying.clear()
   epoch += 1
 }
@@ -195,6 +210,7 @@ export function invalidateLiveResources(extra: readonly string[] = []): void {
 /** Forget everything. Specs and a hard backend switch only. */
 export function clearResourceCache(): void {
   kept.clear()
+  last.clear()
   flying.clear()
   epoch += 1
 }

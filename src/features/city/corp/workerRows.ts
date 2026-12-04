@@ -286,7 +286,7 @@ export function rateWords(r: WorkerRates | null, t: (key: TKey, vars?: Record<st
 /** The Land's names for HQ (world.land of Mining, the read the Land tab keeps): lit for her company, else null. world.workers and
  *  world.actions serve a land's CODE; its name is this catalogue's. */
 export function useCorpLand(): { land: LitLand | null; loading: boolean } {
-  const read = useServedRead<LandView>('land:mining', () => worldLand('mining'), { name: 'worldLand' })
+  const read = useServedRead<LandView>('land:mining', () => worldLand('mining'), { name: 'worldLand', keep: true })
   const v = read.view
   return { land: v && v.enabled && v.company ? v : null, loading: read.loading }
 }

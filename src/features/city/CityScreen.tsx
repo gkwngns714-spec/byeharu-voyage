@@ -246,7 +246,9 @@ function CityFrame({ port }: { port: SnapshotPort }) {
         </span>
       </BarPlace>
       <main className="min-h-0 flex-1">
-        <div className="bv-scroll h-full overflow-y-auto" data-sheet="" data-sheet-layout="page" data-testid="city-page">
+        {/* NO SCROLL ANCHORING (2026-12-04): the browser moved HQ's scroll by itself when a fold went in or out under her (16 px at 390,
+            hq.inplace on CI); HQ's page stands where she put it, and a fold's close gives back the pixel of the press (Fold.tsx) */}
+        <div className="bv-scroll h-full overflow-y-auto [overflow-anchor:none]" data-sheet="" data-sheet-layout="page" data-testid="city-page">
           <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 px-gutter pb-10 lg:gap-4">
             {/* HQ's top slot: a fold opened from no part of HQ (a link's sheet, an arrival) unfolds here, at the picture's foot too */}
             <div>
