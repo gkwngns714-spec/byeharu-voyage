@@ -22,7 +22,7 @@ export function FleetTile({
   /** Absent: she cannot be sent (dashed, dimmed, no press). */
   onPress?: () => void
 } & { 'data-testid'?: string }) {
-  const face = `relative flex min-w-0 flex-col items-center gap-1 rounded-tile border px-1.5 pt-2 pb-1.5 text-center ${
+  const face = `relative flex min-w-0 flex-col items-center gap-0.5 rounded-tile border px-1.5 pt-2 pb-1.5 text-center ${
     onPress === undefined ? 'border-dashed border-plate-edge opacity-55' : on ? 'border-brass bg-night-deep shadow-plate' : 'border-plate-edge bg-night-deep/60'
   }`
   const body = (
@@ -32,10 +32,10 @@ export function FleetTile({
           <Icon name="check" size={14} strokeWidth={2.4} />
         </span>
       )}
-      <span className="flex h-11 items-end justify-center">
-        <FleetPicture place="hulls" height={40} name={name} ships={ships} state="idle" />
+      <span className="flex h-9 items-end justify-center">
+        <FleetPicture place="hulls" height={32} name={name} ships={ships} state="idle" />
       </span>
-      <span className="max-w-full font-name text-t-body leading-5 font-bold text-ink" data-name="">
+      <span className="max-w-full font-name text-t-label leading-5 font-bold text-ink" data-name="">
         {name}
       </span>
       <span className="max-w-full text-t-caption leading-4 text-ink-muted">{line}</span>

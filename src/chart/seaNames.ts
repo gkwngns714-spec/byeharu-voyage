@@ -77,6 +77,13 @@ export function seaNameRequests(
 ): LabelRequest[] {
   const requests: LabelRequest[] = []
   const showSeas = view.width <= SEA_NAME_SPAN_LIMIT
+  // the ocean whose water this frame is in: the nearest anchor to the frame's middle (the others are not in view)
+  const cx = view.x + view.width / 2
+  const cy = view.y + view.height / 2
+  const nearest = seas
+    .filter((x) => x.kind === 'ocean')
+    .map((x) => ({ id: x.id, d: Math.hypot(project(x.at).x - cx, project(x.at).y - cy) }))
+    .sort((a, b) => a.d - b.d)[0]?.id
   for (const sea of seas) {
     if (sea.kind === 'sea' && !showSeas) continue
     let at = project(sea.at)
@@ -86,9 +93,7 @@ export function seaNameRequests(
     // FACES the anchor (the ray from the frame's middle to the anchor, held inside the frame); a sea (whose bounds are not known) is
     // still only named where its anchor is. The planner still drops it before it covers a mark or a name.
     if (off) {
-      if (sea.kind !== 'ocean' || !standIn) continue
-      const cx = view.x + view.width / 2
-      const cy = view.y + view.height / 2
+      if (sea.id !== nearest || !standIn) continue
       const dx = at.x - cx
       const dy = at.y - cy
       const k = Math.min(1, dx === 0 ? Infinity : (view.width * 0.3) / Math.abs(dx), dy === 0 ? Infinity : (view.height * 0.4) / Math.abs(dy))

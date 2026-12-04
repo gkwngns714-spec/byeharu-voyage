@@ -91,7 +91,7 @@ export function PlaceOrder({
     <section className="flex h-full min-h-0 flex-col" aria-label={flow.destName} data-testid="map-detail-tray" data-unseen={unseen || undefined}>
       {/* THE HARBOUR'S PICTURE on a desktop's column (the mock): its regional skyline, the quay and the water, the sky of the GAME's hour
           there, her fleets that lie here at their berths; the harbour's flag and name stand ON it. On a phone the head stands alone. */}
-      <div className="relative shrink-0 lg:mx-4 lg:mt-3">
+      <div className="relative mb-2 shrink-0 lg:mx-4 lg:mt-3">
         {dest.kind === 'port' && !unseen && (
           <div className="pointer-events-none absolute inset-0 hidden overflow-hidden rounded-tile border border-plate-edge lg:block" data-testid="map-harbour-skyline-band">
             <PortScene

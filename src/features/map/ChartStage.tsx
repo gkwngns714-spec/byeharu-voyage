@@ -109,11 +109,11 @@ export function ChartStage({
               words={{ fold: t('map.miniFold'), open: t('map.miniOpen'), size: t('map.miniSize') }}
             />
           )}
-          <ScaleBar box={box} unitsPerPx={surface.unitsPerPx} />
-        </div>
-        {/* the pointer's place: a quiet pill in the lower right */}
-        <div className="pointer-events-auto absolute right-3 bottom-3">
-          <PointerCoords chart={chartRef} box={box} />
+          <div className="flex items-end gap-3">
+            <ScaleBar box={box} unitsPerPx={surface.unitsPerPx} />
+            {/* the pointer's place (owner 2026-11-14): a quiet pill beside the scale, on the paper's own corner */}
+            <PointerCoords chart={chartRef} box={box} />
+          </div>
         </div>
       </div>
     </div>

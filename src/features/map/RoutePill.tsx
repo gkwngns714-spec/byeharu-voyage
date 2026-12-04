@@ -1,9 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { ViewBox } from '../../lib/geo'
 import { formatInt, formatRealShort, voyageDaysToRealMs } from '../../lib/format'
 import { useT } from '../../lib/i18n'
-import { roseOf } from '../../chart/paperRose'
-import { onGlass } from './fleetPlateBoxes'
+import { roseOf } from '../../chart'
 import { pointOnGlass, type OrderCourse } from './orderCourse'
 
 // THE ROUTE'S PILL (2026-12-04, the mock's paper chart): the distance and the time of the course in hand, in a red pill BESIDE the
@@ -19,7 +18,6 @@ const KEEP_OFF = '[data-fleet-plate], [data-label-id], [data-testid="map-view-co
 export function RoutePill({ course, box, unitsPerPx }: { course: OrderCourse; box: ViewBox; unitsPerPx: number }) {
   const t = useT()
   const el = useRef<HTMLDivElement | null>(null)
-  const [at, setAt] = useState<{ f: number; side: 1 | -1 }>({ f: ALONG[0], side: SIDES[0] })
   const shown = course.nm !== null && course.days !== null
   const W = box.width / unitsPerPx
   const H = box.height / unitsPerPx
@@ -30,6 +28,7 @@ export function RoutePill({ course, box, unitsPerPx }: { course: OrderCourse; bo
     const d = h / 2 + 10
     return { x: p.x + p.nx * d * side, y: p.y + p.ny * d * side }
   }
+  // placed on the node itself, as the glide of a fleet is (no state: the place is a measurement of what stands on the glass now)
   useLayoutEffect(() => {
     const node = el.current
     const parent = node?.offsetParent
@@ -46,24 +45,25 @@ export function RoutePill({ course, box, unitsPerPx }: { course: OrderCourse; bo
       const top = frame.top + p.y - h / 2 - 3
       return !marks.some((m) => l < m.right && l + w + 6 > m.left && top < m.bottom && top + h + 6 > m.top)
     }
+    let place: { x: number; y: number } | null = null
     for (const f of ALONG) {
       for (const side of SIDES) {
         const p = stand(f, side, h)
-        if (p === null || p.x - w / 2 < 4 || p.x + w / 2 > W - 4 || p.y - h / 2 < 4 || p.y + h / 2 > H - 4) continue
-        if (!free(p)) continue
-        if (f !== at.f || side !== at.side) setAt({ f, side })
-        return
+        if (p === null || p.x - w / 2 < 4 || p.x + w / 2 > W - 4 || p.y - h / 2 < 4 || p.y + h / 2 > H - 4 || !free(p)) continue
+        place = p
+        break
       }
+      if (place !== null) break
     }
+    node.style.visibility = place === null ? 'hidden' : 'visible'
+    if (place !== null) node.style.transform = `translate(${Math.round(place.x)}px, ${Math.round(place.y)}px) translate(-50%, -50%)`
   })
   if (!shown) return null
-  const p = stand(at.f, at.side, 28)
-  if (p === null || !onGlass(p, W, H)) return null
   return (
     <div
       ref={el}
       className="pointer-events-none absolute top-0 left-0 rounded-full bg-paper-chart-route px-3 py-1 text-t-caption font-bold whitespace-nowrap text-[#fff6e4] tabular-nums shadow-[0_2px_4px_rgba(43,32,21,0.45)]"
-      style={{ transform: `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) translate(-50%, -50%)` }}
+      style={{ visibility: 'hidden' }}
       data-testid="map-route-pill"
     >
       {t('map.milesShort', { n: formatInt(Math.round(course.nm as number)) })} · {formatRealShort(voyageDaysToRealMs(course.days as number))}

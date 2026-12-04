@@ -272,6 +272,7 @@ export {
 // The one +/−/find column both surfaces wear — the Map tab mounts it and `SmallChart` mounts it
 // itself, so an embedded chart arrives with its zoom already on board.
 export { ViewControls } from './ViewControls'
+export { roseOf } from './paperRose'
 export { useElementSize, type ElementSize } from './useElementSize'
 // ROW 92 — where a harbour's mark is SET: on the drawn shore, never in drawn water. The decision,
 // exported so tests/map.landfall.spec.ts can run it over the real file; applied once, in
