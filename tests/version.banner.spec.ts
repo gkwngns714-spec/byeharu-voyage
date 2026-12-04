@@ -40,7 +40,9 @@ const STANDS_ON = ['src/lib/version.ts', 'src/app/NewVersionToast.tsx']
 const SHOTS = path.join(process.cwd(), 'docs', 'dev-log', '2026-10-19-new-version-banner')
 const WIDE = { width: 1440, height: 731 }
 const BANNER = '[data-testid="new-version"]'
-const WORDS = 'New version — tap to refresh'
+// renewal slice 2 (2026-12-04): the plate says two words and its press is "Reload" (it was one sentence, the whole glass the button)
+const WORDS = 'New version'
+const RELOAD = 'Reload'
 /** `<7-char commit>+<ISO time>` — the shape vite.config.ts stamps. */
 const ID_SHAPE = /^[0-9a-f]{7}\+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
 
@@ -152,7 +154,7 @@ test.describe('phone', () => {
       ;(window as unknown as { __stale: number }).__stale = 1
     })
     const reloaded = page.waitForEvent('load')
-    await banner.getByRole('button', { name: WORDS }).click()
+    await banner.getByRole('button', { name: RELOAD }).click()
     await reloaded
     expect(await page.evaluate(() => (window as unknown as { __stale?: number }).__stale)).toBeUndefined()
   })

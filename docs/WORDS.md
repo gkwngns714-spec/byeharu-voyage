@@ -164,7 +164,7 @@ Never "PvP", "affinity", "regard", "raid target". The full list is `docs/WORLD_P
 | the top giver of the country that holds a city (0147) | **Mayor** (`Mayor · Casa Lopes`, `Your tax 7.5% (half: your country)`) | governor |
 | a city changing country at the daily count (0146) | **now flies the flag of …**; the count is **Next count 09:47** | flipped, captured, occupied; evaluation, tick |
 | what a sea asks before you may sail into it (0215, docs/SEA_CONDITIONS_AND_REGIONS.md; the Plans face's **Can you go there?**) | **title** (`Your title · 3 · Master`) and **wave resistance** (the fleet's figure, `Wave resistance · 21`); while the switch is dark, *Sea conditions are not in force yet, so no sea is closed to you.* | zone gate, wave stat, 내파 in English text, captain level |
-| a newer build published while the tab is open (2026-10-19, `NewVersionToast`) | **New version — tap to refresh** (the whole toast is the button); the ✕ is **Dismiss** (its label only; nothing else is printed — no build id, no changelog) | update available, new build, reload, refresh required, outdated |
+| a newer build published while the tab is open (2026-10-19, `NewVersionToast`) | **New version** on a corner plate, its press **Reload** (renewal slice 2, 2026-12-04; it read "New version — tap to refresh", the whole toast the button); the ✕ is **Dismiss** (its label only; nothing else is printed — no build id, no changelog) | update available, new build, reload, refresh required, outdated |
 
 ## Where the words are checked
 

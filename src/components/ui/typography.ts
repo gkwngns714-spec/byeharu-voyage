@@ -45,3 +45,7 @@ export function fineClass(extra = ''): string {
  *  loading line), body size, semibold, tabular, never shrinking. Written out in four places before 2026-12-04
  *  (tests/duplication.spec.ts); this is the one spelling. */
 export const TRAIL_FIGURE_CLASS = 'shrink-0 text-t-body font-semibold tabular-nums text-ink'
+
+/** A NAME AS THE HEAD OF A BLOCK (renewal slice 2, 2026-12-04): the name face at the heading size, whole, wrapping at a space. The
+ *  paper's name, a notice card's city or ship, a battle's foe. Written out twice before it was said here (tests/duplication.spec.ts). */
+export const NAME_HEAD_CLASS = 'min-w-0 font-name text-t-heading font-bold break-words text-ink'

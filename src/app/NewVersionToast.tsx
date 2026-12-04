@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Icon } from '../components/ui'
+import { Button, Icon } from '../components/ui'
 import { BUILD_ID, newestBuildId } from '../lib/version'
 import { useT } from '../lib/i18n'
 
@@ -20,14 +20,12 @@ import { useT } from '../lib/i18n'
 // was dismissed for is kept in sessionStorage, so a reload does not bring it back, and a NEWER
 // build after that does).
 //
-// ── WHAT IT IS, ON SCREEN ──────────────────────────────────────────────────────────────────────
-// docs/UI_DIRECTION.md §4.3's SECOND elevation — the floating corner glass (72%-alpha surface,
-// 16px blur, `--shadow-float`), `fixed` in the top-right corner, so it sits over whatever is there
-// and MOVES NOTHING (the owner's law that a press never restructures the page holds for a banner
-// too: it is not in the flow, so nothing under it can shift). Above every tray (`z-60`: a side
-// tray stands at z-50 on the same edge). One line of t-label, the whole glass is the button; the
-// ✕ is a 44px target of its own. The words are docs/WORDS.md's row for it.
-//
+// ── WHAT IT IS, ON SCREEN (renewal slice 2, 2026-12-04: b-port.md's plate) ─────────────────────
+// A brass-edged PLATE hung in the top-right corner, `fixed`, so it sits over whatever is there and
+// MOVES NOTHING (the owner's law: a press never restructures the page, and a banner is not in the
+// flow). Two words and two presses: "New version", the brass line "Reload", and the ✕ (44 px each).
+// No sentence: "tap to refresh" was one. Above every layer (`z-60`).
+
 // ── A FAILED CHECK SHOWS NOTHING ───────────────────────────────────────────────────────────────
 // newestBuildId() returns null on any failure, and null is "no news" here. A player on a train
 // never sees an error for a file that could not be read.
@@ -90,26 +88,23 @@ export function NewVersionToast() {
       role="status"
       data-testid="new-version"
       data-build={newer}
-      className="fixed right-3 top-10 z-60 flex max-w-[calc(100%-1.5rem)] items-center overflow-hidden rounded-tile bg-surface/70 shadow-float backdrop-blur-lg"
+      className="bv-plate-face fixed right-3 top-10 z-60 flex max-w-[calc(100%-1.5rem)] items-center gap-2 rounded-plate border border-plate-edge pl-3 shadow-plate"
     >
-      <button
-        type="button"
-        onClick={() => window.location.reload()}
-        className="min-h-11 flex-1 break-words px-4 text-left text-t-label text-ink hover:bg-surface-2/60"
-      >
-        {t('shell.newVersion')}
-      </button>
-      <button
-        type="button"
+      <span className="text-t-label font-semibold text-ink">{t('shell.newVersion')}</span>
+      <Button variant="secondary" size="sm" onClick={() => window.location.reload()} data-testid="new-version-reload">
+        {t('shell.reload')}
+      </Button>
+      <Button
+        variant="quiet"
+        size="icon"
         aria-label={t('shell.dismiss')}
         onClick={() => {
           writeDismissed(newer)
           setDismissed(newer)
         }}
-        className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted hover:text-ink"
       >
         <Icon name="close" size={16} />
-      </button>
+      </Button>
     </div>
   )
 }

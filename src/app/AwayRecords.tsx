@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, DetailPage, Figure, Note, Skeleton } from '../components/ui'
+import { Button, DetailPage, FigurePair, Note, Skeleton } from '../components/ui'
 import { LedgerEntries } from '../features/ledger/LedgerScreen'
 import { formatClock, formatDucatsDelta } from '../lib/format'
 import { useT } from '../lib/i18n'
@@ -68,12 +68,16 @@ export function AwayRecords({ onClose }: { onClose: () => void }) {
     if (!asking && at > 0) setAt(at - 1)
   }
 
-  const head = (
-    <>
-      {report && <Figure value={formatDucatsDelta(report.earned)} tone={report.earned < 0 ? 'danger' : 'success'} />}
-      {since !== null && <span className="ml-2 text-t-caption text-ink-muted">{t('history.since', { time: formatClock(since) })}</span>}
-    </>
-  )
+  // the head's one figure: what she earned, under its word (the time she left), a word over a figure (renewal slice 2)
+  const head = report ? (
+    <FigurePair
+      label={since !== null ? t('history.since', { time: formatClock(since) }) : t('hq.away')}
+      value={formatDucatsDelta(report.earned)}
+      tone={report.earned < 0 ? 'danger' : 'success'}
+      align="end"
+      data-testid="away-earned"
+    />
+  ) : undefined
 
   return (
     <DetailPage title={t('hq.away')} figure={head} onClose={onClose} data-testid="hq-sheet-away">

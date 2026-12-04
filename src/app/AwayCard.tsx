@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, FLOAT_CARD_CLASS, glassBesideRailClass } from '../components/ui'
+import { Button, Figure, FigurePair, FleetPicture } from '../components/ui'
 import { AWAY_MS, awayLand, awayReport, parseSeenMark, routeCaption, routeTitle, seenMark, type AwayReport } from '../domain/route'
 import { formatDucatsDelta, formatInt } from '../lib/format'
 import { properName, useLocale, useT } from '../lib/i18n'
 import { worldLand } from '../lib/rpc'
 import { levelName } from '../live/levelWords'
 import { useWorld } from '../live/worldStore'
-import { ShipPicture } from '../live/ShipPicture'
+import { NoticeCard, NoticeHead } from './NoticeCard'
 
 // WHILE YOU WERE AWAY (2026-11-16, the content plan's slice B; docs/design/content-plan-2026-11.md §5.3 no. 2). The route
 // trades by itself, and when she came back nothing said what it did. One card says it, once, on her return.
@@ -23,8 +23,11 @@ import { ShipPicture } from '../live/ShipPicture'
 // THE LAND (0458): while the world serves the land lit, a return that is away also asks the Land tab's own read once
 // (`world.land`) and the report gains one line, "Party: 86 Iron · Mining 31" (domain/route `awayLand`). Dark, nothing is asked.
 //
-// An overlay at the TOP of the glass (the arrival card stands at its foot, so the two never cover each other): fixed,
-// out of the flow, nothing under it moves; it stays until Close (a report she came back to waits for her).
+// An overlay at the TOP of the glass (NoticeCard `head`; the arrival card stands at its foot, so the two never cover each other):
+// fixed, out of the flow, nothing under it moves; it stays until Close or Escape (a report she came back to waits for her).
+// IN THE PORT'S LANGUAGE (renewal slice 2, 2026-12-04): the purse's move is the head's one figure; each route is her FLEET's row,
+// her ships drawn as her ships (`FleetPicture` hulls, never one ship), her name whole, the laps' net at the right; brass hairlines
+// part the rows; no box inside the card.
 
 const markKey = (mode: string, player: string) => `bv:last-seen:${mode}:${player}`
 
@@ -50,8 +53,8 @@ export function AwayCard() {
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
   const fleets = useWorld((s) => s.fleets)
-  // her flagship's class, for the fleet's picture (a fleet no longer served draws the smallest)
-  const fleetClass = (id: string | undefined) => fleets.find((f) => f.id === id)?.ships[0]?.class_code ?? null
+  // her ships, for the fleet's picture (a fleet no longer served draws none)
+  const fleetShips = (id: string | undefined) => fleets.find((f) => f.id === id)?.ships ?? null
   const [report, setReport] = useState<AwayReport | null>(null)
   // whether this visit (a load, or a return to view) has been compared against the mark yet
   const compared = useRef(false)
@@ -100,28 +103,34 @@ export function AwayCard() {
   }, [])
 
   if (report === null) return null
+  const close = () => setReport(null)
   return (
-    <div className={`pointer-events-none ${glassBesideRailClass()} top-10 z-60 flex justify-center px-4`} data-testid="away-card-wrap">
-      <div
-        role="status"
-        aria-live="polite"
-        data-testid="away-card"
-        data-money={report.money ?? undefined}
-        className={FLOAT_CARD_CLASS}
-      >
-        <p className="text-t-label font-semibold">{t('feed.awayTitle')}</p>
-        {report.routes.map((r) => (
-          <div key={r.id} className="mt-1" data-testid="away-route" data-laps={r.laps} data-net={r.net} data-stuck={r.stuck ? 'true' : 'false'}>
-            {/* EACH FLEET'S ROUTE EARNINGS (2026-11-23, the roadmap's slice 6): the fleet that ran it, with her picture, and the route
-                under it; a route no fleet runs keeps its own name */}
-            <p className="flex items-center justify-between gap-3 text-t-body">
+    <NoticeCard at="head" role="status" aria-live="polite" wrapTestId="away-card-wrap" data-testid="away-card" data-money={report.money ?? undefined} onClose={close}>
+      <NoticeHead
+        word={t('feed.awayTitle')}
+        trailing={
+          report.money !== null && (
+            <span data-testid="away-money">
+              <FigurePair label={t('feed.awayMoney')} value={formatDucatsDelta(report.money)} tone={report.money < 0 ? 'danger' : 'success'} size="figure" align="end" />
+            </span>
+          )
+        }
+      />
+      {report.routes.map((r) => {
+        const ships = fleetShips(r.route.fleet?.id)
+        return (
+          <div key={r.id} className="flex flex-col gap-1 border-t border-hairline pt-2" data-testid="away-route" data-laps={r.laps} data-net={r.net} data-stuck={r.stuck ? 'true' : 'false'}>
+            {/* EACH FLEET'S ROUTE EARNINGS: the fleet that ran it, drawn as her ships, and the route under it; a route no fleet runs keeps its own name */}
+            <p className="flex items-center justify-between gap-3">
               <span className="flex min-w-0 items-center gap-2">
-                <ShipPicture code={fleetClass(r.route.fleet?.id)} size="mark" />
-                <span className="min-w-0 break-words" data-testid="away-route-fleet">{r.route.fleet?.name ?? routeTitle(r.name, r.stops, portByCode)}</span>
+                {ships && ships.length > 0 && <FleetPicture place="hulls" height={28} name={r.route.fleet?.name ?? ''} ships={ships} state="idle" />}
+                <span className="min-w-0 break-words font-name text-t-body font-bold" data-name="" data-testid="away-route-fleet">
+                  {r.route.fleet?.name ?? routeTitle(r.name, r.stops, portByCode)}
+                </span>
               </span>
               {r.laps > 0 && (
-                <span className={`shrink-0 font-semibold tabular-nums ${r.net < 0 ? 'text-danger' : r.net > 0 ? 'text-success' : ''}`} data-testid="away-route-net">
-                  {formatDucatsDelta(r.net)}
+                <span data-testid="away-route-net">
+                  <Figure value={formatDucatsDelta(r.net)} tone={r.net < 0 ? 'danger' : r.net > 0 ? 'success' : 'ink'} className="font-semibold" />
                 </span>
               )}
             </p>
@@ -136,27 +145,19 @@ export function AwayCard() {
               )}
             </p>
           </div>
-        ))}
-        {report.land && (
-          <p className="mt-1 flex justify-between gap-3 text-t-body" data-testid="away-land" data-n={report.land.n}>
-            <span>{t('land.party')}</span>
-            <span className="min-w-0 break-words text-right font-semibold tabular-nums">
-              {`${formatInt(report.land.n)} ${report.land.good ? properName('good', report.land.good, goodByCode[report.land.good]?.name ?? report.land.good) : ''} · ${levelName(locale, report.land.skill)}${report.land.level === null ? '' : ` ${formatInt(report.land.level)}`}`}
-            </span>
-          </p>
-        )}
-        {report.money !== null && (
-          <p className="mt-1 flex justify-between gap-3 text-t-body" data-testid="away-money">
-            <span>{t('feed.awayMoney')}</span>
-            <span className={`shrink-0 font-semibold tabular-nums ${report.money < 0 ? 'text-danger' : 'text-success'}`}>{formatDucatsDelta(report.money)}</span>
-          </p>
-        )}
-        <div className="mt-3 flex gap-2">
-          <Button variant="secondary" size="sm" className="flex-1" data-testid="away-close" onClick={() => setReport(null)}>
-            {t('feed.close')}
-          </Button>
-        </div>
-      </div>
-    </div>
+        )
+      })}
+      {report.land && (
+        <p className="flex justify-between gap-3 border-t border-hairline pt-2 text-t-body" data-testid="away-land" data-n={report.land.n}>
+          <span className="text-ink-muted">{t('land.party')}</span>
+          <span className="min-w-0 break-words text-right font-semibold tabular-nums">
+            {`${formatInt(report.land.n)} ${report.land.good ? properName('good', report.land.good, goodByCode[report.land.good]?.name ?? report.land.good) : ''} · ${levelName(locale, report.land.skill)}${report.land.level === null ? '' : ` ${formatInt(report.land.level)}`}`}
+          </span>
+        </p>
+      )}
+      <Button variant="secondary" className="w-full" data-testid="away-close" onClick={close}>
+        {t('feed.close')}
+      </Button>
+    </NoticeCard>
   )
 }

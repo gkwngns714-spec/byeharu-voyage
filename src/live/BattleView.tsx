@@ -1,4 +1,4 @@
-import { Figure, Note, Row, Segmented, type SegmentSpec } from '../components/ui'
+import { FigurePair, Hairline, NAME_HEAD_CLASS, Note, Segmented, type SegmentSpec } from '../components/ui'
 import { formatCountdown, formatDucats, formatInt } from '../lib/format'
 import type { BattleRead, BattleStanceWord, Refusal } from '../lib/rpc'
 import { useT } from '../lib/i18n'
@@ -13,6 +13,11 @@ import { parseFightLog } from './fightLines'
 // 0395: AN ARMADA'S BATTLE (`read.armada`, `read.fleets`): her name, every fleet of hers on her side by its whole name,
 // the stance said to act for all of them (the server keeps one stance a side) and, once it is over, each fleet's share
 // as the server counted it. A fleet that fights alone serves none of it and the card is what it was.
+// IN THE PORT'S LANGUAGE (renewal slice 2, 2026-12-04; b-port.md "the desk: figures with no boxes, brass hairlines"): no label-and-
+// figure rows. The head is the foe's name (the name face) under its word, and the word the server judged her odds by; while it is
+// fought, the next round's clock is the card's one big figure, the navy's clock beside it, and the stance one set of faces (a press
+// only selects: the faces never move, the server's answer lights one); once over, Loot and Crew lost stand as figures, side by side.
+// Brass hairlines part the blocks; every block keeps its place whatever the read says, so a late read moves nothing above it.
 
 const STANCES: readonly BattleStanceWord[] = ['FIGHT', 'FLEE', 'PAY']
 const RANGE_KEY = { LONG: 'fight.rangeL', MEDIUM: 'fight.rangeM', CLOSE: 'fight.rangeC' } as const
@@ -60,57 +65,69 @@ export function BattleView({
   const shareOf = (id: string) => (fighting ? undefined : (read.shares ?? []).find((s) => s.fleet === id))
 
   return (
-    <div className={`pb-2 ${className}`} data-testid="battle-card" data-status={read.status} data-stance={read.stance} data-rounds-done={read.rounds_done ?? 0} data-watch={watch || undefined}>
-      {!watch && <Row hairline={false} label={t('fight.battle')} value={<span data-testid="battle-foe">{read.foe ?? ''}</span>} />}
+    <div className={`flex flex-col gap-3 pb-2 ${className}`} data-testid="battle-card" data-status={read.status} data-stance={read.stance} data-rounds-done={read.rounds_done ?? 0} data-watch={watch || undefined}>
+      {(!watch || read.word) && (
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          {!watch && (
+            <span className="flex min-w-0 flex-col">
+              <span className="text-t-caption text-ink-muted">{t('fight.battle')}</span>
+              <span className={NAME_HEAD_CLASS} data-name="" data-testid="battle-foe">
+                {read.foe ?? ''}
+              </span>
+            </span>
+          )}
+          {read.word && <FigurePair label={t('map.attackFoe')} value={<span data-testid="battle-word" data-word={read.word}>{t(`map.attackWord_${read.word}`)}</span>} align="end" />}
+        </div>
+      )}
       {fleets.length > 0 && (
-        <div data-testid="battle-armada" data-fleets={fleets.length}>
-          <Row label={t('fight.armada')} value={<span className="break-words text-right" data-testid="battle-armada-name">{read.armada}</span>} />
+        <div className="flex flex-col gap-2" data-testid="battle-armada" data-fleets={fleets.length}>
+          <Hairline />
+          <FigurePair label={t('fight.armada')} value={<span className="font-name break-words whitespace-normal" data-name="" data-testid="battle-armada-name">{read.armada}</span>} />
           {fleets.map((f) => {
             const share = shareOf(f.id)
             return (
-              <Row
-                key={f.id}
-                label={<span className="break-words" data-testid="battle-armada-fleet">{f.name}</span>}
-                value={share ? <Figure value={<span data-testid="battle-armada-loot">{formatDucats(share.loot)}</span>} /> : undefined}
-                data-testid="battle-armada-row"
-                data-lead={f.lead || undefined}
-              >
-                <span className="break-words text-t-caption text-ink-muted">
-                  {t('fight.shipsN', { n: formatInt(f.ships) })}
-                  {share && (
-                    <span data-testid="battle-armada-share">
-                      {' · '}
-                      {t('fight.crewLost')} {formatInt(share.crew_lost)} · {t('fight.hullLost')} {formatInt(Math.round(share.hull_lost))}
-                    </span>
-                  )}
+              <div key={f.id} className="flex min-w-0 items-start justify-between gap-3" data-testid="battle-armada-row" data-lead={f.lead || undefined}>
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-name text-t-body font-bold break-words" data-name="" data-testid="battle-armada-fleet">
+                    {f.name}
+                  </span>
+                  <span className="break-words text-t-caption text-ink-muted">
+                    {t('fight.shipsN', { n: formatInt(f.ships) })}
+                    {share && (
+                      <span data-testid="battle-armada-share">
+                        {' · '}
+                        {t('fight.crewLost')} {formatInt(share.crew_lost)} · {t('fight.hullLost')} {formatInt(Math.round(share.hull_lost))}
+                      </span>
+                    )}
+                  </span>
                 </span>
-              </Row>
+                {share && <FigurePair label={t('fight.loot')} value={<span data-testid="battle-armada-loot">{formatDucats(share.loot)}</span>} align="end" />}
+              </div>
             )
           })}
         </div>
       )}
-      {read.word && <Row label={t('map.attackFoe')} value={<span data-testid="battle-word" data-word={read.word}>{t(`map.attackWord_${read.word}`)}</span>} />}
       {fighting && (
         <>
-          <Row hairline={!watch} label={next} value={<Figure value={<span data-testid="battle-clock">{formatCountdown(nextMs - nowMs)}</span>} />} data-testid="battle-next" />
-          {/* the navy she was told of before the press is still on its way: its own clock, until it is there (then the log says "Navy joined") */}
-          {!watch && navyMs > nowMs && (
-            <Row label={t('map.attackNavy')} value={<Figure value={<span data-testid="battle-navy-clock">{formatCountdown(navyMs - nowMs)}</span>} />} data-testid="battle-navy-coming" />
-          )}
+          <Hairline />
+          <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <FigurePair label={next} value={<span data-testid="battle-clock">{formatCountdown(nextMs - nowMs)}</span>} size="figure" data-testid="battle-next" />
+            {/* the navy she was told of before the press is still on its way: its own clock, until it is there (then the log says "Navy joined") */}
+            {!watch && navyMs > nowMs && (
+              <FigurePair label={t('map.attackNavy')} value={<span data-testid="battle-navy-clock">{formatCountdown(navyMs - nowMs)}</span>} size="figure" align="end" data-testid="battle-navy-coming" />
+            )}
+          </div>
           {read.stance && segments.length > 1 && (
-            <>
-              <Row
-                hairline={false}
-                label={t('fight.stance')}
-                value={
-                  <span className="text-t-caption text-ink-faint">
-                    {fleets.length > 0 && <span data-testid="battle-stance-all">{t('fight.stanceAll')} · </span>}
-                    {t('fight.nextRound')}
-                  </span>
-                }
-              />
+            <div className="flex flex-col gap-2">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-t-caption">
+                <span className="text-ink-muted">{t('fight.stance')}</span>
+                <span className="text-ink-faint">
+                  {fleets.length > 0 && <span data-testid="battle-stance-all">{t('fight.stanceAll')} · </span>}
+                  {t('fight.nextRound')}
+                </span>
+              </p>
               <Segmented segments={segments} value={read.stance} onChange={(s) => onStance?.(s)} label={t('fight.stance')} fill columns={segments.length === 3 ? 3 : 2} />
-            </>
+            </div>
           )}
         </>
       )}
@@ -122,20 +139,22 @@ export function BattleView({
       {log && <FightLog log={log} loss={null} watch={watch} />}
       {!fighting && !watch && (
         <>
-          {/* 0374: the loot follows the share of her own hull she lost in the fight (the log's Lost line, just above): said here, where the figure is read */}
-          <Row
-            label={
-              <span className="block min-w-0">
-                <span className="block">{t('fight.loot')}</span>
-                <span className="block text-t-caption text-ink-faint" data-testid="battle-loot-rule">
-                  {t('fight.lootRule')}
-                </span>
+          <Hairline />
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-6 gap-y-2">
+            {/* 0374: the loot follows the share of her own hull she lost in the fight (the log's Lost line, just above): said here, where the figure is read */}
+            <span className="flex min-w-0 flex-col">
+              <FigurePair label={t('fight.loot')} value={<span data-testid="battle-loot">{formatDucats(read.loot ?? 0)}</span>} size="figure" />
+              <span className="text-t-caption text-ink-faint" data-testid="battle-loot-rule">
+                {t('fight.lootRule')}
               </span>
-            }
-            value={<Figure value={<span data-testid="battle-loot">{formatDucats(read.loot ?? 0)}</span>} />}
-          />
-          <Row label={t('fight.crewLost')} value={<Figure value={<span data-testid="battle-crew-lost">{formatInt(read.crew_lost ?? 0)}</span>} />} hairline={!!read.navy} />
-          {read.navy && <Row tone="muted" hairline={false} label={read.navy in NAVY_LINE ? t(NAVY_LINE[read.navy as keyof typeof NAVY_LINE]) : read.navy} data-testid="battle-navy" />}
+            </span>
+            <FigurePair label={t('fight.crewLost')} value={<span data-testid="battle-crew-lost">{formatInt(read.crew_lost ?? 0)}</span>} size="figure" align="end" />
+          </div>
+          {read.navy && (
+            <p className="text-t-caption text-ink-muted" data-testid="battle-navy">
+              {read.navy in NAVY_LINE ? t(NAVY_LINE[read.navy as keyof typeof NAVY_LINE]) : read.navy}
+            </p>
+          )}
         </>
       )}
     </div>

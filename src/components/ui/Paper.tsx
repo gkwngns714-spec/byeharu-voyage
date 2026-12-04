@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { WRAP_ROW_CLASS } from './tileStyles'
+import { NAME_HEAD_CLASS } from './typography'
 
 // THE PAPER (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "ONE sheet of paper holding the one decision").
 //
@@ -49,7 +50,7 @@ export function Paper({
       {head && (
         <header className={`min-w-0 ${WRAP_ROW_CLASS}`}>
           {lead}
-          {name !== undefined && <h2 className="min-w-0 flex-1 font-name text-t-heading font-bold break-words text-ink">{name}</h2>}
+          {name !== undefined && <h2 className={`flex-1 ${NAME_HEAD_CLASS}`}>{name}</h2>}
           {trailing !== undefined && <span className="shrink-0">{trailing}</span>}
         </header>
       )}

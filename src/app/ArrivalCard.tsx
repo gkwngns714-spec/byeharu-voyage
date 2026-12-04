@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, FLOAT_CARD_CLASS, glassBesideRailClass, masteredTone } from '../components/ui'
+import { Button, Figure, FigurePair, FleetPicture, masteredTone } from '../components/ui'
 import { formatInt, moneyFigure, moneyWord } from '../lib/format'
 import { str } from '../lib/json'
 import { useLocale, useT } from '../lib/i18n'
@@ -21,6 +21,7 @@ import { saleOf, type Sale } from '../live/saleOf'
 import { ArrivalFound, ArrivalNewGood, ArrivalSetDone } from '../live/ArrivalLogbook'
 import { MasteryUpChip } from '../live/MasteryUp'
 import { HOME_TAB, tabWord } from './navTabs'
+import { NoticeCard, NoticeHead } from './NoticeCard'
 
 // THE ARRIVAL CARD (owner row 307, the remaster's S3): a fleet comes in, sells, and the player was told nothing. One
 // card, over whatever tab is open, says what the arrival did. It reads FACTS THE SERVER ALREADY REPORTS and adds none:
@@ -41,7 +42,11 @@ import { HOME_TAB, tabWord } from './navTabs'
 // SLICE B (2026-11-16): a profitable trip between two harbours offers "Make route" (src/live/ArrivalRepeat.tsx).
 // 0468 (P2, each level opens something): what a level OPENS stood under its line here ("Opens: Ships a fleet +1"). Since roadmap slice 10
 // it stands on the level-up card (LevelUpCard.tsx), the one loud moment a level has; this card keeps the level's line and its gift.
-// An overlay: fixed, never in the flow, pointer-events only on the card itself; reduced motion is index.css's rule.
+// An overlay (NoticeCard `foot`): fixed, never in the flow, pointer-events only on the card itself; reduced motion is index.css's rule.
+// IN THE PORT'S LANGUAGE (renewal slice 2, 2026-12-04; b-port.md): the head is her FLEET drawn as her ships (`FleetPicture` hulls,
+// never one ship) beside "Arrived" over the harbour's name (the name face), with the trip's net as its one figure when she sold
+// more than one good at a profit; each sale is a row parted by a brass hairline, its figure under its word; the one brass button
+// goes HOME, the line button closes (Escape too).
 // 0477 (roadmap slice 7): an EARLY_SIGHTING event (a weak pirate's sighting, told at its close) is said on the card of her next arrival
 // (src/live/ArrivalSighting.tsx: what happened, what insurance and guns would have done). Told while her fleet is still at sea it waits for
 // that arrival; told after she came in (or while a card is open) it is said at once.
@@ -145,6 +150,7 @@ export function ArrivalCard() {
   const locale = useLocale()
   const navigate = useNavigate()
   const portByCode = useWorld((s) => s.portByCode)
+  const fleets = useWorld((s) => s.fleets)
   const [card, setCard] = useState<Card | null>(null)
   const seen = useRef<Set<string> | null>(null)
   const open = useRef(false)   // 0356: a card is on the glass (read by the store's listener, which outlives a render)
@@ -215,27 +221,25 @@ export function ArrivalCard() {
     one && one.to && one.from && one.fleet && sales.length > 0 && sales.every((s) => s.kind === 'profit') && net > 0
       ? { id: one.id, trip: { fleet: one.fleet, here: one.to, there: one.from } }
       : null
+  // her fleet as her ships: the one fleet of a one-arrival card, as the world's read holds her (by her served name)
+  const ships = one?.fleet ? (fleets.find((f) => f.name === one.fleet)?.ships ?? null) : null
+  const allProfit = sales.length > 1 && sales.every((s) => s.kind === 'profit')
+  const close = () => setCard(null)
   return (
-    // Over the page, clear of the bar on a phone (bottom-24) and beside the rail from `lg`, centred on the page and not the window
-    // (screenLayout.ts `glassBesideRailClass`, THE SHELL).
-    <div className={`pointer-events-none ${glassBesideRailClass()} bottom-24 z-60 flex justify-center px-4 lg:bottom-10`} data-testid="arrival-card-wrap">
-      <div
-        role="status"
-        aria-live="polite"
-        data-testid="arrival-card"
-        data-net={sales.length ? net : undefined}
-        className={FLOAT_CARD_CLASS}
-      >
-        <p className="text-t-label font-semibold">
-          {card.arrivals.length === 0
-            ? card.bounties.length > 0 ? t('bounty.title') : t('battle.sightTitle')
-            : port ? t('feed.arrivedAt', { port }) : t('feed.arrived')}
-        </p>
+    <NoticeCard at="foot" role="status" aria-live="polite" wrapTestId="arrival-card-wrap" data-testid="arrival-card" data-net={sales.length ? net : undefined} onClose={close}>
+      <NoticeHead
+        data-testid="arrival-head"
+        lead={ships && ships.length > 0 ? <FleetPicture place="hulls" height={36} name={one?.fleet ?? ''} ships={ships} state="idle" /> : undefined}
+        word={card.arrivals.length === 0 ? (card.bounties.length > 0 ? t('bounty.title') : t('battle.sightTitle')) : t('feed.arrived')}
+        name={port ?? undefined}
+        trailing={allProfit ? <FigurePair label={moneyWord('profit', net)} value={moneyFigure('profit', net)} tone={net < 0 ? 'danger' : 'success'} size="figure" align="end" data-testid="arrival-net" /> : undefined}
+      />
+      <div className="flex flex-col">
         {/* 0478: a first harbour's "Discovered" moment, at the head of the card */}
         {card.arrivals.map((a) => (a.found ? <ArrivalFound key={`found-${a.id}`} f={a.found} /> : null))}
         {sales.map((s) => (
-          <div key={s.id}>
-          <p className="mt-1 flex justify-between gap-3 text-t-body" data-testid="arrival-sale" data-profit={s.profit ?? undefined}>
+          <div key={s.id} className="border-t border-hairline py-2">
+          <p className="flex items-center justify-between gap-3 text-t-body" data-testid="arrival-sale" data-profit={s.profit ?? undefined}>
             <span className={`min-w-0 break-words ${masteredTone(s.mastery?.next === null, '')}`} data-mastered={s.mastery?.next === null ? 'true' : undefined}>
               {t('feed.arrSold', { n: s.qty === null ? '' : formatInt(s.qty), good: goodWordOf(s.good) })}
             </span>
@@ -243,11 +247,11 @@ export function ArrivalCard() {
                 "Profit" / "Loss": the sale's money less what the goods cost, the profit tax, the wages and the dock fee; the sheet's
                 figure and what the purse moved), or its total. */}
             {s.figure !== null && (
-              <span className="flex shrink-0 items-baseline gap-2" data-testid="arrival-figure" data-kind={s.kind}>
+              <span className="flex shrink-0 flex-col items-end" data-testid="arrival-figure" data-kind={s.kind}>
                 <span className="text-t-caption text-ink-muted" data-testid="arrival-figure-word">
                   {moneyWord(s.kind, s.figure)}
                 </span>
-                <span className={`font-semibold tabular-nums ${s.kind !== 'profit' ? '' : s.figure < 0 ? 'text-danger' : 'text-success'}`}>{moneyFigure(s.kind, s.figure)}</span>
+                <Figure value={moneyFigure(s.kind, s.figure)} tone={s.kind !== 'profit' ? 'ink' : s.figure < 0 ? 'danger' : 'success'} className="font-semibold" />
               </span>
             )}
           </p>
@@ -292,24 +296,23 @@ export function ArrivalCard() {
           </p>
         )}
         {repeat && <ArrivalRepeat key={repeat.id} trip={repeat.trip} onHold={setRepeatHeld} />}
-        <div className="mt-3 flex gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            className="flex-1"
-            data-testid="arrival-next"
-            onClick={() => {
-              setCard(null)
-              navigate(HOME_TAB)
-            }}
-          >
-            {tabWord(locale, HOME_TAB)}
-          </Button>
-          <Button variant="secondary" size="sm" className="flex-1" data-testid="arrival-close" onClick={() => setCard(null)}>
-            {t('feed.close')}
-          </Button>
-        </div>
       </div>
-    </div>
+      <div className="flex gap-2">
+        <Button
+          variant="primary"
+          className="flex-1"
+          data-testid="arrival-next"
+          onClick={() => {
+            setCard(null)
+            navigate(HOME_TAB)
+          }}
+        >
+          {tabWord(locale, HOME_TAB)}
+        </Button>
+        <Button variant="secondary" className="flex-1" data-testid="arrival-close" onClick={close}>
+          {t('feed.close')}
+        </Button>
+      </div>
+    </NoticeCard>
   )
 }

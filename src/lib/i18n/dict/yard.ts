@@ -101,6 +101,8 @@ export const yardDict = defineDict({
     launch: 'Launch',
     launching: 'Launching…',
     launched: '{name} launched',
+    // the launch card's word over her name (renewal slice 2, app/LaunchOffer.tsx)
+    launchedWord: 'Launched',
   },
   ko: {
     loading: '불러오는 중…',

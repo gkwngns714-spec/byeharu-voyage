@@ -85,7 +85,6 @@ export const feedDict = defineDict({
     c_FOUNDING: 'Founding',
     // THE ARRIVAL CARD (src/app/ArrivalCard.tsx)
     arrived: 'Arrived',
-    arrivedAt: 'Arrived at {port}',
     arrSold: 'Sold {n} {good}',
     newPort: 'New port',
     levelUp: '{track} level {n}',
@@ -99,11 +98,12 @@ export const feedDict = defineDict({
     awayLaps: { one: '{n} lap', other: '{n} laps' },
     awayMoney: 'Money',
     // THE FIRST-RUN WELCOME (src/app/WelcomeCard.tsx, P0 of docs/design/playable-2026-11-22.md)
-    // slice 10 of the visual overhaul: the picture says "welcome"; one short line says whose house, where and when
-    welcomeWho: 'Your trading house · {city}, {year}',
-    welcomeWhoAt: 'Your trading house · {year}',
-    welcomeGoal: 'Goal: your second ship',
-    welcomeFirst: 'First: press a good’s green line, then Buy & sell.',
+    // renewal slice 2 (2026-12-04): the welcome card's words over its figures (her city, the year, the goal, the first act)
+    welcomeHouse: 'Your house',
+    welcomeYear: 'Year',
+    welcomeGoalWord: 'Goal',
+    welcomeGoal: 'Second ship',
+    welcomeFirst: 'First',
     welcomeStart: 'Start',
   },
   ko: {
@@ -183,7 +183,6 @@ export const feedDict = defineDict({
     c_SHARE: '투자금',
     c_FOUNDING: '창업 자금',
     arrived: '도착',
-    arrivedAt: '{port} 도착',
     arrSold: '{good} {n} 판매',
     newPort: '새 항구',
     levelUp: '{track} {n}레벨',
@@ -194,10 +193,6 @@ export const feedDict = defineDict({
     awayTitle: '비운 사이',
     awayLaps: { one: '{n}바퀴', other: '{n}바퀴' },
     awayMoney: '돈',
-    welcomeWho: '나의 무역 상회 · {city}, {year}년',
-    welcomeWhoAt: '나의 무역 상회 · {year}년',
-    welcomeGoal: '목표: 두 번째 배',
-    welcomeFirst: '먼저: 상품의 초록 줄, 그다음 사서 팔기를 누르세요.',
     welcomeStart: '시작',
   },
 })

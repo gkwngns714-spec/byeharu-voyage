@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, FLOAT_CARD_CLASS, Icon, Note, glassBesideRailClass } from '../components/ui'
+import { Button, Icon, Note, ShipMark, hullOfTier } from '../components/ui'
+import { hullTierOf, type HullClass } from '../chart'
 import { fleetCrew, whereabouts } from '../domain/fleet'
 import { bestRouteAt, portsLine } from '../domain/route'
 import { cmdMoveShip, type FleetView, type LedgerEvent, type Refusal } from '../lib/rpc'
@@ -8,8 +9,8 @@ import { useT } from '../lib/i18n'
 import { draftOfRoute, tripRoute, type RouteStopDraft } from '../live/standingRouteDraft'
 import { saveAndStartRoute } from '../live/startRoute'
 import { servedGoods, useWorld } from '../live/worldStore'
-import { ShipPicture } from '../live/ShipPicture'
 import { useShipMoves } from '../features/fleets/useShipMoves'
+import { NoticeCard, NoticeHead } from './NoticeCard'
 
 // THE SECOND HULL EARNS WHILE SHE IS AWAY (2026-11-23, the roadmap's slice 6, docs/design/roadmap-2026-11-23.md; play-test 3
 // finding 26: "Andorinha launched" joined Gaivota's fleet and sailed empty beside her). The moment a hull joins her fleet, one card
@@ -30,7 +31,10 @@ import { useShipMoves } from '../features/fleets/useShipMoves'
 // appeared in a fleet she already had, lying in a harbour, of two ships or more. The first read is the baseline (a load announces
 // nothing), so a ship moved between fleets (its id was held) or a fleet founded is never an offer. A hull launched, or built, is.
 //
-// An overlay at the TOP of the glass, as the While away card: fixed, out of the flow; it stays until a press.
+// An overlay at the TOP of the glass (NoticeCard `head`, as the While away card): fixed, out of the flow; it stays until a press.
+// IN THE PORT'S LANGUAGE (renewal slice 2, 2026-12-04): her hull drawn (`ShipMark`: she is ONE ship, the art kit's side-view hull of
+// her tier), "Launched" over her name, the route she would run as its harbours, and the ONE brass button (Own fleet) beside the line
+// button that keeps her where she is.
 
 interface Launch {
   fleetId: string
@@ -159,41 +163,29 @@ function OfferCard({ launch, onClose }: { launch: Launch; onClose: () => void })
   }
 
   return (
-    <div className={`pointer-events-none ${glassBesideRailClass()} top-10 z-60 flex justify-center px-4`} data-testid="launch-offer-wrap">
-      <div role="dialog" aria-label={t('yard.launched', { name: launch.shipName })} data-testid="launch-offer" className={FLOAT_CARD_CLASS}>
-        <div className="flex items-center gap-3">
-          <ShipPicture code={launch.classCode} tone="var(--color-accent)" />
-          <div className="min-w-0">
-            <p className="break-words text-t-label font-semibold">{t('yard.launched', { name: launch.shipName })}</p>
-            <p className="flex items-center gap-1 text-t-caption text-ink-muted" data-testid="launch-offer-route">
-              <Icon name="route" size={16} className="shrink-0 text-accent" />
-              <span className="min-w-0 break-words">{portsLine(stops.map((s) => s.port), portByCode)}</span>
-            </p>
-          </div>
-        </div>
-        {refusal && (
-          <Note tone="danger" code={refusal.code} figures={refusal.figures} className="mt-2" data-testid="launch-offer-refusal">
-            {refusal.sentence}
-          </Note>
-        )}
-        <div className="mt-3 flex gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            className="flex-1"
-            busy={busy}
-            disabled={started}
-            data-testid="launch-offer-own"
-            data-started={started ? 'true' : 'false'}
-            onClick={go}
-          >
-            {started ? t('domain.onRoute') : t('fleets.ownFleet')}
-          </Button>
-          <Button variant="secondary" size="sm" className="flex-1" disabled={busy} data-testid="launch-offer-close" onClick={onClose}>
-            {started || own !== null ? t('feed.close') : t('fleets.joinFleet', { name: launch.fleetName })}
-          </Button>
-        </div>
+    <NoticeCard at="head" role="dialog" aria-label={t('yard.launched', { name: launch.shipName })} wrapTestId="launch-offer-wrap" data-testid="launch-offer">
+      <NoticeHead
+        lead={<ShipMark hull={hullOfTier(hullTierOf(launch.classCode as HullClass | null))} size={48} />}
+        word={t('yard.launchedWord')}
+        name={launch.shipName}
+      />
+      <p className="flex items-center gap-2 border-t border-hairline pt-2 text-t-label text-ink-muted" data-testid="launch-offer-route">
+        <Icon name="route" size={16} className="shrink-0 text-accent" />
+        <span className="min-w-0 break-words">{portsLine(stops.map((s) => s.port), portByCode)}</span>
+      </p>
+      {refusal && (
+        <Note tone="danger" code={refusal.code} figures={refusal.figures} data-testid="launch-offer-refusal">
+          {refusal.sentence}
+        </Note>
+      )}
+      <div className="flex gap-2">
+        <Button variant="primary" className="flex-1" busy={busy} disabled={started} data-testid="launch-offer-own" data-started={started ? 'true' : 'false'} onClick={go}>
+          {started ? t('domain.onRoute') : t('fleets.ownFleet')}
+        </Button>
+        <Button variant="secondary" className="flex-1" disabled={busy} data-testid="launch-offer-close" onClick={onClose}>
+          {started || own !== null ? t('feed.close') : t('fleets.joinFleet', { name: launch.fleetName })}
+        </Button>
       </div>
-    </div>
+    </NoticeCard>
   )
 }

@@ -18,13 +18,20 @@ test('a new company is welcomed once: who, the goal, the first press; Start clos
   await ready(page)
   const card = page.getByTestId('welcome-card')
   await expect(card).toBeVisible({ timeout: 120_000 })
+  // renewal slice 2 (2026-12-04): the picture is her FLEET (FleetPicture, never one ship); the head is "Your house" over her city,
+  // the year its own figure; the first press is the act's own word, not a sentence
   await expect(card.getByTestId('welcome-picture')).toBeVisible()
-  await expect(card.getByTestId('welcome-who')).toHaveText(/^Your trading house · Lisbon, 1[5-6]\d\d$/)
+  await expect(card.getByTestId('welcome-picture').locator('[data-fleet-picture="card"]')).toHaveAttribute('data-ship-count', /^[1-9]\d*$/)
+  await expect(card.getByTestId('welcome-who')).toContainText('Your house')
+  await expect(card.getByTestId('welcome-who').locator('[data-name]')).toHaveText('Lisbon')
+  await expect(card.getByTestId('welcome-year')).toHaveText(/^1[5-6]\d\d$/)
   // the goal: the goal card's own line, and a ring that says the same to a screen reader
   await expect(card.getByTestId('welcome-goal')).toHaveText('Second ship · materials 0 / 4', { timeout: 60_000 })
   await expect(card.getByTestId('welcome-ring')).toHaveAttribute('aria-label', 'Second ship · materials 0 / 4')
   await expect(page.getByTestId('goal-second-ship')).toHaveText('Second ship · materials 0 / 4')
-  await expect(card.getByTestId('welcome-first')).toHaveText('First: press a good’s green line, then Buy & sell.')
+  await expect(card.getByTestId('welcome-first')).toHaveText('Buy & sell')
+  // the first press of every new player is the 48-px brass button
+  expect((await card.getByTestId('welcome-start').boundingBox())!.height).toBeGreaterThanOrEqual(48)
   // an overlay: out of the flow (fixed), and the page does not scroll sideways
   expect(await page.getByTestId('welcome-card-wrap').evaluate((el) => getComputedStyle(el).position)).toBe('fixed')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page scrolls sideways').toBe(true)
