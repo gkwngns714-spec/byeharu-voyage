@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
 import { Bar, Button, Crate, Flag, FleetPicture, FOLD, FoldArea, Icon, JETTY_CARD_CLASS, TRAIL_FIGURE_CLASS, useBackLayer, type IconName } from '../../components/ui'
 import type { BarTone } from '../../components/ui'
-import { fleetCargo, fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, inBattle, voyageFraction, whereabouts, whereLine, worstHullFraction } from '../../domain/fleet'
-import { formatDucatsDelta, formatInt, formatOfTotal, formatPct, formatVoyageDays } from '../../lib/format'
+import { fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, inBattle, voyageFraction, whereabouts, whereLine, worstHullFraction } from '../../domain/fleet'
+import { formatDucatsDelta, formatOfTotal, formatPct, formatVoyageDays } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import type { FleetView, WorkerRow } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
+import { CargoLine } from './CargoLine'
+import { legOf } from './cargoLeg'
 import { berthOf, canSend, hullTone, workFraction } from './fleetBerth'
 import { fleetDue } from './fleetLine'
 import { SendFold } from './SendFold'
@@ -65,8 +67,10 @@ export function FleetCard({
         </button>
         <div className="flex flex-col gap-3 px-3 pb-3 pt-2 lg:gap-4 lg:px-4 lg:pb-4">
           <Task fleet={fleet} worker={worker} nowMs={nowMs} send={jobs && canSend(fleet, worker)} sendOpen={sendOpen} onSend={() => (sendOpen ? closeSend() : onSend(true))} />
+          {/* THE ASSIGNED CARGO LINE (owner 2026-12-04): what she carries, her hold, what she paid a tun and what it sells for */}
+          {ships && <CargoLine fleet={fleet} leg={legOf(worker?.action)} hold={false} />}
           {ships && <Meters fleet={fleet} wide={wide} />}
-          {ships && <Foot fleet={fleet} worker={worker} />}
+          {ships && <Foot worker={worker} />}
           {sendOpen && <SendFold fleet={fleet} onDone={closeSend} />}
         </div>
       </article>
@@ -183,33 +187,13 @@ function Meter({ icon, word, figure, pct, tone, wide, testid }: { icon: IconName
   )
 }
 
-/** What she carries (the largest parcel) and her coin an hour, as served: never a sentence. */
-function Foot({ fleet, worker }: { fleet: FleetView; worker: WorkerRow | null }) {
+/** Her coin an hour, as served: never a sentence. What she carries is the cargo line's (no second list here). The row keeps its place
+ *  (standStill): a fleet with no coin an hour yet leaves it blank. */
+function Foot({ worker }: { worker: WorkerRow | null }) {
   const t = useT()
-  const goodByCode = useWorld((s) => s.goodByCode)
-  const cargo = fleetCargo(fleet)
-  const top = cargo.reduce<(typeof cargo)[number] | null>((a, c) => (a === null || c.qty > a.qty ? c : a), null)
   const perHour = worker?.action?.per_hour ?? null
-  const g = top ? goodByCode[top.code] : undefined
   return (
     <div className="flex min-h-11 min-w-0 items-center gap-3 border-t border-edge pt-3" data-testid="fleet-income">
-      {top ? (
-        <>
-          <Crate code={top.code} category={g?.category ?? ''} size="sm" />
-          <span className="flex min-w-0 flex-col">
-            <span className="break-words text-t-label font-semibold text-ink">{g?.name ?? top.code}</span>
-            <span className="text-t-caption tabular-nums text-ink-muted">
-              {formatInt(top.qty)}
-              {cargo.length > 1 ? ` · +${formatInt(cargo.length - 1)}` : ''}
-            </span>
-          </span>
-        </>
-      ) : (
-        <span className="flex items-center gap-1.5 text-t-label text-ink-muted">
-          <Icon name="hold" size={16} />
-          {t('fleets.holdEmpty')}
-        </span>
-      )}
       {/* her coin an hour only while one is served: an idle fleet earns nothing, and a lone dash is not a figure */}
       {perHour !== null && (
         <span className="ml-auto flex shrink-0 flex-col items-end" title={t('fleets.income')}>

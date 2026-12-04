@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { HqAsk } from '../../../app/hqPlace'
 import { fixOf, wreckFix, type WorkerFix } from '../../../domain/fleet'
+import { legOf, type RunLeg } from '../../fleets/cargoLeg'
 import { formatDucatsDelta, formatFixed, formatInt, formatRealShort, instantMs } from '../../../lib/format'
 import { properName, translateMaybe, type TKey } from '../../../lib/i18n'
 import { worldLand, type ActionBasis, type FleetJobRow, type FleetView, type LandView, type WorkerAction as ServedAction, type WorkerRow as ServedRow } from '../../../lib/rpc'
@@ -94,6 +95,8 @@ export interface WorkerRow {
   /** One run of her action as served (0496): what it leaves after every cost (`net`) and its whole seconds (`interval_s`), each null
    *  where the server serves none; null while she has no action. */
   run: { net: number | null; intervalS: number | null } | null
+  /** Her run's good and harbours as served, for the cargo line under her state (features/fleets/CargoLine). Null: no run named. */
+  leg: RunLeg | null
   /** The served figures HER SHEET lists (the party's units a trip, its trip and its experience; a counted job's runs left). */
   figures: WorkerFigure[]
   /** WHAT HER STANDING JOB DID since she last read While away (its runs, her fleet's coin). Her SHEET's figures: on HQ's page these
@@ -177,6 +180,7 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
     bar: from !== null && to !== null && to > from ? { fromMs: from, toMs: to } : null,
     rates: a ? { perHour: a.per_hour, xpPerHour: a.xp_per_hour, itemsPerHour: a.items_per_hour, basis: a.basis } : null,
     run: a ? { net: a.net, intervalS: a.interval_s } : null,
+    leg: w.kind === 'fleet' ? legOf(a) : null,
     figures: figuresOf(a),
     tally: job
       ? [
