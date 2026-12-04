@@ -3,16 +3,12 @@ import { AreaWash } from './AreaWash'
 import { panBackMs, panByDrag, panByKey, type ChartWindow, type PanLimits } from './chartPan'
 import { NewsDots } from './NewsDots'
 import type { ChartNews } from './newsMarksModel'
-import { priceChartModel, type ChartOutlookInput } from './priceChartModel'
+import { compactPlaneHeight, priceChartModel, type ChartOutlookInput } from './priceChartModel'
 import { stockLevel } from './stockLevel'
 import { formatInt } from '../../lib/format'
 import type { PricePoint } from '../../lib/rpc'
 import { useT } from '../../lib/i18n'
 
-/** A COMPACT chart's height, in px (owner row 226): a modest panel, never a page. ~0.45 of its width, held between
- *  these two — 150 px on a phone, 180 px on a wide column — so the price and the Buy / Sell controls stay in view. */
-const COMPACT_MIN_H = 140
-const COMPACT_MAX_H = 180
 
 // THE PRICE CHART — the sparkline, unfolded: the same served lines with an axis under them and a
 // scale beside them. docs/QUAY_LEDGER.md §3 F ("the price history drawn with an axis") and
@@ -108,7 +104,7 @@ export function PriceChart({
     () =>
       size ??
       (compact && measured > 0
-        ? { width: Math.round(measured), height: Math.round(Math.min(COMPACT_MAX_H, Math.max(COMPACT_MIN_H, measured * 0.45))) }
+        ? { width: Math.round(measured), height: compactPlaneHeight(measured) }
         : undefined),
     [size, compact, measured],
   )

@@ -224,7 +224,7 @@ for (const size of [PHONE, LAPTOP]) {
       await read(to)
       await cell(page, '/city').click()
       await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 120_000 })
-      await expect(page.getByTestId('city-building-grid')).toBeVisible()
+      await expect(page.getByTestId('city-picture')).toBeVisible()
     }
     // the Menu reveals the cabin and a member comes back too
     await page.getByTestId('nav-bar').getByText('Menu').click()

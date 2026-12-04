@@ -111,10 +111,11 @@ export async function openDetail(page: import('@playwright/test').Page, testid: 
   await expect(page.getByTestId(`${testid}-page`)).toBeVisible()
 }
 
-/** THE PAGE'S BACK PRESS — the one control every DetailPage carries. */
+/** THE PAGE'S BACK PRESS — the one control every DetailPage carries. On HQ a door's own fold (`hq-sheet-*`, HqSheet.tsx) is a fold
+ *  page too and stays open under the page closed here (2026-12-03, HQ is a place). */
 export async function closeDetail(page: import('@playwright/test').Page) {
   await page.locator('[data-detail-back]').last().click()
-  await expect(page.locator('[data-detail-page]')).toHaveCount(0)
+  await expect(page.locator('[data-detail-page]:not([data-testid^="hq-sheet-"])')).toHaveCount(0)
 }
 
 /**

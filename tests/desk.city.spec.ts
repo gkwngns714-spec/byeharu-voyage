@@ -36,6 +36,10 @@ test('every building face opens on the desk, and a buy runs from its Trade face'
   await strip.getByRole('tab', { name: 'Production', exact: true }).click()
   await expect(page).toHaveURL(/place=production/)
   await expect(page.getByTestId('port-production')).toBeVisible({ timeout: 60_000 })
+  // HQ's Production door is a fold under its picture, its own history step (renewal B, 2026-12-03: "Back closes the last thing
+  // opened, then leaves the tab"): the first Back shuts it on HQ, the second returns to the Office
+  await page.goBack()
+  await expect(page.getByTestId('city-open-panel')).toHaveCount(0)
   await page.goBack()
   await expect(page.getByTestId('desk-city')).toBeVisible({ timeout: 30_000 })
   expect(await stripTop(), 'the way back moved the strip').toBe(top)
