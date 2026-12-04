@@ -17,7 +17,7 @@ import { Scene, type SceneSlot } from './Scene'
 const BAND = {
   w: 390, h: 134, Q: 88, wallH: 12, z: 1, sunX: 250, arcX: 14, arcW: 176, arches: 5,
   goods: [['c', 198, 11], ['c', 210, 11], ['c', 204, 10, 11], ['b', 226, 9], ['s', 238, 0.9], ['b', 252, 8]],
-  berth: { x0: 236, x1: 390, y: 116, top: 6, s: 0.86 },
+  berth: { x0: 215, x1: 390, y: 116, top: 6, s: 1.1 },
 } as const
 const TALL = {
   w: 400, h: 262, Q: 180, wallH: 18, z: 1.7, sunX: 262, arcX: 14, arcW: 226, arches: 5,
@@ -47,7 +47,7 @@ export function MarketScene({
   const F = tall ? TALL : BAND
   const B = F.berth
   const box = { x: B.x0, y: B.top, w: B.x1 - B.x0, h: F.h - B.top }
-  const berth = { w: box.w, h: box.h, wl: B.y - B.top, maxS: B.s }
+  const berth = { w: box.w, h: box.h, wl: B.y - B.top, maxS: B.s, plated: false }
   const kinds = fleet === undefined ? '' : fleetHullsOf(fleet.ships).join()
   // the gangplank goes down to her flagship, where FleetPicture lays her (`fleetAtBerth`, the one rule)
   const art = useMemo(() => {
@@ -63,7 +63,7 @@ export function MarketScene({
           {
             key: 'fleet',
             ...box,
-            content: <FleetPicture place="quay" plate={false} berth={berth} name={fleet.name} ships={fleet.ships} state={fleet.state} />,
+            content: <FleetPicture place="quay" berth={berth} name={fleet.name} ships={fleet.ships} state={fleet.state} />,
           },
         ]
   return (

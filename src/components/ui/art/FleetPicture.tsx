@@ -50,7 +50,7 @@ type Common = {
 export type FleetPictureProps = Common &
   (
     | { place: 'card'; /** the game's hour, for the sky */ hour: number; size?: 'band' | 'tall' }
-    | { place: 'quay'; berth: FleetBerth; /** false: no plate (the picture's own caption names her elsewhere) */ plate?: boolean }
+    | { place: 'quay'; berth: FleetBerth }
     | { place: 'map' }
     /** 2026-12-03 (HQ's desk, a fleet's row): the chart mark's hulls alone, `height` px tall, with no plate (the row says her name) */
     | { place: 'hulls'; height?: number }
@@ -154,7 +154,7 @@ export function FleetPicture(props: FleetPictureProps) {
             dangerouslySetInnerHTML={{ __html: art }}
           />
         )}
-        {props.place === 'quay' && props.plate === false ? null : below ? (
+        {berth.plated === false ? null : below ? (
           // at the berth's foot: a plate taller than the water under her grows up over her hulls, never out of the picture
           <div className="absolute inset-0 flex items-end justify-center px-0.5 pb-1">
             <Corner>{plate}</Corner>

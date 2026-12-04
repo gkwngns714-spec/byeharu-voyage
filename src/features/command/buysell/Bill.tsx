@@ -42,10 +42,8 @@ import {
   formatPctDelta,
   formatPriceDelta,
   formatPriceFigure,
-  formatRealShort,
   instantMs,
   MINUS,
-  voyageDaysToRealMs,
 } from '../../../lib/format'
 import type { BoardSellRow, FleetView, MarketGood, PriceSeries, Refusal } from '../../../lib/rpc'
 import { seaWallOf } from '../../../lib/rpc'
@@ -56,6 +54,7 @@ import { PlanVoyage } from '../plans/PlanVoyage'
 import { useTripGo } from '../plans/useTripGo'
 import type { useTripBoard } from '../plans/useTripBoard'
 import { BargainPress } from './BargainPress'
+import { passageTime } from './passageTime'
 import type { TradeDone } from './tradeDone'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -146,8 +145,7 @@ export function DayChange({ change, side = 'sell', className = '' }: { change: n
 /** THE BILL'S FIGURES ARE BARE (the mock: "38,976", "+5,564"): the coin is the purse's mark in the bar, not every figure's. */
 const money = (n: number) => formatPriceFigure(n)
 const signed = (n: number) => (n > 0 ? '+' : n < 0 ? MINUS : '') + formatPriceFigure(Math.abs(n))
-/** A trip's time as the player waits it: real time ("22m"); the voyage-days stand in More. */
-const realTime = (days: number) => formatRealShort(voyageDaysToRealMs(days))
+const realTime = passageTime
 
 /** One figure of the bill: its word over it. */
 interface BillFigure {

@@ -55,7 +55,7 @@ test('lit: the only ship moves to a new fleet, and the empty fleet stands', asyn
   // (2026-12-03, the port renewal: Trade draws her fleet, FleetPicture, and draws a strip of fleets only when two can trade)
   await page.goto('command')
   await ready(page)
-  await expect(page.getByTestId('desk-trade').locator('[data-fleet-picture]').first()).toContainText('Nova Armada', { timeout: 120_000 })
+  await expect(page.getByTestId('desk-trade').getByTestId('fleet-head')).toContainText('Nova Armada', { timeout: 120_000 })
   await expect(page.getByTestId('fleet-strip'), 'the desk offers the empty fleet').toHaveCount(0)
 
   // the map stands
