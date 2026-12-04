@@ -18,7 +18,23 @@ const EDGE = 16
 const plateWidth = (name: string) => Math.max(96, Math.round(name.length * 7 + 70))
 
 export type PlateSide = 'above' | 'left' | 'right' | 'below' | 'nw' | 'ne' | 'sw' | 'se'
-const SIDES: readonly PlateSide[] = ['above', 'left', 'right', 'below', 'nw', 'ne', 'sw', 'se']
+/** Each place a block may stand: the side of her point, and how far off (a multiple of LIFT): near first, then farther out for a crowded harbour. */
+const SIDES: readonly (readonly [PlateSide, number])[] = [
+  ['above', 1],
+  ['left', 1],
+  ['right', 1],
+  ['below', 1],
+  ['nw', 1],
+  ['ne', 1],
+  ['sw', 1],
+  ['se', 1],
+  ['left', 4],
+  ['nw', 4],
+  ['sw', 4],
+  ['above', 4],
+  ['below', 4],
+  ['right', 4],
+]
 
 /** A plate's measured size (CSS px), from the browser (./FleetPlates.tsx reports it). */
 export interface PlateSize {
@@ -78,7 +94,8 @@ export function plateTransform(g: { x: number; y: number }, place: PlatePlace, s
  * glass's height, in a second column further from her point; the block beside her on `side`, then moved whole inside the glass.
  * Returns each plate's place (offset from her point) and the boxes they take.
  */
-function layOut(g: { x: number; y: number }, sizes: readonly PlateSize[], side: PlateSide, W: number, H: number) {
+function layOut(g: { x: number; y: number }, sizes: readonly PlateSize[], side: PlateSide, W: number, H: number, reach = 1) {
+  const LIFT_ = LIFT * reach
   const room = Math.max(PLATE_H, H - 2 * EDGE)
   const cols: { items: { i: number; y: number }[]; w: number; h: number }[] = []
   sizes.forEach((sz, i) => {
@@ -97,36 +114,36 @@ function layOut(g: { x: number; y: number }, sizes: readonly PlateSize[], side: 
   switch (side) {
     case 'above':
       bx = g.x - blockW / 2
-      by = g.y - LIFT - blockH
+      by = g.y - LIFT_ - blockH
       break
     case 'below':
       bx = g.x - blockW / 2
-      by = g.y + LIFT
+      by = g.y + LIFT_
       break
     case 'left':
-      bx = g.x - LIFT - blockW
+      bx = g.x - LIFT_ - blockW
       by = g.y - (sizes[0]?.h ?? PLATE_H) / 2
       break
     case 'right':
-      bx = g.x + LIFT
+      bx = g.x + LIFT_
       by = g.y - (sizes[0]?.h ?? PLATE_H) / 2
       break
     // the corners round her point: the block stands clear of it on both axes
     case 'nw':
-      bx = g.x - LIFT * 0.6 - blockW
-      by = g.y - LIFT * 0.6 - blockH
+      bx = g.x - LIFT_ * 0.6 - blockW
+      by = g.y - LIFT_ * 0.6 - blockH
       break
     case 'ne':
-      bx = g.x + LIFT * 0.6
-      by = g.y - LIFT * 0.6 - blockH
+      bx = g.x + LIFT_ * 0.6
+      by = g.y - LIFT_ * 0.6 - blockH
       break
     case 'sw':
-      bx = g.x - LIFT * 0.6 - blockW
-      by = g.y + LIFT * 0.6
+      bx = g.x - LIFT_ * 0.6 - blockW
+      by = g.y + LIFT_ * 0.6
       break
     case 'se':
-      bx = g.x + LIFT * 0.6
-      by = g.y + LIFT * 0.6
+      bx = g.x + LIFT_ * 0.6
+      by = g.y + LIFT_ * 0.6
       break
   }
   // and the block whole inside the glass
@@ -173,6 +190,8 @@ export function planPlates(
   sizes: ReadonlyMap<string, PlateSize> = new Map(),
   /** The course in hand, as points on the glass (./orderCourse.ts `routeOnGlass`): a tag never stands on the route's start. */
   route: readonly { x: number; y: number }[] = [],
+  /** Is this point of the glass on the drawn land? A fleet's ships stand on water: a place whose hulls would stand on land weighs against it. */
+  landAt?: (g: { x: number; y: number }) => boolean,
 ): PlatePlan {
   if (!box || !(unitsPerPx > 0)) return { places: new Map(), boxes: [] }
   const W = box.width / unitsPerPx
@@ -190,16 +209,22 @@ export function planPlates(
     if (!onGlass(g, W, H)) continue
     const groupSizes = group.map((f) => sizes.get(f.fleet.id) ?? { w: plateWidth(f.fleet.name), h: PLATE_H })
     let best: { cost: number; places: PlatePlace[]; boxes: ChromeBox[] } | null = null
-    for (const side of SIDES) {
-      const laid = layOut(g, groupSizes, side, W, H)
+    for (const [side, reach] of SIDES) {
+      const laid = layOut(g, groupSizes, side, W, H, reach)
       const these = laid.boxes
-      let cost = 0
+      // a place far from her point is the last resort: she is named by standing by her harbour
+      let cost = (reach - 1) * 15
       for (const b of these) {
         for (const m of marks) if (inside(b, m.x, m.y, 6)) cost += m.weight
         // held inside the glass, a plate may be pushed over her own point: that hides her, the worst place it can stand
         if (inside(b, g.x, g.y, 6)) cost += 100
         for (const o of boxes) cost += overlap(b, o) / 10
         for (const r of route) if (inside(b, r.x, r.y, 4)) cost += 4
+        // her hulls (the block's upper part, over her tag) on dry land: the sea side of the dot is the place
+        if (landAt) {
+          const hullsH = Math.max(0, b.height - 28)
+          for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if (landAt({ x: b.x + ((i + 0.5) / 4) * b.width, y: b.y + ((j + 0.5) / 3) * hullsH })) cost += 150
+        }
         const on = Math.max(0, Math.min(b.x + b.width, W) - Math.max(b.x, 0)) * Math.max(0, Math.min(b.y + b.height, H) - Math.max(b.y, 0))
         cost += (b.width * b.height - on) / 200
       }

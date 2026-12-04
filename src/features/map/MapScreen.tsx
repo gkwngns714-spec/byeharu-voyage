@@ -18,7 +18,8 @@ import { FightSheet } from '../../live/FightSheet'
 import { BattleScreen } from '../../live/battle/BattleScreen'
 import { JoinBar } from '../../live/battle/JoinBar'
 import { RouteEditor } from '../../live/RouteEditor'
-import { fleetsAtPort, fleetsBoundFor, loopD, PlaceLine, portFogState, toggleSelection, type MapSelection } from '../../chart'
+import { fleetsAtPort, fleetsBoundFor, loopD, onDrawnLand, PlaceLine, portFogState, toggleSelection, type MapSelection } from '../../chart'
+import { CHART_WIDTH } from '../../lib/geo'
 import { Button, DeskTraySlot, DetailPage, LoadMeter, useBackLayer, type TraySlot } from '../../components/ui'
 import { useT } from '../../lib/i18n'
 import { ChartMessage } from './ChartMessage'
@@ -285,8 +286,16 @@ function MapChart({
     })
   }, [])
   const plates = useMemo(
-    () => planPlates(model.fleets, chart.ports, box, surface.unitsPerPx, plateSizes, box && orderCourse ? routeOnGlass(orderCourse.legs, box, surface.unitsPerPx) : []),
-    [model.fleets, chart.ports, box, surface.unitsPerPx, plateSizes, orderCourse],
+    () => {
+      const rings = chart.backdrop.coast?.rings
+      const upp = surface.unitsPerPx
+      const landAt =
+        box && rings
+          ? (g: { x: number; y: number }) => onDrawnLand(rings, { x: ((((box.x + g.x * upp + CHART_WIDTH / 2) % CHART_WIDTH) + CHART_WIDTH) % CHART_WIDTH) - CHART_WIDTH / 2, y: box.y + g.y * upp })
+          : undefined
+      return planPlates(model.fleets, chart.ports, box, upp, plateSizes, box && orderCourse ? routeOnGlass(orderCourse.legs, box, upp) : [], landAt)
+    },
+    [model.fleets, chart.ports, chart.backdrop.coast, box, surface.unitsPerPx, plateSizes, orderCourse],
   )
   const keepOut = useMemo(() => [...surface.chromeBoxes, ...plates.boxes], [surface.chromeBoxes, plates])
 
