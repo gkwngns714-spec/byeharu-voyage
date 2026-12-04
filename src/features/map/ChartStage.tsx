@@ -94,8 +94,8 @@ export function ChartStage({
       {/* THE CONTROLS — pointer-transparent as a layer so it never swallows a pan; each control turns pointer events back on. */}
       <div className="pointer-events-none absolute inset-0 z-10">
         <ViewControls surface={surface} findAriaLabel={t('map.findFleets')} findTestId="map-find" testId="map-view-controls" seas race={race} boxRef={controlsRef} />
+        {/* the lower left is the paper's: the rose (PaperSheet) with the scale bar under it; the overview, when open, stands over the rose */}
         <div className="pointer-events-auto absolute bottom-3 left-3 flex flex-col items-start gap-1">
-          <PointerCoords chart={chartRef} box={box} />
           {backdrop.error && <p className="text-t-caption text-paper-ink-muted">{t('map.noCoast')}</p>}
           {!fog && (zoomed || minimapChosen(minimapPrefs)) && surface.width > 0 && (
             <Minimap
@@ -110,6 +110,10 @@ export function ChartStage({
             />
           )}
           <ScaleBar box={box} unitsPerPx={surface.unitsPerPx} />
+        </div>
+        {/* the pointer's place: a quiet pill in the lower right */}
+        <div className="pointer-events-auto absolute right-3 bottom-3">
+          <PointerCoords chart={chartRef} box={box} />
         </div>
       </div>
     </div>

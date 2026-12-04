@@ -5,6 +5,7 @@ import { FleetPicture, type BerthState, type FleetPictureShip } from '../../comp
 import { legOf, useUnderway, type FleetOnChart } from '../../chart'
 import { glassAt, onGlass, PLATE_H, plateTransform, type PlatePlace, type PlateSize } from './fleetPlateBoxes'
 import { whereabouts } from '../../domain/fleet'
+import { formatRealShort } from '../../lib/format'
 
 // HER FLEETS ON THE CHART, NAMED (2026-12-03, the paper chart; the owner: "a fleet is never drawn as one ship"): each of her fleets
 // is its `FleetPicture` map mark, the one way a fleet is drawn: a dark, brass-edged plate with her flagship and the ships astern,
@@ -18,7 +19,7 @@ function stateOf(view: FleetView | undefined, f: FleetOnChart, nowMs: number): B
   return view?.busy_until && Date.parse(view.busy_until) > nowMs ? 'loading' : 'idle'
 }
 
-const ABOVE: PlatePlace = { side: 'above', dx: -52, dy: -26 - PLATE_H }
+const ABOVE: PlatePlace = { side: 'above', dx: -48, dy: -12 - PLATE_H }
 
 export function FleetPlates({
   fleets,
@@ -125,7 +126,7 @@ function FleetPlate({
       onPointerDown={stop}
       data-fleet-plate={f.fleet.id}
     >
-      <FleetPicture place="map" tag="line" name={f.fleet.name} ships={ships} state={stateOf(view, f, nowMs)} on={on} onClick={() => onPress(f.fleet.id)} data-testid="map-fleet-mark" />
+      <FleetPicture place="map" tag="line" eta={f.voyage ? formatRealShort(Math.max(0, f.voyage.etaMs - nowMs)) : undefined} name={f.fleet.name} ships={ships} state={stateOf(view, f, nowMs)} on={on} onClick={() => onPress(f.fleet.id)} data-testid="map-fleet-mark" />
     </div>
   )
 }

@@ -29,7 +29,7 @@ export type FleetPlace = 'quay' | 'card' | 'map' | 'hulls'
 
 const MAP_HULLS = 3
 /** the chart mark's hulls stand this tall (px) over her plate: a fleet is the brightest, biggest named thing on the paper */
-const MAP_HULL_H = 34
+const MAP_HULL_H = 26
 const CARD = {
   // `plate`: the left part of the frame her plate stands over, kept clear of her hulls (the tall frame's plate is over the sky)
   band: { w: 358, h: 112, wl: 98, maxS: 0.95, plate: 0.42 },
@@ -54,27 +54,40 @@ export type FleetPictureProps = Common &
     | { place: 'card'; /** the game's hour, for the sky */ hour: number; size?: 'band' | 'tall' }
     | { place: 'quay'; berth: FleetBerth }
     /** `tag: 'line'` is the chart's own tag (state, name and count on ONE line); the order strip's tiles keep the two-line plate */
-    | { place: 'map'; tag?: 'line' }
+    | { place: 'map'; tag?: 'line'; /** at sea: the time left, said on the tag ("3m") */ eta?: string }
     /** 2026-12-03 (HQ's desk, a fleet's row): the chart mark's hulls alone, `height` px tall, with no plate (the row says her name) */
     | { place: 'hulls'; height?: number }
   )
 
 /** HER PLATE, the same on every place: her state (glyph and word) and her COUNT on its first line, her name (whole) under it.
  *  `lead` stands before her name (the chart mark's small hulls); `bright` is the chart's brightest edge. */
-function FleetPlate({ name, n, state, onClick, on, lead, bright = false, oneLine = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; bright?: boolean; oneLine?: boolean }) {
+function FleetPlate({ name, n, state, onClick, on, lead, bright = false, oneLine = false, eta }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; bright?: boolean; oneLine?: boolean; eta?: string }) {
   const t = useT()
-  // THE CHART'S TAG (the mock): her state's glyph, her name and her count on ONE line, under her ships
+  // THE CHART'S TAG (the mock): ONE small line at caption size, her state's glyph, her name, the time left at sea and her count
+  // small after the name; the fleet in hand wears brass. A press has the plate's 44 px reach (the ::before), the tag itself stays small.
   if (oneLine) {
-    return (
-      <Plate name onClick={onClick} on={on} aria-pressed={onClick === undefined ? undefined : on} className={bright ? 'border-brass! bg-night-deep!' : ''}>
-        <span className="inline-flex items-center gap-1.5 text-t-label leading-5 whitespace-nowrap">
-          <StateGlyph state={state} />
-          <span>{name}</span>
-          <span className="font-sans text-brass tabular-nums" data-fleet-count={n}>
-            {t('ui.fleetCount', { n })}
-          </span>
+    const face = on ? 'border-brass bg-brass text-night-deep' : 'border-plate-edge bg-night-deep text-ink'
+    const body = (
+      <>
+        <StateGlyph state={state} wordless className={on ? 'text-night-deep!' : ''} />
+        <span className="font-name font-bold" data-name="">
+          {name}
         </span>
-      </Plate>
+        {eta !== undefined && <span className="tabular-nums">{`· ${eta}`}</span>}
+        <span className={`font-sans text-t-label tabular-nums ${on ? 'text-night-deep' : 'text-brass'}`} data-fleet-count={n}>
+          {t('ui.fleetCount', { n })}
+        </span>
+      </>
+    )
+    const cls = `bv-plate-face relative inline-flex items-center gap-1 rounded-plate border px-1.5 py-0.5 text-t-caption leading-4 whitespace-nowrap shadow-plate before:absolute before:-inset-2 before:content-[''] ${face}`
+    return onClick === undefined ? (
+      <span className={cls} data-plate="still">
+        {body}
+      </span>
+    ) : (
+      <button type="button" onClick={onClick} aria-pressed={on} className={cls} data-plate="press">
+        {body}
+      </button>
     )
   }
   return (
@@ -207,9 +220,9 @@ export function FleetPicture(props: FleetPictureProps) {
   if (props.place === 'hulls') return <span className={`inline-flex shrink-0 ${className}`} {...data}>{hulls}</span>
   // her ships over her plate (the mock's mark: the group's picture, then her name tag with her state and count under it)
   return (
-    <span className={`inline-flex max-w-full flex-col items-start ${className}`} {...data}>
-      {hulls !== undefined && <span className="ml-1 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]">{hulls}</span>}
-      <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} bright oneLine={props.place === 'map' && props.tag === 'line'} />
+    <span className={`inline-flex max-w-full flex-col items-center gap-0.5 ${className}`} {...data}>
+      {hulls !== undefined && <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]">{hulls}</span>}
+      <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} bright oneLine={props.place === 'map' && props.tag === 'line'} eta={props.place === 'map' ? props.eta : undefined} />
     </span>
   )
 }

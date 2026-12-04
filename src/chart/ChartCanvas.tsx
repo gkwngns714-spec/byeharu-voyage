@@ -342,7 +342,7 @@ export function ChartCanvas({
       }
       if (regions) for (const r of regionNameRequests(regions, window)) requests.push(shift(r))
       if (zones) for (const r of zoneNameRequests(zones.labels, window)) requests.push(shift(r))
-      else for (const r of seaNameRequests(seas, window)) requests.push(shift(r))
+      else for (const r of seaNameRequests(seas, window, k === 0)) requests.push(shift(r))
     }
     return planLabels(requests, {
       viewBox: box,
@@ -496,9 +496,10 @@ export function ChartCanvas({
                 <path
                   data-testid="map-plan-halo"
                   d={plannedD}
-                  className="fill-none stroke-paper-chart-sea"
-                  strokeWidth={GLYPH.trackStroke + 4.8}
-                  strokeOpacity={0.85}
+                  className="fill-none"
+                  stroke="#fff8e6"
+                  strokeWidth={GLYPH.planStroke + 5}
+                  strokeOpacity={0.95}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
@@ -510,8 +511,8 @@ export function ChartCanvas({
                   data-testid="map-plan-course"
                   d={plannedD}
                   className="fill-none stroke-paper-chart-route"
-                  strokeWidth={GLYPH.trackStroke + 0.8}
-                  strokeDasharray="7 5"
+                  strokeWidth={GLYPH.planStroke}
+                  strokeDasharray="9 6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"

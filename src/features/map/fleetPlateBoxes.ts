@@ -10,12 +10,12 @@ import type { ChromeBox, FleetOnChart, MapPort } from '../../chart'
 // plate stands inside the glass (`plateCorner`), at its measured size.
 
 /** How far from her point the plate stands, and the room one plate takes until the browser has measured it (CSS px). */
-export const LIFT = 26
-export const PLATE_H = 80
+export const LIFT = 12
+export const PLATE_H = 52
 const GAP = 4
 /** No plate stands closer than this to the glass's edge. */
 const EDGE = 4
-const plateWidth = (name: string) => Math.max(104, Math.round(name.length * 8.2 + 58))
+const plateWidth = (name: string) => Math.max(96, Math.round(name.length * 7 + 70))
 
 export type PlateSide = 'above' | 'left' | 'right' | 'below'
 const SIDES: readonly PlateSide[] = ['above', 'left', 'right', 'below']
@@ -157,20 +157,15 @@ export function planPlates(
   if (!box || !(unitsPerPx > 0)) return { places: new Map(), boxes: [] }
   const W = box.width / unitsPerPx
   const H = box.height / unitsPerPx
-  const groups = new Map<string, FleetOnChart[]>()
-  for (const f of fleets) {
-    const key = f.fleet.kind === 'docked' ? `port:${f.fleet.portCode}` : f.fleet.id
-    const g = groups.get(key)
-    if (g) g.push(f)
-    else groups.set(key, [f])
-  }
+  // EACH FLEET stands by her own point; fleets lying at one harbour fan out around its dot (a plate already placed weighs against a side)
+  const groups = fleets.map((f) => [f])
   const marks = ports.flatMap((p) => {
     const g = glassAt(p, box, unitsPerPx)
     return g.x >= -40 && g.x <= W + 40 && g.y >= -40 && g.y <= H + 40 ? [{ ...g, weight: 1 + p.sizeTier }] : []
   })
   const places = new Map<string, PlatePlace>()
   const boxes: ChromeBox[] = []
-  for (const group of groups.values()) {
+  for (const group of groups) {
     const g = glassAt(group[0].at, box, unitsPerPx)
     if (!onGlass(g, W, H)) continue
     const groupSizes = group.map((f) => sizes.get(f.fleet.id) ?? { w: plateWidth(f.fleet.name), h: PLATE_H })
@@ -183,7 +178,7 @@ export function planPlates(
         for (const m of marks) if (inside(b, m.x, m.y, 6)) cost += m.weight
         // held inside the glass, a plate may be pushed over her own point: that hides her, the worst place it can stand
         if (inside(b, g.x, g.y, 6)) cost += 100
-        for (const o of boxes) cost += overlap(b, o) / 100
+        for (const o of boxes) cost += overlap(b, o) / 10
         const on = Math.max(0, Math.min(b.x + b.width, W) - Math.max(b.x, 0)) * Math.max(0, Math.min(b.y + b.height, H) - Math.max(b.y, 0))
         cost += (b.width * b.height - on) / 200
       }

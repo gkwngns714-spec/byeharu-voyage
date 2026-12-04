@@ -49,6 +49,7 @@ import { useUnderway } from './underway'
 /** Each tone's night class (the token the scheme defines) beside its Sun-mixing rule. */
 const TONE: Record<LabelTone, string> = {
   fleet: 'fill-accent',
+  'port-destination': 'fill-paper-chart-route',
   'port-active': 'bv-sun-name-active fill-ink',
   'port-quiet': 'bv-sun-name-quiet fill-ink-faint',
   sea: 'bv-sun-name-water fill-chart-sea-name',

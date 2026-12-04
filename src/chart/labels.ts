@@ -86,7 +86,7 @@ import type { MapPort, MapSelection } from './mapTypes'
 /** What a label is FOR, which is also how it is coloured. `sea` (row 90) is a water's name set on
  *  the water itself — ground, not a place to go, and drawn under every other name. `region`
  *  (row 93) is a region's name on its tint, only while the regions filter is on: ground too. */
-export type LabelTone = 'fleet' | 'port-active' | 'port-quiet' | 'sea' | 'region' | 'zone'
+export type LabelTone = 'fleet' | 'port-destination' | 'port-active' | 'port-quiet' | 'sea' | 'region' | 'zone'
 
 /** Which side of the glyph a label ended up on. Tried in this order: the cardinals the map reads
  *  most naturally, then the diagonals as a last resort before dropping it. */
@@ -831,7 +831,8 @@ export function mapLabelRequests(
               ? LABEL_PRIORITY.capital
               : LABEL_PRIORITY.quiet + port.sizeTier,
       ...(port.capital ? { flagOnlyFallback: true } : {}),
-      tone: role ? 'port-active' : 'port-quiet',
+      // the harbour in hand (the order's destination) is named in the route's red, beside its ring (the mock)
+      tone: selected ? 'port-destination' : role ? 'port-active' : 'port-quiet',
       force: selected,
       // The hierarchy the marks carry (glyphs.ts's two ramps) reaches the names too: a great
       // harbour's name is set a size up, so at the opening frame Lisbon reads before Setúbal.
