@@ -1,9 +1,8 @@
-import { Icon, Portrait, Ring } from '../components/ui'
+import { Icon, MarkRow, Portrait } from '../components/ui'
 import { formatInt } from '../lib/format'
-import { t as tNow } from '../lib/i18n'
 import type { CaptainCard, CaptainLevel, CaptainTrait } from '../lib/rpc'
 import { focusWord, jobWord, roleOf, traitLine, traitLines, traitWorks } from './captainWords'
-import { captainTint, effectIcon, levelsThatMatter } from './captainMarks'
+import { captainTint, effectIcon } from './captainMarks'
 import { Mark } from './LevelTiles'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -13,8 +12,8 @@ import { Mark } from './LevelTiles'
 // ONE PLACE for the three pictures a captain is drawn with, so the Inn, You and the Codex draw her the same (their rules are
 // captainMarks.ts'):
 //   * HER PLATE   `CaptainPortrait`: the hat of her role (roleOf), her grade in the corner, on a disc in her home tongue's tint.
-//   * HER RINGS   `LevelRings`: the two levels that matter, each its track's mark (levelWords.ts) in a ring filled by her points
-//                 toward the next level, the level beside it.
+//   * HER LEVELS  `LevelLine`: a level a line: its track's mark (levelWords.ts), its word, the level, and a thin bar of her
+//                 points toward the next level (2026-12-04, the renewal: no rings).
 //   * HER TRAITS  `TraitChips`: a chip a trait, a glyph a line of what it does and the line's figure; a trait that does nothing is
 //                 not drawn (`traitWorks`, X7). Its name is the chip's accessible name and tooltip.
 
@@ -33,32 +32,21 @@ export function CaptainPortrait({ captain, size = 36, label }: { captain: Captai
   )
 }
 
-/** One level as its mark in a ring, and the level beside it. */
-export function LevelRing({ level, size = 30 }: { level: CaptainLevel; size?: number }) {
-  const word = focusWord(level.track) ?? level.word
-  const pct = level.next_at > 0 ? Math.min(1, level.points / level.next_at) * 100 : 0
+/** One level: its track's mark, its word, the level, and a bar of her points toward the next (the desk's MarkRow). */
+export function LevelLine({ level }: { level: CaptainLevel }) {
   return (
-    <span className="inline-flex items-center gap-1" data-testid={`captain-ring-${level.track}`} data-level={level.level}>
-      <Ring pct={pct} size={size} label={tNow('books.levelRing', { track: word, n: formatInt(level.level) })}>
+    <MarkRow
+      mark={
         <span className="text-accent">
-          <Mark code={level.track} size={Math.round(size * (size < 28 ? 0.6 : 0.5))} />
+          <Mark code={level.track} size={18} />
         </span>
-      </Ring>
-      <span className={`tabular-nums ${size < 28 ? 'text-t-caption text-ink-muted' : 'text-t-body'}`} aria-hidden="true">
-        {formatInt(level.level)}
-      </span>
-    </span>
-  )
-}
-
-/** The two rings that matter, side by side. */
-export function LevelRings({ captain, size }: { captain: CaptainCard & { levels: readonly CaptainLevel[] }; size?: number }) {
-  return (
-    <span className="inline-flex items-center gap-3" data-testid="captain-rings">
-      {levelsThatMatter(captain).map((l) => (
-        <LevelRing key={l.track} level={l} size={size} />
-      ))}
-    </span>
+      }
+      label={focusWord(level.track) ?? level.word}
+      figure={<span className="text-t-body font-semibold tabular-nums">{formatInt(level.level)}</span>}
+      pct={level.next_at > 0 ? Math.min(1, level.points / level.next_at) * 100 : 0}
+      tone="accent"
+      data-testid={`captain-level-${level.track}`}
+    />
   )
 }
 

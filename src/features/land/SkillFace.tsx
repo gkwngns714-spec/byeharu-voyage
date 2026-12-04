@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bar, Button, Crate, GroupHeading, Note, Row, Tile, TileField, Tray, type TrayDetent } from '../../components/ui'
+import { Bar, Button, Crate, GroupHeading, Note, Row, Tray, type TrayDetent } from '../../components/ui'
 import { formatInt } from '../../lib/format'
 import { properName, translate, useLocale, useT } from '../../lib/i18n'
 import { cmdLandSend, type LandJob, type LandView, type Refusal } from '../../lib/rpc'
@@ -19,6 +19,7 @@ type Lit = Extract<LandView, { company: true }>
 // worked (the quiet line), one figure (the experience, or "Mining 1 / 96" while short of its level) and a bar of the skill's level
 // against the level the job asks (full and gold once she may take it; the served have / need while short). A press opens the same
 // Send tray over the field, which moves nothing.
+// 2026-12-04 (the renewal): a job is a ruled line of the ledger (mark, name, figure, where, thin bar), not a boxed tile.
 
 export function SkillFace({ v }: { v: Lit }) {
   const t = useT()
@@ -46,47 +47,48 @@ export function SkillFace({ v }: { v: Lit }) {
       {/* the field stands on the page, not in a card: a card's own margin left a phone one tile across */}
       <div className="mt-4" data-testid="land-jobs">
         <GroupHeading>{t('land.jobs')}</GroupHeading>
-        <TileField>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-x-5">
           {v.jobs.map((j) => (
-            <Tile
+            <button
               key={j.code}
-              tap="whole"
-              state={j.open ? 'rest' : 'muted'}
-              mark={<Crate code={j.good} category={goods[j.good]?.category ?? ''} size="md" className={j.open ? '' : 'opacity-45 grayscale'} />}
-              name={goodName(j.good)}
-              meta={
-                <span data-testid="land-job-land">
+              type="button"
+              onClick={() => {
+                setDetent('half')
+                setOpen(j)
+              }}
+              className="flex min-h-11 min-w-0 items-start gap-3 border-t border-hairline py-3 text-left hover:bg-surface-2"
+              data-testid="land-job"
+              data-job={j.code}
+              data-open={j.open}
+            >
+              <Crate code={j.good} category={goods[j.good]?.category ?? ''} size="md" className={j.open ? 'shrink-0' : 'shrink-0 opacity-45 grayscale'} />
+              <span className="block min-w-0 flex-1">
+                <span className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+                  <span className={`min-w-0 break-words text-t-body font-semibold ${j.open ? 'text-ink' : 'text-ink-muted'}`}>{goodName(j.good)}</span>
+                  <span className={`text-t-label tabular-nums ${j.open ? 'text-ink' : 'text-ink-faint'}`} data-testid="land-job-level">
+                    {j.short?.code === 'E_NEEDS_SKILL'
+                      ? t('land.levelOf', { name, a: formatInt(v.skill.level), b: formatInt(j.level) })
+                      : t('land.xpN', { n: formatInt(j.xp) })}
+                  </span>
+                </span>
+                <span className="block break-words text-t-caption text-ink-faint" data-testid="land-job-land">
                   {j.make
                     ? `${t('land.uses')} ${inputsWord(j.make.inputs, goodName)} · ${t('land.turn')} ${spanWord(j.a)}`
                     : j.home
                       ? `${t('land.atHome')} · ${t('land.turn')} ${spanWord(j.a)}`
                       : `${t('land.far')} · ${regionWord(locale, j.region, v.regions)} · ${t('land.trip')} ${spanWord(j.trip)}`}
                 </span>
-              }
-              figure={
-                <span className={`text-t-label tabular-nums ${j.open ? 'text-ink' : 'text-ink-faint'}`} data-testid="land-job-level">
-                  {j.short?.code === 'E_NEEDS_SKILL'
-                    ? t('land.levelOf', { name, a: formatInt(v.skill.level), b: formatInt(j.level) })
-                    : t('land.xpN', { n: formatInt(j.xp) })}
-                </span>
-              }
-              bar={
                 <Bar
                   pct={j.level > 0 ? (v.skill.level / j.level) * 100 : 100}
+                  size="thin"
                   tone={j.open ? 'accent' : 'neutral'}
                   label={t('land.levelOf', { name, a: formatInt(v.skill.level), b: formatInt(j.level) })}
+                  className="mt-1.5"
                 />
-              }
-              onClick={() => {
-                setDetent('half')
-                setOpen(j)
-              }}
-              data-testid="land-job"
-              data-job={j.code}
-              data-open={j.open}
-            />
+              </span>
+            </button>
           ))}
-        </TileField>
+        </div>
       </div>
       <Tray
         detent={open ? detent : 'closed'}
