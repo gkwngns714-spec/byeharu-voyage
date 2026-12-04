@@ -12,7 +12,7 @@ import { PHONE, reachable, ready } from './appReady.fixture'
 //
 //   · the world snapshot and the sea raster are asked ONCE in the whole session (open());
 //   · the officer catalogue (Codex) is asked on the FIRST Codex visit and NOT again on the second;
-//   · the market a Market-building visit opens is REPORTED, not asserted to zero: its kept lifetime
+//   · the market HQ's Market door opens is REPORTED, not asserted to zero: its kept lifetime
 //     is the served drift EDGE (`msUntilEdge`), and a probe that straddles an edge is doing exactly
 //     what the owner asked — refreshing prices on their normal schedule.
 //
@@ -163,9 +163,14 @@ test('a tab cycle asks a cached resource once — Market → Stats → Map → C
   expect(officerMounts[1], 'the second Codex visit must not ask the officer catalogue again').toBe(0)
 
   // The market is REPORTED: its kept lifetime is the served edge, and a probe that straddles one is
-  // the price refresh the owner asked for. Non-vacuous: the first Market open DID ask the quay.
-  const market = rows.filter((r) => r.visit.endsWith('-market')).map((r) => r.mount['world.market'] ?? 0)
-  console.log(`CACHE market on Market-building opens=${JSON.stringify(market)} (kept until its edge)`)
-  expect(market[0], 'the first Market open asks the quay').toBeGreaterThan(0)
+  // the price refresh the owner asked for. Non-vacuous: the quay WAS asked on the first HQ → Market
+  // pass. Since the port became a place (2026-12-03, renewal B) HQ's picture reads the quay for its
+  // Market door's figure (HqPicture.tsx, usePortMarket), so the first ask lands on the HQ visit and
+  // the Market fold opened from that door answers from the same kept copy.
+  const marketAsks = (suffix: string) => rows.filter((r) => r.visit.endsWith(suffix)).map((r) => r.mount['world.market'] ?? 0)
+  const market = marketAsks('-market')
+  const hqMarket = marketAsks('-hq')
+  console.log(`CACHE market on HQ visits=${JSON.stringify(hqMarket)} Market-door opens=${JSON.stringify(market)} (kept until its edge)`)
+  expect(hqMarket[0] + market[0], 'the first HQ → Market pass asks the quay').toBeGreaterThan(0)
   expect(asked('world.market'), 'the market read happened at least once').toBeGreaterThan(0)
 })

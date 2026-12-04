@@ -88,6 +88,8 @@ for (const glass of GLASSES) {
         await page.getByTestId('desk-city-open').click()
         await expect(page).toHaveURL(/\/city\?port=[A-Z]{3}/)
         await ready(page)
+        // 2026-12-03 (HQ is a place): the hall's figures stand in the City hall's fold
+        await page.getByTestId('city-building-hall').click()
         const cell = page.getByTestId('city-relationship')
         await expect(cell).toBeVisible({ timeout: 60_000 })
         await expect.poll(async () => cell.getAttribute('data-band'), { timeout: 90_000, message: 'the hall never served her band' }).toBe('friendly')

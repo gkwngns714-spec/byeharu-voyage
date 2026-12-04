@@ -75,7 +75,7 @@ for (const glass of GLASSES) {
       await ready(page)
       const screen = page.getByTestId('city-screen')
       await expect(screen).toBeVisible()
-      await expect(page.getByTestId('city-hall-panel')).toBeVisible({ timeout: 120_000 })
+      await expect(page.getByTestId('city-picture')).toBeVisible({ timeout: 120_000 })
       // the strip's purse is there, with a figure (the fact the card repeated)
       const purse = screen.getByTestId('purse')
       await expect(purse).toHaveCount(1)
