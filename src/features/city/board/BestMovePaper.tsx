@@ -290,6 +290,15 @@ function NextStep({ head, ducats, idle, port }: { head: React.ReactNode; ducats:
 /** How many of the board's next moves stand under the rank; the rest are behind More. */
 const NEXT_MOVES = 3
 
+/** ONE ROW'S HEIGHT AND THE ROOM OF THREE, ONE AUTHORITY (hq.moves.spec.ts "the same box before the board answers and after", #907's
+ *  last run). A row is its name over where and how long: 8 + 22 + 18 + 8 px, under its 64-px floor. But "where" is a harbour's whole
+ *  name (never cut): "Sanlucar de Barrameda · 5m" takes the caption's second line in the 186-px column at 1,280, the row is 74 px, and
+ *  three of them were 229 px in a room held at 224 (14 rem): the desk grew 4 px when the board answered, and everything under it moved.
+ *  So a row is built for the two-line caption it may need (8 + 22 + 36 + 8 = 74 px), and the room is the heading (20 + 4) and three such
+ *  rows with their 1-px rules: 24 + 3 x 75 = 249 px. Literal classes: Tailwind cannot see a built one. */
+const NEXT_ROW_CLASS = 'min-h-[4.625rem]'
+export const NEXT_ROOM_CLASS = 'min-h-[15.5625rem]'
+
 /** MORE: the board's next moves after the paper's, a row each (her crate, the move, where and how long, its profit). A row is the move's
  *  own press (useMovePress), as the paper's button is; More opens every move in place. Nothing is drawn while the board has none. */
 export function MoreMoves({ board }: { board: Board }) {
@@ -315,7 +324,7 @@ export function MoreMoves({ board }: { board: Board }) {
                 type="button"
                 onClick={() => press(d)}
                 {...FOLD}
-                className="grid min-h-16 w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 py-2 text-left transition hover:bg-desk-raised"
+                className={`grid ${NEXT_ROW_CLASS} w-full grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 py-2 text-left transition hover:bg-desk-raised`}
                 data-testid="hq-next-move"
                 data-kind={mv.kind}
                 data-served="true"
