@@ -29,6 +29,10 @@ export interface PodiumStep {
 const STEP_MIN = 14
 const STEP_MAX = 56
 
+/** THREE ON A PHONE: a third of a phone's picture cannot hold a name's longest word whole, so under 640 px the first stands alone
+ *  on the upper tier and the second and third share the lower one (each half the picture); from 640 px, three abreast. */
+const FIRST_OVER = 'order-first col-span-2 mx-auto w-1/2 sm:order-none sm:col-span-1 sm:mx-0 sm:w-auto'
+
 /** A STEP OF THE PODIUM: stone with a brass tread, the served place cut into it. */
 function Step({ height, place, mine }: { height: number; place: number | null; mine: boolean }) {
   return (
@@ -39,7 +43,7 @@ function Step({ height, place, mine }: { height: number; place: number | null; m
 }
 
 /** THE PODIUM, THE BOARD'S PICTURE (renewal 2026-12-03: the picture leads, and a plate is the only word on it). The first three of a
- *  board stand on the roadstead under the hour's sky: second · first · third across, each a PLATE (flag, whole name, figure) on a step
+ *  board stand on the roadstead under the hour's sky: second · first · third (on a phone the first over the other two), each a PLATE (flag, whole name, figure) on a step
  *  as tall as its figure against the first's. Yours is lit (the brass edge and halo). */
 export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: string }) {
   const nationByCode = useWorld((s) => s.nationByCode)
@@ -49,12 +53,12 @@ export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: 
   const order = steps.length === 1 ? [0] : steps.length === 2 ? [1, 0] : [1, 0, 2]
   return (
     <PortLead label={label} size="tall" data-testid="rank-lead">
-      <div role="list" aria-label={label} className={`grid w-full items-end gap-1.5 ${steps.length === 1 ? 'grid-cols-1' : steps.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`} data-testid="rank-podium">
+      <div role="list" aria-label={label} className={`grid w-full items-end gap-1.5 ${steps.length === 1 ? 'grid-cols-1' : steps.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`} data-testid="rank-podium">
         {order.map((i) => {
           const s = steps[i]
           const height = STEP_MIN + Math.round((Math.abs(s.value) / widest) * (STEP_MAX - STEP_MIN))
           return (
-            <div key={s.key} role="listitem" className="flex min-w-0 flex-col items-stretch" data-testid="rank-podium-step" data-place={s.place ?? undefined} data-mine={s.mine ? '' : undefined}>
+            <div key={s.key} role="listitem" className={`flex min-w-0 flex-col items-stretch ${steps.length === 3 && i === 0 ? FIRST_OVER : ''}`} data-testid="rank-podium-step" data-place={s.place ?? undefined} data-mine={s.mine ? '' : undefined}>
               <Plate
                 name
                 className={`w-full ${s.mine ? 'border-brass! shadow-halo!' : ''}`}

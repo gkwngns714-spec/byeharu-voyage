@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Button, Desk, DeskGroup, DeskRows, Empty, Figure, FigurePair, Flag, Hairline, Hint, Icon, Note, PageSplit, PaperFold, Plate, RankBars, type RankRow, Row, Segmented, Sheet, Skeleton, StackedBar, type StackedPart, StatCell, togglePaperFold, useWide } from '../../components/ui'
+import { Button, ChartMount, Desk, DeskGroup, DeskRows, Empty, Figure, FigurePair, Flag, Hairline, Hint, Icon, Note, PageSplit, PaperFold, Plate, RankBars, type RankRow, Row, Segmented, Sheet, Skeleton, StackedBar, type StackedPart, StatCell, togglePaperFold, useWide } from '../../components/ui'
 import { formatDucats, formatInt, formatMiles, formatRelative } from '../../lib/format'
 import type { RouteBoard, RouteBoardRow, SnapshotPort } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
@@ -348,14 +348,14 @@ function LanePaper({ route, onClose }: { route: RouteBoardRow; onClose: () => vo
       {/* THE SMALL CHART BESIDE THE FIGURES from 640 px (the mock's paper: the chart at the left, the figures at its right); over them on a phone */}
       <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         {reach !== null && (
-          <div className="min-w-0 self-start overflow-hidden rounded-paper ring-1 ring-edge">
+          <ChartMount className="self-start">
             <SmallPaperChart
               from={{ lat: reach.home.lat, lon: reach.home.lon, name: portNameOf(portByCode, reach.home.code) }}
               to={{ lat: reach.far.lat, lon: reach.far.lon, name: portNameOf(portByCode, reach.far.code) }}
               label={`${route.name}: ${calls.join(', ')}`}
               data-testid="route-chart"
             />
-          </div>
+          </ChartMount>
         )}
         <div className="flex min-w-0 flex-col gap-3">
           {!route.mine && route.company !== null && (

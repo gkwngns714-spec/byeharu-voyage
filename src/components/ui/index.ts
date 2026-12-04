@@ -246,7 +246,7 @@ export { TapAway } from './TapAway'
 export { Countdown } from './Clock'
 // ── THE PORT'S PRIMITIVES (2026-12-03, docs/design/renewal-2026-12-03/b-port.md) ─────────────────────────────────────────
 export { Plate } from './Plate'
-export { Paper } from './Paper'
+export { ChartMount, Paper } from './Paper'
 export { Hairline } from './Hairline'
 export { StateGlyph, type FleetStateGlyph } from './StateGlyph'
 export { Crate, type CrateSize } from './Crate'
