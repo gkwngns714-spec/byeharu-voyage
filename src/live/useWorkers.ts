@@ -61,6 +61,7 @@ export function useWorkersRead(): ServedRead<WorkersView> {
     question,
     trigger: edges,
     name: 'workers',
+    drawAged: true, // the list draws aged and marked stale; WorkerList is inert while it is (nothing on a row is pressed on an old answer)
     freshMs: (v: WorkersView) => (v.company ? v.ask_s * 1000 : NONE_MS),
   })
   // the next served stamp to pass (a voyage's arrival, the party's next trip home): the list is asked once when it does

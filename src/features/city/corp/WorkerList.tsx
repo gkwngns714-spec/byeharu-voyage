@@ -22,7 +22,7 @@ import { sortWorkers, useWorkers, workerAsk, type WorkerRow as Row } from './wor
 export function WorkerList({ bare = false }: { bare?: boolean } = {}) {
   const t = useT()
   const { nowMs } = useShellState()
-  const { rows, ready, names } = useWorkers()
+  const { rows, ready, names, stale } = useWorkers()
   // HOW MANY ROWS THERE WILL BE IS KNOWN BEFORE THE READS ANSWER (2026-11-25, the owner's law: nothing on a page moves by itself): a row
   // for each of her fleets (the world's own read), and one for her Land party when the world serves the Land's switch lit
   // (`config.land_enabled`, in the snapshot) and she has a company. So the waiting list is exactly that many skeleton rows, each in
@@ -62,7 +62,7 @@ export function WorkerList({ bare = false }: { bare?: boolean } = {}) {
           ))}
         </ul>
       ) : (
-        <ul className="flex flex-col" data-testid="corp-worker-list">
+        <ul className="flex flex-col" data-testid="corp-worker-list" inert={stale || undefined}>
           {list.map((r) => (
             <li key={r.id}>
               {/* her Assign and her sheet unfold under her own row (components/ui/foldPlace.ts) */}
