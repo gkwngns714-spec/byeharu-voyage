@@ -54,7 +54,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { RpcResult } from '../lib/rpc'
-import { lastResource, peekResource, readResource, type Freshness } from '../store/resourceCache'
+import { agedResource, peekResource, readResource, type Freshness } from '../store/resourceCache'
 import { useWorld } from './worldStore'
 
 export interface ServedRead<V> {
@@ -94,6 +94,11 @@ export interface ServedReadOptions<V = unknown> {
   name?: string
   /** How long a kept answer stays true, from when it landed. Defaults to one world beat. */
   freshMs?: Freshness<V>
+  /** A REMOUNT DRAWS THE AGED ANSWER, MARKED STALE (default off): when the kept answer has outlived its lifetime (a slow glass, a long stay
+   *  on another tab), a new mount of the same question draws it at once with `stale: true` and asks again silently behind it, instead of a
+   *  waiting skeleton (tests/drive.nav.spec.ts, row 250: *"keep it even though you move from tab to tab"*). OPT-IN: only a read whose every
+   *  consumer honours `stale` (shows it, never acts on it), or that nothing acts on, may ask for it. */
+  drawAged?: boolean
   /** False for a DRY RUN (`cmd.preview*`): a write rolled back, never remembered. Default true. */
   cache?: boolean
 }
@@ -108,7 +113,7 @@ export interface ServedReadOptions<V = unknown> {
 export function useServedRead<V>(
   subject: string | null,
   ask: () => Promise<RpcResult<V>>,
-  { question = subject, trigger, name, freshMs = worldBeatFresh, cache = true }: ServedReadOptions<V> = {},
+  { question = subject, trigger, name, freshMs = worldBeatFresh, cache = true, drawAged = false }: ServedReadOptions<V> = {},
 ): ServedRead<V> {
   // The world's read: a new one re-asks the same question — unless the caller names its own trigger.
   const worldBeat = useWorld((s) => s.readAt) ?? 0
@@ -163,10 +168,11 @@ export function useServedRead<V>(
   // answered — the tab-switch rule. After a mutation the cache is empty and this waits instead.
   const remembered = key ? peekResource<V>(key) : undefined
   if (remembered !== undefined) return { view: remembered, loading: false, stale: false }
-  // The kept answer has outlived its beat (a slow glass, a long stay on another tab): the last answer of this very question is drawn
-  // all the same, the mount's own ask refreshing it silently behind it — never a waiting skeleton for a screen already seen (row 250).
-  const last = key ? lastResource<V>(key) : undefined
-  if (last !== undefined) return { view: last, loading: false, stale: false }
+  // The kept answer has outlived its lifetime (a slow glass, a long stay on another tab): drawn all the same, MARKED STALE, the mount's
+  // own ask refreshes it silently behind it: never a waiting skeleton for a screen already seen (row 250). `stale` is the mark every
+  // caller already honours (a quote it acts on is not acted on until the fresh one lands).
+  const aged = key && drawAged ? agedResource<V>(key) : undefined
+  if (aged !== undefined) return { view: aged, loading: false, stale: true }
   // Nothing of THIS subject's has been answered yet: wait, and show none of another subject's.
   if (answer === null || answer.subject !== subject) return WAITING
   // The last answer stands while the next read of the same subject — the same question on the

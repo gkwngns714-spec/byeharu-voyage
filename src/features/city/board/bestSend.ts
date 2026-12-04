@@ -18,6 +18,8 @@ export interface BestSend {
   /** where she buys it: the harbour she lies in (port CODE) */
   at: string
   fleet: FleetView
+  /** the figures are the last answer, kept past its lifetime while the fresh one is asked: shown, never sent on */
+  stale: boolean
 }
 
 /** Her best paying sale from where she lies; null when none pays or she lies nowhere; undefined while it is asked. */
@@ -25,7 +27,7 @@ export function useBestSend(fleet: FleetView | null): BestSend | null | undefine
   const portByCode = useWorld((s) => s.portByCode)
   const at = fleet && fleet.status === 'DOCKED' ? fleet.port : null
   const portId = at ? (portByCode[at]?.id ?? null) : null
-  const read = useBestSales(portId ? (fleet?.id ?? null) : null, fleet?.version ?? null, portId)
+  const read = useBestSales(portId ? (fleet?.id ?? null) : null, fleet?.version ?? null, portId, true)
   if (!fleet || !at || !portId) return null
   if (read.view === null) return read.loading ? undefined : null
   let best: BestSale | null = null
@@ -33,7 +35,7 @@ export function useBestSend(fleet: FleetView | null): BestSend | null | undefine
     if (!g.pays || g.port === null || g.profit === null) continue
     if (best === null || g.profit > (best.profit ?? 0)) best = g
   }
-  return best ? { sale: best, at, fleet } : null
+  return best ? { sale: best, at, fleet, stale: read.stale } : null
 }
 
 /** Send her on it: the fleet in hand, and the trade sheet open on that sale, in place. */

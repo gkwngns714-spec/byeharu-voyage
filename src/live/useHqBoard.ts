@@ -28,6 +28,7 @@ export function useHqBoard(company: string | null, question: string | null): Ser
     question: company !== null && question !== null ? `${company}:${question}` : null,
     trigger: edges,
     name: 'hq_board',
+    drawAged: true, // useBoard marks the board stale and HQ's Send is disabled while it is
     freshMs: (v: HqBoardView) => (v.on && v.company ? msUntilEdge(v.clock) : DARK_MS),
   })
   const lit = read.view && read.view.on && read.view.company ? read.view : null

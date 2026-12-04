@@ -79,34 +79,29 @@ interface FlyingRead {
 
 const kept = new Map<string, KeptEntry>()
 const flying = new Map<string, FlyingRead>()
-/** THE LAST OK ANSWER OF EACH KEY, past its lifetime (2026-12-04): a remount draws it at once while its own ask refreshes it, so
- *  "keep it even though you move from tab to tab" does not depend on how fast the glass is (the kept answer above lives one beat; on
- *  CI's slow glass a stay on another tab outlived it and HQ drew a skeleton on its second visit, tests/drive.nav.spec.ts). A mutation
- *  clears it with the rest: after a write the old answer is not drawn. */
-const lastSeen = new Map<string, unknown>()
-const MAX_LAST = 800
 /** Bumped by every invalidation. A read that started before the bump may still answer its own
  *  caller, but it may not write the cache: its answer was computed before the mutation. */
 let epoch = 0
 
+/** The entry while it is still true. An expired entry is NOT dropped here: it stays in the one store, aged, for `agedResource`
+ *  (a remount draws it, marked stale, while its own ask refreshes it) until the next answer replaces it or a write drops it. */
 function freshEntry(key: string): KeptEntry | undefined {
   const entry = kept.get(key)
   if (!entry) return undefined
-  if (Date.now() >= entry.untilMs) {
-    kept.delete(key)
-    return undefined
-  }
-  return entry
+  return Date.now() >= entry.untilMs ? undefined : entry
 }
 
 /** The fresh answer kept for `key`, or undefined. Drawn synchronously on a remount. */
-export function peekResource<V>(key: string): V | undefined {
-  return freshEntry(key)?.value as V | undefined
+/** The answer kept for `key` PAST its lifetime, or undefined (fresh or none). The same entry `peekResource` reads, aged: a remount draws
+ *  it marked stale (2026-12-04, tests/drive.nav.spec.ts: on a slow glass a stay on another tab outlived one beat and HQ drew a skeleton
+ *  on a screen already seen). Every write drops it with the rest (`invalidate*`), so an answer from before a write is never drawn. */
+export function agedResource<V>(key: string): V | undefined {
+  const entry = kept.get(key)
+  return entry && Date.now() >= entry.untilMs ? (entry.value as V) : undefined
 }
 
-/** The last ok answer kept for `key`, fresh or not, or undefined: what a remount draws while its ask is on the wire. */
-export function lastResource<V>(key: string): V | undefined {
-  return lastSeen.get(key) as V | undefined
+export function peekResource<V>(key: string): V | undefined {
+  return freshEntry(key)?.value as V | undefined
 }
 
 function lifetimeOf<V>(freshMs: Freshness<V>, value: V): number {
@@ -153,16 +148,12 @@ export function readResource<V>(
       if (epochAtStart !== epoch) return result
       if (!result.ok) {
         kept.delete(key)
-        lastSeen.delete(key)
         return result
       }
       const ms = lifetimeOf(freshMs, result.value)
       const session = ms === SESSION_MS
       const untilMs = session ? SESSION_MS : Date.now() + ms
       kept.delete(key)
-      lastSeen.delete(key)
-      lastSeen.set(key, result.value)
-      if (lastSeen.size > MAX_LAST) lastSeen.delete(lastSeen.keys().next().value as string)
       if (session || ms > 0) kept.set(key, { value: result.value, untilMs, session })
       trim()
       return result
@@ -190,7 +181,6 @@ export function invalidateResource(match: string | ((key: string) => boolean)): 
   const hit = typeof match === 'function' ? match : (key: string) => belongsTo(key, match)
   for (const key of [...kept.keys()]) if (hit(key)) kept.delete(key)
   for (const key of [...flying.keys()]) if (hit(key)) flying.delete(key)
-  for (const key of [...lastSeen.keys()]) if (hit(key)) lastSeen.delete(key)
   epoch += 1
 }
 
@@ -204,7 +194,6 @@ export function invalidateLiveResources(extra: readonly string[] = []): void {
     const named = extra.some((name) => belongsTo(key, name))
     if (!entry.session || named) kept.delete(key)
   }
-  lastSeen.clear()
   flying.clear()
   epoch += 1
 }
@@ -212,7 +201,6 @@ export function invalidateLiveResources(extra: readonly string[] = []): void {
 /** Forget everything. Specs and a hard backend switch only. */
 export function clearResourceCache(): void {
   kept.clear()
-  lastSeen.clear()
   flying.clear()
   epoch += 1
 }

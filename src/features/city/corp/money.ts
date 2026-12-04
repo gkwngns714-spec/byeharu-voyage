@@ -61,6 +61,7 @@ export function useMoney(board: Board): Money {
   // mounted page's beat re-asks it all the same
   const read = useServedRead<Report>(company && !board.asking && !hourly ? 'report:day' : null, () => worldReport('day'), {
     name: 'worldReport',
+    drawAged: true,
     freshMs: REPORT_KEPT_MS,
   })
   if (hourly && rate) {

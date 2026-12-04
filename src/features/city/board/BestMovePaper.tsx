@@ -222,6 +222,7 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
           variant="primary"
           size="lg"
           busy={deal.go.busy}
+          disabled={board.stale}
           onClick={deal.go.press}
           {...(deal.go.folds ? FOLD : {})}
           className="w-full"
