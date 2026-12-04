@@ -36,7 +36,7 @@ import { ShipPathLayer, type PathStop } from './ShipPathLayer'
 import type { ChromeBox } from './useChartSurface'
 import { useSunlight } from './useSunlight'
 import { PaperFrame, PaperRhumbs } from './PaperSheet'
-import { roseOf } from './paperRose'
+import { PAPER_EDGE, roseOf } from './paperRose'
 import { PAPER_CHART_CSS } from './paperChartCss'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -297,7 +297,17 @@ export function ChartCanvas({
     const glassW = box.width / unitsPerPx
     const glassH = box.height / unitsPerPx
     const rose = furniture ? roseOf(glassW, glassH) : null
-    const chrome = rose ? [...(keepOut ?? []), { x: rose.x - rose.r * 1.1, y: rose.y - rose.r * 1.4, width: rose.r * 2.2, height: rose.r * 2.5 }] : (keepOut ?? [])
+    // the ticked border cuts whatever stands under it: a name that cannot be set inside the paper is dropped, never cut (2026-12-04)
+    const m = PAPER_EDGE
+    const frame = furniture
+      ? [
+          { x: 0, y: 0, width: glassW, height: m },
+          { x: 0, y: glassH - m, width: glassW, height: m },
+          { x: 0, y: 0, width: m, height: glassH },
+          { x: glassW - m, y: 0, width: m, height: glassH },
+        ]
+      : []
+    const chrome = [...(keepOut ?? []), ...frame, ...(rose ? [{ x: rose.x - rose.r * 1.1, y: rose.y - rose.r * 1.4, width: rose.r * 2.2, height: rose.r * 2.5 }] : [])]
     const out: Rect[] = chrome.map((r) => ({
       x: box.x + r.x * unitsPerPx,
       y: box.y + r.y * unitsPerPx,

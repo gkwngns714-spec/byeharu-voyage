@@ -6,3 +6,7 @@ export function roseOf(w: number, h: number): { x: number; y: number; r: number 
   const r = Math.round(Math.max(22, Math.min(44, Math.min(w, h) * 0.075)))
   return { x: 22 + r, y: h - 58 - r, r }
 }
+
+/** The paper inside the ticked border (src/components/ui/art/paperChartArt.ts `neatline`: the border is 9 px): nothing set on the chart
+ *  (a name, a tag, the route's pill) stands closer than this to the glass's edge, so the frame never cuts it. */
+export const PAPER_EDGE = 14

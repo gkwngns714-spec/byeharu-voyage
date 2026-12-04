@@ -11,14 +11,14 @@ import type { ChromeBox, FleetOnChart, MapPort } from '../../chart'
 
 /** How far from her point the plate stands, and the room one plate takes until the browser has measured it (CSS px). */
 export const LIFT = 12
-export const PLATE_H = 52
+export const PLATE_H = 78
 const GAP = 4
 /** No plate stands closer than this to the glass's edge. */
-const EDGE = 4
+const EDGE = 16
 const plateWidth = (name: string) => Math.max(96, Math.round(name.length * 7 + 70))
 
-export type PlateSide = 'above' | 'left' | 'right' | 'below'
-const SIDES: readonly PlateSide[] = ['above', 'left', 'right', 'below']
+export type PlateSide = 'above' | 'left' | 'right' | 'below' | 'nw' | 'ne' | 'sw' | 'se'
+const SIDES: readonly PlateSide[] = ['above', 'left', 'right', 'below', 'nw', 'ne', 'sw', 'se']
 
 /** A plate's measured size (CSS px), from the browser (./FleetPlates.tsx reports it). */
 export interface PlateSize {
@@ -111,6 +111,23 @@ function layOut(g: { x: number; y: number }, sizes: readonly PlateSize[], side: 
       bx = g.x + LIFT
       by = g.y - (sizes[0]?.h ?? PLATE_H) / 2
       break
+    // the corners round her point: the block stands clear of it on both axes
+    case 'nw':
+      bx = g.x - LIFT * 0.6 - blockW
+      by = g.y - LIFT * 0.6 - blockH
+      break
+    case 'ne':
+      bx = g.x + LIFT * 0.6
+      by = g.y - LIFT * 0.6 - blockH
+      break
+    case 'sw':
+      bx = g.x - LIFT * 0.6 - blockW
+      by = g.y + LIFT * 0.6
+      break
+    case 'se':
+      bx = g.x + LIFT * 0.6
+      by = g.y + LIFT * 0.6
+      break
   }
   // and the block whole inside the glass
   bx = clamp(bx, EDGE, Math.max(EDGE, W - EDGE - blockW))
@@ -118,16 +135,17 @@ function layOut(g: { x: number; y: number }, sizes: readonly PlateSize[], side: 
   const places: PlatePlace[] = new Array(sizes.length)
   const boxes: ChromeBox[] = new Array(sizes.length)
   // a column further from her point on the left stands further left
-  let x = side === 'left' ? bx + blockW : bx
+  const leftward = side === 'left' || side === 'nw' || side === 'sw'
+  let x = leftward ? bx + blockW : bx
   for (const col of cols) {
-    const left = side === 'left' ? x - col.w : x
+    const left = leftward ? x - col.w : x
     for (const it of col.items) {
       const sz = sizes[it.i]
-      const px = side === 'left' ? left + col.w - sz.w : side === 'right' ? left : left + (col.w - sz.w) / 2
+      const px = leftward ? left + col.w - sz.w : side === 'right' || side === 'ne' || side === 'se' ? left : left + (col.w - sz.w) / 2
       places[it.i] = { side, dx: px - g.x, dy: by + it.y - g.y }
       boxes[it.i] = { x: px, y: by + it.y, width: sz.w, height: sz.h }
     }
-    x = side === 'left' ? left - GAP : left + col.w + GAP
+    x = leftward ? left - GAP : left + col.w + GAP
   }
   return { places, boxes }
 }
@@ -153,6 +171,8 @@ export function planPlates(
   unitsPerPx: number,
   /** Each plate's measured size by fleet id (./FleetPlates.tsx); until measured, an estimate from her name. */
   sizes: ReadonlyMap<string, PlateSize> = new Map(),
+  /** The course in hand, as points on the glass (./orderCourse.ts `routeOnGlass`): a tag never stands on the route's start. */
+  route: readonly { x: number; y: number }[] = [],
 ): PlatePlan {
   if (!box || !(unitsPerPx > 0)) return { places: new Map(), boxes: [] }
   const W = box.width / unitsPerPx
@@ -179,6 +199,7 @@ export function planPlates(
         // held inside the glass, a plate may be pushed over her own point: that hides her, the worst place it can stand
         if (inside(b, g.x, g.y, 6)) cost += 100
         for (const o of boxes) cost += overlap(b, o) / 10
+        for (const r of route) if (inside(b, r.x, r.y, 4)) cost += 4
         const on = Math.max(0, Math.min(b.x + b.width, W) - Math.max(b.x, 0)) * Math.max(0, Math.min(b.y + b.height, H) - Math.max(b.y, 0))
         cost += (b.width * b.height - on) / 200
       }

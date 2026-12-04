@@ -29,7 +29,7 @@ export type FleetPlace = 'quay' | 'card' | 'map' | 'hulls'
 
 const MAP_HULLS = 3
 /** the chart mark's hulls stand this tall (px) over her plate: a fleet is the brightest, biggest named thing on the paper */
-const MAP_HULL_H = 26
+const MAP_HULL_H = 50
 const CARD = {
   // `plate`: the left part of the frame her plate stands over, kept clear of her hulls (the tall frame's plate is over the sky)
   band: { w: 358, h: 112, wl: 98, maxS: 0.95, plate: 0.42 },

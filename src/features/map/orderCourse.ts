@@ -30,3 +30,15 @@ export function pointOnGlass(legs: OrderCourse['legs'], box: ViewBox, unitsPerPx
   return { ...last, nx: 0, ny: -1 }
 }
 
+
+/** The course as points on the glass, one every `step` px along the drawn legs: what a tag keeps off. */
+export function routeOnGlass(legs: OrderCourse['legs'], box: ViewBox, unitsPerPx: number, step = 10): { x: number; y: number }[] {
+  const pts = legs.flat().map(([lat, lon]) => glassAt({ lat, lon }, box, unitsPerPx))
+  const out: { x: number; y: number }[] = pts.length > 0 ? [pts[0]] : []
+  for (let i = 1; i < pts.length; i++) {
+    const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
+    const n = Math.max(1, Math.ceil(seg / step))
+    for (let k = 1; k <= n; k++) out.push({ x: pts[i - 1].x + ((pts[i].x - pts[i - 1].x) * k) / n, y: pts[i - 1].y + ((pts[i].y - pts[i - 1].y) * k) / n })
+  }
+  return out
+}

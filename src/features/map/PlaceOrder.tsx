@@ -101,10 +101,9 @@ export function PlaceOrder({
               doors={[]}
               berths={here}
               wide
-              className="absolute bottom-0 left-1/2 w-[520px]! max-w-none -translate-x-1/2"
+              className="absolute top-0 left-1/2 w-[600px]! max-w-none -translate-x-1/2"
               data-testid="map-harbour-skyline"
             />
-            <span className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-night-deep/75 to-transparent" aria-hidden />
           </div>
         )}
         <header className={`relative flex shrink-0 items-center gap-2 px-4 pt-3 pb-2 ${dest.kind === 'port' && !unseen ? 'lg:h-[150px] lg:items-start lg:px-3' : ''}`}>

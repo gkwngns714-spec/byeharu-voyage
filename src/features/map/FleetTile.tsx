@@ -22,7 +22,7 @@ export function FleetTile({
   /** Absent: she cannot be sent (dashed, dimmed, no press). */
   onPress?: () => void
 } & { 'data-testid'?: string }) {
-  const face = `relative flex min-w-0 flex-col items-center gap-0.5 rounded-tile border px-1.5 pt-2 pb-1.5 text-center ${
+  const face = `relative flex w-full min-w-0 flex-col items-center gap-0.5 rounded-tile border px-1.5 pt-2 pb-1.5 text-center ${
     onPress === undefined ? 'border-dashed border-plate-edge opacity-55' : on ? 'border-brass bg-night-deep shadow-plate' : 'border-plate-edge bg-night-deep/60'
   }`
   const body = (

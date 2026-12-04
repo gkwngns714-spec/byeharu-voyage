@@ -31,7 +31,7 @@ import { PlaceOrder } from './PlaceOrder'
 import { PortLine } from './placeLine'
 import { RouteBar } from './RouteBar'
 import { RoutePill } from './RoutePill'
-import type { OrderCourse } from './orderCourse'
+import { routeOnGlass, type OrderCourse } from './orderCourse'
 import { useChartTap } from './useChartTap'
 import { useGoToTaker } from './useGoToTaker'
 import { useMapLayers } from './useMapLayers'
@@ -285,8 +285,8 @@ function MapChart({
     })
   }, [])
   const plates = useMemo(
-    () => planPlates(model.fleets, chart.ports, box, surface.unitsPerPx, plateSizes),
-    [model.fleets, chart.ports, box, surface.unitsPerPx, plateSizes],
+    () => planPlates(model.fleets, chart.ports, box, surface.unitsPerPx, plateSizes, box && orderCourse ? routeOnGlass(orderCourse.legs, box, surface.unitsPerPx) : []),
+    [model.fleets, chart.ports, box, surface.unitsPerPx, plateSizes, orderCourse],
   )
   const keepOut = useMemo(() => [...surface.chromeBoxes, ...plates.boxes], [surface.chromeBoxes, plates])
 
