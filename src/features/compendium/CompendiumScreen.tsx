@@ -11,19 +11,16 @@ import { ShipsFace } from './ShipsFace'
 import { tabWord } from '../../app/navTabs'
 import { useLocale, useT } from '../../lib/i18n'
 
-// CODEX — the 도감: every good, hull, officer and flag the world serves, ON THE GLASS (owner, 2026-11-01, row
-// 260: *"everything is folded … make things unfolded, minimize scrolling"*). It was the four faces as a tile grid
-// and ONE summary row (`Goods 629 · Open`) with three quarters of the screen empty under it; the 629 goods were
-// behind the press. A press on a row opens THAT item's tray, as it always did.
+// CODEX — the 도감: every good, hull, officer, flag and sea the world serves, ON THE GLASS (owner, 2026-11-01, row 260: *"everything is
+// folded … make things unfolded, minimize scrolling"*), and since the renewal (2026-12-03, direction B) on the DESK: a list that
+// stands on the page, no navy card, each good a wooden crate, each hull drawn as her hull, each captain her portrait, each nation
+// her flag. A press on a row unfolds THAT item's paper right under it (PaperFold: Back and the row pressed again close it, the tab
+// bar is never covered); nothing above or beside the row moves.
 //
-// THE PAGE, NOT THE PACKED COLUMN (2026-11-02, owner row 267: *"it looks so wrong. The past was better. right now
-// everything is on left, too packed. this was a mistake"*). The unfold slice put the four faces over ONE list panel in a
-// 75-rem column with 26 rem kept clear at the right, its rows at their text line, scrolling inside themselves. The Codex is
-// now a PAGE (`Sheet layout="page"`, screenLayout.ts "THE PAGE") on the pattern Stats set (docs/dev-log/2026-11-02-stats-design.md,
-// Card.tsx): MAIN | SIDE on the glass, the face's list a card whose rows stand in columns, the side column — the tray's — holding
-// the face's second block (the Goods' kind and rarity choices, the Ships' and Captains' boards, the local rulers), the page
-// scrolling, never a list inside itself. A tray opened from a row slides over the side column and nothing under it moves.
-// The numbers it was measured to are in docs/dev-log/2026-11-02-codex-design.md.
+// THE PAGE, NOT THE PACKED COLUMN (2026-11-02, owner row 267): the Codex is a PAGE (`Sheet layout="page"`, screenLayout.ts "THE
+// PAGE"): MAIN | SIDE on the glass, the face's list in as many columns as it holds, the side column holding the face's second block
+// (the Goods' kind and rarity choices, the Ships' and Captains' boards, the local rulers), the page scrolling, never a list inside
+// itself. The numbers it was measured to are in docs/dev-log/2026-11-02-codex-design.md.
 
 const FACES = [
   { id: 'goods', label: 'codex.goods', noun: 'codex.filter_goods' },
@@ -63,14 +60,14 @@ function CompendiumBody({ title }: { title: string }) {
     }
   }, [loadOfficers])
 
-  // A LINK MAY NAME THE FACE (`?face=seas`: the Map's sea tray, 2026-11-15); anything else opens on Goods.
+  // A LINK MAY NAME THE FACE (`?face=seas`: the Map's sea link, 2026-11-15); anything else opens on Goods.
   const [params] = useSearchParams()
   const [face, setFace] = useState<FaceId>(() => FACES.find((f) => f.id === params.get('face'))?.id ?? 'goods')
   const [query, setQuery] = useState('')
   const current = FACES.find((f) => f.id === face) ?? FACES[0]
 
-  // THE SEARCH STANDS ON THE LIST CARD'S TITLE LINE, beside the count, so a list with a search and no filter has a
-  // one-line header; each face hands it to its own card.
+  // THE SEARCH STANDS ON THE LIST'S TITLE LINE, beside the count, so a list with a search and no filter has a
+  // one-line header; each face hands it to its own list.
   const search = (
     <Field
       className="w-44"
@@ -85,7 +82,7 @@ function CompendiumBody({ title }: { title: string }) {
     />
   )
 
-  // THE PAGE SCROLLS (2026-11-02, owner row 267): no `fill`, no inner scroll — a face is as tall as its cards.
+  // THE PAGE SCROLLS (2026-11-02, owner row 267): no `fill`, no inner scroll — a face is as tall as its lists.
   return (
     <Sheet title={title} layout="page" data-testid="codex">
       <Segmented

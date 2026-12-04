@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { Flag, ListPanel, PageSplit, Row } from '../../components/ui'
+import { DeskRows, Flag, PageSplit, Row } from '../../components/ui'
 import { formatInt } from '../../lib/format'
 import type { SnapshotNation } from '../../lib/rpc'
 import { fold, foldedMatch } from '../../lib/text'
@@ -16,8 +16,8 @@ import { useT } from '../../lib/i18n'
 // a company sails for and, since W16 (0338), the eleventh, The Brethren, the pirates, whom a company may not join until the owner
 // says: `joinable` is the picker's word, not this list's), then the thirteen LOCAL RULERS, who rule the cities they founded and hold
 // no influence. `great` is the server's; nothing here decides it. The two groups are the face's two blocks, so they are its MAIN | SIDE: the great powers
-// in the main card (the search on its title line, two columns of rows at 1,440), the local rulers in the side card — the
-// tray's column, used. A nation has no detail to open, so its rows are read-only.
+// in the main list (the search on its title line, two columns of rows at 1,440), the local rulers in the side list — the
+// side column, used. A nation has no detail to open, so its rows are read-only.
 
 const EMPTY: readonly SnapshotNation[] = []
 
@@ -59,14 +59,14 @@ export function NationsFace({ query, search }: { query: string; search: ReactNod
     <PageSplit
       data-testid="nation-rows"
       main={
-        <ListPanel look="card" columns="fit" title={t('codex.great')} count={formatInt(great.length)} trailing={search} data-testid="nation-great">
+        <DeskRows icon="banner" title={t('codex.great')} count={formatInt(great.length)} trailing={search} data-testid="nation-great">
           {list(great, 'title')}
-        </ListPanel>
+        </DeskRows>
       }
       side={
-        <ListPanel look="card" title={t('codex.rulers')} count={formatInt(rulers.length)} data-testid="nation-rulers">
+        <DeskRows icon="nation" columns={1} title={t('codex.rulers')} count={formatInt(rulers.length)} data-testid="nation-rulers">
           {list(rulers, 'body')}
-        </ListPanel>
+        </DeskRows>
       }
     />
   )
