@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react'
-import { Button, Card, Empty, Figure, Hint, Icon, ListHeading, ListPanel, MarkRow, Note, PageSplit, RankBars, type RankRow, Row, Segmented, Sheet, Skeleton, StackedBar, type StackedPart, StatCell, Tray, shareOf, type TrayDetent } from '../../components/ui'
+import { Fragment, useMemo, useState } from 'react'
+import { Button, Desk, DeskRows, Empty, Figure, FigurePair, Flag, Hairline, Hint, ListHeading, MarkRow, Note, PageSplit, PaperFold, Plate, RankBars, type RankRow, Row, Segmented, Sheet, Skeleton, StackedBar, type StackedPart, shareOf, togglePaperFold, useWide } from '../../components/ui'
 import { formatDucats, formatInt, formatMiles, formatRelative } from '../../lib/format'
-import type { RouteBoard, RouteBoardRow } from '../../lib/rpc'
+import type { RouteBoard, RouteBoardRow, SnapshotPort } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import { useRouteBoard } from '../../live/useRouteBoard'
 import { useShellState } from '../../app/shellState'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
+import { PortLead } from '../../live/PortLead'
+import { SmallPaperChart } from '../../chart'
+import { haversineNm } from '../../lib/geo'
 import { tabWord } from '../../app/navTabs'
 import { t, useLocale, useT, type TKey } from '../../lib/i18n'
 import { companiesOf, figuresOf, groupsOf, rankedOf, sortRoutes, topOf, type Order } from './routesFigures'
@@ -86,18 +89,31 @@ function RoutesBody({ title }: { title: string }) {
   const { nowMs } = useShellState()
   const { board, loading, refreshing, failed, readAt, refresh } = useRouteBoard()
   const [order, setOrder] = useState<Order>('nm')
+  // WHICH LANE'S PAPER STANDS, by id (a read hands out new rows; an open paper survives it)
   const [open, setOpen] = useState<string | null>(null)
-  const [detent, setDetent] = useState<TrayDetent>('closed')
+  const wide = useWide()
 
   const rows = useMemo(() => sortRoutes(board?.routes ?? [], order), [board, order])
   const { mine, others } = useMemo(() => groupsOf(rows), [rows])
-  const opened = board?.routes.find((r) => r.id === open) ?? null
-
-  const show = (r: RouteBoardRow) => {
-    setOpen(r.id)
-    setDetent('half')
-  }
-  const lane = (r: RouteBoardRow) => <Lane key={r.id} route={r} order={order} mine={r.mine} onOpen={() => show(r)} />
+  const lane = (r: RouteBoardRow) => (
+    <Fragment key={r.id}>
+      <Lane route={r} order={order} mine={r.mine} open={open === r.id} onOpen={() => togglePaperFold(open === r.id, () => setOpen(r.id))} />
+      {open === r.id && <LanePaper route={r} onClose={() => setOpen(null)} />}
+    </Fragment>
+  )
+  const figures = useMemo(() => (board === null ? null : figuresOf(board)), [board])
+  // THE PICTURE: the roadstead, and on its plates the board's two counts. Across a phone it leads; on a wide glass it heads the desk.
+  const lead =
+    figures === null ? null : (
+      <PortLead label={t('routes.lanes')} data-testid="routes-lead">
+        <Plate label={t('routes.lanes')} data-testid="routes-lanes">
+          {formatInt(figures.lanes)}
+        </Plate>
+        <Plate label={t('routes.yours')} data-testid="routes-mine">
+          {formatInt(figures.mine)}
+        </Plate>
+      </PortLead>
+    )
 
   // THE BOARD IS A PHOTOGRAPH, HONESTLY DATED — the title's line says how old it is, and the card offers to ask again (its
   // one button) rather than pretending to be live.
@@ -113,26 +129,24 @@ function RoutesBody({ title }: { title: string }) {
     >
       {board === null ? (
         loading ? (
-          <ListPanel look="card" icon="route" title={t('routes.lanes')} data-testid="routes-list">
+          <DeskRows icon="route" title={t('routes.lanes')} data-testid="routes-list">
             <div className="space-y-2 py-1">
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-2/3" />
             </div>
-          </ListPanel>
+          </DeskRows>
         ) : (
           <Note tone="warning">{t('routes.failed')}</Note>
         )
       ) : (
         <>
+          {!wide && lead}
           <PageSplit
             data-testid="routes-page"
-            // no `sideFirst`: on a phone the board's figures stand AFTER the lanes — the screen's purpose is the lanes, and
-            // the first one is on the first glass (the Codex's lesson, 2026-11-02)
+            // on a phone the desk's blocks stand AFTER the lanes: the screen's purpose is the lanes
             main={
-              <ListPanel
-                look="card"
-                columns="fit"
+              <DeskRows
                 icon="route"
                 title={t('routes.lanes')}
                 count={formatInt(board.routes.length)}
@@ -177,11 +191,15 @@ function RoutesBody({ title }: { title: string }) {
                     )}
                   </>
                 )}
-              </ListPanel>
+              </DeskRows>
             }
-            side={<Side board={board} rows={rows} order={order} />}
+            side={
+              <>
+                {wide && lead}
+                <Side board={board} rows={rows} order={order} />
+              </>
+            }
           />
-          {opened && <LaneTray route={opened} detent={detent} onDetentChange={setDetent} />}
         </>
       )}
     </Sheet>
@@ -222,37 +240,31 @@ function Side({ board, rows, order }: { board: RouteBoard; rows: readonly RouteB
 
   return (
     <>
-      <Card title={t('stats.overview')} data-testid="routes-overview">
-        <div className="grid grid-cols-2 gap-4">
-          <StatCell look="stacked" mark={<Icon name="route" size={18} className="text-ink-muted" />} label={t('routes.lanes')} value={figures.lanes} format={formatInt} tone="accent" data-testid="routes-lanes" />
-          <StatCell look="stacked" mark={<Icon name="person" size={18} className="text-ink-muted" />} label={t('routes.yours')} value={figures.mine} format={formatInt} data-testid="routes-mine" />
-        </div>
-        {/* THE SPLIT, drawn, and the merchants' and the fleetless lanes as mark rows against the lanes (visual pass 3). A board with no
-            lane stands nothing more: the two figures say 0, and the list beside says "No routes" over its mark. */}
-        {figures.lanes > 0 && (
-          <>
-            <StackedBar parts={reach} format={formatInt} label={t('routes.byReach')} className="mt-5" data-testid="routes-reach" />
-            <div className="mt-3">
-              <MarkRow icon="merchant" label={t('stats.merchants')} figure={<Figure value={formatInt(figures.merchants)} />} pct={shareOf(figures.merchants, figures.lanes)} />
-              <MarkRow icon="ship" label={t('routes.noFleet')} figure={<Figure value={formatInt(figures.noFleet)} />} pct={shareOf(figures.noFleet, figures.lanes)} />
-            </div>
-          </>
-        )}
-      </Card>
+      {/* THE BOARD'S SHAPE: in reach and out of it as one thick bar, the merchants' and the fleetless lanes as bars against the lanes.
+          A board with no lane stands nothing here: the plates say 0, and the list says "No routes" over its mark. */}
+      {figures.lanes > 0 && (
+        <Desk icon="compass" title={t('stats.overview')} data-testid="routes-overview">
+          <StackedBar parts={reach} format={formatInt} label={t('routes.byReach')} data-testid="routes-reach" />
+          <div className="mt-3">
+            <MarkRow icon="merchant" label={t('stats.merchants')} figure={<Figure value={formatInt(figures.merchants)} />} pct={shareOf(figures.merchants, figures.lanes)} />
+            <MarkRow icon="ship" label={t('routes.noFleet')} figure={<Figure value={formatInt(figures.noFleet)} />} pct={shareOf(figures.noFleet, figures.lanes)} />
+          </div>
+        </Desk>
+      )}
       {/* THE TOP LANES FOLLOW THE ORDER ON THE GLASS: the card's one small control is the order's word */}
-      <Card title={t('routes.top')} aside={<span className="text-t-label text-ink-muted">{t(ORDERS.find((o) => o.id === order)!.label)}</span>} data-testid="routes-top">
+      <Desk icon="trophy" title={t('routes.top')} aside={<span className="text-t-label text-ink-muted">{t(ORDERS.find((o) => o.id === order)!.label)}</span>} data-testid="routes-top">
         <RankBars rules={false} format={format} empty={empty} rows={topRows} />
-      </Card>
-      <Card title={t('routes.byCompany')} data-testid="routes-companies">
+      </Desk>
+      <Desk icon="merchant" title={t('routes.byCompany')} data-testid="routes-companies">
         <RankBars rules={false} format={formatInt} empty={empty} rows={companyRows} />
-      </Card>
+      </Desk>
     </>
   )
 }
 
 /** One lane: its name, the figure the board is ranked by, and one line saying whose it is and what
  *  shape it has. */
-function Lane({ route, order, mine = false, onOpen }: { route: RouteBoardRow; order: Order; mine?: boolean; onOpen: () => void }) {
+function Lane({ route, order, mine = false, open, onOpen }: { route: RouteBoardRow; order: Order; mine?: boolean; open: boolean; onOpen: () => void }) {
   const ranked = rankFigure(route, order)
   return (
     // A LANE YOU CANNOT SAIL IS STILL ON THE BOARD, and reads as muted rather than being
@@ -270,8 +282,8 @@ function Lane({ route, order, mine = false, onOpen }: { route: RouteBoardRow; or
       }
       tone={mine ? 'accent' : route.closed ? 'muted' : undefined}
       chevron
+      folds={open}
       onClick={onOpen}
-      hairline={false}
       data-testid="route-lane"
     >
       <span className="block text-t-caption text-ink-faint">{laneLine(route, mine, order)}</span>
@@ -314,86 +326,76 @@ function shutBecause(route: RouteBoardRow): string | null {
   return route.requires.navigation === null ? null : t('routes.needsNav', { n: formatInt(route.requires.navigation) })
 }
 
-/** THE LANE, OPENED: where she calls, in order, and what the laps say. Every figure is the
- *  server's — `public.route_nm` for the distance and `public.route_earnings` for the rest. It slides over the page's side
- *  column (the page-level dock in Tray.tsx; nothing here chose it) and moves nothing. */
-function LaneTray({
-  route,
-  detent,
-  onDetentChange,
-}: {
-  route: RouteBoardRow
-  detent: TrayDetent
-  onDetentChange: (d: TrayDetent) => void
-}) {
+/** The two harbours a lane's small chart marks: where the loop begins, and its call farthest from there (the lane's reach).
+ *  Null when the snapshot has no such harbour (the chart is then not drawn). */
+function reachOf(route: RouteBoardRow, portByCode: Record<string, SnapshotPort>) {
+  const ports = route.stops.map((c) => portByCode[c]).filter((p): p is SnapshotPort => p !== undefined)
+  const home = ports[0]
+  if (home === undefined || ports.length < 2) return null
+  const far = ports.slice(1).reduce((a, b) => (haversineNm(home, b) > haversineNm(home, a) ? b : a))
+  return { home, far }
+}
+
+/** THE LANE, ON ITS PAPER (renewal 2026-12-03; the owner's law: a route is shown on a small map where it is chosen): the small chart
+ *  with the harbour the loop begins at and its farthest call, where she calls in order, and what the laps say. Every figure is the
+ *  server's: `public.route_nm` for the distance and `public.route_earnings` for the rest. It unfolds under its row and moves nothing above. */
+function LanePaper({ route, onClose }: { route: RouteBoardRow; onClose: () => void }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const nationByCode = useWorld((s) => s.nationByCode)
   const calls = route.stops.map((c) => portNameOf(portByCode, c))
-
+  const reach = reachOf(route, portByCode)
+  const unmeasured = <span className="text-ink-muted">{t('routes.unmeasured')}</span>
   return (
-    <Tray detent={detent} onDetentChange={onDetentChange} title={route.name} data-testid="route-tray">
+    <PaperFold
+      name={route.name}
+      lead={route.nation_code === null ? undefined : <Flag code={route.nation_code} name={nationNameOf(nationByCode, route.nation_code)} size="title" />}
+      trailing={<span className="text-t-label text-ink-muted">{route.state}</span>}
+      chart={
+        reach === null ? undefined : (
+          <SmallPaperChart
+            from={{ lat: reach.home.lat, lon: reach.home.lon, name: portNameOf(portByCode, reach.home.code) }}
+            to={{ lat: reach.far.lat, lon: reach.far.lon, name: portNameOf(portByCode, reach.far.code) }}
+            label={`${route.name}: ${calls.join(', ')}`}
+            data-testid="route-chart"
+          />
+        )
+      }
+      onClose={onClose}
+      data-testid="route-tray"
+    >
       {!route.mine && route.company !== null && (
-        <Row
-          label={route.company}
-          value={route.nation_code === null ? undefined : nationNameOf(nationByCode, route.nation_code)}
-        />
-      )}
-      <Row label={t('routes.callsAt')} value={<Figure value={formatInt(route.stop_count)} />}>
-        {/* The loop closes on its first harbour, so the arrow comes back to where it began — which
-            is the owner's own shape for a route (row 122) and not a flourish. */}
-        <span className="block text-t-caption text-ink-faint">{`${calls.join(' → ')} → ${calls[0] ?? '—'}`}</span>
-      </Row>
-      <Row
-        label={t('routes.lapSails')}
-        value={
-          route.nm === null ? (
-            <span className="text-ink-faint">{t('routes.unmeasured')}</span>
-          ) : (
-            <Figure value={formatMiles(route.nm)} />
-          )
-        }
-      />
-      {route.regions > 1 && <Row label={t('routes.regions')} value={<Figure value={formatInt(route.regions)} />} />}
-      <Row
-        label={t('routes.asks')}
-        value={
-          route.requires.navigation === null ? (
-            <span className="text-ink-faint">{t('routes.unmeasured')}</span>
-          ) : (
-            <Figure
-              value={t('routes.asksNav', { nav: formatInt(route.requires.navigation) })}
-              tone={route.closed ? 'warning' : undefined}
-            />
-          )
-        }
-      >
-        {/* 2026-11-15 owner: shorter words. Within reach says nothing the plain figure does not; only the short one gets a line. */}
-        {route.closed && <span className="block text-t-caption text-warning">{t('routes.wouldRefuse')}</span>}
-      </Row>
-      <Row label={t('routes.state')} value={route.state} />
-      <Row
-        label={t('routes.lapEarns')}
-        value={
-          route.earnings.lap === null ? (
-            <span className="text-ink-faint">{t('routes.notYet')}</span>
-          ) : (
-            <Figure value={formatDucats(route.earnings.lap)} tone="accent" />
-          )
-        }
-      >
-        <span className="block text-t-caption text-ink-faint">
-          {route.earnings.lap === null
-            ? t('routes.twoLaps', { n: formatInt(route.earnings.lap_basis) })
-            : t('routes.meanOf', { n: formatInt(route.earnings.lap_basis), count: route.earnings.lap_basis })}
+        <span className="text-t-label text-ink-muted" data-testid="route-company">
+          {[route.company, route.nation_code === null ? null : nationNameOf(nationByCode, route.nation_code)].filter(Boolean).join(' · ')}
         </span>
-      </Row>
-      <Row
-        label={t('routes.lapsClosed')}
-        value={<Figure value={formatInt(route.earnings.laps_done)} />}
-        hairline={false}
-      />
-      {!route.assigned && <Hint className="mt-2">{t('routes.plan')}</Hint>}
-    </Tray>
+      )}
+      {/* The loop closes on its first harbour, so the arrow comes back to where it began: the owner's own shape for a route (row 122). */}
+      <span className="text-t-body break-words text-ink" data-testid="route-calls">{`${calls.join(' → ')} → ${calls[0] ?? '—'}`}</span>
+      <Hairline />
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        <FigurePair label={t('routes.callsAt')} value={formatInt(route.stop_count)} size="figure" />
+        <FigurePair label={t('routes.lapSails')} value={route.nm === null ? unmeasured : formatMiles(route.nm)} size={route.nm === null ? 'body' : 'figure'} />
+        {route.regions > 1 && <FigurePair label={t('routes.regions')} value={formatInt(route.regions)} size="figure" />}
+        <FigurePair
+          label={t('routes.asks')}
+          value={route.requires.navigation === null ? unmeasured : t('routes.asksNav', { nav: formatInt(route.requires.navigation) })}
+          tone={route.closed ? 'warning' : 'ink'}
+        />
+        <FigurePair
+          label={t('routes.lapEarns')}
+          value={route.earnings.lap === null ? <span className="text-ink-muted">{t('routes.notYet')}</span> : formatDucats(route.earnings.lap)}
+          size={route.earnings.lap === null ? 'body' : 'figure'}
+        />
+        <FigurePair label={t('routes.lapsClosed')} value={formatInt(route.earnings.laps_done)} size="figure" />
+      </div>
+      {/* 2026-11-15 owner: shorter words. Within reach says nothing the plain figure does not; only the short one gets a line. */}
+      {route.closed && <span className="text-t-caption text-warning">{t('routes.wouldRefuse')}</span>}
+      <span className="text-t-caption text-ink-muted">
+        {route.earnings.lap === null
+          ? t('routes.twoLaps', { n: formatInt(route.earnings.lap_basis) })
+          : t('routes.meanOf', { n: formatInt(route.earnings.lap_basis), count: route.earnings.lap_basis })}
+      </span>
+      {!route.assigned && <Hint>{t('routes.plan')}</Hint>}
+    </PaperFold>
   )
 }

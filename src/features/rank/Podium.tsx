@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { Bar, Figure, Flag, FlagSlot, Icon, Row, type BarTone } from '../../components/ui'
+import { Bar, Figure, Flag, FlagSlot, Icon, PageSplit, Plate, Row, useWide, type BarTone } from '../../components/ui'
 import { formatInt } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import { nationNameOf, useWorld } from '../../live/worldStore'
+import { PortLead } from '../../live/PortLead'
 
 // THE RANK BOARDS' TWO PICTURES (2026-11-23, the visual overhaul's slice 8: docs/design/visual-overhaul-2026-11-23.md §3.8). The three
 // boards (Week, Captains, Countries) read the same way: the top three stand on a PODIUM (the trophy over the first, each house's flag,
@@ -25,68 +26,76 @@ export interface PodiumStep {
 }
 
 /** The height of the shortest and the tallest step, px. */
-const STEP_MIN = 28
-const STEP_MAX = 84
+const STEP_MIN = 14
+const STEP_MAX = 56
 
-/** THE PODIUM: the first three rows of a board, second · first · third across, each on a step as tall as its figure against the first's. */
-export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: string }) {
-  const nationByCode = useWorld((s) => s.nationByCode)
-  if (steps.length === 0) return null
-  // AN ALL-ZERO BOARD HAS NO LEADER (2026-11-23, visual pass 3): three equal steps each reading "1" said three houses had won. The
-  // honest picture is the podium bare, the trophy over its empty first step and one short line.
-  if (steps.every((s) => s.value === 0)) return <EmptyPodium label={label} />
-  const widest = Math.max(...steps.map((s) => Math.abs(s.value))) || 1
-  // second · first · third: the first stands in the middle, the classic podium; a board of one or two still centres its first
-  const order = steps.length === 1 ? [0] : steps.length === 2 ? [1, 0] : [1, 0, 2]
+/** A STEP OF THE PODIUM: stone with a brass tread, the served place cut into it. */
+function Step({ height, place, mine }: { height: number; place: number | null; mine: boolean }) {
   return (
-    <div
-      role="list"
-      aria-label={label}
-      className={`col-span-full mb-3 grid items-end gap-2 px-2 sm:gap-3 ${steps.length === 1 ? 'grid-cols-1' : steps.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}
-      data-testid="rank-podium"
-    >
-      {order.map((i) => {
-        const s = steps[i]
-        const height = STEP_MIN + Math.round((Math.abs(s.value) / widest) * (STEP_MAX - STEP_MIN))
-        // a step is a wash, no border: a surface has none (docs/UI_DIRECTION.md §4.3; tests/duplication.spec.ts); yours is the gold wash
-        return (
-          <div key={s.key} role="listitem" className="flex min-w-0 flex-col items-center gap-1 text-center" data-testid="rank-podium-step" data-place={s.place ?? undefined} data-mine={s.mine ? '' : undefined}>
-            {i === 0 ? <Icon name="trophy" size={22} className={s.mine ? 'text-accent' : 'text-ink-muted'} aria-hidden="true" /> : <span className="h-[22px]" aria-hidden="true" />}
-            {s.nation === null ? <FlagSlot size="title" /> : <Flag code={s.nation} name={nationNameOf(nationByCode, s.nation)} size="title" />}
-            <span className={`w-full min-w-0 text-t-label [overflow-wrap:anywhere] ${s.mine ? 'font-semibold text-accent' : 'text-ink'}`} data-testid="rank-podium-name">
-              {s.name}
-            </span>
-            <Figure value={s.text} tone={s.mine ? 'accent' : 'ink'} />
-            <div
-              className={`flex w-full items-start justify-center rounded-t-[10px] pt-1 ${s.mine ? 'bg-accent-soft' : 'bg-surface-2'}`}
-              style={{ height }}
-              aria-hidden="true"
-            >
-              {s.place !== null && <span className={`text-t-label font-semibold tabular-nums ${s.mine ? 'text-accent' : 'text-ink-muted'}`}>{formatInt(s.place)}</span>}
-            </div>
-          </div>
-        )
-      })}
+    <div className={`flex w-full items-start justify-center rounded-t-plate border-x border-t-2 border-x-edge bg-desk-raised ${mine ? 'border-t-brass' : 'border-t-plate-edge'}`} style={{ height }} aria-hidden="true">
+      {place !== null && height >= 22 && <span className={`text-t-caption font-semibold tabular-nums ${mine ? 'text-accent' : 'text-ink-muted'}`}>{formatInt(place)}</span>}
     </div>
   )
 }
 
-/** The step heights of a bare podium (second · first · third), px: the classic shape, no figure behind it. */
-const BARE = [48, 72, 36] as const
+/** THE PODIUM, THE BOARD'S PICTURE (renewal 2026-12-03: the picture leads, and a plate is the only word on it). The first three of a
+ *  board stand on the roadstead under the hour's sky: second · first · third across, each a PLATE (flag, whole name, figure) on a step
+ *  as tall as its figure against the first's. Yours is lit (the brass edge and halo). */
+export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: string }) {
+  const nationByCode = useWorld((s) => s.nationByCode)
+  if (steps.length === 0) return null
+  if (steps.every((s) => s.value === 0)) return <EmptyPodium label={label} />
+  const widest = Math.max(...steps.map((s) => Math.abs(s.value))) || 1
+  const order = steps.length === 1 ? [0] : steps.length === 2 ? [1, 0] : [1, 0, 2]
+  return (
+    <PortLead label={label} size="tall" data-testid="rank-lead">
+      <div role="list" aria-label={label} className={`grid w-full items-end gap-1.5 ${steps.length === 1 ? 'grid-cols-1' : steps.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`} data-testid="rank-podium">
+        {order.map((i) => {
+          const s = steps[i]
+          const height = STEP_MIN + Math.round((Math.abs(s.value) / widest) * (STEP_MAX - STEP_MIN))
+          return (
+            <div key={s.key} role="listitem" className="flex min-w-0 flex-col items-stretch" data-testid="rank-podium-step" data-place={s.place ?? undefined} data-mine={s.mine ? '' : undefined}>
+              <Plate
+                name
+                className={`w-full ${s.mine ? 'border-brass! shadow-halo!' : ''}`}
+                label={
+                  <span className="flex items-center gap-1.5">
+                    {i === 0 && <Icon name="trophy" size={16} className="shrink-0 text-accent" aria-hidden="true" />}
+                    {s.nation === null ? <FlagSlot /> : <Flag code={s.nation} name={nationNameOf(nationByCode, s.nation)} />}
+                    <span className={`font-bold tabular-nums ${s.mine ? 'text-accent' : 'text-ink'}`}>{s.text}</span>
+                  </span>
+                }
+              >
+                <span className="block [overflow-wrap:anywhere]" data-testid="rank-podium-name">
+                  {s.name}
+                </span>
+              </Plate>
+              <Step height={height} place={s.place} mine={s.mine} />
+            </div>
+          )
+        })}
+      </div>
+    </PortLead>
+  )
+}
 
-/** THE BARE PODIUM: three empty steps in the podium's shape, the trophy over the middle one, and one line. No place, no name. */
+/** The step heights of a bare podium (second · first · third), px: the classic shape, no figure behind it. */
+const BARE = [36, 56, 24] as const
+
+/** THE BARE PODIUM: three empty steps on the roadstead in the podium's shape, and one plate that says no one leads. No place, no name. */
 function EmptyPodium({ label }: { label: string }) {
   const t = useT()
   return (
-    <div role="img" aria-label={`${label}: ${t('rank.podiumEmpty')}`} className="col-span-full mb-3 flex flex-col items-center gap-2 px-2" data-testid="rank-podium" data-empty="">
-      <Icon name="trophy" size={22} className="text-ink-faint" aria-hidden="true" />
-      <div className="grid w-full max-w-xs grid-cols-3 items-end gap-2" aria-hidden="true">
-        {BARE.map((h, i) => (
-          <div key={i} className="rounded-t-[10px] bg-surface-2" style={{ height: h }} />
-        ))}
+    <PortLead label={`${label}: ${t('rank.podiumEmpty')}`} size="tall" data-testid="rank-lead">
+      <div className="flex w-full flex-col items-center gap-1.5" data-testid="rank-podium" data-empty="">
+        <Plate label={<Icon name="trophy" size={16} className="text-ink-faint" aria-hidden="true" />}>{t('rank.podiumEmpty')}</Plate>
+        <div className="grid w-full max-w-xs grid-cols-3 items-end gap-1.5" aria-hidden="true">
+          {BARE.map((h, i) => (
+            <Step key={i} height={h} place={null} mine={false} />
+          ))}
+        </div>
       </div>
-      <span className="text-t-caption text-ink-muted">{t('rank.podiumEmpty')}</span>
-    </div>
+    </PortLead>
   )
 }
 
@@ -111,6 +120,7 @@ export function BoardRow({
   tone,
   caption,
   pinned = false,
+  folds,
   onClick,
   ...rest
 }: {
@@ -128,6 +138,8 @@ export function BoardRow({
   caption?: ReactNode
   /** Your line at the head of the list: a gold edge as well as the gold wash. */
   pinned?: boolean
+  /** The row opens its paper under itself: whether that paper stands now (`Row folds`). */
+  folds?: boolean
   onClick?: () => void
 } & { 'data-testid'?: string }) {
   const nationByCode = useWorld((s) => s.nationByCode)
@@ -148,11 +160,33 @@ export function BoardRow({
       className={`${onClick === undefined ? 'pr-8' : ''} ${pinned ? 'ring-1 ring-accent/50 ring-inset' : ''}`}
       wholeName
       hairline={false}
+      folds={folds}
       onClick={onClick}
       {...rest}
     >
       {caption !== undefined && caption !== null && <span className="block text-t-caption text-ink-faint">{caption}</span>}
       <Bar pct={pct} tone={tone ?? (mine ? 'accent' : 'neutral')} className="mt-1" />
     </Row>
+  )
+}
+
+/** A BOARD'S PAGE (renewal 2026-12-03): its picture (the podium) leads across a phone and heads the desk's column on a wide glass;
+ *  the list is the page's main column, the desk's blocks its side. One layout for the four boards. */
+export function BoardPage({ picture, main, side, ...rest }: { picture?: ReactNode; main: ReactNode; side: ReactNode } & { 'data-testid'?: string }) {
+  const wide = useWide()
+  return (
+    <>
+      {!wide && picture}
+      <PageSplit
+        main={main}
+        side={
+          <>
+            {wide && picture}
+            {side}
+          </>
+        }
+        {...rest}
+      />
+    </>
   )
 }

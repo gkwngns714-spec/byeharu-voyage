@@ -1,27 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Card,
-  Figure,
+  Desk,
+  DeskRows,
+  FigurePair,
+  Flag,
+  Hairline,
   Hint,
   Icon,
-  ListPanel,
   Note,
-  PageSplit,
+  PaperFold,
   Row,
   Segmented,
   Sheet,
   Skeleton,
   StackedBar,
   StatCell,
-  Tray,
+  togglePaperFold,
   type StackedPart,
-  type TrayDetent,
 } from '../../components/ui'
-import { BoardRow, Pinned, Podium, type PodiumStep } from './Podium'
+import { BoardPage, BoardRow, Pinned, Podium, type PodiumStep } from './Podium'
 import { formatInt, formatRelative } from '../../lib/format'
 import { worldHousesWeek, type PlayerHouse, type StandingsBoard } from '../../lib/rpc'
-import { HullCountry } from '../../live/HullCountry'
-import { useWorld } from '../../live/worldStore'
+import { nationNameOf, useWorld } from '../../live/worldStore'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
 import { CountriesBoard } from './CountriesBoard'
 import { WeekBoard } from './WeekBoard'
@@ -196,8 +196,9 @@ function Board({
   house: PlayerHouse | null
 }) {
   const t = useT()
-  const [open, setOpen] = useState<Line | null>(null)
-  const [detent, setDetent] = useState<TrayDetent>('closed')
+  const nationByCode = useWorld((s) => s.nationByCode)
+  // YOUR LINE'S PAPER (your fame, by kind) stands under your pinned line while this is set
+  const [open, setOpen] = useState(false)
 
   const yourName = house?.company_name ?? t('rank.yourCompany')
   const yourNation = house?.nation ?? null
@@ -205,7 +206,7 @@ function Board({
 
   if (!board || lines === null) {
     return (
-      <ListPanel look="card" title={t('rank.captains')} data-testid="rank-list">
+      <DeskRows icon="helm" title={t('rank.captains')} data-testid="rank-list">
         {answered ? (
           <Note tone="warning" className="my-1">
             {t('rank.failed')}
@@ -217,22 +218,18 @@ function Board({
             <Skeleton className="h-12 w-2/3" />
           </div>
         )}
-      </ListPanel>
+      </DeskRows>
     )
   }
   if (board.board.length === 0) {
     return (
-      <ListPanel look="card" title={t('rank.captains')} data-testid="rank-list">
+      <DeskRows icon="helm" title={t('rank.captains')} data-testid="rank-list">
         <Row label={board.why ?? t('rank.empty')} tone="muted" hairline={false} />
-      </ListPanel>
+      </DeskRows>
     )
   }
 
   const mine = lines.mine
-  const show = (line: Line) => {
-    setOpen(line)
-    setDetent('half')
-  }
   // THE BAR'S MEASURE: the board's first row (the server's order is the ranking — a slice, never a sort)
   const widest = Math.abs(lines.rows[0]?.total_fame ?? 0)
   // 2026-11-23 (slice 8): a row is a mark, a figure and a bar — the place, the flag and the whole name, the fame, a bar against the
@@ -252,7 +249,8 @@ function Board({
       caption={
         r.mayor_of.length > 0 ? <span data-testid="rank-mayor-of">{t('rank.mayorOf', { cities: r.mayor_of.join(', ') })}</span> : undefined
       }
-      onClick={pinned ? () => show(r) : undefined}
+      folds={pinned ? open : undefined}
+      onClick={pinned ? () => togglePaperFold(open, () => setOpen(true)) : undefined}
       data-testid={pinned ? 'rank-you' : 'rank-row'}
     />
   )
@@ -275,79 +273,82 @@ function Board({
           { id: 'exploration', label: t('rank.exploration'), value: mine.exploration_fame, tone: 'info' },
         ]
   return (
-    <>
-      <PageSplit
-        data-testid="rank-page"
-        // no `sideFirst`: on a phone your standing stands AFTER the board — the screen's purpose is the board, and its first
-        // row is on the first glass (the Codex's lesson, 2026-11-02)
-        main={
-          <ListPanel
-            look="card"
-            columns="fit"
-            title={t('rank.captains')}
-            count={formatInt(lines.rows.length)}
-            // OFF THE BOARD'S END (0025 serves `you` whether or not you placed): the one caption of the card says the cut
-            footer={mine !== null && !lines.onBoard ? <Hint>{t('rank.below', { n: formatInt(board.board_size) })}</Hint> : undefined}
-            data-testid="rank-list"
-          >
-            <Podium steps={podium} label={t('rank.podium')} />
-            {/* YOUR LINE, PINNED AT THE HEAD OF THE LIST (slice 8), whether you placed or stand off the board's end */}
-            {mine !== null ? <Pinned>{row(mine, true)}</Pinned> : <Row label={t('rank.notRanked')} tone="muted" hairline={false} />}
-            {/* EACH COMPANY ONCE: the podium holds the first three, the rows stand from the fourth (your line is pinned above, lit) */}
-            {lines.rows.slice(PODIUM).map((r) => row(r))}
-          </ListPanel>
-        }
-        side={
-          <>
-            <Card title={t('rank.standing')} data-testid="rank-standing">
-              {mine === null ? (
-                <Row label={t('rank.notRanked')} tone="muted" hairline={false} />
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 gap-4">
-                    <StatCell look="stacked" label={t('rank.place')} value={mine.position} format={formatInt} tone="accent" data-testid="rank-place">
-                      <span className="block text-t-caption text-ink-faint">{t('rank.ofN', { of: formatInt(board.houses) })}</span>
-                    </StatCell>
-                    <StatCell look="stacked" label={t('rank.fame')} value={mine.total_fame} format={formatInt} data-testid="rank-fame" />
-                  </div>
-                  {/* THE SPLIT, drawn — the bar draws itself only once there is fame to split; before that the two lines say 0 */}
-                  {mine.trade_fame + mine.exploration_fame > 0 ? (
-                    <StackedBar parts={split} format={formatInt} label={t('rank.fameByKind')} className="mt-5" data-testid="rank-fame-split" />
-                  ) : (
-                    <div className="mt-3">
-                      <StatCell look="line" mark={<Icon name="coin" size={18} aria-hidden="true" />} label={t('rank.trade')} value={mine.trade_fame} format={formatInt} />
-                      <StatCell look="line" mark={<Icon name="compass" size={18} aria-hidden="true" />} label={t('rank.exploration')} value={mine.exploration_fame} format={formatInt} />
-                    </div>
-                  )}
-                  {/* the companies' count stands under the place ("of 846"); the ports reached keep their line, with the port's anchor */}
-                  <div className="mt-3">
-                    <StatCell look="line" mark={<Icon name="anchor" size={18} aria-hidden="true" />} label={t('rank.ports')} value={mine.ports_reached} format={formatInt} />
-                  </div>
-                </>
-              )}
-            </Card>
-          </>
-        }
-      />
-
-      {open !== null && (
-        <Tray
-          detent={detent}
-          onDetentChange={(next) => (next === 'closed' ? setOpen(null) : setDetent(next))}
-          title={open.name}
-          data-testid="fame-tray"
+    <BoardPage
+      data-testid="rank-page"
+      picture={<Podium steps={podium} label={t('rank.podium')} />}
+      main={
+        <DeskRows
+          icon="helm"
+          title={t('rank.captains')}
+          count={formatInt(lines.rows.length)}
+          footer={mine !== null && !lines.onBoard ? <Hint>{t('rank.below', { n: formatInt(board.board_size) })}</Hint> : undefined}
+          data-testid="rank-list"
         >
-          <Row label={t('rank.place')} value={<Figure value={formatInt(open.position)} tone={open.mine ? 'accent' : 'ink'} />}>
-            {open.tied && <span className="block text-t-caption text-ink-faint">{t('rank.tied')}</span>}
-          </Row>
-          {open.nation !== null && <Row label={t('codex.country')} value={<HullCountry nation={open.nation} />} />}
-          <Row label={t('rank.trade')} value={<Figure value={formatInt(open.trade_fame)} />} />
-          <Row label={t('rank.exploration')} value={<Figure value={formatInt(open.exploration_fame)} />} />
-          <Row label={t('rank.ports')} value={<Figure value={formatInt(open.ports_reached)} />} />
-          {open.mayor_of.length > 0 && <Row label={t('rank.mayorOf', { cities: open.mayor_of.join(', ') })} />}
-          <Row label={t('rank.total')} value={<Figure value={formatInt(open.total_fame)} tone="accent" />} hairline={false} />
-        </Tray>
+          {/* YOUR LINE, PINNED AT THE HEAD OF THE LIST (slice 8), whether you placed or stand off the board's end; pressed, it unfolds
+              your fame's paper under itself */}
+          {mine !== null ? <Pinned>{row(mine, true)}</Pinned> : <Row label={t('rank.notRanked')} tone="muted" hairline={false} />}
+          {mine !== null && open && <Fame line={mine} flag={mine.nation === null ? null : nationNameOf(nationByCode, mine.nation)} onClose={() => setOpen(false)} />}
+          {/* EACH COMPANY ONCE: the podium holds the first three, the rows stand from the fourth (your line is pinned above, lit) */}
+          {lines.rows.slice(PODIUM).map((r) => row(r))}
+        </DeskRows>
+      }
+      side={
+        <Desk icon="trophy" title={t('rank.standing')} data-testid="rank-standing">
+          {mine === null ? (
+            <Row label={t('rank.notRanked')} tone="muted" hairline={false} />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <StatCell look="stacked" label={t('rank.place')} value={mine.position} format={formatInt} tone="accent" data-testid="rank-place">
+                  <span className="block text-t-caption text-ink-faint">{t('rank.ofN', { of: formatInt(board.houses) })}</span>
+                </StatCell>
+                <StatCell look="stacked" label={t('rank.fame')} value={mine.total_fame} format={formatInt} data-testid="rank-fame" />
+              </div>
+              {/* THE SPLIT, drawn: the bar draws itself only once there is fame to split; before that the two lines say 0 */}
+              {mine.trade_fame + mine.exploration_fame > 0 ? (
+                <StackedBar parts={split} format={formatInt} label={t('rank.fameByKind')} className="mt-5" data-testid="rank-fame-split" />
+              ) : (
+                <div className="mt-3">
+                  <StatCell look="line" mark={<Icon name="coin" size={18} aria-hidden="true" />} label={t('rank.trade')} value={mine.trade_fame} format={formatInt} />
+                  <StatCell look="line" mark={<Icon name="compass" size={18} aria-hidden="true" />} label={t('rank.exploration')} value={mine.exploration_fame} format={formatInt} />
+                </div>
+              )}
+              {/* the companies' count stands under the place ("of 846"); the ports reached keep their line, with the port's anchor */}
+              <div className="mt-3">
+                <StatCell look="line" mark={<Icon name="anchor" size={18} aria-hidden="true" />} label={t('rank.ports')} value={mine.ports_reached} format={formatInt} />
+              </div>
+            </>
+          )}
+        </Desk>
+      }
+    />
+  )
+}
+
+/** YOUR FAME, ON ITS PAPER: your place and the three figures your total is made of, and the cities you are mayor of. */
+function Fame({ line, flag, onClose }: { line: Line; flag: string | null; onClose: () => void }) {
+  const t = useT()
+  return (
+    <PaperFold
+      name={line.name}
+      lead={line.nation !== null && flag !== null ? <Flag code={line.nation} name={flag} size="title" /> : undefined}
+      trailing={<FigurePair label={t('rank.place')} value={formatInt(line.position)} unit={line.tied ? t('rank.tied') : undefined} size="figure" align="end" />}
+      onClose={onClose}
+      data-testid="fame-tray"
+    >
+      {flag !== null && <span className="text-t-label text-ink-muted">{flag}</span>}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        <FigurePair label={t('rank.trade')} value={formatInt(line.trade_fame)} size="figure" />
+        <FigurePair label={t('rank.exploration')} value={formatInt(line.exploration_fame)} size="figure" />
+        <FigurePair label={t('rank.ports')} value={formatInt(line.ports_reached)} size="figure" />
+        <FigurePair label={t('rank.total')} value={formatInt(line.total_fame)} size="figure" />
+      </div>
+      {line.mayor_of.length > 0 && (
+        <>
+          <Hairline />
+          <span className="text-t-label text-ink">{t('rank.mayorOf', { cities: line.mayor_of.join(', ') })}</span>
+        </>
       )}
-    </>
+    </PaperFold>
   )
 }

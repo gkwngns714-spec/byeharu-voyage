@@ -59,12 +59,12 @@ const PACKED =
  *  hugged the figure to its label (`Row`'s slack track) because a row was then 750 px wide and its price 700 px from its name.
  *  A row of a card list is one COLUMN wide (20 rem at the least), so the figures of a list stand on one edge
  *  and the eye runs down them — the label never shrinks below its own text (it wraps). */
-const CARD_ROWS =
+export const CARD_ROWS =
   '[&_[data-row-line]]:grid-cols-[auto_minmax(0,1fr)_max-content_0px_auto]! [&_[data-row-line]]:rounded-control [&_[data-row-line]]:border-b-0 [&_[data-row-line]]:px-2 lg:[&_[data-row-line]]:min-h-15 [@media(hover:hover)]:[&_[data-row-line]:hover]:bg-surface-2'
 
 /** THE COLUMNS OF A `columns="fit"` CARD LIST: as many as hold 20 rem each (1 on a phone, 2 from 768, 3 from 1,152 of card);
  *  every row is its own query container, so a row asks the column it stands in and never the page. */
-const CARD_COLUMNS = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-x-4 [&>*]:@container'
+export const CARD_COLUMNS = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-x-4 [&>*]:@container'
 
 /** A BOUNDED SCROLL THAT KNOWS WHETHER MORE LIES BELOW. Private: `ScrollPane` is the bare bound; this adds
  *  the one thing the cut edge needs — `onMore(true)` while rows lie below the fold, and `data-more` on the

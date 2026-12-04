@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { Card, ListPanel, PageSplit, RankBars, Row, Skeleton, StackedBar, StatCell, type RankRow } from '../../components/ui'
-import { BoardRow, Pinned, Podium } from './Podium'
+import { Desk, DeskRows, RankBars, Row, Skeleton, StackedBar, StatCell, type RankRow } from '../../components/ui'
+import { BoardPage, BoardRow, Pinned, Podium } from './Podium'
 import { formatInt } from '../../lib/format'
 import { worldNationStandings } from '../../lib/rpc'
 import { HullCountry } from '../../live/HullCountry'
@@ -30,12 +30,12 @@ export function CountriesBoard() {
 
   if (!board) {
     return (
-      <ListPanel look="card" title={t('rank.countries')} data-testid="rank-countries">
+      <DeskRows title={t('rank.countries')} data-testid="rank-countries">
         <div className="space-y-2 py-1">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
         </div>
-      </ListPanel>
+      </DeskRows>
     )
   }
 
@@ -73,32 +73,32 @@ export function CountriesBoard() {
   )
 
   return (
-    <PageSplit
+    <BoardPage
       data-testid="rank-countries-page"
-      // no `sideFirst`: on a phone your country stands AFTER the board — its first row is on the first glass
+      picture={
+        <Podium
+          label={t('rank.podium')}
+          steps={board.countries.slice(0, 3).map((c) => ({
+            key: c.nation,
+            place: null,
+            name: nationNameOf(nationByCode, c.nation),
+            nation: c.nation,
+            value: c.held,
+            text: formatInt(c.held),
+            mine: c.nation === mine?.nation,
+          }))}
+        />
+      }
       main={
-        <ListPanel look="card" columns="fit" title={t('rank.countries')} count={formatInt(board.countries.length)} data-testid="rank-countries">
-          <Podium
-            label={t('rank.podium')}
-            steps={board.countries.slice(0, 3).map((c) => ({
-              key: c.nation,
-              // the countries' board serves its order and no place, so the steps carry none (a tie would read as a second place)
-              place: null,
-              name: nationNameOf(nationByCode, c.nation),
-              nation: c.nation,
-              value: c.held,
-              text: formatInt(c.held),
-              mine: c.nation === mine?.nation,
-            }))}
-          />
+        <DeskRows icon="nation" title={t('rank.countries')} count={formatInt(board.countries.length)} data-testid="rank-countries">
           {/* YOUR COUNTRY, PINNED at the head of the list and lit (slice 8); the others follow in the served order */}
           {mine !== null && <Pinned>{row(mine, true)}</Pinned>}
           {board.countries.filter((c) => c.nation !== mine?.nation).map((c) => row(c))}
-        </ListPanel>
+        </DeskRows>
       }
       side={
         <>
-          <Card title={t('rank.country')} data-testid="rank-my-country">
+          <Desk icon="nation" title={t('rank.country')} data-testid="rank-my-country">
             {mine === null ? (
               <Row label={t('rank.notRanked')} tone="muted" hairline={false} />
             ) : (
@@ -121,10 +121,10 @@ export function CountriesBoard() {
                 </div>
               </>
             )}
-          </Card>
-          <Card title={t('rank.held')} data-testid="rank-held-bars">
+          </Desk>
+          <Desk icon="anchor" title={t('rank.held')} data-testid="rank-held-bars">
             <RankBars rules={false} format={formatInt} empty={t('rank.empty')} rows={held} />
-          </Card>
+          </Desk>
         </>
       }
     />

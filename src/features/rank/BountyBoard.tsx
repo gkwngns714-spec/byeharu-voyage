@@ -1,4 +1,4 @@
-import { Card, Figure, Hint, ListPanel, PageSplit, Row, Skeleton } from '../../components/ui'
+import { Desk, DeskRows, Figure, Hint, PageSplit, Row, Skeleton } from '../../components/ui'
 import { GoToLink } from '../../chart'
 import { formatInt } from '../../lib/format'
 import type { BountyRow, PirateBounties } from '../../lib/rpc'
@@ -18,12 +18,12 @@ export function BountyBoard({ read }: { read: PirateBounties | null }) {
 
   if (!read || !read.on || !read.bounties) {
     return (
-      <ListPanel look="card" title={t('bounty.wanted')} data-testid="rank-bounties">
+      <DeskRows title={t('bounty.wanted')} data-testid="rank-bounties">
         <div className="space-y-2 py-1">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
         </div>
-      </ListPanel>
+      </DeskRows>
     )
   }
 
@@ -54,9 +54,8 @@ export function BountyBoard({ read }: { read: PirateBounties | null }) {
     <PageSplit
       data-testid="rank-bounties-page"
       main={
-        <ListPanel
-          look="card"
-          columns="fit"
+        <DeskRows
+          icon="pirate"
           title={t('bounty.wanted')}
           count={formatInt(read.bounties.length)}
           // the rule speaks of "her": only under a pirate it can mean (2026-11-22 second play-test: it stood under "No bounties posted.")
@@ -65,10 +64,10 @@ export function BountyBoard({ read }: { read: PirateBounties | null }) {
         >
           {read.bounties.length === 0 && <Row label={t('bounty.none')} tone="muted" hairline={false} />}
           {read.bounties.map(row)}
-        </ListPanel>
+        </DeskRows>
       }
       side={
-        <Card title={t('bounty.claims')} data-testid="rank-bounty-claims">
+        <Desk icon="coin" title={t('bounty.claims')} data-testid="rank-bounty-claims">
           {(read.claims ?? []).length === 0 ? (
             <Row label={t('bounty.noClaims')} tone="muted" hairline={false} />
           ) : (
@@ -89,7 +88,7 @@ export function BountyBoard({ read }: { read: PirateBounties | null }) {
               {t('bounty.rates', { base: formatInt(rates.base), hour: formatInt(rates.per_hour), ship: formatInt(rates.per_ship), cap: formatInt(rates.cap) })}
             </p>
           )}
-        </Card>
+        </Desk>
       }
     />
   )
