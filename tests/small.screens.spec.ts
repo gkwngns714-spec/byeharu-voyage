@@ -151,22 +151,11 @@ for (const locale of LOCALES) {
       expect(read.faults, `${locale}: a History sentence is turned inside a word`).toEqual([])
     })
 
-    test("a page's large title never stands over the page's content", async ({ page }) => {
+    test("HQ draws no page title to stand over its content (the city's name is the bar's)", async ({ page }) => {
       await open(page, 'city')
-      await expect(page.getByTestId('city-building-grid')).toBeVisible({ timeout: 120_000 })
-      for (const top of [20, 40, 60]) {
-        const over = await page.evaluate((y) => {
-          const sheet = document.querySelector('[data-testid="city-page"]')!.closest('[data-sheet]') ?? document.querySelector('[data-sheet]')!
-          sheet.scrollTop = y
-          const header = sheet.querySelector('[data-testid="sheet-header"]')!
-          const title = header.querySelector('[data-testid="sheet-title"]')!.getBoundingClientRect()
-          const tiles = [...document.querySelectorAll('[data-testid="city-building-grid"] button')].map((b) => b.getBoundingClientRect())
-          const hit = tiles.some((r) => r.top < title.bottom - 1 && r.bottom > title.top + 1 && r.left < title.right && r.right > title.left)
-          return { at: sheet.scrollTop, hit }
-        }, top)
-        // nothing pins since 2026-12-03 (Sheet.tsx): the title goes up with the page, so it may never stand over the tiles
-        expect(over.hit, `${locale}: scrolled ${over.at} px, the title stands over a building tile`).toBe(false)
-      }
+      await expect(page.getByTestId('city-picture')).toBeVisible({ timeout: 120_000 })
+      // 2026-12-03 (HQ is a place): the city's name is the top bar's, said once; HQ's page draws no title of its own to stand over anything
+      await expect(page.locator('[data-testid="city-page"] [data-testid="sheet-title"]')).toHaveCount(0)
     })
 
     if (!TRADE_ON_DESK) test("the HQ Market's buy button is one line", async ({ page }) => {

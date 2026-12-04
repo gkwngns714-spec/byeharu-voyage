@@ -43,7 +43,7 @@ export function FleetHead({
   const hold = formatOfTotal(fleetHoldUsed(fleet), fleetHoldTotal(fleet))
   const body: ReactNode = wide ? (
     <>
-      <FleetPicture place="thumb" name={fleet.name} ships={fleet.ships} state={state} height={44} />
+      <FleetPicture place="hulls" name={fleet.name} ships={fleet.ships} state={state} height={44} />
       <span className="flex min-w-0 flex-1 flex-col text-left">
         <b className="font-name text-t-title font-bold text-ink [overflow-wrap:anywhere]" data-name="">
           {fleet.name}
@@ -104,7 +104,7 @@ export function FleetList({
           data-fleet={f.id}
           data-fleet-state={stateOf(f)}
         >
-          <FleetPicture place="thumb" name={f.name} ships={f.ships} state={stateOf(f)} height={24} />
+          <FleetPicture place="hulls" name={f.name} ships={f.ships} state={stateOf(f)} height={24} />
           <b className={`min-w-0 flex-1 font-name text-t-body font-bold [overflow-wrap:anywhere] ${f.id === fleet.id ? 'text-accent' : ''}`} data-name="">
             {f.name}
           </b>

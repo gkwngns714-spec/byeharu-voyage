@@ -34,6 +34,8 @@ test('the City page asks town_hall once a second, in place, and stops while hidd
   await page.getByTestId('desk-city-open').click()
   await expect(page).toHaveURL(/\/city\?port=[A-Z]{3}/)
   await ready(page)
+  // 2026-12-03 (HQ is a place): the hall's figures stand in the City hall's fold, opened from its door on the picture
+  await page.getByTestId('city-building-hall').click()
   await expect(page.getByTestId('city-gold')).toContainText(/\d/, { timeout: 60_000 })
   await expect(page.getByTestId('city-population')).toHaveAttribute('data-population', /^\d+$/)
 

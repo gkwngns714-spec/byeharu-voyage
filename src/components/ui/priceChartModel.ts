@@ -476,3 +476,13 @@ export function priceChartModel(
     axis: { fromMs: startMs, toMs: startMs + totalMs },
   }
 }
+
+/** A COMPACT chart's height, in px (owner row 226): a modest panel, never a page. ~0.45 of its width, held between
+ *  these two — 150 px on a phone, 180 px on a wide column — so the price and the Buy / Sell controls stay in view. */
+const COMPACT_MIN_H = 140
+const COMPACT_MAX_H = 180
+
+/** A compact plane's height at `width` px: the one rule, for PriceChart and for a holder that keeps its room before it is drawn. */
+export function compactPlaneHeight(width: number): number {
+  return Math.round(Math.min(COMPACT_MAX_H, Math.max(COMPACT_MIN_H, width * 0.45)))
+}

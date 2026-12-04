@@ -268,7 +268,7 @@ for (const glass of [PHONE, WIDE]) {
     // THE HQ'S MARKET CHART (PriceChart, MarketLeft) — the surface tests/hq.design.spec.ts walks
     await page.goto('city')
     await ready(page)
-    await expect(page.getByTestId('city-hall-panel')).toBeVisible({ timeout: 180_000 })
+    await expect(page.getByTestId('city-building-market')).toBeVisible({ timeout: 180_000 })
     await page.getByTestId('city-building-market').click()
     bad.push(...(await measure(page, at('hq market'), '[data-testid="city-market-chart"]', all)))
 

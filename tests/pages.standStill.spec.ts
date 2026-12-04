@@ -140,7 +140,7 @@ const ONE_CARD = `
   $one$;
   grant execute on function world.hq_board() to authenticated;`
 
-test('HQ, the board lit: Best moves is three slots of one height whether the late board serves many cards or one, under any filter, and More unfolds in place', async ({ browser, baseURL }) => {
+test('HQ, the board lit: the best move’s paper is one height whether the late board serves many cards or one, and More unfolds in place', async ({ browser, baseURL }) => {
   test.setTimeout(900_000)
   const heights: Record<string, number> = {}
   for (const world of ['many', 'one'] as const) {
@@ -148,51 +148,44 @@ test('HQ, the board lit: Best moves is three slots of one height whether the lat
     const page = await context.newPage()
     await page.addInitScript(() => window.localStorage.setItem('bv:welcome-seen', '1'))
     await serveHqLit(page, { served: true, late: ['world.hq_board'], also: world === 'one' ? { name: 'one-card', sql: ONE_CARD } : undefined })
-    await watchBoxes(page, { company: '[data-testid="hq-company"]', board: '[data-testid="hq-board"]', plate: '[data-plate-mark]' }, '[data-testid="hq-company"]')
+    await watchBoxes(page, { company: '[data-testid="hq-company"]', board: '[data-testid="hq-board"]', plate: '[data-plate="press"]' }, '[data-testid="hq-company"]')
     await page.goto('city')
     await ready(page)
     await expect(page.locator('[data-testid="hq-board"][data-source="served"]')).toBeVisible({ timeout: 180_000 })
     await expect(page.locator('[data-testid="corp-ledger"]:not([data-state="asking"])')).toBeVisible({ timeout: 60_000 })
     await expect(page.locator('[data-testid="corp-warehouse"]:not([data-state="asking"])')).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByTestId('hq-move-slot')).toHaveCount(3)
-    const cards = await page.getByTestId('hq-moves').getByTestId('hq-move').count()
-    if (world === 'one') expect(cards, 'the cut board draws one card').toBe(1)
-    else expect(cards, 'the lit board draws three cards').toBe(3)
-    const boardHeight = async () => Math.round((await page.getByTestId('hq-board').boundingBox())!.height)
-    heights[world] = await boardHeight()
+    // 2026-12-03 (HQ is a place): the board's first move is the ONE paper, its next ones the desk's rows under the rank
+    await expect(page.locator('[data-testid="hq-board"][data-paper-source="served"]')).toBeVisible()
+    const next = await page.getByTestId('hq-moves-next').getByTestId('hq-next-move').count()
+    if (world === 'one') expect(next, 'the cut board draws its one card on the paper and none under it').toBe(0)
+    else expect(next, 'the lit board draws its next moves under the paper').toBeGreaterThan(0)
+    const paperHeight = async () => Math.round((await page.getByTestId('hq-best').boundingBox())!.height)
+    heights[world] = await paperHeight()
 
-    // A FILTER: each chip in turn, the height unmoved
-    const chips = page.getByTestId('hq-filters').locator('button:not([data-gave-way])')
-    for (let i = 0; i < (await chips.count()); i++) {
-      await chips.nth(i).click()
-      expect(await boardHeight(), `the filter ${await chips.nth(i).innerText()} changed Best moves' height`).toBe(heights[world])
-    }
-    await chips.first().click()
-
-    // NOTHING MOVED BY ITSELF up to here (the late board, the filters): read before More, whose fold moves HQ on purpose
+    // NOTHING MOVED BY ITSELF up to here (the late board): read before More, whose fold moves HQ on purpose
     const { moves, seen } = await movesOf(page)
     expect(seen, 'the watch saw no plate').toContain('plate#0')
     expect(moves.map(sayMove), `the board of ${world}: a box on HQ moved by itself`).toEqual([])
 
-    // MORE: every move, UNFOLDED IN PLACE under Best moves (owner 2026-12-01: HQ opens nothing over itself, components/ui/foldPlace.ts);
-    // Best moves itself keeps its height, and once it is closed HQ is exactly as it was
+    // MORE: every move, UNFOLDED IN PLACE (owner 2026-12-01: HQ opens nothing over itself, components/ui/foldPlace.ts); the paper keeps
+    // its height, and once it is closed HQ is exactly as it was
     if (world === 'many') {
       const companyBox = async () => (await page.getByTestId('hq-company').boundingBox())!
       const before = await companyBox()
       await page.getByTestId('hq-moves-more').click()
       await expect(page.getByTestId('hq-sheet-moves')).toBeVisible()
       await expect(page.getByTestId('hq-sheet-moves')).toHaveAttribute('data-detail-fold', '')
-      expect(await page.getByTestId('hq-moves-all').getByTestId('hq-move').count(), 'the sheet holds more than the three').toBeGreaterThan(3)
-      expect(await boardHeight(), 'More changed Best moves itself').toBe(heights[world])
+      expect(await page.getByTestId('hq-moves-all').getByTestId('hq-move').count(), 'the fold holds every move').toBeGreaterThan(1)
+      expect(await paperHeight(), 'More changed the paper itself').toBe(heights[world])
       await page.keyboard.press('Escape')
       await expect(page.getByTestId('hq-sheet-moves')).toHaveCount(0)
       expect(await companyBox(), 'More left HQ other than it was').toEqual(before)
     } else {
-      await expect(page.getByTestId('hq-moves-more')).toBeDisabled()
+      await expect(page.getByTestId('hq-moves-more'), 'More opens every move, the paper’s one too').toBeEnabled()
     }
     await context.close()
   }
-  expect(heights.one, 'Best moves is one height with one card and with many').toBe(heights.many)
+  expect(heights.one, 'the paper is one height with one card and with many').toBe(heights.many)
 })
 
 // THE WORKER LIST IS AS MANY ROWS AS THE WORLD ALREADY SAYS: her fleets, and her Land party when the Land's switch is lit. PR #862's
@@ -202,7 +195,7 @@ test('HQ, the Land lit, a first visit: the Land read lands late and the party ro
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveHqLit(page, { late: ['world.land'] })
-  await watchBoxes(page, { workers: '[data-testid="corp-workers"]', board: '[data-testid="hq-board"]', plate: '[data-plate-mark]' }, '[data-testid="hq-company"]')
+  await watchBoxes(page, { workers: '[data-testid="corp-workers"]', board: '[data-testid="hq-board"]', plate: '[data-plate="press"]' }, '[data-testid="hq-company"]')
   await page.goto('city')
   await ready(page)
   // a first visit, and nothing remembered for the list in any case: it is not a held room
@@ -219,7 +212,7 @@ test('HQ: the Land, requests and warehouse reads land late and the Storage, the 
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveLateWorld(page, ['world.land', 'world.requests', 'world.warehouse'], 1)
-  await watchBoxes(page, { storage: '[data-testid="corp-warehouse"]', ledger: '[data-testid="corp-ledger"]', plate: '[data-plate-mark]' }, '[data-testid="hq-company"]')
+  await watchBoxes(page, { storage: '[data-testid="corp-warehouse"]', ledger: '[data-testid="corp-ledger"]', plate: '[data-plate="press"]' }, '[data-testid="hq-company"]')
   await page.goto('city')
   await ready(page)
   await expect(page.locator('[data-testid="corp-warehouse"][data-state="shed"]')).toBeVisible({ timeout: 180_000 })

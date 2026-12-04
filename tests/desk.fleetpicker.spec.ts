@@ -253,7 +253,7 @@ for (const size of [WIDE, PHONE]) {
     await expect(head).toContainText('Gaivota')
     await expect(head, 'one fleet has nothing to choose: no press').not.toHaveAttribute('aria-expanded', /.*/)
     // the strip draws her real ships (the desk); the chip says her hold (the phone)
-    if (size === WIDE) await expect(head.locator('[data-fleet-picture="thumb"]')).toHaveAttribute('data-ship-count', /^[1-9]/)
+    if (size === WIDE) await expect(head.locator('[data-fleet-picture="hulls"]')).toHaveAttribute('data-ship-count', /^[1-9]/)
     else await expect(head.getByTestId('fleet-head-hold')).toContainText(/\d+ \/ \d+/)
     // her ships at the quay are drawn without a plate over the picture: her name stands on the chip or the strip
     await expect(page.getByTestId('trade-scene').locator('[data-fleet-picture="quay"]')).toHaveAttribute('data-ship-count', /^[1-9]/)
@@ -280,7 +280,7 @@ test.describe('Trade, several fleets', () => {
       await expect(head).toHaveAttribute('aria-expanded', 'true')
       const rows = strip.getByTestId('fleet-row')
       await expect(rows).toHaveCount(2)
-      for (const r of await rows.all()) await expect(r.locator('[data-fleet-picture="thumb"]')).toHaveAttribute('data-ship-count', /^[1-9]/)
+      for (const r of await rows.all()) await expect(r.locator('[data-fleet-picture="hulls"]')).toHaveAttribute('data-ship-count', /^[1-9]/)
       await expect(strip.locator('[data-testid="fleet-row"][aria-pressed="true"]')).toHaveCount(1)
       await expect(strip.locator('[data-testid="fleet-row"][aria-pressed="true"]')).toContainText('Gaivota')
       expect({ scene: await rect(page, '[data-testid="trade-scene"]'), head: (await rect(page, '[data-testid="fleet-head"]'))!.y }, 'opening the list moved the picture or the head').toEqual(before)

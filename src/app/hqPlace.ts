@@ -13,7 +13,12 @@ import type { BestSale } from '../lib/rpc'
 // `openHq` is the one door; `hqHref` the link another screen uses to land on HQ with a sheet open (HqSheet takes the ask out of
 // the URL once, so the URL stays `/city`).
 
+/** HQ's five places, the doors of its quay (features/city/CityScreen.tsx): each opens its fold directly under the picture. */
+export type HqPlaceId = 'hall' | 'market' | 'production' | 'port' | 'inn'
+
 export type HqAsk =
+  /** One of HQ's doors (port CODE: HQ's city): the place's own face, folded under the picture (features/city/PlaceFace.tsx). */
+  | { sheet: 'place'; place: HqPlaceId; port: string }
   /** The company's shares and the city halls it may invest in (features/command/invest/Invest.tsx). */
   | { sheet: 'invest' }
   /** Profit by section, Today / Week / All (features/command/report/Report.tsx). */
@@ -51,6 +56,9 @@ interface HqPlaceState {
   /** Close whatever stands over HQ and open its Storage (a job that stopped on a full shed). */
   openStorage: () => void
   open: (ask: HqAsk) => void
+  /** THE OPEN THING PRESSED AGAIN CLOSES (docs/design/renewal-2026-12-03/b-port.md "Going back"): the same ask shut, and the step it put
+   *  on the browser's history taken back, so Back then leaves nothing dead behind; any other ask opens. */
+  toggle: (ask: HqAsk) => void
   close: () => void
   /** HQ left (its screen unmounted): nothing stands over it when it comes back. */
   clear: () => void
@@ -63,19 +71,46 @@ export const useHqPlace = create<HqPlaceState>()((set) => ({
   openStorage: () => set((s) => ({ ask: null, back: null, storageAsks: s.storageAsks + 1 })),
   // A trade pressed inside a sheet (a fleet's cargo, the Requests' market) stands in its place, and its close returns to it.
   open: (ask) => set((s) => ({ ask, back: ask.sheet === 'trade' && s.ask && s.ask.sheet !== 'trade' ? s.ask : null })),
+  toggle: (ask) =>
+    set((s) => {
+      if (s.ask && askKey(s.ask) === askKey(ask)) {
+        // the fold's layer goes with the ask; its step is taken back here (useBackLayer.ts: a dead step is never left under HQ)
+        if (typeof window !== 'undefined' && (window.history.state as Record<string, unknown> | null)?.bvLayer) window.history.back()
+        return { ask: null, back: null }
+      }
+      return { ask, back: ask.sheet === 'trade' && s.ask && s.ask.sheet !== 'trade' ? s.ask : null }
+    }),
   close: () => set((s) => ({ ask: s.back, back: null })),
   clear: () => set({ ask: null, back: null }),
 }))
+
+/** A sheet's identity: a new ask is a new sheet, mounted afresh (HqSheet.tsx keys its sheet by it). */
+export function askKey(a: HqAsk): string {
+  return [
+    a.sheet,
+    'port' in a ? a.port : '',
+    'place' in a ? a.place : '',
+    'fleet' in a ? (a.fleet ?? '') : '',
+    a.sheet === 'trade' ? `${a.good}:${a.side}` : '',
+    'hull' in a ? (a.hull ?? '') : '',
+    'worker' in a ? a.worker : '',
+  ].join('|')
+}
 
 /** Open an HQ sheet, in place. */
 export function openHq(ask: HqAsk): void {
   useHqPlace.getState().open(ask)
 }
 
+/** Open an HQ sheet, or close it when it is the one open (a door, a berth, a fleet's row pressed again). */
+export function toggleHq(ask: HqAsk): void {
+  useHqPlace.getState().toggle(ask)
+}
+
 /** The URL fields a link carries, by the ask's own field (`best` is not one: a link names the good and the side). The sheet's city
  *  rides as `at`, since `port` is HQ's own city. */
 const FIELDS = { sheet: 'sheet', port: 'at', fleet: 'fleet', good: 'good', side: 'side', hull: 'hull', route: 'route', worker: 'worker', buy: 'buy', sell: 'sell' } as const
-const SHEETS: readonly HqAsk['sheet'][] = ['invest', 'report', 'away', 'moves', 'yard', 'inn', 'requests', 'trade', 'fleet', 'assign', 'worker']
+const SHEETS: readonly HqAsk['sheet'][] = ['place', 'invest', 'report', 'away', 'moves', 'yard', 'inn', 'requests', 'trade', 'fleet', 'assign', 'worker']
 
 /** A link to HQ from another screen: on `port` (else the city in hand), the `place` plate open, and `ask`'s sheet over it. */
 export function hqHref({ port, place, ask }: { port?: string; place?: string; ask?: HqAsk } = {}): string {
@@ -98,6 +133,9 @@ export function askOfParams(p: URLSearchParams): HqAsk | null {
   const port = p.get('at')
   const fleet = p.get('fleet')
   switch (sheet) {
+    // a door is opened by the `place` field (hqHref's own), never as a sheet of a link
+    case 'place':
+      return null
     case 'invest':
     case 'report':
     case 'away':

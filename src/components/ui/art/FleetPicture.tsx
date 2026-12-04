@@ -19,15 +19,13 @@ import { Scene } from './Scene'
 //   quay   moored together at ONE berth of a bigger picture (HQ's port, the market): no sky and no water of her own, laid over the
 //          picture in the berth's box (`berth`, in the picture's units, so her waterline is the picture's). Her plate stands under
 //          her when the box has water under the waterline, beside her when it has not. At sea, the berth is empty: her plate only.
-//   thumb  her hulls alone, small, on no water and with no plate: the mark of a strip or a chip that names her in words beside it
-//          (Trade's fleet strip and chip). The flagship and up to two ships astern, as the map's mark draws them.
 //   map    the chart's mark: one compact brass-edged plate, the brightest thing on the chart, with her flagship and up to two
 //          ships astern drawn small beside her name and her count.
 // THE DATA IS THE SERVED FLEET'S (`FleetView`): `name` and `ships` (`FleetShip`: `class_code`, `is_flagship`) go in as served.
 // WHICH state she is in is the server's (`public.fleet_state_of`): the caller says which of the three the port draws.
 // DETERMINISTIC: the art is a pure function of her hulls, her state, the hour and the frame; no randomness at render.
 
-export type FleetPlace = 'quay' | 'card' | 'map' | 'thumb'
+export type FleetPlace = 'quay' | 'card' | 'map' | 'hulls'
 
 const MAP_HULLS = 3
 const CARD = {
@@ -54,7 +52,8 @@ export type FleetPictureProps = Common &
     | { place: 'card'; /** the game's hour, for the sky */ hour: number; size?: 'band' | 'tall' }
     | { place: 'quay'; berth: FleetBerth; /** false: no plate (the picture's own caption names her elsewhere) */ plate?: boolean }
     | { place: 'map' }
-    | { place: 'thumb'; /** the drawing's height in px */ height?: number }
+    /** 2026-12-03 (HQ's desk, a fleet's row): the chart mark's hulls alone, `height` px tall, with no plate (the row says her name) */
+    | { place: 'hulls'; height?: number }
   )
 
 /** HER PLATE, the same on every place: her state (glyph and word) and her COUNT on its first line, her name (whole) under it.
@@ -104,6 +103,8 @@ export function FleetPicture(props: FleetPictureProps) {
   const frame = props.place === 'card' ? CARD[props.size ?? 'band'] : null
   const berth = props.place === 'quay' ? props.berth : null
   const below = berth !== null && fleetAtBerth([], berth).below
+  // beside her: her plate stands at her bow (a wide berth with one fleet would otherwise put it far down the jetty from her)
+  const bow = berth !== null && !below ? (fleetAtBerth(kinds, berth).fit?.right ?? null) : null
   const art = useMemo(() => {
     if (frame !== null) return fleetSceneArt({ id, sky: skyPhaseOf(hour), mode: state, kinds, ...frame })
     if (berth !== null) {
@@ -123,7 +124,7 @@ export function FleetPicture(props: FleetPictureProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, hour, state, key, frame, berth?.w, berth?.h, berth?.wl, berth?.maxS, below, sails])
 
-  const drawn = props.place === 'map' || props.place === 'thumb' ? Math.min(MAP_HULLS, n) : props.place === 'quay' && state === 'sea' ? 0 : n
+  const drawn = props.place === 'map' || props.place === 'hulls' ? Math.min(MAP_HULLS, n) : props.place === 'quay' && state === 'sea' ? 0 : n
   const data = { 'data-fleet-picture': props.place, 'data-ship-count': n, 'data-hulls-drawn': drawn, 'data-fleet-state': state, 'data-testid': testId }
 
   if (frame !== null) {
@@ -139,7 +140,9 @@ export function FleetPicture(props: FleetPictureProps) {
   if (berth !== null) {
     const pct = (v: number, of: number) => `${(v / of) * 100}%`
     return (
-      <div className={`relative h-full w-full ${className}`} {...data}>
+      // the berth's box reaches up over the quay wall (her masts against the town): it takes no press, so the doors' plates under it
+      // stay pressable; only her plate does (Corner)
+      <div className={`pointer-events-none! relative h-full w-full ${className}`} {...data}>
         {art !== '' && (
           <svg
             viewBox={`0 0 ${berth.w} ${berth.h}`}
@@ -157,49 +160,34 @@ export function FleetPicture(props: FleetPictureProps) {
             <Corner>{plate}</Corner>
           </div>
         ) : (
-          // beside her: the plate stands in its room at the berth's right; a name one word longer than the room (no space to turn at)
-          // widens the room leftward over her stern (min-content), never out of the berth's right edge and never cut (tests/names.whole.spec.ts)
-          <div
-            className="absolute right-0 flex min-w-min items-end justify-start"
-            style={{ width: pct(berth.w - Math.max(40, berth.w - PLATE_ROOM) - 4, berth.w), top: 0, bottom: pct(berth.h - berth.wl - 6, berth.h) }}
-          >
-            <span className="pointer-events-auto flex min-w-0 *:min-w-min">{plate}</span>
+          // at her bow, her name turning at its spaces in the room the bow leaves; only a word longer than that room moves the plate
+          // back over her hulls (the spacer gives way), and never out of her berth
+          <div className="absolute inset-x-0 flex items-end" style={{ top: 0, bottom: pct(berth.h - berth.wl - 6, berth.h) }}>
+            <span aria-hidden className="min-w-0 shrink" style={{ flexBasis: pct(Math.min(Math.max(40, berth.w - PLATE_ROOM), bow ?? Infinity) + 4, berth.w) }} />
+            <Corner className="min-w-min flex-1 basis-0">{plate}</Corner>
           </div>
         )}
       </div>
     )
   }
 
-  // the chart's mark
+  // the chart's mark (and a row's hulls: the same drawing, taller, with no plate)
   const b = fleetBounds(kinds.slice(0, MAP_HULLS))
-  if (props.place === 'thumb') {
-    const height = props.height ?? 32
-    return art === '' ? (
-      <span className={`inline-block ${className}`} style={{ height }} {...data} />
-    ) : (
-      <svg
-        viewBox={`${b.x0 - 2} ${b.y0 - 2} ${b.x1 - b.x0 + 4} ${b.y1 - b.y0 + 4}`}
-        height={height}
-        width={Math.round((height * (b.x1 - b.x0 + 4)) / (b.y1 - b.y0 + 4))}
-        role="img"
-        aria-label={label}
-        className={`shrink-0 ${className}`}
-        {...data}
-        dangerouslySetInnerHTML={{ __html: art }}
-      />
-    )
-  }
+  const tall = props.place === 'hulls' ? (props.height ?? 40) : 22
   const hulls =
     art === '' ? undefined : (
       <svg
         viewBox={`${b.x0 - 2} ${b.y0 - 2} ${b.x1 - b.x0 + 4} ${b.y1 - b.y0 + 4}`}
-        height={22}
-        width={Math.round((22 * (b.x1 - b.x0 + 4)) / (b.y1 - b.y0 + 4))}
-        aria-hidden="true"
+        height={tall}
+        width={Math.round((tall * (b.x1 - b.x0 + 4)) / (b.y1 - b.y0 + 4))}
+        aria-hidden={props.place === 'hulls' ? undefined : 'true'}
+        role={props.place === 'hulls' ? 'img' : undefined}
+        aria-label={props.place === 'hulls' ? label : undefined}
         className="shrink-0"
         dangerouslySetInnerHTML={{ __html: art }}
       />
     )
+  if (props.place === 'hulls') return <span className={`inline-flex shrink-0 ${className}`} {...data}>{hulls}</span>
   return (
     <span className={`inline-flex max-w-full ${className}`} {...data}>
       <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} lead={hulls} bright />
@@ -208,6 +196,6 @@ export function FleetPicture(props: FleetPictureProps) {
 }
 
 /** A plate inside a berth's box: never wider than the box (a long name turns at a space, and is never cut). */
-function Corner({ children }: { children: ReactNode }) {
-  return <span className="pointer-events-auto flex max-w-full min-w-0">{children}</span>
+function Corner({ children, className = 'min-w-0 shrink-0' }: { children: ReactNode; className?: string }) {
+  return <span className={`pointer-events-auto flex max-w-full ${className}`}>{children}</span>
 }

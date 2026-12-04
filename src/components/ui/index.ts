@@ -204,7 +204,7 @@ export { NewsDots } from './NewsDots'
 export { newsMarksModel, NEWS_HIT_PX, type ChartNews, type ChartNewsMark, type NewsDot } from './newsMarksModel'
 //     The span every price chart is read over (0226): five plain words, one press each.
 export { SpanPicker } from './SpanPicker'
-export { priceChartModel, primarySide, primaryValue, PRICE_CHART_H, PRICE_CHART_W, type PriceChartModel, type PriceSide } from './priceChartModel'
+export { compactPlaneHeight, priceChartModel, primarySide, primaryValue, PRICE_CHART_H, PRICE_CHART_W, type PriceChartModel, type PriceSide } from './priceChartModel'
 //     DRAGGING A TIME AXIS (owner request 178, 2026-10-20) — a window and how far back it has been
 //     dragged, clamped to the data. Pure, and shared: `PriceChart` pans with it today and the series
 //     chart can take the same gesture the day its record is long enough to need one.

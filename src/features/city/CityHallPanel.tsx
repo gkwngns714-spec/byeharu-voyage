@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Icon, type IconName, Note, Row, Skeleton, StatCell, Tray, type TrayDetent } from '../../components/ui'
+import { useCallback, useState } from 'react'
+import { FoldMark, Icon, type IconName, Note, Row, Skeleton, StatCell, useBackLayer } from '../../components/ui'
 import { InvestorRow } from '../../live/CityInvestors'
 import { FundsOnWay } from '../../live/FundsOnWay'
 import { TownHallInfluence } from '../../live/TownHallInfluence'
@@ -43,9 +43,8 @@ import { CityPanel } from './CityPanel'
 // padding and min-height): at 390×568 the panel shows the fold row, the expanded book, the five
 // figures and the Investors row with no scroll in either state; at 320×568 the COLLAPSED state fits
 // and the EXPANDED book may scroll inside the panel — stated and measured by tests/city.audit.spec
-// — while the page itself never scrolls. The investors drawer is still the design system's side
-// Tray (fixed, full-width on a phone below lg), opened by its own 44-px row, and it covers nothing
-// that the press law protects: it is a dismissal surface with its own close.
+// — while the page itself never scrolls. The Investors are a fold of their own row (2026-12-03: the
+// side drawer is deleted; HQ opens in place).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 export function CityHallPanel({
@@ -64,12 +63,11 @@ export function CityHallPanel({
   relation: { word: string; stance: string | null; nation: string | null; band: string | null }
 }) {
   const t = useT()
-  const [investorsOpen, setInvestorsOpen] = useState(false)
   const [influenceOpen, setInfluenceOpen] = useState(false)
 
   if (refusal) {
     return (
-      <CityPanel testId="city-hall-panel" title={t('city.cityHall')}>
+      <CityPanel testId="city-hall-panel">
         <Note tone="danger" code={refusal.code} figures={refusal.figures}>
           {refusal.sentence}
         </Note>
@@ -78,7 +76,7 @@ export function CityHallPanel({
   }
   if (!hall) {
     return (
-      <CityPanel testId="city-hall-panel" title={t('city.cityHall')}>
+      <CityPanel testId="city-hall-panel">
         <Skeleton className="h-24 w-full" />
       </CityPanel>
     )
@@ -90,25 +88,12 @@ export function CityHallPanel({
     <CityPanel
       testId="city-hall-panel"
       scrollTestId="city-hall-scroll"
-      title={t('city.cityHall')}
       footer={
         <>
-          {/* INVESTORS — one real tappable row (44 px), pinned under the panel's scroll so it is
-              always reachable, even on the smallest glass. The drawer it opens is the served
-              board. */}
-          <div className="mt-4 border-t border-edge">
-            <button
-              type="button"
-              onClick={() => setInvestorsOpen(true)}
-              data-testid="city-hall-investors"
-              className="flex min-h-12 w-full items-center gap-2 pt-2 text-left text-ink-muted transition hover:text-ink"
-            >
-              <span className="text-t-label">{t('town.investors')}</span>
-              <span className="shrink-0 text-t-label tabular-nums">{hall.investors.length}</span>
-              <Icon name="chevron" size={16} className="ml-auto text-ink-faint" />
-            </button>
-          </div>
-          {investorsOpen && <InvestorsDrawer investors={hall.investors} onClose={() => setInvestorsOpen(false)} />}
+          {/* INVESTORS: one 44-px row that unfolds the served board IN PLACE under it (owner's law 4: HQ opens in place; the side
+              drawer it opened is deleted, docs/design/ui-review-2026-12-03.md #3). One step on the browser's history: Back closes it,
+              and the row pressed again closes it. */}
+          <Investors investors={hall.investors} />
         </>
       }
     >
@@ -187,32 +172,35 @@ function HallMark({ icon }: { icon: IconName }) {
   return <Icon name={icon} size={18} className="shrink-0 text-accent" />
 }
 
-/** THE INVESTORS DRAWER — the design system's slide-in panel, `Tray mode="side"` (the map's; `traySideEdgeClass` is its one authority): it
- *  slides in from the WINDOW's right edge and lands on it, from 1,024 px the side column's width and below that the whole glass; it is fixed, so
- *  nothing behind it moves; its own 44-px ✕ slides it back out, and the served board scrolls inside it. The owner (row 247): *"a list slides to
- *  the right where you can close"*. 2026-11-04 docked it over the page's side column instead (the side panel was 39 rem wide then); the drive
- *  audit of 2026-11-08 (D2, D3) found that dock neither slides nor reaches the window's edge — it stood at the page's margin, 40 px in at 1280,
- *  the look the owner refused for the map's pop-up (row 278) — and the side panel has been `--page-side` wide since that same day, so the
- *  reason for the dock was gone. */
-function InvestorsDrawer({ investors, onClose }: { investors: readonly CityInvestor[]; onClose: () => void }) {
+/** THE INVESTORS, folded in place under their row: the served board, one row each. */
+function Investors({ investors }: { investors: readonly CityInvestor[] }) {
   const t = useT()
-  const [detent, setDetent] = useState<TrayDetent>('full')
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  // a layer only while it is open: one step on the history, taken back by its own row or by the browser's back (useBackLayer.ts)
+  const back = useBackLayer(close, open)
   return (
-    <Tray
-      mode="side"
-      detent={detent}
-      onDetentChange={(next) => {
-        if (next === 'closed') onClose()
-        else setDetent(next)
-      }}
-      title={t('town.investors')}
-      data-testid="city-investors-drawer"
-    >
-      {investors.length === 0 ? (
-        <Row label={t('town.nobody')} tone="muted" hairline={false} data-testid="city-investors-none" />
-      ) : (
-        investors.map((x, i) => <InvestorRow key={`${x.name}:${i}`} investor={x} />)
+    <div className="mt-4 border-t border-hairline">
+      <button
+        type="button"
+        onClick={() => (open ? back() : setOpen(true))}
+        aria-expanded={open}
+        data-testid="city-hall-investors"
+        className="flex min-h-12 w-full items-center gap-2 pt-2 text-left text-ink-muted transition hover:text-ink"
+      >
+        <span className="text-t-label">{t('town.investors')}</span>
+        <span className="shrink-0 text-t-label tabular-nums">{investors.length}</span>
+        <FoldMark size={16} className="ml-auto text-ink-faint" />
+      </button>
+      {open && (
+        <div className="border-l-2 border-accent pl-2" data-testid="city-investors-drawer">
+          {investors.length === 0 ? (
+            <Row label={t('town.nobody')} tone="muted" hairline={false} data-testid="city-investors-none" />
+          ) : (
+            investors.map((x, i) => <InvestorRow key={`${x.name}:${i}`} investor={x} />)
+          )}
+        </div>
       )}
-    </Tray>
+    </div>
   )
 }

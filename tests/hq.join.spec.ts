@@ -3,14 +3,17 @@ import { readdirSync } from 'node:fs'
 import { ready, reachable } from './appReady.fixture'
 import { assignRunsShown, corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { openMoves } from './hqMoves.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ, JOINED INTO ONE PAGE (2026-11-24; docs/design/hq-corp-2026-11-24.md C1, C3; the join of H1, H2 and 0492's client)
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // THE LAW, at 390 x 844 and 1440 x 900, English:
-//   * THE ORDER: the Rank strip (net per hour), the workers, the best moves, Storage, the Ledger, the plates;
-//   * EVERYTHING IS SAID ONCE, for a company of one fleet: her fleet's name stands once on the page; no figure stands in two areas
+//   * THE ORDER (2026-12-03, HQ is a place): the picture and its plates, the hero (net per hour), the paper (the best move), the workers,
+//     Storage, the Ledger;
+//   * EVERYTHING IS SAID ONCE, for a company of one fleet: her fleet's name stands once on the page outside her berth's plate and the
+//     paper's Send (the picture and its one button name her by design); no figure stands in two areas
 //     (the strip, While away, the workers, the best moves, Storage, the Ledger); there is ONE per-hour figure of the company (the
 //     strip's), ONE While away, and no second Fleets section; checked while she lies idle and again once she works;
 //   * THE BOARD IS READ ONCE: one world.hq_board request by the time the page stands;
@@ -60,7 +63,14 @@ function repeated(by: Record<string, string[]>): string[] {
 const timesOnPage = (page: Page, word: string) => page.evaluate((w) => document.querySelector<HTMLElement>('[data-testid="city-page"]')!.innerText.split(w).length - 1, word)
 
 async function saidOnce(page: Page, fleetName: string, when: string) {
-  expect(await timesOnPage(page, fleetName), `${when}: her fleet's name does not stand exactly once on HQ`).toBe(1)
+  // her berth's plate (the picture) and the paper's one button ("Send Gaivota") name her by design; anywhere else, once
+  const named = await page.evaluate((w) => {
+    const n = (e: Element | null) => (e ? (e as HTMLElement).innerText.split(w).length - 1 : 0)
+    const page = document.querySelector('[data-testid="city-page"]')
+    const by = [...document.querySelectorAll('[data-fleet-picture="quay"], [data-testid="hq-best-go"]')]
+    return n(page) - by.reduce((k, e) => k + n(e), 0)
+  }, fleetName)
+  expect(named, `${when}: her fleet's name does not stand exactly once on HQ (her berth and the paper's Send aside)`).toBe(1)
   expect(repeated(await figuresByArea(page)), `${when}: a figure stands in two areas of HQ`).toEqual([])
   // (one read of the page: the board's cards may change between two)
   const perHour = await page.evaluate(() => {
@@ -120,17 +130,17 @@ for (const size of SIZES) {
       if (m.type() === 'debug' && m.text().includes('world.actions(')) actionAsks++
     })
     await open(page, size, false)
-    await expect(page.locator('[data-testid="hq-moves"] [data-testid="hq-move"]').first()).toBeVisible({ timeout: 180_000 })
+    await expect(page.locator('[data-testid="hq-board"][data-paper-source="served"]')).toBeVisible({ timeout: 180_000 })
     await expect(page.getByTestId('hq-bridge-rate')).toBeVisible({ timeout: 180_000 })
 
     // THE ORDER (C1)
     const tops: number[] = []
-    for (const id of ['hq-bridge', 'corp-workers', 'hq-board', 'corp-warehouse', 'corp-ledger', 'city-buildings']) {
+    for (const id of ['city-buildings', 'hq-bridge', 'hq-board', 'corp-workers', 'corp-warehouse', 'corp-ledger']) {
       const el = page.getByTestId(id)
       await expect(el, `${id} is not on HQ`).toBeVisible({ timeout: 120_000 })
       tops.push((await el.boundingBox())!.y)
     }
-    expect(tops, 'the areas are not in the order Rank strip, Workers, Best moves, Storage, Ledger, plates').toEqual([...tops].sort((a, b) => a - b))
+    expect(tops, 'the areas are not in the order plates, hero, paper, Workers, Storage, Ledger').toEqual([...tops].sort((a, b) => a - b))
 
     // THE BOARD IS READ ONCE (world.hq_board: the strip, the moves and the Ledger share the one read)
     await expect(page.getByTestId('corp-ledger')).toBeVisible({ timeout: 120_000 })
@@ -143,12 +153,14 @@ for (const size of SIZES) {
     await saidOnce(page, fleetName, 'idle')
     await fullShot(page, `${OUT}/hq-idle-${size.width}.png`, size)
 
-    // she takes the top trade card's run through Assign, and works
+    // she takes the top trade card's run through Assign, and works (the cards are More's, unfolded in place)
+    await openMoves(page)
     const card = page.locator('[data-testid="hq-moves"] [data-testid="hq-move"][data-kind="trade"][data-act="cmd.issue_lines"]')
     const cards = await card.count()
     let assigned = false
     let opened = 0
     for (let i = 0; i < cards && !assigned; i++) {
+      await openMoves(page)
       await card.nth(i).click()
       opened++
       const sheet = page.getByTestId('hq-sheet-assign')
@@ -245,6 +257,7 @@ test("Assign: 0492's switch dark: a count is refused in the server's words, leav
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   await open(page, SIZES[0], false)
+  await openMoves(page)
   const card = page.locator('[data-testid="hq-moves"] [data-testid="hq-move"][data-kind="trade"][data-act="cmd.issue_lines"]').first()
   await expect(card).toBeVisible({ timeout: 180_000 })
   await card.click()
