@@ -106,6 +106,21 @@ const FLEETS: readonly (readonly [name: string, ships: FleetPictureShip[], state
 // fixture (in the game the course is the served one).
 const LISBON = { name: 'Lisbon', lat: 38.71, lon: -9.14 }
 const SEVILLE = { name: 'Seville', lat: 37.38, lon: -5.99 }
+// the longest harbour names the world is seeded with (data/ports.json), on the bill's own sheet: none may be cut or leave the sheet
+const LONG_NAMES = [
+  [
+    { name: 'Santa Cruz de Tenerife', lat: 28.47, lon: -16.25 },
+    { name: 'Sanlucar de Barrameda', lat: 36.78, lon: -6.35 },
+  ],
+  [
+    { name: 'Lisbon', lat: 38.71, lon: -9.14 },
+    { name: 'Machilipatnam', lat: 16.17, lon: 81.13 },
+  ],
+  [
+    { name: 'Kingston upon Hull', lat: 53.74, lon: -0.33 },
+    { name: 'Longyearbyen', lat: 78.22, lon: 15.63 },
+  ],
+] as const
 const COURSE = [
   { lat: 38.71, lon: -9.14 },
   { lat: 38.6, lon: -9.5 },
@@ -353,6 +368,13 @@ export function PortGallery() {
               <div className="grid grid-cols-2 gap-3">
                 <SmallPaperChart from={LISBON} to={SEVILLE} course={COURSE} kind="sail" label="Voyage, Lisbon to Seville" />
                 <SmallPaperChart from={LISBON} to={SEVILLE} label="Lisbon and Seville" />
+              </div>
+            </Block>
+            <Block name="Small paper chart, the longest harbour names">
+              <div className="grid grid-cols-3 gap-3" data-testid="gallery-long-charts">
+                {LONG_NAMES.map(([a, b]) => (
+                  <SmallPaperChart key={a.name} from={a} to={b} w={160} h={186} label={`${a.name} and ${b.name}`} data-testid="gallery-long-chart" />
+                ))}
               </div>
             </Block>
           </div>

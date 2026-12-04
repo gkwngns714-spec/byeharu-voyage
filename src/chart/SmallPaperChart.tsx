@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { CHART_INK, PaperChartFrame } from '../components/ui'
 import { boundsOf, fitToViewBox, project, type LatLon } from '../lib/geo'
 import { sheetPieces } from './route'
@@ -21,6 +21,74 @@ import { useBackdrop } from './useBackdrop'
 // The names stand in HTML over the sheet, in the name face, at 13 px: the chart has no SVG text to shrink under the floor.
 
 const NO_PORTS = [] as const
+
+interface NameSpec {
+  text: string
+  /** the mark's place on the sheet, 0 to 1 */
+  at: { x: number; y: number }
+  /** the name stands to the right of its mark (else to the left) */
+  right: boolean
+  /** the name stands under its mark (else over it) */
+  below: boolean
+}
+
+/** THE TWO HARBOURS' NAMES on the sheet, whole (tests/names.whole.spec.ts: a name is never cut). A name turns onto a second line at a
+ *  space, and a one-word name wider than the room keeps its word's width (min-content). Measured in layout (before paint) and again when
+ *  the sheet's width changes: each label slides sideways until it lies inside the sheet, and if the two would cover each other the
+ *  second goes to the other side of its mark (the first, if that is not enough). */
+function ChartNames({ a, b }: { a: NameSpec; b: NameSpec }) {
+  const refs = [useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null)]
+  const specs = [a, b]
+  useLayoutEffect(() => {
+    const els = refs.map((r) => r.current)
+    const sheet = els[0]?.parentElement
+    if (!sheet || els.some((e) => e === null)) return
+    const gap = 3
+    const place = () => {
+      const room = sheet.clientWidth
+      const high = sheet.clientHeight
+      const put = (i: number, below: boolean) => {
+        const el = els[i]!
+        const { at, right } = specs[i]
+        const own = el.offsetWidth
+        const want = right ? at.x * room + gap : at.x * room - gap - own
+        el.style.left = `${Math.max(gap, Math.min(want, room - own - gap))}px`
+        el.style.top = below ? `${at.y * high + 3}px` : `${Math.max(0, at.y * high - 3 - el.offsetHeight)}px`
+        return el.getBoundingClientRect()
+      }
+      const apart = (x: DOMRect, y: DOMRect) => x.right <= y.left || y.right <= x.left || x.bottom <= y.top || y.bottom <= x.top
+      const top = sheet.getBoundingClientRect().top
+      const inside = (r: DOMRect) => r.top >= top - 0.5 && r.bottom <= top + high + 0.5
+      // the wanted sides first, then the second one flipped, then the first, then both
+      for (const [fa, fb] of [[false, false], [false, true], [true, false], [true, true]]) {
+        const ra = put(0, fa ? !a.below : a.below)
+        const rb = put(1, fb ? !b.below : b.below)
+        if (apart(ra, rb) && inside(ra) && inside(rb)) return
+      }
+      put(0, a.below)
+      put(1, b.below)
+    }
+    place()
+    const seen = new ResizeObserver(place)
+    seen.observe(sheet)
+    return () => seen.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.text, b.text, a.at.x, a.at.y, b.at.x, b.at.y, a.right, b.right, a.below, b.below])
+  return (
+    <>
+      {specs.map((n, i) => (
+        <span
+          key={i}
+          ref={refs[i]}
+          data-name=""
+          className="absolute w-max max-w-[62%] min-w-min font-name text-t-caption leading-4 font-bold break-keep text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
+        >
+          {n.text}
+        </span>
+      ))}
+    </>
+  )
+}
 
 export interface ChartPlace extends LatLon {
   /** the harbour's name, already in the player's language (lib/i18n `properName`) */
@@ -77,24 +145,8 @@ export function SmallPaperChart({
   ]
   const far = (c: { x: number; y: number }) => Math.min(Math.hypot(c.x - a.x, c.y - a.y), Math.hypot(c.x - b.x, c.y - b.y))
   const rose = corners.reduce((best, c) => (far(c) > far(best) ? c : best))
-  const name = (p: { x: number; y: number }, text: string, other: { x: number; y: number }) => {
-    // the name stands on the side away from the other harbour, and never off the sheet
-    const right = p.x <= other.x ? false : true
-    const below = p.y > h * 0.5 ? false : true
-    return (
-      <span
-        title={text}
-        className="absolute w-max max-w-[46%] truncate font-name text-t-caption leading-4 font-bold break-keep text-paper-ink [text-shadow:0_0_3px_var(--color-paper-chart-sea),0_0_3px_var(--color-paper-chart-sea)]"
-        style={{
-          // a name is at most 46% of the sheet wide, so its edge stands no further in than 54%: near the frame it slides inward
-          ...(right ? { left: `${Math.min(54, (p.x / w) * 100 + 2.5)}%` } : { right: `${Math.min(54, 100 - (p.x / w) * 100 + 2.5)}%` }),
-          ...(below ? { top: `${(p.y / h) * 100 + 3}%` } : { bottom: `${100 - (p.y / h) * 100 + 3}%` }),
-        }}
-      >
-        {text}
-      </span>
-    )
-  }
+  // each name stands on the side away from the other harbour
+  const spec = (p: { x: number; y: number }, text: string, other: { x: number; y: number }): NameSpec => ({ text, at: { x: p.x / w, y: p.y / h }, right: p.x > other.x, below: p.y <= h * 0.5 })
   return (
     <PaperChartFrame
       w={w}
@@ -104,10 +156,7 @@ export function SmallPaperChart({
       label={label}
       className={className}
       over={
-        <>
-          {name(a, from.name, b)}
-          {name(b, to.name, a)}
-        </>
+        <ChartNames a={spec(a, from.name, b)} b={spec(b, to.name, a)} />
       }
       {...rest}
     >
