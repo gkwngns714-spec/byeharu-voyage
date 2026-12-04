@@ -26,6 +26,10 @@ test('the kept record: only its own shape is trusted, and the width is held to t
   expect(minimapMaxWidth(390, 700)).toBe(280)
   expect(minimapMaxWidth(320, 500)).toBe(280)
   expect(minimapWidth({ width: 9999, folded: null }, 390, 700)).toBe(280)
+  // clear of the zoom column: short of its left edge, or under its foot, whichever leaves it larger; a column out of reach changes nothing
+  expect(minimapMaxWidth(320, 336, { left: 268, bottom: 240 })).toBe(252)
+  expect(minimapMaxWidth(320, 336, { left: 200, bottom: 226 })).toBe(Math.floor((336 - 16 - 226) * MINIMAP_ASPECT))
+  expect(minimapMaxWidth(390, 700, { left: 338, bottom: 226 })).toBe(280)
   expect(minimapWidth({ width: 10, folded: null }, 390, 700)).toBe(MINIMAP_MIN_WIDTH)
   expect(minimapWidth({ width: null, folded: null }, 390, 700)).toBe(MINIMAP_MIN_WIDTH)
 })
@@ -88,7 +92,10 @@ for (const glass of [
       }
       await openMap(page)
       const chart = await rectOf(page, 'map-chart')
-      const max = minimapMaxWidth(chart.w, chart.h)
+      // the renewal's phone chart is about as tall as it is wide, so the zoom column can reach the inset's corner: the inset's
+      // largest size is the one that stays clear of it
+      const column = await rectOf(page, 'map-view-controls')
+      const max = minimapMaxWidth(chart.w, chart.h, { left: column.x - chart.x, bottom: column.y + column.h - chart.y })
 
       // the old rule stands until the player chooses: it is up once the opening frame is left, at the old size
       const out = page.getByTestId('map-view-controls').locator('button').nth(1)
@@ -122,12 +129,10 @@ for (const glass of [
       expect(large.h).toBeLessThanOrEqual(chart.h / 3 + 1)
       expect(large.x + large.w).toBeLessThanOrEqual(chart.x + chart.w)
       expect(await restingView(page), 'a drag on the grip moved the chart').toBe(before)
-      await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
       for (const id of ['map-fleets-corner', 'map-view-controls']) {
         expect(hits(large, await rectOf(page, id)), `the largest minimap covers ${id}`).toBe(false)
       }
       await shot('large')
-      await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
 
       // it is still the instrument: a press on it moves the chart
       await page.mouse.click(large.x + large.w * 0.25, large.y + large.h * 0.6)

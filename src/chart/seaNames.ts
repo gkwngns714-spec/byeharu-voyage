@@ -69,13 +69,36 @@ export function mapSeasOf(json: unknown): MapSea[] {
  * `mapLabelRequests` gives: asking the planner about water that is not on the paper is a
  * question whose answer is already known.
  */
-export function seaNameRequests(seas: readonly MapSea[], view: { x: number; y: number; width: number; height: number }): LabelRequest[] {
+export function seaNameRequests(
+  seas: readonly MapSea[],
+  view: { x: number; y: number; width: number; height: number },
+  /** False for a second copy of the sheet's window: the ocean is brought into view ONCE, on the first copy. */
+  standIn = true,
+): LabelRequest[] {
   const requests: LabelRequest[] = []
   const showSeas = view.width <= SEA_NAME_SPAN_LIMIT
+  // the ocean whose water this frame is in: the nearest anchor to the frame's middle (the others are not in view)
+  const cx = view.x + view.width / 2
+  const cy = view.y + view.height / 2
+  const nearest = seas
+    .filter((x) => x.kind === 'ocean')
+    .map((x) => ({ id: x.id, d: Math.hypot(project(x.at).x - cx, project(x.at).y - cy) }))
+    .sort((a, b) => a.d - b.d)[0]?.id
   for (const sea of seas) {
     if (sea.kind === 'sea' && !showSeas) continue
-    const at = project(sea.at)
-    if (at.x < view.x || at.x > view.x + view.width || at.y < view.y || at.y > view.y + view.height) continue
+    let at = project(sea.at)
+    const off = at.x < view.x || at.x > view.x + view.width || at.y < view.y || at.y > view.y + view.height
+    // AN OCEAN'S NAME STANDS IN THE WATER YOU CAN SEE (2026-12-04, the mock's "Atlantic Ocean"): its hand-placed anchor is mid-ocean,
+    // far outside a harbour-sized frame, and a name that waits for it is never read. Off the glass, it stands on the glass's side that
+    // FACES the anchor (the ray from the frame's middle to the anchor, held inside the frame); a sea (whose bounds are not known) is
+    // still only named where its anchor is. The planner still drops it before it covers a mark or a name.
+    if (off) {
+      if (sea.id !== nearest || !standIn) continue
+      const dx = at.x - cx
+      const dy = at.y - cy
+      const k = Math.min(1, dx === 0 ? Infinity : (view.width * 0.3) / Math.abs(dx), dy === 0 ? Infinity : (view.height * 0.4) / Math.abs(dy))
+      at = { x: cx + dx * k, y: cy + dy * k }
+    }
     requests.push({
       id: `sea:${sea.id}`,
       text: properName('sea', sea.name, sea.name),

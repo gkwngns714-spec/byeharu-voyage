@@ -130,7 +130,7 @@ test('lit: black, grey where she has been, clear round her fleet; a known city i
 
   // press her cities until one in sight and one only known have each answered
   const chart = (await page.getByTestId('map-chart').boundingBox())!
-  const ports = (await drawnPorts(page)).filter((p) => p.mark === 'full' && p.px > chart.x + 20 && p.px < chart.x + chart.width - 60 && p.py > chart.y + 80 && p.py < chart.y + chart.height * 0.55)
+  const ports = (await drawnPorts(page)).filter((p) => p.mark === 'full' && p.px > chart.x + 20 && p.px < chart.x + chart.width - 60 && p.py > chart.y + 30 && p.py < chart.y + chart.height - 30)
   let seen: string | null = null
   let known: string | null = null
   const tray = page.getByTestId('map-detail-tray')
@@ -138,13 +138,17 @@ test('lit: black, grey where she has been, clear round her fleet; a known city i
     if (seen && known) break
     await page.mouse.click(p.px, p.py)
     if (!(await tray.isVisible().catch(() => false))) continue
+    // her own fleet's plate stands over her harbour: a press on it is hers, not the city's (back closes her panel)
+    if ((await page.getByTestId('map-set-route').count()) > 0) {
+      await page.goBack()
+      continue
+    }
     const unseen = (await tray.getAttribute('data-unseen')) !== null
     if (unseen && !known) {
       known = p.code
       await expect(tray).toContainText('Out of sight')
       await expect(page.getByTestId('map-hq-here')).toHaveCount(0)
       await expect(page.getByTestId('map-harbour-skyline-band')).toHaveCount(0)
-      await expect(page.getByTestId('map-send-fleet')).toBeVisible()
       await page.waitForTimeout(700)
       await shot(page, 'phone-lit-known-city')
     } else if (!unseen && !seen) {
@@ -153,7 +157,8 @@ test('lit: black, grey where she has been, clear round her fleet; a known city i
       await page.waitForTimeout(700)
       await shot(page, 'phone-lit-city-in-sight')
     }
-    await page.getByTestId('tray-close').click()
+    // the order has no ✕ (b-port: nothing to hunt for): Back closes what was chosen
+    await page.goBack()
     await expect(tray).toHaveCount(0)
   }
   expect(seen, 'a city in sight answered with its information').not.toBeNull()

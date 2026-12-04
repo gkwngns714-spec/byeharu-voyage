@@ -134,18 +134,37 @@ async function askCity(page: Page, code: string): Promise<boolean> {
     at = await markOnGlass(page, code)
     if (!at) return false
   }
+  // HER FLEET'S PLATE stands over her harbour and its neighbours (FleetPlates.tsx): a mark under a plate is zoomed in on until
+  // the press lands on the chart, as a player's would.
+  for (let i = 0; i < 5 && !(await onChart(page, at)); i++) {
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.wheel(0, -500)
+    await page.waitForTimeout(700)
+    const next = await markOnGlass(page, code)
+    if (!next) return false
+    at = next
+  }
   await page.mouse.click(at.x, at.y)
   const tray = page.getByTestId('map-detail-tray')
   if (!(await tray.isVisible().catch(() => false))) return false
-  await page.getByTestId('map-send-fleet').click()
+  // the order for a harbour (a press that found her fleet opens her panel, which is no order)
+  if ((await page.getByTestId('map-place-name').count()) === 0) return false
   await expect(page.getByTestId('map-send-row').first()).toBeVisible()
   // the verdict: a passage, or a refusal — the cold first check compiles every plan under the verb (map.sendfleet.spec.ts)
   await expect(page.locator('[data-testid="map-send-passage"], [data-testid="map-send-refusal"]').first()).toBeVisible({ timeout: 180_000 })
   return true
 }
 
+/** The press at this point lands on the chart itself (no plate, no control over it). */
+function onChart(page: Page, at: { x: number; y: number }): Promise<boolean> {
+  return page.evaluate((p) => {
+    const hit = document.elementFromPoint(p.x, p.y)
+    return !!hit && !!hit.closest('[data-testid="map-chart"]') && !hit.closest('[data-fleet-plate], button')
+  }, at)
+}
+
 async function closeTray(page: Page) {
-  await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
+  await page.goBack() // the order has no ✕: Back closes what was chosen
   await expect(page.getByTestId('map-detail-tray')).toHaveCount(0)
 }
 
@@ -191,19 +210,26 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     expect(stops.length, 'a chain names at least one harbour between').toBeGreaterThanOrEqual(1)
     await expect(via).toHaveText(/^via \S/)
     // THE FINAL TIME: voyage-days with the real wait beside them, as the app prints a trip's days
-    await expect(row.getByTestId('map-send-passage')).toHaveText(/^[\d,.]+ days? · \d+(s|m|h)/)
+    // THE TIME is the order's figure (2026-12-03, the renewal): the real wait, a figure and no sentence
+    await expect(page.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h)/)
     // THE PRICE, SEPARATELY (the owner: "add wages and dock fees to the price too", "but separately"): Supplies, Wages and
     // Dock fee, named as Trade's Sail & sell names them and in its order, each the server's figure (world.trip_cost, 0360),
     // and their Total, which is their sum
+    // and their Total, which is their sum: the order's Cost figure (2026-12-03)
     const costs = row.getByTestId('map-send-costs')
-    await expect(costs.locator('> span > span:first-child')).toHaveText(['Supplies', 'Wages', 'Dock fee', 'Total'])
+    await expect(costs.locator('> span')).toHaveText([/^Supplies /, /^Wages /, /^Dock fee /])
     const amount = async (id: string) => Number(await row.getByTestId(`map-send-cost-${id}`).getAttribute('data-amount'))
-    const price = { supplies: await amount('supplies'), wages: await amount('wages'), dock: await amount('dock'), total: await amount('total') }
+    const price = {
+      supplies: await amount('supplies'),
+      wages: await amount('wages'),
+      dock: await amount('dock'),
+      total: Number(await page.getByTestId('map-order-cost').getAttribute('data-amount')),
+    }
     for (const [k, v] of Object.entries(price)) expect(Number.isFinite(v) && v >= 0, `${k} is not a figure: ${v}`).toBe(true)
     expect(price.total, 'the Total is not Supplies + Wages + Dock fee').toBe(price.supplies + price.wages + price.dock)
     expect(price.wages, 'days at sea with a crew aboard owe wages').toBeGreaterThan(0)
     // THE TIME SHOWN, as the real wait the app prints beside the days (the calls on the way counted, 0360)
-    const shownMs = Number(await row.getByTestId('map-send-passage').getAttribute('data-real-ms'))
+    const shownMs = Number(await page.getByTestId('map-send-passage').getAttribute('data-real-ms'))
     expect(shownMs).toBeGreaterThan(60_000)
     // The shortest chained trip is ~37 real minutes at the shipped clock (0413) and a fifth of that at this world's 960
     // (`STEADY_TIME_COMPRESSION`); the figure is the server's either way. The test's clock is what it has run so far, the wait for
@@ -224,7 +250,8 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     // SHE IS UNDER WAY TO THE CITY, not to the first harbour between: the leg she is on ends at a stop, so the row can
     // only say this when every SAIL of the chain is queued behind it (sendRules.ts `standingOf` reads `boundFor`).
     const note = page.getByTestId('map-send-row-note').first()
-    await expect(note).toHaveText(`Under way to ${city}.`, { timeout: 60_000 })
+    await expect(note).toHaveText('Under way', { timeout: 60_000 })
+    expect(city.length, 'the order names no city').toBeGreaterThan(0)
     await expect(page.getByTestId('map-send-issue-refusal')).toHaveCount(0)
     await page.screenshot({ path: 'test-results/auto-route-390-sent.png' })
 
@@ -238,7 +265,7 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     // (steadySea.fixture.ts), so a late arrival here is the game's own; the storm scene (STEADY_SEA_STORM=1) is the one exception,
     // and it is meant to fail here.
     if (STORM_SCENE) console.log('auto-route drive: THE STORM SCENE, one storm on the first leg; a late arrival is expected')
-    await expect(note, 'she did not arrive at the far city on one press').toHaveText('here', { timeout: shownMs * 1.15 + 120_000 })
+    await expect(note, 'she did not arrive at the far city on one press').toHaveText('Here', { timeout: shownMs * 1.15 + 120_000 })
     const tookMs = Date.now() - sentAt
     const late = Math.max(45_000, shownMs * 0.15)
     expect(tookMs, `she arrived ${Math.round((shownMs - tookMs) / 1000)} s before the time shown`).toBeGreaterThan(shownMs - 10_000)

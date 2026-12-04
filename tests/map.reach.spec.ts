@@ -78,18 +78,29 @@ for (const glass of [
 
       // SENT TO FROM THE MAP: press a ringed city (leftmost first, clear of the tray at the right edge), press Send fleet, and the
       // row is never refused for the length of the leg
-      const boxes = await rings.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }))
-      const inView = boxes.filter((b) => b.x > 0 && b.x < glass.width * 0.6 && b.y > 60 && b.y < glass.height - 80).sort((a, b) => a.x - b.x).slice(0, 2)
+      // on the chart's glass, and not under one of her fleets' plates (a press there is hers)
+      const chartBox = (await page.getByTestId('map-chart').boundingBox())!
+      const boxes = await rings.evaluateAll((els) =>
+        els.map((e) => {
+          const r = e.getBoundingClientRect()
+          const x = r.x + r.width / 2
+          const y = r.y + r.height / 2
+          return { x, y, plate: document.elementFromPoint(x, y)?.closest('[data-fleet-plate]') != null }
+        }),
+      )
+      const inView = boxes
+        .filter((b) => !b.plate && b.x > chartBox.x + 10 && b.x < chartBox.x + chartBox.width * 0.6 && b.y > chartBox.y + 20 && b.y < chartBox.y + chartBox.height - 20)
+        .sort((a, b) => a.x - b.x)
+        .slice(0, 2)
       expect(inView.length, 'a ringed city is on the glass to press').toBeGreaterThan(0)
       for (const b of inView) {
         await page.mouse.click(b.x, b.y)
         const tray = page.getByTestId('map-detail-tray')
         await expect(tray).toBeVisible()
         // a city pressed while the tray already stands at half has no `Send fleet` press: its fleets are open
-        if ((await page.getByTestId('map-send-fleet').count()) > 0) await page.getByTestId('map-send-fleet').click()
         const row = page.getByTestId('map-send-row-head').first()
         await expect(row).toBeVisible()
-        await expect(row).not.toContainText('checking…', { timeout: 120_000 })
+        await expect(page.getByTestId('map-send-checking')).toHaveCount(0, { timeout: 120_000 })
         const said = await page.getByTestId('map-send-fleets').innerText()
         expect(said, 'a ringed city is never refused for the length of the leg').not.toMatch(/too far|carries you|navigation/i)
       }

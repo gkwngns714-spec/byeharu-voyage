@@ -70,7 +70,6 @@ for (const size of SIZES) {
       await page.goto('map')
       await ready(page)
       await page.waitForSelector('[data-testid="map-ports"] > g', { timeout: 300_000 })
-      await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
       await page.getByTestId('map-fleet-row').first().click()
 
       const path = page.getByTestId('map-ship-path')
@@ -84,7 +83,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId('map-path-days').first()).toContainText(/\d/)
 
       // her tray closed (the press ends): cleared
-      await page.getByTestId('map-detail-tray').getByRole('button', { name: /close/i }).first().click()
+      await page.goBack() // her pane has no ✕ (2026-12-03, b-port.md): Back closes it
       await expect(page.getByTestId('map-path-stop')).toHaveCount(0, { timeout: 30_000 })
     })
   })

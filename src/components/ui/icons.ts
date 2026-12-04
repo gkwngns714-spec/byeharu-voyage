@@ -13,6 +13,7 @@
 
 export const ICON_NAMES = [
   'anchor',
+  'check',
   'compass',
   'chart',
   'stats',
@@ -225,6 +226,8 @@ export type IconName = (typeof ICON_NAMES)[number]
 
 /** SVG path `d` strings per glyph (one or more subpaths, all stroked, fill none). */
 export const ICON_PATHS: Record<IconName, readonly string[]> = {
+  // A tick — the fleet chosen for the order (Map's tiles).
+  check: ['M5 12.5l4.5 4.5L19 7.5'],
   // Anchor — Port.
   anchor: ['M12 7.5V21', 'M12 2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z', 'M5 13H2a10 10 0 0 0 20 0h-3', 'M8.5 10.5h7'],
   // Compass rose — Command (where you set a heading).

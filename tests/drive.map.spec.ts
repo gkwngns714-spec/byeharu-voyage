@@ -109,7 +109,6 @@ test('Map: the dotted line and the roadstead ring stand off Lisbon on the glass;
   await expect(page.getByTestId('map-detail-tray')).toBeVisible({ timeout: 30_000 })
   const placeName = (await page.getByTestId('map-place-name').first().innerText()).trim()
   console.log(`sailing to ${placeName} (${target!.code})`)
-  await page.getByTestId('map-send-fleet').click()
   await expect(page.getByTestId('map-send-row-head').first()).not.toContainText(/checking/i, { timeout: 60_000 })
   await page.getByTestId('map-send-row-head').first().click()
   await page.waitForTimeout(1200)
@@ -118,7 +117,7 @@ test('Map: the dotted line and the roadstead ring stand off Lisbon on the glass;
   const hint = (await roadsHint.innerText()).replace(/\s+/g, ' ')
   console.log(`send tray: ${hint}`)
   // the plain-words slice calls the roads "the anchorage" and the distance "miles offshore"
-  expect(hint).toMatch(/roads|anchorage|offshore|정박지|nm|miles/)
+  expect(hint).toMatch(/roads|anchorage|Anchorage|offshore|정박지|nm|miles| mi/)
   await shot(page, 'map-send-roads-1280@2x')
   await page.getByTestId('map-send-ratio-send').click()
   await page.waitForTimeout(3000)
@@ -235,6 +234,6 @@ test('Map @1440: a harbour\'s tray lands on the window\'s own edge (row 278, the
   }, { timeout: 10_000 }).toBe(LAPTOP.width)
   await expect(page.getByTestId('map-place-name').first()).toContainText('Cadiz')
   await shot(page, 'map-tray-1440@2x')
-  await page.getByTestId('tray-close').first().click()
+  await page.goBack() // the order has no ✕: Back closes what was chosen
   await expect(tray).toHaveCount(0, { timeout: 10_000 })
 })

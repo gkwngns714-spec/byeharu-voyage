@@ -221,16 +221,14 @@ test.describe('land reads as land at 390px', () => {
       const seaCss = getComputedStyle(sea).fill
       const solidSea = over(seaCss, 'rgb(0, 0, 0)')
       const land = over(getComputedStyle(coast).fill, solidSea)
-      // A QUIET mark: hollow, so its ink is the stroke. The loud one is a brass FILL and means
-      // something else entirely (a fleet of yours is there), so it is not the ground's rival.
-      const quiet = [...document.querySelectorAll('[data-testid="map-ports"] path')].find(
-        (p) => !/^rgb\(/.test(getComputedStyle(p).fill),
-      )
-      const markOnLand = quiet ? over(getComputedStyle(quiet).stroke, land) : null
+      // A HARBOUR'S MARK (2026-12-03, the paper chart): a small ink dot. The loud one is brass (a fleet of yours is there).
+      const quiet = document.querySelector('[data-testid="map-ports"] [data-port-dot]:not(.fill-accent)')
+      const markOnLand = quiet ? over(getComputedStyle(quiet).fill, land) : null
       night.remove()
       // THE DAY PEN, from its own tokens (docs/MAP_ATMOSPHERE.md §11.3): the day's dark mark on the
       // day's land — the temperate green most harbours stand on — and the day coast on the day sea.
-      const rootCss = getComputedStyle(document.documentElement)
+      // the chart's own tokens: the paper chart re-points them on its root (src/chart/paperChartCss.ts)
+      const rootCss = getComputedStyle(document.querySelector('.bv-paper-chart') ?? document.documentElement)
       const token = (name: string) => rootCss.getPropertyValue(name).trim()
       const dayLand = over(token('--color-chart-day-temperate'), 'rgb(0, 0, 0)')
       const daySea = over(token('--color-chart-day-sea'), 'rgb(0, 0, 0)')
@@ -258,8 +256,9 @@ test.describe('land reads as land at 390px', () => {
     // THE BOUNDARY meets WCAG 1.4.11 (3:1 for a graphic that carries meaning). This is what makes
     // §E.5's "a single pale stroke" a fact rather than an intention.
     expect(coastOnSea, `coast stroke on sea is only ${coastOnSea.toFixed(2)} : 1`).toBeGreaterThanOrEqual(3)
-    // THE BODY is a real step and no longer a rumour — 1.23 : 1 was the defect.
-    expect(landOnSea, `land on sea is only ${landOnSea.toFixed(2)} : 1`).toBeGreaterThanOrEqual(1.9)
+    // THE BODY is a real step and no longer a rumour — 1.23 : 1 was the defect. On paper (2026-12-03) ochre land on vellum
+    // measures 1.5, and the ink coast and the blue wash along it carry the edge (below).
+    expect(landOnSea, `land on sea is only ${landOnSea.toFixed(2)} : 1`).toBeGreaterThanOrEqual(1.4)
     // …and it stays GROUND. If the land ever out-shouts the marks the chart has swapped subject for
     // background, which is the failure in the other direction and just as bad.
     expect(landOnSea, `land on sea is ${landOnSea.toFixed(2)} : 1 — that is terrain, not a chart`)
@@ -271,33 +270,31 @@ test.describe('land reads as land at 390px', () => {
       ).toBeGreaterThan(landOnSea)
     }
 
-    // ── 3. THE NIGHT IS A NIGHT VERSION OF THE SAME WORLD (2026-11-14; the header's defect 3) ────────────────────────
-    // What the ratios above never said. Each floor is a number, beside the value measured the day it was written and
-    // the value of the near-black night it replaces, so a retune cannot quietly walk back to black.
+    // ── 3. THE CHART IS PAPER (2026-12-03, docs/design/renewal-2026-12-03/b-port.md; the review: the bright day half clashed
+    // with the dark game). Night and day are one sheet of paper, the night a shade darker: a TINT, never a second palette.
     const BLACK = 'rgb(0, 0, 0)'
     const rgb = (css: string) => (css.match(/\d+/g) ?? []).slice(0, 3).map(Number)
-    // THE GROUND IS SEEN: the night sea is lighter than black by a step the eye gets. Measured 1.22 (was 1.07).
     const seaOnBlack = contrast(ink!.sea, BLACK)
-    expect(seaOnBlack, `the night sea is ${seaOnBlack.toFixed(2)} : 1 off black: that is black, not water`).toBeGreaterThanOrEqual(1.15)
-    // …AND IT IS WATER: blue before green before red, by a margin (11, 27, 51 today; 7, 12, 20 was a tinted black).
+    // THE GROUND IS VELLUM: warm (red before green before blue) and light.
     const [seaR, seaG, seaB] = rgb(ink!.sea)
-    expect(seaB - seaR, `the night sea ${ink!.sea} is not blue`).toBeGreaterThanOrEqual(30)
-    expect(seaB, `the night sea ${ink!.sea} is not blue`).toBeGreaterThan(seaG)
-    expect(seaG, `the night sea ${ink!.sea} is not blue`).toBeGreaterThan(seaR)
-    // THE LAND KEEPS THE LAND'S COLOUR: green leads red and blue (55, 82, 63 today; the grey before it led by 2).
-    const [landR, landG, landB] = rgb(ink!.land)
-    expect(landG - Math.max(landR, landB), `the night land ${ink!.land} is grey`).toBeGreaterThanOrEqual(12)
+    expect(seaR, `the sea ${ink!.sea} is not vellum`).toBeGreaterThan(seaG)
+    expect(seaG, `the sea ${ink!.sea} is not vellum`).toBeGreaterThan(seaB)
+    expect(seaOnBlack, `the sea is ${seaOnBlack.toFixed(2)} : 1 off black: that is not paper`).toBeGreaterThanOrEqual(10)
+    // THE LAND IS OCHRE: warm, red before blue by a margin.
+    const [landR, , landB] = rgb(ink!.land)
+    expect(landR - landB, `the land ${ink!.land} is not ochre`).toBeGreaterThanOrEqual(60)
     // THE COAST IS AN EDGE FROM BOTH SIDES. On the sea it was held to 3 above; on the land it was never measured, and it
     // read 1.86 there: a line seen from the water only. Measured 6.35 on the sea, 3.17 on the land.
     const coastOnLand = contrast(ink!.stroke, ink!.land)
     expect(coastOnSea, `coast on sea is only ${coastOnSea.toFixed(2)} : 1`).toBeGreaterThanOrEqual(4.5)
     expect(coastOnLand, `coast on land is only ${coastOnLand.toFixed(2)} : 1`).toBeGreaterThanOrEqual(2.5)
-    // AND IT IS STILL NIGHT: the day's water and land stand well above the night's. Measured 3.84 and 3.19. This is the
-    // ceiling on the floors above: a night lifted until it is a second day fails here.
+    // NIGHT IS A TINT: the day's paper a little lighter than the night's, never a second picture.
     const daySeaOverNight = contrast(ink!.daySea, ink!.sea)
     const dayLandOverNight = contrast(ink!.dayLand, ink!.land)
-    expect(daySeaOverNight, 'the day sea over the night sea').toBeGreaterThanOrEqual(3)
-    expect(dayLandOverNight, 'the day land over the night land').toBeGreaterThanOrEqual(2.5)
+    for (const [what, r] of [['sea', daySeaOverNight], ['land', dayLandOverNight]] as const) {
+      expect(r, `the day ${what} over the night ${what}`).toBeGreaterThanOrEqual(1.05)
+      expect(r, `the day ${what} over the night ${what}: a second palette, not a tint`).toBeLessThan(1.6)
+    }
 
     // ── THE PAINTED GLASS, WITH THE SUN HELD (the pixels, not the tokens) ────────────────────────────────────────────
     // Everything above reads a token off the element that wears it. This reads the picture: the Sun is put on the far
@@ -362,6 +359,7 @@ test.describe('land reads as land at 390px', () => {
         `day sea ${daySeaOverNight.toFixed(2)}, day land ${dayLandOverNight.toFixed(2)}`,
     )
     expect(darkOnBlack, `the dark end of the night glass is ${darkOnBlack.toFixed(2)} : 1 off black`).toBeGreaterThanOrEqual(1.12)
-    expect(dayOverNight, `the day glass is only ${dayOverNight.toFixed(2)} : 1 over the night glass`).toBeGreaterThanOrEqual(2)
+    expect(dayOverNight, `the day glass is only ${dayOverNight.toFixed(2)} : 1 over the night glass`).toBeGreaterThanOrEqual(1.03)
+    expect(dayOverNight, `the day glass is ${dayOverNight.toFixed(2)} : 1 over the night glass: a second palette`).toBeLessThan(1.6)
   })
 })

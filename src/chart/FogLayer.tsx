@@ -26,6 +26,8 @@ const VEIL = 0.6
 const GREY = 62
 /** Where a fleet's circle starts to fade, as a share of its radius. */
 const SIGHT_SOFT_FROM = 0.88
+/** The fog's own colour: the dark of an unmapped sheet, a warm ink-brown on the paper chart (2026-12-03), never black. */
+const FOG_INK = '#2a2016'
 
 export function FogLayer({ fog, box, unitsPerPx }: { fog: ChartFog; box: ViewBox; unitsPerPx: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -56,7 +58,7 @@ export function FogLayer({ fog, box, unitsPerPx }: { fog: ChartFog; box: ViewBox
     const py = (y: number) => (y - box.y) / unitsPerPx
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
-    ctx.fillStyle = '#000'
+    ctx.fillStyle = FOG_INK
     ctx.fillRect(0, 0, w, h)
     ctx.globalCompositeOperation = 'destination-out'
     const copies = sheetCopies(box)

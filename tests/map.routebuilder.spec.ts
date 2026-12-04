@@ -39,7 +39,8 @@ async function openMap(page: Page) {
  *  city's is forced), so a word read before the loop may have moved. A tap is the nearest MARK's
  *  (src/chart/hitTest.ts), and a mark never moves. */
 async function namedCities(page: Page): Promise<{ code: string; x: number; y: number }[]> {
-  const bar = (await page.getByTestId('route-bar').count()) > 0 ? await page.getByTestId('route-bar').boundingBox() : null
+  // the route bar stands in the order area, beside or under the chart (2026-12-03): it never covers a city
+  const bar = null as { y: number } | null
   return page.evaluate((barTop) => {
     const chart = document.querySelector('[data-testid="map-chart"]')!.getBoundingClientRect()
     const mid = { x: chart.x + chart.width / 2, y: chart.y + chart.height / 2 }
@@ -74,14 +75,11 @@ async function tapCity(page: Page, c: { code: string; x: number; y: number }): P
 
 /** Her tray from the fleets corner, its Set route press, and the bar that takes the tray's place. */
 async function setRoute(page: Page) {
-  const pill = page.getByTestId('map-fleets-corner').locator('button[aria-expanded]')
-  await pill.click()
   await page.getByTestId('map-fleet-row').first().click()
   const tray = page.getByTestId('map-detail-tray')
   await expect(tray).toBeVisible()
   await page.getByTestId('map-set-route').click()
   // the fleets list folds back once the tray has given way to the bar, so no harbour name is under it
-  if ((await pill.getAttribute('aria-expanded')) === 'true') await pill.click()
 
   const bar = page.getByTestId('route-bar')
   await expect(bar).toBeVisible()
@@ -151,7 +149,7 @@ async function drive(page: Page, label: string) {
   await page.screenshot({ path: `test-results/route-builder-${label}-final.png` })
 
   // OUT OF ROUTE MODE, A CITY TAP SELECTS AS BEFORE: the city tray opens with its name
-  await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
+  await page.goBack() // the order has no ✕: Back closes what was chosen
   await expect(page.getByTestId('map-detail-tray')).toHaveCount(0)
   const again = (await namedCities(page))[0]
   await page.mouse.click(again.x, again.y)

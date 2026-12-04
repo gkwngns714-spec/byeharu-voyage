@@ -6,7 +6,6 @@ import {
   GLYPH,
   MAX_SPAN_X,
   MIN_SPAN_X,
-  OPENING_MIN_SPAN_DEG,
   mapPortsOf,
   minTierForSpan,
   roadsteadMarks,
@@ -96,6 +95,10 @@ test.describe('the line drawn is the served point, and nothing else', () => {
   })
 })
 
+/** THE MIDDLE ZOOM the ramp is measured at: 12 degrees across, which was the opening frame's floor when the numbers were taken
+ *  (2026-09-04). The opening frame is closer now (chartView.ts OPENING_MIN_SPAN_DEG, 2026-12-04); this measures the ramp, so it keeps its zoom. */
+const MID_ZOOM_DEG = 12
+
 test.describe('zoom is the precision control', () => {
   const AMS_SEPARATION = separationOf(AMS)
   /** The exact zoom at which Amsterdam's roads are `roadsteadMinPx` from her quay. */
@@ -113,7 +116,7 @@ test.describe('zoom is the precision control', () => {
     const drawnAt = (spanDeg: number) => roadsteadMarks(PORTS, unitsPerPxAt(spanDeg)).length
     expect(PORTS.filter((p) => p.roadsteadNm > 0)).toHaveLength(159)
     expect(drawnAt(MAX_SPAN_X)).toBe(0)
-    expect(drawnAt(OPENING_MIN_SPAN_DEG)).toBe(132)
+    expect(drawnAt(MID_ZOOM_DEG)).toBe(132)
     expect(drawnAt(MIN_SPAN_X)).toBe(159)
   })
 
@@ -126,7 +129,7 @@ test.describe('zoom is the precision control', () => {
     // in the Baltic. That is the honest description of the rule; a distance threshold would be a
     // different rule and would draw lines shorter than the marks they leave.
     expect(GLYPH.roadsteadMinPx).toBeCloseTo(6, 9)
-    expect(unitsPerPxAt(OPENING_MIN_SPAN_DEG) * GLYPH.roadsteadMinPx * 60).toBeCloseTo(11.08, 2)
+    expect(unitsPerPxAt(MID_ZOOM_DEG) * GLYPH.roadsteadMinPx * 60).toBeCloseTo(11.08, 2)
   })
 })
 

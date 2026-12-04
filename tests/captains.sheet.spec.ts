@@ -170,7 +170,6 @@ test('the Power line is the five figures her own panel prints in its Spec — 39
   await page.goto('map')
   await ready(page)
   await page.waitForSelector('[data-testid="map-ports"] > g', { timeout: 300_000 })
-  await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
   await page.getByTestId('map-fleet-row').first().click()
   await expect(page.getByTestId('map-detail-tray')).toBeVisible()
   await page.getByTestId('tray-ship').first().click()

@@ -19,7 +19,7 @@ export function ZoneTray({ row, onClose }: { row: SeaRow; onClose: () => void })
 
   return (
     <Tray
-      mode="side"
+      mode="pane"
       detent={detent}
       onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
       title={<TrayTitle name={seaName(locale, { zoneName: row.zone.name })} line={line} testId="map-zone-name" />}

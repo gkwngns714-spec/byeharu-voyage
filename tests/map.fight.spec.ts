@@ -85,11 +85,12 @@ for (const size of [PHONE, WIDE]) {
       expect(g.r * 2, 'the ring is at least a touch target across').toBeGreaterThanOrEqual(44 - 0.5)
       expect(Number(await ring.getAttribute('data-r-px'))).toBeGreaterThanOrEqual(22)
       await expect(ring).not.toHaveAttribute('data-mine', /.+/)
-      // red: the palette's danger colour, as the browser resolved it
+      // red: the palette's danger colour, as the browser resolved it where the ring is drawn (the renewal's paper chart,
+      // src/chart/paperChartCss.ts, sets its own danger ink on paper, so the probe stands inside the chart, not on the page)
       const ink = await ring.locator('circle').nth(1).evaluate((el) => {
         const probe = document.createElement('span')
         probe.style.color = 'var(--color-danger)'
-        document.body.appendChild(probe)
+        ;(el.closest('.bv-paper-chart') ?? document.body).appendChild(probe)
         const danger = getComputedStyle(probe).color
         probe.remove()
         return { stroke: getComputedStyle(el).stroke, danger }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { LatLon } from '../../lib/geo'
 import type { FleetView, Refusal, VerbSpec } from '../../lib/rpc'
 import { findVerb, fixAction, isComplete, orderText, sailEstimate, useCommandDraft, verbWord, type SailInsurance } from '../../domain/order'
-import { fleetNow, passageLines, proposeCourse, roadsteadCourseNote, sailOrigin, sailTarget, shutByReach, type PassagePlan } from '../../domain/passage'
+import { fleetNow, passageLines, proposeCourse, sailOrigin, sailTarget, shutByReach, type PassagePlan } from '../../domain/passage'
 import { planPassage } from '../../live/passagePlan'
 import { useWorld } from '../../live/worldStore'
 import {
@@ -24,7 +24,7 @@ import {
 // THE OWNER, 2026-08-24: *"press send fleet, then it will unfold to my fleets, then when i press
 // fleet, it will show how i can set my cargo/provision ratio. then i will press and it will send,
 // without going to another screen."* That flow is unchanged; what changed on 2026-09-09 is that
-// it lives in a `Tray` (SendFleet.tsx) and its rules live here and in sendRules.ts. `SendFleet.tsx`
+// it lives in the Map's order (PlaceOrder.tsx) and its rules live here and in sendRules.ts. The old `SendFleet.tsx`
 // was 753 lines in one component with twelve selectors, five `useState`s and the async closures
 // inline; this is the selectors and the closures, and the tray is the markup.
 //
@@ -75,6 +75,9 @@ export function useSendFleet(dest: SailDest, open: boolean) {
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({})
   // What the one passage planner said of each row's trip: its days and supplies, or why no chain of harbours opens it.
   const [plans, setPlans] = useState<Record<string, PassagePlan>>({})
+  // THE COURSE EACH ROW WAS JUDGED ON, as [lat, lon] legs: the one the dry run carried, or the passage planner's legs. The Map
+  // draws the one in hand on the chart, where the order is chosen.
+  const [courses, setCourses] = useState<Record<string, [number, number][][]>>({})
   const [act, setAct] = useState<Act | null>(null)
   // 0213: whether to insure her cargo on THIS passage. Off until pressed; the price is the dry run's
   // (`sailEstimate(...).insurance`, quoted by the server on the unasked SAIL), never worked out here.
@@ -84,7 +87,6 @@ export function useSendFleet(dest: SailDest, open: boolean) {
   // (domain/passage): for a harbour that is her ROADS (0076), not her quay.
   const args = useMemo(() => destArgs(dest), [dest])
   const target: LatLon | null = useMemo(() => sailTarget(args, portByCode), [args, portByCode])
-  const roads = dest.kind === 'port' ? roadsteadCourseNote(portByCode[dest.code]?.roadstead.nm ?? 0) : null
   const spec = findVerb(verbs, 'SAIL')
   const standingOf = useCallback(
     (f: FleetView): Standing => standingFor(dest, f, (code) => portByCode[code] !== undefined),
@@ -94,7 +96,11 @@ export function useSendFleet(dest: SailDest, open: boolean) {
   // ── THE DRY RUNS — sequential, once per fleet, only while the tray is open past its peek.
   useEffect(() => {
     if (!open || !spec || !seaNav || !target) return
-    const todo = fleets.filter((f) => standingOf(f) === 'send' && verdicts[f.id] === undefined)
+    // the fleet in hand is asked first: hers is the order the Send button carries
+    const hand = picked ?? useCommandDraft.getState().fleetId
+    const todo = fleets
+      .filter((f) => standingOf(f) === 'send' && verdicts[f.id] === undefined)
+      .sort((a, b) => Number(b.id === hand) - Number(a.id === hand))
     if (todo.length === 0) return
     let alive = true
     void (async () => {
@@ -126,6 +132,8 @@ export function useSendFleet(dest: SailDest, open: boolean) {
         }
         const told = plan
         if (told) setPlans((p) => ({ ...p, [f.id]: told }))
+        const legs = verdict.kind === 'chain' ? verdict.plan.legs.map((l) => l.path) : verdict.kind === 'ok' && course ? [course] : null
+        if (legs) setCourses((c) => ({ ...c, [f.id]: legs }))
         const said = verdict
         setVerdicts((v) => ({ ...v, [f.id]: said }))
       }
@@ -133,12 +141,13 @@ export function useSendFleet(dest: SailDest, open: boolean) {
     return () => {
       alive = false
     }
-  }, [open, fleets, spec, seaNav, navOf, target, args, dest, portByCode, preview, verdicts, standingOf])
+  }, [open, fleets, spec, seaNav, navOf, target, args, dest, portByCode, preview, verdicts, standingOf, picked])
 
 
   const pick = (f: FleetView) => {
     selectFleet(f.id)
-    setPicked((p) => (p === f.id ? null : f.id))
+    // a press only selects: the fleet in hand stays in hand until another is pressed
+    setPicked(f.id)
   }
 
   /** THE PRICE OF INSURING HER CARGO on this passage, from her row's dry run — the server's quote on
@@ -253,10 +262,10 @@ export function useSendFleet(dest: SailDest, open: boolean) {
   return {
     fleets,
     destName: destName(dest),
-    roads,
     standingOf,
     verdicts,
     planOf,
+    courseOf: (f: FleetView) => courses[f.id] ?? null,
     picked,
     pick,
     act,

@@ -267,6 +267,8 @@ export const GLYPH = {
    *  `coastStroke` is the coast's weight over the GLOBE — the floor `coastStrokeWidth` rises from. */
   coastStroke: 0.9,
   trackStroke: 1.4,
+  /** the planned course, as the mock draws it: thick red dashes (px) on a cream halo 5 px wider */
+  planStroke: 3.4,
   glyphStroke: 1.2,
   /**
    * THE SHALLOWS (row 90): three bands of paler water hugging every coast, drawn as non-scaling

@@ -86,7 +86,7 @@ import type { MapPort, MapSelection } from './mapTypes'
 /** What a label is FOR, which is also how it is coloured. `sea` (row 90) is a water's name set on
  *  the water itself — ground, not a place to go, and drawn under every other name. `region`
  *  (row 93) is a region's name on its tint, only while the regions filter is on: ground too. */
-export type LabelTone = 'fleet' | 'port-active' | 'port-quiet' | 'sea' | 'region' | 'zone'
+export type LabelTone = 'fleet' | 'port-destination' | 'port-active' | 'port-quiet' | 'sea' | 'region' | 'zone'
 
 /** Which side of the glyph a label ended up on. Tried in this order: the cardinals the map reads
  *  most naturally, then the diagonals as a last resort before dropping it. */
@@ -113,6 +113,9 @@ export type LabelSide = (typeof LABEL_SIDES)[number] | 'centre'
  * `hitRadius`, 38 px), so a stepped-out name is a name you can still put your thumb on.
  */
 export const LABEL_RINGS = [1, 2.3, 3.8] as const
+
+/** How much further than the furthest ring a capital's lone flag is sought when no gap within it is free (`planLabels`). */
+const FAR_SEARCH = 2
 
 /** A rectangle in chart units. */
 export interface Rect {
@@ -560,6 +563,11 @@ export function planLabels(
     // a capital's flag alone, where its name will not go (`flagOnlyFallback`): still in the first pass, so it keeps its
     // priority over every lesser name; beside its mark first, then on the further rings with a leader back to it
     if (request.flagOnlyFallback && request.flag && (set({ ...request, text: '' }, false) || set({ ...request, text: '' }, true))) continue
+    // AND, BEFORE ANY LESSER HARBOUR'S NAME IS SET, IN THE GAPS (2026-12-04, the renewal's map; the fine search below). Sought
+    // last, the gaps were already taken by quiet harbours' names: on the renewal's square phone chart held furthest out every
+    // free box near Hamburg held a lesser name, on the desktop every box near Marseille. A capital asks above them, so it seeks
+    // first, near (`'search'`), then out to twice that reach (`'far'`); held to all the same laws.
+    if (request.flagOnlyFallback && request.flag && seekCapital(request)) continue
     stranded.push(request)
   }
   const flagless: LabelRequest[] = []
@@ -577,22 +585,24 @@ export function planLabels(
   // The eight sides on three rings are 24 fixed boxes, and in Europe's corner on a phone held furthest out every one of them
   // touched a neighbour: Hamburg stands between the lone flags of Amsterdam, Copenhagen, Stockholm, Gdańsk and Genoa, and its
   // flag was the one capital not set (measured on the running game: free water 33 px by 38 px a little south-west of the
-  // mark, which no ring box fell inside). A FOURTH pass, after every name has had its every place, so it only fills water no
-  // one wanted: a capital still unset searches every box position on a 2 px grid whose nearest edge lies within the
+  // mark, which no ring box fell inside). Was a FOURTH pass, after every name had had its every place; since 2026-12-04 it is
+  // the capital's own last try in the first pass (`seekCapital`, above): a capital still unset searches every box position on a 2 px grid whose nearest edge lies within the
   // furthest ring's reach, nearest first, held to all the same laws (the frame, the chrome, no name, no better mark, and a
   // leader that crosses neither). Nothing placed before moves.
-  // (a plan pinned to the snug ring alone, `rings: [1]`, has no reach to search)
-  const setIds = new Set(placed.map((l) => l.id))
-  if (Math.max(...(options.rings ?? LABEL_RINGS)) > 1) for (const request of ordered) {
-    if (request.flagOnlyFallback && request.flag && !setIds.has(request.id)) set({ ...request, text: '' }, 'search')
-  }
 
   return placed
+
+  /** A capital's lone flag in the gaps: near (within the furthest ring's reach), then out to `FAR_SEARCH` times it. */
+  function seekCapital(request: LabelRequest): boolean {
+    // (a plan pinned to the snug ring alone, `rings: [1]`, has no reach to search)
+    if (Math.max(...(options.rings ?? LABEL_RINGS)) <= 1) return false
+    return set({ ...request, text: '' }, 'search') || set({ ...request, text: '' }, 'far')
+  }
 
   /** Place one label, on its snug ring (`stepOut` false), on the further rings only (true), or — a capital's lone flag
    *  only — on the fine search inside the furthest ring's reach ('search'). Returns whether it was placed. A CENTRED name
    *  (a sea's, a region's) has no rings: it is tried once, in the first pass, on its anchor with its own give. */
-  function set(request: LabelRequest, stepOut: boolean | 'search'): boolean {
+  function set(request: LabelRequest, stepOut: boolean | 'search' | 'far'): boolean {
     const centredName = request.placement === 'centred'
     if (centredName && stepOut) return false
     const sizePx = request.sizePx ?? options.fontSizePx ?? DEFAULTS.fontSizePx
@@ -610,8 +620,8 @@ export function planLabels(
     const rings = options.rings ?? LABEL_RINGS
     const options_ = centredName
       ? centredNear(request.at, width, size + (request.note ? noteSize * NOTE_LINE_EM : 0), request.slackLines ?? 0)
-      : stepOut === 'search'
-        ? searched(request.at, width, size * NAME_HEIGHT_EM, gap, gap * Math.max(...rings), u)
+      : stepOut === 'search' || stepOut === 'far'
+        ? searched(request.at, width, size * NAME_HEIGHT_EM, gap, gap * Math.max(...rings) * (stepOut === 'far' ? FAR_SEARCH : 1), u)
         : candidates(request.at, width, size * NAME_HEIGHT_EM, gap, overMark && request.text !== '' ? [1] : rings, overMark, request.priority >= LABEL_PRIORITY.route || request.text === '').filter(
           (c) => (c.stepped ?? false) === stepOut,
         )
@@ -650,7 +660,7 @@ export function planLabels(
         // 390 × 736 glass held furthest out Marseille's flag covered Venice's mark, every leader out of Venice began inside that
         // box, and Venice was the one capital not set. On the last pass (`'search'`, a capital still unset) a taken box that
         // holds the leader's own start is not counted against it; every other name and flag still is.
-        if (taken.some((t) => !(stepOut === 'search' && holds(t, line.x1, line.y1)) && segmentHits(line, t))) continue
+        if (taken.some((t) => !((stepOut === 'search' || stepOut === 'far') && holds(t, line.x1, line.y1)) && segmentHits(line, t))) continue
         if (keepOut.some((k) => segmentHits(line, k))) continue
       }
       chosen = candidate
@@ -821,7 +831,8 @@ export function mapLabelRequests(
               ? LABEL_PRIORITY.capital
               : LABEL_PRIORITY.quiet + port.sizeTier,
       ...(port.capital ? { flagOnlyFallback: true } : {}),
-      tone: role ? 'port-active' : 'port-quiet',
+      // the harbour in hand (the order's destination) is named in the route's red, beside its ring (the mock)
+      tone: selected ? 'port-destination' : role ? 'port-active' : 'port-quiet',
       force: selected,
       // The hierarchy the marks carry (glyphs.ts's two ramps) reaches the names too: a great
       // harbour's name is set a size up, so at the opening frame Lisbon reads before Setúbal.

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { Button, cornerSlotClass, Icon, useDismiss, type IconName } from '../components/ui'
 import { zoomPercent } from './chartView'
 import { MAP_LAYERS, setMapLayer, useMapLayer, type MapLayer } from './regionsFilter'
@@ -64,6 +64,7 @@ export function ViewControls({
   testId,
   seas = false,
   race = false,
+  boxRef,
 }: {
   /** The surface these buttons steer — `zoomIn`, `zoomOut` and `fit`— plus `view`, which they only
    *  READ, to print how far in the chart is. */
@@ -76,6 +77,8 @@ export function ViewControls({
   seas?: boolean
   /** 0484: whether this surface draws the country race (the Map tab, the race lit): the filter then offers Race too. */
   race?: boolean
+  /** The column's own box, for a screen that must keep something clear of it (the Map's minimap, ChartStage.tsx). */
+  boxRef?: RefObject<HTMLDivElement | null>
 }) {
   const t = useT()
   const zoom = surface.view ? zoomPercent(surface.view.spanX) : 0
@@ -88,6 +91,7 @@ export function ViewControls({
       // stretch to the width of the word under it and the three buttons hung left of both, a ragged stack.
       className={`pointer-events-auto absolute z-10 ${cornerSlotClass('top-right')} flex max-h-[calc(100%-1rem)] flex-col flex-wrap-reverse content-start items-end gap-1`}
       data-testid={testId}
+      ref={boxRef}
     >
       {/* HOW FAR IN YOU ARE (owner, 2026-10-12: *"show me in map how much i zoomed in and zoomed
           out in percentage"*). 0% is the whole world, 100% the tightest the chart allows, and the
@@ -98,7 +102,7 @@ export function ViewControls({
           `aria-live="polite"` so it is announced when it changes rather than read out of order,
           and `tabular-nums` so 8% and 86% do not shuffle the column's width as you press. */}
       <div
-        className="min-w-11 rounded-md bg-surface/90 px-1 py-0.5 text-center text-t-caption tabular-nums text-ink-faint backdrop-blur"
+        className="min-w-11 rounded-full border border-paper-chart-coast/40 bg-paper-chart-sea/90 px-2 py-0.5 text-center text-t-caption tabular-nums text-[#5c4b35]"
         data-testid="map-zoom-percent"
         data-zoom-percent={zoom}
         aria-live="polite"
@@ -111,7 +115,7 @@ export function ViewControls({
         size="icon"
         aria-label={t('chart.zoomIn')}
         onClick={surface.zoomIn}
-        className="bg-surface/90 backdrop-blur"
+        className={ROUND_BUTTON}
       >
         +
       </Button>
@@ -120,7 +124,7 @@ export function ViewControls({
         size="icon"
         aria-label={t('chart.zoomOut')}
         onClick={surface.zoomOut}
-        className="bg-surface/90 backdrop-blur"
+        className={ROUND_BUTTON}
       >
         −
       </Button>
@@ -134,7 +138,7 @@ export function ViewControls({
         size="icon"
         aria-label={findAriaLabel}
         onClick={surface.fit}
-        className="bg-surface/90 backdrop-blur"
+        className={ROUND_BUTTON}
         data-testid={findTestId}
       >
         <Icon name="locate" size={16} />
@@ -143,6 +147,9 @@ export function ViewControls({
     </div>
   )
 }
+
+/** THE CHART'S CONTROLS (the mock's paper chart): round, night-blue discs with a brass edge and glyph, quiet on the sheet. */
+const ROUND_BUTTON = 'rounded-full! border-brass! bg-night-deep/95! text-brass!'
 
 const LAYER_WORD: Record<MapLayer, 'chart.filter' | 'chart.regions' | 'chart.seas' | 'chart.race'> = {
   off: 'chart.filter',
@@ -191,7 +198,7 @@ function LayerFilter({ seas, race }: { seas: boolean; race: boolean }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`bg-surface/90 backdrop-blur ${on ? 'border-accent text-accent' : ''}`}
+        className={`${ROUND_BUTTON} ${on ? 'bg-brass-dark/40!' : ''}`}
         data-testid="map-layer-filter"
         data-layer={layer}
       >

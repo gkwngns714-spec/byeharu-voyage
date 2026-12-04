@@ -112,8 +112,6 @@ for (const locale of LOCALES) {
       test("the route bar's five buttons keep their words whole with the longest refusal in Confirm and Repeat", async ({ page }) => {
         await open(page, 'map')
         await page.waitForSelector('[data-testid="map-ports"] > g', { timeout: WORLD_BOOT_MS })
-        const pill = page.getByTestId('map-fleets-corner').locator('button[aria-expanded]')
-        await pill.click()
         await page.getByTestId('map-fleet-row').first().click()
         await expect(page.getByTestId('map-detail-tray')).toBeVisible()
         await page.getByTestId('map-set-route').click()
@@ -217,8 +215,8 @@ for (const locale of LOCALES) {
     test("a city sheet's head: a long name is whole and the button does not stand on it", async ({ page }) => {
       await open(page, 'map')
       await pressHarbour(page, false)
-      const send = page.getByTestId('map-send-fleet')
-      await expect(send, 'the head of a harbour she is not in carries no Send button').toBeVisible()
+      const send = page.getByTestId('map-hq-here')
+      await expect(send, 'the head of a harbour carries its HQ here button').toBeVisible()
       const read = await page.evaluate((name) => {
         const head = document.querySelector('[data-testid="map-place-name"]')!
         const w = document.createTreeWalker(head, NodeFilter.SHOW_TEXT)
@@ -229,7 +227,7 @@ for (const locale of LOCALES) {
         const r = document.createRange()
         r.selectNodeContents(node)
         const words = [...r.getClientRects()].filter((b) => b.width > 0.5)
-        const button = document.querySelector('[data-testid="map-send-fleet"]')!.getBoundingClientRect()
+        const button = document.querySelector('[data-testid="map-hq-here"]')!.getBoundingClientRect()
         const broken = name.split(' ').some((word) => {
           const at = node!.data.indexOf(word)
           const one = document.createRange()

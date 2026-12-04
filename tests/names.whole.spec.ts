@@ -445,13 +445,10 @@ for (const locale of LOCALES) {
 
         // YOUR FLEET'S TRAY ON THE MAP (her name, her ships), THEN THE ROUTE BAR (its line carries the fleet's name)
         await open('map')
-        const pill = page.getByTestId('map-fleets-corner').locator('button[aria-expanded]')
-        await pill.click()
         await page.getByTestId('map-fleet-row').first().click()
         await expect(page.getByTestId('map-detail-tray')).toBeVisible()
         await look('Map › your fleet', '[data-testid="map-detail-tray"]')
         await page.getByTestId('map-set-route').click()
-        if ((await pill.getAttribute('aria-expanded')) === 'true') await pill.click()
         await expect(page.getByTestId('route-bar')).toBeVisible()
         await look('Map › route bar', '[data-testid="route-bar"]')
 
