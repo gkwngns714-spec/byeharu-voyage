@@ -1,4 +1,4 @@
-import { Card } from '../components/ui'
+import { Desk } from '../components/ui'
 import { fleetCountMark, hullShapePath, familyHullShape, SHIP_FAMILIES, SHIP_TIERS, type ShipFamily, type ShipTier } from '../chart'
 import { useT } from '../lib/i18n'
 import { ShipArtIcon } from './battle/ShipArt'
@@ -32,7 +32,7 @@ function FleetSizeMark({ ships }: { ships: number }) {
 export function ShipsKey() {
   const t = useT()
   return (
-    <Card title={t('ship.keyTitle')} data-testid="ships-key">
+    <Desk icon="ship" title={t('ship.keyTitle')} data-testid="ships-key">
       <div className="flex flex-col gap-2">
         <div className="grid grid-cols-4 gap-1 text-center text-t-caption text-ink-muted">
           {SHIP_TIERS.map((tier) => (
@@ -63,6 +63,6 @@ export function ShipsKey() {
           </div>
         </div>
       </div>
-    </Card>
+    </Desk>
   )
 }

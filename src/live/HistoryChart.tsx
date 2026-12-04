@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Card, FactsLine, Hint, Segmented, SeriesChart, wholePeriods, Skeleton } from '../components/ui'
+import { Desk, FactsLine, Hint, Segmented, SeriesChart, wholePeriods, Skeleton } from '../components/ui'
 import { formatPriceFigure, instantMs } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { serverNow } from '../lib/serverClock'
@@ -57,7 +57,7 @@ export function HistoryChart<P extends { at: string }>({
   const word: Record<HistoryPeriod, string> = { day: t('stats.periodDay'), week: t('stats.periodWeek'), month: t('stats.periodMonth') }
   const points = read.view?.points ?? []
   return (
-    <Card
+    <Desk icon="coin"
       title={title}
       aside={
         <Segmented<HistoryPeriod>
@@ -107,6 +107,6 @@ export function HistoryChart<P extends { at: string }>({
         })}
       </div>
       {Under && <Under last={points.at(-1)} />}
-    </Card>
+    </Desk>
   )
 }
