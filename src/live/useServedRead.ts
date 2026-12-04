@@ -54,7 +54,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { RpcResult } from '../lib/rpc'
-import { peekResource, readResource, type Freshness } from '../store/resourceCache'
+import { lastResource, peekResource, readResource, type Freshness } from '../store/resourceCache'
 import { useWorld } from './worldStore'
 
 export interface ServedRead<V> {
@@ -163,6 +163,10 @@ export function useServedRead<V>(
   // answered — the tab-switch rule. After a mutation the cache is empty and this waits instead.
   const remembered = key ? peekResource<V>(key) : undefined
   if (remembered !== undefined) return { view: remembered, loading: false, stale: false }
+  // The kept answer has outlived its beat (a slow glass, a long stay on another tab): the last answer of this very question is drawn
+  // all the same, the mount's own ask refreshing it silently behind it — never a waiting skeleton for a screen already seen (row 250).
+  const last = key ? lastResource<V>(key) : undefined
+  if (last !== undefined) return { view: last, loading: false, stale: false }
   // Nothing of THIS subject's has been answered yet: wait, and show none of another subject's.
   if (answer === null || answer.subject !== subject) return WAITING
   // The last answer stands while the next read of the same subject — the same question on the
