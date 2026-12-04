@@ -1,7 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, readGlass } from './unfold.fixture'
-import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, trayBox } from './design.fixture'
+import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign } from './design.fixture'
+import { paperFoldLaws } from './paperFold.fixture'
 import { LOCALES } from './korean.paused'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -18,7 +19,7 @@ import { LOCALES } from './korean.paused'
 // inside its panel" and U1 "N whole rows of the list in the panel before a press". Row 267 reverses exactly that — *"too
 // packed"* — so U1 and U2 are gone. What it was right about stands here, restated: U3 (nothing removed: the four faces, the
 // search, the filters), U5 (no overlap; and, stricter than the shared law because the catalogue's names are static, NO text
-// in a list card is cut at all), U8 (a press opens one item's tray and closing it leaves the list; the search narrows; a
+// in a list card is cut at all), U8 (a press unfolds one item's paper and closing it leaves the list; the search narrows; a
 // filter picks).
 //
 // THE LAWS (docs/dev-log/2026-11-02-codex-design.md; screenLayout.ts "THE PAGE"), at 1,440×900, 1,280×800, 1,024×768,
@@ -209,10 +210,12 @@ for (const locale of LOCALES) {
   })
 }
 
-// (d) A TRAY OPENED FROM A ROW MOVES NOTHING BEHIND IT; from 1,024 it stands over the SIDE column — same x, same width.
-// And a KIND pressed in the side SELECTS: the list narrows, and the side's own cards and the search stand where they stood.
+// (d) A ROW'S PAPER UNFOLDS IN PLACE (renewal 2026-12-03: the tray is gone): nothing above or beside the pressed row moves, the paper is in
+// the page under it, the tab bar stays pressable, Back closes it and stays on the screen, the row pressed again closes it
+// (tests/paperFold.fixture.ts, the one apparatus). And a KIND pressed in the side SELECTS: the list narrows, and the side's own
+// cards and the search stand where they stood.
 for (const glass of DESIGN_GLASSES) {
-  test(`a good's tray moves nothing behind it and stands over the side column; a kind pressed selects, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+  test(`a good's paper unfolds under its row and moves nothing; a kind pressed selects, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await open(page, glass)
@@ -223,28 +226,20 @@ for (const glass of DESIGN_GLASSES) {
     await goods.first().scrollIntoViewIfNeeded()
     await page.waitForTimeout(400)
     const before = await boxesOf(page, SHEET, ids)
-    const side = (await readDesign(page, { sheet: SHEET, figureIds: [], rowIds: [] })).side
     const total = await goods.count()
     const first = (await goods.first().innerText()).split('\n')[0]
+    expect(await paperFoldLaws(page, { sheet: SHEET, rows: '[data-testid="good-tile"]', paper: 'good-tray', where: `Goods @${glass.width}` }), "a good's paper breaks the fold's laws").toEqual([])
+    // the paper names the good, and its crate is the good's own
     await goods.first().click()
-    const tray = page.getByTestId('good-tray')
-    await expect(tray).toBeVisible()
-    await expect(tray).toContainText(first.trim().slice(0, 5))
-    await page.waitForTimeout(500)
-    expect(await boxesOf(page, SHEET, ids), "a row's press moved the page behind its tray").toEqual(before)
-    const box = await trayBox(page)
-    expect(box, 'the tray has no box').not.toBeNull()
-    if (glass.width >= 1024) {
-      expect(side, 'the page has no side column for the tray to stand over').not.toBeNull()
-      expect(Math.abs(box!.l - side!.l), `the tray stands at x=${Math.round(box!.l)} and the side column at x=${Math.round(side!.l)}`).toBeLessThanOrEqual(2)
-      expect(Math.abs(box!.w - side!.w), `the tray is ${Math.round(box!.w)} px wide and the side column ${Math.round(side!.w)}`).toBeLessThanOrEqual(2)
-    } else {
-      expect(box!.t + box!.h, 'the tray hangs below the glass').toBeLessThanOrEqual(glass.height + 1)
-    }
-    await page.getByTestId('tray-close').click({ timeout: 10_000 })
-    await expect(tray).toHaveCount(0)
-    expect(await boxesOf(page, SHEET, ids), 'closing the tray moved the page').toEqual(before)
-    expect(await goods.count(), 'closing the tray changed the list').toBe(total)
+    await expect(page.getByTestId('good-tray')).toContainText(first.trim().slice(0, 5))
+    await expect(page.getByTestId('good-tray').locator('[data-crate="lg"]')).toHaveCount(1)
+    await goods.first().click()
+    await expect(page.getByTestId('good-tray')).toHaveCount(0)
+    await page.waitForTimeout(400)
+    expect(await boxesOf(page, SHEET, ids), 'opening and closing the paper moved the page').toEqual(before)
+    expect(await goods.count(), 'closing the paper changed the list').toBe(total)
+    // every good wears its crate on the row
+    expect(await page.locator('[data-testid="good-tile"] [data-crate]').count(), 'a good is shown without its crate').toBe(total)
 
     // A KIND PRESSED SELECTS (owner rows 6, 15, 25: *"Pressing a control SELECTS. It never collapses, re-flows, replaces or
     // destroys the surface it was pressed on"*): the list holds that kind alone, the control says it is on, and the side's cards
@@ -287,7 +282,7 @@ for (const glass of DESIGN_GLASSES) {
 }
 
 // U8 — THE SEARCH NARROWS AND THE FILTERS PICK, on the page as on the panel (kept from codex.unfold.spec.ts)
-test('the search narrows the goods and clearing it brings them back; a Ships picker narrows the hulls; a hull opens its tray', async ({ page, request, baseURL }) => {
+test('the search narrows the goods and clearing it brings them back; a Ships picker narrows the hulls; a hull opens its paper', async ({ page, request, baseURL }) => {
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await open(page, { width: 1280, height: 800 })
@@ -300,7 +295,7 @@ test('the search narrows the goods and clearing it brings them back; a Ships pic
   await page.getByTestId('codex-search').fill('')
   await expect.poll(() => goods.count(), { timeout: 15_000 }).toBe(total)
 
-  // SHIPS: the pickers stand over the rows, each naming itself; one picked narrows the list; a row opens its tray and closing it leaves the list
+  // SHIPS: the pickers stand over the rows, each naming itself; one picked narrows the list; a row opens its paper and closing it leaves the list
   await openFace(page, 1)
   const ships = page.getByTestId('ship-tile')
   await expect.poll(() => ships.count(), { timeout: 60_000 }).toBeGreaterThan(10)
@@ -317,9 +312,8 @@ test('the search narrows the goods and clearing it brings them back; a Ships pic
   for (const n of named) expect(shown.has(n.trim()), `the cargo board names ${n}, which the filter left out`).toBe(true)
   await pick.selectOption('all')
   await expect.poll(() => ships.count(), { timeout: 15_000 }).toBe(shipTotal)
-  await ships.first().click()
-  await expect(page.getByTestId('ship-tray')).toBeVisible()
-  await page.getByTestId('tray-close').click()
-  await expect(page.getByTestId('ship-tray')).toHaveCount(0)
-  expect(await ships.count(), 'closing the tray changed the list').toBe(shipTotal)
+  expect(await paperFoldLaws(page, { sheet: SHEET, rows: '[data-testid="ship-tile"]', paper: 'ship-tray', where: 'Ships @1280' }), "a hull's paper breaks the fold's laws").toEqual([])
+  expect(await ships.count(), 'closing the paper changed the list').toBe(shipTotal)
+  // every class is drawn as her hull
+  expect(await page.locator('[data-testid="ship-tile"] [data-ship-mark]').count(), 'a class is shown without her hull').toBe(shipTotal)
 })

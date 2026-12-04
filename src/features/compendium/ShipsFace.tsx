@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { ALL, Card, Facts, FactsLine, FilterBar, Figure, Hint, Icon, ListPanel, PageSplit, RankBars, Row, Tray, type TrayDetent } from '../../components/ui'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { ALL, Desk, DeskRows, Facts, FactsLine, FilterBar, Figure, FigurePair, Hairline, Hint, PageSplit, PaperFold, RankBars, Row, ShipMark, hullOfTier, type IconName } from '../../components/ui'
 import { CargoHull, NavyHull, PirateHull } from '../../live/CargoHull'
 import { ShipsKey } from '../../live/ShipsKey'
 import { useServedRead } from '../../live/useServedRead'
@@ -17,29 +17,29 @@ import type { HullJobCode } from '../../live/hullJobs.generated'
 import { nationNameOf, useWorld } from '../../live/worldStore'
 import { optionsOf } from './codexFilters'
 import { NoAnswer } from './NoAnswer'
+import { usePaperOpen } from './paperOpen'
 import { useT, t as tNow, translateMaybe, getLocale } from '../../lib/i18n'
 
-// THE SHIPS FACE — every class of hull, as the shipwright rates her, ON THE PAGE (2026-11-02, owner row 267; the pattern
-// is Stats', docs/dev-log/2026-11-02-stats-design.md). MAIN | SIDE: MAIN is ONE list card — a row a class, the four filters one
-// line of pickers in its header, the search on its title line, the rows in as many columns as the main holds; the SIDE is the
-// tray's column and holds the two figures a hull is chosen by AS GRAPHICS — the biggest holds and the fastest hulls among the
-// classes the filters leave, five each, ranked bars (the question a list of figures cannot answer: which of these is big).
-// A press on a row opens the class's tray, which slides over the side column and moves nothing.
+// THE SHIPS FACE — every class of hull, as the shipwright rates her, ON THE PAGE (renewal 2026-12-03: the desk, and every hull drawn
+// as her side-view hull). MAIN | SIDE: MAIN is the list — a row a class, the filters one line of pickers in its header, the search on
+// its title line, the rows in as many columns as the main holds; the SIDE holds the key to the ship pictures, the crowns' ships and
+// the two figures a hull is chosen by AS GRAPHICS — the biggest holds and the fastest hulls among the classes the filters leave, five
+// each, ranked bars. A press on a row unfolds the class's paper under it and moves nothing above or beside it.
 //
 // HOLD, SPEED, CREW, AND NOTHING ELSE ON THE ROW (docs/UI_DIRECTION.md §6). `build 40 h` and
 // `cost 2,400 d.` described hulls no order can commission — domain/fleet/statGloss.ts says so in
 // its own header — and guns arm a combat the game does not have. A stat the rules do not read is
-// a stat the player cannot use. Hull IS read (repair reads condition), so it is in the tray with the
+// a stat the player cannot use. Hull IS read (repair reads condition), so it is on the paper with the
 // tier. Draft is shown there as a fact of the hull only — 0139 removed the gate that read it.
 //
 // SERVED ORDER: the snapshot serves ship classes by tier (0009:97) — the catalogue's own ladder. The two boards are
 // sorted on a served figure, which is presentation, not authorship.
 //
-// THE COUNTRY (0130): each class arrives with its line's flag nation; the row and the tray print
+// THE COUNTRY (0130): each class arrives with its line's flag nation; the row and the paper print
 // it through the one renderer, HullCountry.
 //
 // A CROWN'S SHIP (0332): the cargo ship and the navy ship are classes of this list, named by the server (`crown`): a badge on the row, a filter, the
-// search, a row of the tray, and the two cards at the side say which class to build.
+// search, a figure of the paper, and the two blocks at the side say which class to build.
 //
 // THE GRID (0135, Wave A: 55 hulls): four filters — country (line), size, role, tech — each a picker
 // of the values the SERVED classes carry (`line`, `size`, `role`, `tech` on the snapshot), plus
@@ -68,7 +68,23 @@ const jobWordOf = (code: string) => {
 type Filters = { line: string; size: string; role: string; job: string; tech: string; crown: string }
 const NO_FILTER: Filters = { line: ALL, size: ALL, role: ALL, job: ALL, tech: ALL, crown: ALL }
 
-/** 0310: THE CARGO SHIP, ONCE ONE EXISTS. The crown's fleet is no row of the list; asked once, on the face's mount. 0332: a company can build her class, and the card says which. */
+/** ONE CROWN'S SHIP, as a block of the desk: her drawn hull, how many sail, what she is for, and which class builds her. */
+function CrownBlock({ title, icon, hull, count, note, buildAs, ...rest }: { title: string; icon: IconName; hull: ReactNode; count: number; note: string; buildAs?: ReactNode } & { 'data-testid': string }) {
+  return (
+    <Desk icon={icon} title={title} {...rest}>
+      <div className="flex items-center gap-3">
+        {hull}
+        <div className="min-w-0">
+          <Figure value={formatInt(count)} />
+          <Hint>{note}</Hint>
+          {buildAs}
+        </div>
+      </div>
+    </Desk>
+  )
+}
+
+/** 0310: THE CARGO SHIP, ONCE ONE EXISTS. The crown's fleet is no row of the list; asked once, on the face's mount. 0332: a company can build her class, and the block says which. */
 function CargoShipEntry({ classes }: { classes: readonly SnapshotShipClass[] }) {
   const t = useT()
   const buildAs = (crown: CrownHull) => {
@@ -76,58 +92,31 @@ function CargoShipEntry({ classes }: { classes: readonly SnapshotShipClass[] }) 
     return names.length > 0 ? <Hint data-testid="codex-build-as">{t('codex.buildAs', { names: names.join(', ') })}</Hint> : null
   }
   const view = useServedRead<StatsNow>('codex-cargo', worldStatsNow, { name: 'worldStatsNow', trigger: 0 }).view
-  const ships = view?.cargo_ships
-  const navy = view?.navy_ships
-  const pirates = view?.pirate_ships
   return (
     <>
-      {ships ? (
-        <Card title={t('map.cargoShip')} data-testid="codex-cargo-ship">
-          <div className="flex items-center gap-3">
-            <CargoHull size={64} />
-            <div className="min-w-0">
-              <Figure value={formatInt(ships)} />
-              <Hint>{t('codex.cargoNote')}</Hint>
-              {buildAs('CARGO')}
-            </div>
-          </div>
-        </Card>
+      {view?.cargo_ships ? (
+        <CrownBlock title={t('map.cargoShip')} icon="ship" hull={<CargoHull size={64} />} count={view.cargo_ships} note={t('codex.cargoNote')} buildAs={buildAs('CARGO')} data-testid="codex-cargo-ship" />
       ) : null}
-      {navy ? (
-        <Card title={t('map.navyShip')} data-testid="codex-navy-ship">
-          <div className="flex items-center gap-3">
-            <NavyHull size={64} />
-            <div className="min-w-0">
-              <Figure value={formatInt(navy)} />
-              <Hint>{t('codex.navyNote')}</Hint>
-              {buildAs('NAVY')}
-            </div>
-          </div>
-        </Card>
+      {view?.navy_ships ? (
+        <CrownBlock title={t('map.navyShip')} icon="navy" hull={<NavyHull size={64} />} count={view.navy_ships} note={t('codex.navyNote')} buildAs={buildAs('NAVY')} data-testid="codex-navy-ship" />
       ) : null}
-      {pirates ? (
+      {view?.pirate_ships ? (
         // 0339: the pirate ship, served only while one is at work. Nobody builds her: no "build as" line.
-        <Card title={t('map.pirateShip')} data-testid="codex-pirate-ship">
-          <div className="flex items-center gap-3">
-            <PirateHull size={64} />
-            <div className="min-w-0">
-              <Figure value={formatInt(pirates)} />
-              <Hint>{t('codex.pirateNote')}</Hint>
-            </div>
-          </div>
-        </Card>
+        <CrownBlock title={t('map.pirateShip')} icon="pirate" hull={<PirateHull size={64} />} count={view.pirate_ships} note={t('codex.pirateNote')} data-testid="codex-pirate-ship" />
       ) : null}
     </>
   )
 }
+
+/** HER DRAWN HULL: the side view of her tier's hull (the one reader of a served tier, `hullOfTier`). */
+const hullOf = (tier: number) => hullOfTier(tier as 1 | 2 | 3 | 4)
 
 export function ShipsFace({ query, search }: { query: string; search: ReactNode }) {
   const t = useT()
   const snapshot = useWorld((s) => s.snapshot)
   const nationByCode = useWorld((s) => s.nationByCode)
   const classes = snapshot?.ship_classes ?? EMPTY
-  const [open, setOpen] = useState<SnapshotShipClass | null>(null)
-  const [detent, setDetent] = useState<TrayDetent>('half')
+  const paper = usePaperOpen()
 
   const [filters, setFilters] = useState<Filters>(NO_FILTER)
 
@@ -178,9 +167,8 @@ export function ShipsFace({ query, search }: { query: string; search: ReactNode 
         data-testid="codex-ships"
         // no `sideFirst`: on a phone the boards stand AFTER the list — the Codex's purpose is the list, and its first rows are on the first glass
         main={
-          <ListPanel
-            look="card"
-            columns="fit"
+          <DeskRows
+            icon="ship"
             title={t('codex.ships')}
             count={formatInt(rows.length)}
             trailing={search}
@@ -191,95 +179,100 @@ export function ShipsFace({ query, search }: { query: string; search: ReactNode 
               <NoAnswer />
             ) : (
               rows.map((s) => (
-                <Row
-                  key={s.code}
-                  mark={<Icon name="ship" size={20} />}
-                  // THE NAME IS NEVER CUT: the row's first line is the name and the hold; the speed leads the facts line
-                  // under it. With both figures beside the name a 320-px glass left it 45–55 px (measured: "Niaochuan"
-                  // needs 71, "Queen's Pinnace" 112), so the first cut build showed "Niao…".
-                  label={s.name}
-                  value={<Figure value={formatInt(s.hold)} unit={t('trade.tonsUnit')} />}
-                  chevron
-                  // at 320 px "Spiegelretourschip" had 101 px beside the hold and was turned inside the word: there the hold
-                  // goes under the name (Row, `wholeName`)
-                  wholeName
-                  hairline={false}
-                  onClick={() => {
-                    setDetent('half')
-                    setOpen(s)
-                  }}
-                  data-testid="ship-tile"
-                >
-                  <FactsLine>
-                    <Figure value={formatFixed(s.speed_kn, 1)} unit={t('trade.knotsUnit')} />
-                    {s.line_nation && <HullCountry nation={s.line_nation} compact />}
-                    <HullTech tech={s.tech} />
-                    <HullCrown crown={s.crown} />
-                    <HullJob code={s.code} />
-                    <Facts items={[sizeWord(s.size), roleWord(s.role), familyWord(s.family), rigWord(s.rig)]} />
-                    <span className="whitespace-nowrap">{t('codex.crewOf', { n: formatOfTotal(s.crew_required, s.crew_max) })}</span>
-                  </FactsLine>
-                </Row>
+                <Fragment key={s.code}>
+                  <Row
+                    mark={<ShipMark hull={hullOf(s.tier)} size={44} />}
+                    // THE NAME IS NEVER CUT: the row's first line is the name and the hold; the speed leads the facts line under it
+                    label={s.name}
+                    value={<Figure value={formatInt(s.hold)} unit={t('trade.tonsUnit')} />}
+                    chevron
+                    folds={paper.isOpen(s.code)}
+                    // at 320 px "Spiegelretourschip" had 101 px beside the hold and was turned inside the word: there the hold
+                    // goes under the name (Row, `wholeName`)
+                    wholeName
+                    hairline={false}
+                    onClick={() => paper.press(s.code)}
+                    data-testid="ship-tile"
+                  >
+                    <FactsLine>
+                      <Figure value={formatFixed(s.speed_kn, 1)} unit={t('trade.knotsUnit')} />
+                      {s.line_nation && <HullCountry nation={s.line_nation} compact />}
+                      <HullTech tech={s.tech} />
+                      <HullCrown crown={s.crown} />
+                      <HullJob code={s.code} />
+                      <Facts items={[sizeWord(s.size), roleWord(s.role), familyWord(s.family), rigWord(s.rig)]} />
+                      <span className="whitespace-nowrap">{t('codex.crewOf', { n: formatOfTotal(s.crew_required, s.crew_max) })}</span>
+                    </FactsLine>
+                  </Row>
+                  {paper.isOpen(s.code) && <ShipPaper cls={s} onClose={paper.close} />}
+                </Fragment>
               ))
             )}
-          </ListPanel>
+          </DeskRows>
         }
         side={
           <>
             <ShipsKey />
             <CargoShipEntry classes={classes} />
-            <Card title={t('codex.biggestCargo')} data-testid="codex-ships-cargo">
+            <Desk icon="hold" title={t('codex.biggestCargo')} data-testid="codex-ships-cargo">
               <RankBars
                 rules={false}
                 format={formatInt}
                 empty={t('codex.noMatches')}
                 rows={byHold.map((s) => ({ id: s.code, label: s.name, value: s.hold, text: formatTons(s.hold) }))}
               />
-            </Card>
-            <Card title={t('codex.fastest')} data-testid="codex-ships-speed">
+            </Desk>
+            <Desk icon="speed" title={t('codex.fastest')} data-testid="codex-ships-speed">
               <RankBars
                 rules={false}
                 format={formatInt}
                 empty={t('codex.noMatches')}
                 rows={bySpeed.map((s) => ({ id: s.code, label: s.name, value: s.speed_kn, text: formatKnots(s.speed_kn) }))}
               />
-            </Card>
+            </Desk>
           </>
         }
       />
-
-      {open && (
-        <Tray
-          detent={detent}
-          onDetentChange={(next) => (next === 'closed' ? setOpen(null) : setDetent(next))}
-          title={open.name}
-          data-testid="ship-tray"
-        >
-          {open.crown && <Row label={t('codex.type')} value={<HullCrown crown={open.crown} />} />}
-          {open.line_nation && <Row label={t('codex.country')} value={<HullCountry nation={open.line_nation} />} />}
-          {open.size != null && <Row label={t('codex.size')} value={sizeWord(open.size)} />}
-          {open.role && <Row label={t('codex.role')} value={roleWord(open.role)} />}
-          {hullJobOf(open.code) && <Row label={t('codex.hullJob')} value={<HullJob code={open.code} />} data-testid="codex-ship-job" />}
-          {open.tech && <Row label={t('codex.tech')} value={techWord(open.tech)} />}
-          <Row label={t('codex.cargo')} value={<Figure value={formatInt(open.hold)} unit={t('codex.tons')} />} />
-          <Row label={t('codex.speed')} value={<Figure value={formatFixed(open.speed_kn, 1)} unit={t('codex.knots')} />} />
-          {/* crew she must have / berths she carries — two served figures, one pair. */}
-          <Row label={t('codex.crewNeeded')} value={<Figure value={formatOfTotal(open.crew_required, open.crew_max)} />} />
-          <Row label={t('codex.draft')} value={<Figure value={formatInt(open.draft)} />} />
-          <Row label={t('codex.hull')} value={<Figure value={formatInt(open.durability)} />} />
-          {/* 0215: what the sea conditions read of her. A fleet's figure is the average of her ships' (the Seas face). */}
-          {open.wave != null && <Row label={t('desk.waveResistance')} value={<Figure value={formatInt(open.wave)} />} data-testid="codex-ship-wave" />}
-          {/* 0366: the five figures the fight reads, as the class has them */}
-          <HullFight cls={open} />
-          <Row label={t('codex.class')} value={<Figure value={formatInt(open.tier)} />} hairline={false} />
-          {open.crown && (
-            <Hint className="mt-2" data-testid="codex-crown-build">
-              {t('codex.crownBuild')}
-            </Hint>
-          )}
-          <Hint className="mt-2">{t('codex.baseFigures')}</Hint>
-        </Tray>
-      )}
     </>
+  )
+}
+
+/** A HULL CLASS, ON HER PAPER: her large drawn hull, her name, her hold, and every figure the shipwright rates her by. */
+function ShipPaper({ cls, onClose }: { cls: SnapshotShipClass; onClose: () => void }) {
+  const t = useT()
+  return (
+    <PaperFold
+      name={cls.name}
+      lead={<ShipMark hull={hullOf(cls.tier)} size={88} ink />}
+      trailing={<FigurePair label={t('codex.cargo')} value={formatInt(cls.hold)} unit={t('codex.tons')} size="figure" align="end" />}
+      onClose={onClose}
+      data-testid="ship-tray"
+    >
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        {cls.crown && <FigurePair label={t('codex.type')} value={<HullCrown crown={cls.crown} />} />}
+        {cls.line_nation && <FigurePair label={t('codex.country')} value={<HullCountry nation={cls.line_nation} />} />}
+        {cls.size != null && <FigurePair label={t('codex.size')} value={sizeWord(cls.size)} />}
+        {cls.role && <FigurePair label={t('codex.role')} value={roleWord(cls.role)} />}
+        {hullJobOf(cls.code) && <FigurePair label={t('codex.hullJob')} value={<HullJob code={cls.code} />} data-testid="codex-ship-job" />}
+        {cls.tech && <FigurePair label={t('codex.tech')} value={techWord(cls.tech)} />}
+      </div>
+      <Hairline />
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        <FigurePair label={t('codex.speed')} value={formatFixed(cls.speed_kn, 1)} unit={t('codex.knots')} size="figure" />
+        {/* crew she must have / berths she carries — two served figures, one pair. */}
+        <FigurePair label={t('codex.crewNeeded')} value={formatOfTotal(cls.crew_required, cls.crew_max)} size="figure" />
+        <FigurePair label={t('codex.draft')} value={formatInt(cls.draft)} size="figure" />
+        <FigurePair label={t('codex.hull')} value={formatInt(cls.durability)} size="figure" />
+        {/* 0215: what the sea conditions read of her. A fleet's figure is the average of her ships' (the Seas face). */}
+        {cls.wave != null && <FigurePair label={t('desk.waveResistance')} value={formatInt(cls.wave)} size="figure" data-testid="codex-ship-wave" />}
+        <FigurePair label={t('codex.class')} value={formatInt(cls.tier)} size="figure" />
+      </div>
+      {/* 0366: the five figures the fight reads, as the class has them */}
+      <div className="max-w-sm">
+        <HullFight cls={cls} />
+      </div>
+      {cls.crown && <Hint data-testid="codex-crown-build">{t('codex.crownBuild')}</Hint>}
+      <Hint>{t('codex.baseFigures')}</Hint>
+    </PaperFold>
   )
 }
