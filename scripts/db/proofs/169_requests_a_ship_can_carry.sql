@@ -29,6 +29,7 @@ declare
   v_port  uuid;
   v_day   int := world.game_day();
   v_n     int;
+  v_i     int;
   v_r     jsonb;
   v_a     jsonb;
   v_b     jsonb;
@@ -57,8 +58,18 @@ begin
       update public.port_treasury set reserve = 0 where port_id = v_c.id;
       delete from public.trade_contracts where port_id = v_c.id;
       perform pg_temp.surplus_169(v_c.id, 1000000000);
-      v_n := public.hold_request_post(v_c.id, now());
-      v_n := v_n + public.hold_request_post(v_c.id, now());
+      -- the scene's own steps (2026-12-05: the trial posted straight after the delete, but SR_DARK's read and wind job first post the
+      -- city's own requests, which can take the good the hold draw lands on; on such a game day no harbour of the trial was the scene's):
+      -- dark, the read and the wind job; then lit, two passes of the wind job, each its one hold job
+      update public.world_config set value = 'false'::jsonb where key = 'hold_requests_enabled';
+      perform world.contracts(v_c.id);
+      call public.tick_contract_wind(false, v_c.id);
+      update public.world_config set value = 'true'::jsonb where key = 'hold_requests_enabled';
+      v_n := 0;
+      for v_i in 1 .. 2 loop
+        call public.tick_contract_wind(false, v_c.id);
+        v_n := v_n + coalesce(((select w.receipt from public.contract_wind_runs w order by w.at desc limit 1) ->> 'hold')::int, 0);
+      end loop;
       raise exception sqlstate 'BV169';
     exception when sqlstate 'BV169' then null;
     end;
