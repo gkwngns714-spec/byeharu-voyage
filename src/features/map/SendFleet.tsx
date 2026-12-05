@@ -38,8 +38,9 @@ import { useLocale, useT } from '../../lib/i18n'
 //
 // ON A PHONE IT IS A SHORT SHEET, NOT A PAGE OVER THE CHART (review 2026-12-06, phone #9: "the harbour panel covers the whole map";
 // b-port.md deletes "the full-screen harbour panel that hid the map"): below the wide break the tray is docked at the chart's foot,
-// standing on the tab bar, at its peek (the name, its line, Send fleet) with the chart above it; Send fleet lifts it to half, and
-// its handle drags it (up to the glass under the top bar) or down to close. From the wide break it is the side panel, as before.
+// standing on the tab bar, at half (the name, Send fleet, who is in port: every row pressable) with the chart's upper half above it;
+// its handle drags it down to a peek, up to the glass under the top bar, or away. A go-to folds it to the edge tab (MapScreen). From
+// the wide break it is the side panel, as before. Send fleet unfolds her fleets (`sending`); the side panel also steps to half.
 const SHEET_CLASS = 'bottom-[var(--nav-h)]! max-h-[calc(100dvh-var(--bar-h)-var(--nav-h))]'
 
 export function SendFleet({
@@ -65,8 +66,9 @@ export function SendFleet({
   const t = useT()
   const locale = useLocale()
   const wide = useWide()
-  const [detent, setDetent] = useState<TrayDetent>('peek')
-  const open = detent !== 'peek'
+  const [detent, setDetent] = useState<TrayDetent>(wide ? 'peek' : 'half')
+  const [sending, setSending] = useState(false)
+  const open = sending
   const flow = useSendFleet(dest, open)
   // 0367: an armada is sent as ONE row (SendArmadaRow), and her fleets are not listed again under her: a fleet of an armada sails on the armada's order only.
   const armadas = useArmadas()
@@ -144,7 +146,15 @@ export function SendFleet({
           trailing={
             <span className="flex shrink-0 items-center gap-1.5">
               {!open && (
-                <Button variant="primary" size="sm" onClick={() => setDetent('half')} data-testid="map-send-fleet">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setSending(true)
+                    if (detent === 'peek') setDetent('half')
+                  }}
+                  data-testid="map-send-fleet"
+                >
                   {t('map.sendFleet')}
                 </Button>
               )}

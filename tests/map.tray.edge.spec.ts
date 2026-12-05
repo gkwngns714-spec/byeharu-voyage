@@ -278,9 +278,10 @@ test('a close completes for a player who asks for reduced motion', async ({ page
   await expect(tray).toHaveCount(0, { timeout: 2000 })
 })
 
-// ── A PHONE'S HARBOUR IS A SHORT SHEET (review 2026-12-06, phone #9; b-port.md deletes "the full-screen harbour panel that hid the map") ──
-// It stands at the chart's foot on the tab bar, at its peek, the chart above it whole; its handle lifts it and its ✕ closes it.
-test('a harbour on a phone opens a short sheet at the foot, the chart above it', async ({ page, request, baseURL }) => {
+// ── A PHONE'S HARBOUR IS A SHEET AT THE FOOT (review 2026-12-06, phone #9; b-port.md deletes "the full-screen harbour panel that hid the map") ──
+// It stands at the chart's foot on the tab bar, at half (its rows pressable), the chart's upper half above it; its handle steps it to a
+// peek and back; its ✕ closes it. A go-to folds it to the edge tab (tests/map.goto.spec.ts).
+test('a harbour on a phone opens a sheet at the foot, the chart above it', async ({ page, request, baseURL }) => {
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   const glass = { width: 390, height: 844 }
@@ -289,22 +290,26 @@ test('a harbour on a phone opens a short sheet at the foot, the chart above it',
   const tray = page.getByTestId('map-detail-tray')
   await expect(tray).toContainText('Cadiz')
   await expect(tray).toHaveAttribute('data-tray-mode', 'docked')
-  await expect(tray).toHaveAttribute('data-tray-detent', 'peek')
+  await expect(tray).toHaveAttribute('data-tray-detent', 'half')
   const nav = (await page.locator('nav').last().boundingBox())!
   await expect(async () => {
     const box = (await tray.boundingBox())!
     expect(box.x).toBeCloseTo(0, 0)
     expect(box.width).toBeCloseTo(glass.width, 0)
     expect(box.y + box.height, 'the sheet covers the tab bar').toBeLessThanOrEqual(nav.y + 1)
-    expect(box.height, 'the sheet is not short').toBeLessThan(glass.height / 4)
+    expect(box.y, 'the sheet covers the chart').toBeGreaterThan(glass.height / 3)
   }).toPass()
-  // Send fleet lifts it to half: the chart's upper half is still on the glass
-  await page.getByTestId('map-send-fleet').click()
-  await expect(tray).toHaveAttribute('data-tray-detent', 'half')
-  await expect(async () => expect((await tray.boundingBox())!.y).toBeGreaterThan(glass.height / 3)).toPass()
-  // the handle is a real control: a step down returns it to its peek
-  await tray.getByRole('button', { name: 'Resize' }).press('ArrowDown')
+  // the handle is a real control: a step down leaves a peek (the name and Send fleet), a step up gives the half back
+  const handle = tray.getByRole('button', { name: 'Resize' })
+  await handle.press('ArrowDown')
   await expect(tray).toHaveAttribute('data-tray-detent', 'peek')
+  await expect(async () => expect((await tray.boundingBox())!.height).toBeLessThan(glass.height / 4)).toPass()
+  await expect(page.getByTestId('map-send-fleet')).toBeVisible()
+  await handle.press('ArrowUp')
+  await expect(tray).toHaveAttribute('data-tray-detent', 'half')
+  // Send fleet unfolds her fleets in the same sheet
+  await page.getByTestId('map-send-fleet').click()
+  await expect(page.getByTestId('map-send-fleets')).toBeVisible()
   // the ✕ closes it, and the chart is all there is again
   await tray.getByTestId('tray-close').click()
   await expect(tray).toHaveCount(0)

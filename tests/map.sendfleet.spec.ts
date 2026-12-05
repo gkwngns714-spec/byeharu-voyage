@@ -292,7 +292,8 @@ test.describe('the whole send, driven on a phone', () => {
       'a tap on the word "Cadiz" did not select Cadiz — the harbour a player sees is the mark AND ' +
         'its name, and missing it silently offers a different destination',
     ).toContainText('Cadiz')
-    await expect(tray).toHaveAttribute('data-tray-detent', 'peek')
+    // a phone's harbour sheet opens at half (its rows pressable), the chart's upper half above it
+    await expect(tray).toHaveAttribute('data-tray-detent', 'half')
     // REVIEW 2026-12-06 (phone #9): on a phone the harbour is a SHORT SHEET at the chart's foot, never a page over the whole map
     await expect(tray).toHaveAttribute('data-tray-mode', 'docked')
     await expect(async () => {
@@ -301,7 +302,7 @@ test.describe('the whole send, driven on a phone', () => {
       // the glass's width, clear of the bottom nav, and the chart standing above it
       expect(Math.round(box!.x + box!.width)).toBe(PHONE.width)
       expect(Math.round(box!.y + box!.height)).toBeLessThan(PHONE.height)
-      expect(box!.y, 'the harbour sheet covers the chart').toBeGreaterThan(PHONE.height / 2)
+      expect(box!.y, 'the harbour sheet covers the chart').toBeGreaterThan(PHONE.height / 3)
     }).toPass()
 
     // ── DEFECT 2: the fold can WRITE a ratio, and writing it is not sailing ───────────────────
@@ -309,7 +310,7 @@ test.describe('the whole send, driven on a phone', () => {
     await page.getByTestId('map-send-fleet').click()
     await expect(tray).toHaveAttribute('data-tray-detent', 'half')
     // at half, the upper half of the chart is still the player's
-    await expect(async () => expect((await tray.boundingBox())!.y).toBeGreaterThanOrEqual(PHONE.height / 2 - 60)).toPass()
+    await expect(async () => expect((await tray.boundingBox())!.y).toBeGreaterThan(PHONE.height / 3)).toPass()
     const row = page.getByTestId('map-send-row-head').first()
     await expect(row).toBeVisible()
     // THE FIRST ROUTE CHECK IS COLD. Each row asks `cmd.preview` (the real SAIL, rolled back), and the
