@@ -167,7 +167,7 @@ begin
     -- the worst bad end of her options, forced: the option's odds set to 0 on her row
     update public.sea_choices set options = jsonb_build_array(jsonb_build_object('key', 'shelter', 'p', 1, 'win', -1250, 'lose', -1250, 'ev', -1250, 'safe', true)),
                                   chosen = null where voyage_id = v_vy;
-    perform voyage.settle(v_fa, v_eta + interval '1 day'   -- past any day's delay (as SC_SETTLE_SAME));
+    perform voyage.settle(v_fa, v_eta + interval '1 day');   -- past any day's delay (as SC_SETTLE_SAME)
     select * into v_c from public.sea_choices c where c.voyage_id = v_vy;
     if v_c.state <> 'settled' or (v_c.outcome->>'amount')::bigint <> -100 or (v_c.outcome->>'full')::bigint <> -1250
        or (select coalesce(sum(l.ducats_delta), 0) from public.ledger l where l.player_id = v_a and l.kind = 'SEA_LOSS') <> -100 then
