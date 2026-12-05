@@ -372,6 +372,10 @@ declare
   v_def text := replace(pg_get_functiondef(p_fn::regprocedure), E'\r', '');
   x     record;
 begin
+  -- 0543's one hunk of world.board_sell_memo (the buy quay's terms once), cut after 0517, put back before it
+  v_def := replace(v_def, $z$     -- 0543: the buy quay's terms once (world.quote_terms' arithmetic, world.quote_terms_from, with the purser this call read once), not once a count
+     cross join (select t.* from world.quote_terms_from((select id from src), p_good, p_fleet, world.quote_quay((select id from src), p_fleet), v_purser) t offset 0) bt
+     cross join lateral world.quote_priced((select id from src), p_good, f.n, 'buy', null, p_fleet, bt.q_spread, bt.q_nohag, bt.q_tax, bt.q_bidf) qb$z$, $z$     cross join lateral world.quote((select id from src), p_good, f.n, 'buy', null, p_fleet) qb$z$);
   -- 0517's one hunk of world.board_sell_memo, cut after 0488, put back first (the premium city is always priced)
   v_def := replace(v_def, $z$order by (c.nm is null), (c.id is not distinct from (select public.premium_port(p_good))) desc,   -- 0517: the city that pays the premium is always priced (dark: none)
                                        c.mid desc, c.nm nulls last, c.code) as rk$z$, $z$order by (c.nm is null), c.mid desc, c.nm nulls last, c.code) as rk$z$);
