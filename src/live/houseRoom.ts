@@ -35,22 +35,26 @@ export function companyRoom(room: HouseRoom | null): CompanyRoom | null {
 }
 
 /** The one Buy press (`cmd.buy_room`): the server takes the price and judges; a refusal is printed by the caller. */
-export function useBuyRoom(kind: 'FLEET' | 'SHIP'): { busy: boolean; refusal: Refusal | null; buy: () => void } {
+export function useBuyRoom(kind: 'FLEET' | 'SHIP'): { busy: boolean; refusal: Refusal | null; bought: number; buy: () => void } {
   const refresh = useWorld((s) => s.refresh)
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
+  // how many buys went through on this screen: the caller says "Bought" after each (review 2026-12-06: a 10,000 buy said nothing)
+  const [bought, setBought] = useState(0)
   const buy = () => {
     if (busy) return
     setBusy(true)
     setRefusal(null)
     void (async () => {
       const r = await cmdBuyRoom(kind)
-      if (r.ok) await refresh()
-      else setRefusal(r.refusal)
+      if (r.ok) {
+        await refresh()
+        setBought((n) => n + 1)
+      } else setRefusal(r.refusal)
       setBusy(false)
     })()
   }
-  return { busy, refusal, buy }
+  return { busy, refusal, bought, buy }
 }
 
 /** How one step opens, in the player's words: a price, or "Trading 3", or "Seamanship or Command 2". */
