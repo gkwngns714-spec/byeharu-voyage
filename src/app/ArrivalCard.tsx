@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, FLOAT_CARD_CLASS, glassBesideRailClass, masteredTone } from '../components/ui'
 import { formatInt, moneyFigure, moneyWord } from '../lib/format'
 import { str } from '../lib/json'
@@ -21,6 +21,8 @@ import { saleOf, type Sale } from '../live/saleOf'
 import { ArrivalFound, ArrivalNewGood, ArrivalSetDone } from '../live/ArrivalLogbook'
 import { MasteryUpChip } from '../live/MasteryUp'
 import { HOME_TAB, tabWord } from './navTabs'
+import { setArrivalShown } from './arrivalShown'
+import { knownPortsOf, newHarbours } from './arrivalPorts'
 
 // THE ARRIVAL CARD (owner row 307, the remaster's S3): a fleet comes in, sells, and the player was told nothing. One
 // card, over whatever tab is open, says what the arrival did. It reads FACTS THE SERVER ALREADY REPORTS and adds none:
@@ -31,13 +33,19 @@ import { HOME_TAB, tabWord } from './navTabs'
 //   - a level-up is a LEVEL_UP event (0356: `public.level_marks_settle` writes one a level crossed, with the Reputation it
 //     gave): the ones on the read that brings the arrival, the ones that land while the card is open, and the ones that came
 //     since the last card (a level crossed at the quay has no card of its own);
-//   - "New port" is the served `ports_reached` going up on that same read.
+//   - "New port" is the served `ports_reached` going up on that same read, AND an arrival at a harbour she had truly never been to
+//     (2026-12-06 desktop review 6: Lisbon, the founding city, was greeted "New port"; the served count counts arrivals, and she
+//     was founded there without arriving). A harbour is not new when it is one of her HQ cities (the served `hq.list`) or when an
+//     earlier event of hers names it (founded, bought or sold there, sailed from or to it: `knownPortsOf`).
 // It never computes profit or a level. A sale whose profit the server did not record prints the sale's total instead
 // (also served), never a guess. Arrivals that land while a card is open MERGE into it. Its first press goes to the Trade desk
 // and is named by that tab's own word ("Trade"; it said "Next", which read as Close in the 2026-11-22 play-test).
 // WHAT IT DOES NOT DO: announce what happened while the page was closed (nothing served says "unseen"; the first read
 // after a load is the baseline; the "While away" card, AwayCard.tsx, says what the routes and the purse did meanwhile) or a
 // sale made by pressing Sell at the quay (the Trade panel's own toast says that).
+// 2026-12-06 (the play reviews, desktop 6): ITS BRASS PRESS NEVER LEADS TO THE TAB SHE IS ON. On Trade it stood as "Trade" and did
+// nothing but close; there it is not drawn, and Close is the card's one press. The level-up card waits while this card stands
+// (arrivalShown.ts): the sale first, the level next.
 // SLICE B (2026-11-16): a profitable trip between two harbours offers "Make route" (src/live/ArrivalRepeat.tsx).
 // 0468 (P2, each level opens something): what a level OPENS stood under its line here ("Opens: Ships a fleet +1"). Since roadmap slice 10
 // it stands on the level-up card (LevelUpCard.tsx), the one loud moment a level has; this card keeps the level's line and its gift.
@@ -54,6 +62,9 @@ import { HOME_TAB, tabWord } from './navTabs'
 // ladder (the server's `next` is null), and a level it raised is a chip under the line (src/live/MasteryUp.tsx). Dark: never there.
 
 const SHOWN_MS = 20_000
+
+/** The page stands on this tab (its path, or a page under it). */
+const onTab = (pathname: string, tab: string) => pathname === tab || pathname.startsWith(`${tab}/`)
 
 interface Arrival {
   id: string
@@ -85,8 +96,9 @@ interface Card {
   seaEnds: SeaEnd[]
 }
 
-/** The facts of one read: the events not seen before, against the house as it stood on the read before. */
-function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: PlayerHouse | null, held: LevelLine[], sightings: Sighting[]): Card | null {
+/** The facts of one read: the events not seen before, against the house as it stood on the read before. `known`: the harbours the
+ *  events before this read name (knownPortsOf). */
+function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: PlayerHouse | null, held: LevelLine[], sightings: Sighting[], known: ReadonlySet<string>): Card | null {
   const reports = fresh.filter((e) => e.kind === 'VOYAGE_REPORT')
   // 0471: a fight that paid a bounty brings the card up on its own, as an arrival does
   const bounties = fresh.flatMap((e) => bountyOf(e) ?? [])
@@ -106,7 +118,9 @@ function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: Play
     }
   })
   const levels = levelLines(fresh, held)
-  const newPorts = before && now ? Math.max(0, now.levels.exploration.ports_reached - before.levels.exploration.ports_reached) : 0
+  // the served count went up, and only by as many arrivals as came to a harbour truly new to her
+  const served = before && now ? Math.max(0, now.levels.exploration.ports_reached - before.levels.exploration.ports_reached) : 0
+  const newPorts = Math.min(served, newHarbours(arrivals, known, now ?? before))
   // 0352: the served book's rows past the row the read before ended on. Earns only; the server's own amounts, added.
   // 0356: a level's gift is not in this sum: it stands on its own level line.
   const seenSeq = before?.reputation?.seq ?? 0
@@ -144,6 +158,7 @@ export function ArrivalCard() {
   const t = useT()
   const locale = useLocale()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const portByCode = useWorld((s) => s.portByCode)
   const [card, setCard] = useState<Card | null>(null)
   const seen = useRef<Set<string> | null>(null)
@@ -157,18 +172,22 @@ export function ArrivalCard() {
     let held: LevelLine[] = []
     // 0477: the sightings told while her fleet was at sea, for her next arrival's card
     let heldSightings: Sighting[] = []
+    // the harbours her events named before this read (a "New port" is only one she had never been to)
+    const known = new Set<string>()
     const read = (s: ReturnType<typeof useWorld.getState>) => {
       if (s.phase !== 'ready') return
       if (seen.current === null) {
         // THE BASELINE: the first ready read is what the player already had. Nothing in it is announced.
         seen.current = new Set(s.events.map((e) => e.id))
+        knownPortsOf(s.events).forEach((c) => known.add(c))
         before = s.player
         return
       }
       const fresh = s.events.filter((e) => !seen.current!.has(e.id))
       fresh.forEach((e) => seen.current!.add(e.id))
       const sighted = fresh.flatMap((e) => sightingOf(e) ?? [])
-      const found = readArrival(fresh, before, s.player, held, [...heldSightings, ...sighted])
+      const found = readArrival(fresh, before, s.player, held, [...heldSightings, ...sighted], known)
+      knownPortsOf(fresh).forEach((c) => known.add(c))
       before = s.player
       if (found) {
         held = []
@@ -202,6 +221,12 @@ export function ArrivalCard() {
   useEffect(() => {
     open.current = card !== null
   }, [card])
+
+  // the level-up card waits while this card stands (arrivalShown.ts); a LAYOUT effect, so the two never share a painted frame
+  useLayoutEffect(() => {
+    setArrivalShown(card !== null)
+  }, [card])
+  useLayoutEffect(() => () => setArrivalShown(false), [])
 
   if (card === null) return null
   const sales = card.arrivals.flatMap((a) => a.sales)
@@ -293,18 +318,21 @@ export function ArrivalCard() {
         )}
         {repeat && <ArrivalRepeat key={repeat.id} trip={repeat.trip} onHold={setRepeatHeld} />}
         <div className="mt-3 flex gap-2">
-          <Button
-            variant="primary"
-            size="sm"
-            className="flex-1"
-            data-testid="arrival-next"
-            onClick={() => {
-              setCard(null)
-              navigate(HOME_TAB)
-            }}
-          >
-            {tabWord(locale, HOME_TAB)}
-          </Button>
+          {/* never a press to the tab she is on: on Trade, Close is the one press */}
+          {!onTab(pathname, HOME_TAB) && (
+            <Button
+              variant="primary"
+              size="sm"
+              className="flex-1"
+              data-testid="arrival-next"
+              onClick={() => {
+                setCard(null)
+                navigate(HOME_TAB)
+              }}
+            >
+              {tabWord(locale, HOME_TAB)}
+            </Button>
+          )}
           <Button variant="secondary" size="sm" className="flex-1" data-testid="arrival-close" onClick={() => setCard(null)}>
             {t('feed.close')}
           </Button>

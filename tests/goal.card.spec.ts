@@ -63,6 +63,15 @@ for (const size of SIZES) {
       await card.click()
       await expect(page).toHaveURL(/\/city(\?|$)/)
       await expect(page.getByTestId('port-yard')).toBeVisible({ timeout: 60_000 })
+      // it lands on WHAT IS NEEDED (2026-12-06, the desktop review 9: the sheet opened on the hull's fight figures and a dead Build,
+      // and what was missing and Plan trip stood below the glass): what is missing and Plan trip stand on the glass as the sheet opens
+      const tray = page.getByTestId('yard-tray')
+      await expect(tray).toBeVisible({ timeout: 60_000 })
+      await expect(tray.getByTestId('yard-plan-trip')).toBeVisible({ timeout: 60_000 })
+      await page.waitForTimeout(800) // the sheet's rise
+      await expect(tray.getByTestId('yard-missing'), 'what is missing is not on the glass').toBeInViewport()
+      await expect(tray.getByTestId('yard-plan-trip'), 'Plan trip is not on the glass').toBeInViewport({ ratio: 1 })
+      await page.screenshot({ path: test.info().outputPath(`goal-yard-${size.width}.png`) })
       // the You page: its levels door (roadmap slice 10) and its house plate carry the card's figures
       await page.goto('you')
       await ready(page)

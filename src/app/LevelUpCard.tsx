@@ -8,6 +8,7 @@ import { levelName, levelOpens } from '../live/levelWords'
 import { useServedRead } from '../live/useServedRead'
 import { useWorld } from '../live/worldStore'
 import { levelLines, type LevelLine } from './levelLines'
+import { useArrivalShown } from './arrivalShown'
 
 // THE LEVEL-UP CARD (roadmap 2026-11-23, slice 10: "loud level-ups"; RS3's level-up, Melvor's). A level crossed was one line on the
 // arrival card, held until the next arrival when it came at the quay. Now it is a MOMENT of its own, the instant the ledger says it:
@@ -21,6 +22,11 @@ import { levelLines, type LevelLine } from './levelLines'
 //
 // IT TAKES NO PRESS: the card lets every touch through (pointer-events none) and goes by itself after SHOWN_MS, so it never stands
 // between a player and the button under it; the Levels page has the whole of it. Several levels at once are one card, one row each.
+//
+// THE SALE FIRST, THE LEVEL NEXT (the play reviews of 2026-12-06, desktop 6 and phone 14: this card sat over the arrival card and hid
+// "Sold 280 Black Pepper · Profit +5,072", the best moment of the first hour). While the arrival card stands (arrivalShown.ts) a level
+// crossed WAITS: nothing is drawn and its clock does not run. When the arrival card is closed or leaves by itself, the level has its
+// whole moment.
 
 const SHOWN_MS = 6_000
 
@@ -29,6 +35,7 @@ export function LevelUpCard() {
   // each new batch restarts the clock and the moment
   const [beat, setBeat] = useState(0)
   const seen = useRef<Set<string> | null>(null)
+  const held = useArrivalShown((s) => s.shown)
 
   useEffect(() => {
     const read = (s: ReturnType<typeof useWorld.getState>) => {
@@ -42,7 +49,7 @@ export function LevelUpCard() {
       fresh.forEach((e) => seen.current!.add(e.id))
       const found = levelLines(fresh)
       if (found.length === 0) return
-      setLines((held) => levelLines(fresh, held ?? []))
+      setLines((was) => levelLines(fresh, was ?? []))
       setBeat((b) => b + 1)
     }
     read(useWorld.getState())
@@ -50,12 +57,12 @@ export function LevelUpCard() {
   }, [])
 
   useEffect(() => {
-    if (lines === null) return
+    if (lines === null || held) return
     const id = window.setTimeout(() => setLines(null), SHOWN_MS)
     return () => window.clearTimeout(id)
-  }, [lines, beat])
+  }, [lines, beat, held])
 
-  if (lines === null) return null
+  if (lines === null || held) return null
   return (
     <div className={`pointer-events-none ${glassBesideRailClass()} top-1/2 z-60 flex -translate-y-1/2 justify-center px-4`} data-testid="level-up-wrap">
       <div

@@ -108,3 +108,42 @@ export function useFoldSlot(): HTMLElement | null {
   const again = first.name ? document.querySelector<HTMLElement>(`[data-fold-slot="${CSS.escape(first.name)}"]`) : null
   return again ?? document.querySelector<HTMLElement>(TOP) ?? first.el
 }
+
+/** How much of a fold's head must stand on the glass for it to count as seen (or all of it, when it is shorter). */
+const HEAD_PX = 120
+/** The gap kept between the glass's edges and what is brought onto it. */
+const EDGE_PX = 8
+
+/** THE GLASS A FOLD OPENS ON: its scroller's box within the window, less the phone's tab bar where the bar stands over its foot. */
+function glassOf(scroller: HTMLElement): { top: number; bottom: number } {
+  const own = scroller === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect()
+  const top = Math.max(0, own.top)
+  let bottom = Math.min(window.innerHeight, own.bottom)
+  const bar = document.querySelector('[data-testid="nav-bar"]')?.getBoundingClientRect()
+  // the phone's bar stands across the glass's foot; from `lg` the nav is a rail down the side (its top is the window's), never the foot
+  if (bar && bar.height > 0 && bar.top > (top + bottom) / 2 && bar.top < bottom && bar.bottom >= bottom - 1) bottom = bar.top
+  return { top, bottom }
+}
+
+/** A FOLD OPENED OUT OF SIGHT IS BROUGHT ONTO THE GLASS (the play reviews of 2026-12-06, desktop 11 and phone 10: Invest, Report, Orders
+ *  and New fleet opened under the glass's foot, or behind the tab bar, and only the chevron turned, so the press looked dead). The law
+ *  of 2026-12-03 stands (a fold that opens where she can see it scrolls NOTHING; the page is hers to scroll): only when the fold's head
+ *  is not on the glass is the page scrolled, by the least that shows it (as `scrollIntoView` 'nearest': its foot onto the glass, never
+ *  past its head), and NEVER SO FAR THAT THE CONTROL SHE PRESSED LEAVES THE GLASS. Smooth, unless she asked for less motion. This scroll
+ *  is not hers: the fold's close still gives back the page as it stood at the press (Fold.tsx `useScrollBack`).
+ *  Returns the pixels it scrolled (0: nothing). */
+export function revealOpened(el: HTMLElement, trigger: HTMLElement | null): number {
+  if (!trigger?.isConnected || !el.isConnected) return 0
+  const scroller = scrollerOf(el)
+  const glass = glassOf(scroller)
+  const box = el.getBoundingClientRect()
+  // its head is on the glass: nothing moves
+  if (glass.bottom - box.top >= Math.min(box.height, HEAD_PX)) return 0
+  const need = Math.min(box.bottom - (glass.bottom - EDGE_PX), box.top - (glass.top + EDGE_PX))
+  const room = trigger.getBoundingClientRect().top - (glass.top + EDGE_PX)
+  const by = Math.round(Math.min(need, room))
+  if (by <= 0) return 0
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  scroller.scrollTo({ top: scroller.scrollTop + by, behavior: still ? 'auto' : 'smooth' })
+  return by
+}

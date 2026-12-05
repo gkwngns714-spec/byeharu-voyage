@@ -12,6 +12,7 @@ import {
   Note,
   Skeleton,
   scrollRegionClass,
+  Unfolded,
   useBackLayer,
   useWide,
 } from '../../../components/ui'
@@ -408,9 +409,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         <FoldMark />
       </Button>
       {ordersOpen && (
-        <div className="flex min-w-0 flex-col gap-2 border-l-2 border-accent pl-3" data-testid="command-queue-page">
+        <Unfolded className="flex min-w-0 flex-col gap-2 border-l-2 border-accent pl-3" data-testid="command-queue-page">
           <OrdersBody fleet={fleet} />
-        </div>
+        </Unfolded>
       )}
     </div>
   )

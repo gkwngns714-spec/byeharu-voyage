@@ -95,6 +95,9 @@ for (const glass of GLASSES) {
       await page.getByRole('tab', { name: /Party/ }).click()
       await expect(page.getByTestId('land-phase')).toHaveAttribute('data-phase', /out|march/, { timeout: 30_000 })
       await expect(page.getByTestId('land-far-line')).toContainText('British Isles')
+      // nothing has come home yet: Collect is not the brass call, and says so (2026-12-06, phone review 17)
+      await expect(page.getByTestId('land-collect')).toHaveAttribute('data-variant', 'secondary')
+      await expect(page.getByTestId('land-collect')).toHaveText('Nothing yet')
 
       // a second Send is refused, in its place
       await page.getByRole('tab', { name: /Mining/ }).click()

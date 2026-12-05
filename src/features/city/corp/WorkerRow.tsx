@@ -111,7 +111,10 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
             </span>
           ) : null}
           <span
-            className="flex items-center justify-end gap-2 text-t-caption tabular-nums text-ink"
+            // 2026-12-06 (phone review 16): at 320 px the party's "5.5 goods / h · 299 XP / h" stood on one line and squeezed her
+            // action to a letter a line ("Ir / on / · / Ib / er / ia"). On a phone the figures turn onto lines of their own under
+            // each other, each kept whole; from `sm` up they stand on one line as before.
+            className="flex max-w-[6.5rem] flex-wrap items-center justify-end gap-x-2 text-right text-t-caption tabular-nums text-ink sm:max-w-none"
             data-testid="corp-worker-figures"
             data-basis={row.rates?.basis}
             data-per-hour={row.rates?.perHour ?? undefined}
@@ -119,18 +122,18 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
             data-items-hour={row.rates?.itemsPerHour ?? undefined}
           >
             {left && (
-              <span title={t(figureWord(left).word)} data-figure="left">
+              <span className="whitespace-nowrap" title={t(figureWord(left).word)} data-figure="left">
                 {t('corp.leftN', { n: figureWord(left).text })}
               </span>
             )}
             {rate.coin !== null && (
-              <span className={`text-t-body font-semibold ${(row.rates?.perHour ?? 0) < 0 ? 'text-danger' : 'text-success'}`} data-testid="corp-worker-rate">
+              <span className={`whitespace-nowrap text-t-body font-semibold ${(row.rates?.perHour ?? 0) < 0 ? 'text-danger' : 'text-success'}`} data-testid="corp-worker-rate">
                 {rate.coin}
               </span>
             )}
-            {rate.goods !== null && <span data-testid="corp-worker-goods">{rate.goods}</span>}
+            {rate.goods !== null && <span className="whitespace-nowrap" data-testid="corp-worker-goods">{rate.goods}</span>}
             {rate.xp !== null && (
-              <span className="text-ink-muted" data-testid="corp-worker-xp">
+              <span className="whitespace-nowrap text-ink-muted" data-testid="corp-worker-xp">
                 {rate.xp}
               </span>
             )}
