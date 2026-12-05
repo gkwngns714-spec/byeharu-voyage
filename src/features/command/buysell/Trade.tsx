@@ -139,11 +139,13 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const ready = quay.market !== undefined && !best.loading
   useEffect(() => {
     const key = `${fleet.id}:${city ?? ''}`
-    if (!ready || rows.length === 0) return
+    if (!ready) return
     const inHand = picked !== null && picked !== HOLD ? rows.find((r) => r.code === picked) : undefined
     // a bill that can stand: the hold, or a good this market lists on the side it can be traded (a sale only of what she carries)
-    const valid = picked === HOLD || (inHand !== undefined && (side === 'sell' ? inHand.units > 0 : inHand.buy !== null))
-    if (arrived.current === key && (!wide || valid)) return
+    // (on a phone, as before: any good this market lists stands)
+    const valid = picked === HOLD || (inHand !== undefined && (!wide || (side === 'sell' ? inHand.units > 0 : inHand.buy !== null)))
+    // a phone takes the city once, as it always did (even with no goods listed yet); a wide glass comes back while its bill is blank
+    if (arrived.current === key && (!wide || valid || rows.length === 0)) return
     arrived.current = key
     if (valid) return
     const first = rows.find((r) => r.buy !== null) ?? rows[0]
