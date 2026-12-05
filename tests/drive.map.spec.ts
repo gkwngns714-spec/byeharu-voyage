@@ -128,7 +128,8 @@ test('Map: the dotted line and the roadstead ring stand off Lisbon on the glass;
   test.setTimeout(600_000 - 300_000 + LANDS_WITHIN_MS)
   await page.goto('fleets')
   await ready(page)
-  const row = page.getByTestId('fleet-row').first()
+  // the renewal (2026-12-03): her card, whose task line names her harbour while she lies there and draws a voyage bar while she sails
+  const row = page.getByTestId('fleet-card').first()
   await expect(row).toBeVisible({ timeout: 60_000 })
   const t0 = Date.now()
   const underWay = (await row.innerText()).replace(/\s+/g, ' ')
@@ -136,19 +137,22 @@ test('Map: the dotted line and the roadstead ring stand off Lisbon on the glass;
   // NOT asserted: that this first read still says "to <harbour>". A short hop (Lisbon to Setubal) can be over before the Fleets page has
   // loaded on a shared CI runner (it was: "Gaivota Setubal ..." with no "to", in plain shard 1/3 and in the npc pool). The proof that the
   // send put her to sea is the line below: she started at Lisbon and ends lying at the NEW harbour; had the send failed she would never get there.
-  // she lies at the harbour when the row names it WITHOUT "to": the roadstead is her landfall
+  // she lies at the harbour when her card's berth leaves the sea and names it: the roadstead is her landfall
   await expect
     .poll(
       async () => {
+        // the renewal's card names her destination at the end of her voyage bar while she sails: she lies there when her served
+        // berth is no longer the sea and her task line names the harbour
         const text = (await row.innerText()).replace(/\s+/g, ' ')
-        return !/\bto\s+\S/.test(text) && text.includes(placeName) ? 'docked' : text
+        const berth = await row.getAttribute('data-berth')
+        return berth !== 'sea' && !/\bto\s+\S/.test(text) && text.includes(placeName) ? 'docked' : `${berth}: ${text}`
       },
       { timeout: LANDS_WITHIN_MS, intervals: [2000], message: 'she did not come to lie at the harbour; the value below is what her Fleets row still says' },
     )
     .toBe('docked')
   const where = (await row.innerText()).replace(/\s+/g, ' ')
   console.log(`after ${Math.round((Date.now() - t0) / 1000)} s the fleet row reads: ${where}`)
-  await expect(page.getByTestId('fleets-underway')).toContainText('0')
+  await expect(page.locator('[data-testid="fleet-card"][data-berth="sea"]')).toHaveCount(0)
   await shot(page, 'fleets-arrived-1280@2x')
 })
 

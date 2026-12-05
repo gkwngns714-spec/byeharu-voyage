@@ -1,104 +1,49 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Card, DetailFolds, FoldArea, Icon, LoadMeter, Note, PageSplit, Row, ScrollPane, Sheet, Skyline, skylineOf, type IconName, type LoadStep } from '../../components/ui'
+import { BarPlace, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, useWide, type IconName, type LoadStep } from '../../components/ui'
 import { ShellStateContext, useShellState } from '../../app/shellState'
 import { ShellFrame } from '../../app/ShellFrame'
-import { alongsideAt, fleetPortCode, housePortCode, whereabouts, whereLine } from '../../domain/fleet'
+import { fleetPortCode, housePortCode, whereabouts, whereLine } from '../../domain/fleet'
 import { useCommandDraft } from '../../domain/order'
-import { MarketLeft } from '../../live/MarketLeft'
-import { PORT_PLACE, PRODUCTION_PLACE } from '../../live/cityFaces'
-import { PortProduction } from '../../live/PortProduction'
-import { useCityKinds } from '../../live/useCityKind'
-import { useTownHall } from '../../live/useTownHall'
 import { PortFlag } from '../../live/PortFlag'
-import { HqCitiesPage, HqCityName } from './HqCities'
-import { CityFlag } from '../../live/CityFlag'
-import { portNameOf, portNationOf, useWorld } from '../../live/worldStore'
-import { useWorldBeat } from '../../live/worldStore'
+import { portNameOf, useWorld, useWorldBeat } from '../../live/worldStore'
 import { worldLoadSteps } from '../../live/loadSteps'
-import type { FleetView, Refusal, SnapshotPort, TownHallView } from '../../lib/rpc'
-import { formatDucats, formatInt, formatPct, formatTons, gameSunInstantMs } from '../../lib/format'
+import type { FleetView, SnapshotPort } from '../../lib/rpc'
 import { FROM, useLevelGate } from '../../live/levelGate'
 import { levelName } from '../../live/levelWords'
-import { daylightAt, subsolarPoint } from '../../chart'
 import { serverNow } from '../../lib/serverClock'
 import { useLocale, useT, type TKey } from '../../lib/i18n'
-import { regardBandWord } from '../../domain/port'
-import { CityFacePanel, type CityBuilding } from './CityFace'
-import { CityHallPanel } from './CityHallPanel'
-import { CityScene } from './CityScene'
+import { HqCitiesPage, HqCityName } from './HqCities'
 import { HqCompany } from './corp/HqCompany'
+import { useMoney } from './corp/money'
+import { useBoard } from './board/useBoard'
+import { HqDesk } from './HqDesk'
+import { MoreMoves } from './board/BestMovePaper'
+import { HqPicture } from './HqPicture'
 import { HqSheet } from '../../app/HqSheet'
 import { RouteSheet } from '../../app/RouteSheet'
-import { openHq, useHqPlace } from '../../app/hqPlace'
+import { openHq, toggleHq, useHqPlace, type HqPlaceId } from '../../app/hqPlace'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE CITY PAGE — a city, full screen (owner's "Game screen development", 2026-10-30)
+// HQ, THE HOME TAB: THE PORT IS A PLACE (2026-12-03, docs/design/renewal-2026-12-03/b-port.md; the owner: "make this game like actual
+// game in design ... change completely")
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
-// THE PAGE (2026-11-04, owner row 267: *"everything is on left, too packed. this was a mistake"*): the HQ is no longer a 100dvh frame
-// split 50/50 with panels that scroll inside themselves. It is a PAGE on the pattern Stats set (`Sheet layout="page"`, docs/dev-log/
-// 2026-11-04-hq-design.md): the name for the title, the six places as a row of cards, then MAIN | SIDE from 1,024 px — MAIN the plan,
-// SIDE the tray's column (your purse over the open place's panel); one column below it, the panel before the plan. The page scrolls.
-// The brief below stands, with its words moved: "left" is MAIN, "right" is SIDE.
+// Three layers, one page that scrolls (nothing inside it does):
+//   1. THE PICTURE   the city's quay (HqPicture.tsx): its doors are the city's places, each with a brass plate and its one figure; her
+//                    fleets moor at the jetty. A door or a berth opens a FOLD DIRECTLY UNDER THE PICTURE, in the page.
+//   2. THE DESK      figures with no boxes (HqDesk.tsx): the hero figure (her coin an hour), her fleets' rows with their income, her rank.
+//   3. ONE PAPER     the best move, its route on a small chart inside it, and the one brass button (board/BestMovePaper.tsx).
+// Under them, the company's books (corp/HqCompany.tsx): choices at sea, While away, Storage, Ledger, the race; and the two books' doors.
+// The city's name and flag are the top bar's place (BarPlace): said once, on the bar.
 //
-// THE BRIEF: THE HQ SCREEN IS A FRAME AROUND TWO REGIONS (owner, 2026-10-31: *"in buildings 6
-// building tappable should always be inside. when pressed each building, HQ stays the same, but
-// the the location where the city image is, as well as the right side should only change."*). The
-// frame — the header, the six building tiles, the rail — never moves. The two regions: the city's
-// plan on the LEFT (its mark moving to the open place) and on the RIGHT the open place's panel —
-// the Town Hall by default, else the building's own COMPACT panel. The plan stays on the glass for
-// every place (owner, 2026-10-31: the market's basket "opens inside the building's own region —
-// the right-hand panel (with the city-image area left)").
-//
-// ── THE FIGURES LIVE IN THE HALL PANEL, NOT THE FRAME (owner, 2026-10-31) ─────────────────────
-// *"I DON'T NEED TO SEEP POPULATION AND RELATION, ANYTHING THAT WAS ALREADY SHOWN ON TOWN HALL"*
-// and *"MARKET- BASKET? WTF IS THIS POPPING UP BLOCKING THE WHOLE SCREEN? FIX THIS…"* — the frame's
-// full-width figures card printed Population · Gold · Status · Relationship · Your earnings above
-// every building face, repeating the hall. The five are now the hall panel's own compact block
-// (Population · Gold · Status · Relationship · Employees) and no other face prints them. The frame
-// is header + six tiles + rail, identical across every press, and the room the card gave back is
-// what lets the hall show its book and its fold at 390×568 without scrolling.
-//
-// YOUR purse is the STATUS STRIP's (app/TopBar.tsx), as on every other screen. The frame kept a
-// "Your earnings" line of its own while the HQ had no strip; S9 (2026-11-11) gave it the shell's
-// frame, the line then printed the same `ducats` twice on one glass, and it was removed.
-//
-// ── WHAT IS REAL ON THIS SLICE, AND WHAT IS NOT ────────────────────────────────────────────────
-// This is the SHELL. It is client-only: there is no migration and no new served field.
-//   real       the city (the fleet's docked port, or `?port=`), its flag and country, day/night off
-//              the served clock, the city's GOLD (`world.town_hall` purse — the treasury the server
-//              already serves), your own influence points (`world.town_hall.influence.you.points`),
-//              your EMPLOYEES (the crew aboard your hulls, from `world.fleets`), RELATIONSHIP (the
-//              harbour's served stance toward that nation — `world.town_hall.dues.stance`,
-//              `public.power_stance`: home / ally / peace / rival / war), and every building face,
-//              which is the existing one composed (CityFace.tsx).
-//   served     Population too, since 0304: `world.town_hall.people` (a real-world figure that grows, holds or
-//              shrinks every 10 minutes). Nothing here is a guess, and the five figures ride the hall's ONE
-//              served block — no cell asks a second read.
+// EVERY FOLD IS ONE OF HQ'S (app/HqSheet.tsx, opened through hqPlace.ts): one step on the browser's history, Back closes it, the open
+// thing pressed again closes it, and it unfolds under what was pressed (components/ui/foldPlace.ts). Nothing covers the tab bar.
 //
 // ── WHY IT SITS OUTSIDE AppShell ──────────────────────────────────────────────────────────────
-// The page draws its OWN header, and it stands in the shell's own FRAME (app/ShellFrame.tsx: the status
-// strip, the page, and the one NavBar as its rail — never a second nav). It is a sibling of `/ui`,
-// inside `RequireAuth` but not inside `AppShell` (src/app/App.tsx) — and for the same reason it
-// provides the one thing the shell normally provides to a face: the clock (`ShellStateContext`).
-// It opens the world itself, idempotently. `data-world` is on the root so the browser specs' one
-// "is the world up" wait (tests/appReady.fixture.ts) works here too.
-
-/** The served stances (`public.power_stance`, via `world.town_hall.dues`: home / ally / peace /
- *  rival / war) and the plain facts left when the dues block is not served (economy open, purse
- *  dark, no company): the two SERVED nations, compared — never a guessed ally or war. */
-type Relation = 'home' | 'ally' | 'peace' | 'rival' | 'war' | 'different' | 'free' | 'none'
-const RELATION_WORDS: Record<Relation, TKey> = {
-  home: 'city.relationHome',
-  ally: 'city.relationAlly',
-  peace: 'city.relationPeace',
-  rival: 'city.relationRival',
-  war: 'city.relationWar',
-  different: 'city.relationDifferent',
-  free: 'city.relationFree',
-  none: 'city.relationNone',
-}
+// It stands in the shell's own FRAME (app/ShellFrame.tsx: the top bar, the page, the one NavBar), inside `RequireAuth` but not inside
+// `AppShell` (src/app/App.tsx), and provides the one thing the shell normally provides to a face: the clock (`ShellStateContext`). It
+// opens the world itself, idempotently. `data-world` is on the root so the browser specs' one "is the world up" wait works here too.
 
 /** THE LOADING METER'S STEPS (owner, 2026-10-31: "show percentage of its loading time") — the
  *  screen's REAL reads, each `done` at its own completion event and nothing else. The world's
@@ -108,64 +53,6 @@ function loadStepsFor(t: ReturnType<typeof useT>, boot: number, hallDone: boolea
   return [...worldLoadSteps(t, boot), { id: 'hall', label: t('city.loadHall'), done: hallDone }]
 }
 
-/** THE FIVE PLACES — one row of the frame, the Town Hall first (the page's main panel), then the
- *  buildings. Production takes the page under the row, storage, cargo and recipes across (owner, 2026-11-06). A press changes the plan's mark and the right panel; it moves no cell (owner,
- *  2026-10-31: the frame "stays the same"). */
-type CitySelection = 'hall' | typeof PRODUCTION_PLACE | CityBuilding
-const CITY_TILES: readonly { id: CitySelection; icon: IconName; label: TKey }[] = [
-  { id: 'hall', icon: 'wreath', label: 'city.cityHall' },
-  { id: 'market', icon: 'chart', label: 'city.market' },
-  { id: PRODUCTION_PLACE, icon: 'works', label: 'city.production' },
-  { id: 'port', icon: 'ship', label: 'city.port' },
-  { id: 'inn', icon: 'crew', label: 'city.inn' },
-]
-
-/** HQ'S TWO DOORS (slice 2, X2: the Office's faces; 2026-11-24, simplify S1: each opens its sheet over HQ, hqPlace.ts). The Office's
- *  third face, City, was a second HQ (a second city of nine buildings) with no way back, and its door is gone: HQ is the city. */
-const HQ_DOORS: readonly { id: 'invest' | 'report'; icon: IconName; label: TKey }[] = [
-  { id: 'invest', icon: 'invest', label: 'command.f_invest' },
-  { id: 'report', icon: 'report', label: 'command.f_report' },
-]
-
-/** Enough copies of the skyline to cross a 2,560-px glass at the title bar's height. */
-const SKYLINE_COPIES = [0, 1, 2, 3, 4, 5, 6, 7] as const
-
-/** A plate's one figure: its text, its word (the figure's accessible name and tooltip), and, where the figure is a count of a thing,
- *  that thing's glyph before it. */
-type PlateFigure = { text: string; name: string; mark?: IconName }
-
-/** A PLATE (slice 7): a lit card, lit faintly from above like every card (slice 1), at least 64 px tall and never narrower than its
- *  word. `on` is the open place (the gold ring), `held` a door the level gate holds (dimmed, no press). */
-function plateClass(state: 'on' | 'off' | 'held'): string {
-  // ON A PHONE the plate is as tall as the tile it replaced (its mark bare, the air tighter), so the hall's Investors row still stands on
-  // the first glass at 390 x 844; from `sm` the mark stands on its disc.
-  const base = 'flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-tile bg-linear-to-b px-1 py-1.5 transition sm:gap-1 sm:py-2'
-  if (state === 'on') return `${base} from-surface-2 to-surface-2 text-ink ring-1 ring-inset ring-accent`
-  if (state === 'held') return `${base} from-surface to-surface text-ink-faint`
-  return `${base} from-surface-2/70 to-surface text-ink-muted hover:from-surface-2 hover:to-surface-2 hover:text-ink`
-}
-
-/** The plate's face: its mark on a gold-washed disc, its word, its one figure. */
-function Plate({ icon, word, figure }: { icon: IconName; word: string; figure: PlateFigure | null }) {
-  return (
-    <>
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-chip text-accent sm:h-8 sm:w-8 sm:bg-accent-soft" data-plate-mark="">
-        <Icon name={icon} size={18} strokeWidth={1.75} />
-      </span>
-      <span className="max-w-full text-balance text-center text-t-label leading-tight">{word}</span>
-      {/* the figure's line stands on every plate, empty or not, so a row of plates is one height */}
-      <span
-        className="flex min-h-4 max-w-full items-center gap-1 whitespace-nowrap text-t-caption leading-tight tabular-nums text-ink-faint"
-        title={figure?.name}
-        aria-label={figure ? `${figure.name} ${figure.text}` : undefined}
-        data-plate-figure=""
-      >
-        {figure?.mark && <Icon name={figure.mark} size={12} />}
-        {figure?.text}
-      </span>
-    </>
-  )
-}
 
 /** `founding`: the door a captain with no house meets (App.tsx hands it in: no screen imports another). */
 export function CityScreen({ founding }: { founding: ReactNode }) {
@@ -264,7 +151,7 @@ export function CityScreen({ founding }: { founding: ReactNode }) {
 
   return gate(
     <>
-      <CityBody port={port} draftFleetId={draftFleetId} />
+      <CityBody port={port} />
       <HqSheet />
       <RouteSheet />
     </>,
@@ -282,10 +169,11 @@ function NoCity({ fleets, inHand }: { fleets: readonly FleetView[]; inHand: Flee
   const { nowMs } = useShellState()
   const portByCode = useWorld((s) => s.portByCode)
   const selectFleet = useCommandDraft((s) => s.selectFleet)
+  const money = useMoney(useBoard())
   return (
     <div className="flex min-h-0 flex-1 flex-col px-gutter pb-1.5 pt-1.5" data-testid="city-nocity">
       <div className="mb-4">
-        <HqCompany port={null} />
+        <HqCompany port={null} money={money} />
       </div>
       <Note tone="neutral">{t('city.noCity')}</Note>
       {fleets.length > 0 && (
@@ -311,299 +199,97 @@ function NoCity({ fleets, inHand }: { fleets: readonly FleetView[]; inHand: Flee
   )
 }
 
+
+/** HQ'S BOOKS' DOOR (slice 2, X2: the Office's faces; 2026-11-24, simplify S1): Invest folds open in place. The Report's door is the
+ *  Ledger's own (corp/LedgerArea.tsx): one door per book. X6 (live/levelGate.ts): a door the gate holds stands dimmed, the level that
+ *  opens it on it. */
+const HQ_DOORS: readonly { id: 'invest'; icon: IconName; label: TKey }[] = [{ id: 'invest', icon: 'invest', label: 'command.f_invest' }]
+
 /** Everything that reads served city data — mounted only once the world is up. */
-function CityBody({
-  port,
-  draftFleetId,
-}: {
-  port: SnapshotPort
-  draftFleetId: string | null
-}) {
-  const fleets = useWorld((s) => s.fleets)
-  const allegiance = useWorld((s) => s.allegiance)
-
-  // The fleet acting for this city: one of yours lying here, else nobody (a read-only city).
-  const { docked } = alongsideAt(fleets, port.code, draftFleetId)
-  const fleet = docked[0] ?? null
+function CityBody({ port }: { port: SnapshotPort }) {
   const [params] = useSearchParams()
-
-  // ONE HALL READ FEEDS THE WHOLE PAGE: the hall panel (the treasury, the influence book, the
-  // investors board) and its five-figure block — the city's gold, YOUR STATUS
-  // (`influence.you.points`) and the town's RELATIONSHIP (`dues.stance`). Nothing recomputed here.
-  const hallRead = useTownHall(port.id)
-  const hall = hallRead.view?.view ?? null
-  const hallRefusal = hallRead.view?.refusal ?? null
-
-  const employees = useMemo(
-    () => fleets.reduce((n, f) => n + f.ships.reduce((m, s) => m + s.crew, 0), 0),
-    [fleets],
-  )
-
-  // WHICH PLACE IS OPEN — the Town Hall until a tile is pressed.
-  // `?place=production` is the door the desk's Production tab and every old Storage link goes through.
-  const [selected, setSelected] = useState<CitySelection>(params.get('place') === PRODUCTION_PLACE ? PRODUCTION_PLACE : params.get('place') === PORT_PLACE ? PORT_PLACE : 'hall')
-  // 0499: HQ ASKED FOR ITS STORAGE (app/hqPlace.ts `openStorage`: a job that stopped on a full shed): the Production page opens, in
-  // place, and is brought into view. A count, followed here, so a second ask opens it again.
-  const storageAsks = useHqPlace((s) => s.storageAsks)
-  const [seenAsks, setSeenAsks] = useState(storageAsks)
-  if (storageAsks !== seenAsks) {
-    setSeenAsks(storageAsks)
-    setSelected(PRODUCTION_PLACE)
-  }
+  // `?place=port` (and the other doors): the door a link asks for (cityFaces.ts yardHref), opened once when the link lands, on arrival
+  // or from a press on HQ itself (a sheet's link to the Gear); the link stays the URL (Back from the fold leaves it shut)
+  const asked = params.get('place')
   useEffect(() => {
-    if (storageAsks === 0) return
-    const frame = requestAnimationFrame(() => document.querySelector('[data-testid="city-open-panel"]')?.scrollIntoView({ block: 'start' }))
-    return () => cancelAnimationFrame(frame)
-  }, [storageAsks])
-
-  return (
-    <CityFrame
-      port={port}
-      fleet={fleet}
-      docked={docked}
-      hall={hall}
-      hallRefusal={hallRefusal}
-      employees={employees}
-      allegiance={portNationOf(allegiance, port.code)}
-      selected={selected}
-      onSelect={setSelected}
-    />
-  )
+    if (asked === 'hall' || asked === 'market' || asked === 'production' || asked === 'port' || asked === 'inn') openHq({ sheet: 'place', place: asked as HqPlaceId, port: port.code })
+  }, [asked, port.code])
+  // 0499: HQ ASKED FOR ITS STORAGE (hqPlace.ts `openStorage`: a job that stopped on a full shed): the Production door opens. A count,
+  // followed here, so a second ask opens it again.
+  const storageAsks = useHqPlace((s) => s.storageAsks)
+  useEffect(() => {
+    if (storageAsks > 0) openHq({ sheet: 'place', place: 'production', port: port.code })
+  }, [storageAsks, port.code])
+  return <CityFrame port={port} />
 }
 
-/** The frame itself: header, the HQ split (plan + the open place's panel), the six tiles, the rail.
- *  The frame is box-stable across every press — the plan's MARK and the right panel are the only
- *  things a press changes. */
-function CityFrame({
-  port,
-  fleet,
-  docked,
-  hall,
-  hallRefusal,
-  employees,
-  allegiance,
-  selected,
-  onSelect,
-}: {
-  port: SnapshotPort
-  /** A fleet of yours lying HERE (the city's acting fleet), or null — a read-only city. */
-  fleet: FleetView | null
-  /** Your fleets lying here: Production picks among them. */
-  docked: readonly FleetView[]
-  hall: TownHallView | null
-  hallRefusal: Refusal | null
-  employees: number
-  allegiance: ReturnType<typeof portNationOf>
-  selected: CitySelection
-  onSelect: (s: CitySelection) => void
-}) {
+/** The page: the bar's place, the picture (its folds at its foot), the desk and its paper, then the books. */
+function CityFrame({ port }: { port: SnapshotPort }) {
   const t = useT()
-  const { nowMs } = useShellState()
-  const kind = useCityKinds()(port.code)
-  // THE LOADING METER, WHILE THE SCREEN IS STILL LOADING: the world steps ride `boot`, the hall
-  // step is this screen's own read. It is NOT part of the frame (it is gone at ready, when every
-  // frame proof runs), and it updates on step completion only.
-  const boot = useWorld((s) => s.boot)
-  const hallDone = hall !== null || hallRefusal !== null
-  // DAY/NIGHT is the world's ONE sun (chart/sun), at the game clock's hour, over THIS city — never a
-  // local-time hour: every player sees the same night, and it matches the Map's own day sheet.
-  const night = daylightAt({ lat: port.lat, lon: port.lon }, subsolarPoint(gameSunInstantMs(nowMs))) < 0.5
-
-  // THE RELATIONSHIP IS THE SERVER'S STANCE while the hall answers it (`public.power_stance`,
-  // between the nation you sail for and the city's holder): home / ally / peace / rival / war.
-  // While the dues block is not served it falls back to the two SERVED nations themselves — the
-  // same `world.allegiance` holder the header's flag reads and your own house's nation: same
-  // nation is a fact, different nations are a fact, never a guessed ally or war.
-  const houseNation = useWorld((s) => s.player?.nation ?? null)
-  const portNation = allegiance?.nation ?? null
-  const stance = hall?.dues?.stance ?? null
-  // 0319: lit, the Relationship reads what this country thinks of YOUR company, which the stance only starts (`dues.regard`, docs/WORLD_POWERS.md §2.1).
-  const regard = hall?.dues?.regard ?? null
-  const relation: Relation =
-    stance ?? (houseNation === null ? 'none' : portNation === null ? 'free' : houseNation === portNation ? 'home' : 'different')
-
-  // THE PLATES' FIGURES — each a served fact already on this page (the hall's one read, the port row, your fleets lying here).
   const locale = useLocale()
   const gate = useLevelGate()
-  const freeHold = docked.reduce((n, f) => n + f.free_hold, 0)
-  const crewHere = docked.reduce((n, f) => n + f.ships.reduce((m, s) => m + s.crew, 0), 0)
-  const plateFigure: Record<CitySelection, PlateFigure> = {
-    hall: { text: hall ? formatDucats(hall.purse.ducats) : '—', name: t('city.gold') },
-    market: { text: formatPct(port.tax_rate, 1), name: t('inn.marketTax') },
-    [PRODUCTION_PLACE]: { text: docked.length > 0 ? formatTons(freeHold) : '—', name: t('city.freeHold') },
-    port: { text: formatInt(docked.length), name: t('city.fleetsHere'), mark: 'anchor' },
-    inn: { text: formatInt(crewHere), name: t('city.crewHere'), mark: 'crew' },
-  }
-  const doorFigure: Record<(typeof HQ_DOORS)[number]['id'], PlateFigure | null> = {
-    invest: { text: hall ? formatInt(hall.you.holdings.reduce((n, h) => n + h.shares, 0)) : '—', name: t('city.yourShares') },
-    report: null,
-  }
-
+  // THE BOARD IS READ ONCE (useBoard: one world.hq_board question) and handed to the desk, the paper and the books; the money once
+  const board = useBoard()
+  const money = useMoney(board)
+  const wide = useWide()
   const [hqList, setHqList] = useState(false)
 
   return (
     <>
       {hqList && <HqCitiesPage here={port.code} onClose={() => setHqList(false)} />}
-      {/* THE PAGE (2026-11-04, owner row 267: *"everything is on left, too packed"* — the HQ takes the pattern Stats set, `Sheet layout="page"`,
-          docs/dev-log/2026-11-04-hq-design.md): the city's name for the title, the day or night beside it, then the six places as a row of
-          cards across the page, then MAIN | SIDE — MAIN the plan (the market's chart when the market is open), SIDE the tray's column: your purse
-          over the open place's panel. The page scrolls; nothing inside it does. */}
+      {/* THE PLACE, ON THE BAR: her city's flag and name, said once (the switch to her other HQ cities when she has some) */}
+      <BarPlace>
+        <span className="flex min-w-0 items-center gap-2" data-testid="city-header">
+          <PortFlag code={port.code} size="title" />
+          <HqCityName port={port} onOpen={() => setHqList(true)} />
+        </span>
+      </BarPlace>
       <main className="min-h-0 flex-1">
-        <Sheet
-          layout="page"
-          data-testid="city-page"
-          // THE CITY'S SKYLINE ACROSS THE TOP (2026-11-23, the visual overhaul's slice 7, principle 7): the harbour's regional picture
-          // (components/ui/Skyline.tsx; `skylineOf` the one table, from the served culture), behind the title. It takes no room: the
-          // title bar is the height it was, so every glass law below it stands where it stood.
-          // The picture keeps its own shape at the bar's height (a wide glass would otherwise crop it to its quay): copies stand side by
-          // side, every second one mirrored so the seams meet house to house.
-          backdrop={
-            <div className="flex h-full opacity-90" data-testid="city-skyline">
-              {SKYLINE_COPIES.map((i) => (
-                <Skyline key={i} kind={skylineOf(port.culture)} className={`h-full w-auto shrink-0 ${i % 2 === 1 ? '-scale-x-100' : ''}`} />
-              ))}
+        {/* NO SCROLL ANCHORING (2026-12-04): the browser moved HQ's scroll by itself when a fold went in or out under her (16 px at 390,
+            hq.inplace on CI); HQ's page stands where she put it, and a fold's close gives back the pixel of the press (Fold.tsx) */}
+        <div className="bv-scroll h-full overflow-y-auto [overflow-anchor:none]" data-sheet="" data-sheet-layout="page" data-testid="city-page">
+          <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 px-gutter pb-10 lg:gap-4">
+            {/* HQ's top slot: a fold opened from no part of HQ (a link's sheet, an arrival) unfolds here, at the picture's foot too */}
+            <div>
+              <HqPicture port={port} />
+              <div data-fold-slot="top" />
             </div>
-          }
-          title={
-            // THE NAME TURNS ONLY AT A SPACE, AND THE KIND GOES UNDER IT WHOLE (2026-11-14, owner row 318): on a 320-px glass "Port Royal",
-            // "Island capital" and the day stood on one line, each of the two turned in half. The flag and the name are one piece.
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5" data-testid="city-header">
-              <span className="flex min-w-0 items-center gap-3">
-                <PortFlag code={port.code} size="title" />
-                <HqCityName port={port} onOpen={() => setHqList(true)} />
-              </span>
-              {kind && (
-                <span className="whitespace-nowrap text-t-label font-normal text-ink-muted" data-testid="city-kind">
-                  {t(kind.label)}
-                </span>
-              )}
-            </span>
-          }
-          trailing={
-            <span
-              className="rounded-chip bg-surface-2 px-3 py-1 text-t-label text-ink-muted"
-              data-testid="city-phase"
-              data-phase={night ? 'night' : 'day'}
-            >
-              {night ? t('city.night') : t('city.day')}
-            </span>
-          }
-        >
-          {/* THE METER STANDS OVER THE PAGE, NOT IN IT (2026-11-25, "nothing on a page moves by itself"). It stood in the flow above the company
-              block, and when the hall's read answered it left and everything went up 44 px. Its holder now takes no place in the page's
-              list (`absolute`): the meter lies over the top line of the Rank strip, on that strip's own surface, and when it leaves
-              nothing under it has anywhere to go. */}
-          <div className="relative">
-            {/* HQ's top slot: a page opened from no part of HQ (a link's sheet) unfolds here */}
-            <div data-fold-slot="top" />
-            {!hallDone && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 z-10 rounded-tile bg-surface px-3 pt-1" data-testid="city-load-host">
-                <LoadMeter steps={loadStepsFor(t, boot, hallDone)} data-testid="city-load" />
-              </div>
-            )}
-            {/* THE COMPANY FIRST (2026-11-24, docs/design/hq-corp-2026-11-24.md C1): the Rank strip (net per hour and why), the workers,
-                the best moves, the home Storage and the Ledger, in corp/HqCompany.tsx's one order; the city's plates stand under it. */}
-            <HqCompany port={port} />
-          </div>
-          {/* THE PLACES AS PLATES (2026-11-23, the visual overhaul's slice 7): each building and each door is a plate — its mark on a gold
-              disc, its word, and ONE figure, a fact of that place already on this page (no plate asks a read of its own): the hall the city's
-              gold, the market its tax, production the free hold of your fleets here, the port your fleets here, the inn their crew;
-              Invest your shares here. Report has no figure here: its one figure, the week's profit, is a read of its own. Each figure's word
-              is its accessible name. From `lg` the five buildings and the two doors stand on ONE row (5 : 2), so the plan still stands whole
-              on the first glass (law h). */}
-          <FoldArea>
-          <div className="flex flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-[5fr_2fr] xl:gap-6">
-            {/* THE FIVE PLACES — a row of cards across the page, always there: a press swaps the plan and the side panel and moves nothing here
-                (owner, 2026-10-31: "in buildings 6 building tappable should always be inside"). */}
-            <nav aria-label={t('city.buildings')} data-testid="city-buildings">
-              {/* FIVE TILES LEAVE NO HOLE (2026-11-14, the second look pass): on a phone the words do not fit five across ("Production" is
-                  71 px in a 53-px cell at 320), and three columns left an empty sixth cell. So the phone's rail is two over three on six
-                  tracks: the first two tiles take three tracks each, the rest two. From `sm` it is one row of five, as before. */}
-              <div className="grid grid-cols-6 gap-3 sm:grid-cols-5 md:gap-4 xl:gap-6" data-testid="city-building-grid">
-                {CITY_TILES.map((b, i) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => onSelect(b.id)}
-                    aria-pressed={selected === b.id}
-                    data-testid={`city-building-${b.id}`}
-                    className={`${i < 2 ? 'col-span-3' : 'col-span-2'} sm:col-span-1 ${plateClass(selected === b.id ? 'on' : 'off')}`}
-                  >
-                    <Plate icon={b.icon} word={t(b.label)} figure={plateFigure[b.id]} />
-                  </button>
-                ))}
-              </div>
-            </nav>
-
-            {/* INVEST AND REPORT ARE HQ'S DOORS (2026-11-23, the visual overhaul's slice 2, roadmap X2; 2026-11-24, simplify S1): each opens
-                its sheet OVER HQ (hqPlace.ts, HqSheet.tsx) — never a page on another tab — and its back, Escape and the browser's back
-                return to HQ as it was. X6 (live/levelGate.ts, the one level gate): a door the gate holds is no door — its plate stands
-                dimmed, its figure the level that opens it (the one unlock line). */}
-            <nav aria-label={t('city.books')} data-testid="city-office">
-              <div className="grid grid-cols-2 gap-3 md:gap-4 xl:gap-6">
+            <HqDesk port={port} board={board} money={money} />
+            <HqCompany port={port} money={money} />
+            {/* THE BOOKS' DOOR: Invest, a line button that folds open under this row (the Report's is the Ledger's) */}
+            <FoldArea>
+              <nav aria-label={t('city.books')} className="grid grid-cols-1 gap-3 border-t border-hairline pt-4 sm:max-w-xs" data-testid="city-office">
                 {HQ_DOORS.map((d) =>
                   gate.shut(d.id) ? (
-                    <div key={d.id} data-testid={`city-office-${d.id}-held`} className={plateClass('held')}>
-                      <Plate icon={d.icon} word={t(d.label)} figure={{ text: `${levelName(locale, FROM.track)} ${FROM.level}`, name: t('city.opensAt'), mark: 'levelUp' }} />
-                    </div>
+                    <span key={d.id} data-testid={`city-office-${d.id}-held`} className="flex min-h-11 items-center justify-center gap-2 rounded-control text-t-label text-ink-faint">
+                      <Icon name="levelUp" size={16} />
+                      {t(d.label)} · {levelName(locale, FROM.track)} {FROM.level}
+                    </span>
                   ) : (
-                    <button key={d.id} type="button" onClick={() => openHq({ sheet: d.id })} data-testid={`city-office-${d.id}`} className={plateClass('off')}>
-                      <Plate icon={d.icon} word={t(d.label)} figure={doorFigure[d.id]} />
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => toggleHq({ sheet: d.id })}
+                      {...FOLD}
+                      data-testid={`city-office-${d.id}`}
+                      className="flex min-h-11 items-center justify-center gap-2 rounded-control border border-plate-edge text-t-label font-semibold text-accent transition hover:bg-accent/10"
+                    >
+                      <Icon name={d.icon} size={18} />
+                      {t(d.label)}
+                      <FoldMark size={14} />
                     </button>
                   ),
                 )}
-              </div>
-            </nav>
+              </nav>
+            </FoldArea>
+            {/* a phone's More: the board's next moves at the foot of the page (the wide desk has them in its third column, HqDesk.tsx) */}
+            {!wide && (
+              <FoldArea>
+                <MoreMoves board={board} />
+              </FoldArea>
+            )}
           </div>
-          </FoldArea>
-
-          {selected === PRODUCTION_PLACE ? (
-            <div data-testid="city-open-panel">
-              <div data-testid="city-face-panel" data-building={PRODUCTION_PLACE}>
-                <FoldArea>
-                  <PortProduction key={port.id} port={port} docked={docked} />
-                </FoldArea>
-              </div>
-            </div>
-          ) : (
-            <PageSplit
-              sideFirst
-              data-testid="city-top"
-              main={
-                <Card title={allegiance ? <CityFlag allegiance={allegiance} /> : undefined} data-testid="city-plan">
-                  {/* THE PLAN, the full town, never cropped (CityScene fits the whole square plate inside the box with `xMidYMid meet`); the box is
-                      the same square for every place (the market's chart, on a phone, stands at its own height: it is a card that must not scroll inside itself), so a press moves the plan's mark and nothing else. The market's left region is its CHART
-                      (owner, 2026-10-31: "when pressing a market, instead of city, i would like to have a graph shown"). */}
-                  <div
-                    className={`mx-auto w-full max-w-[clamp(20rem,calc(100dvh-22rem),44rem)] overflow-hidden ${selected === 'market' ? 'lg:aspect-square' : 'aspect-square'}`}
-                    data-testid="city-info-image"
-                  >
-                    {selected === 'market' ? <MarketLeft port={port} /> : <CityScene sizeTier={port.size_tier} night={night} seed={port.code} />}
-                  </div>
-                </Card>
-              }
-              side={
-                selected === 'hall' ? (
-                  <FoldArea>
-                    <CityHallPanel
-                      port={port}
-                      hall={hall}
-                      refusal={hallRefusal}
-                      employees={employees}
-                      relation={{ word: regard ? regardBandWord(regard.band) : t(RELATION_WORDS[relation]), stance, nation: portNation, band: regard?.band ?? null }}
-                    />
-                  </FoldArea>
-                ) : (
-                  <div data-testid="city-open-panel">
-                    <FoldArea>
-                      <CityFacePanel building={selected} port={port} fleet={fleet} />
-                    </FoldArea>
-                  </div>
-                )
-              }
-            />
-          )}
-        </Sheet>
+        </div>
       </main>
     </>
   )

@@ -46,8 +46,8 @@ export function WarehouseArea({ port }: { port: SnapshotPort }) {
       data-testid="corp-warehouse"
       data-state={asking ? 'asking' : shed ? 'shed' : 'none'}
     >
-      {/* one tile, one height: the bar's line (8 px) over the goods' line (24 px) */}
-      <div className="flex h-16 flex-col justify-between rounded-tile bg-surface p-3">
+      {/* on the desk, no box (2026-12-03): one height, the bar's line over the goods' line, under a brass hairline */}
+      <div className="flex h-16 flex-col justify-between border-t border-hairline pt-3">
         {asking ? (
           <Skeleton className="h-full w-full" />
         ) : !shed ? (
@@ -56,8 +56,8 @@ export function WarehouseArea({ port }: { port: SnapshotPort }) {
           </span>
         ) : (
           <>
-            <div className="flex h-2 items-center">
-              <Bar pct={shed.cap > 0 ? (shed.used / shed.cap) * 100 : 0} tone="accent" label={t('corp.warehouse')} className="w-full" />
+            <div className="flex h-3.5 items-center">
+              <Bar size="tall" pct={shed.cap > 0 ? (shed.used / shed.cap) * 100 : 0} tone="accent" label={t('corp.warehouse')} className="w-full" />
             </div>
             {/* one line: a mark that does not fit wraps under the line and is cut away whole */}
             <div className="flex h-6 flex-wrap items-center gap-x-4 gap-y-6 overflow-hidden" data-testid="corp-warehouse-goods">

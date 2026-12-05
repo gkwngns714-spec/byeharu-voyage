@@ -1,3 +1,4 @@
+import { DEAD_INK_CLASS } from './dead'
 import { Clip } from './Clip'
 import type { ReactNode } from 'react'
 import { useInTray } from './trayContext'
@@ -41,14 +42,14 @@ export type TileState = 'rest' | 'selected' | 'muted'
 // ON A SHEET a tile is `surface`; IN A TRAY — itself a surface — it steps up to `surface-2`, or it
 // has no shape at all (trayContext.ts). `selected` is a wash plus a hairline on either ground.
 const STATE: Record<TileState, string> = {
-  rest: 'bg-surface border border-transparent',
-  selected: 'bg-accent-soft border border-accent',
-  muted: 'bg-surface border border-transparent text-ink-faint',
+  rest: 'bg-surface border border-edge',
+  selected: 'bg-accent-soft border border-accent shadow-halo',
+  muted: 'bg-surface border border-edge text-ink-faint',
 }
 const STATE_IN_TRAY: Record<TileState, string> = {
-  rest: 'bg-surface-2 border border-transparent',
-  selected: 'bg-accent-soft border border-accent',
-  muted: 'bg-surface-2 border border-transparent text-ink-faint',
+  rest: 'bg-surface-2 border border-edge',
+  selected: 'bg-accent-soft border border-accent shadow-halo',
+  muted: 'bg-surface-2 border border-edge text-ink-faint',
 }
 
 /** The grid every field of tiles stands in. One line of CSS; see the header for what it retired. */
@@ -127,7 +128,7 @@ export function Tile({
           type="button"
           onClick={onClick}
           disabled={disabled}
-          className="flex min-h-11 w-full flex-wrap items-center gap-x-2 text-left disabled:opacity-45"
+          className={`flex min-h-11 w-full flex-wrap items-center gap-x-2 text-left ${DEAD_INK_CLASS}`}
         >
           {head}
         </button>
@@ -154,7 +155,7 @@ export function Tile({
 
   if (tap === 'whole') {
     return (
-      <button type="button" onClick={onClick} disabled={disabled} className={`${shell} disabled:opacity-45`} {...rest}>
+      <button type="button" onClick={onClick} disabled={disabled} className={`${shell} ${DEAD_INK_CLASS}`} {...rest}>
         {inside}
       </button>
     )

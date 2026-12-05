@@ -15,24 +15,34 @@ import type { IconName } from './icons'
 export function Empty({
   children,
   icon,
+  bare = false,
   className = '',
   ...rest
 }: {
   children: ReactNode
   /** The glyph of what would stand here (`icons.ts`): drawn on a disc over the line. Unset, the well is the line alone. */
   icon?: IconName
+  /** ONE QUIET LINE, no well: inside a block that already frames it (a desk block, a paper), where a well is a box in a box. */
+  bare?: boolean
   className?: string
 } & { 'data-testid'?: string }) {
+  if (bare) {
+    return (
+      <p className={`break-words text-t-label text-ink-muted ${className}`} data-empty-bare="" {...rest}>
+        {children}
+      </p>
+    )
+  }
   if (icon === undefined) {
     return (
-      <p className={`rounded-control bg-surface-2 px-3 py-3 text-t-caption text-ink-faint ${className}`} {...rest}>
+      <p className={`rounded-control border border-hairline px-3 py-3 text-t-caption text-ink-muted ${className}`} {...rest}>
         {children}
       </p>
     )
   }
   return (
-    <div className={`flex flex-col items-center gap-2 rounded-control bg-surface-2 px-3 py-4 text-center ${className}`} data-empty-mark={icon} {...rest}>
-      <span className="flex h-11 w-11 items-center justify-center rounded-chip bg-surface text-ink-muted" aria-hidden="true">
+    <div className={`flex flex-col items-center gap-2 rounded-control border border-hairline px-3 py-4 text-center ${className}`} data-empty-mark={icon} {...rest}>
+      <span className="flex h-11 w-11 items-center justify-center rounded-chip bg-surface-2 text-accent" aria-hidden="true">
         <Icon name={icon} size={24} strokeWidth={1.5} />
       </span>
       <p className="text-t-caption text-ink-muted">{children}</p>

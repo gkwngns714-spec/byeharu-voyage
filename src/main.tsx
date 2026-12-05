@@ -1,19 +1,22 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// Self-hosted fonts (@fontsource — bundled by Vite, no CDN, works offline on GitHub Pages).
-// These load the two families the src/index.css @theme tokens name: --font-sans ('Inter') and
-// --font-mono ('JetBrains Mono'). --font-serif is a SYSTEM stack and downloads nothing.
-// Weights: sans 400/500/600 · mono 400/500.
+// Self-hosted fonts (@fontsource: bundled by Vite, no CDN, works offline on GitHub Pages). ONE family is downloaded: Inter, the face of
+// everything read and every figure (src/index.css --font-sans). The NAME face (--font-name) is a SYSTEM serif and downloads nothing.
+// Weights: 400 words · 500 values · 600 headings · 700 figures and the brass button · 800 the hero figure.
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
-import '@fontsource/jetbrains-mono/400.css'
-import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/inter/700.css'
+import '@fontsource/inter/800.css'
 import './index.css'
 import { App } from './app/App'
+import { ErrorBoundary } from './app/ErrorBoundary'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {/* the outer net: a throw anywhere in the app is a plain refusal with a press, never a blank page (app/ErrorBoundary.tsx) */}
+    <ErrorBoundary whole>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

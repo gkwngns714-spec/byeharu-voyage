@@ -125,7 +125,9 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1280, height: 800 }])
         await expect(room.getByTestId('fleet-room-fleet').getByRole('meter')).toHaveAttribute('aria-valuemax', '6')
         // a founding purse pays the first ship step only: one Buy on the card, in her language
         await expect(room.getByTestId('fleet-room-buy')).toHaveCount(1)
-        await expect(room.getByTestId('fleet-room-buy')).toHaveText(w.buy)
+        // the price is the press (renewal 2026-12-03, b-port.mock.html "+ Ship 10,000"): it names the place and its price, and is read as Buy
+        await expect(room.getByTestId('fleet-room-buy')).toHaveAccessibleName(new RegExp(`^${w.buy} `))
+        await expect(room.getByTestId('fleet-room-buy')).toContainText('10,000')
         // nothing in the card is clipped, cut with dots, or pushed off the glass
         const cut = await room.evaluate((el) => [...el.querySelectorAll('span, li')].filter((n) => n.scrollWidth > n.clientWidth + 1 || (n.textContent ?? '').includes('…')).length)
         expect(cut, 'a step of the room card is cut').toBe(0)

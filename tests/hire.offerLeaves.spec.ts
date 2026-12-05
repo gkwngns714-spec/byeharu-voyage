@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { openMoves } from './hqMoves.fixture'
 import { serveHqLit } from './hqLit.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -30,7 +31,8 @@ test('the Inn on HQ → hire: her tile leaves the room, and the crew card leaves
   // The room turns over on the quarter hour (0119): a press across the edge is refused E_NOT_IN_THE_ROOM (captains.roster.spec.ts).
   await ready(page, { quietMs: 60_000 })
   await expect(page.getByTestId('hq-board')).toBeVisible({ timeout: 180_000 })
-  // the board draws three cards; the Crew chip (drawn only while there is such a card) brings hers up
+  // More unfolds every card (HQ is a place, 2026-12-03); the Crew chip (drawn only while there is such a card) brings hers up
+  await openMoves(page)
   const crewChip = page.getByTestId('hq-filter-crew')
   await expect(crewChip, 'HQ has no Crew chip: no captain is offered').toHaveCount(1, { timeout: 180_000 })
   await crewChip.click()
@@ -72,7 +74,8 @@ test('HQ crew card (served, 0480 lit): one press hires her and the card leaves',
   await page.goto('city')
   await ready(page, { quietMs: 60_000 })
   await expect(page.getByTestId('hq-board')).toHaveAttribute('data-source', 'served', { timeout: 180_000 })
-  // the board draws three cards; the Crew chip (drawn only while there is such a card) brings hers up
+  // More unfolds every card (HQ is a place, 2026-12-03); the Crew chip (drawn only while there is such a card) brings hers up
+  await openMoves(page)
   const crewChip = page.getByTestId('hq-filter-crew')
   await expect(crewChip, 'HQ has no Crew chip: no captain is offered').toHaveCount(1, { timeout: 180_000 })
   await crewChip.click()

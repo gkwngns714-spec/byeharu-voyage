@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Clip, Icon, useWide } from '../components/ui'
 import { useRouteSheet } from '../features/map/routeSeed'
-import { openOfficeCity } from '../features/command/officeView'
+import { hqHref } from '../app/hqPlace'
+import { yardHref } from './cityFaces'
 import { formatInt, formatRealShort } from '../lib/format'
 import { properName, useT } from '../lib/i18n'
 import { worldFirstVoyages, type FirstVoyages } from '../lib/rpc'
@@ -89,9 +90,9 @@ export function FirstVoyageLine() {
       : v.code === 'trading'
         ? () => navigate('/you')
         : v.code === 'captain'
-          ? () => navigate(openOfficeCity('inn'))
+          ? () => navigate(hqHref({ place: 'inn' }))
           : v.code === 'hull'
-            ? () => navigate(openOfficeCity('building_yard'))
+            ? () => navigate(yardHref(null))
             : null
 
   const body = (

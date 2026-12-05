@@ -109,7 +109,7 @@ function RoutesBody({ title }: { title: string }) {
       title={title}
       layout="page"
       data-testid="routes"
-      trailing={read === null ? undefined : <span className="text-t-caption text-ink-faint">{t('routes.read', { when: read })}</span>}
+      trailing={read === null ? null : <span className="text-t-caption text-ink-faint">{t('routes.read', { when: read })}</span>}
     >
       {board === null ? (
         loading ? (

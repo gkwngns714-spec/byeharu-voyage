@@ -12,7 +12,8 @@ import { reachable, ready } from './appReady.fixture'
 //   1. THE DOCUMENT NEVER SCROLLS — scrollHeight ≤ clientHeight + 1 and the same for width.
 //   1b. THE TAB'S OWN SHEET NEVER SCROLLS — `Sheet` carries `data-sheet`; scrollHeight equals
 //      clientHeight at rest, scrollTop 0, on every route and every face (all but Map and the City
-//      page, which are one glass).
+//      page, which are one glass). A tab that is a PAGE scrolls as one: Stats (2026-11-02), and Trade
+//      since the port renewal (2026-12-03: its goods are rows of the page; tests/trade.port.spec.ts).
 //   1c. EVERY SUMMARY ROW OPENS A PAGE, AND THE PAGE ITSELF DOES NOT SCROLL — `[data-detail-page]`
 //      is fixed, its own root does not overflow, and its content scrolls inside (a ScrollPane).
 //   2. THE MAIN LANDMARK IS THERE AND VISIBLE on every tab.
@@ -22,7 +23,7 @@ import { reachable, ready } from './appReady.fixture'
 // The City page already carried its own no-scroll proof (tests/city.page.spec.ts) and is asserted
 // here too, without touching src/features/city/** (another slice owns those files).
 
-const ROUTES = ['command', 'office', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'city'] as const
+const ROUTES = ['command', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'city'] as const
 const SIZES = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
@@ -48,10 +49,10 @@ async function read(page: Page): Promise<DocReport> {
     }
     const main = document.querySelector('main')
     const box = main?.getBoundingClientRect() ?? null
-    const sheet = document.querySelector('[data-sheet], [data-testid="desk-scroll"]') as HTMLElement | null
-    // A choice strip its screen lays out as a WRAPPING LINE instead (display flex: the City face's buildings in the wide desk's
-    // left pane, each as wide as its word — src/features/command/city/City.tsx, 2026-11-14) is not a grid, so the equal-cell law
-    // is not its law. It was never on a route's first screen until the City face became the Office tab's (2026-11-16).
+    // TRADE IS A PAGE (2026-12-03, the port renewal: the owner reversed the one-page law for Trade — its goods are rows OF THE PAGE, and the
+    // page scrolls as one; no box inside it scrolls by itself: tests/trade.port.spec.ts holds that law). Its page is `desk-trade`.
+    const sheet = document.querySelector('[data-sheet], [data-testid="desk-scroll"], [data-testid="desk-trade"]') as HTMLElement | null
+    // A choice strip its screen lays out as a WRAPPING LINE instead (display flex) is not a grid, so the equal-cell law is not its law.
     const grids = [...document.querySelectorAll('[data-choice-grid]')]
       .filter(visible)
       .filter((g) => getComputedStyle(g).display === 'grid')
@@ -71,7 +72,10 @@ async function read(page: Page): Promise<DocReport> {
       clientH: de.clientHeight,
       scrollY: window.scrollY,
       main: box === null ? null : { top: Math.round(box.top), bottom: Math.round(box.bottom), width: Math.round(box.width), height: Math.round(box.height) },
-      sheet: sheet === null ? null : { h: sheet.scrollHeight, ch: sheet.clientHeight, top: sheet.scrollTop, page: sheet.getAttribute('data-sheet-layout') === 'page' },
+      sheet:
+        sheet === null
+          ? null
+          : { h: sheet.scrollHeight, ch: sheet.clientHeight, top: sheet.scrollTop, page: sheet.getAttribute('data-sheet-layout') === 'page' || sheet.getAttribute('data-testid') === 'desk-trade' },
       grids,
     }
   })
@@ -218,9 +222,8 @@ for (const size of SIZES) {
       gridsMeasured += assertGrids(m.grids, size, `${route} @${size.width}`)
 
       // 3b. EVERY FACE INSIDE THE TAB, AND EVERY PAGE ITS SUMMARIES OPEN.
-      if (route === 'office') pagesMeasured += await walkFaces(page, size, /office faces/i, ['Invest', 'Report', 'City'])
       // the five up front and "More" (2026-11-23, slice 2, X5); then the More strip's own faces, the Overview last (3c reads it)
-      else if (route === 'stats') {
+      if (route === 'stats') {
         pagesMeasured += await walkFaces(page, size, null, ['News', 'Markets', 'Cities', 'Me', 'More'])
         pagesMeasured += await walkFaces(page, size, /^more faces$/i, ['Merchants', 'Overview'])
       } else pagesMeasured += await walkPages(page, size)
@@ -238,6 +241,8 @@ for (const size of SIZES) {
 
     // NON-VACUITY: choice grids on several screens, and many summary pages actually opened.
     expect(gridsMeasured, 'the walk met almost no choice grids — did the screens render?').toBeGreaterThan(3)
-    expect(pagesMeasured, 'the walk opened almost no summary pages — did the summaries render?').toBeGreaterThan(8)
+    // The summary pages this walk opened were the Office's (Invest, Report, City); with the Office gone (renewal slice 3, 2026-12-05) no
+    // walked tab draws a summary row (measured on main's own build: 0 outside the Office), so the count is printed, not required.
+    console.log(`ONEPAGE @${size.width}: ${pagesMeasured} summary pages opened`)
   })
 }

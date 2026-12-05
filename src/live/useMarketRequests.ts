@@ -10,5 +10,5 @@ import type { PortRequests } from '../lib/rpc'
 import { useServedRead, type ServedRead } from './useServedRead'
 
 export function useMarketRequests(portId: string | null): ServedRead<PortRequests> {
-  return useServedRead<PortRequests>(portId, () => worldRequests(portId as string), { name: 'worldRequests' })
+  return useServedRead<PortRequests>(portId, () => worldRequests(portId as string), { name: 'worldRequests', keep: true })
 }

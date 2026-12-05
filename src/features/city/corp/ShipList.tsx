@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Button, Clip, Row, SheetSection } from '../../../components/ui'
+import { Button, Clip, FOLD, FoldMark, Row, SheetSection } from '../../../components/ui'
 import { openHq } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
 import { fleetCrew, whereabouts, whereLine } from '../../../domain/fleet'
@@ -56,9 +56,11 @@ function FleetLine({ fleet, where, ashore, onShip }: { fleet: FleetView; where: 
           variant="secondary"
           disabled={!docked}
           onClick={() => fleet.port !== null && openHq({ sheet: 'inn', port: fleet.port, fleet: fleet.id })}
+          {...(docked ? FOLD : {})}
           data-testid="company-inn"
         >
           {t('city.inn')}
+          {docked && <FoldMark />}
         </Button>
       </div>
       <FigureLine testid="company-fleet-facts">

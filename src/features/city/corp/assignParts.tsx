@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { GroupHeading, Note } from '../../../components/ui'
+import { DEAD_INK_CLASS, GroupHeading, Note } from '../../../components/ui'
 import type { Refusal } from '../../../lib/rpc'
 
 // THE PARTS OF THE ASSIGN SHEET its three actions share (AssignSheet.tsx, RoundAssign.tsx): a step, a line of the foot, the foot.
@@ -20,7 +20,7 @@ export function ChoiceRow({ on, ...rest }: { on: boolean } & Omit<ComponentProps
     <button
       type="button"
       aria-pressed={on}
-      className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-control px-3 text-left transition ${on ? 'bg-accent-soft ring-1 ring-inset ring-accent' : 'bg-surface hover:bg-surface-2'} disabled:opacity-45`}
+      className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-control px-3 text-left transition ${on ? 'bg-accent-soft ring-1 ring-inset ring-accent' : 'bg-surface hover:bg-surface-2'} ${DEAD_INK_CLASS}`}
       {...rest}
     />
   )

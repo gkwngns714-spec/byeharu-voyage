@@ -1,6 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { toPlaces } from './hqPlaces.fixture'
 import { NAV_CELLS, tabWord } from '../src/app/navTabs'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -57,10 +56,10 @@ const SIZES = [
   { width: 1280, height: 800 },
 ] as const
 
-/** Every route this pass walks. `command` is the Trade desk; `office` its old City · Invest · Report faces (2026-11-16); `city` is
+/** Every route this pass walks. `command` is the Trade desk; `city` is
  *  the HQ page with its own rail. The City's BUILDING faces are owned by the city slice and are
  *  measured only by its own spec today (the audit's evidence is in the dev-log). */
-const ROUTES = ['command', 'office', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'you', 'city'] as const
+const ROUTES = ['command', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'you', 'city'] as const
 
 /** The tab screens that print a Sheet title, and the route each one's rail word belongs to. */
 const TITLED = [
@@ -79,7 +78,6 @@ const TITLED = [
 // pressed after "More" has opened its strip; every one of the ten is still walked.
 const STATS_FACES = ['News', 'Markets', 'Cities', 'Pirates', 'Me', 'Overview', 'Merchants', 'Navy', 'Cargo', 'Ships'] as const
 const STATS_MORE = new Set<string>(['Overview', 'Merchants', 'Navy', 'Cargo', 'Ships'])
-const OFFICE_FACES = ['City', 'Invest', 'Report'] as const
 
 /** THE ONE DECLARED PLACE FOR A SUB-44 CONTROL — NOW EMPTY (consistency row 33 fixed: the Command
  *  desk City face's `City view` is the md 44-px size, and #426 removed the city faces' Back).
@@ -173,10 +171,13 @@ async function snapshot(page: Page): Promise<Snapshot> {
       }))
 
     const de = document.documentElement
-    const sheet = document.querySelector('[data-sheet], [data-testid="desk-scroll"]') as HTMLElement | null
+    // TRADE IS A PAGE (2026-12-03, the port renewal): its goods are rows of the page, which scrolls as one (tests/trade.port.spec.ts)
+    const sheet = document.querySelector('[data-sheet], [data-testid="desk-scroll"], [data-testid="desk-trade"]') as HTMLElement | null
     return {
       doc: { sw: de.scrollWidth, cw: de.clientWidth, sh: de.scrollHeight, ch: de.clientHeight },
-      sheet: sheet ? { sh: sheet.scrollHeight, ch: sheet.clientHeight, top: sheet.scrollTop, page: sheet.getAttribute('data-sheet-layout') === 'page' } : null,
+      sheet: sheet
+        ? { sh: sheet.scrollHeight, ch: sheet.clientHeight, top: sheet.scrollTop, page: sheet.getAttribute('data-sheet-layout') === 'page' || sheet.getAttribute('data-testid') === 'desk-trade' }
+        : null,
       pageRoot: dialog ? { sh: dialog.scrollHeight, ch: dialog.clientHeight, top: dialog.scrollTop } : null,
       hscroll,
       controls,
@@ -212,25 +213,25 @@ function violations(s: Snapshot, where: string, opts: { dashes?: boolean } = {})
   return out
 }
 
-/** ROW 37's LAW (consistency audit): a good card draws a price line ONLY where the SERVED series
- *  has two or more points (`data-points`, off world.price_series via dayLine); below two it draws
- *  NOTHING — the absence is drawn as an absence, never as a dash. Read from the DOM, so the claim
- *  is made against the served number itself. */
+/** ROW 37's LAW (consistency audit): an absent figure is drawn as an ABSENCE, never as a dash. It held the goods card's price line
+ *  (a line only where the served series has two or more points). Since the port renewal (2026-12-03) a good's row or crate draws no
+ *  line at all (the price's past stands in its bill's More, which says "no data" in words below two points): what is held now is that
+ *  no good on Trade prints a dash in place of a figure, and that every good carries its price. */
 async function sparkAbsence(page: Page, where: string): Promise<string[]> {
   return page.evaluate((where) => {
     const out: string[] = []
-    for (const card of Array.from(document.querySelectorAll('[data-testid="trade-good"]'))) {
-      const spark = card.querySelector('[data-testid="trade-good-spark"]')
-      if (!spark) {
-        out.push(`${where}: a good card has no spark slot`)
-        continue
+    const goods = Array.from(document.querySelectorAll('[data-testid="desk-trade"] [data-testid="trade-good"]'))
+    if (goods.length === 0) out.push(`${where}: no good on Trade`)
+    for (const card of goods) {
+      const good = card.getAttribute('data-good')
+      for (const e of Array.from(card.querySelectorAll('b, span'))) {
+        const own = Array.from(e.childNodes)
+          .filter((n) => n.nodeType === 3)
+          .map((n) => (n.textContent ?? '').trim())
+          .join('')
+        if (/^[—–-]$/.test(own)) out.push(`${where}: ${good} prints a dash where a figure is owed`)
       }
-      const points = Number(spark.getAttribute('data-points') ?? '0')
-      const drawn = spark.querySelector('svg') !== null
-      const text = (spark.textContent ?? '').trim()
-      if (points >= 2 && !drawn) out.push(`${where}: a good with ${points} served points draws no line`)
-      if (points < 2 && (drawn || text !== ''))
-        out.push(`${where}: a good with ${points} served points draws ${drawn ? 'a line' : `"${text}"`} — the absence must be drawn as absence`)
+      if (!/\d/.test(card.querySelector('b + span')?.textContent ?? '')) out.push(`${where}: ${good} carries no price`)
     }
     return out
   }, where)
@@ -354,7 +355,8 @@ test.describe('the screen says the rail’s word', () => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await page.setViewportSize(SIZES[0])
       await screen(page, route)
-      const title = (await page.locator('[data-testid="sheet-header"] h1').innerText()).trim()
+      // the screen's name is the page's one <h1>, in the top bar (BarPlace, 2026-12-03)
+      const title = (await page.locator('[data-testid="page-title"]').innerText()).trim()
       const cell = page.getByTestId(`nav-cell-${to}`)
       let word: string
       if ((await cell.count()) > 0) {
@@ -413,7 +415,14 @@ for (const size of SIZES) {
       if (route !== 'stats') panelsMet += await panelsHere()
       // THE CITY'S FIGURES ARE SERVED, NOT PLACEHOLDERS: wait for the hall read before the dash
       // sweep, or a slow first read would be mistaken for a dash where a figure is owed.
-      if (route === 'city') await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
+      if (route === 'city') await page.getByTestId('city-picture').waitFor({ timeout: 60_000 })
+      // THE DESK'S OPEN BILL (2026-12-03, the port renewal: on wide glass a good's bill stands open in its column): its figures are the
+      // trade's served reads, so the sweep waits for them to land (bounded, never throwing: a dash that stays is still caught below).
+      if (route === 'command')
+        await expect
+          .poll(() => page.locator('[data-testid="bill-figures"] [data-figure] > span:last-child').evaluateAll((es) => es.filter((e) => /^—/.test((e.textContent ?? '').trim())).length), { timeout: 60_000 })
+          .toBe(0)
+          .catch(() => undefined)
       // The desk is held to the dash ban too (row 37 fixed): its good sparkline draws nothing below
       // two served points, and `sparkAbsence` below proves every gap is the served absence itself.
       failures.push(...violations(await snapshot(page), `${size.width} ${route}`))
@@ -433,14 +442,8 @@ for (const size of SIZES) {
           pagesOpened += await walkPages(page, failures, `${size.width} stats/${face}`)
         }
       } else if (route === 'command') {
-        // ROW 37: every good card's spark is a line iff the SERVED series holds two or more points.
+        // ROW 37: an absent figure is drawn as an absence, never a dash (the goods' price lines left with the cards, 2026-12-03)
         failures.push(...(await sparkAbsence(page, `${size.width} desk/Trade`)))
-      } else if (route === 'office') {
-        for (const face of OFFICE_FACES) {
-          if (!(await pressFace(page.getByRole('tablist', { name: 'Office faces' }), face, `${size.width} office/${face}`, failures))) continue
-          await page.waitForTimeout(400)
-          failures.push(...violations(await snapshot(page), `${size.width} office/${face}`))
-        }
       } else if (route === 'fleets') {
         // HER PAGE IS THE ONE DETAIL (owner, 2026-10-31): every fleet row opens it, and it obeys
         // the page law like any other.
@@ -478,62 +481,9 @@ for (const size of SIZES) {
   })
 }
 
-// ── THE CITY PAGE — the doors, the figures and the glass (passing today) ────────────────────────
-for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }] as const) {
-  test(`HQ at ${size.width}×${size.height}: every building door visible, the page's own scroll, the rail at the foot`, async ({ page, request, baseURL }) => {
-    test.setTimeout(300_000)
-    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-    await page.setViewportSize(size)
-    await screen(page, 'city')
-    // 2026-11-23 (the HQ command board, docs/design/hq-command-2026-11-23.md): the board stands first and the doors under it, so the
-    // doors are whole on the glass once she has scrolled to them (the places' own glass, as hq.design's laws (g) and (h) read it)
-    await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
-    await toPlaces(page)
-    const m = await page.evaluate(() => {
-      const pick = (id: string) => {
-        const el = document.querySelector(`[data-testid="${id}"]`)
-        if (!el) return null
-        const r = el.getBoundingClientRect()
-        return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }
-      }
-      const tiles = [...document.querySelectorAll('[data-testid^="city-building-"]')]
-        .filter((e) => /^city-building-(hall|market|production|port|inn)$/.test(e.getAttribute('data-testid') ?? ''))
-        .map((e) => {
-          const r = e.getBoundingClientRect()
-          return {
-            id: e.getAttribute('data-testid') ?? '',
-            w: Math.round(r.width),
-            h: Math.round(r.height),
-            inView: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1,
-          }
-        })
-      const de = document.documentElement
-      return {
-        tiles,
-        boxes: { header: pick('city-header'), buildings: pick('city-buildings'), split: pick('city-top'), grid: pick('city-building-grid'), rail: pick('city-rail'), hall: pick('city-hall-panel'), image: pick('city-info-image') },
-        doc: { sw: de.scrollWidth, cw: de.clientWidth, sh: de.scrollHeight, ch: de.clientHeight },
-      }
-    })
-    expect(m.doc.sh, 'the HQ page scrolls down').toBeLessThanOrEqual(m.doc.ch + 1)
-    expect(m.doc.sw, 'the HQ page scrolls sideways').toBeLessThanOrEqual(m.doc.cw + 1)
-    expect(m.tiles.length, 'the HQ frame must show all five doors (Hall · Market · Production · Port · Inn)').toBe(5)
-    for (const t of m.tiles) {
-      expect(t.inView, `${t.id} is pushed off the glass at ${size.width}`).toBe(true)
-      expect(t.h, `${t.id} is ${t.h}px tall`).toBeGreaterThanOrEqual(44)
-      expect(t.w, `${t.id} is ${t.w}px wide`).toBeGreaterThanOrEqual(44)
-    }
-    // THE FRAME'S ORDER AND AIR (owner, 2026-10-31: "Pack them up … without scrolling down"): the
-    // six doors stand above the split, the figures below it, and the rail follows the figures with
-    // no dead band. (2026-11-11: the frame's "Your earnings" card is gone, the status strip prints the purse; the split is read by its own box.)
-    const b = m.boxes
-    expect(b.header !== null && b.buildings !== null && b.grid !== null && b.split !== null && b.rail !== null, 'a HQ frame block is missing').toBe(true)
-    expect(b.grid!.b, 'the six doors overlap the split below them').toBeLessThanOrEqual(b.split!.t + 1)
-    // (2026-11-04, the HQ is a page: row 267 reverses the packed frame — the page scrolls above a rail that stays on the glass's foot, so the "no dead band"
-    // law of the 100dvh frame becomes "the rail stands at the glass's bottom edge"; the doors stand above the panel.)
-    expect(Math.abs(b.rail!.b - size.height), 'the rail is not at the glass foot').toBeLessThanOrEqual(1)
-    expect(b.rail!.b, 'the rail hangs below the glass').toBeLessThanOrEqual(size.height + 1)
-  })
-}
+
+// HQ's frame tests (the six doors' grid, the split, the hall at 320) went with the frame itself (2026-12-03, the port: HQ is a picture
+// whose doors fold open under it; tests/hq.port.spec.ts holds its laws: a press moves no door, one history step, nothing sideways).
 
 // ── THE CITY RAIL IS THE SHELL RAIL (#426) ─────────────────────────────────────────────────────
 test('the City rail equals the shell rail, cell for cell', async ({ page, request, baseURL }) => {
@@ -551,102 +501,6 @@ test('the City rail equals the shell rail, cell for cell', async ({ page, reques
   for (const [i, c] of city.entries()) expect(c.href).toBe(shell[i].href)
 })
 
-test('HQ: a building press changes only the split; the six doors and the frame stay at 390 and 320', async ({ page, request, baseURL }) => {
-  test.setTimeout(300_000)
-  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-  const FRAME = ['city-header', 'city-buildings', 'city-building-grid', 'city-rail']
-  for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
-    await page.setViewportSize(size)
-    await screen(page, 'city')
-    await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
-    // the doors stand under the command board (2026-11-23): the frame is read where the player scrolls to them
-    await toPlaces(page)
-    const boxes = () =>
-      page.evaluate((ids: string[]) =>
-        ids
-          .map((id) => {
-            const el = document.querySelector(`[data-testid="${id}"]`)
-            if (!el) return `${id}:missing`
-            const r = el.getBoundingClientRect()
-            return `${id}:${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`
-          })
-          .join('|'), FRAME)
-    const before = await boxes()
-    // AT 390 THE HALL ITSELF NEEDS NO SCROLL (owner: "right now city hall i need to scroll down").
-    if (size.width === 390) {
-      const fit = await page.getByTestId('city-hall-scroll').evaluate((el) => ({ sh: (el as HTMLElement).scrollHeight, ch: (el as HTMLElement).clientHeight }))
-      expect(fit.sh, 'the hall panel scrolls at 390').toBeLessThanOrEqual(fit.ch + 1)
-    }
-    // (Production takes the whole page under the doors, owner 2026-11-06: tests/city.production.spec.ts holds it.)
-    for (const b of ['hall', 'market', 'port', 'inn']) {
-      await page.getByTestId(`city-building-${b}`).click()
-      await page.waitForTimeout(350)
-      if (b === 'hall') {
-        expect(await page.getByTestId('city-face-panel').count(), 'the hall opened a face panel').toBe(0)
-        await expect(page.getByTestId('city-hall-panel')).toBeVisible()
-      } else {
-        const panel = page.getByTestId('city-face-panel')
-        await expect(panel).toBeVisible()
-        await expect(panel).toHaveAttribute('data-building', b)
-        const w = (await panel.boundingBox())!.width
-        expect(w, `the ${b} face is a full-screen layer, not the in-place panel`).toBeLessThan(size.width - 1)
-      }
-      expect(await boxes(), `pressing ${b} moved the HQ frame at ${size.width}`).toBe(before)
-      const m = await page.evaluate(() => ({
-        sw: document.documentElement.scrollWidth,
-        cw: document.documentElement.clientWidth,
-        sh: document.documentElement.scrollHeight,
-        ch: document.documentElement.clientHeight,
-      }))
-      expect(m.sh, `pressing ${b} scrolled the page at ${size.width}`).toBeLessThanOrEqual(m.ch + 1)
-      expect(m.sw, `pressing ${b} sheared the page sideways at ${size.width}`).toBeLessThanOrEqual(m.cw + 1)
-    }
-    // Back to the hall; the frame is still where it was.
-    await page.getByTestId('city-building-hall').click()
-    await expect(page.getByTestId('city-hall-panel')).toBeVisible()
-    expect(await boxes(), `returning to the hall moved the frame at ${size.width}`).toBe(before)
-  }
-})
-
-// THE HALL AT 320 — MEASURED, NOT EXCUSED (the city slice packed it: #429/#430). The old
-// `test.fixme` here excused a defect that no longer exists; a skip is a red in CI's counting, so
-// this is a real test now, held to the numbers measured on the served build (2026-11-01,
-// origin/main 0ef5281f): FOLDED — page 568/568, panel 278/278 (no scroll); EXPANDED — page
-// 568/568 (still flat), the book 125 px inside a 278-px panel, panel scroll 289/278: 11 px of
-// scroll INSIDE the panel and never on the page. A regression past those numbers fails here.
-test('HQ at 320: the page never scrolls; the folded hall fits, and the expanded book keeps its measured 11 px', async ({ page, request, baseURL }) => {
-  test.setTimeout(300_000)
-  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-  await page.setViewportSize({ width: 320, height: 568 })
-  await screen(page, 'city')
-  await page.getByTestId('city-hall-scroll').waitFor({ timeout: 60_000 })
-  const read = () =>
-    page.evaluate(() => {
-      const de = document.documentElement
-      const panel = document.querySelector('[data-testid="city-hall-scroll"]') as HTMLElement
-      const book = document.querySelector('[data-testid="city-hall-book"]')
-      return {
-        page: { sh: de.scrollHeight, ch: de.clientHeight },
-        panel: { sh: panel.scrollHeight, ch: panel.clientHeight },
-        book: book === null ? null : Math.round(book.getBoundingClientRect().height),
-      }
-    })
-
-  // FOLDED — the page is flat and the panel fits
-  const folded = await read()
-  expect(folded.page.sh, `the page scrolls at 320: ${folded.page.sh}/${folded.page.ch}`).toBeLessThanOrEqual(folded.page.ch + 1)
-  expect(folded.panel.sh, `the folded hall scrolls: ${folded.panel.sh}/${folded.panel.ch}`).toBeLessThanOrEqual(folded.panel.ch + 1)
-  expect(folded.book, 'the book stands open before its fold is pressed').toBeNull()
-
-  // EXPANDED — the page stays flat; the book scrolls INSIDE the panel by its measured 11 px
-  await page.getByTestId('city-hall-influence').click()
-  await expect(page.getByTestId('city-hall-book')).toBeVisible()
-  const open = await read()
-  expect(open.page.sh, `expanding the book scrolled the page at 320: ${open.page.sh}/${open.page.ch}`).toBeLessThanOrEqual(open.page.ch + 1)
-  const inner = open.panel.sh - open.panel.ch
-  expect(inner, `the expanded book no longer overflows its panel — re-state this truth: ${open.panel.sh}/${open.panel.ch}`).toBeGreaterThanOrEqual(0)
-  expect(inner, `the expanded book's internal scroll grew past its measured 11 px: ${open.panel.sh}/${open.panel.ch}`).toBeLessThanOrEqual(12)
-})
 
 // ── ONE HOME PER FACT (owner, 2026-10-31: *"no info duplicate info needed… this goes for every
 // parts of the game"*) ─────────────────────────────────────────────────────────────────────────
@@ -678,16 +532,16 @@ test('one home per fact: the captains board is Rank’s, the desk’s cargo door
   await expect(page.getByTestId('rank-list')).toBeVisible()
   if ((await page.getByTestId('rank-you').count()) === 0) failures.push('rank: the captains board does not name you')
 
-  // THE DESK — the cargo door carries no figure; the strip keeps the acting figure
+  // THE TRADE DESK — her hold's figure stands where she sells from it (2026-12-03, the port renewal, b-port.md's Sell crate: "Hold
+  // 0 / 180"); the old cargo door is gone, and no second door to her cargo stands beside it
   await screen(page, 'command')
-  await page.getByTestId('cargo-open').waitFor({ timeout: 60_000 })
-  const door = (await page.getByTestId('cargo-open').innerText()).trim()
-  if (/\d/.test(door)) failures.push(`desk/Trade: the cargo door carries a figure ("${door}") — Fleets is the home; the door must be a door`)
-  const strip = (await page.getByTestId('command-line').innerText()).trim()
-  if (!/\d/.test(strip)) failures.push('desk: the strip lost the acting cargo figure')
+  await page.getByTestId('trade-hold').waitFor({ timeout: 60_000 })
+  if ((await page.getByTestId('cargo-open').count()) !== 0) failures.push('desk/Trade: a second door to her cargo stands beside her Sell')
+  const hold = (await page.getByTestId('trade-hold').innerText()).trim()
+  if (!/\d/.test(hold)) failures.push(`desk/Trade: her Sell lost the hold's figure ("${hold}")`)
 
   // THE HALL'S FIVE FIGURES — the City screen only
-  for (const route of ['fleets', 'map', 'stats', 'rank', 'lanes', 'compendium', 'you', 'profile', 'ledger', 'command', 'office']) {
+  for (const route of ['fleets', 'map', 'stats', 'rank', 'lanes', 'compendium', 'you', 'profile', 'ledger', 'command']) {
     await screen(page, route)
     for (const id of ['city-population', 'city-gold', 'city-status', 'city-relationship', 'city-employees']) {
       if ((await page.getByTestId(id).count()) !== 0) failures.push(`${route} prints the hall's ${id}`)

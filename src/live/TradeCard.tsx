@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Button, GoodKind, Icon, KEEP_WORDS_CLASS, Sparkline, goodClassRow, goodIcon, masteredTone } from '../components/ui'
+import { Button, FOLD, FoldMark, GoodKind, useFolds, Icon, KEEP_WORDS_CLASS, Sparkline, goodClassRow, goodIcon, masteredTone } from '../components/ui'
 import { useMasteryLevels } from './goodsMastery'
 import { PortFlag } from './PortFlag'
 import { usePriceWhy } from './useDesk'
@@ -59,6 +59,8 @@ export function TradeCard({
   onBest?: (sale: BestSale) => void
 }) {
   const t = useT()
+  // on HQ a press on Buy or Sell unfolds the trade tray in place: the buttons wear the fold mark
+  const folds = useFolds()
   // Sell, at a city she is NOT at: a carried good its quay does not list is bid for by world.price_why (owner row 231)
   const askBid = !docked && r.sell === null && r.units > 0 && r.goodId !== null
   const why = usePriceWhy(askBid ? portId : null, askBid ? r.goodId : null)
@@ -186,11 +188,13 @@ export function TradeCard({
           HQ Market at 320 px): Sell stood 21 px past the card, over the next card's Buy. At 8 px it is 48 px (still over the
           44-px reach floor) and two are 104. In every wider card the buttons are the same boxes as before. */}
       <span className="flex min-w-0 items-center gap-2">
-        <Button variant="tonal" className="min-w-0 flex-1 px-2!" onClick={() => onBuy(r.code)} disabled={buyDead} data-testid="trade-buy">
+        <Button variant="tonal" className="min-w-0 flex-1 px-2!" onClick={() => onBuy(r.code)} disabled={buyDead} {...(folds && !buyDead ? FOLD : {})} data-testid="trade-buy">
           {t('desk.buy')}
+          {folds && !buyDead && <FoldMark size={12} />}
         </Button>
-        <Button variant="tonal" className="min-w-0 flex-1 px-2!" onClick={() => onSell(r.code)} disabled={sellDead} data-testid="trade-sell">
+        <Button variant="tonal" className="min-w-0 flex-1 px-2!" onClick={() => onSell(r.code)} disabled={sellDead} {...(folds && !sellDead ? FOLD : {})} data-testid="trade-sell">
           {t('desk.sell')}
+          {folds && !sellDead && <FoldMark size={12} />}
         </Button>
       </span>
     </div>

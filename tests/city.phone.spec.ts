@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ready, reachable, settled } from './appReady.fixture'
-import { tradeOnDesk } from './desk.fixture'
+import { openHqPlace, tradeOnDesk } from './desk.fixture'
 import { GLASSES, phoneLaws as defects, readGlass, type Glass } from './unfold.fixture'
 import { koreanDescribe } from './korean.paused'
 
@@ -52,8 +52,8 @@ async function walk(page: Page, glass: Glass): Promise<string[]> {
   await page.goto('city')
   await ready(page)
   await expect(page.getByTestId('city-screen')).toBeVisible()
-  await expect(page.getByTestId('city-hall-panel')).toBeVisible()
-  await settled(page.getByTestId('city-hall-panel'))
+  // 2026-12-03 (HQ is a place): no door stands open on arrival; each is pressed on the picture, and its fold opens under it
+  await expect(page.getByTestId('city-picture')).toBeVisible()
   const found: string[] = []
   const at = `${glass.width}×${glass.height}`
   for (const tile of TILES) {
@@ -88,7 +88,7 @@ async function walk(page: Page, glass: Glass): Promise<string[]> {
       // …and PLACE it: the house's own open request is a line on the Requests face (what it is, the sum held, a Cancel) — its Cancel stood 43 px past the
       // panel's edge at 390 and 78 at 320, a button nobody could press, because the canary has no open request until one is placed
       await page.getByTestId('city-request-place').click()
-      await expect(page.locator('[data-detail-page]')).toHaveCount(0)
+      await expect(page.locator('[data-detail-page]:not([data-testid^="hq-sheet-"])')).toHaveCount(0)
       await expect(page.locator('[data-testid^="city-open-request-"]').first()).toBeVisible({ timeout: 30_000 })
       await page.waitForTimeout(600)
       found.push(...defects(`${at} market requests · one open`, await readGlass(page, 'city-face-panel', null, '[data-testid="city-face-panel"]')))
@@ -121,20 +121,16 @@ koreanDescribe('in Korean', () => {
   }
 })
 
-// PRODUCTION WITH A GOOD IN THE HOLD. The canary's hold is empty, so the walk above saw empty columns and never drew a cargo row. A lot is bought on the desk (the way a player does: City › Trade › a price › send),
+// PRODUCTION WITH A GOOD IN THE HOLD. The canary's hold is empty, so the walk above saw empty columns and never drew a cargo row. A lot is bought on HQ's Market (the way a player does: Market › a good's Buy › the trade sheet),
 // the page is asked for again at the glass under test, and the Production tile is pressed: the row stands, and the four laws hold on it.
 async function stockOneLot(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('office')
+  await page.goto('city')
   await ready(page)
-  await page.getByRole('tab', { name: /^(City|도시)$/ }).first().click()
-  await expect(page.getByTestId('desk-city')).toBeVisible()
-  const cargo = page.getByTestId('command-line')
-  const before = await cargo.innerText()
-  await page.locator('[data-testid="trade-row"] button:enabled').first().click()
-  // X1 (src/live/tradeOnDesk.ts): the price opens the Trade desk on that good, and the buy runs there
+  await openHqPlace(page, 'market')
+  // the Buy opens THE trade sheet in place, and the buy runs there (its toast is the proof)
+  await page.locator('[data-testid="trade-buy"]:enabled').first().click()
   await tradeOnDesk(page)
-  await expect.poll(async () => cargo.innerText(), { timeout: 60_000 }).not.toBe(before)
 }
 
 async function storageWithAGood(page: Page, glass: Glass): Promise<string[]> {
@@ -177,8 +173,7 @@ async function innGuests(page: Page, glass: Glass): Promise<string[]> {
   await page.setViewportSize(glass)
   await page.goto('city')
   await ready(page)
-  await expect(page.getByTestId('city-screen')).toBeVisible()
-  await expect(page.getByTestId('city-hall-panel')).toBeVisible()
+  await expect(page.getByTestId('city-picture')).toBeVisible()
   await press(page, 'inn')
   // the room is a page of its own in the HQ (Captains here > the Inn page: crew, supplies, the guests)
   await page.getByTestId('city-inn-captains').click()

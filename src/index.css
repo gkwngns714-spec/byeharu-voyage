@@ -82,21 +82,76 @@
             setting is default. remove the light one"): no second palette, no Appearance control,
             and the device's own scheme is not read.
    Mobile   every interactive target is ≥44px; the shell is 100dvh with its own scroll regions.
+
+   ⚠ DOCTRINE CHANGED 2026-12-03, THE THIRD CHANGE: "THE PORT IS A PLACE" (docs/design/renewal-2026-12-03/b-port.md; the owner,
+   after the review docs/design/ui-review-2026-12-03.md: "this looks like a proper game. go, change all"). The flat skin above
+   decorated a dashboard twice and failed; the renewal changes structure. Every screen is a drawn PLACE (a picture on top), a DESK
+   of figures with no boxes around them (brass hairlines), ONE sheet of PAPER holding the one decision, ONE brass button. What that
+   means in this file:
+     Palette  night and desk for the ground; parchment inks on them; BRASS for "yours" and "act" and nothing else; paper with its
+              own ink and its own gain / loss; green and red mean money only; a fleet at sea is blue.
+     Type     Inter for everything read and every figure; the NAME face (a system serif, `font-name`) only for names: a city, a
+              ship, a good on its paper, a chart name, the place in the top bar. Sizes 13 · 14 · 16 · 20 · 26 · 34 · 44.
+     Shape    plate 5 · paper 3 · control and tile 8 · a band of the page 10 · chip 999. A brass button has a hard lower lip.
+     Fixed    the top bar and the nav, and nothing else: no title pins, no side column follows the scroll.
+   The semantic names below (bg, surface, ink, accent, success, …) are RE-POINTED at the new palette, so a screen not yet rebuilt
+   wears it at once; the new names (night, desk, brass, paper, gain, …) are what new code says.
    ═══════════════════════════════════════════════════════════════════════════════════════════ */
 @theme {
+  /* ── THE PORT'S PALETTE (2026-12-03, b-port.md "Palette") — the ONE place these literals are written. ────────────────────────
+     Measured (WCAG contrast, tests/primitives.geometry.spec.ts reads the running gallery):
+       on desk #101b2b        ink 15.4 · ink-muted 9.5 · ink-faint 5.7 · brass 9.0 · gain 9.4 · loss 5.6 · at-sea 9.2
+       on raised desk #17263a ink 13.6 · ink-muted 8.4 · ink-faint 5.1 · brass 7.9 · gain 8.3 · loss 4.9 · at-sea 8.1
+       on paper #eddfc0       paper-ink 12.2 · paper-ink-muted 6.3 · paper-gain 5.1 · paper-loss 5.8
+       on brass #e2b45c       brass-ink 9.3 (the word on the brass button) */
+  --color-night: #0a1220;
+  --color-night-deep: #060b14;
+  --color-desk: #101b2b;
+  --color-desk-raised: #17263a;
+  --color-brass: #e2b45c;
+  --color-brass-light: #f6d990;
+  --color-brass-dark: #a87a2c;
+  /* the word on brass, and the hard lip under a brass button */
+  --color-brass-ink: #1d1406;
+  --color-brass-lip: #6b4c15;
+  --color-paper: #eddfc0;
+  --color-paper-light: #f3e8cc;
+  --color-paper-edge: #b79f6e;
+  --color-paper-ink: #2b2015;
+  --color-paper-ink-muted: #5c4b35;
+  --color-gain: #5fd39a;
+  --color-loss: #f0655a;
+  --color-paper-gain: #1c6a3f;
+  --color-paper-loss: #a3271c;
+  --color-at-sea: #8cc0f7;
+  /* a voyage's ink ON PAPER (the at-sea blue does not read on cream): 8.9 on paper */
+  --color-paper-sea: #1c3a66;
+  /* the pictures' own paint (lamp light, walls, roofs, wood and the rest) is NOT here: it is src/components/ui/art/portArt.ts,
+     the one place a picture's colour is named. A token for it here was a second name for the same colour. */
+  /* the paper chart: vellum sea, ochre land, ink coast, the planned route, and the blue wash along a coast */
+  --color-paper-chart-sea: #f6ecd2;
+  --color-paper-chart-land: #d8bb7e;
+  --color-paper-chart-coast: #3b2a1c;
+  --color-paper-chart-route: #a3271c;
+  --color-paper-chart-wash: #8fb3ad;
+  /* THE BRASS HAIRLINE: what parts two blocks of the desk. An alpha of brass, so it works on night, desk and a picture. */
+  --color-hairline: rgb(226 180 92 / 0.26);
+  /* a plate's and a chosen thing's edge: brass, most of the way up */
+  --color-plate-edge: rgb(226 180 92 / 0.7);
+
   /* ── COLOUR — the night sea, the one palette. ────────────────────────────────────────────────
      Stated as flat literals in ONE place. A token that is a var() of another token (below:
      panel, hairline, cheap, …) follows its source for free. */
 
   /* ground and world layer. `bg` is under everything; sea-1 → sea-2 is the gradient `.bv-sea`
      paints, and sea-2 is also the chart's own water. */
-  --color-bg: #0a1018;
-  --color-sea-1: #0e1b2b;
-  --color-sea-2: #070c14;
+  --color-bg: var(--color-night);
+  --color-sea-1: #13233a;
+  --color-sea-2: var(--color-night-deep);
 
   /* sheets. surface is a sheet or a tile; surface-2 is an inset cell or a chip at rest. */
-  --color-surface: #131c27;
-  --color-surface-2: #1b2634;
+  --color-surface: var(--color-desk);
+  --color-surface-2: var(--color-desk-raised);
 
   /* the hairline. An alpha, not a colour, so it works on every layer it is drawn over. */
   --color-edge: rgb(255 255 255 / 0.08);
@@ -113,23 +168,25 @@
      10.36 on bg · 9.32 on surface · 8.30 on surface-2 · 9.42 on sea-1. ink-faint stays where it is ON PURPOSE: the chart
      is mixed from it (land, coast, marks, names) and the map does not move; it measures 6.42 · 5.78 · 5.15 · 5.84 on
      those four, all clear of AA. */
-  --color-ink: #f3f5f8;
-  --color-ink-muted: #b6c0cc;
-  --color-ink-faint: #8b97a5;
+  /* 2026-12-03, the port's inks: parchment, not steel. The faint ink keeps the luminance it had (0.298 against 0.303), which is
+     what the chart's marks are mixed from and tests/chart.ink.spec.ts measures: the map's ratios do not move. */
+  --color-ink: #f4efe4;
+  --color-ink-muted: #c6beac;
+  --color-ink-faint: #9c9482;
 
   /* the one interactive colour, and the four meanings. Measured on --color-surface, and as the
      ground under a `text-bg` label when the colour is a button FILL:
        accent  8.93 / 9.92    success 8.38 / 9.31    danger 5.49 / 6.10
        warning 9.59 / 10.66   info    7.04 / 7.82 */
-  --color-accent: #e2b45c;
-  --color-accent-hover: #efc880;
-  --color-success: #4fcb8b;
+  --color-accent: var(--color-brass);
+  --color-accent-hover: var(--color-brass-light);
+  --color-success: var(--color-gain);
   --color-success-hover: #7fddaf;
   --color-warning: #f2b84b;
   --color-warning-hover: #f7ce86;
-  --color-danger: #f0655a;
+  --color-danger: var(--color-loss);
   --color-danger-hover: #f58f87;
-  --color-info: #6aa9f5;
+  --color-info: var(--color-at-sea);
 
   /* soft alpha tints — the selected wash. Derived via color-mix so they TRACK their semantic
      token: retune --color-accent once and these
@@ -357,6 +414,9 @@
      Figures are tabular: `t-figure` and `t-hero` carry `tabular-nums` themselves (further down),
      and Tailwind's own `tabular-nums` utility is available anywhere else a column must line up. */
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* THE NAME FACE (2026-12-03, b-port.md "Type"): a SYSTEM serif, so it downloads nothing. ONLY for names: a city, a ship, a good
+     on its paper, a chart name, the place in the top bar. Never a label, never a figure. `font-name` is the utility. */
+  --font-name: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
 
   /* ── SIX SIZES, NOT EIGHT (2026-11-11, the remaster's S4; owner: *"much more simpler, easy to handle"* and *"visually
      appealing too"*). The playtest at 390 and 1280 counted 41-48 nodes of 12-px grey text on one screen and up to eight
@@ -388,12 +448,21 @@
   --text-t-title: 1.25rem;
   --text-t-title--line-height: 1.625rem;
   --text-t-title--font-weight: 600;
-  --text-t-figure: 1.5rem;
-  --text-t-figure--line-height: 1.75rem;
-  --text-t-figure--font-weight: 600;
-  --text-t-hero: 1.75rem;
-  --text-t-hero--line-height: 2rem;
-  --text-t-hero--font-weight: 600;
+  /* 2026-12-03, the port's scale (13 · 14 · 16 · 20 · 26-34 · 44): the figure 24 → 26, the headline 28 → 34, and one more step,
+     `t-grand` 44, for the ONE hero figure a screen may have (HQ's income). A heading inside a fold (`t-heading`, which
+     Fold.tsx said and nothing defined) is the 20-px name step. */
+  --text-t-heading: 1.25rem;
+  --text-t-heading--line-height: 1.625rem;
+  --text-t-heading--font-weight: 600;
+  --text-t-figure: 1.625rem;
+  --text-t-figure--line-height: 1.875rem;
+  --text-t-figure--font-weight: 700;
+  --text-t-hero: 2.125rem;
+  --text-t-hero--line-height: 2.5rem;
+  --text-t-hero--font-weight: 800;
+  --text-t-grand: 2.75rem;
+  --text-t-grand--line-height: 3rem;
+  --text-t-grand--font-weight: 800;
 
   /* ── THE PAGE'S TWO EXTRA VOICES (2026-11-02, owner row 267: *"it looks so wrong … right now everything is
      on left, too packed"*; docs/dev-log/2026-11-02-stats-design.md). A PAGE of cards has a title bigger than a
@@ -406,7 +475,7 @@
   --text-t-card: 1.25rem;
   --text-t-card--line-height: 1.625rem;
   --text-t-card--font-weight: 600;
-  --text-t-page: 1.75rem;
+  --text-t-page: 1.625rem;
   --text-t-page--line-height: 2rem;
   --text-t-page--font-weight: 600;
 
@@ -431,9 +500,12 @@
      A radius per role, and no cut corners: a 4px chamfer read as metal, which is exactly the
      material this step deletes. `--radius-md` is repointed at the control radius so the fourteen
      `rounded-md` controls already in the tree land on the scale without being touched. */
-  --radius-sheet: 1rem;
-  --radius-tile: 0.75rem;
-  --radius-control: 0.625rem;
+  /* 2026-12-03, the port's shapes: a band of the page 10 (was 16), a tile and a control 8 (were 12 and 10), a plate 5, the paper 3. */
+  --radius-sheet: 0.625rem;
+  --radius-tile: 0.5rem;
+  --radius-control: 0.5rem;
+  --radius-plate: 0.3125rem;
+  --radius-paper: 0.1875rem;
   --radius-chip: 999px;
   --radius-md: var(--radius-control);
 
@@ -447,6 +519,14 @@
      it, so a card stands ON the sea instead of being printed on it (src/components/ui/cardStyles.ts). Still no box shadow on a
      row, a tile or a control: tone separates those. */
   --shadow-raise: inset 0 1px 0 0 rgb(255 255 255 / 0.04), 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 16px 32px -24px rgb(0 0 0 / 0.7);
+  /* 2026-12-03, the port's four lips. A brass button reads as a thing you press because of its hard lower edge; a plate has a
+     hard foot; the paper lies on the desk; a bar's track is sunk into it. */
+  --shadow-lip: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 -2px 0 rgb(90 60 10 / 0.35), 0 3px 0 var(--color-brass-lip), 0 8px 16px rgb(0 0 0 / 0.45);
+  --shadow-lip-small: inset 0 1px 0 rgb(255 255 255 / 0.65), 0 2px 0 var(--color-brass-lip);
+  --shadow-plate: 0 2px 0 rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  --shadow-paper: 0 10px 24px rgb(0 0 0 / 0.55), inset 0 0 0 1px var(--color-paper-edge);
+  --shadow-sunk: inset 0 1px 2px rgb(0 0 0 / 0.9), 0 1px 0 rgb(255 255 255 / 0.08);
+  --shadow-halo: 0 0 0 4px rgb(226 180 92 / 0.16);
 
   /* ── MOTION ─────────────────────────────────────────────────────────────────────────────────
      One curve. Sheets rise and fall in 240ms; a fold opens in 180ms; nothing else animates.
@@ -484,11 +564,10 @@
   --color-panel: var(--color-surface);
   --color-panel-2: var(--color-surface-2);
   --color-panel-head: var(--color-surface);
-  --color-hairline: var(--color-edge);
   --color-rule: var(--color-edge);
   --color-sea: var(--color-sea-1);
   --font-mono: var(--font-sans);
-  --font-serif: var(--font-sans);
+  --font-serif: var(--font-name);
   --radius-card: var(--radius-tile);
   --shadow-card: none;
   --shadow-overlay: var(--shadow-float);
@@ -537,17 +616,11 @@ html:lang(ko) body {
     font-variant-numeric: tabular-nums;
   }
 
-  /* THE WORLD LAYER — the sea behind everything. Pure CSS on purpose: this repo has no art, and
-     a gradient that ships in the stylesheet costs zero bytes and never 404s. Retuned to the two
-     sea tokens: a horizon band lit by the accent, falling to deep water. */
+  /* THE WORLD LAYER: the night behind everything, lit from the top of the glass (2026-12-03, b-port.mock.html `.board`). Pure CSS:
+     it ships in the stylesheet and never 404s. */
   .bv-sea {
-    background-image:
-      radial-gradient(
-        120% 60% at 50% 0%,
-        color-mix(in srgb, var(--color-accent) 8%, var(--color-sea-1)) 0%,
-        transparent 60%
-      ),
-      linear-gradient(to bottom, var(--color-sea-1) 0%, var(--color-sea-2) 100%);
+    background-color: var(--color-night);
+    background-image: radial-gradient(120% 80% at 50% 0%, var(--color-sea-1) 0%, var(--color-night) 60%, var(--color-night-deep) 100%);
   }
 
   /* A PREMIUM GOOD'S ROW WEARS ITS CLASS (0294, goodClassTiers.ts `goodClassRow`): a soft fade of the
@@ -566,54 +639,137 @@ html:lang(ko) body {
     background-image: linear-gradient(90deg, color-mix(in srgb, var(--color-class-5) var(--class-wash), transparent), transparent 55%);
   }
 
-  /* THE SLIDER, and it is here because it cannot be anywhere else. An `input[type=range]` is drawn
-     by two shadow pseudo-elements — its track and its thumb — which no utility class can reach, and
-     a 4px-tall track is a 4px-tall TAP TARGET, twelve times under the 44px reach floor this project
-     holds every control to. So `Stepper` lays 44px of transparent input over the 4px `Bar`-shaped
-     track it draws itself, and the thumb is dressed here, in the one file that owns the tokens it
-     is dressed in. Added in step 2 with the `Stepper` primitive; unlike the three rules below it,
-     this one is not deprecated — it is the composition rule doing its job. */
-  /* THE SLIDER (Stepper.tsx). The track and the fill are drawn by the control under a transparent
-     input, so the thumb is all this dresses: 28 px across (the reach floor is 44 px and the row it
-     sits in is; the thumb itself must be big enough to find with a thumb), a surface-coloured rim
-     so it reads on the accent fill, a float shadow, and a ring when focused by
-     keyboard. `touch-action: pan-y`: a sideways drag moves the slider, an up-down drag still
-     scrolls the tray. The owner, 2026-09-14: "the marker when selling unit is shitty". */
-  .bv-range {
-    appearance: none;
-    width: 100%;
-    height: 2.75rem;
-    background: transparent;
-    touch-action: pan-y;
-    cursor: pointer;
+  /* ═══ THE PORT'S MATERIALS (2026-12-03, docs/design/renewal-2026-12-03/b-port.md "Shapes") ═══════════════════════════════
+     What no single utility says: the paper and its scoped inks, a bar's sunk and notched track and its lit fills, the wood of a
+     crate, the brass of the one button. Each is worn by ONE primitive in src/components/ui (Paper, Bar, Crate, Button). */
+
+  /* THE PAPER: the one sheet a screen decides on. Cream, a fine ink rule inside its edge, lying on the desk. EVERYTHING ON IT
+     READS IN THE PAPER'S OWN INKS: the semantic tokens are re-pointed inside it, so a Figure, a Row, a Bar, a Choice or a Stepper
+     placed on paper is dark ink on cream with the paper's own gain and loss, and no primitive needs a "paper" variant. The
+     derived tokens are re-stated because a custom property that is a var() of another is resolved where it is declared. */
+  .bv-paper {
+    position: relative;
+    background-color: var(--color-paper);
+    background-image: linear-gradient(135deg, var(--color-paper-light), #e7d7b3);
+    color: var(--color-paper-ink);
+    border-radius: var(--radius-paper);
+    box-shadow: var(--shadow-paper);
+    --color-ink: var(--color-paper-ink);
+    --color-ink-muted: var(--color-paper-ink-muted);
+    --color-ink-faint: var(--color-paper-ink-muted);
+    --color-success: var(--color-paper-gain);
+    --color-danger: var(--color-paper-loss);
+    --color-info: var(--color-paper-sea);
+    --color-warning: #7a4a00;
+    --color-accent: var(--color-paper-ink);
+    --color-accent-hover: var(--color-paper-ink);
+    --color-accent-soft: rgb(43 32 21 / 0.09);
+    --color-success-soft: rgb(28 106 63 / 0.12);
+    --color-danger-soft: rgb(163 39 28 / 0.12);
+    --color-warning-soft: rgb(122 74 0 / 0.12);
+    --color-info-soft: rgb(28 58 102 / 0.12);
+    --color-cheap: var(--color-paper-gain);
+    --color-dear: var(--color-paper-loss);
+    --color-even: var(--color-paper-ink-muted);
+    --color-surface: transparent;
+    --color-surface-2: rgb(43 32 21 / 0.09);
+    --color-edge: rgb(43 32 21 / 0.22);
+    --color-hairline: rgb(43 32 21 / 0.25);
+    --color-plate-edge: var(--color-paper-ink);
   }
-  .bv-range::-webkit-slider-thumb {
-    appearance: none;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 3px solid var(--color-surface);
-    border-radius: var(--radius-chip);
-    background: var(--color-accent);
-    box-shadow: var(--shadow-float);
+  .bv-paper::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgb(43 32 21 / 0.25);
+    pointer-events: none;
   }
-  .bv-range::-moz-range-thumb {
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 3px solid var(--color-surface);
-    border-radius: var(--radius-chip);
-    background: var(--color-accent);
-    box-shadow: var(--shadow-float);
+
+  /* THE BAR: sunk into the desk, notched in tenths, its fill lit along the top edge. On paper it is plain ink in a ruled groove. */
+  .bv-bar-track {
+    position: relative;
+    overflow: hidden;
+    background-color: #050a13;
+    box-shadow: var(--shadow-sunk);
   }
-  .bv-range:focus-visible {
-    outline: none;
+  .bv-bar-notched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgb(5 10 19 / 0.55) calc(10% - 1px) 10%);
   }
-  .bv-range:focus-visible::-webkit-slider-thumb {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+  .bv-bar-fill {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55);
   }
-  .bv-range:focus-visible::-moz-range-thumb {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+  /* an EMPTY step of a counted bar: a pale face on the sunk track, so the steps can be counted while none is filled */
+  .bv-bar-step {
+    background-color: rgb(244 239 228 / 0.16);
+  }
+  .bv-paper .bv-bar-step {
+    background-color: rgb(43 32 21 / 0.18);
+  }
+  .bv-bar-brass {
+    background-image: linear-gradient(var(--color-brass-light), #dba94e 55%, var(--color-brass-dark));
+  }
+  .bv-bar-sea {
+    background-image: linear-gradient(#bcdcff, #6aa9f5 55%, #3f79c4);
+  }
+  .bv-bar-gain {
+    background-image: linear-gradient(#a6edca, #4fcb8b 55%, #2f9763);
+  }
+  .bv-bar-hold {
+    background-image: linear-gradient(#f4efe4, #c6beac 55%, #9c9482);
+  }
+  .bv-bar-warn {
+    background-image: linear-gradient(#f9dc9c, #f2b84b 55%, #b97f1c);
+  }
+  .bv-bar-loss {
+    background-image: linear-gradient(#f8a39b, #f0655a 55%, #b23a31);
+  }
+  .bv-paper .bv-bar-track {
+    background-color: rgb(43 32 21 / 0.2);
+    box-shadow: inset 0 0 0 1px rgb(43 32 21 / 0.5);
+  }
+  .bv-paper .bv-bar-notched::after {
+    display: none;
+  }
+  .bv-paper .bv-bar-fill {
+    background-image: none;
+    background-color: var(--color-paper-ink);
+    box-shadow: none;
+  }
+
+  /* THE CRATE: a good is a wooden crate with its drawn mark on it (b-port.mock.html `.crate`). Planks, an iron-dark rim, a hard foot. */
+  .bv-crate {
+    color: #fbeecb;
+    background: repeating-linear-gradient(0deg, #93673a 0 10px, #7c5530 10px 11px);
+    box-shadow:
+      inset 0 0 0 2px #5a3b21,
+      inset 0 0 0 4px #a97c49,
+      inset 0 0 0 5px rgb(60 38 20 / 0.8),
+      0 2px 0 rgb(0 0 0 / 0.35);
+  }
+
+  /* THE BRASS BUTTON's face: lit brass over its hard lower lip (`--shadow-lip`). Pressed, it sinks onto the lip. */
+  .bv-brass-face {
+    color: var(--color-brass-ink);
+    background-image: linear-gradient(#f8dc97, var(--color-brass) 45%, #bf8e38);
+  }
+  .bv-brass-face:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+
+  /* A PLATE's face: dark, lit from above, so it reads as a small sign hung on the thing it describes. Its face is dark WHEREVER it
+     hangs, so its words keep the dark face's inks even on paper (a fleet's mark on the ink chart, FleetPicture `map`): the paper's
+     re-pointed inks would be dark ink on a dark plate. */
+  .bv-plate-face {
+    background-image: linear-gradient(#1a2940, #0e1828);
+    --color-ink: #f4efe4;
+    --color-ink-muted: #c6beac;
+    --color-ink-faint: #9c9482;
+    --color-accent: var(--color-brass);
+    --color-info: var(--color-at-sea);
   }
 
   /* Quiet entrance for newly-arrived log lines (the Ledger feed). */
@@ -621,34 +777,6 @@ html:lang(ko) body {
     animation: bv-fade-in var(--duration-fold) var(--ease-sheet);
   }
 
-  /* ── DEPRECATED, and dated ────────────────────────────────────────────────────────────────
-     These three ARE the material: a chamfered frame, a brass fill, a brown header bar. The
-     material is what the owner called old-fashioned, so it is gone — but the class names are
-     still written at twelve call sites (Card, EntryTile, OrderComposer, FleetRail, HaggleBlock,
-     PortFaces ×2, overlayLayout, buttonStyles, TopBar), and step 1 changes no screen. Deleting
-     the names outright would not flatten those twelve places, it would UNDRESS them: a card with
-     no corner and no parting rule, and a primary button with no fill at all.
-
-     So each one survives for exactly one PR as a thin shim onto the new tokens — the shape
-     without the material. Step 2 replaces the call sites with `Sheet` / `Tile` / `Button`, and
-     step 10 deletes these three rules with them. Nothing new may use them. */
-
-  /* was: a 7px clip-path chamfer on every frame */
-  .bv-cut {
-    border-radius: var(--radius-tile);
-  }
-
-  /* was: a lit-to-dark brass gradient with a rim and an inset top highlight */
-  .bv-brass {
-    background-color: var(--color-accent);
-    border: 1px solid var(--color-accent);
-  }
-
-  /* was: a brown gradient bar parted from the body by a gold hairline */
-  .bv-panel-head {
-    background-color: var(--color-surface);
-    border-bottom: 1px solid var(--color-edge);
-  }
 }
 
 /* ── A SHIP'S RIDING LIGHT (owner, 2026-10-12: *"ships should be blinking"*) ────────────────────
@@ -1112,6 +1240,32 @@ html:lang(ko) body {
    AN ACT CELL IS NOT THAT CONTROL (2026-11-02, the desk's Requests: the `deliver` cell stands alone in its value, so it was hung 10.5 px above and below the line like a
    44-px button — but it is 56–78 px tall, so each row's cell ran 3 px into the next row's (336 px² at 390, 79×3 at 1280; the sweep's row 9). It is a whole box and keeps its
    margin box, as the Market's pair always has (that one stands inside its `ActPair`, so this rule never saw it). `data-act-cell`, ActCell.tsx. */
+/* A FIGURE IN THE LINE STANDS IN THE LINE'S OWN BOX (2026-12-03): the figure face is 26 px on a 30-px line, and a pressable row is
+   a <button>, so the rule above (which leaves a control's inside alone) never reached it: the value cell stood 30 px tall beside a
+   24-px label and chevron, 3 px off true (measured: the shipyard's Damage row, tests/align.spec.ts). A Figure in a row's line takes
+   the line's own 24 px and stands at its top, whatever the row is made of. */
+.bv-row-line [data-figure-box],
+.bv-row-line [data-figure-box] * {
+  --tw-leading: 1.5rem;
+  line-height: 1.5rem;
+}
+.bv-row-line [data-figure-box] {
+  vertical-align: top;
+}
 .bv-row-line:has(> button:only-child:not([data-act-cell])) {
   margin-block: calc((1.5rem - 2.75rem) / 2);
+}
+
+/* THE FOLD MARK (owner 2026-12-02: "i can't distinguish which to fold"; components/ui/Fold.tsx `FoldMark`, foldPlace.ts `FOLD`): a control that
+   opens a fold wears the chevron, right while closed, down while open; the open one is ringed in the accent, the fold under it is edged in
+   it. An outline, so it adds no size and moves nothing, and it sits over any control's own ring. */
+.fold-mark {
+  transition: transform 150ms ease-out;
+}
+[data-fold-trigger][aria-expanded='true'] {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+[data-fold-trigger][aria-expanded='true'] .fold-mark {
+  transform: rotate(90deg);
 }

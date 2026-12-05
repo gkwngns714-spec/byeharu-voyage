@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
-import { openOfficeFace } from './desk.fixture'
+import { openHqSheet } from './desk.fixture'
+import { openGood } from './deskMap.fixture'
 import { formatPriceDelta } from '../src/lib/format'
 import { translate } from '../src/lib/i18n'
 import { LOCALES } from './korean.paused'
@@ -34,8 +35,8 @@ function signed(text: string): number {
   return /[−-]/.test(s) ? -n : n
 }
 
-async function reportToday(page: Page, lang: 'en' | 'ko'): Promise<number> {
-  await openOfficeFace(page, translate(lang, 'command.f_report'))
+async function reportToday(page: Page): Promise<number> {
+  await openHqSheet(page, 'report')
   const total = page.getByTestId('desk-report').getByTestId('report-total')
   await expect(total).toContainText(/\d/, { timeout: 120_000 })
   return signed(await total.innerText())
@@ -46,6 +47,29 @@ async function unitsOn(page: Page): Promise<number> {
   const n = Number((await page.getByTestId('good-detail').getByTestId('stepper-figure').inputValue()).replace(/\D/g, ''))
   expect(n, 'no units on the stepper').toBeGreaterThan(0)
   return n
+}
+
+/** The bill's own figure for a sum: signed, bare (2026-12-03, the port renewal: the coin is the purse's mark, not every figure's). */
+const bare = (n: number) => formatPriceDelta(n).split(' ')[0]
+
+/** BUY `n` of the good where she lies: its bill, the plain Buy (a trip's brass outline, else the bill's one button). Returns the units. */
+async function buyHereUnits(page: Page, n: number): Promise<number> {
+  const face = page.getByTestId('desk-trade')
+  await openGood(face, GOOD, 'buy')
+  const panel = page.getByTestId('good-detail')
+  await expect(panel).toHaveAttribute('data-side', 'buy')
+  const act = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
+  await expect(act).toHaveAttribute('data-act', 'buy')
+  await expect(panel.getByTestId('stepper-figure')).toBeVisible({ timeout: 60_000 })
+  await panel.getByTestId('stepper-figure').fill(String(n))
+  await panel.getByTestId('stepper-figure').press('Enter')
+  await expect(act).toBeEnabled({ timeout: 60_000 })
+  const units = await unitsOn(page)
+  const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
+  await act.click()
+  await toast
+  await expect(face.locator(`[data-testid="trade-good"][data-good="${GOOD}"]`)).toHaveAttribute('data-units', String(units), { timeout: 60_000 })
+  return units
 }
 
 async function purse(page: Page): Promise<number> {
@@ -63,7 +87,7 @@ for (const { locale, lang } of LANGS) {
         test.setTimeout(900_000)
         await page.goto('command')
         await ready(page)
-        const r0 = await reportToday(page, lang)
+        const r0 = await reportToday(page)
         await page.goto('command')
         await ready(page)
         const p0 = await purse(page)
@@ -73,24 +97,15 @@ for (const { locale, lang } of LANGS) {
         await expect(board).toHaveAttribute('data-docked', 'true', { timeout: 120_000 })
         const card = board.locator(`[data-testid="trade-good"][data-good="${GOOD}"]`)
         await expect(card).toBeVisible({ timeout: 120_000 })
-        await card.getByTestId('trade-buy').click()
+        const units = await buyHereUnits(page, UNITS)
+
+        // THE SALE: the same good's Sell side; its lines stand under More
+        await openGood(page.getByTestId('desk-trade'), GOOD, 'sell')
         const panel = page.getByTestId('good-detail')
         const act = page.getByTestId('trade-act')
-        await expect(panel).toHaveAttribute('data-side', 'buy')
-        await expect(panel.getByTestId('stepper-figure')).toBeVisible({ timeout: 60_000 })
-        await panel.getByTestId('stepper-figure').fill(String(UNITS))
-        await panel.getByTestId('stepper-figure').press('Enter')
-        // 204 asked; the stepper clamps to what her hold and purse take (the served bound), and that is what she buys
-        await expect(act).toBeEnabled({ timeout: 60_000 })
-        const units = await unitsOn(page)
-        await act.click()
-        await expect(panel).toHaveCount(0, { timeout: 60_000 })
-        await expect(card.getByTestId('trade-good-aboard')).toContainText(units.toLocaleString('en-US'), { timeout: 60_000 })
-
-        // THE SELL FACE, BEFORE THE PRESS
-        await card.getByTestId('trade-sell').click()
         await expect(panel).toHaveAttribute('data-side', 'sell')
         await expect(panel.getByTestId('stepper-figure')).toHaveValue(units.toLocaleString('en-US'))
+        await panel.getByTestId('bill-more').click()
         const lines = panel.getByTestId('sale-lines')
         await expect(lines).toHaveAttribute('data-profit', /^-?\d+$/, { timeout: 120_000 })
         await expect(act).toBeEnabled({ timeout: 60_000 })
@@ -98,12 +113,12 @@ for (const { locale, lang } of LANGS) {
         const bought = lines.getByTestId('sale-bought')
         await expect(bought).toContainText(translate(lang, 'trade.boughtEach'))
         // one Bought: the sum, pinned by the button; here the unit price (2026-11-25)
-        await expect(panel.getByTestId('sale-pair')).toContainText(translate(lang, 'trade.bought'))
+        await expect(panel.getByTestId('sale-pair-bought')).toContainText(translate(lang, 'trade.bought'))
         await expect(lines.getByTestId('sale-sells')).toContainText(translate(lang, 'trade.sellsEach'))
         await expect(lines.getByTestId('sale-profit')).toContainText(translate(lang, 'desk.profit'))
         await expect(lines.getByTestId('sale-profit')).toContainText(formatPriceDelta(shown))
         // the pinned line by the button carries the same profit
-        await expect(panel.getByTestId('trade-profit')).toContainText(formatPriceDelta(shown))
+        await expect(panel.getByTestId('trade-profit')).toContainText(bare(shown))
         // Bought is the cargo's served basis (FleetView.cargo_basis): Your cargo prints the same figure a unit
         const each = Number(await bought.getAttribute('data-each'))
         expect(each, 'Bought a unit is not a price').toBeGreaterThan(0)
@@ -111,13 +126,14 @@ for (const { locale, lang } of LANGS) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
         // SELL
+        const sold = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
         await act.click()
-        await expect(panel).toHaveCount(0, { timeout: 60_000 })
-        await expect(card.getByTestId('trade-good-aboard')).not.toContainText(units.toLocaleString('en-US'), { timeout: 60_000 })
+        await sold
+        await expect(card).toHaveAttribute('data-units', '0', { timeout: 60_000 })
 
         // THE FIGURE SHOWN IS THE ONE SETTLED: her purse moved it over the buy and the sale, and Report's Today profit too
         await expect.poll(() => purse(page), { timeout: 60_000 }).toBe(p0 + shown)
-        expect(await reportToday(page, lang), 'Report Today moved other than the profit shown before the press').toBe(r0 + shown)
+        expect(await reportToday(page), 'Report Today moved other than the profit shown before the press').toBe(r0 + shown)
       })
     })
   }
@@ -132,31 +148,21 @@ test.describe('Your cargo prints Bought and Here\'s served profit', () => {
     const board = page.getByTestId('desk-trade').getByTestId('trade-board')
     const card = board.locator(`[data-testid="trade-good"][data-good="${GOOD}"]`)
     await expect(card).toBeVisible({ timeout: 120_000 })
-    await card.getByTestId('trade-buy').click()
-    const panel = page.getByTestId('good-detail')
-    const act = page.getByTestId('trade-act')
-    await expect(panel.getByTestId('stepper-figure')).toBeVisible({ timeout: 60_000 })
-    await panel.getByTestId('stepper-figure').fill(String(UNITS))
-    await panel.getByTestId('stepper-figure').press('Enter')
-    await expect(act).toBeEnabled({ timeout: 60_000 })
-    const units = await unitsOn(page)
-    await act.click()
-    await expect(panel).toHaveCount(0, { timeout: 60_000 })
-    await expect(card.getByTestId('trade-good-aboard')).toContainText(units.toLocaleString('en-US'), { timeout: 60_000 })
+    await buyHereUnits(page, UNITS)
 
-    await card.getByTestId('trade-sell').click()
+    await openGood(page.getByTestId('desk-trade'), GOOD, 'sell')
+    const panel = page.getByTestId('good-detail')
+    await panel.getByTestId('bill-more').click()
     const lines = panel.getByTestId('sale-lines')
     await expect(lines).toHaveAttribute('data-profit', /^-?\d+$/, { timeout: 120_000 })
     const shown = Number(await lines.getAttribute('data-profit'))
     const each = await lines.getByTestId('sale-bought').getAttribute('data-each')
-    await panel.getByTestId('tray-close').click()
-    await expect(panel).toHaveCount(0, { timeout: 30_000 })
 
-    await page.getByTestId('cargo-open').click()
-    const block = page.getByTestId('cargo-best').locator(`[data-testid="cargo-good"][data-good="${GOOD}"]`)
-    // the same served basis: the dry run's at full precision, FleetView.cargo_basis to the hundredth
+    // HER HOLD (the Sell row / crate): Bought a unit beside the good, and Here's profit is the sale's
+    const hold = page.getByTestId('trade-hold')
+    if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
+    const block = page.getByTestId('trade-hold-bill').getByTestId('cargo-best').locator(`[data-testid="cargo-good"][data-good="${GOOD}"]`)
     await expect(block.getByTestId('cargo-good-bought')).toHaveAttribute('data-each', /\d/, { timeout: 120_000 })
-    // rounded to the hundredth is at most half a hundredth away, the half itself included (84.175 is served as 84.18)
     const drawn = Number(await block.getByTestId('cargo-good-bought').getAttribute('data-each'))
     expect(Math.abs(drawn - Number(each)), `${drawn} is not ${each} to the hundredth`).toBeLessThanOrEqual(0.005 + 1e-9)
     const home = (await board.getAttribute('data-city'))!

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { HqAsk } from '../../../app/hqPlace'
 import { fixOf, wreckFix, type WorkerFix } from '../../../domain/fleet'
 import { formatDucatsDelta, formatFixed, formatInt, formatRealShort, instantMs } from '../../../lib/format'
 import { properName, translateMaybe, type TKey } from '../../../lib/i18n'
@@ -76,6 +77,9 @@ export interface WorkerRates {
 
 export interface WorkerRow {
   id: string
+  /** 2026-12-03, HQ's quay: how her berth is drawn, read off her ONE served state (`worker_state`, public.fleet_state) and her row's:
+   *  at sea (her pennant left on the boards), working in port (loading under the derrick), or idle (moored, the one to act on). */
+  berth: 'idle' | 'loading' | 'sea'
   kind: 'fleet' | 'party'
   /** A fleet's own name; null for the party (its word is the dictionary's). */
   name: string | null
@@ -164,6 +168,7 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
             : 'idle'
   return {
     id: w.kind === 'fleet' ? (w.fleet ?? w.id.replace(/^fleet:/, '')) : PARTY,
+    berth: w.worker_state === 'sea' ? 'sea' : state === 'working' ? 'loading' : 'idle',
     kind: w.kind,
     name: w.kind === 'fleet' ? w.name : null,
     state,
@@ -281,7 +286,7 @@ export function rateWords(r: WorkerRates | null, t: (key: TKey, vars?: Record<st
 /** The Land's names for HQ (world.land of Mining, the read the Land tab keeps): lit for her company, else null. world.workers and
  *  world.actions serve a land's CODE; its name is this catalogue's. */
 export function useCorpLand(): { land: LitLand | null; loading: boolean } {
-  const read = useServedRead<LandView>('land:mining', () => worldLand('mining'), { name: 'worldLand' })
+  const read = useServedRead<LandView>('land:mining', () => worldLand('mining'), { name: 'worldLand', keep: true })
   const v = read.view
   return { land: v && v.enabled && v.company ? v : null, loading: read.loading }
 }
@@ -310,4 +315,12 @@ export function useWorkers(): { rows: WorkerRow[]; jobs: LitJobs | null; land: L
   // unfolded under her row stays where it is: components/ui/foldPlace.ts)
   const answered = (r: { view: unknown; loading: boolean }) => r.view !== null || !r.loading
   return { rows, jobs, land, ready: answered(read) && answered(awayRead), names }
+}
+
+/** WHAT A WORKER'S PRESS OPENS (her row, her berth on HQ's quay): an idle worker's the one Assign sheet; any other her own sheet. While
+ *  her kind of work is dark on this server, a fleet's opens her fleet sheet (cargo, route, orders, and Send while she lies idle). */
+export function workerAsk(r: Pick<WorkerRow, 'id' | 'kind' | 'assignable' | 'state'>): HqAsk {
+  if (r.kind === 'fleet' && !r.assignable) return { sheet: 'fleet', fleet: r.id }
+  if (r.state === 'idle') return { sheet: 'assign', worker: r.id }
+  return { sheet: 'worker', worker: r.id }
 }

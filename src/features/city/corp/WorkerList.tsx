@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { FoldArea, SheetSection, Skeleton } from '../../../components/ui'
-import { openHq } from '../../../app/hqPlace'
+import { toggleHq } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
 import { useCommandDraft } from '../../../domain/order'
 import { formatInt } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
 import { FixableRow } from './WorkerFix'
-import { sortWorkers, useWorkers, type WorkerRow as Row } from './workerRows'
+import { sortWorkers, useWorkers, workerAsk, type WorkerRow as Row } from './workerRows'
 
 // THE ONE WORKER LIST (docs/design/hq-corp-2026-11-24.md A2, C1; slice H1; the owner, 2026-11-24: *"it is like madevor's rs3 jagex game
 // idle game, but instead of doing with only 1 player, i do it with multiple"*): every worker of hers on one screen, one row each, each
@@ -18,7 +18,8 @@ import { sortWorkers, useWorkers, type WorkerRow as Row } from './workerRows'
 // A press: an idle worker's opens the one Assign sheet; any other opens her sheet (her action, Change, Stop). While her kind of work
 // is dark on this server, a fleet's press opens her own sheet (cargo, route, orders), which works today.
 
-export function WorkerList() {
+/** `bare`: on HQ's desk the rows stand under the hero figure with no heading of their own (the desk has no titled boxes). */
+export function WorkerList({ bare = false }: { bare?: boolean } = {}) {
   const t = useT()
   const { nowMs } = useShellState()
   const { rows, ready, names } = useWorkers()
@@ -41,24 +42,27 @@ export function WorkerList() {
 
   const press = (r: Row) => {
     if (r.kind === 'fleet') selectFleet(r.id)
-    if (r.kind === 'fleet' && !r.assignable) openHq({ sheet: 'fleet', fleet: r.id })
-    else if (r.state === 'idle') openHq({ sheet: 'assign', worker: r.id })
-    else openHq({ sheet: 'worker', worker: r.id })
+    toggleHq(workerAsk(r))
   }
 
   if (ready && rows.length === 0) return null
   return (
-    <SheetSection heading={t('corp.workers')} trailing={ready ? <span className="text-t-caption tabular-nums text-ink-faint">{formatInt(rows.length)}</span> : undefined} data-testid="corp-workers">
+    <SheetSection
+      heading={bare ? undefined : t('corp.workers')}
+      trailing={bare ? undefined : ready ? <span className="text-t-caption tabular-nums text-ink-faint">{formatInt(rows.length)}</span> : undefined}
+      className={bare ? 'mt-0! border-t border-hairline' : ''}
+      data-testid="corp-workers"
+    >
       {!ready ? (
-        <ul className="flex flex-col gap-2" aria-hidden="true" data-testid="corp-worker-wait">
+        <ul className="flex flex-col" aria-hidden="true" data-testid="corp-worker-wait">
           {Array.from({ length: Math.max(1, expected) }, (_, i) => (
             <li key={i}>
-              <Skeleton className="h-[104px] w-full lg:h-[72px]" />
+              <Skeleton className="my-2 h-[80px] w-full lg:h-[96px]" />
             </li>
           ))}
         </ul>
       ) : (
-        <ul className="flex flex-col gap-2" data-testid="corp-worker-list">
+        <ul className="flex flex-col" data-testid="corp-worker-list">
           {list.map((r) => (
             <li key={r.id}>
               {/* her Assign and her sheet unfold under her own row (components/ui/foldPlace.ts) */}

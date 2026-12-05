@@ -15,6 +15,29 @@ import type { MoveData } from './useBoard'
 //   crew     her city's inn (its Hire);
 //   invest   the Invest sheet.
 
+/** Does this card's press UNFOLD a sheet (so its card wears the fold mark), or commit its own act? The same cases `useMovePress` opens. */
+export function useMoveFolds(): (m: MoveData) => boolean {
+  const assignOpen = litAway(useAwayReport().view) !== null
+  return useCallback(
+    (m: MoveData) => {
+      switch (m.kind) {
+        case 'trade':
+        case 'request':
+        case 'yard':
+        case 'invest':
+          return true
+        case 'crew':
+          return m.fleet.port !== null
+        case 'served':
+          return assignOpen && assignOf(m.move) !== null
+        default:
+          return false
+      }
+    },
+    [assignOpen],
+  )
+}
+
 export function useMovePress(): (m: MoveData) => void {
   const selectFleet = useCommandDraft((s) => s.selectFleet)
   // the one Assign sheet works where the standing jobs are lit (0481)

@@ -48,7 +48,9 @@ test.describe('the review doors at 1440 x 900', () => {
     await sheet.getByText('Combat', { exact: true }).first().click()
     await expect(sheet.getByTestId('round-shut')).toContainText('no guns', { timeout: 60_000 })
     await sheet.getByTestId('round-gear').click()
-    await expect(page).toHaveURL(/\/office/)
+    // the gear stands in HQ's Port place (renewal slice 3: the Office is gone), one row under the yard
+    await expect(page).toHaveURL(/\/city(\?|$)/)
+    await page.getByTestId('city-port-gear').click({ timeout: 60_000 })
     await expect(page.getByTestId('port-gear')).toBeVisible({ timeout: 60_000 })
     await expect(page.getByTestId('gear-starter-guns')).toBeVisible()
   })

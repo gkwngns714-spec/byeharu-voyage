@@ -84,10 +84,11 @@ async function noBrokenWord(tray: Locator, what: string) {
   expect(broken, `${what}: a word is broken inside itself`).toEqual([])
 }
 
-async function barcaSheet(page: Page, buildTab: string): Promise<Locator> {
-  await page.goto('port')
+async function barcaSheet(page: Page): Promise<Locator> {
+  // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
+  await page.goto('city?place=port')
   await ready(page)
-  await page.getByRole('tablist').getByRole('tab', { name: buildTab, exact: true }).click()
+  await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
   await expect(page.getByTestId('port-yard')).toBeVisible({ timeout: 60_000 })
   await page.getByTestId('yard-now').getByTestId('hull-barca').click()
   const tray = page.getByTestId('yard-tray')
@@ -111,7 +112,7 @@ for (const glass of GLASSES) {
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await serveWorldImage(page, await barcaWithParts())
-      const tray = await barcaSheet(page, 'Build')
+      const tray = await barcaSheet(page)
 
       // the one button: Build, off, beside the count of ready lines
       const next = tray.getByTestId('yard-next')
@@ -167,7 +168,7 @@ for (const glass of GLASSES) {
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await serveWorldImage(page, await ladenHold())
-      const tray = await barcaSheet(page, 'Build')
+      const tray = await barcaSheet(page)
       const next = tray.getByTestId('yard-next')
       const readyLine = tray.getByTestId('yard-ready')
       const place = await box(next)
@@ -212,7 +213,7 @@ for (const glass of GLASSES) {
       await page.screenshot({ path: info.outputPath('4-hire.png') })
       await next.click()
       presses++
-      await expect(page).toHaveURL(/\/office$/)
+      await expect(page).toHaveURL(/\/city(\?|$)/)
       await expect(page.getByTestId('port-inn')).toBeVisible({ timeout: 60_000 })
       await expect(page.getByTestId('inn-crew')).toBeVisible()
       expect(presses, 'the flow is four presses and a name').toBe(4)
@@ -229,7 +230,7 @@ koreanDescribe('the plan in Korean', () => {
     test.setTimeout(300_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await serveWorldImage(page, await barcaWithParts())
-    const tray = await barcaSheet(page, '건조')
+    const tray = await barcaSheet(page)
     await expect(tray.getByTestId('yard-next')).toHaveText('건조')
     await expect(tray.getByTestId('yard-next')).toBeDisabled()
     await expect(tray.getByTestId('yard-ready')).toHaveText('준비 0 / 6')
@@ -252,7 +253,7 @@ koreanDescribe('the plan in Korean', () => {
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await serveWorldImage(page, await ladenHold())
-    const tray = await barcaSheet(page, '건조')
+    const tray = await barcaSheet(page)
     const next = tray.getByTestId('yard-next')
     await expect(next).toHaveText('부품 제작')
     await next.click()

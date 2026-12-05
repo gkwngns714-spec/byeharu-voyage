@@ -76,7 +76,6 @@ export function CountriesBoard() {
     <PageSplit
       data-testid="rank-countries-page"
       // no `sideFirst`: on a phone your country stands AFTER the board — its first row is on the first glass
-      stickySide
       main={
         <ListPanel look="card" columns="fit" title={t('rank.countries')} count={formatInt(board.countries.length)} data-testid="rank-countries">
           <Podium

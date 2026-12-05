@@ -1,7 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, settled } from './appReady.fixture'
-import { TRADE_ON_DESK } from '../src/live/tradeOnDeskKnob'
-import { toPlaces } from './hqPlaces.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE CITY AUDIT ROWS + THE 2026-10-31 OWNER INSTRUCTIONS, RE-MEASURED AND HELD
@@ -29,19 +27,16 @@ import { toPlaces } from './hqPlaces.fixture'
 // Phone first: 390×844 and 1280×800 for the rails/frames/panels, 390×568 (the owner's named glass)
 // and 320×568 for the hall in BOTH fold states, with the state that fits and the state that
 // scrolls printed.
+// 2026-12-03 (HQ is a place, docs/design/renewal-2026-12-03/b-port.md): the frame's own tests (the six tiles' row that never moves, the
+// split, the hall at 390x568 and 320x568 with no scroll) went with the frame; the doors fold open under the picture now, and
+// tests/hq.port.spec.ts holds their laws. The building panels, the Forge and the loading meter stand here as they were.
 
-/** The phone's bar; from `lg` the rail carries You and Stats as their own cells (owner, 2026-11-14; navTabs.ts `navCells`). */
-// 2026-11-23 (the visual overhaul's slice 2, X2): the Office cell is off; its faces are HQ's doors.
-const EXPECTED_BAR = ['HQ', 'Trade', 'Fleets', 'Map', 'Menu']
-const EXPECTED_WIDE_RAIL = ['HQ', 'Trade', 'Fleets', 'Map', 'You', 'Stats', 'Menu']
 const SIZES = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },
 ] as const
 const BUILDINGS = ['market', 'production', 'port', 'inn'] as const
-const SIX = ['hall', ...BUILDINGS] as const
-/** The places that keep the plan beside a panel. Production takes the whole page under the row (tests/city.production.spec.ts holds it). */
-const SPLIT = SIX.filter((id) => id !== 'production')
+type Door = 'hall' | (typeof BUILDINGS)[number]
 /** The five words the hall owns; no other face may print one of them. */
 const HALL_LABELS = ['Population', 'Gold', 'Status', 'Relationship', 'Employees'] as const
 
@@ -50,8 +45,7 @@ async function openCity(page: Page, size: { width: number; height: number }) {
   await page.goto('city')
   await ready(page)
   await expect(page.getByTestId('city-screen')).toBeVisible()
-  // the places stand under the command board (2026-11-23): the frame is read where the player scrolls to them
-  await toPlaces(page)
+  await expect(page.getByTestId('city-picture')).toBeVisible()
 }
 
 /** The frame's boxes — the regions a press may NOT move (the five-figure card is gone). */
@@ -63,7 +57,7 @@ async function frameBoxes(page: Page) {
       const r = el.getBoundingClientRect()
       return { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) }
     }
-    return { header: pick('city-header'), grid: pick('city-building-grid'), rail: pick('city-rail') }
+    return { header: pick('city-header'), grid: pick('city-picture'), rail: pick('city-rail') }
   })
 }
 
@@ -78,14 +72,8 @@ async function scrollOf(locator: import('@playwright/test').Locator) {
   return locator.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }))
 }
 
-/** A locator's box, rounded — the split law compares these across the six faces. */
-async function boxOf(locator: import('@playwright/test').Locator) {
-  const b = (await locator.boundingBox())!
-  return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }
-}
-
 /** Press a place on the six-tile row and wait for its panel's own content to land. */
-async function press(page: Page, id: (typeof SIX)[number]) {
+async function press(page: Page, id: Door) {
   await page.getByTestId(`city-building-${id}`).click()
   if (id === 'hall') {
     const panel = page.getByTestId('city-hall-panel')
@@ -139,91 +127,8 @@ function words(text: string): number {
 }
 
 for (const size of SIZES) {
-  test(`city audit @${size.width}: the one rail, the frame that never moves, the plan that stays`, async ({ page, request, baseURL }) => {
-    test.setTimeout(900_000)
-    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-    await openCity(page, size)
-
-    // ROW 1: THE RAIL IS THE ONE TAB TABLE.
-    const rail = await page.getByTestId('city-rail').locator('[data-testid^="nav-label-"]').allInnerTexts()
-    const cells = await page
-      .getByTestId('city-rail')
-      .locator('[data-testid^="nav-cell-"]')
-      .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))
-    console.log(`AUDIT @${size.width} rail: ${rail.join(' · ')} heights ${cells.join(', ')}`)
-    expect(rail, 'the City rail is not the one tab table').toEqual(size.width >= 1024 ? EXPECTED_WIDE_RAIL : EXPECTED_BAR)
-    expect(Math.min(...cells), 'a City rail cell is under 44 px').toBeGreaterThanOrEqual(44)
-
-    // THE FRAME NEVER MOVES; THE PLAN STAYS LEFT; ONLY ITS MARK AND THE RIGHT PANEL CHANGE.
-    expect(await page.getByTestId('city-face').count(), 'a full-screen city-face layer still exists').toBe(0)
-    // THE YELLOW RING IS GONE (owner, 2026-10-31: "the yellow circle means the one that circle
-    // around a building. i don't get what that is" · "remove that ring. dont need this"). It was
-    // the selection ring enclosing the open place — accent stroke, r 19.5 viewBox units (29 px at
-    // 390, 101 px at 1280). No enclosing circle may remain around a landmark, and no house may be
-    // a stroke-only ring.
-    expect(await page.getByTestId('city-selected').count(), 'the selection ring still exists').toBe(0)
-    const scene = await page.evaluate(() => {
-      const svg = document.querySelector('[data-testid="city-scene"]') as SVGSVGElement
-      const circles = [...svg.querySelectorAll('circle')]
-      const enclosing: string[] = []
-      const strokeOnlyLarge: string[] = []
-      for (const c of circles) {
-        const cs = getComputedStyle(c)
-        const r = Number(c.getAttribute('r') ?? 0)
-        const fillOpacity = Number(cs.fillOpacity)
-        if (r > 2.5 && cs.stroke !== 'none') enclosing.push(`${c.closest('[data-testid]')?.getAttribute('data-testid')} r=${r}`)
-        if (r > 2.5 && (cs.fill === 'none' || fillOpacity === 0)) strokeOnlyLarge.push(`r=${r}`)
-      }
-      const marks: Record<string, number> = {}
-      for (const id of ['hall', 'market', 'storage', 'forge', 'port', 'inn']) {
-        marks[id] = svg.querySelector(`[data-testid="city-scene-${id}"]`)?.children.length ?? -1
-      }
-      return { nodes: svg.querySelectorAll('*').length, circles: circles.length, enclosing, strokeOnlyLarge, marks }
-    })
-    console.log(`AUDIT @${size.width} scene after ring removal: ${scene.nodes} nodes, ${scene.circles} circles, marks ${JSON.stringify(scene.marks)}`)
-    expect(scene.enclosing, `landmarks still carry an enclosing stroke circle: ${scene.enclosing.join(', ')}`).toEqual([])
-    expect(scene.strokeOnlyLarge, `a large stroke-only circle remains: ${scene.strokeOnlyLarge.join(', ')}`).toEqual([])
-    for (const [id, n] of Object.entries(scene.marks)) expect(n, `the ${id} mark lost its glyphs`).toBeGreaterThan(0)
-    expect(scene.nodes, 'the scene is over its 400-node budget').toBeLessThan(400)
-    const before = await frameBoxes(page)
-    // THE SAME SPLIT FOR ALL SIX (owner, 2026-10-31: "the market and rest of the tab … the same
-    // screen dividends (city view, then right side the info) should stay the same for all"): the
-    // left image region and the right panel region keep ONE shape across every press.
-    const splits: { id: string; image: { x: number; y: number; w: number; h: number }; panel: { x: number; y: number; w: number; h: number }; top: { x: number; y: number; w: number; h: number } }[] = []
-    for (const id of SPLIT) {
-      const panel = await press(page, id)
-      expect(await frameBoxes(page), `pressing ${id} re-flowed the frame`).toEqual(before)
-      // THE CITY IMAGE STAYS ON THE GLASS (owner, 2026-10-31: the basket "opens inside the
-      // building's own region — the right-hand panel (with the city-image area left)").
-      const image = page.getByTestId('city-info-image')
-      await expect(image, `pressing ${id} removed the city image`).toBeVisible()
-      // THE PANEL STANDS BESIDE THE PLAN FROM 1,024 PX (in the side column, right of it) AND ABOVE IT BELOW — never a full-screen layer over the doors
-      // (2026-11-04, the HQ page: it was "right of the plan at every glass" in a 100dvh frame; a card now has its content's height, so no height law).
-      const ib = (await image.boundingBox())!
-      const pb = (await panel.boundingBox())!
-      if (size.width >= 1024) expect(pb.x, `the ${id} panel is not right of the city image`).toBeGreaterThanOrEqual(ib.x + ib.width - 1)
-      else expect(pb.y + pb.height, `the ${id} panel is not above the city image`).toBeLessThanOrEqual(ib.y + 1)
-      expect(pb.width, `the ${id} panel is as wide as the glass (a full-screen layer)`).toBeLessThan(size.width)
-      splits.push({ id, image: await boxOf(image), panel: await boxOf(panel), top: await boxOf(page.getByTestId('city-top')) })
-      const d = await docScroll(page)
-      expect(d.h, `pressing ${id} scrolls the page down`).toBeLessThanOrEqual(d.ch + 1)
-      expect(d.w, `pressing ${id} scrolls the page sideways`).toBeLessThanOrEqual(d.cw + 1)
-      await assertControls(page, `@${size.width} ${id} panel`)
-    }
-    const hallSplit = splits[0]
-    // ONE SHAPE FOR ALL SIX, in x and width: the columns hold still across presses; heights are the cards' own (the page scrolls)
-    const cols = (x: { image: { x: number; w: number }; panel: { x: number; w: number }; top: { x: number; w: number } }) => ({
-      image: [x.image.x, x.image.w],
-      panel: [x.panel.x, x.panel.w],
-      top: [x.top.x, x.top.w],
-    })
-    for (const s of splits.slice(1)) {
-      expect(cols(s), `the ${s.id} split differs from the hall's — one shape for all six`).toEqual(cols(hallSplit))
-    }
-    console.log(`AUDIT @${size.width} one split for six: image ${JSON.stringify(hallSplit.image)} panel ${JSON.stringify(hallSplit.panel)}`)
-    await press(page, 'hall')
-  })
-
+  // the frame's law (the rail, the six tiles, the split that never moves) went with the frame (2026-12-03, HQ is a place:
+  // tests/hq.port.spec.ts holds that a door's press moves no door and opens its fold under the picture)
   test(`city audit @${size.width}: every building panel is a compact screen with no hall words, and its rows open pages`, async ({ page, request, baseURL }) => {
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
@@ -264,7 +169,7 @@ for (const size of SIZES) {
         console.log(`AUDIT @${size.width} ${id} row ${i}: "${title}"`)
         expect(words(title), `${id} row "${title}" carries more than two words`).toBeLessThanOrEqual(2)
         await row.click()
-        const pageRoot = page.locator('[data-detail-page]')
+        const pageRoot = page.locator('[data-detail-page]:not([data-testid^="hq-sheet-"])')
         await expect(pageRoot, `${id} row ${i} opened no page`).toBeVisible()
         // ON HQ A PAGE UNFOLDS IN PLACE (owner 2026-12-01: "no new page/tab"; components/ui/foldPlace.ts): it pushes what is under it
         // down while open, by design, so the frame is read after it closes; open, it must not scroll sideways. Elsewhere, the page laws.
@@ -306,168 +211,6 @@ for (const size of SIZES) {
     await press(page, 'hall')
   })
 }
-
-test('city audit @390×568: the hall — Influence folded and expanded — shows everything without scrolling', async ({ page, request, baseURL }) => {
-  test.setTimeout(900_000)
-  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-  await openCity(page, { width: 390, height: 568 })
-  await press(page, 'hall')
-
-  const doc = async () => {
-    const d = await docScroll(page)
-    expect(d.h, 'the City page scrolls down at 390×568').toBeLessThanOrEqual(d.ch + 1)
-    expect(d.w, 'the City page scrolls sideways at 390×568').toBeLessThanOrEqual(d.cw + 1)
-    expect(d.y, 'the City page is scrolled at 390×568').toBe(0)
-  }
-  await doc()
-
-  // COLLAPSED (the default): one fold row, the five figures, no scroll.
-  const fold = page.getByTestId('city-hall-influence')
-  await expect(fold).toBeVisible()
-  const foldBox = (await fold.boundingBox())!
-  expect(foldBox.height, 'the Influence fold row is under 44 px').toBeGreaterThanOrEqual(44)
-  expect(await fold.getAttribute('aria-expanded')).toBe('false')
-  await expect(page.getByTestId('city-hall-book')).toHaveCount(0)
-  const frame0 = await frameBoxes(page)
-  const hall = page.getByTestId('city-hall-scroll')
-  const collapsed = await scrollOf(hall)
-  console.log(`AUDIT @390×568 hall collapsed: ${collapsed.sh}/${collapsed.ch}`)
-  expect(collapsed.sh, `the hall scrolls COLLAPSED at 390×568: ${collapsed.sh} > ${collapsed.ch}`).toBeLessThanOrEqual(collapsed.ch + 1)
-  await assertControls(page, '@390×568 hall collapsed')
-
-  // THE FIVE FIGURES — the hall is their single home, every one with a value.
-  const population = (await page.getByTestId('city-population').innerText()).replace(/\s+/g, ' ')
-  console.log(`AUDIT hall figures: population "${population}"`)
-  // 0304: the SERVED population (world.town_hall.people), the figure exactly the served one, and the step's arrow under it
-  expect(population, 'Population is still the old estimate').not.toContain('≈')
-  const servedPopulation = await page.getByTestId('city-population').getAttribute('data-population')
-  expect(servedPopulation, 'the hall serves no population').toMatch(/^\d+$/)
-  expect(population.replace(/[^\d]/g, '').startsWith(servedPopulation!), 'Population does not print the served figure').toBe(true)
-  expect(population, 'Population carries no step arrow').toMatch(/[↑→↓]/)
-  expect(await page.getByTestId('city-gold').getAttribute('data-per-day'), 'the hall serves no daily tax').toMatch(/^\d+$/)
-  await expect.poll(async () => (await page.getByTestId('city-gold').innerText()).includes('—'), { timeout: 60_000 }).toBe(false)
-  expect(await page.getByTestId('city-gold').innerText(), 'Gold carries no figure').toMatch(/\d/)
-  await expect.poll(async () => (await page.getByTestId('city-status').innerText()).includes('—'), { timeout: 60_000 }).toBe(false)
-  expect(await page.getByTestId('city-status').innerText(), 'Status carries no figure').toMatch(/\d/)
-  expect((await page.getByTestId('city-relationship').innerText()).trim().length, 'Relationship is empty').toBeGreaterThan(0)
-  expect(await page.getByTestId('city-employees').innerText(), 'Employees carries no figure').toMatch(/\d/)
-
-  // EXPANDED — the influence book in place (TAX ROWS OFF, the owner's 2026-10-30 rule): still no
-  // scroll at 390×568.
-  await fold.click()
-  await expect(fold).toHaveAttribute('aria-expanded', 'true')
-  const book = page.getByTestId('city-hall-book')
-  await expect(book).toBeVisible()
-  await settled(book)
-  // TAX INFO STAYS OFF (owner, 2026-10-30: *"no need market info. tax info. influence yes…"*): the
-  // expanded book carries no tax row and no tax control — not at any glass.
-  for (const id of ['townhall-your-tax', 'townhall-mayor', 'townhall-mayor-tax']) {
-    await expect(book.locator(`[data-testid="${id}"]`), `${id} must not stand in the influence book`).toHaveCount(0)
-  }
-  const expanded = await scrollOf(hall)
-  console.log(`AUDIT @390×568 hall expanded: ${expanded.sh}/${expanded.ch}`)
-  expect(expanded.sh, `the hall scrolls EXPANDED at 390×568: ${expanded.sh} > ${expanded.ch}`).toBeLessThanOrEqual(expanded.ch + 1)
-  await doc()
-  expect(await frameBoxes(page), 'expanding Influence moved the frame').toEqual(frame0)
-  await assertControls(page, '@390×568 hall expanded')
-  // The five figures stay on the glass while the book is open.
-  for (const id of ['city-population', 'city-gold', 'city-status', 'city-relationship', 'city-employees']) {
-    await expect(page.getByTestId(id), `${id} left the hall while Influence is open`).toBeVisible()
-  }
-
-  // FOLD BACK — no scroll again, nothing left behind.
-  await fold.click()
-  await expect(fold).toHaveAttribute('aria-expanded', 'false')
-  await expect(book).toHaveCount(0)
-  const again = await scrollOf(hall)
-  expect(again.sh, 'the hall scrolls after folding back').toBeLessThanOrEqual(again.ch + 1)
-  await doc()
-})
-
-test('city audit @320×568: the hall says what fits and what scrolls, and the page never moves', async ({ page, request, baseURL }) => {
-  test.setTimeout(900_000)
-  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-  await openCity(page, { width: 320, height: 568 })
-  await press(page, 'hall')
-
-  const doc = async () => {
-    const d = await docScroll(page)
-    expect(d.h, 'the City page scrolls down at 320×568').toBeLessThanOrEqual(d.ch + 1)
-    expect(d.w, 'the City page scrolls sideways at 320×568').toBeLessThanOrEqual(d.cw + 1)
-    expect(d.y, 'the City page is scrolled at 320×568').toBe(0)
-  }
-  await doc()
-  const hall = page.getByTestId('city-hall-scroll')
-  const fold = page.getByTestId('city-hall-influence')
-  const foldBox = (await fold.boundingBox())!
-  expect(foldBox.height, 'the Influence fold row is under 44 px at 320').toBeGreaterThanOrEqual(44)
-  const collapsed = await scrollOf(hall)
-  console.log(`AUDIT @320×568 hall collapsed: ${collapsed.sh}/${collapsed.ch}`)
-  expect(collapsed.sh, `the hall scrolls COLLAPSED at 320×568: ${collapsed.sh} > ${collapsed.ch}`).toBeLessThanOrEqual(collapsed.ch + 1)
-  for (const id of ['city-population', 'city-gold', 'city-status', 'city-relationship', 'city-employees']) {
-    await expect(page.getByTestId(id), `${id} is missing at 320`).toBeVisible()
-  }
-  await assertControls(page, '@320×568 hall collapsed')
-
-  await fold.click()
-  await expect(fold).toHaveAttribute('aria-expanded', 'true')
-  await settled(page.getByTestId('city-hall-book'))
-  // TAX INFO STAYS OFF at the smallest glass too.
-  for (const id of ['townhall-your-tax', 'townhall-mayor', 'townhall-mayor-tax']) {
-    await expect(page.getByTestId('city-hall-book').locator(`[data-testid="${id}"]`), `${id} must not stand in the influence book`).toHaveCount(0)
-  }
-  const expanded = await scrollOf(hall)
-  console.log(`AUDIT @320×568 hall expanded: ${expanded.sh}/${expanded.ch} (the page stays flat either way)`)
-  // At the smallest glass the EXPANDED book may scroll inside the panel — stated here — but the
-  // page itself must not move, in either state.
-  await doc()
-  await fold.click()
-  await doc()
-})
-
-if (!TRADE_ON_DESK) test('city audit: the Market Basket opens in the panel — no page, no tray, nothing over the doors', async ({ page, request, baseURL }) => {
-  test.setTimeout(900_000)
-  // X1 (src/live/tradeOnDesk.ts): the Market stands no basket while TRADE_ON_DESK stands (the Trade desk keeps the trade)
-  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-  await openCity(page, { width: 390, height: 844 })
-  await press(page, 'market')
-  const frame = await frameBoxes(page)
-
-  await page.getByTestId('city-market-basket').click()
-  const basket = page.getByTestId('city-basket')
-  await expect(basket).toBeVisible()
-  console.log(`AUDIT basket summary: "${[...(await basket.innerText()).replace(/\s+/g, ' ')].slice(0, 100).join('')}"`)
-  // NO PAGE, NO TRAY (owner, 2026-10-31: "BASKET? WTF IS THIS POPPING UP BLOCKING THE WHOLE
-  // SCREEN?"): the summary stands in the panel itself.
-  await expect(page.locator('[data-detail-page]'), 'the Basket opened a page').toHaveCount(0)
-  await expect(page.getByTestId('basket-panel'), 'the Basket opened its Tray').toHaveCount(0)
-  expect(await frameBoxes(page), 'opening the Basket moved the frame').toEqual(frame)
-  const d = await docScroll(page)
-  expect(d.h, 'the Basket press scrolls the page').toBeLessThanOrEqual(d.ch + 1)
-  const panel = page.getByTestId('city-face-panel')
-  const fit = await scrollOf(panel)
-  expect(fit.sh, `the market panel scrolls with the Basket open: ${fit.sh} > ${fit.ch}`).toBeLessThanOrEqual(fit.ch + 1)
-
-  // NOTHING COVERS THE SIX DOORS: each tile's centre still belongs to the tile.
-  const covered = await page.evaluate(() => {
-    const out: string[] = []
-    for (const id of ['hall', 'market', 'production', 'port', 'inn']) {
-      const el = document.querySelector(`[data-testid="city-building-${id}"]`)
-      if (!el) { out.push(id); continue }
-      const r = el.getBoundingClientRect()
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-      if (!(hit === el || el.contains(hit))) out.push(id)
-    }
-    return out
-  })
-  expect(covered, `after the Basket press these doors are covered: ${covered.join(', ')}`).toEqual([])
-
-  // BACK to the rows — again in the panel, the frame unmoved.
-  await page.getByTestId('city-basket-back').click()
-  await expect(basket).toHaveCount(0)
-  await expect(page.getByTestId('city-market-buy')).toBeVisible()
-  expect(await frameBoxes(page), 'leaving the Basket moved the frame').toEqual(frame)
-})
 
 test('city audit: the Forge product controls carry the product name, never the recipe', async ({ page, request, baseURL }) => {
   test.setTimeout(900_000)
@@ -576,7 +319,7 @@ test('city audit: the loading meter is measured work — monotonic, step-bound, 
             pct: el ? Number(el.getAttribute('data-load-pct')) : null,
             step: el ? el.getAttribute('data-load-step') : null,
             world: document.querySelector('[data-world]')?.getAttribute('data-world') ?? null,
-            hall: !!document.querySelector('[data-testid="city-hall-figures"]'),
+            hall: !!document.querySelector('[data-testid="city-picture"]'),
           }
         })
         .catch(() => ({ pct: null as number | null, step: null as string | null, world: null as string | null, hall: false }))
@@ -591,7 +334,7 @@ test('city audit: the loading meter is measured work — monotonic, step-bound, 
     }
     const state = await page.evaluate(() => ({
       world: document.querySelector('[data-world]')?.getAttribute('data-world') ?? null,
-      hall: !!document.querySelector('[data-testid="city-hall-figures"]'),
+      hall: !!document.querySelector('[data-testid="city-picture"]'),
       meter: !!document.querySelector('[data-testid="city-load"]'),
       long: ((window as unknown as LongWindow).__long ?? []) as number[],
       pctWrites: (window as unknown as LongWindow).__pct ?? 0,
@@ -610,9 +353,9 @@ test('city audit: the loading meter is measured work — monotonic, step-bound, 
       `a percentage not tied to a step appeared: ${JSON.stringify([...new Set(samples)])}`,
     ).toBe(true)
     expect(gone, `the meter never reached ready at ${size.width}`).toBe(true)
-    // GONE ONLY WHEN THE SCREEN'S READS ARE DONE: the world is ready AND the hall has landed.
+    // GONE ONLY WHEN THE SCREEN IS DRAWN: the world is ready AND HQ's picture stands (2026-12-03: the hall's figures are its door's fold).
     expect(state.world, 'the meter vanished before the world was ready').toBe('ready')
-    expect(state.hall, 'the meter vanished before the hall figures were on the glass').toBe(true)
+    expect(state.hall, 'the meter vanished before HQ’s picture was on the glass').toBe(true)
     expect(state.meter, 'the meter is still up at ready').toBe(false)
     // THE COMPLETION IS THE DISAPPEARANCE (asserted above: world ready AND the hall landed). The
     // last DRAWN value can be 50 or 75 when the final reads land between two samples; the values

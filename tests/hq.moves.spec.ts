@@ -10,10 +10,9 @@ import { serveWorldImage } from './worldImage.fixture'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // At 320 x 640, 390 x 844 and 1280 x 800, English, in the corp world with the stored courses lit (a fresh company, one barca at Lisbon):
-//   * Best moves holds ONE small chart, a picture (no zoom controls); a course is drawn for the trade cards; one numbered disc a harbour
-//     the cards sell at; each trade card wears its harbour's number;
-//   * the area's box is the same before the board answers and after, and after a filter press;
-//   * More draws the map for the cards its filter shows, and a filter press moves no box;
+//   * More (every move, folded in place under HQ's paper) holds ONE small chart, a picture (no zoom controls); a course is drawn for the
+//     trade cards; one numbered disc a harbour the cards sell at; each trade card wears its harbour's number; a filter moves not the map;
+//   * the best move's paper is the same box before the board answers and after (2026-12-03, HQ is a place);
 //   * Assign from a card: the foot says Sale, Buy and Upkeep as served (the buy once), and sale less buy less upkeep is the profit;
 //   * a working fleet's sheet draws her chart with her course, and says wages a day and crew as served;
 //   * no sideways scroll.
@@ -28,13 +27,6 @@ const sideways = (page: Page) => page.evaluate(() => document.documentElement.sc
 
 const num = (s: string | null) => Number(s ?? 'NaN')
 
-/** A box's rounded size and place. */
-const boxOf = (page: Page, id: string) =>
-  page.evaluate((i) => {
-    const r = document.querySelector(`[data-testid="${i}"]`)!.getBoundingClientRect()
-    return [Math.round(r.x), Math.round(r.height), Math.round(r.width)]
-  }, id)
-
 for (const size of SIZES)
   test(`HQ @${size.width}: Best moves' map, the numbers, the sale's money, a fleet's map`, async ({ page, request, baseURL }) => {
     test.setTimeout(900_000)
@@ -43,14 +35,21 @@ for (const size of SIZES)
     await page.setViewportSize(size)
     await page.goto('city')
     await ready(page)
-    const cards = page.locator('[data-testid="hq-moves"] [data-testid="hq-move"][data-kind="trade"]')
-    await expect(cards.first()).toBeVisible({ timeout: 300_000 })
+    // 2026-12-03 (HQ is a place): the board's first move is HQ's paper, its next ones rows under the rank, and EVERY move, each card with
+    // its harbour's number on one small map, is More's fold (in place, under the paper)
+    await expect(page.locator('[data-testid="hq-board"][data-paper-source="served"]')).toBeVisible({ timeout: 300_000 })
+    const more = page.getByTestId('hq-moves-more')
+    await expect(more, 'the corp world serves more than one move').toBeEnabled()
+    await more.click()
+    const board = page.getByTestId('hq-moves-all')
+    await expect(board).toBeVisible({ timeout: 60_000 })
+    const cards = board.locator('[data-testid="hq-move"][data-kind="trade"]')
+    await expect(cards.first()).toBeVisible({ timeout: 60_000 })
 
     // ONE SMALL CHART, A PICTURE
-    const board = page.getByTestId('hq-board')
     await expect(board.getByTestId('small-chart')).toHaveCount(1)
     await expect(board.getByTestId('small-chart-controls')).toHaveCount(0)
-    const map = page.getByTestId('hq-moves-map')
+    const map = board.getByTestId('hq-moves-map')
     await expect(map).toBeVisible()
     expect(num(await map.getAttribute('data-legs')), 'no course is drawn for a trade card').toBeGreaterThan(0)
 
@@ -66,22 +65,13 @@ for (const size of SIZES)
     }
     const marks = [...byPort.values()].sort((a, b) => a - b)
     expect(marks, 'the numbers are not 1..n, one a harbour').toEqual(marks.map((_, i) => i + 1))
-    const discs = await page.locator('[data-testid="hq-moves-map"] [data-testid="map-path-stop"]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-stop'))).sort((a, b) => a - b))
+    const discs = await board.locator('[data-testid="hq-moves-map"] [data-testid="map-path-stop"]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-stop'))).sort((a, b) => a - b))
     expect(discs, 'the discs on the map are not the cards\' harbours').toEqual(marks)
     expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
     if (process.env.HQ_SHOTS) {
       await board.scrollIntoViewIfNeeded()
       await page.screenshot({ path: `${process.env.HQ_SHOTS}/moves-${size.width}.png` })
     }
-
-    // THE AREA STANDS STILL ON A FILTER PRESS
-    const area0 = await boxOf(page, 'hq-moves-area')
-    const filters = board.locator('[data-testid^="hq-filter-"]:visible')
-    expect(await filters.count(), 'a board with a trade card has All and one chip more').toBeGreaterThan(1)
-    await filters.nth(1).click()
-    expect(await boxOf(page, 'hq-moves-area'), 'the area moved after a filter press').toEqual(area0)
-    await filters.first().click()
-    expect(await boxOf(page, 'hq-moves-area'), 'the area moved after the filter was lifted').toEqual(area0)
 
     // THE CARD SAYS WHAT SHE BUYS FOR WITH ASSIGN'S WORD, AND ITS DANGER
     await expect(cards.first()).toContainText(/Buy [\d,]+/)
@@ -99,22 +89,15 @@ for (const size of SIZES)
     expect(Math.abs(num(await up.getAttribute('data-sale')) - cardBuy - upkeep - num(await first.getAttribute('data-profit'))), 'sale less buy less upkeep is not the card profit').toBeLessThanOrEqual(2)
     expect(await sideways(page), 'a card with its upkeep scrolls sideways').toBe(false)
 
-    // MORE: THE SAME MAP OVER THE LIST
-    const more = page.getByTestId('hq-moves-more')
-    await expect(more, 'the corp world serves more than three moves').toBeEnabled()
-    await more.click()
-    const all = page.getByTestId('hq-moves-all')
-    await expect(all).toBeVisible({ timeout: 60_000 })
-    await expect(all.getByTestId('small-chart')).toHaveCount(1)
-    const mapBox = all.locator('[data-testid="hq-moves-map"], [data-testid="hq-moves-map-empty"]').first()
+    // A FILTER PRESS MOVES NOT THE MAP
+    const mapBox = board.locator('[data-testid="hq-moves-map"], [data-testid="hq-moves-map-empty"]').first()
     const before = await mapBox.boundingBox()
-    const chips = all.locator('[data-testid^="hq-filter-"]')
+    const chips = board.locator('[data-testid^="hq-filter-"]')
     expect(await chips.count(), 'More has All and one chip more').toBeGreaterThan(1)
     await chips.nth(1).click()
     expect(Math.round((await mapBox.boundingBox())!.height), "More's map changed its height on a filter press").toBe(Math.round(before!.height))
+    await chips.first().click()
     expect(await sideways(page), 'More scrolls sideways').toBe(false)
-    await page.keyboard.press('Escape')
-    await expect(all).toHaveCount(0)
 
     // ASSIGN FROM A CARD: THE FOOT'S MONEY IS THE SERVED MONEY, AND IT ADDS UP
     await cards.first().click()
@@ -162,19 +145,17 @@ for (const size of SIZES)
 // THE AREA'S BOX IS ONE BOX BEFORE THE BOARD'S READ ANSWERS AND AFTER (the late-read world: world.hq_board answers two seconds late).
 // Watched from the page's first frame (tests/lateRead.fixture.ts `watchBoxes`): the busy state is over before a locator could catch it.
 for (const size of [SIZES[0], SIZES[2]])
-  test(`HQ @${size.width}: Best moves' box is the same before the board answers and after`, async ({ page, request, baseURL }) => {
+  test(`HQ @${size.width}: the best move's paper is the same box before the board answers and after`, async ({ page, request, baseURL }) => {
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveHqLit(page, { served: true, late: ['world.hq_board'] })
-    await watchBoxes(page, { area: '[data-testid="hq-moves-area"]', board: '[data-testid="hq-board"]' }, '[data-testid="hq-company"]')
+    await watchBoxes(page, { paper: '[data-testid="hq-best"]', board: '[data-testid="hq-board"]' }, '[data-testid="hq-company"]')
     await page.setViewportSize(size)
     await page.goto('city')
     await ready(page)
     await expect(page.locator('[data-testid="hq-board"][data-source="served"]')).toBeVisible({ timeout: 300_000 })
-    await expect(page.locator('[data-testid="hq-moves"] [data-testid="hq-move"]').first()).toBeVisible({ timeout: 120_000 })
-    // the map's box is there whatever the board served: the chart with a trade card, the quiet box with none
-    await expect(page.locator('[data-testid="hq-moves-area"]').locator('[data-testid="hq-moves-map"], [data-testid="hq-moves-map-empty"]')).toHaveCount(1)
+    await expect(page.locator('[data-testid="hq-board"][data-paper-source="served"]')).toBeVisible({ timeout: 120_000 })
     const { moves, seen } = await movesOf(page)
-    expect(seen, 'the watch saw no area').toContain('area#0')
-    expect(moves.map(sayMove), 'a box of Best moves moved when the board answered').toEqual([])
+    expect(seen, 'the watch saw no paper').toContain('paper#0')
+    expect(moves.map(sayMove), 'the paper moved when the board answered').toEqual([])
   })

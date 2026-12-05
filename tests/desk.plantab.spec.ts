@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { closeTradeMap, openTradeMap, pressFirstPricedCard, pressNearCity } from './deskMap.fixture'
+import { pressFirstPricedCard, pressNearCity } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A TRIP STANDS ON THE FACE IT WAS PRESSED ON, ITS COURSE ON THE SMALL MAP (owner row 183, 2026-10-20; row 218; row 229,
@@ -29,7 +29,7 @@ for (const size of SIZES) {
   test.describe(`plan this trade at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size })
 
-    test('Sail & buy stands on Trade, its course on the small map with the cities', async ({ page, request, baseURL }) => {
+    test("a trip from another city stands on Trade, its course on the bill's small chart", async ({ page, request, baseURL }) => {
       test.setTimeout(480_000)
       test.skip(
         !(await reachable(request, baseURL ?? '')),
@@ -46,49 +46,28 @@ for (const size of SIZES) {
       await expect(page.getByTestId('desk-trade')).toBeVisible()
       const card = page.getByTestId('good-detail')
       await expect(card).toBeVisible({ timeout: 30_000 })
-      await expect(page.getByTestId('trade-act')).toHaveAttribute('data-act', 'sail-buy')
+      // a good at a city she is not at: the trip there (Sail & buy), or bought there and sold on (Buy & sell) when a sale pays
+      await expect(page.getByTestId('trade-act')).toHaveAttribute('data-act', /^(sail-buy|buy-sell)$/)
 
-      // the chart — THE small map, a summary row on the compact face (owner rows 217, 218; a page since 2026-10-31)
+      // ITS COURSE ON THE BILL'S SMALL CHART (2026-12-03, the port renewal: the route is on a small map where it is chosen)
+      const map = card.getByTestId('bill-map')
+      await expect(map).toBeVisible()
+      await expect(map.locator('[data-paper-course] path, [data-paper-course] polyline').first()).toBeAttached({ timeout: 60_000 })
+      await expect(map).toHaveAttribute('data-legs', /^[1-9]/, { timeout: 60_000 })
+      await expect(card.getByTestId('plan-days')).not.toContainText('—', { timeout: 60_000 })
+
+      // THE VOYAGE'S REACH under More
+      await card.getByTestId('bill-more').click()
       const voyage = card.getByTestId('plan-voyage')
       await expect(voyage).toBeAttached({ timeout: 60_000 })
-      // press the map's summary row and work inside its page, the way a player does
-      await openTradeMap(plans)
-      const map = plans.getByTestId('trade-map')
-      const chart = map.getByTestId('small-chart')
-      await expect(chart.getByTestId('map-view')).toBeVisible({ timeout: 60_000 })
-      await expect(chart.locator('[data-port-code]').first()).toBeAttached({ timeout: 30_000 })
-
-      // ROW 191 (docs/COMMAND_REDESIGN.md §3): the plan's map is the ROUTE ONLY — every harbour on it is a stop
-      // of the plan, numbered; the trip's course runs over them; and the chart is still (no zoom column).
-      const legLines = map.getByTestId('plan-leg')
-      await expect(legLines.first()).toBeVisible({ timeout: 60_000 })
-      const stopCodes = [...new Set((await legLines.evaluateAll((es) => es.map((e) => e.getAttribute('data-to') ?? ''))).filter(Boolean))]
-      expect(stopCodes.length, 'the plan has no stop').toBeGreaterThan(0)
-      await expect(map).toHaveAttribute('data-cities', stopCodes.join(' '))
-      const drawn = [...new Set(await chart.locator('[data-port-code]').evaluateAll((es) => es.map((e) => e.getAttribute('data-port-code') ?? '')))]
-      expect(drawn.length, 'the plan map draws no stop').toBeGreaterThan(0)
-      for (const code of drawn) expect(stopCodes, `${code} is drawn and is not a stop of the plan`).toContain(code)
-      expect(drawn.sort(), 'a stop of the plan is missing from its map').toEqual([...stopCodes].sort())
-      await expect(map.getByTestId('map-plan-course').first()).toBeAttached({ timeout: 60_000 })
-      await expect(chart.getByTestId('small-chart-controls'), 'the plan map is not still').toHaveCount(0)
-      for (const id of ['map-merchant', 'map-merchant-lane', 'map-merchant-loop', 'map-merchant-track']) {
-        await expect(chart.getByTestId(id), `a merchant (${id}) is on the trade's chart`).toHaveCount(0)
-      }
-
-      // the figures and the restrictions stand in the panel (the supplies are the server's: 0225)
-      await expect(card.getByTestId('plan-days')).toBeAttached()
-      await expect(card.getByTestId('plan-supplies')).not.toContainText('—', { timeout: 60_000 })
       await expect(voyage.getByTestId('plan-crew-min')).toBeAttached()
       await expect(voyage.getByTestId('plan-restrictions')).toBeAttached()
 
-      // A STEP OF THE UNITS (the press law): a press changes the figures in place and moves nothing that
-      // follows it. Read the face with the map's page CLOSED — an open page covers the screen, so the
-      // press would land on the page, not the card; the map's place on the face is its summary row.
-      await closeTradeMap(plans)
-      const before = [await top(page, 'trade-act'), await top(page, 'trade-map-open')]
+      // A PRESS MOVES NOTHING: the amount stepped down, the brass button stands where it stood
+      const before = await top(page, 'trade-act')
       await card.getByRole('button', { name: 'Less', exact: true }).click()
       await page.waitForTimeout(800)
-      expect([await top(page, 'trade-act'), await top(page, 'trade-map-open')], 'a press moved the trade').toEqual(before)
+      expect(await top(page, 'trade-act'), 'a press moved the trade').toEqual(before)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
   })

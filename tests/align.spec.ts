@@ -16,7 +16,7 @@ import { openCityPanel } from './openCity.fixture'
 //   COLUMN   sibling rows of one list start their cells at the same x, and end their last cell at
 //            the same x, within 2 px; every `[data-col]` cell and `[data-track]` bar likewise
 //   SPILL    no cell's text runs past its row's box
-//   FIGURE   no `[data-figure]` breaks across two lines
+//   FIGURE   no `[data-figure]` word or figure breaks across two lines
 //   PAIR     side-by-side sections (risers | fallers | most traded, best | worst) start their
 //            headings on one line
 //   CHART    no text box intersects a chart's plot area (`[data-plot]`)
@@ -44,9 +44,6 @@ interface Screen {
 
 const SCREENS: Screen[] = [
   { name: 'Command', route: 'command' },
-  // 2026-11-16: City, Invest and Report left the Trade desk for the Office tab; Levels stand on You
-  { name: 'Office', route: 'office', faces: [[null, 'City'], [null, 'Invest'], [null, 'Report']] },
-  { name: 'City', route: 'office', faces: [[null, 'City'], ['City buildings', '*']] },
   { name: 'Production', route: 'city?place=production' },
   { name: 'Fleets', route: 'fleets' },
   { name: 'Map › Lisbon', route: 'map', open: (page) => openCityPanel(page, 'LIS', 'Lisbon') },
@@ -241,10 +238,14 @@ function measure(): string[] {
   }
 
   // FIGURE
+  // (the bill's four figures stand a word OVER a figure, as the mock draws them: each of the two is one line)
   document.querySelectorAll('[data-figure]').forEach((f) => {
     if (!visible(f)) return
-    const lh = parseFloat(getComputedStyle(f).lineHeight) || parseFloat(getComputedStyle(f).fontSize) * 1.3
-    if (f.getBoundingClientRect().height > lh * 1.6) out.push(`FIGURE ${label(f)} breaks across lines`)
+    const cells = f.querySelectorAll(':scope > span')
+    for (const c of cells.length > 0 ? cells : [f]) {
+      const lh = parseFloat(getComputedStyle(c).lineHeight) || parseFloat(getComputedStyle(c).fontSize) * 1.3
+      if (c.getBoundingClientRect().height > lh * 1.6) out.push(`FIGURE ${label(f)} breaks across lines`)
+    }
   })
 
   // PAIR: sections standing side by side start their headings on one line

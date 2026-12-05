@@ -159,14 +159,15 @@ test.describe('dark only: a light device and a kept Light choice still get the d
     expect(painted.kept).toBe('light')
     expect(painted.theme).toBeNull()
     expect(painted.scheme).toBe('dark')
-    expect(painted.ground).toBe('rgb(10, 16, 24)') // --color-bg #0a1018
-    expect(painted.ink).toBe('rgb(243, 245, 248)') // --color-ink #f3f5f8
-    expect(painted.surface).toBe('#131c27')
+    // the port's tokens (2026-12-03, src/index.css): the night, the warm paper-white ink, the desk
+    expect(painted.ground).toBe('rgb(10, 18, 32)') // --color-bg = --color-night #0a1220
+    expect(painted.ink).toBe('rgb(244, 239, 228)') // --color-ink #f4efe4
+    expect(painted.surface).toBe('#101b2b') // --color-surface = --color-desk
 
     await open(page, { width: 390, height: 844 })
     await expect(page.getByTestId('profile-language')).toBeVisible()
     await expect(page.getByTestId('profile-appearance')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBeNull()
-    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(10, 16, 24)')
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(10, 18, 32)')
   })
 })

@@ -3,13 +3,12 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE TRADING TERMINAL, MEASURED (docs/COMMAND_DESK.md §3.9, 2026-10-18; Buy and Sell became ONE Trade face
-// with owner 2026-10-30). The owner's own glass is 1440×731; the phone is 390×844.
-//   · WIDE: the three panes (the orders · the docked city's goods · the panel) stand side by side and use the
-//     glass; the page never scrolls sideways;
-//   · A PRESS SELECTS: pressing a good's Buy opens its page in the right pane — no pane moves, no card moves;
-//   · PHONE: no sideways scroll; the good's page opens under the board, the chart in it;
-//   · at 1280, 1440 and 390 no good's name or figure is cut in its card.
+// THE TRADE DESK, MEASURED (docs/COMMAND_DESK.md §3.9, 2026-10-18; redrawn 2026-12-03 for the port renewal, b-port.md). The owner's
+// own glass is 1440×731; the phone is 390×844.
+//   · WIDE: the three columns (the place · the goods · the bill) stand side by side and use the glass; the page never scrolls sideways;
+//   · A PRESS SELECTS: a crate pressed changes what the bill names — no column moves, no crate moves;
+//   · PHONE: no sideways scroll; the good unfolds in place under its row, the chart in its More;
+//   · at 1280, 1440 and 390 no good's name or figure is cut.
 // Prices are the local world's; nothing here asserts a figure — only geometry and presence.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -21,7 +20,7 @@ async function openDesk(page: Page, request: Parameters<typeof reachable>[0], ba
   )
   await page.goto('command')
   await ready(page)
-  await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
+  await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
 }
 
 const box = (page: Page, id: string) =>
@@ -33,28 +32,29 @@ const box = (page: Page, id: string) =>
 test.describe('the terminal at 1440×731 (the owner\'s glass)', () => {
   test.use({ viewport: { width: 1440, height: 731 } })
 
-  test('three panes across the glass', async ({ page, request, baseURL }) => {
+  // 2026-12-03 (the port renewal, b-port.md "Trade, desktop: three columns"): the place, the goods (`trade-board`), the bill
+  test('three columns across the glass', async ({ page, request, baseURL }) => {
     await openDesk(page, request, baseURL)
     await expect(page.getByTestId('desk-trade')).toBeVisible()
     const list = await box(page, 'desk-pane-list')
-    const chart = await box(page, 'desk-pane-chart')
+    const chart = await box(page, 'trade-board')
     const ticket = await box(page, 'desk-pane-ticket')
     expect(list.x + list.w, 'the list and the centre overlap').toBeLessThanOrEqual(chart.x + 1)
     expect(chart.x + chart.w, 'the centre and the orders overlap').toBeLessThanOrEqual(ticket.x + 1)
-    // THE PANES ARE CARDS NOW (2026-11-05, owner row 267; tests/command.design.spec.ts): they stand on the page's own margin (24 px at 1,440) —
-    // not flush with the glass's edges, which was the packed terminal. They still use the glass: no more than the margin is left at either side.
-    expect(ticket.x + ticket.w, 'the orders do not reach the right margin').toBeGreaterThanOrEqual(1440 - 26)
+    // the columns stand on the page's own margin, not flush with the glass's edges; they still use the glass: no more than the margin is
+    // left at either side
+    expect(ticket.x + ticket.w, 'the bill does not reach the right margin').toBeGreaterThanOrEqual(1440 - 26)
     // 2026-11-11 (S9): from `lg` the glass's left edge is the RAIL's right edge (screenLayout.ts THE SHELL), and the margin is measured from it
     expect(list.x, 'the list does not start at the left margin').toBeLessThanOrEqual(RAIL_REM * 16 + 26)
-    expect(chart.w, 'the centre pane is not the widest').toBeGreaterThan(Math.max(list.w, ticket.w))
+    expect(chart.w, 'the goods column is not the widest').toBeGreaterThan(Math.max(list.w, ticket.w))
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
 
-  test('a press selects: the good opens in the right pane, nothing moves', async ({ page, request, baseURL }) => {
+  test('a press selects: the bill in the right column names the good, nothing moves', async ({ page, request, baseURL }) => {
     await openDesk(page, request, baseURL)
     const rows = () =>
       page.evaluate(() => [...document.querySelectorAll('[data-testid="trade-good"]')].slice(0, 10).map((e) => Math.round(e.getBoundingClientRect().top)))
-    const panes = async () => [await box(page, 'desk-pane-list'), await box(page, 'desk-pane-chart'), await box(page, 'desk-pane-ticket')]
+    const panes = async () => [await box(page, 'desk-pane-list'), await box(page, 'trade-board'), await box(page, 'desk-pane-ticket')]
     // THE LIST SETTLES BEFORE THE PRESS IS MEASURED. The desk's cards grow 121 → 129 px as the
     // served market read lands; measuring the press across that arrival reported "a press moved the
     // list" while the press had moved nothing (measured 2026-10-31 on b14ae1c6: with the read
@@ -72,41 +72,49 @@ test.describe('the terminal at 1440×731 (the owner\'s glass)', () => {
     }
     const rowsBefore = await settled()
     const before = await panes()
-    await page.getByTestId('trade-buy').nth(2).click()
-    // owner row 229: the cards in the centre, the trade panel on the right
-    await expect(page.getByTestId('desk-pane-ticket').getByTestId('good-detail')).toBeVisible()
-    await expect(page.getByTestId('price-chart').or(page.getByTestId('trend-empty'))).toBeVisible({ timeout: 60_000 })
+    const crate = page.locator('[data-testid="trade-good"][data-buy]:not([data-on])').nth(1)
+    const code = (await crate.getAttribute('data-good'))!
+    await crate.click()
+    // the crates in the centre, the bill on the right, naming the crate pressed; the price's past under its More
+    const bill = page.getByTestId('desk-pane-ticket').getByTestId('good-detail')
+    await expect(bill).toHaveAttribute('data-good', code, { timeout: 60_000 })
     await page.waitForTimeout(400)
-    expect(await panes(), 'a press moved a pane').toEqual(before)
-    expect(await rows(), 'a press moved the list').toEqual(rowsBefore)
+    // the columns' places (their tops and lefts: the bill's own length is what it names), and the crates
+    const at = (b: Awaited<ReturnType<typeof panes>>) => b.map((p) => ({ x: p.x, y: p.y, w: p.w }))
+    expect(at(await panes()), 'a press moved a column').toEqual(at(before))
+    expect(await rows(), 'a press moved the crates').toEqual(rowsBefore)
+    // the price's past stands under the bill's More
+    await bill.getByTestId('bill-more').click()
+    await expect(page.getByTestId('price-chart').or(page.getByTestId('trend-empty'))).toBeVisible({ timeout: 60_000 })
   })
 })
 
 test.describe('the desk at 390×844', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('no sideways scroll; the good opens as the bottom sheet, the chart in it', async ({ page, request, baseURL }) => {
+  // 2026-12-03 (the port renewal): the good unfolds IN PLACE into its bill under its row (no bottom sheet), the price's past under More
+  test('no sideways scroll; the good unfolds in place under its row, the chart in it', async ({ page, request, baseURL }) => {
     await openDesk(page, request, baseURL)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-    await page.getByTestId('trade-buy').first().click()
+    const row = page.locator('[data-testid="trade-good"][data-buy]:not([data-on])').first()
+    const code = (await row.getAttribute('data-good'))!
+    await row.click()
     const detail = page.getByTestId('good-detail')
-    await expect(detail).toBeVisible()
-    await expect(detail.getByTestId('trend-row')).toBeVisible()
-    // owner row 229: a bottom sheet at the phone's bottom edge, the one button in it
-    await expect(detail).toHaveAttribute('data-tray-mode', 'docked')
+    await expect(detail).toHaveAttribute('data-good', code, { timeout: 60_000 })
     await expect(page.getByTestId('trade-act')).toBeVisible()
+    await detail.getByTestId('bill-more').click()
+    await expect(detail.getByTestId('trend-row')).toBeVisible()
+    // in the page, under its row, never a sheet: no tray mode, inside the glass's width
+    await expect(detail).not.toHaveAttribute('data-tray-mode', /.*/)
     const d = await box(page, 'good-detail')
-    expect(d.bottom, 'the sheet does not stand at the bottom edge').toBeGreaterThanOrEqual(844 - 120)
+    const r = await row.evaluate((e) => Math.round(e.getBoundingClientRect().bottom))
+    expect(d.y, 'the bill is not under its row').toBeGreaterThanOrEqual(r - 1)
     expect(d.x).toBeGreaterThanOrEqual(0)
     expect(d.x + d.w).toBeLessThanOrEqual(390)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
   })
 })
 
-// ═══════════════════════════════════════════════════════════════════════════════════════════════
-// 2026-10-19, ON THE OWNER'S 1280×707 GLASS: figures were drawn over each other and names truncated to
-// "Abalone …". Measured at 1280, 1440 and 390 on the Trade face's cards (a card per good).
-// ═══════════════════════════════════════════════════════════════════════════════════════════════
 for (const size of [
   { width: 1280, height: 707 },
   { width: 1440, height: 731 },
@@ -118,10 +126,11 @@ for (const size of [
     test('names are whole; figures are not cut', async ({ page, request, baseURL }) => {
       await openDesk(page, request, baseURL)
       const m = await page.evaluate(() => {
-        const rows = [...document.querySelectorAll('[data-testid="trade-good"]')].slice(0, 12)
+        const rows = [...document.querySelectorAll('[data-testid="desk-trade"] [data-testid="trade-good"]')].slice(0, 12)
         const clipped: string[] = []
         for (const row of rows) {
-          for (const cell of row.querySelectorAll<HTMLElement>('[data-testid="trade-good-name"], [data-testid="trade-good-buy"], [data-testid="trade-good-sell"], [data-testid="trade-good-aboard"]')) {
+          // every text on the good: its name, its price, what she carries, its best sale (2026-12-03: the goods' own test ids are gone)
+          for (const cell of row.querySelectorAll<HTMLElement>('b, span')) {
             if (cell.scrollWidth > cell.clientWidth + 1) clipped.push(row.getAttribute('data-good') ?? '?')
           }
         }

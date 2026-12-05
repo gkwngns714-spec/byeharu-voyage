@@ -82,7 +82,8 @@ for (const glass of [
     // THE BRIDGE: the figure is a 44 px press; the causes line has one fixed height; the investment is neutral and apart
     const figure = page.getByTestId('hq-bridge-rate')
     await expect(figure).toHaveAttribute('data-span', '24h')
-    await expect(figure).toContainText('last 24 h')
+    // figures, not sentences (2026-12-03): the hero says "/ hour"; which hours it is of is the company sheet's head (hq.company.spec.ts)
+    await expect(figure).toContainText('/ hour')
     const box = (await figure.boundingBox())!
     expect(box.height, 'the figure is a 44 px target').toBeGreaterThanOrEqual(44)
     const perHour = await num(page, 'hq-bridge-rate', 'data-per-hour')

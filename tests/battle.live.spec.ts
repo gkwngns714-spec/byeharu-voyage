@@ -242,14 +242,18 @@ test.describe('a battle fought to the boarding, 390×844, English', () => {
     await page.getByTestId('tray-close').first().click()
     await expect(page.getByTestId('cargo-sheet')).toHaveCount(0)
     const hullNow = page.locator(`[data-testid="map-merchant"][data-merchant-id="${target}"]`)
-    const heldEta = (await hullNow.first().getAttribute('data-merchant-eta').catch(() => null)) ?? ''
+    const heldEta = await hullNow.evaluateAll((els) => els[0]?.getAttribute('data-merchant-eta') ?? '')
+    // ONE READ OF THE DOM per look (main's Acceptance, 8263f40d, 2026-12-04): a count and then a getAttribute were two reads, and
+    // getAttribute inside a poll waits with no timeout for its element. When the roster's answer landed between them and took her
+    // off the sea, the getAttribute waited for a hull that was gone, and the poll ran out on the last look, 'still held'.
     await expect
       .poll(
-        async () => {
-          if ((await hullNow.count()) === 0) return 'gone into port'
-          if ((await hullNow.first().getAttribute('data-merchant-docked')) === 'true') return 'in port'
-          return (await hullNow.first().getAttribute('data-merchant-eta')) !== heldEta ? 'on her next passage' : 'still held'
-        },
+        async () =>
+          hullNow.evaluateAll((els, held) => {
+            if (els.length === 0) return 'gone into port'
+            if (els[0].getAttribute('data-merchant-docked') === 'true') return 'in port'
+            return els[0].getAttribute('data-merchant-eta') !== held ? 'on her next passage' : 'still held'
+          }, heldEta),
         { timeout: 120_000, message: 'the cargo ship that was held for the battle sails on and arrives' },
       )
       .not.toBe('still held')

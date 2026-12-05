@@ -61,7 +61,7 @@ for (const size of SIZES) {
       // press it: the next step, the build yard where the four materials are stored (2026-11-22)
       await expect(card).toHaveAttribute('data-next', 'yard')
       await card.click()
-      await expect(page).toHaveURL(/\/office$/)
+      await expect(page).toHaveURL(/\/city(\?|$)/)
       await expect(page.getByTestId('port-yard')).toBeVisible({ timeout: 60_000 })
       // the You page: its levels door (roadmap slice 10) and its house plate carry the card's figures
       await page.goto('you')

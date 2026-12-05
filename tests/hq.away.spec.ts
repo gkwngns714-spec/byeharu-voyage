@@ -99,7 +99,8 @@ for (const glass of GLASSES) {
     await expect(bars.locator('.bg-danger')).toHaveCount(1)
     await expect(bars, "each bar is its sale's trip_net, the oldest first").toHaveAttribute('data-values', '4071 -800 2500 3100')
     expect(await sideScroll(page), 'HQ scrolls sideways').toBe(false)
-    await page.getByTestId('hq-away').scrollIntoViewIfNeeded()
+    // Records itself in view (a press on a control under the glass scrolls the page first: that is the click's, not the fold's)
+    await page.getByTestId('hq-away-records').scrollIntoViewIfNeeded()
     const before = await box(page, 'hq-away')
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/away-sales-hq-${glass.width}.png` })
 
@@ -168,6 +169,9 @@ for (const glass of GLASSES) {
     const newer = sheet.getByTestId('away-newer')
     await expect(older).toBeEnabled()
     await expect(newer).toBeDisabled()
+    // the pager is brought onto the glass first (the fold opens under Records and scrolls nothing, so it may stand under the
+    // glass's foot): the click's own scroll must not be what is read as a move
+    await older.scrollIntoViewIfNeeded()
     const pager = await box(page, 'away-pager')
     await older.click()
     await expect(sheet.getByTestId('away-pager')).toHaveAttribute('data-page', '1')

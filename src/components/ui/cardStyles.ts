@@ -15,7 +15,9 @@
 
 /** The card's surface: corner, hairline, tone and raise, and since 2026-11-23 a faint light from above (3.5 % of the ink at its top
  *  edge, gone by 40 % down), so a card reads as a lit panel over the sea and not a flat cut-out (the visual overhaul's slice 1). */
-export const CARD_SURFACE = 'min-w-0 rounded-sheet border border-edge bg-surface bg-linear-to-b from-ink/[0.035] to-transparent to-40% shadow-raise'
+// 2026-12-03, "the port is a place": a card is a BAND OF THE DESK, edged by the brass hairline. No top light and no cast under it:
+// the desk does not float. What it holds is parted by hairlines, never by a second box inside it.
+export const CARD_SURFACE = 'min-w-0 rounded-sheet border border-hairline bg-surface'
 
 /** The card's room: 16 px on a phone, 24 from 768. */
 export const CARD_PAD = 'p-4 md:p-6'
@@ -37,4 +39,9 @@ export const SUMMARY_STACK_CLASS = '[[data-summary-row]+&]:mt-2 narrow:[[data-su
 /** A NOTICE CARD FLOATING OVER THE PAGE (the arrival card, the While away card): raised a step (`surface-2`, `--shadow-float`
  *  casting down), at most 384 px wide, fading in, taking presses inside a wrap that lets the page's own through. The wrap says
  *  where it stands; this says how it looks — it was written out in both cards (tests/duplication.spec.ts, 2026-11-16). */
-export const FLOAT_CARD_CLASS = 'bv-fade-in pointer-events-auto w-full max-w-sm rounded-card bg-surface-2 p-4 text-ink shadow-float'
+export const FLOAT_CARD_CLASS = 'bv-fade-in pointer-events-auto w-full max-w-sm rounded-sheet border border-plate-edge bg-surface-2 p-4 text-ink shadow-float'
+
+/** A JETTY CARD (renewal 2026-12-03, b-port.md "Fleets"): a fleet's card and the Room card beside it, one plate each, raised off
+ *  the jetty by the plate's ring and one faint raise, its folds clipped to its corner. Both cards wear THIS; they had a copy each
+ *  (tests/duplication.spec.ts, 2026-12-04). */
+export const JETTY_CARD_CLASS = 'flex min-w-0 flex-col overflow-hidden rounded-sheet bg-surface shadow-raise ring-1 ring-plate-edge'

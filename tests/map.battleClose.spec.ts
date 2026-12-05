@@ -150,9 +150,17 @@ for (const size of [PHONE, WIDE]) {
       await expect(page.getByTestId('battle-body')).toBeVisible({ timeout: 30_000 })
       await page.screenshot({ path: path.join(SHOTS, `${TAG}-screen-mine-${size.width}.png`) })
       // while it is fought her bar is there (a fight this short may be over before the page drew it: then there is none)
-      if ((await page.getByTestId('battle-end').count()) === 0 && (await page.getByTestId('battle-actions').count()) > 0) {
-        await expect(page.getByTestId('battle-actions').getByRole('button')).toHaveCount(8)
-      }
+      // ONE LOOK, not two (PR #907's CI, run 47298086622): the bar was counted present, and 40 ms later the battle read said the fight
+      // was over (BattleScreen's `live`: read.status FIGHTING) and took the bar away while the replay still stood at tick 19 — so a
+      // second look for its buttons found none, forever. The bar and its buttons are read in the same frame: no bar, or all eight.
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const bar = document.querySelector('[data-testid="battle-actions"]')
+            return bar === null ? 'no bar' : `${bar.querySelectorAll('button').length} buttons`
+          }),
+        )
+        .toMatch(/^(no bar|8 buttons)$/)
       const close = page.getByTestId('battle-close')
       if (phone) await close.tap()
       else await close.click()

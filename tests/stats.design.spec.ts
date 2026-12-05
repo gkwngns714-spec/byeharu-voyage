@@ -205,7 +205,7 @@ test('a city row opens its page and Back returns; the Merchants views are views,
   await expect(pageEl).toBeVisible()
   await expect(pageEl.getByTestId('stats-city-overview')).toBeVisible({ timeout: 60_000 })
   await expect(pageEl.locator('[data-detail-back]')).toBeVisible()
-  await expect(pageEl.getByRole('heading', { level: 1 })).toContainText(first)
+  await expect(pageEl.getByTestId('detail-title')).toContainText(first)
   await page.locator('[data-detail-back]').last().click()
   await expect(page.locator('[data-detail-page]')).toHaveCount(0)
   await expect(page.getByTestId('stats-cities')).toBeVisible()

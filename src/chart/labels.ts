@@ -645,7 +645,12 @@ export function planLabels(
         // the line's own starting point — the edge of this label's glyph — is therefore not counted
         // against it; every other mark, and every name, is.
         if (glyphBoxes.some((g) => g.id !== request.id && !holds(g.rect, line.x1, line.y1) && segmentHits(line, g.rect))) continue
-        if (taken.some((t) => segmentHits(line, t))) continue
+        // A FLAG LYING OVER THIS CAPITAL'S OWN MARK IS NOT SOMETHING ITS LEADER CAN AVOID EITHER (2026-12-03). A lone flag may lie
+        // over the mark of an equal (above), so in Europe's corner a capital's mark can end up UNDER its neighbour's flag: on a
+        // 390 × 736 glass held furthest out Marseille's flag covered Venice's mark, every leader out of Venice began inside that
+        // box, and Venice was the one capital not set. On the last pass (`'search'`, a capital still unset) a taken box that
+        // holds the leader's own start is not counted against it; every other name and flag still is.
+        if (taken.some((t) => !(stepOut === 'search' && holds(t, line.x1, line.y1)) && segmentHits(line, t))) continue
         if (keepOut.some((k) => segmentHits(line, k))) continue
       }
       chosen = candidate

@@ -123,7 +123,6 @@ function LedgerBody({ title }: { title: string }) {
       <PageSplit
         data-testid="ledger-page"
         // no `sideFirst`: on a phone the figures stand AFTER the entries — the record's purpose is the entries
-        stickySide
         main={
           <LedgerEntries events={shown} empty={events.length === 0 ? t('codex.nothingYet') : t('codex.nothingHere')} />
         }

@@ -41,10 +41,11 @@ async function noSideways(page: Page, what: string) {
   expect(over, `${what} scrolls sideways by ${over} px`).toBeLessThanOrEqual(0)
 }
 
-async function yard(page: Page, buildTab: string): Promise<Locator> {
-  await page.goto('port')
+async function yard(page: Page): Promise<Locator> {
+  // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
+  await page.goto('city?place=port')
   await ready(page)
-  await page.getByRole('tablist').getByRole('tab', { name: buildTab, exact: true }).click()
+  await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
   const root = page.getByTestId('port-yard')
   await expect(root).toBeVisible({ timeout: 60_000 })
   return root
@@ -64,7 +65,7 @@ test.describe('the yard takes an order at 390×844', () => {
   test('dark: the Barca\'s sheet offers no order', async ({ page, request, baseURL }, info) => {
     test.setTimeout(300_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-    const root = await yard(page, 'Build')
+    const root = await yard(page)
     await expect(root.getByTestId('yard-order-open')).toHaveCount(0)
     const tray = await barcaSheet(page, root)
     await expect(tray.getByTestId('yard-next')).toHaveText('Build')
@@ -77,7 +78,7 @@ test.describe('the yard takes an order at 390×844', () => {
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await serveWorldImage(page, await lit())
-    const root = await yard(page, 'Build')
+    const root = await yard(page)
     const tray = await barcaSheet(page, root)
 
     // the sheet: the wait beside the totals, and the order under the one button at the server's price
@@ -130,7 +131,7 @@ test.describe('the yard takes an order at 390×844', () => {
         await pg.exec(`update public.world_config set value = 'true'::jsonb where key in ('yard_order_enabled', 'first_hour_enabled');`)
       }),
     )
-    const root = await yard(page, 'Build')
+    const root = await yard(page)
     const tray = await barcaSheet(page, root)
     const order = page.getByTestId('yard-order')
     await expect(order).toHaveAttribute('data-price', /^\d+$/, { timeout: 60_000 })
@@ -157,7 +158,7 @@ koreanDescribe('the yard takes an order in Korean at 390×844', () => {
     test.setTimeout(300_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await serveWorldImage(page, await lit())
-    const root = await yard(page, '건조')
+    const root = await yard(page)
     const tray = await barcaSheet(page, root)
     await expect(tray.getByTestId('yard-order-wait')).toContainText('대기')
     const order = page.getByTestId('yard-order')
@@ -201,7 +202,7 @@ for (const [locale, words] of ([
 
       await expect(card).toHaveAttribute('data-next', 'yard')
       await card.click()
-      await expect(page).toHaveURL(/\/office$/)
+      await expect(page).toHaveURL(/\/city(\?|$)/)
       const tray = page.getByTestId('yard-tray')
       await expect(tray).toBeVisible({ timeout: 60_000 })
       await expect(page.getByTestId('yard-order')).toHaveAttribute('data-price', '52000', { timeout: 60_000 })

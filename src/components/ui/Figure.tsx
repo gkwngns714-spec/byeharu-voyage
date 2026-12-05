@@ -63,9 +63,47 @@ export function Figure({
   return (
     // A FIGURE WIDER THAN THE ROOM IT STANDS IN keeps its number whole and drops its unit under it (`narrow:`, index.css — the HQ's phone
     // panel: `6,700 / 6,700 units` is 138 px and the chart card's row 128). Anywhere else it is the one nowrap line it has always been.
-    <span className={`inline-flex items-baseline gap-1 whitespace-nowrap narrow:max-w-full narrow:flex-wrap ${className}`}>
+    <span className={`inline-flex items-baseline gap-1 whitespace-nowrap narrow:max-w-full narrow:flex-wrap ${className}`} data-figure-box="">
       <span className={`tabular-nums ${SIZE[size]} ${TONE[tone]}`}>{value}</span>
       {unit !== undefined && <span className="text-t-caption text-ink-faint">{unit}</span>}
+    </span>
+  )
+}
+
+// ── THE FIGURE PAIR (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "a desk of figures with no boxes") ──────────────
+// A WORD OVER ITS FIGURE, AND NO BOX. The desk's unit of fact: `Cargo` over `120 / 400`, `Buy` over `1,240`. A row of them is
+// parted by brass hairlines (`Hairline upright`) or by nothing, never by cards. `StatCell` is a pair in a box; this is the pair.
+// The word is 13 px and muted, the figure is the read: `body` 16, `figure` 26, `hero` 34, `grand` 44 (a screen's ONE hero).
+export function FigurePair({
+  label,
+  value,
+  unit,
+  size = 'body',
+  tone = 'ink',
+  align = 'start',
+  className = '',
+  ...rest
+}: {
+  label: ReactNode
+  value: ReactNode
+  unit?: ReactNode
+  size?: FigureSize | 'grand'
+  tone?: FigureTone
+  align?: 'start' | 'end' | 'center'
+  className?: string
+} & { 'data-testid'?: string }) {
+  const side = align === 'end' ? 'items-end text-right' : align === 'center' ? 'items-center text-center' : 'items-start'
+  return (
+    <span className={`inline-flex min-w-0 flex-col ${side} ${className}`} data-figure-pair {...rest}>
+      <span className="max-w-full text-t-caption text-ink-muted">{label}</span>
+      {size === 'grand' ? (
+        <span className={`max-w-full text-t-grand tabular-nums ${TONE[tone]}`}>
+          {value}
+          {unit !== undefined && <span className="ml-1 text-t-caption font-normal text-ink-faint">{unit}</span>}
+        </span>
+      ) : (
+        <Figure value={value} unit={unit} size={size} tone={tone} className={size === 'body' ? 'font-semibold' : ''} />
+      )}
     </span>
   )
 }

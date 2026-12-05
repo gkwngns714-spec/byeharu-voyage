@@ -93,6 +93,7 @@ export function RequestPage({
                 key={g.good_id}
                 title={g.name}
                 figure={formatUnitPrice(g.buy)}
+                folds={false}
                 onClick={() => choose(g)}
                 data-testid={`city-request-good-${g.code}`}
               />
