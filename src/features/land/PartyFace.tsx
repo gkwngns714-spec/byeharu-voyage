@@ -80,6 +80,8 @@ export function PartyFace({ v }: { v: Lit }) {
   const site = make ? v.home.name : siteWord(locale, p.region ?? v.home.region, terms?.skill === 'woodcutting' ? 'woods' : 'mines', v.regions)
 
   const waits = pr.new + p.waiting
+  // something has come home to collect: the goods, the finds, or experience due
+  const toCollect = waits > 0 || p.xp_due > 0 || Object.keys(p.found_waiting).length > 0
   const main = (
     <section className={JETTY_CARD_CLASS} data-card="" data-testid="land-party">
       {/* THE PICTURE: the site, the party on its road, and two plates: where it is, and what it is doing */}
@@ -138,8 +140,19 @@ export function PartyFace({ v }: { v: Lit }) {
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant="primary" size="lg" busy={busy === 'collect'} disabled={busy !== null || nothingWaits} onClick={() => press('collect', () => cmdLandCollect())} data-testid="land-collect">
-            {t('land.collect')}
+          {/* THE BRASS CALL ONLY WHEN SOMETHING HAS COME HOME (2026-12-06, phone review 17: it stood brass at "To collect 0" and a press
+              showed nothing): with nothing to collect it is an outline press that says "Nothing yet" (still pressable while a job may
+              need it, the rule above) */}
+          <Button
+            variant={toCollect ? 'primary' : 'secondary'}
+            size="lg"
+            busy={busy === 'collect'}
+            disabled={busy !== null || nothingWaits}
+            onClick={() => press('collect', () => cmdLandCollect())}
+            data-testid="land-collect"
+            data-variant={toCollect ? 'primary' : 'secondary'}
+          >
+            {toCollect ? t('land.collect') : t('land.nothingYet')}
           </Button>
           <Button variant="secondary" size="lg" busy={busy === 'home'} disabled={busy !== null || !out || pr.state === 'returning'} onClick={() => press('home', () => cmdLandHome())} data-testid="land-home">
             {t('land.home')}
