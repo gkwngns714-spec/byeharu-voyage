@@ -91,6 +91,7 @@ export const cityDict = defineDict({
     employees: 'Employees',
     noYard: 'No build or repair',
     noInn: 'No inn',
+    noCraft: 'No craft',
     noMarket: 'No market',
     // slice 7: the plates' figures, by name (each the figure's accessible name), and the level that opens a held door
     freeHold: 'Free hold',

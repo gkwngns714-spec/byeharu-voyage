@@ -1,11 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { Button, Note } from '../components/ui'
 import { cmdPreviewTow, cmdTow, ok } from '../lib/rpc'
 import type { FleetView, Refusal, TowReceipt } from '../lib/rpc'
-import { formatDucats } from '../lib/format'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
-import { useT } from '../lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TOW — a wrecked fleet of yours lying in this harbour, and the one press that moves it to a yard
@@ -27,19 +24,6 @@ import { useT } from '../lib/i18n'
 // What would make it the wrong shape: a second doorway (a Tow button on FLEETS, on COMMAND). The
 // tell is a second importer of `cmdTow`.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-
-/** One note per wrecked fleet among `docked` — the fleets of yours lying in this harbour. */
-export function TowNote({ docked }: { docked: readonly FleetView[] }) {
-  const wrecks = docked.filter((f) => f.status === 'UNABLE_TO_SAIL' && f.ships.length > 0)   // 0321: an empty fleet is no wreck
-  if (wrecks.length === 0) return null
-  return (
-    <div className="space-y-2" data-testid="tow">
-      {wrecks.map((f) => (
-        <TowRow key={f.id} fleet={f} />
-      ))}
-    </div>
-  )
-}
 
 interface Served {
   view: TowReceipt | null
@@ -84,35 +68,4 @@ export function TowNow({ fleet, children }: { fleet: FleetView; children: (quote
     })()
   }
   return <>{children({ fee: estimate ? estimate.fee : null, to: estimate ? estimate.to_name : null, sentence: estimate ? estimate.sentence : null, refusal: shown, busy: sending, send })}</>
-}
-
-function TowRow({ fleet }: { fleet: FleetView }) {
-  const t = useT()
-  // Until the dry run answers there is nothing true to say — the words are the server's.
-  return (
-    <TowNow fleet={fleet}>
-      {(q) => (
-        <>
-          {q.fee !== null && q.sentence !== null && (
-            <Note
-              tone="warning"
-              data-testid="tow-note"
-              action={
-                <Button size="sm" busy={q.busy} busyLabel={t('ship.towing')} onClick={q.send} data-testid="tow-send">
-                  {q.fee > 0 ? t('ship.towFee', { fee: formatDucats(q.fee) }) : t('ship.tow')}
-                </Button>
-              }
-            >
-              {q.sentence}
-            </Note>
-          )}
-          {q.refusal && (
-            <Note tone="danger" code={q.refusal.code} figures={q.refusal.figures} data-testid="tow-refusal">
-              {q.refusal.sentence}
-            </Note>
-          )}
-        </>
-      )}
-    </TowNow>
-  )
 }

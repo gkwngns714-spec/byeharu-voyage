@@ -9,7 +9,8 @@ import { useWorld } from '../../live/worldStore'
 import { formatInt } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
 import { useNavigate } from 'react-router-dom'
-import { openOfficeCity } from './officeView'
+import { hqHref } from '../../app/hqPlace'
+import { yardHref } from '../../live/cityFaces'
 import { useShowOnMap } from '../../live/showOnMap'
 import { litRoles, useShipRoles } from '../../live/useShipRoles'
 import type { IconName } from '../../components/ui'
@@ -126,7 +127,7 @@ export function GoalCard() {
   const press = () => {
     if (next2 === 'yard' && second) {
       // the yard ON the hull's sheet, where the Order is (finding 3); with a hull on order, the yard itself
-      navigate(openOfficeCity('building_yard', second.order ? undefined : second.hull))
+      navigate(second.port ? hqHref({ ask: { sheet: 'yard', port: second.port, hull: second.order ? undefined : second.hull } }) : yardHref(null))
     } else if (next2 === 'map' && second?.port) {
       // the yard's city, its tray up with the Sail press (finding 21)
       showOnMap(second.port, true)

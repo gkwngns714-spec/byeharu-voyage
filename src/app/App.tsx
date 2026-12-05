@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { RequireAuth } from './RequireAuth'
@@ -8,31 +8,57 @@ import { NewVersionToast } from './NewVersionToast'
 import { HOME_TAB } from './navTabs'
 import { pageVarsClass } from '../components/ui'
 import { AuthPage } from '../features/auth/AuthPage'
-import { GalleryScreen } from '../features/gallery/GalleryScreen'
-import { PageGalleryScreen } from '../features/gallery/PageGalleryScreen'
-import { BattleGalleryScreen } from '../features/gallery/BattleGalleryScreen'
-import { GatesGalleryScreen } from '../features/found/GatesGalleryScreen'
 import { CommandScreen } from '../features/command/CommandScreen'
 import { FleetsScreen } from '../features/fleets/FleetsScreen'
-import { OfficeScreen } from '../features/command/OfficeScreen'
-import { OFFICE_TAB, openOfficeCity } from '../features/command/officeView'
-import { MapScreen } from '../features/map/MapScreen'
-import { StatsScreen } from '../features/stats/StatsScreen'
-import { LedgerScreen } from '../features/ledger/LedgerScreen'
-import { RankScreen } from '../features/rank/RankScreen'
-import { RoutesScreen } from '../features/routes/RoutesScreen'
-import { CompendiumScreen } from '../features/compendium/CompendiumScreen'
 import { CityScreen } from '../features/city/CityScreen'
-import { ProfileScreen } from '../features/profile/ProfileScreen'
-import { YouScreen } from '../features/you/YouScreen'
-import { LevelsScreen } from '../features/you/LevelsScreen'
-import { LogbookScreen } from '../features/you/LogbookScreen'
-import { LandScreen } from '../features/land/LandScreen'
+
+// HQ, TRADE AND FLEETS ARE IN THE FIRST SCRIPT (a press between them never waits on the wire). Every other screen is its own script,
+// fetched when the player goes there, and fetched in the background once the game has drawn, so a later press finds it ready (the
+// review of 2026-12-03: "all 20 routes are one script, with no per-route loading"). The Map is the heaviest of them (the chart, the
+// battle, the sea names). A route's screen is one import, named once here. (A screen another eager file imports, as AwayRecords
+// imports the Ledger's entries, stays in the first script whatever this table says.)
+const ON_DEMAND = {
+  stats: () => import('../features/stats/StatsScreen').then((m) => ({ default: m.StatsScreen })),
+  ledger: () => import('../features/ledger/LedgerScreen').then((m) => ({ default: m.LedgerScreen })),
+  rank: () => import('../features/rank/RankScreen').then((m) => ({ default: m.RankScreen })),
+  lanes: () => import('../features/routes/RoutesScreen').then((m) => ({ default: m.RoutesScreen })),
+  codex: () => import('../features/compendium/CompendiumScreen').then((m) => ({ default: m.CompendiumScreen })),
+  you: () => import('../features/you/YouScreen').then((m) => ({ default: m.YouScreen })),
+  levels: () => import('../features/you/LevelsScreen').then((m) => ({ default: m.LevelsScreen })),
+  logbook: () => import('../features/you/LogbookScreen').then((m) => ({ default: m.LogbookScreen })),
+  profile: () => import('../features/profile/ProfileScreen').then((m) => ({ default: m.ProfileScreen })),
+  map: () => import('../features/map/MapScreen').then((m) => ({ default: m.MapScreen })),
+  land: () => import('../features/land/LandScreen').then((m) => ({ default: m.LandScreen })),
+}
+const StatsScreen = lazy(ON_DEMAND.stats)
+const LedgerScreen = lazy(ON_DEMAND.ledger)
+const RankScreen = lazy(ON_DEMAND.rank)
+const RoutesScreen = lazy(ON_DEMAND.lanes)
+const CompendiumScreen = lazy(ON_DEMAND.codex)
+const YouScreen = lazy(ON_DEMAND.you)
+const LevelsScreen = lazy(ON_DEMAND.levels)
+const LogbookScreen = lazy(ON_DEMAND.logbook)
+const ProfileScreen = lazy(ON_DEMAND.profile)
+const LandScreen = lazy(ON_DEMAND.land)
+const MapScreen = lazy(ON_DEMAND.map)
+
+// THE DESIGN GALLERIES (/ui, /ui/page, /ui/battle, /ui/gates/:state) are test fixtures the specs measure against a served build, so
+// their routes stand; their code is NOT in the player's script: each is its own script, fetched only when its route is opened, and
+// never fetched in the background.
+const GalleryScreen = lazy(() => import('../features/gallery/GalleryScreen').then((m) => ({ default: m.GalleryScreen })))
+const PageGalleryScreen = lazy(() => import('../features/gallery/PageGalleryScreen').then((m) => ({ default: m.PageGalleryScreen })))
+const BattleGalleryScreen = lazy(() => import('../features/gallery/BattleGalleryScreen').then((m) => ({ default: m.BattleGalleryScreen })))
+const GatesGalleryScreen = lazy(() => import('../features/found/GatesGalleryScreen').then((m) => ({ default: m.GatesGalleryScreen })))
+
+/** A screen fetched on demand: nothing is drawn in its place while its script is on the wire (the shell around it stands). */
+function OnDemand({ children }: { children: ReactNode }) {
+  return <Suspense fallback={null}>{children}</Suspense>
+}
 
 // THE ROUTE TABLE. One destination per tab (src/app/navTabs.ts is the tab table; these are the
 // routes it names) under the ONE persistent shell. Everything authenticated sits inside
-// RequireAuth + AppShell. Two routes sit outside it: /auth, and /ui — the design-system gallery
-// step 2 of docs/UI_DIRECTION.md §7 added, which reads nothing from the world.
+// RequireAuth + AppShell. Outside it: /auth, HQ (/city, full-screen), and the galleries (/ui...), which read nothing from the world.
+// Any other path (an old /office, /port or /routes link among them) opens HOME_TAB.
 
 export function App() {
   const init = useAuthStore((s) => s.init)
@@ -42,6 +68,17 @@ export function App() {
     const unsubscribe = init()
     return unsubscribe
   }, [init])
+
+  useEffect(() => {
+    // the other screens' scripts, fetched once the first screen has drawn and the wire is quiet, so a later press finds them ready
+    const fetchAll = () => Object.values(ON_DEMAND).forEach((load) => void load().catch(() => undefined))
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(fetchAll, { timeout: 5000 })
+      return () => cancelIdleCallback(id)
+    }
+    const id = setTimeout(fetchAll, 2000)
+    return () => clearTimeout(id)
+  }, [])
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
@@ -60,25 +97,26 @@ export function App() {
             and tests/primitives.geometry.spec.ts can measure the twelve primitives without paying
             the cold chain — and without skipping on a cloud build. It is not in the tab table and
             nothing links to it. See features/gallery/GalleryScreen.tsx. */}
-        <Route path="/ui" element={<GalleryScreen />} />
+        <Route path="/ui" element={<OnDemand><GalleryScreen /></OnDemand>} />
         {/* THE PAGE PATTERN (2026-11-02, owner row 267): the gallery's second page — a stat strip, MAIN | SIDE, cards, a card list, a tray over the side. */}
-        <Route path="/ui/page" element={<PageGalleryScreen />} />
+        <Route path="/ui/page" element={<OnDemand><PageGalleryScreen /></OnDemand>} />
         {/* THE BATTLE SCREEN, FED A FIXTURE (0435): read by tests/battle.screen.spec.ts. Reads nothing from the world. */}
-        <Route path="/ui/battle" element={<BattleGalleryScreen />} />
+        <Route path="/ui/battle" element={<OnDemand><BattleGalleryScreen /></OnDemand>} />
         {/* THE THREE DOORS (2026-11-05): the book a new captain signs, the world opening, the world refusing — read by tests/gates.design.spec.ts. */}
         <Route
           path="/ui/gates/:state"
           element={
             <RequireAuth>
-              <GatesGalleryScreen />
+              <OnDemand>
+                <GatesGalleryScreen />
+              </OnDemand>
             </RequireAuth>
           }
         />
         {/* THE CITY PAGE (2026-10-30, owner's "Game screen development"). A FULL-SCREEN city with
             its own header and its own bottom rail, so it is INSIDE RequireAuth but OUTSIDE AppShell
             — the shell's tab bar would be a second navigation on the same glass. It opens the world
-            itself (idempotent) and provides the shell clock its building faces read. Entry: the
-            Office tab's City face (`features/command/city/City.tsx`, the `City view` press). */}
+            itself (idempotent) and provides the shell clock its building faces read. Entry: the HQ cell. */}
         <Route
           path="/city"
           element={
@@ -95,27 +133,23 @@ export function App() {
           }
         >
           <Route path="/command" element={<CommandScreen />} />
-          <Route path="/office" element={<OfficeScreen />} />
           <Route path="/fleets" element={<FleetsScreen />} />
-          {/* 2026-10-18 (docs/COMMAND_DESK.md D8, the owner: "delete port tab, and focus on command tab"): PORT
-              is gone; an old link to it opens the Office tab's City face, where every building it carried now is. */}
-          <Route path="/port" element={<PortMovedToCity />} />
-          <Route path="/map" element={<MapScreen />} />
+          <Route path="/map" element={<OnDemand><MapScreen /></OnDemand>} />
           {/* 0455: the Land tab. Its cell is on the bar only while the world serves land_enabled; dark, this route prints "Not open yet." */}
-          <Route path="/land" element={<LandScreen />} />
-          <Route path="/stats" element={<StatsScreen />} />
-          <Route path="/ledger" element={<LedgerScreen />} />
-          <Route path="/rank" element={<RankScreen />} />
+          <Route path="/land" element={<OnDemand><LandScreen /></OnDemand>} />
+          <Route path="/stats" element={<OnDemand><StatsScreen /></OnDemand>} />
+          <Route path="/ledger" element={<OnDemand><LedgerScreen /></OnDemand>} />
+          <Route path="/rank" element={<OnDemand><RankScreen /></OnDemand>} />
           {/* X3 (2026-11-23): the world's lanes moved to /lanes (a door on Stats > Markets); an old /routes link opens the Trade
               desk, whose "From here" line names what to sell where from her harbour. */}
-          <Route path="/lanes" element={<RoutesScreen />} />
+          <Route path="/lanes" element={<OnDemand><RoutesScreen /></OnDemand>} />
           <Route path="/routes" element={<Navigate to={HOME_TAB} replace />} />
-          <Route path="/compendium" element={<CompendiumScreen />} />
-          <Route path="/you" element={<YouScreen />} />
-          <Route path="/levels" element={<LevelsScreen />} />
+          <Route path="/compendium" element={<OnDemand><CompendiumScreen /></OnDemand>} />
+          <Route path="/you" element={<OnDemand><YouScreen /></OnDemand>} />
+          <Route path="/levels" element={<OnDemand><LevelsScreen /></OnDemand>} />
           {/* 0478: the logbook (roadmap slice 9). Its door is You's logbook card, drawn only while the server serves it on. */}
-          <Route path="/logbook" element={<LogbookScreen />} />
-          <Route path="/profile" element={<ProfileScreen />} />
+          <Route path="/logbook" element={<OnDemand><LogbookScreen /></OnDemand>} />
+          <Route path="/profile" element={<OnDemand><ProfileScreen /></OnDemand>} />
         </Route>
         <Route path="/" element={<Navigate to={HOME_TAB} replace />} />
         <Route path="*" element={<Navigate to={HOME_TAB} replace />} />
@@ -123,12 +157,4 @@ export function App() {
       </div>
     </BrowserRouter>
   )
-}
-
-/** An old `/port` link: the Office tab's City face, where PORT's buildings now are (COMMAND_DESK D8; the Office since 2026-11-16). */
-function PortMovedToCity() {
-  useEffect(() => {
-    openOfficeCity()
-  }, [])
-  return <Navigate to={OFFICE_TAB} replace />
 }

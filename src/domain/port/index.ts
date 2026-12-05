@@ -27,7 +27,7 @@
 // tier a player raises, have nowhere to live in a boolean. From here the row is what the game reads.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
-import type { BuildingKind, PortBuilding, SnapshotPort } from '../../lib/rpc'
+import type { BuildingKind, SnapshotPort } from '../../lib/rpc'
 
 /** Just enough of a port to answer the question — so a caller holding a partial row can still ask. */
 type Keeper = Pick<SnapshotPort, 'buildings'>
@@ -47,15 +47,6 @@ export function hasBuilding(port: Keeper | null | undefined, kind: BuildingKind)
  */
 export function buildingTier(port: Keeper | null | undefined, kind: BuildingKind): number {
   return (port?.buildings ?? []).find((b) => b.kind === kind)?.tier ?? 0
-}
-
-/**
- * Everything this city keeps, in the server's own order. The server sorts by
- * `building_kinds.sort`, so the list reads the same on every screen without any screen owning an
- * opinion about the order.
- */
-export function buildingsOf(port: Keeper | null | undefined): readonly PortBuilding[] {
-  return port?.buildings ?? []
 }
 
 // Which harbours the port field offers — moved here 2026-09-30 with its second caller (0092).

@@ -29,6 +29,10 @@ export type HqAsk =
   | { sheet: 'moves' }
   /** A city's building yard (port CODE), a hull's sheet open when one is named. */
   | { sheet: 'yard'; port: string; hull?: string }
+  /** A city's Craft (its workstation): fittings made from trade goods, for her fleet lying there. */
+  | { sheet: 'craft'; port: string }
+  /** The Academy: the captain studies and their training queue (one served read, wherever she is). */
+  | { sheet: 'academy' }
   /** A city's inn, for her fleet lying there. */
   | { sheet: 'inn'; port: string; fleet?: string }
   /** A city's market Requests, for her fleet lying there (its Fulfil). */
@@ -110,7 +114,7 @@ export function toggleHq(ask: HqAsk): void {
 /** The URL fields a link carries, by the ask's own field (`best` is not one: a link names the good and the side). The sheet's city
  *  rides as `at`, since `port` is HQ's own city. */
 const FIELDS = { sheet: 'sheet', port: 'at', fleet: 'fleet', good: 'good', side: 'side', hull: 'hull', route: 'route', worker: 'worker', buy: 'buy', sell: 'sell' } as const
-const SHEETS: readonly HqAsk['sheet'][] = ['place', 'invest', 'report', 'away', 'moves', 'yard', 'inn', 'requests', 'trade', 'fleet', 'assign', 'worker']
+const SHEETS: readonly HqAsk['sheet'][] = ['place', 'invest', 'report', 'away', 'moves', 'yard', 'craft', 'academy', 'inn', 'requests', 'trade', 'fleet', 'assign', 'worker']
 
 /** A link to HQ from another screen: on `port` (else the city in hand), the `place` plate open, and `ask`'s sheet over it. */
 export function hqHref({ port, place, ask }: { port?: string; place?: string; ask?: HqAsk } = {}): string {
@@ -140,7 +144,10 @@ export function askOfParams(p: URLSearchParams): HqAsk | null {
     case 'report':
     case 'away':
     case 'moves':
+    case 'academy':
       return { sheet }
+    case 'craft':
+      return port ? { sheet, port } : null
     case 'yard':
       return port ? { sheet, port, hull: p.get('hull') ?? undefined } : null
     case 'inn':

@@ -36,7 +36,8 @@ import { cmdLaunchHull, cmdOrderHull, worldHullQuote, worldLevels } from '../lib
 import type { FleetView, HullQuote, LevelsView, PlanLine, Refusal, YardHull, YardInput, YardSource } from '../lib/rpc'
 import { goTo, useGoTo } from '../chart'
 import { useDeskGood } from '../store/deskGood'
-import { openOfficeCity, useYardAsk } from '../features/command/officeView'
+import { useYardAsk } from './yardAsk'
+import { hqHref } from '../app/hqPlace'
 import { useRouteSheet } from '../features/map/routeSeed'
 import { properName, useLocale, useT, t as tNow } from '../lib/i18n'
 
@@ -189,7 +190,7 @@ export function PortYard({
   const [clock, setClock] = useState(() => Date.now())
   // her purse: the Order she cannot pay yet says by how much, on the button (2026-11-23 play-test: the refusal stood below the fold)
   const purse = useWorld((s) => s.ducats)
-  // A HULL ASKED FOR FROM OUTSIDE (the goal card's press, officeView.ts `useYardAsk`): its sheet opens once the yard has answered
+  // A HULL ASKED FOR FROM OUTSIDE (the goal card's press, yardAsk.ts `useYardAsk`): its sheet opens once the yard has answered
   const asked = useYardAsk((s) => s.hull)
   useEffect(() => {
     if (asked === null || !view) return
@@ -254,9 +255,10 @@ export function PortYard({
       if (!okay) setRefusal(useWorld.getState().refusal)
     })()
   }
-  /** The hire door that exists: this city's Inn, on the Office tab's City face. */
+  /** The hire door that exists: this city's Inn, as HQ's sheet. */
+  const yardCode = useWorld((s) => s.portById[portId]?.code ?? null)
   const toInn = () => {
-    navigate(openOfficeCity('inn'))
+    navigate(yardCode ? hqHref({ ask: { sheet: 'inn', port: yardCode } }) : hqHref({ place: 'inn' }))
   }
 
   const build = (hull: YardHull) => {
@@ -841,8 +843,8 @@ function SourceRow({
       openOnDesk(source.code, port)
       navigate('/command')
     } else if (here) {
-      // a fitting is made at this city's Workshop, on the Office tab's City face
-      navigate(openOfficeCity('workstation'))
+      // a fitting is made at this city's Craft, HQ's sheet
+      navigate(hqHref({ ask: { sheet: 'craft', port } }))
     } else {
       // a fitting made elsewhere: that harbour on the map (outside the shell no tab answers the request, so the route does)
       goTo({ kind: 'port', code: port })

@@ -139,23 +139,21 @@ test('the stepped question has one home — the three building faces', () => {
   ).toEqual([])
 })
 
-// 2026-10-18 — EVERY VERB PORT CARRIED HAS A HOME ON COMMAND (docs/COMMAND_DESK.md §2.2, D5; the gate D8 deletes
-// PORT behind). The owner: *"delete port tab, and focus on command tab"*. Each building face is ONE component in
-// src/live, and the desk's City face composes every one of them, so PORT's folder holds no face of its own:
-//   Trade (buy · sell · bargain · basket · requests · resupply) PortTrade · Town PortTown · Town Hall (invest,
-//   donate, the purse) CityTownHall · Craft PortWorkstation · Inn (hire, dismiss, resupply,
-//   captains) PortInn · Build PortYard · Repair PortShipyard · Skills PortAcademy · the fair QuayFair · a tow TowNote.
-test("every building face is one component in src/live, and the Office's City face composes each one", () => {
-  const FACES = ['PortTrade', 'PortTown', 'CityTownHall', 'PortWorkstation', 'PortInn', 'PortYard',
-    'PortShipyard', 'PortAcademy', 'QuayFair', 'TowNote']
-  // the City face is the Office tab's since 2026-11-16 (it was the desk's)
-  const city = readFileSync(path.join(SRC, 'features', 'command', 'city', 'City.tsx'), 'utf8')
-  const missing = FACES.filter((name) => !city.includes(`import { ${name} } from '../../../live/`))
-  expect(missing, `the Office's City face does not compose: ${missing.join(', ')}`).toEqual([])
-  // STORE, TAKE and the forge are the HQ's Production page (owner, 2026-11-06): the desk's tab and Town row are its door.
-  expect(city, 'the desk has no door to Production').toContain('productionHref(')
-  // since the port became a place (renewal B, 2026-12-03) HQ's doors open in PlaceFace, under the quay picture
-  expect(readFileSync(path.join(SRC, 'features', 'city', 'PlaceFace.tsx'), 'utf8'), 'the HQ does not compose Production').toContain(`import { PortProduction } from '../../live/PortProduction'`)
+// EVERY BUILDING FACE HAS A HOME ON HQ (renewal slice 3, 2026-12-05: the Office and its City face are gone; before it, 2026-10-18,
+// docs/COMMAND_DESK.md D5, PORT's verbs moved to the desk's City face). Each building face is ONE component in src/live, and HQ
+// composes every one: the quay's doors (features/city/CityFace.tsx, PlaceFace.tsx), HQ's sheets (app/HqSheet.tsx), and Invest:
+//   Trade (buy · sell · requests) PortTrade · Town Hall (invest, donate, the purse) CityTownHall · Craft PortWorkstation · Inn (hire,
+//   dismiss, resupply, captains) PortInn · Build PortYard · Repair PortShipyard · Skills PortAcademy · Gear PortGear · Production PortProduction.
+test('every building face is one component in src/live, and HQ composes each one', () => {
+  const FACES = ['PortTrade', 'CityTownHall', 'PortWorkstation', 'PortInn', 'PortYard', 'PortShipyard', 'PortAcademy', 'PortGear', 'PortProduction']
+  const HQ = [
+    ['features', 'city', 'CityFace.tsx'],
+    ['features', 'city', 'PlaceFace.tsx'],
+    ['app', 'HqSheet.tsx'],
+    ['features', 'command', 'invest', 'Invest.tsx'],
+  ].map((p) => readFileSync(path.join(SRC, ...p), 'utf8'))
+  const missing = FACES.filter((name) => !HQ.some((text) => text.includes(`import { ${name} } from '`) && text.includes(`live/${name}'`)))
+  expect(missing, `HQ does not compose: ${missing.join(', ')}`).toEqual([])
   // and no screen keeps a building face of its own (PORT's folder is its screen and its chrome)
   const portFaces = files(path.join(SRC, 'features')).filter((f) =>
     /\/(Port(Trade|Town|Production|Forge|Workstation|Yard|Shipyard|Academy|Fair)|CityTownHall|TownHallInfluence)\.tsx$/.test(f.split(path.sep).join('/')),

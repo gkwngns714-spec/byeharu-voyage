@@ -96,10 +96,11 @@ async function goalCard(page: Page, words: RegExp) {
   return card
 }
 
-async function barcaSheet(page: Page, buildTab: string): Promise<Locator> {
-  await page.goto('port')
+async function barcaSheet(page: Page): Promise<Locator> {
+  // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
+  await page.goto('city?place=port')
   await ready(page)
-  await page.getByRole('tablist').getByRole('tab', { name: buildTab, exact: true }).click()
+  await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
   await expect(page.getByTestId('port-yard')).toBeVisible({ timeout: 60_000 })
   await page.getByTestId('yard-now').getByTestId('hull-barca').click()
   const tray = page.getByTestId('yard-tray')
@@ -122,7 +123,7 @@ for (const glass of PHONES) {
       await page.screenshot({ path: info.outputPath('1-trade.png') })
 
       // 2. her sheet: four lines, no part
-      const tray = await barcaSheet(page, 'Build')
+      const tray = await barcaSheet(page)
       await expect(tray.getByTestId('yard-ready')).toHaveText('Ready 0 / 4')
       await expect(tray.getByTestId('yard-next')).toHaveText('Build')
       await expect(tray.getByTestId('yard-next')).toBeDisabled()
@@ -185,7 +186,7 @@ test.describe('the played flow at 1280×800', () => {
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await serveWorldImage(page, await ladenHold())
-    const tray = await barcaSheet(page, 'Build')
+    const tray = await barcaSheet(page)
     const next = tray.getByTestId('yard-next')
     const readyLine = tray.getByTestId('yard-ready')
     let presses = 0
@@ -213,12 +214,12 @@ test.describe('the played flow at 1280×800', () => {
     await expect(tray.getByTestId('yard-fleet-full')).toHaveText('Fleet full')
     await next.click()
     presses++
-    await expect(page).toHaveURL(/\/office$/)
+    await expect(page).toHaveURL(/\/city(\?|$)/)
     await expect(page.getByTestId('port-inn')).toBeVisible({ timeout: 60_000 })
     expect(presses, 'the flow is three presses and a name').toBe(3)
 
     // with two ships the card's second line is the two tracks again. The goal card is the Trade tab's (2026-11-16, #755: the
-    // hire lands on the Office's Inn, which carries no goal card): the player's press on Trade's own cell
+    // hire lands on HQ's Inn sheet, which carries no goal card): the player's press on Trade's own cell
     await page.locator('a[href$="/command"]:visible').first().click()
     await expect(page).toHaveURL(/\/command$/)
     const card = page.getByTestId('goal-card')
@@ -251,7 +252,7 @@ for (const glass of PHONES) {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await goalCard(page, /^두 번째 배 · 재료 0 \/ 4$/)
       await page.screenshot({ path: info.outputPath('1-trade-ko.png') })
-      const tray = await barcaSheet(page, '건조')
+      const tray = await barcaSheet(page)
       await expect(tray.getByTestId('yard-ready')).toHaveText('준비 0 / 4')
       await expect(tray.locator('[data-testid^="yard-part-"]')).toHaveCount(0)
       const trip = tray.getByTestId('yard-plan-trip')

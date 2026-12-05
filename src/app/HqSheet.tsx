@@ -8,9 +8,12 @@ import { buildingTier, hasBuilding } from '../domain/port'
 import { tradeRows } from '../domain/market'
 import type { PlanDraft } from '../domain/plan'
 import { PORT_FACES } from '../live/cityFaces'
+import { PortAcademy } from '../live/PortAcademy'
 import { PortInn } from '../live/PortInn'
 import { PortTrade } from '../live/PortTrade'
+import { PortWorkstation } from '../live/PortWorkstation'
 import { PortYard } from '../live/PortYard'
+import { useYardAsk } from '../live/yardAsk'
 import { useTradeFace } from '../live/tradeFace'
 import { useBestSales, usePriceWhy } from '../live/useDesk'
 import { usePortMarket } from '../live/usePortMarket'
@@ -18,7 +21,6 @@ import { portNameOf, useWorld } from '../live/worldStore'
 import type { FleetView, SnapshotPort } from '../lib/rpc'
 import { useT } from '../lib/i18n'
 import type { DeskLayout } from '../features/command/DeskFrame'
-import { useYardAsk } from '../features/command/officeView'
 import { Invest } from '../features/command/invest/Invest'
 import { Report } from '../features/command/report/Report'
 import { AllMoves } from '../features/city/board/HqBoard'
@@ -48,6 +50,8 @@ import { askKey, askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } fr
 //   place             one of the quay's five doors (features/city/PlaceFace.tsx), folded directly under HQ's picture;
 //   invest / report   the Office's two faces (Invest.tsx, Report.tsx), their parts one under the other in a DetailPage;
 //   yard              PortYard of that city, a hull's sheet open when the card named one;
+//   craft             PortWorkstation of that city (its Craft), for her fleet lying there;
+//   academy           PortAcademy: the captain studies and their queue;
 //   inn               PortInn of that city, for her fleet lying there;
 //   requests          the city's market on its Requests face (PortTrade), where a request is fulfilled;
 //   trade             THE trade sheet (TradePanel), composed by its props: Buy / Sell where she lies, Sail & buy / Sail & sell
@@ -73,7 +77,7 @@ function PageBody({ children }: { children: ReactNode }) {
   return <div className="mx-auto w-full max-w-2xl">{children}</div>
 }
 
-const faceWord = (id: 'building_yard') => PORT_FACES.find((f) => f.id === id)!.label
+const faceWord = (id: 'building_yard' | 'workstation' | 'academy') => PORT_FACES.find((f) => f.id === id)!.label
 
 /** HQ's sheet host: mounted once by the screen it stands over. */
 export function HqSheet() {
@@ -159,6 +163,26 @@ function AskSheet({ ask, onClose, onDone }: { ask: HqAsk; onClose: () => void; o
       )
     case 'yard':
       return port ? <YardSheet port={port} fleet={fleet} hull={ask.hull ?? null} onClose={onClose} /> : null
+    case 'craft':
+      return port ? (
+        <DetailPage title={faceWord('workstation')} word={port.name} onClose={onClose} data-testid="hq-sheet-craft">
+          <PageBody>
+            {hasBuilding(port, 'workstation') ? (
+              <PortWorkstation portId={port.id} fleet={lying} tier={buildingTier(port, 'workstation')} />
+            ) : (
+              <Note tone="neutral">{t('city.noCraft')}</Note>
+            )}
+          </PageBody>
+        </DetailPage>
+      ) : null
+    case 'academy':
+      return (
+        <DetailPage title={faceWord('academy')} onClose={onClose} data-testid="hq-sheet-academy">
+          <PageBody>
+            <PortAcademy />
+          </PageBody>
+        </DetailPage>
+      )
     case 'inn':
       return port ? (
         <DetailPage title={t('city.inn')} word={port.name} onClose={onClose} data-testid="hq-sheet-inn">

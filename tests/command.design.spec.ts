@@ -136,8 +136,7 @@ for (const locale of LOCALES) {
     })
 
     // THE PHONE NEVER RUNS PAST THE GLASS, WHATEVER SHE CARRIES (2026-12-03, the review of the port's foundation: a four-digit hold ran the
-    // desk's header 23 px past the glass). The Office keeps the desk's header line (the figures, and the thick cargo bar on its own line,
-    // the row's 52 px). Trade has no header line since the port renewal: her hold is figured on the Sell row (and the desk's Hold meter);
+    // desk's header 23 px past the glass). Trade has no header line since the port renewal: her hold is figured on the Sell row (and the desk's Hold meter);
     // with a three- and a four-digit hold written into that figure, at 320, 360 and 390, nothing scrolls sideways, the row ends inside the
     // glass, and it keeps its height (a purchase must not move the page under the finger).
     test('the phone at 320, 360 and 390: no sideways scroll with a three- and a four-digit hold, and the hold\'s line keeps its size', async ({ page, request, baseURL }) => {
@@ -178,39 +177,6 @@ for (const locale of LOCALES) {
           if (d.right > d.glass) faults.push(`${tag}: the hold's line ends at ${d.right} px, past the ${d.glass}-px glass`)
           if (h0 === null) h0 = d.h
           else if (d.h !== h0) faults.push(`${tag}: the hold's line is ${d.h} px tall, it was ${h0}`)
-        }
-      }
-      // THE OFFICE: the desk's header line, as before
-      await page.setViewportSize({ width: 390, height: 844 })
-      await page.goto('office')
-      await ready(page)
-      await expect(page.getByTestId('command-line')).toBeVisible({ timeout: 120_000 })
-      for (const width of [320, 360, 390]) {
-        await page.setViewportSize({ width, height: 844 })
-        await page.waitForTimeout(300)
-        for (const hold of [null, '120 / 180', '1,240 / 1,800']) {
-          const d = await page.evaluate(
-            ({ hold, src }) => {
-              const sideways = new Function(`return (${src})()`) as () => string[]
-              const cargo = document.querySelector('[data-testid="command-cargo"]')!
-              const node = document.createTreeWalker(cargo.querySelector('[data-figure-box]')!, NodeFilter.SHOW_TEXT).nextNode() as Text
-              const was = node.data
-              if (hold !== null) node.data = hold
-              const line = document.querySelector('[data-testid="command-line"]')!
-              const right = Math.max(...[...line.querySelectorAll('*')].map((el) => el.getBoundingClientRect().right))
-              const bar = line.querySelector('[role="meter"]')!.getBoundingClientRect()
-              const out = { sideways: sideways(), right: Math.round(right), bar: Math.round(bar.width), barH: Math.round(bar.height), lineH: Math.round(line.getBoundingClientRect().height), glass: window.innerWidth }
-              node.data = was
-              return out
-            },
-            { hold, src: sidewaysOf.toString() },
-          )
-          const tag = `${locale} /office @${width}${hold ? ` hold ${hold}` : ''}`
-          if (d.sideways.length > 0) faults.push(`${tag}: scrolls sideways: ${d.sideways.join(' · ')}`)
-          if (d.right > d.glass) faults.push(`${tag}: the header line ends at ${d.right} px, past the ${d.glass}-px glass`)
-          if (d.bar < d.glass - 64) faults.push(`${tag}: the cargo bar is ${d.bar} px wide, not the line`)
-          if (d.barH < 10) faults.push(`${tag}: the cargo bar is ${d.barH} px thick`)
-          if (d.lineH !== 52) faults.push(`${tag}: the header line is ${d.lineH} px tall, not the row's 52`)
         }
       }
       expect(faults, 'the phone never runs past the glass').toEqual([])

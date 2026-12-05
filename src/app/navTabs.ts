@@ -147,16 +147,8 @@ const ALL_TABS: readonly (NavTab & {
   // world serves `land_enabled` true, so until the owner lights it the bar is the six cells nav.geometry.spec measures. Lit, the
   // phone's bar is seven cells: 320 / 7 = 45.7 px, over the 44-px reach floor (tests/land.party.spec.ts measures it).
   { to: '/land', label: 'Land', icon: 'mountain', enabled: true, served: 'land_enabled' },
-  // OFFICE (owner, 2026-11-16: *"in trade, there are city invest report and levels, which aren't that related to trade. they
-  // should have separate tab like map you stats etc."*). The desk's City, Invest and Report faces, MOVED to their own tab
-  // (features/command/OfficeScreen.tsx); Levels went to You, where the company's levels already stood. Its OWN cell on the bar and on the rail,
-  // like Map, never a Menu member: six cells, which nav.geometry.spec measures at 320 and 390 (this file's 2026-08-25 note:
-  // six cells of 53 px at 320, clear of the reach floor). The word is "Office" / "사무소": the company's office ashore; "City"
-  // was the HQ page's own word and one of the faces.
-  // SWITCHED OFF 2026-11-23 (the visual overhaul's slice 2, roadmap X2: docs/design/visual-overhaul-2026-11-23.md). The bar is for
-  // the loop you play; the Office's three faces are the company ashore, so they stand on HQ as three doors (CityScreen's Office
-  // row) and the route stays, its face picked by `?face=`. The HQ cell is lit on it (`under`). Reversible: `enabled: true`.
-  { to: '/office', label: 'Office', icon: 'office', enabled: false, under: '/city' },
+  // OFFICE (2026-11-16 to 2026-12-05): its faces stand on HQ (Invest and Report as HQ's sheets, the city's buildings as HQ's doors);
+  // the route is gone (renewal slice 3), and an old /office link opens HOME_TAB.
   // STATS (owner, 2026-10-20) moved INTO the Menu on 2026-11-11 (S1): the top bar is for the loop you play
   // (Trade · Fleets · Map); the world's figures are consulted, so they sit with the cabin. Every Stats
   // face stays reachable from here.

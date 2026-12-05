@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ready, reachable, settled } from './appReady.fixture'
-import { tradeOnDesk } from './desk.fixture'
+import { openHqPlace, tradeOnDesk } from './desk.fixture'
 import { GLASSES, phoneLaws as defects, readGlass, type Glass } from './unfold.fixture'
 import { koreanDescribe } from './korean.paused'
 
@@ -121,20 +121,16 @@ koreanDescribe('in Korean', () => {
   }
 })
 
-// PRODUCTION WITH A GOOD IN THE HOLD. The canary's hold is empty, so the walk above saw empty columns and never drew a cargo row. A lot is bought on the desk (the way a player does: City › Trade › a price › send),
+// PRODUCTION WITH A GOOD IN THE HOLD. The canary's hold is empty, so the walk above saw empty columns and never drew a cargo row. A lot is bought on HQ's Market (the way a player does: Market › a good's Buy › the trade sheet),
 // the page is asked for again at the glass under test, and the Production tile is pressed: the row stands, and the four laws hold on it.
 async function stockOneLot(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('office')
+  await page.goto('city')
   await ready(page)
-  await page.getByRole('tab', { name: /^(City|도시)$/ }).first().click()
-  await expect(page.getByTestId('desk-city')).toBeVisible()
-  const cargo = page.getByTestId('command-line')
-  const before = await cargo.innerText()
-  await page.locator('[data-testid="trade-row"] button:enabled').first().click()
-  // X1 (src/live/tradeOnDesk.ts): the price opens the Trade desk on that good, and the buy runs there
+  await openHqPlace(page, 'market')
+  // the Buy opens THE trade sheet in place, and the buy runs there (its toast is the proof)
+  await page.locator('[data-testid="trade-buy"]:enabled').first().click()
   await tradeOnDesk(page)
-  await expect.poll(async () => cargo.innerText(), { timeout: 60_000 }).not.toBe(before)
 }
 
 async function storageWithAGood(page: Page, glass: Glass): Promise<string[]> {
