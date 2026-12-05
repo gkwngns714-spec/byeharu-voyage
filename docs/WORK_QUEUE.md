@@ -17,6 +17,8 @@ This block is the current state. The hand-off blocks further down (2026-11-13 an
 8. `sea-asks-more`, section 3: hull and gear figures and the reachability proof first; dark.
 `hq-cities`: build dark, numbers are the owner's (R2). Every deploy rule, gate and after-check in CLAUDE.md stands. Anything marked default or PROPOSED: build it as data, say "decided by default".
 
+**2026-12-05 ~15:45 KST, #923 Renewal 3 live (`d751d6e`, Pages + version.json checked):** the old is gone (Office, /port, dead code, lazy routes). Its one red (command.buySell @1440, no Sold toast after Sell) did not come back on a full fresh run against main. ALSO #924 merged: proof 189 SC_SETTLE_SAME settles at eta + 1 day (a day's delay at sea moved the eta; main's schedule Migrations run went red on it). STILL RED, NOT CHASED: Chain baseline (S1, dark), red or cancelled on every schedule since 11-28; today D-chain vs D-base differ on `armadas_name_check` only (likely 0537's 24->32, not confirmed). OPEN, NOT DEPLOYED since 12-02: #900 (0542) and #902 (0543), the Best-read speed repairs for "always waiting"; #919 (0544) draft.
+
 **2026-12-05 ~02:33 KST, #921 live (`70cd48e`):** HQ's More column holds the room its rows need; a long harbour name no longer shifts the desk 4 px (the hq.moves 1280 red under #907). Next: renewal slice 3 (delete the old) building on `renewal-delete`.
 
 **2026-12-05 ~01:40 KST, #907 Trade live (`8263f40`):** merged on the owner's word with one red, `tests/hq.moves.spec.ts:148` @1280 (HQ paper and board shift up 4 px when the board answers; intermittent, passed on 3 earlier runs). A builder is finding the cause on `hq-shift`. Also fixed in #907: the fair notice scrolls with the goods on phones (desk.city 320 with a fair on).
