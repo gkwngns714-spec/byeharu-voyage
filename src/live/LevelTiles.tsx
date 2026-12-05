@@ -184,7 +184,6 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
       {way && (
         <Link
           to={way.to}
-          onClick={() => way.prepare?.()}
           aria-label={`${t('you.fastest')} · ${way.word(locale)}`}
           className="flex min-h-11 items-center gap-1.5 text-t-caption text-ink-muted hover:text-accent"
           data-testid={`levels-way-${s.code}`}

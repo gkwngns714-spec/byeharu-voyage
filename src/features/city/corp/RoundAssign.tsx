@@ -4,6 +4,7 @@ import { Button, Note, Segmented } from '../../../components/ui'
 import { formatFixed, formatInt, formatMiles, formatRealShort } from '../../../lib/format'
 import { useT, type TKey } from '../../../lib/i18n'
 import type { FleetView } from '../../../lib/rpc'
+import { yardHref } from '../../../live/cityFaces'
 import { setFleetJob, useJobEdits } from '../../../live/useAwayReport'
 import { useRoundQuote, type LitRounds } from '../../../live/useRounds'
 import { ChoiceRow, FigureLine, Foot, FootLine, SettingBox, Step } from './assignParts'
@@ -80,7 +81,7 @@ export function RoundAssign({ fleet, kind, lit, names, onDone }: { fleet: FleetV
       )}
       {/* NO GUNS IS NOT A DEAD END (the review of 2026-11-30): the Gear face sells Starter Guns at every harbour (0424), one press away */}
       {noGuns && work?.open && seas.length > 0 && (
-        <Button variant="secondary" className="mt-2" onClick={() => navigate('/office?face=city&building=gear')} data-testid="round-gear">
+        <Button variant="secondary" className="mt-2" onClick={() => navigate(yardHref(null))} data-testid="round-gear">
           {t('corp.buyGuns')}
         </Button>
       )}

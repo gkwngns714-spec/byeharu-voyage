@@ -1,6 +1,6 @@
 import { FoldArea, useWide } from '../../components/ui'
 import type { SnapshotPort } from '../../lib/rpc'
-import { BestMovePaper, MoreMoves } from './board/BestMovePaper'
+import { BestMovePaper, MoreMoves, NEXT_ROOM_CLASS } from './board/BestMovePaper'
 import { Rank } from './board/Rank'
 import { RateWhy } from './board/RateWhy'
 import type { Board } from './board/useBoard'
@@ -58,7 +58,7 @@ export function HqDesk({ port, board, money }: { port: SnapshotPort; board: Boar
           <WorkerList bare />
         </div>
         {wide && (
-          <div className={`min-w-0 lg:col-start-3 lg:row-start-2 ${board.source === 'off' ? '' : 'min-h-[14rem]'}`}>
+          <div className={`min-w-0 lg:col-start-3 lg:row-start-2 ${board.source === 'off' ? '' : NEXT_ROOM_CLASS}`}>
             <FoldArea>
               <MoreMoves board={board} />
             </FoldArea>

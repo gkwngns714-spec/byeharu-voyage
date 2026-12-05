@@ -195,7 +195,6 @@ export { PremiumRows } from './PremiumRows'
 //     here (owner request 178, 2026-10-20). The desk's good page draws it in its head (the city in
 //     focus) and on every row of its two ladders, so a figure beside a city is never a side the
 //     reader has to guess. It derives nothing: a side the server did not price prints as a dash.
-export { PricePair } from './PricePair'
 //     PRICE CHART — the sparkline unfolded: the same served line with a three-figure scale, an
 //     axis in hours before now, and the low / high / now marks (owner row 76, slice 3). The
 //     geometry is `priceChartModel`, pure, so tests/priceChart.spec.ts proves the axis in Node.
@@ -216,7 +215,7 @@ export { SeriesChart, type SeriesTone, type SeriesPoint } from './SeriesChart'
 export { seriesChartModel, wholePeriods, washFade, agoLabel, nearestDot, SERIES_CHART_H, SERIES_CHART_W, type SeriesChartModel, type SumPeriod } from './seriesChartModel'
 //     TRADE TRAY — the row unfolded: trend, range, stock, paid, the ceiling, the stepper, and the
 //     ONE button at the bottom edge.
-export { TradeTray, type TradeAct, type TradeControls, type TradePick, type TradeQuay } from './TradeTray'
+export type { TradeAct, TradeControls, TradePick } from './tradeTypes'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // KEPT — these are not replaced by anything, and §5 says so by name

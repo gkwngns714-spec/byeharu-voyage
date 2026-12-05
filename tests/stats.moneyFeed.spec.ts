@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { asWorldImageFile } from '../src/lib/db/worldImage'
 import { ready, reachable } from './appReady.fixture'
-import { openCityFace, tradeOnDesk } from './desk.fixture'
+import { openHqPlace, tradeOnDesk } from './desk.fixture'
 
 // THE MONEY LOG (0235, owner row 219): every money move beside World money. Since the unfold slice
 // (2026-11-02, owner row 260: *"everything is folded in stats"*) it is the Overview's own list panel — its rows
@@ -35,15 +35,10 @@ async function litWorld(): Promise<Buffer> {
 }
 
 async function buyOne(page: Page): Promise<void> {
-  const pressed = await page.evaluate(() => {
-    const cell = [...document.querySelectorAll('[data-testid="trade-row"] button:enabled')].find((b) =>
-      /^buy\b/i.test(((b as HTMLElement).innerText || '').trim()),
-    ) as HTMLButtonElement | undefined
-    cell?.click()
-    return cell !== undefined
-  })
-  expect(pressed, 'no live buy cell to press').toBe(true)
-  // X1 (src/live/tradeOnDesk.ts): the price opens the Trade desk on that good, and the buy runs there
+  // HQ's Market (renewal slice 3): a good's Buy opens THE trade sheet in place, and the buy runs there
+  const buy = page.locator('[data-testid="trade-buy"]:enabled').first()
+  await expect(buy, 'no live Buy to press').toBeVisible({ timeout: 60_000 })
+  await buy.click()
   await tradeOnDesk(page)
 }
 
@@ -57,8 +52,8 @@ test('Stats › the money log panel shows my buy in red and the city’s side in
   await page.route('**/db/world-*.tar.gz', (route) => route.fulfill({ body: world, contentType: 'application/gzip' }))
   await page.goto('command')
   await ready(page)
-  await openCityFace(page)
-  expect(await page.locator('[data-testid="trade-row"]').count(), 'no ledger rows — is a fleet docked?').toBeGreaterThan(1)
+  await openHqPlace(page, 'market')
+  expect(await page.getByTestId('trade-good').count(), 'no goods on the Market — is a fleet docked?').toBeGreaterThan(1)
 
   await buyOne(page)
 

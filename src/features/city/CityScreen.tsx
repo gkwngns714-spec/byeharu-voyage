@@ -208,13 +208,12 @@ const HQ_DOORS: readonly { id: 'invest'; icon: IconName; label: TKey }[] = [{ id
 /** Everything that reads served city data — mounted only once the world is up. */
 function CityBody({ port }: { port: SnapshotPort }) {
   const [params] = useSearchParams()
-  // `?place=production` (and `port`): the door another screen's link asks for (cityFaces.ts productionHref, yardHref), opened once on
-  // arrival; the link stays the URL (Back from the fold leaves it shut)
+  // `?place=port` (and the other doors): the door a link asks for (cityFaces.ts yardHref), opened once when the link lands, on arrival
+  // or from a press on HQ itself (a sheet's link to the Gear); the link stays the URL (Back from the fold leaves it shut)
   const asked = params.get('place')
-  const [opened] = useState(asked)
   useEffect(() => {
-    if (opened === 'hall' || opened === 'market' || opened === 'production' || opened === 'port' || opened === 'inn') openHq({ sheet: 'place', place: opened as HqPlaceId, port: port.code })
-  }, [opened, port.code])
+    if (asked === 'hall' || asked === 'market' || asked === 'production' || asked === 'port' || asked === 'inn') openHq({ sheet: 'place', place: asked as HqPlaceId, port: port.code })
+  }, [asked, port.code])
   // 0499: HQ ASKED FOR ITS STORAGE (hqPlace.ts `openStorage`: a job that stopped on a full shed): the Production door opens. A count,
   // followed here, so a second ask opens it again.
   const storageAsks = useHqPlace((s) => s.storageAsks)
@@ -246,7 +245,9 @@ function CityFrame({ port }: { port: SnapshotPort }) {
         </span>
       </BarPlace>
       <main className="min-h-0 flex-1">
-        <div className="bv-scroll h-full overflow-y-auto" data-sheet="" data-sheet-layout="page" data-testid="city-page">
+        {/* NO SCROLL ANCHORING (2026-12-04): the browser moved HQ's scroll by itself when a fold went in or out under her (16 px at 390,
+            hq.inplace on CI); HQ's page stands where she put it, and a fold's close gives back the pixel of the press (Fold.tsx) */}
+        <div className="bv-scroll h-full overflow-y-auto [overflow-anchor:none]" data-sheet="" data-sheet-layout="page" data-testid="city-page">
           <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 px-gutter pb-10 lg:gap-4">
             {/* HQ's top slot: a fold opened from no part of HQ (a link's sheet, an arrival) unfolds here, at the picture's foot too */}
             <div>

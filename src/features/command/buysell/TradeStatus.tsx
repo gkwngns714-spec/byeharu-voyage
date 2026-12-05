@@ -42,7 +42,7 @@ import { useTradeCity } from './tradeCity'
 // board's city (both stand in the same fixed 40 px, so neither moves anything). At sea on a phone the passage line keeps
 // the room; the Route row below says the same.
 
-export function TradeStatus({ fleet, compact = false, board = false }: { fleet: FleetView; compact?: boolean; board?: boolean }) {
+export function TradeStatus({ fleet, compact = false, board = false, fill = false }: { fleet: FleetView; compact?: boolean; board?: boolean; fill?: boolean }) {
   const t = useT()
   const { nowMs } = useShellState()
   const portByCode = useWorld((s) => s.portByCode)
@@ -51,10 +51,14 @@ export function TradeStatus({ fleet, compact = false, board = false }: { fleet: 
   const nameOf = (code: string) => portNameOf(portByCode, code)
   const w = whereabouts(fleet)
   const fraction = voyageFraction(fleet)
+  // `fill` (the desk's left pane, 2026-12-03): the compact lines across the whole pane, from its left edge, so a second line that comes or
+  // goes changes no box
   const box = compact
-    ? 'relative ml-auto flex h-10 min-w-0 flex-col items-end justify-center pb-1 text-right'
+    ? fill
+      ? 'relative flex h-10 w-full min-w-0 flex-col items-start justify-center pb-1 text-left'
+      : 'relative ml-auto flex h-10 min-w-0 flex-col items-end justify-center pb-1 text-right'
     : 'mb-2 flex min-h-10 flex-col justify-center gap-1 rounded-md bg-surface-2 px-3 py-1'
-  const line = compact ? 'flex flex-wrap items-baseline justify-end gap-x-1.5 text-t-caption text-ink' : 'flex flex-wrap items-baseline gap-x-2 text-t-label text-ink'
+  const line = compact ? `flex flex-wrap items-baseline ${fill ? 'justify-start' : 'justify-end'} gap-x-1.5 text-t-caption text-ink` : 'flex flex-wrap items-baseline gap-x-2 text-t-label text-ink'
   const bar = compact ? 'absolute inset-x-0 bottom-0' : ''
   const route = book?.enabled ? routeOfFleet(book, fleet.id) : null
   const routeLine = (cls: string) =>

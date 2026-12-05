@@ -3,10 +3,6 @@ import { defineDict } from '../define'
 // The Command desk's faces (src/features/command): Trade (the city's goods and the trip card), City, Invest, Report.
 export const deskDict = defineDict({
   en: {
-    citySide: 'Tap a price, room or job.',
-    sailingRO: '{fleet} → {place}. View only.',
-    notDockedRO: '{fleet} is not here. View only.',
-    cityBuildings: 'City buildings',
     tryAgain: 'Try again',
     // when the quay's prices next move (PricesClock)
     prices: 'Prices',
@@ -143,7 +139,7 @@ export const deskDict = defineDict({
     bestSale: 'Best sale',
     noGain: 'No gain',
     buySell: 'Buy & sell',
-    noGainWarn: 'No better buyer in reach.',
+    noGainWarn: 'No gain',
     // P1 (2026-11-22): the trip's tray offers the best three places to sell
     sellWhere: 'Sell at',
     max: 'Max',
@@ -168,16 +164,24 @@ export const deskDict = defineDict({
     whyHoldEmpty: 'No {good} on board.',
     whyNoMoney: 'Money {have} / {need}',
     cargo: 'Your cargo',
+    // THE BILL AND THE MARKET (2026-12-03, the port renewal): one or two words each
+    sells: 'Sells',
+    holdRoom: 'Hold',
+    crewWord: 'Crew',
+    market: 'Market',
+    marketOf: '{city} market',
+    routeOf: '{from} to {to}',
+    fleetsHere: 'Your fleets',
+    side: 'Trade side',
+    details: 'Details',
+    buyHere: 'Buy here',
+    trip: 'Trip',
     here: 'Here',
     noPlace: 'Nowhere to sell',
     viaCity: '{words} · via {city}',
     seaZone: '{zone} · {pairs}',
   },
   ko: {
-    citySide: '가격, 방, 일을 누르세요.',
-    sailingRO: '{fleet} → {place}. 보기만.',
-    notDockedRO: '{fleet} 없음. 보기만.',
-    cityBuildings: '도시 건물',
     tryAgain: '다시 시도',
     investSide: '투자를 눌러 지분을 사세요.',
     holdings: '지분',

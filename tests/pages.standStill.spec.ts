@@ -53,11 +53,12 @@ test('HQ: the board read lands two seconds late and the Rank strip, Best moves a
   expect(moves.map(sayMove), 'a box on HQ moved by itself when the board read landed').toEqual([])
 })
 
-// THE TRADE DESK'S "FROM HERE" TILES, WIDE. Main's run 45444351462 failed the align law on `Sanlucar de Barrameda +4,166`: its
-// cells' first lines sat 8.3 px apart. No read was late. The name is the one long enough to turn onto two lines in the 1280 desk's
-// left pane, the profit was centred against both lines, and whether that harbour is among the three best sales is the market's
-// state at that minute. Here every harbour has a name that turns, so the tile is drawn every run.
-test('From here at 1280: a harbour name that turns onto two lines keeps the profit on its first line', async ({ page }) => {
+// THE TRADE DESK'S BEST SALES, WIDE (the "From here" tiles' law, 2026-11-25; the tiles left with the port renewal, 2026-12-03: each
+// crate names its own best sale — its profit over its city and its time). Main's run 45444351462 failed the align law on
+// `Sanlucar de Barrameda +4,166`: the name turned onto two lines and the profit was centred against both. Here every harbour has a
+// name that turns, so the long name is on the glass every run: the profit stands whole above the city's first line (never beside
+// it, never against its second line), and the city stands inside its crate.
+test("the desk at 1280: a harbour name that turns onto two lines keeps its sale's profit above it, inside its crate", async ({ page }) => {
   test.setTimeout(600_000)
   await page.setViewportSize({ width: 1280, height: 800 })
   await serveWorldImage(
@@ -68,29 +69,29 @@ test('From here at 1280: a harbour name that turns onto two lines keeps the prof
   )
   await page.goto('command')
   await ready(page)
-  await expect(page.getByTestId('from-here-tile').first()).toBeVisible({ timeout: 120_000 })
-  const tiles = await page.getByTestId('from-here-tile').evaluateAll((els) =>
+  await expect(page.locator('[data-testid="trade-board"] [data-testid="trade-good-sale"]').first()).toBeVisible({ timeout: 120_000 })
+  const sales = await page.locator('[data-testid="trade-board"] [data-testid="trade-good-sale"]').evaluateAll((els) =>
     els.map((el) => {
-      // the centre of the first line of text under `cell`
-      const firstLine = (cell: Element | null) => {
-        if (!cell) return null
-        const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
-        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-          if (!n.textContent?.trim()) continue
-          const range = document.createRange()
-          range.selectNodeContents(n)
-          const rects = [...range.getClientRects()].filter((x) => x.width > 0)
-          if (rects[0]) return { y: rects[0].top + rects[0].height / 2, lines: new Set(rects.map((x) => Math.round(x.top))).size }
-        }
-        return null
+      const crate = el.closest('[data-testid="trade-good"]')!.getBoundingClientRect()
+      const profit = el.querySelector(':scope > b')!.getBoundingClientRect()
+      const city = el.querySelector(':scope > span') as HTMLElement
+      const range = document.createRange()
+      range.selectNodeContents(city)
+      const rects = [...range.getClientRects()].filter((x) => x.width > 0)
+      const c = city.getBoundingClientRect()
+      return {
+        text: (el.textContent ?? '').trim(),
+        lines: new Set(rects.map((r) => Math.round(r.top))).size,
+        above: profit.bottom <= (rects[0]?.top ?? c.top) + 1,
+        inside: c.left >= crate.left - 0.5 && c.right <= crate.right + 0.5,
       }
-      const name = firstLine(el.querySelector('[data-testid="from-here-city"]'))
-      const profit = firstLine(el.querySelector('[data-testid="from-here-profit"]'))
-      return { text: (el.textContent ?? '').trim(), lines: name?.lines ?? 0, apart: name && profit ? Math.abs(name.y - profit.y) : null }
     }),
   )
-  expect(tiles.some((x) => x.lines >= 2), `no name turned onto a second line: ${JSON.stringify(tiles)}`).toBe(true)
-  for (const x of tiles) expect(x.apart, `${x.text}: the profit stands ${x.apart} px off the name's first line`).toBeLessThanOrEqual(2)
+  expect(sales.some((x) => x.lines >= 2), `no name turned onto a second line: ${JSON.stringify(sales)}`).toBe(true)
+  for (const x of sales) {
+    expect(x.above, `${x.text}: the profit does not stand above its city`).toBe(true)
+    expect(x.inside, `${x.text}: the city stands out of its crate`).toBe(true)
+  }
 })
 
 // ── THE SECOND ROUND (2026-11-25): what the first round found and left ────────────────────────────────────────────────────────────

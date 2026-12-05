@@ -56,10 +56,10 @@ const SIZES = [
   { width: 1280, height: 800 },
 ] as const
 
-/** Every route this pass walks. `command` is the Trade desk; `office` its old City · Invest · Report faces (2026-11-16); `city` is
+/** Every route this pass walks. `command` is the Trade desk; `city` is
  *  the HQ page with its own rail. The City's BUILDING faces are owned by the city slice and are
  *  measured only by its own spec today (the audit's evidence is in the dev-log). */
-const ROUTES = ['command', 'office', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'you', 'city'] as const
+const ROUTES = ['command', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'you', 'city'] as const
 
 /** The tab screens that print a Sheet title, and the route each one's rail word belongs to. */
 const TITLED = [
@@ -78,7 +78,6 @@ const TITLED = [
 // pressed after "More" has opened its strip; every one of the ten is still walked.
 const STATS_FACES = ['News', 'Markets', 'Cities', 'Pirates', 'Me', 'Overview', 'Merchants', 'Navy', 'Cargo', 'Ships'] as const
 const STATS_MORE = new Set<string>(['Overview', 'Merchants', 'Navy', 'Cargo', 'Ships'])
-const OFFICE_FACES = ['City', 'Invest', 'Report'] as const
 
 /** THE ONE DECLARED PLACE FOR A SUB-44 CONTROL — NOW EMPTY (consistency row 33 fixed: the Command
  *  desk City face's `City view` is the md 44-px size, and #426 removed the city faces' Back).
@@ -172,10 +171,13 @@ async function snapshot(page: Page): Promise<Snapshot> {
       }))
 
     const de = document.documentElement
-    const sheet = document.querySelector('[data-sheet], [data-testid="desk-scroll"]') as HTMLElement | null
+    // TRADE IS A PAGE (2026-12-03, the port renewal): its goods are rows of the page, which scrolls as one (tests/trade.port.spec.ts)
+    const sheet = document.querySelector('[data-sheet], [data-testid="desk-scroll"], [data-testid="desk-trade"]') as HTMLElement | null
     return {
       doc: { sw: de.scrollWidth, cw: de.clientWidth, sh: de.scrollHeight, ch: de.clientHeight },
-      sheet: sheet ? { sh: sheet.scrollHeight, ch: sheet.clientHeight, top: sheet.scrollTop, page: sheet.getAttribute('data-sheet-layout') === 'page' } : null,
+      sheet: sheet
+        ? { sh: sheet.scrollHeight, ch: sheet.clientHeight, top: sheet.scrollTop, page: sheet.getAttribute('data-sheet-layout') === 'page' || sheet.getAttribute('data-testid') === 'desk-trade' }
+        : null,
       pageRoot: dialog ? { sh: dialog.scrollHeight, ch: dialog.clientHeight, top: dialog.scrollTop } : null,
       hscroll,
       controls,
@@ -211,25 +213,25 @@ function violations(s: Snapshot, where: string, opts: { dashes?: boolean } = {})
   return out
 }
 
-/** ROW 37's LAW (consistency audit): a good card draws a price line ONLY where the SERVED series
- *  has two or more points (`data-points`, off world.price_series via dayLine); below two it draws
- *  NOTHING — the absence is drawn as an absence, never as a dash. Read from the DOM, so the claim
- *  is made against the served number itself. */
+/** ROW 37's LAW (consistency audit): an absent figure is drawn as an ABSENCE, never as a dash. It held the goods card's price line
+ *  (a line only where the served series has two or more points). Since the port renewal (2026-12-03) a good's row or crate draws no
+ *  line at all (the price's past stands in its bill's More, which says "no data" in words below two points): what is held now is that
+ *  no good on Trade prints a dash in place of a figure, and that every good carries its price. */
 async function sparkAbsence(page: Page, where: string): Promise<string[]> {
   return page.evaluate((where) => {
     const out: string[] = []
-    for (const card of Array.from(document.querySelectorAll('[data-testid="trade-good"]'))) {
-      const spark = card.querySelector('[data-testid="trade-good-spark"]')
-      if (!spark) {
-        out.push(`${where}: a good card has no spark slot`)
-        continue
+    const goods = Array.from(document.querySelectorAll('[data-testid="desk-trade"] [data-testid="trade-good"]'))
+    if (goods.length === 0) out.push(`${where}: no good on Trade`)
+    for (const card of goods) {
+      const good = card.getAttribute('data-good')
+      for (const e of Array.from(card.querySelectorAll('b, span'))) {
+        const own = Array.from(e.childNodes)
+          .filter((n) => n.nodeType === 3)
+          .map((n) => (n.textContent ?? '').trim())
+          .join('')
+        if (/^[—–-]$/.test(own)) out.push(`${where}: ${good} prints a dash where a figure is owed`)
       }
-      const points = Number(spark.getAttribute('data-points') ?? '0')
-      const drawn = spark.querySelector('svg') !== null
-      const text = (spark.textContent ?? '').trim()
-      if (points >= 2 && !drawn) out.push(`${where}: a good with ${points} served points draws no line`)
-      if (points < 2 && (drawn || text !== ''))
-        out.push(`${where}: a good with ${points} served points draws ${drawn ? 'a line' : `"${text}"`} — the absence must be drawn as absence`)
+      if (!/\d/.test(card.querySelector('b + span')?.textContent ?? '')) out.push(`${where}: ${good} carries no price`)
     }
     return out
   }, where)
@@ -414,6 +416,13 @@ for (const size of SIZES) {
       // THE CITY'S FIGURES ARE SERVED, NOT PLACEHOLDERS: wait for the hall read before the dash
       // sweep, or a slow first read would be mistaken for a dash where a figure is owed.
       if (route === 'city') await page.getByTestId('city-picture').waitFor({ timeout: 60_000 })
+      // THE DESK'S OPEN BILL (2026-12-03, the port renewal: on wide glass a good's bill stands open in its column): its figures are the
+      // trade's served reads, so the sweep waits for them to land (bounded, never throwing: a dash that stays is still caught below).
+      if (route === 'command')
+        await expect
+          .poll(() => page.locator('[data-testid="bill-figures"] [data-figure] > span:last-child').evaluateAll((es) => es.filter((e) => /^—/.test((e.textContent ?? '').trim())).length), { timeout: 60_000 })
+          .toBe(0)
+          .catch(() => undefined)
       // The desk is held to the dash ban too (row 37 fixed): its good sparkline draws nothing below
       // two served points, and `sparkAbsence` below proves every gap is the served absence itself.
       failures.push(...violations(await snapshot(page), `${size.width} ${route}`))
@@ -433,14 +442,8 @@ for (const size of SIZES) {
           pagesOpened += await walkPages(page, failures, `${size.width} stats/${face}`)
         }
       } else if (route === 'command') {
-        // ROW 37: every good card's spark is a line iff the SERVED series holds two or more points.
+        // ROW 37: an absent figure is drawn as an absence, never a dash (the goods' price lines left with the cards, 2026-12-03)
         failures.push(...(await sparkAbsence(page, `${size.width} desk/Trade`)))
-      } else if (route === 'office') {
-        for (const face of OFFICE_FACES) {
-          if (!(await pressFace(page.getByRole('tablist', { name: 'Office faces' }), face, `${size.width} office/${face}`, failures))) continue
-          await page.waitForTimeout(400)
-          failures.push(...violations(await snapshot(page), `${size.width} office/${face}`))
-        }
       } else if (route === 'fleets') {
         // HER PAGE IS THE ONE DETAIL (owner, 2026-10-31): every fleet row opens it, and it obeys
         // the page law like any other.
@@ -529,16 +532,16 @@ test('one home per fact: the captains board is Rank’s, the desk’s cargo door
   await expect(page.getByTestId('rank-list')).toBeVisible()
   if ((await page.getByTestId('rank-you').count()) === 0) failures.push('rank: the captains board does not name you')
 
-  // THE DESK — the cargo door carries no figure; the strip keeps the acting figure
+  // THE TRADE DESK — her hold's figure stands where she sells from it (2026-12-03, the port renewal, b-port.md's Sell crate: "Hold
+  // 0 / 180"); the old cargo door is gone, and no second door to her cargo stands beside it
   await screen(page, 'command')
-  await page.getByTestId('cargo-open').waitFor({ timeout: 60_000 })
-  const door = (await page.getByTestId('cargo-open').innerText()).trim()
-  if (/\d/.test(door)) failures.push(`desk/Trade: the cargo door carries a figure ("${door}") — Fleets is the home; the door must be a door`)
-  const strip = (await page.getByTestId('command-line').innerText()).trim()
-  if (!/\d/.test(strip)) failures.push('desk: the strip lost the acting cargo figure')
+  await page.getByTestId('trade-hold').waitFor({ timeout: 60_000 })
+  if ((await page.getByTestId('cargo-open').count()) !== 0) failures.push('desk/Trade: a second door to her cargo stands beside her Sell')
+  const hold = (await page.getByTestId('trade-hold').innerText()).trim()
+  if (!/\d/.test(hold)) failures.push(`desk/Trade: her Sell lost the hold's figure ("${hold}")`)
 
   // THE HALL'S FIVE FIGURES — the City screen only
-  for (const route of ['fleets', 'map', 'stats', 'rank', 'lanes', 'compendium', 'you', 'profile', 'ledger', 'command', 'office']) {
+  for (const route of ['fleets', 'map', 'stats', 'rank', 'lanes', 'compendium', 'you', 'profile', 'ledger', 'command']) {
     await screen(page, route)
     for (const id of ['city-population', 'city-gold', 'city-status', 'city-relationship', 'city-employees']) {
       if ((await page.getByTestId(id).count()) !== 0) failures.push(`${route} prints the hall's ${id}`)

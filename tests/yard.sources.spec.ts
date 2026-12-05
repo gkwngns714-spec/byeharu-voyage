@@ -29,9 +29,10 @@ async function noSideways(page: Page, what: string) {
 }
 
 async function yard(page: Page) {
-  await page.goto('port')
+  // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
+  await page.goto('city?place=port')
   await ready(page)
-  await page.getByRole('tablist', { name: 'City buildings' }).getByRole('tab', { name: 'Build', exact: true }).click()
+  await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
   await expect(page.getByTestId('port-yard')).toBeVisible({ timeout: 60_000 })
 }
 
@@ -111,9 +112,9 @@ koreanDescribe('a fitting made here, and the words in Korean', () => {
   test('Make here opens the Workshop; the yard reads in Korean', async ({ page, request, baseURL }, info) => {
     test.setTimeout(240_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-    await page.goto('port')
+    await page.goto('city?place=port')
     await ready(page)
-    await page.getByRole('tablist').getByRole('tab', { name: '건조', exact: true }).click()
+    await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
     await expect(page.getByTestId('yard-more')).toContainText('더보기')
     await page.getByTestId('yard-now').getByTestId('hull-carlat').click()
     const sails = page.getByTestId('yard-tray').getByTestId('yard-source-suit-of-sails')
@@ -124,7 +125,7 @@ koreanDescribe('a fitting made here, and the words in Korean', () => {
     if ((await sails.getAttribute('data-port')) === 'LIS') {
       await expect(sails).toContainText('여기서 제작')
       await sails.click()
-      await expect(page).toHaveURL(/\/office$/)
+      await expect(page).toHaveURL(/\/city(\?|$)/)
       await expect(page.getByTestId('port-workstation')).toBeVisible({ timeout: 60_000 })
       await page.screenshot({ path: info.outputPath('workshop.png') })
     }

@@ -132,12 +132,13 @@ for (const size of [
     await expect(worker).toHaveCount(0)
 
     // WRECKS WHERE THEY ARE USED: the yard and the Forge
-    await page.goto('port')
-    await page.getByRole('tab', { name: 'Build', exact: true }).first().click()
+    // HQ's Port place, its Build row; then its Production place (renewal slice 3: the Office's City face is gone)
+    await page.goto('city?place=port')
+    await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
     await expect(page.getByTestId('port-yard').getByTestId('wrecks-line')).toBeVisible({ timeout: 60_000 })
     expect(await sideways(page)).toBe(false)
     await shot('9b-yard')
-    await page.getByRole('tab', { name: 'Production', exact: true }).first().click()
+    await page.goto('city?place=production')
     await expect(page.getByTestId('port-production')).toBeVisible({ timeout: 60_000 })
     const recipes = page.getByTestId('port-production').getByRole('tab', { name: 'Recipes', exact: true })
     if ((await recipes.count()) > 0) await recipes.click() // a wide glass shows the columns side by side

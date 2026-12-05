@@ -15,7 +15,7 @@ import { useT } from '../../lib/i18n'
 // because a countdown with no market behind it would be a made-up number. The `Countdown` is pure display: it prints "now" at
 // zero and STAYS there until the re-asked payload replaces it. It never decides what moved.
 
-export function PricesClock({ className = '' }: { className?: string }) {
+export function PricesClock({ className = '', plate = false }: { className?: string; /** On the picture: a dark plate with a brass edge. */ plate?: boolean }) {
   const t = useT()
   const { nowMs } = useShellState()
   // Derived inline as ONE primitive (a number or null): a selector that returned a fresh object would re-render every screen each tick.
@@ -29,7 +29,10 @@ export function PricesClock({ className = '' }: { className?: string }) {
   })
   if (edgeMs === null) return null
   return (
-    <span className={`inline-flex items-baseline gap-1.5 text-t-caption text-ink-muted ${className}`} data-testid="prices-clock">
+    <span
+      className={`inline-flex items-baseline gap-1.5 text-t-caption text-ink-muted ${plate ? 'bv-plate-face rounded-plate border border-plate-edge px-2 py-1 shadow-plate' : ''} ${className}`}
+      data-testid="prices-clock"
+    >
       {t('desk.prices')}
       <Countdown untilMs={edgeMs} nowMs={nowMs} dueText={t('shell.now')} className="text-t-label font-semibold tabular-nums text-ink" />
     </span>

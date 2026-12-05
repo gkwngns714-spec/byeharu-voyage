@@ -17,8 +17,9 @@
 //   • the small mark stands inside its target, and the target is what a press at its centre reaches;
 //   • pressing it opens the card with exactly that dot's news, and the chart's box does not move.
 // It names NewsDots.tsx, newsMarksModel.ts, useChartNews.tsx, NewsCard.tsx, PriceChart.tsx, SeriesChart.tsx, MarketLeft.tsx,
-// TradePanel.tsx, Overview.tsx, Merchants.tsx, CityDetail.tsx, PriceRows.tsx, PriceTray.tsx, PortPrices.tsx, PortTrade.tsx,
-// TradeTray.tsx and MarketFace.tsx so CI's rule N selects it.
+// TradePanel.tsx, Overview.tsx, Merchants.tsx, CityDetail.tsx, PriceRows.tsx, PortTrade.tsx,
+// Bill.tsx and MarketFace.tsx so CI's rule N selects it (TradeTray.tsx, the quay's tray, is gone since 2026-12-03; PriceTray.tsx and
+// PortPrices.tsx went with the Office, 2026-12-05).
 //
 // 2026-11-13 (docs/dev-log/2026-11-13-news-dots-trays.md): TWO MORE SURFACES, the trays' chart (PriceRows): the quay's trade tray
 // (More, then Trend) and the map's good panel. AND "THE CHART'S BOX DOES NOT MOVE" IS READ IN THE PAGE'S OWN TERMS (`placeOf`): the
@@ -33,7 +34,6 @@ import path from 'node:path'
 import { asWorldImageFile } from '../src/lib/db/worldImage'
 import { NEWS_HIT_PX } from '../src/components/ui/newsMarksModel'
 import { PHONE, reachable, ready } from './appReady.fixture'
-import { TRADE_ON_DESK } from '../src/live/tradeOnDeskKnob'
 
 const WIDE = { width: 1280, height: 800 }
 /** The probe's headlines: seconds before the seed. The last two are 5 s apart: one dot on any chart. */
@@ -272,28 +272,14 @@ for (const glass of [PHONE, WIDE]) {
     await page.getByTestId('city-building-market').click()
     bad.push(...(await measure(page, at('hq market'), '[data-testid="city-market-chart"]', all)))
 
-    // THE QUAY'S TRADE TRAY (PriceRows in TradeTray; owner row 216): the same city's market, a good's Buy, More, then the Trend row
-    // unfolds the chart. Its dots are the same dots; the card a press opens is a tray of its own.
-    // X1 (src/live/tradeOnDesk.ts): while TRADE_ON_DESK stands a Buy on the HQ Market opens the Trade desk (its chart is measured below)
-    if (!TRADE_ON_DESK) {
-      await page.getByTestId('trade-buy').first().click()
-      const quayTray = page.getByTestId('trade-tray')
-      await expect(quayTray).toBeVisible({ timeout: 60_000 })
-      await quayTray.getByTestId('trade-tray-more').click()
-      const trend = quayTray.getByTestId('trend-row')
-      await expect(trend).toHaveAttribute('aria-expanded', 'false', { timeout: 60_000 })
-      // the row's own corner: its middle is the span picker, whose press picks a span and does not unfold the row
-      await trend.click({ position: { x: 12, y: 12 } })
-      await expect(quayTray.getByTestId('price-chart')).toBeVisible({ timeout: 60_000 })
-      bad.push(...(await measure(page, at('quay tray'), '[data-testid="trade-tray"]', all)))
-    }
-
-    // THE DESK'S GOOD CHART (PriceChart, TradePanel)
+    // THE BILL'S PRICE CHART (PriceChart, under the bill's More; 2026-12-03, the port renewal: the bill is the one trade surface)
     await page.goto('command')
     await ready(page)
-    await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 180_000 })
-    await page.getByTestId('trade-buy').first().click()
+    await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 180_000 })
+    const good = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
+    if ((await good.getAttribute('data-on')) === null) await good.click()
     await expect(page.getByTestId('good-detail').first()).toBeVisible({ timeout: 60_000 })
+    await page.getByTestId('good-detail').getByTestId('bill-more').click()
     bad.push(...(await measure(page, at('desk good'), '[data-testid="trend-row"]', all)))
 
     // STATS → OVERVIEW (SeriesChart): the world's money, and whichever of sold / bought is drawn

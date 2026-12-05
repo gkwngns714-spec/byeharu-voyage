@@ -5,7 +5,7 @@ import { useShellState } from '../../app/shellState'
 import { formatInt } from '../../lib/format'
 import { properName, useLocale, useT } from '../../lib/i18n'
 import { FROM, useLevelGate } from '../../live/levelGate'
-import { openAcademy } from '../../live/levelWays'
+import { ACADEMY_HREF } from '../../live/levelWays'
 import { levelName } from '../../live/levelWords'
 import { useWorld } from '../../live/worldStore'
 
@@ -29,7 +29,7 @@ export function Studies() {
     if (!held && !book) void loadSkills()
   }, [held, book, loadSkills])
 
-  const go = () => navigate(openAcademy())
+  const go = () => navigate(ACADEMY_HREF)
 
   if (held)
     return (
