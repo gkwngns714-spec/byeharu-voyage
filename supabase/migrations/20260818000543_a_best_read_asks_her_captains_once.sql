@@ -204,11 +204,20 @@ $body$
     update public.captain_xp cx set exploration = public.level_points(10), trading = public.level_points(10), combat = public.level_points(10)
      where cx.player_officer_id in (select po.id from public.player_officers po where po.player_id = v_a);
     perform cmd.assume_identity('00000000-0543-4000-8000-0000000000a1');
-    perform world.best_sales(v_fa, v_lis);   -- warm
+    -- world.best_sales with its 2.5 s budget off, as pg_temp.best_0543: on prod the old read can be cut by its clock (2026-12-05: the push was
+    -- refused, "a Best read moved", a cut read before against a whole one after); with no budget both reads are whole. It calls the live
+    -- world.* and public.* bodies, so the hunks below are what it asks after.
+    v_def := replace(pg_get_functiondef('world.best_sales(uuid,uuid)'::regprocedure), E'\r', '');
+    if (length(v_def) - length(replace(v_def, $b$c_budget  constant interval := interval '2.5 seconds';$b$, ''))) / length($b$c_budget  constant interval := interval '2.5 seconds';$b$) <> 1 then
+      raise exception '0543 refuses: world.best_sales'' budget line is not found once';
+    end if;
+    execute replace(replace(v_def, 'FUNCTION world.best_sales(', 'FUNCTION pg_temp.best_0543('),
+                    $b$c_budget  constant interval := interval '2.5 seconds';$b$, $b$c_budget  constant interval := interval '1 hour';$b$);
+    perform pg_temp.best_0543(v_fa, v_lis);   -- warm
 
     -- BEFORE
     v_ms0 := extract(epoch from clock_timestamp()) * 1000;
-    v_r := world.best_sales(v_fa, v_lis);
+    v_r := pg_temp.best_0543(v_fa, v_lis);
     v_ms0 := round(extract(epoch from clock_timestamp()) * 1000 - v_ms0);
     v_before := (select string_agg(t.player_officer_id || t.trait || t.effect || t.value_pct, ',' order by t.trait, t.effect) from public.crew_terms(v_fa, now()) t)
            || (v_r - 'clock')::text || (select string_agg(g.code || ':' || public.fleet_buy_capacity(v_fa, g.id)::text, ',' order by g.code)
@@ -240,7 +249,7 @@ $body$
 
     -- AFTER
     v_ms1 := extract(epoch from clock_timestamp()) * 1000;
-    v_r := world.best_sales(v_fa, v_lis);
+    v_r := pg_temp.best_0543(v_fa, v_lis);
     v_ms1 := round(extract(epoch from clock_timestamp()) * 1000 - v_ms1);
     v_after := (select string_agg(t.player_officer_id || t.trait || t.effect || t.value_pct, ',' order by t.trait, t.effect) from public.crew_terms(v_fa, now()) t)
            || (v_r - 'clock')::text || (select string_agg(g.code || ':' || public.fleet_buy_capacity(v_fa, g.id)::text, ',' order by g.code)
