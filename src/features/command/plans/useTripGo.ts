@@ -40,6 +40,7 @@ export function useTripGo({
   board: b,
   units: boardUnits,
   onQueued,
+  onRefused,
 }: {
   fleet: FleetView
   plan: PlanDraft
@@ -47,6 +48,9 @@ export function useTripGo({
   /** The units the board was asked for; null = all that fit. */
   units: number | null
   onQueued: () => void
+  /** The press was refused after it was sent (a line run at once and refused, e.g. the SAIL after the BUY at the quay): `kept`, the good
+   *  she now holds more of than before the press (the BUY ran and its cargo stands). */
+  onRefused?: (refusal: Refusal, kept: boolean) => void
 }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
@@ -156,7 +160,12 @@ export function useTripGo({
         close()
         onQueued()
       } else {
-        setRefusal(useWorld.getState().refusal)
+        const said = useWorld.getState().refusal
+        setRefusal(said)
+        // NEVER "Sailing" BEFORE THE SERVER SAYS SO (2026-12-06 phone review, finding 1): the refusal is said where she is, and whether
+        // the cargo she bought on the way out stands (read back from the served fleet, never assumed)
+        const now = useWorld.getState().fleets.find((f) => f.id === fleet.id)
+        if (said) onRefused?.(said, now ? (fleetCargoByCode(now)[plan.good] ?? 0) > aboard : false)
       }
     })
 

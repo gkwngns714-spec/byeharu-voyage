@@ -597,6 +597,7 @@ function TripAct({
     board: mine ? b : null,
     units: trip.units,
     onQueued: () => onDone({ side, units: side === 'buy' ? (mine?.units ?? cap ?? 0) : aboard, good: good.name, total, sailTo: sellAt ?? city, profit }),
+    onRefused: (_r, kept) => onDone({ side, units: 0, good: good.name, total: null, sailTo: sellAt ?? city, refused: { kept } }),
   })
   // THE FIRST COUNT (`firstBuy`), written into the plan once the board has sized her hold, so Go buys exactly the units the board priced
   const step = useWorld((st) => st.snapshot?.config.trade_step_tuns ?? 1)
