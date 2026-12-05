@@ -4,7 +4,7 @@ import { routeOfFleet, routeStateWord } from '../../../domain/route'
 import { PortFlag } from '../../../live/PortFlag'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { useShellState } from '../../../app/shellState'
-import { formatClock, formatRealShort } from '../../../lib/format'
+import { formatRealShort } from '../../../lib/format'
 import type { FleetView } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { useTradeCity } from './tradeCity'
@@ -15,8 +15,12 @@ import { useTradeCity } from './tradeCity'
 // supplies on the way), named it "Not docked", and drew every card "Cargo full". One line says it now:
 //
 //   in port     In port · Lisbon
-//   under way   to Yeosu · arrives 02:14 · 4m          and a bar of the miles sailed
-//               (a far trip, on a leg to a stop:)  to Yeosu · next stop Saint-Louis 02:14 · 4m
+//   under way   to Yeosu · arrives in 4m               and a bar of the miles sailed
+//               (a far trip, on a leg to a stop:)  to Yeosu · next stop Saint-Louis in 4m
+//
+// ONE CLOCK (review 2026-12-06, desktop #4 / phone #7): the line used to print the real wall-clock instant beside the countdown
+// ("arrives 02:20 · 4m") under a top bar that shows the GAME's clock ("03:13"), so an arrival read as earlier than now. Only the time
+// left is printed now; the game clock in the top bar is the one clock on screen.
 //
 // NOTHING HERE IS A SECOND READING. Which state she is in, and the words "to X", are `domain/fleet`'s one rule and one
 // sentence (`whereabouts`, `whereLine`: the Map's fleet tray and the Fleets row read the same); the bar is `voyageFraction`,
@@ -98,7 +102,8 @@ export function TradeStatus({ fleet, compact = false, board = false, fill = fals
   const to = dest ?? w.to
   const stop = w.to !== null && w.to !== to ? w.to : null
   const eta = w.etaMs
-  const clock = eta === null ? '—' : `${formatClock(eta)} · ${formatRealShort(eta - nowMs)}`
+  // the time left only, "in 4m" (ONE CLOCK, above); no arrival served: a dash
+  const clock = eta === null ? '—' : t('desk.inTime', { t: formatRealShort(eta - nowMs) })
   return (
     <div className={box} data-testid="trade-status" data-state="sailing" data-to={to ?? ''} data-next={stop ?? ''}>
       <span className={line} data-testid="trade-status-line">

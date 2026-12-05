@@ -1,5 +1,5 @@
 import { Bar, Button, Figure, Icon, Note, Row } from '../../components/ui'
-import { formatDaysReal, formatPriceDelta, voyageDaysToRealMs } from '../../lib/format'
+import { formatTripTime, formatPriceDelta, voyageDaysToRealMs } from '../../lib/format'
 import type { FleetView, Refusal } from '../../lib/rpc'
 import { sailEstimate } from '../../domain/order'
 import { whereabouts, whereParts } from '../../domain/fleet'
@@ -20,8 +20,8 @@ import { seaWallOf } from '../../lib/rpc'
 // keep control.
 //
 // THE FINAL ANSWER, AND ONLY THAT (the owner, 2026-11-13: *"just tell me the final time, price reaching the
-// destination"*): the row's figure is the whole trip's days with the real wait beside them (the calls on the
-// way counted), and under it what it costs: Supplies, Wages, Dock fee, each named as Trade's Sail & sell names them
+// destination"*): the row's figure is the whole trip's real wait (the calls on the
+// way counted; one unit since review 2026-12-06, `formatTripTime`), and under it what it costs: Supplies, Wages, Dock fee, each named as Trade's Sail & sell names them
 // (the owner: "but separately"), and their Total. A far city reached through harbours between reads the same two figures for the whole chain, with
 // the harbours named on one small line (`via A, B`); they ask for no press. Both are the server's figures
 // (useSendFleet.ts), added up by the one passage planner (domain/passage/chain.ts).
@@ -91,7 +91,7 @@ export function SendFleetRow({ fleet: f, flow }: { fleet: FleetView; flow: SendF
           <Icon name={sailing ? 'ship' : 'anchor'} size={20} className={on ? 'text-accent' : 'text-ink-faint'} />
         }
         label={<GoToLink to={{ kind: 'fleet', id: f.id, where: whereAt }}>{f.name}</GoToLink>}
-        value={days !== null ? <Figure value={<span data-testid="map-send-passage" data-days={days} data-real-ms={Math.round(voyageDaysToRealMs(days))}>{formatDaysReal(days)}</span>} /> : undefined}
+        value={days !== null ? <Figure value={<span data-testid="map-send-passage" data-days={days} data-real-ms={Math.round(voyageDaysToRealMs(days))}>{formatTripTime(days)}</span>} /> : undefined}
         tone={on ? 'accent' : pressable ? 'default' : 'muted'}
         hairline={!on}
         onClick={pressable ? () => flow.pick(f) : undefined}

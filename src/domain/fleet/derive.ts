@@ -107,9 +107,29 @@ export function refusalIsNews(fleet: Pick<FleetView, 'ships'>, order: QueuedOrde
 /**
  * THE REFUSED ORDER THAT IS STILL NEWS, or null. A refused row that is not news stays a row of her queue, with its time, until she
  * dismisses it; the queue's note does not announce it and the picker's dot does not call her stuck for it.
+ *
+ * ONLY THE NEWEST EVENT IS NEWS (review 2026-12-06, phone #3: "Gaivota already lies there" stood at the head of Orders through later,
+ * unrelated refusals and while she sailed normally afterwards). Of her refused rows, only the newest is a candidate; and it is not news
+ * once a later order was taken (a pending, running or done row behind it), or once she left port after it was refused (her voyage's
+ * departure is later than the refusal: a later order worked, even when its row is gone from the served queue). The rows the refusal
+ * itself cancelled (`cancelled`, `skipped`) are not later orders.
  */
-export function fleetNewRefusal(f: Pick<FleetView, 'queue' | 'ships'>, sinceMs: number | null = null): QueuedOrder | null {
-  return f.queue.find((o) => refusalIsNews(f, o, sinceMs)) ?? null
+export function fleetNewRefusal(f: Pick<FleetView, 'queue' | 'ships'> & { voyage?: FleetView['voyage'] }, sinceMs: number | null = null): QueuedOrder | null {
+  const failed = f.queue.filter((o) => o.status === 'failed')
+  if (failed.length === 0) return null
+  const newest = failed.reduce((a, b) => (refusedAtOf(b) > refusedAtOf(a) || (refusedAtOf(b) === refusedAtOf(a) && b.seq > a.seq) ? b : a))
+  if (!refusalIsNews(f, newest, sinceMs)) return null
+  if (f.queue.some((o) => o.seq > newest.seq && (o.status === 'pending' || o.status === 'active' || o.status === 'done'))) return null
+  const at = refusedAtOf(newest)
+  const left = f.voyage?.departed_at ? Date.parse(f.voyage.departed_at) : NaN
+  if (Number.isFinite(at) && Number.isFinite(left) && left > at) return null
+  return newest
+}
+
+/** When a refused row was refused, as a number to compare (-Infinity when an older server serves no time). */
+function refusedAtOf(o: QueuedOrder): number {
+  const at = o.at ? Date.parse(o.at) : NaN
+  return Number.isFinite(at) ? at : -Infinity
 }
 
 /**
