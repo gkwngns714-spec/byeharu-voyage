@@ -94,6 +94,7 @@ import { msUntilEdge, peekResource, readResource, SESSION_MS } from '../store/re
 import { READ_MAX_MS, readIntervalMs } from '../domain/readClock'
 import { setServedClock } from '../lib/format'
 import { whereabouts } from '../domain/fleet'
+import { refusalOfIssued } from '../domain/order'
 import { mergeRoster, readSavedRoster, rosterKey, savedRosterText, trafficRowAt } from './seaRoster'
 import { namedMarket, namedSnapshot } from './worldNames'
 import { getLocale, subscribeLocale } from '../lib/i18n'
@@ -309,7 +310,8 @@ export interface LiveWorld {
    *  verifies and measures itself. Refreshes on success so the queue and purse are never stale. */
   issue: (fleetId: string, text: string, path?: [number, number][] | null) => Promise<boolean>
   /** A PLAN (0175): several lines queued together or not at all — the desk's "Queue it once". A refusal
-   *  (naming its line) lands in `refusal` as every verb's does; the world is read back as after `issue`. */
+   *  (naming its line) lands in `refusal` as every verb's does; the world is read back as after `issue`. False too when a line
+   *  that ran at once was refused (the lines before it stand): true only when nothing was refused. */
   issueLines: (fleetId: string, lines: readonly PlanLine[]) => Promise<boolean>
   /** THE MANIFEST (0083): several buy and sell lines at the quay she lies at, landing together or
    *  not at all. Returns the served receipt, or null when the quay refused — the refusal (with
@@ -1111,9 +1113,13 @@ export const useWorld = create<LiveWorld>((set, get) => {
 
   issueLines: async (fleetId, lines) => {
     const fleet = get().fleets.find((f) => f.id === fleetId)
-    return (
-      (await verb(cmdIssueLines(fleetId, lines, fleet?.version ?? null), () => afterTrade(fleet), { refreshOnStale: true })) !== null
-    )
+    const done = await verb(cmdIssueLines(fleetId, lines, fleet?.version ?? null), () => afterTrade(fleet), { refreshOnStale: true })
+    if (!done) return false
+    // QUEUED IS NOT DONE (2026-12-06 phone review, finding 1): a line run at once and refused (the SAIL after a BUY at the quay) is a
+    // refusal of the press, said as every verb's is; what ran before it (the cargo bought) stands, and the world was read back above.
+    const refused = refusalOfIssued(done.value)
+    if (refused) set({ refusal: refused })
+    return refused === null
   },
 
   issueManifest: async (fleetId, lines) => {
