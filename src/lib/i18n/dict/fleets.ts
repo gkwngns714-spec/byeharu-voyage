@@ -41,6 +41,9 @@ export const fleetsDict = defineDict({
     roomOpen: 'Open',
     roomLocked: 'Locked',
     roomBuy: 'Buy',
+    /** 2026-12-06 (review): a room buy takes two presses, the second says Confirm, and a buy that went through is said. */
+    roomConfirm: 'Confirm',
+    roomBought: 'Bought: {what}',
     roomLevel: '{track} level {level}',
     roomLevelHave: '{track} level {have} / {need}',
     roomEither: '{a} or {b}',

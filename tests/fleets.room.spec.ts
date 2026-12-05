@@ -89,8 +89,14 @@ test('lit: one Buy stands on the price she can pay, and a press opens room for a
   await expect(ships.getByTestId('fleet-room-have')).toContainText('1 / 2')
   // a founding purse covers the first ship step (10,000) and not the first fleet step (60,000): one Buy, on the ships
   await expect(room.getByTestId('fleet-room-buy')).toHaveCount(1)
+  // TWO PRESSES (review 2026-12-06): the first arms it ("Confirm") and spends nothing; the second buys and says so
+  await ships.getByTestId('fleet-room-buy').click()
+  await expect(ships.getByTestId('fleet-room-buy')).toHaveAttribute('data-armed', 'true')
+  await expect(ships.getByTestId('fleet-room-buy')).toContainText('Confirm')
+  await expect(ships.getByTestId('fleet-room-have')).toContainText('1 / 2')
   await ships.getByTestId('fleet-room-buy').click()
   await expect(ships.getByTestId('fleet-room-have')).toContainText('1 / 3')
+  await expect(ships.getByTestId('fleet-room-bought')).toContainText('Bought')
   await expect(page.locator('body')).not.toContainText('E_')
 })
 
