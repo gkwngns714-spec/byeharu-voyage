@@ -284,6 +284,22 @@ export function refusalOfOrder(order: QueuedOrder): Refusal | null {
   }
 }
 
+/** QUEUED IS NOT DONE (2026-12-06 phone review, finding 1). cmd.issue_lines answers ok when every line is QUEUED, then runs what she can
+ *  run at once (cmd.advance) and serves each line's status beside it: a BUY done at the quay and the SAIL after it refused (E_LAND,
+ *  E_SAME_DEST, …) still answer ok. The first line refused in that answer, as the queue would draw it (its own row, with its figures, when the
+ *  served queue still holds it), or null when none was. Transcribed, nothing derived. */
+export function refusalOfIssued(answer: {
+  orders?: readonly { id: string; seq: number; status: string; text: string; error_code: string | null; error_message: string | null }[] | null
+  queue?: readonly QueuedOrder[] | null
+}): Refusal | null {
+  const failed = (answer.orders ?? []).find((o) => o.status === 'failed' && o.error_code)
+  if (!failed) return null
+  const row = (answer.queue ?? []).find((q) => q.id === failed.id)
+  return refusalOfOrder(
+    row ?? { ...failed, verb: failed.text.split(' ')[0] ?? '', status: 'failed', figures: null, result: null },
+  )
+}
+
 // ── ONE TRADE LINE, IN THE PLAYER'S WORDS ──────────────────────────────────────────────────────
 // The owner, 2026-09-30: *"right now command sell all buy all is ... in one line and not
 // distinguished which is confusing and looks very simple."* A SELL or a BUY line — a route's stop

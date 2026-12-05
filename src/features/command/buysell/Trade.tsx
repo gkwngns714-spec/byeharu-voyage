@@ -274,7 +274,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const openBill = useRef<string | null>(null)
   const done = (d: TradeDone, from: string) => {
     setToast(doneWords(t, d, (c) => portNameOf(portByCode, c)))
-    if (d.sailTo !== null && !wide && openBill.current === from) back()
+    // a refused trip did not leave: its bill stays, with the server's reason on it
+    if (d.sailTo !== null && !d.refused && !wide && openBill.current === from) back()
   }
 
   // THE OTHER SIDE of a good she carries that is also sold here (a press only changes what the bill names): under the buttons, one outline

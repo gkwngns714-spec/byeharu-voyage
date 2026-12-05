@@ -41,6 +41,7 @@ export {
   missingArgs,
   orderText,
   queuedOrderWords,
+  refusalOfIssued,
   refusalOfOrder,
   tradeLineWords,
   tradeOfTokens,

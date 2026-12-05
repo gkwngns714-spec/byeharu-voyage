@@ -154,6 +154,9 @@ export const deskDict = defineDict({
     toastSold: 'Sold {n} {good}',
     toastSail: 'Sailing to {city}',
     toastEst: '{money} (est.)',
+    // 2026-12-06 phone review, finding 1: a trip the server refused once it was sent; the reason stands on the bill and in Orders
+    toastNoSail: "Can't sail to {city}",
+    toastKept: 'Cargo kept',
     // THE TRADE-FLOW SLICE (2026-11-11): the status strip, the board's own line, and the honest sell word
     docked: 'Docked',
     noneAboard: 'None on board',
