@@ -6,7 +6,7 @@
 
 **Every press answered within 70 ms**, except pressing the "Levels" heading on You, which is not a control (about 408 ms, nothing happened). So nothing below is about slow answers. The problems are what the answers say and where they appear.
 
-**Screenshots** are in `C:\Users\gkwng\AppData\Local\Temp\claude\s\250137174249\scratchpad\review-phone\shots\`.
+**Screenshots** are in (local, not kept in the repo).
 
 **Status labels.** CONFIRMED means I reproduced it at least twice. SEEN ONCE means I saw it once. Where a cause is given, I checked it in the source; otherwise it says "not checked".
 

@@ -13,7 +13,7 @@
 
 **Speed.** Every press answered fast: the first change on the page came 9 to 56 ms after the press. There were no console errors. The problems below are about words, layout and flow, not speed.
 
-Screenshots are in `C:\Users\gkwng\AppData\Local\Temp\claude\s\250137174249\scratchpad\review-desk\shots\` (written below as `shots\`).
+Screenshots are in (local, not kept in the repo) (written below as `shots\`).
 
 ## Findings, worst first
 
