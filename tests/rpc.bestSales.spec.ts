@@ -332,14 +332,23 @@ test('0351: the cap authority\'s bisect is its walk, on fixed cases (public.flee
   const hunks = [...mig.matchAll(/\('public\.fleet_buy_capacity\(uuid,uuid\)', (\d),\n\$h\$([\s\S]*?)\$h\$,\n\$h\$([\s\S]*?)\$h\$\)/g)].map((m) => ({ n: Number(m[1]), old: m[2], new: m[3] }))
   expect(hunks.map((h) => h.n)).toEqual([4, 5])
   const live = (await db.pg.query<{ def: string }>(`select replace(pg_get_functiondef('public.fleet_buy_capacity(uuid,uuid)'::regprocedure), chr(13), '') as def`)).rows[0].def
-  let walk = live
+  // 0543 re-cut three lines (the quote's terms read once, world.quote_priced per count): put them back first, so 0351's hunks are found
+  const mig543 = readFileSync('supabase/migrations/20260818000543_a_best_read_asks_her_captains_once.sql', 'utf8').replace(/\r/g, '')
+  const hunks543 = [...mig543.matchAll(/\('public\.fleet_buy_capacity\(uuid,uuid\)', (\d),\n\$h\$([\s\S]*?)\$h\$,\n\$h\$([\s\S]*?)\$h\$\)/g)].map((m) => ({ n: Number(m[1]), old: m[2], new: m[3] }))
+  expect(hunks543.map((h) => h.n)).toEqual([1, 2, 3])
+  let pre543 = live
+  for (const h of [...hunks543].reverse()) {
+    expect(pre543.split(h.new).length - 1, `0543 hunk ${h.n} is in the live body once`).toBe(1)
+    pre543 = pre543.replace(h.new, () => h.old)
+  }
+  let walk = pre543
   for (const h of [...hunks].reverse()) {
     expect(walk.split(h.new).length - 1, `hunk ${h.n} is in the live body once`).toBe(1)
     walk = walk.replace(h.new, () => h.old)
   }
   expect(walk).toContain('exit when q.units > 0 and q.total <= v_purse;')
   expect(live).not.toContain('exit when q.units')
-  expect(live.split('world.quote(').length - 1, 'the bisect quotes the limit, then inside its one loop').toBe(2)
+  expect(pre543.split('world.quote(').length - 1, 'the bisect quotes the limit, then inside its one loop').toBe(2)
   // both bodies with the same lines swapped, so a case can set what they read without a write: her purse, the stock and the day's cap
   // (only ever lowered), and the walk's step. With nothing set a copy reads what the real body reads.
   const swaps: [string, string][] = [
