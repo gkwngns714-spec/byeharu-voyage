@@ -139,7 +139,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const ready = quay.market !== undefined && !best.loading
   useEffect(() => {
     const key = `${fleet.id}:${city ?? ''}`
-    if (!ready) return
+    // ON A PHONE ONLY WHERE SHE LIES (CI 2026-12-06, desk.plan @390: a trip sent, its bill closed, then her next stop's market landed
+    // and the city's "first" pick opened a bill again over the page): at sea nothing opens by itself; she is greeted when she docks.
+    if (!ready || (!wide && !here)) return
     const inHand = picked !== null && picked !== HOLD ? rows.find((r) => r.code === picked) : undefined
     // a bill that can stand: the hold, or a good this market lists on the side it can be traded (a sale only of what she carries)
     // (on a phone, as before: any good this market lists stands)
@@ -150,7 +152,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (valid) return
     const first = rows.find((r) => r.buy !== null) ?? rows[0]
     if (first) pickGood(first.code, sideOf(first))
-  }, [ready, fleet.id, city, rows, picked, side, pickGood, wide])
+  }, [ready, fleet.id, city, rows, picked, side, pickGood, wide, here])
 
   // THE PLAIN BUY WHERE SHE LIES, chosen over a good's paying trip (Details' first line): the quay's own bill, with the bargain and the tax
   const [plain, setPlain] = useState<string | null>(null)
