@@ -131,17 +131,26 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     return listed.map((r, i) => ({ r, k: at.get(r.code) ?? order.codes.length + i })).sort((a, b) => a.k - b.k).map((x) => x.r)
   }, [listed, order, orderKey])
 
-  // THE BEST GOOD ON ARRIVAL: once per fleet and city, when the market and its sales have landed and nothing is in hand there
+  // THE BEST GOOD ON ARRIVAL: once per fleet and city, when the market and its sales have landed and nothing is in hand there.
+  // ON A WIDE GLASS THE BILL IS NEVER BLANK (b-port.md law 1; review 2026-12-06: after a trip the bill column stood empty until a
+  // reload): whenever nothing valid is in hand there (none, or a good this market does not list), the best good is taken again. On a
+  // phone the bill is a fold the player closes, so there it is picked once per city only.
   const arrived = useRef<string | null>(null)
   const ready = quay.market !== undefined && !best.loading
   useEffect(() => {
     const key = `${fleet.id}:${city ?? ''}`
-    if (!ready || arrived.current === key) return
+    if (!ready) return
+    const inHand = picked !== null && picked !== HOLD ? rows.find((r) => r.code === picked) : undefined
+    // a bill that can stand: the hold, or a good this market lists on the side it can be traded (a sale only of what she carries)
+    // (on a phone, as before: any good this market lists stands)
+    const valid = picked === HOLD || (inHand !== undefined && (!wide || (side === 'sell' ? inHand.units > 0 : inHand.buy !== null)))
+    // a phone takes the city once, as it always did (even with no goods listed yet); a wide glass comes back while its bill is blank
+    if (arrived.current === key && (!wide || valid || rows.length === 0)) return
     arrived.current = key
-    if (picked === HOLD || (picked !== null && rows.some((r) => r.code === picked))) return
+    if (valid) return
     const first = rows.find((r) => r.buy !== null) ?? rows[0]
     if (first) pickGood(first.code, sideOf(first))
-  }, [ready, fleet.id, city, rows, picked, pickGood])
+  }, [ready, fleet.id, city, rows, picked, side, pickGood, wide])
 
   // THE PLAIN BUY WHERE SHE LIES, chosen over a good's paying trip (Details' first line): the quay's own bill, with the bargain and the tax
   const [plain, setPlain] = useState<string | null>(null)
@@ -555,8 +564,11 @@ function Unfold({ open, head, children }: { open: boolean; head: ReactNode; chil
 }
 
 /** A good opens on Sell when she carries it (a city that does not list it still bids: world.price_why); else on Buy. */
+// WHICH SIDE A GOOD OPENS ON. A good this city does not sell opens on Sell (her cargo at its market). A good it DOES sell opens on Buy,
+// carried or not (review 2026-12-06: a good just bought opened on Sell, at Max, under the brass button, and one press sold it back at a
+// loss); her Sell is one press away on the bill's switch.
 function sideOf(r: TradeGoodRow): 'buy' | 'sell' {
-  return r.units > 0 || r.buy === null ? 'sell' : 'buy'
+  return r.buy === null ? 'sell' : 'buy'
 }
 
 /** Her state as the port draws it: Idle (in port, nothing to do), Loading (orders waiting), At sea. */

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Bar, Button, FoldArea, Icon, JETTY_CARD_CLASS, Note } from '../../components/ui'
 import { formatDucats, formatInt, formatOfTotal } from '../../lib/format'
 import type { RoomLadder } from '../../lib/rpc'
@@ -52,7 +52,30 @@ export function FleetRoom({ children }: { children?: ReactNode }) {
  *  place, and its price with the one Buy. `ladder` null: the read is on its way, and the lines stand empty. */
 function Ladder({ kind, mark, label, ladder, on }: { kind: 'FLEET' | 'SHIP'; mark: ReactNode; label: string; ladder: RoomLadder | null; on: boolean }) {
   const t = useT()
-  const { busy, refusal, buy } = useBuyRoom(kind)
+  const { busy, refusal, bought, buy } = useBuyRoom(kind)
+  // TWO PRESSES SPEND THE MONEY (review 2026-12-06: one press took 10,000 with no word): the first arms the button ("Confirm"), the
+  // second buys; left alone for 4 s it disarms. A buy that went through is said in words under the button for 4 s.
+  const [armed, setArmed] = useState(false)
+  const [quiet, setQuiet] = useState(0)
+  useEffect(() => {
+    if (!armed) return
+    const id = window.setTimeout(() => setArmed(false), 4000)
+    return () => window.clearTimeout(id)
+  }, [armed])
+  // the Bought line stands while `bought` is ahead of the count already let go quiet, for 4 s
+  useEffect(() => {
+    if (bought === 0) return
+    const id = window.setTimeout(() => setQuiet(bought), 4000)
+    return () => window.clearTimeout(id)
+  }, [bought])
+  const press = () => {
+    if (!armed) {
+      setArmed(true)
+      return
+    }
+    setArmed(false)
+    buy()
+  }
   const { levels, prices } = ladder ? lockedSteps(ladder) : { levels: [], prices: [] }
   const level = levels[0]
   const price = prices[0]
@@ -81,9 +104,17 @@ function Ladder({ kind, mark, label, ladder, on }: { kind: 'FLEET' | 'SHIP'; mar
         {/* THE PRICE IS THE PRESS (b-port.mock.html desktop Room: "+ Ship 10,000"): one outline press with the word and the price when
             the purse covers it and room is lit; otherwise the same line, still, so lit and unlit are one height */}
         {price && on && price.next && price.can_pay ? (
-          <Button variant="secondary" busy={busy} onClick={buy} className="w-full gap-2.5 text-t-body" aria-label={`${t('fleets.roomBuy')} ${label}`} data-testid="fleet-room-buy">
+          <Button
+            variant={armed ? 'primary' : 'secondary'}
+            busy={busy}
+            onClick={press}
+            className="w-full gap-2.5 text-t-body"
+            aria-label={`${t(armed ? 'fleets.roomConfirm' : 'fleets.roomBuy')} ${label}`}
+            data-testid="fleet-room-buy"
+            data-armed={armed}
+          >
             <Icon name="plus" size={18} className="shrink-0" />
-            <span className="whitespace-nowrap font-semibold">{label}</span>
+            <span className="whitespace-nowrap font-semibold">{armed ? t('fleets.roomConfirm') : `${t('fleets.roomBuy')} ${label}`}</span>
             <span className="ml-auto tabular-nums" title={roomStepWord(t, price)}>
               {formatDucats(price.price)}
             </span>
@@ -98,6 +129,11 @@ function Ladder({ kind, mark, label, ladder, on }: { kind: 'FLEET' | 'SHIP'; mar
           </span>
         )}
       </div>
+      {bought > quiet && !refusal && (
+        <Note tone="success" data-testid="fleet-room-bought">
+          {t('fleets.roomBought', { what: label })}
+        </Note>
+      )}
       {refusal && (
         <Note tone="danger" code={refusal.code} figures={refusal.figures}>
           {refusal.sentence}
