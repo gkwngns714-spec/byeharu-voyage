@@ -466,6 +466,8 @@ const TABLE = {
     ],
   },
   cmdClearFleetJob: { schema: 'cmd', fn: 'clear_fleet_job', mutates: true, args: [{ name: 'p_fleet', type: 'uuid' }] },
+  // 0544: start her fleet's standing job now (the tick would, within two minutes); called by the press that set it
+  cmdStartFleetJob: { schema: 'cmd', fn: 'start_fleet_job', mutates: true, args: [{ name: 'p_fleet', type: 'uuid' }] },
   cmdFleetJobsSeen: { schema: 'cmd', fn: 'fleet_jobs_seen', mutates: true, args: [] },
   // 0496 (docs/design/hq-corp-2026-11-24.md A2.1, B3): HQ's worker list and one worker's options, each action in one served shape.
   // Reads; no switch of their own. world.actions prices (the server's quotes): asked when the Assign sheet opens, never on a timer.

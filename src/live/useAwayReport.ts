@@ -3,6 +3,7 @@ import {
   cmdClearFleetJob,
   cmdFleetJobsSeen,
   cmdSetFleetJob,
+  cmdStartFleetJob,
   worldAwayReport,
   type FleetJobsReport,
   type FleetJobKind,
@@ -60,9 +61,15 @@ async function press<T>(key: string, r: () => Promise<RpcResult<T>>): Promise<bo
   return done.ok
 }
 
-/** Give her fleet a standing job. `key`: where its refusal stands (default her fleet's row; a card's Repeat names its own). */
+/** Give her fleet a standing job, and start its first run at once (0544). `key`: where its refusal stands (default her fleet's row; a card's Repeat names its own). */
 export function setFleetJob(fleetId: string, kind: FleetJobKind, params: FleetJobParams = {}, key: string = fleetId): Promise<boolean> {
-  return press(key, () => cmdSetFleetJob(fleetId, kind, params))
+  return press(key, async () => {
+    const set = await cmdSetFleetJob(fleetId, kind, params)
+    // 0544: HER JOB STARTS WHEN SHE PRESSES, not at the server's next sweep (every 2 minutes, 60 s on average, drawn "Loading" meanwhile).
+    // The server's own tick still starts it if this door is refused or finds nothing due; its refusal is not hers to see.
+    if (set.ok) await cmdStartFleetJob(fleetId)
+    return set
+  })
 }
 
 /** Take her fleet's standing job away. */

@@ -935,6 +935,11 @@ export function cmdClearFleetJob(fleetId: string): Promise<RpcResult<{ ok: true;
   return call<{ ok: true; fleet: string }>('cmdClearFleetJob', [fleetId])
 }
 
+/** 0544: start her fleet's standing job now, not at the next sweep of the tick. `started`: 1 = her run is open, 0 = nothing was due. */
+export function cmdStartFleetJob(fleetId: string): Promise<RpcResult<{ ok: true; fleet: string; started: number }>> {
+  return call<{ ok: true; fleet: string; started: number }>('cmdStartFleetJob', [fleetId])
+}
+
 /** 0481: she has read the away report: each job's tallies start again. */
 export function cmdFleetJobsSeen(): Promise<RpcResult<{ ok: true; seen_at: string }>> {
   return call<{ ok: true; seen_at: string }>('cmdFleetJobsSeen', [])
