@@ -81,9 +81,11 @@ begin
   perform public.sea_choice_pick(v_a, v_vy, v_opt->>'key', v_c.appears_at + interval '1 second');
 
   -- ── SC_SETTLE_SAME: the same voyage settled three ways, each rolled back: dark in one call, lit in one call, lit day by day ──
+  -- (all three end at eta + 1 day: a day's storm delay moves the eta past the one read above; at eta + 1 second the one-call settle
+  --  stopped short of the harbour and the proof went red on 2026-12-05's schedule run, outcome null against the day-by-day 'dive')
   begin
     update public.world_config set value = 'false'::jsonb where key = 'sea_choices_enabled';
-    perform voyage.settle(v_fa, v_eta + interval '1 second');
+    perform voyage.settle(v_fa, v_eta + interval '1 day');
     select md5(string_agg(e.day_index || ':' || e.kind || ':' || e.payload::text || ':' || e.resolved_at::text, '|' order by e.day_index)) into v_dark
       from public.voyage_events e where e.voyage_id = v_vy;
     if exists (select 1 from public.events e where e.player_id = v_a and e.kind = 'SEA_CHOICE') then
@@ -94,7 +96,7 @@ begin
   end;
   begin
     v_t := clock_timestamp();
-    perform voyage.settle(v_fa, v_eta + interval '1 second');
+    perform voyage.settle(v_fa, v_eta + interval '1 day');
     v_ms2 := round(extract(epoch from clock_timestamp() - v_t) * 1000, 2);
     select md5(string_agg(e.day_index || ':' || e.kind || ':' || e.payload::text || ':' || e.resolved_at::text, '|' order by e.day_index)) into v_lit
       from public.voyage_events e where e.voyage_id = v_vy;
