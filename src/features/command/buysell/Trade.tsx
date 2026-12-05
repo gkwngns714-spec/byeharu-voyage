@@ -167,6 +167,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const bid = usePriceWhy(sellUnlisted ? (cityPort?.id ?? null) : null, row?.goodId ?? null)
   const price = row ? (side === 'buy' ? row.buy : (row.sell ?? (sellUnlisted ? (bid.view?.bid ?? null) : null))) : null
   const billRow = row && row.goodId && price !== null ? row : null
+  // where a carried good's crate reads the bid the bill reads (useShownSell): the city in hand, when she does not lie there
+  const bidAt = here ? null : (cityPort?.id ?? null)
 
   // THE PLAN (useTripPlan, the one plan-sync): the trip, or a one-ended trade at a city she is not at
   const also = tripNow && tripSale && tripNow.sellAt === tripSale.port && tripSale.top ? { ...tripSale.top, with: tripNow.units, on: true } : null
@@ -448,7 +450,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
             {goodsState ?? (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3" data-testid="trade-goods">
                 {rows.map((r) => (
-                  <GoodTile key={r.code} r={r} sale={saleOf(r)} on={picked === r.code} onPress={() => pressGood(r)} />
+                  <GoodTile key={r.code} r={r} sale={saleOf(r)} bidAt={bidAt} on={picked === r.code} onPress={() => pressGood(r)} />
                 ))}
                 <button
                   type="button"
@@ -505,7 +507,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           {goodsState ?? (
             <div className="flex min-w-0 flex-col" data-testid="trade-goods">
               {rows.map((r) => (
-                <Unfold key={r.code} open={picked === r.code} head={<GoodRow r={r} sale={saleOf(r)} open={picked === r.code} onPress={() => pressGood(r)} />}>
+                <Unfold key={r.code} open={picked === r.code} head={<GoodRow r={r} sale={saleOf(r)} bidAt={bidAt} open={picked === r.code} onPress={() => pressGood(r)} />}>
                   {bill}
                 </Unfold>
               ))}
@@ -576,8 +578,9 @@ function saleWords(sale: BestSale | undefined, nameOf: (c: string) => string): {
 }
 
 /** THE PHONE'S ROW: the crate, the name and its price; the best sale's profit, city and time at the right. */
-function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; open: boolean; onPress: () => void }) {
+function GoodRow({ r, sale, bidAt, open, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; bidAt: string | null; open: boolean; onPress: () => void }) {
   const t = useT()
+  const sell = useShownSell(r, bidAt)
   const portByCode = useWorld((s) => s.portByCode)
   const w = saleWords(sale, (c) => portNameOf(portByCode, c))
   const pays = sale?.pays === true
@@ -608,7 +611,7 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
               </>
             ) : (
               <>
-                {t('desk.sell')} <b className="tabular-nums text-ink">{r.sell === null ? '—' : formatPriceFigure(r.sell)}</b>
+                {t('desk.sell')} <b className="tabular-nums text-ink" data-testid="trade-good-sell">{sell === null ? '—' : formatPriceFigure(sell)}</b>
               </>
             )}
           </span>
@@ -629,9 +632,20 @@ function GoodRow({ r, sale, open, onPress }: { r: TradeGoodRow; sale: BestSale |
   )
 }
 
+/** THE PRICE A CARRIED GOOD SELLS FOR HERE, AS THE BILL PRICES IT (review 2026-12-06, desktop #8 / phone #18: the crate said "Sell —" at
+ *  the very port she sails to sell it in, while its bill said "Sell 101"). A city that does not list a good she carries still bids for it
+ *  (world.price_why, owner row 231): the bill reads that bid (`sellUnlisted` above), and the crate reads the same read, the same question,
+ *  so the two print one figure. `bidAt`: the city in hand's port id when she does not lie there (the bill asks only then), else null. */
+function useShownSell(r: TradeGoodRow, bidAt: string | null): number | null {
+  const unlisted = bidAt !== null && r.sell === null && r.units > 0 && r.buy === null
+  const bid = usePriceWhy(unlisted ? bidAt : null, unlisted ? r.goodId : null)
+  return r.sell ?? (unlisted ? (bid.view?.bid ?? null) : null)
+}
+
 /** THE DESK'S CRATE: the good's crate, name, price, and its best sale (profit, city, time). Lit when it is the bill's. */
-function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; on: boolean; onPress: () => void }) {
+function GoodTile({ r, sale, bidAt, on, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; bidAt: string | null; on: boolean; onPress: () => void }) {
   const t = useT()
+  const sell = useShownSell(r, bidAt)
   const portByCode = useWorld((s) => s.portByCode)
   const w = saleWords(sale, (c) => portNameOf(portByCode, c))
   const pays = sale?.pays === true
@@ -669,7 +683,7 @@ function GoodTile({ r, sale, on, onPress }: { r: TradeGoodRow; sale: BestSale | 
       <b className={`flex min-h-10 items-center justify-center text-t-label ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
       <span className="text-t-caption text-ink-muted">
         {r.buy !== null ? t('desk.buy') : t('desk.sell')}{' '}
-        <b className="tabular-nums text-ink">{formatPriceFigure((r.buy ?? r.sell) as number)}</b>
+        <b className="tabular-nums text-ink" data-testid={r.buy !== null ? undefined : 'trade-good-sell'}>{r.buy !== null ? formatPriceFigure(r.buy) : sell === null ? '—' : formatPriceFigure(sell)}</b>
       </span>
       {r.buy !== null && w.profit !== null && (
         <span className="mt-auto flex flex-col items-center pt-2" data-testid="trade-good-sale">

@@ -121,7 +121,7 @@ export function Stepper({
       <button type="button" aria-label={t('ui.less')} onClick={() => onChange(clamp(value - step))} disabled={value <= floor} className={SQUARE}>
         <Icon name="minus" size={20} strokeWidth={2} />
       </button>
-      <div className="flex min-w-0 flex-1 basis-20 items-baseline justify-center gap-1">
+      <div className="flex flex-1 basis-20 items-baseline justify-center gap-1">
         <input
           type="text"
           inputMode="numeric"
@@ -156,9 +156,11 @@ export function Stepper({
               move(e.key === 'Home' ? floor : ceiling)
             }
           }}
-          // as wide as its digits (tabular: 1ch each), so the unit stands right behind the figure
-          style={{ width: `calc(${Math.max(2, (draft ?? formatInt(value)).length)}ch + 0.75rem)` }}
-          className="h-11 min-w-0 max-w-full rounded-control bg-transparent px-1 text-center text-t-figure tabular-nums text-ink outline-none focus:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent"
+          // as wide as its digits (tabular: 1ch each), so the unit stands right behind the figure; NEVER NARROWER THAN FOUR DIGITS
+          // (review 2026-12-06, desktop #19: at 1280 px the bill's column squeezed the figure and "200" read "20("): the cell keeps room
+          // for "1,000" and does not shrink under it
+          style={{ width: `calc(${Math.max(4, (draft ?? formatInt(value)).length)}ch + 0.75rem)` }}
+          className="h-11 shrink-0 rounded-control bg-transparent px-1 text-center text-t-figure tabular-nums text-ink outline-none focus:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent"
           data-testid="stepper-figure"
         />
         {unit !== undefined && <span className="text-t-caption text-ink-muted">{unit}</span>}
