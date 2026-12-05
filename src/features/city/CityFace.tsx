@@ -8,9 +8,12 @@ import { PortGear } from '../../live/PortGear'
 import { PortShipyard } from '../../live/PortShipyard'
 import { PortYard } from '../../live/PortYard'
 import { useInn } from '../../live/useInn'
+import { useLevelGate } from '../../live/levelGate'
+import { PortWorkstation } from '../../live/PortWorkstation'
+import { PortAcademy } from '../../live/PortAcademy'
 import type { FleetView, SnapshotPort } from '../../lib/rpc'
 import { formatInt, formatOfTotal, formatPct } from '../../lib/format'
-import { useT, type TKey } from '../../lib/i18n'
+import { useT } from '../../lib/i18n'
 import { CityPanel } from './CityPanel'
 import { MarketFace } from './MarketFace'
 
@@ -52,20 +55,13 @@ import { MarketFace } from './MarketFace'
 
 export type CityBuilding = 'market' | 'port' | 'inn'
 
-/** One word per building, and the word's key beside it — never derived from the id. */
-const BUILDING_LABEL: Record<CityBuilding, TKey> = {
-  market: 'city.market',
-  port: 'city.port',
-  inn: 'city.inn',
-}
-
 /** A face's own player word, read off the one face table (live/cityFaces.ts) — never restated. */
-function faceWord(id: 'building_yard' | 'shipyard' | 'gear'): string {
+function faceWord(id: 'building_yard' | 'shipyard' | 'gear' | 'workstation' | 'academy'): string {
   return PORT_FACES.find((f) => f.id === id)!.label
 }
 
 /** And its glyph, off the same table (visual pass 2): each door on the Port and Inn panels wears its face's mark. */
-function faceIcon(id: 'building_yard' | 'shipyard' | 'gear' | 'inn') {
+function faceIcon(id: 'building_yard' | 'shipyard' | 'gear' | 'inn' | 'workstation' | 'academy') {
   return PORT_FACES.find((f) => f.id === id)!.icon
 }
 
@@ -84,11 +80,10 @@ export function CityFacePanel({
   /** A fleet of yours lying HERE (the city's acting fleet), or null — read-only city. */
   fleet: FleetView | null
 }) {
-  const t = useT()
   // THE FACE STANDS IN A PAGE CARD (2026-11-04, the HQ on the page pattern): its title is the building's word, its rows keep
   // Row's own 52-px rhythm (the 44-px compaction of 2026-11-01 is gone: row 267, "too packed") and the page scrolls.
   return (
-    <CityPanel testId="city-face-panel" building={building} title={t(BUILDING_LABEL[building])}>
+    <CityPanel testId="city-face-panel" building={building}>
       {building === 'market' && <MarketFace port={port} fleet={fleet} />}
       {building === 'port' && <PortFace port={port} fleet={fleet} />}
       {building === 'inn' && <InnFace port={port} fleet={fleet} />}
@@ -103,7 +98,9 @@ function PortFace({ port, fleet }: { port: SnapshotPort; fleet: FleetView | null
   const t = useT()
   const yard = hasBuilding(port, 'building_yard')
   const repair = hasBuilding(port, 'shipyard')
-  const [open, setOpen] = useState<'yard' | 'repair' | 'gear' | null>(null)
+  const gate = useLevelGate()
+  const craft = hasBuilding(port, 'workstation') && !gate.shut('workstation')
+  const [open, setOpen] = useState<'yard' | 'repair' | 'gear' | 'craft' | null>(null)
   const buildWord = faceWord('building_yard')
   const repairWord = faceWord('shipyard')
   // 0424: the starter gear is sold at EVERY harbour (no building), so the Port always has this row
@@ -117,6 +114,17 @@ function PortFace({ port, fleet }: { port: SnapshotPort; fleet: FleetView | null
       {yard && <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={buildWord} icon={faceIcon('building_yard')} onClick={() => setOpen('yard')} data-testid="city-port-yard" />}
       {repair && <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={repairWord} icon={faceIcon('shipyard')} figure={damage} onClick={() => setOpen('repair')} data-testid="city-port-repair" />}
       <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={gearWord} icon={faceIcon('gear')} onClick={() => setOpen('gear')} data-testid="city-port-gear" />
+      {/* THE CRAFT (the workstation: fittings made from trade goods) stands with the yard and the gear */}
+      {craft && (
+        <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={faceWord('workstation')} icon={faceIcon('workstation')} onClick={() => setOpen('craft')} data-testid="city-port-craft" />
+      )}
+      {open === 'craft' && (
+        <DetailPage title={faceWord('workstation')} onClose={() => setOpen(null)} data-testid="city-port-craft-page">
+          <PageBody>
+            <PortWorkstation portId={port.id} fleet={fleet} tier={buildingTier(port, 'workstation')} />
+          </PageBody>
+        </DetailPage>
+      )}
       {open === 'gear' && (
         <DetailPage title={gearWord} onClose={() => setOpen(null)} data-testid="city-port-gear-page">
           <PageBody>
@@ -149,7 +157,34 @@ function InnFace({ port, fleet }: { port: SnapshotPort; fleet: FleetView | null 
   const t = useT()
   const room = useInn(port.id)
   const [open, setOpen] = useState(false)
-  if (!hasBuilding(port, 'inn')) return <Note tone="neutral">{t('city.noInn')}</Note>
+  const [studies, setStudies] = useState(false)
+  const gate = useLevelGate()
+  // THE ACADEMY (the captain studies) stands with the inn, where the captains are
+  const academy = hasBuilding(port, 'academy') && !gate.shut('academy') && (
+    <>
+      <SummaryRow
+        className={`min-h-row! ${SUMMARY_STACK_CLASS}`}
+        title={faceWord('academy')}
+        icon={faceIcon('academy')}
+        onClick={() => setStudies(true)}
+        data-testid="city-inn-academy"
+      />
+      {studies && (
+        <DetailPage title={faceWord('academy')} onClose={() => setStudies(false)} data-testid="city-inn-academy-page">
+          <PageBody>
+            <PortAcademy />
+          </PageBody>
+        </DetailPage>
+      )}
+    </>
+  )
+  if (!hasBuilding(port, 'inn'))
+    return (
+      <>
+        <Note tone="neutral">{t('city.noInn')}</Note>
+        {academy}
+      </>
+    )
   const crew = fleet ? fleetCrew(fleet) : null
   return (
     <>
@@ -169,6 +204,7 @@ function InnFace({ port, fleet }: { port: SnapshotPort; fleet: FleetView | null 
         onClick={() => setOpen(true)}
         data-testid="city-inn-captains"
       />
+      {academy}
       {open && (
         <DetailPage title={t('city.inn')} onClose={() => setOpen(false)} data-testid="city-inn-page">
           <PageBody>

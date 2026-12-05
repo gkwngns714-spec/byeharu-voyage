@@ -4,14 +4,13 @@ import { useT } from '../lib/i18n'
 import { useShellState } from '../app/shellState'
 import { PortFlag } from './PortFlag'
 import { portNameOf, useWorld } from './worldStore'
-import { eventsAt, useWorldEvents } from './useWorldEvents'
+import { useWorldEvents } from './useWorldEvents'
 import { eventEffectWords, eventWhenWords } from './worldEventWords'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE WORLD EVENTS, WHERE A PLAYER LOOKS (0469): the Trade line (every event, each a press that puts its harbour in hand) and the
-// quay's line (the events at this harbour). One read (./useWorldEvents.ts); everything printed is served: the kind, the harbour, the
+// THE WORLD EVENTS, WHERE A PLAYER LOOKS (0469): the Trade line (every event, each a press that puts its harbour in hand). One read (./useWorldEvents.ts); everything printed is served: the kind, the harbour, the
 // multiple or the toll, the start and the end. Nothing here decides whether an event is on (`live` is the server's).
-// Dark, or with no event running or announced, both render NOTHING (no element, no space): the screens are as they were.
+// Dark, or with no event running or announced, it renders NOTHING (no element, no space): the screens are as they were.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 const TONE: Record<string, string> = {
@@ -83,22 +82,5 @@ export function WorldEventsLine({
         </li>
       ))}
     </ul>
-  )
-}
-
-/** THE QUAY'S LINE: the events at this harbour (running or announced). Nothing while there is none. */
-export function QuayEvents({ portCode }: { portCode: string | null }) {
-  const events = eventsAt(useWorldEvents(), portCode)
-  const { nowMs } = useShellState()
-  if (events.length === 0) return null
-  return (
-    <div className="space-y-1" data-testid="quay-events">
-      {events.map((e) => (
-        <p key={e.id} className="flex flex-wrap items-center gap-x-2 text-t-caption" data-testid="quay-event" data-code={e.code} data-live={e.live || undefined}>
-          <Icon name="wreath" size={14} />
-          <EventWords e={e} nowMs={nowMs} showPort={false} />
-        </p>
-      ))}
-    </div>
   )
 }

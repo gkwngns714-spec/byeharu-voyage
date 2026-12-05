@@ -1,7 +1,23 @@
 import { test, expect, type Page } from '@playwright/test'
-import { ready, reachable } from './appReady.fixture'
-import { openCityFace } from './desk.fixture'
+import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
 import { tradeDict } from '../src/lib/i18n/dict/trade'
+
+/** THE QUAY'S BOARD (src/live/PortTrade.tsx), on its Requests face: since the Office went (renewal slice 3, 2026-12-05) it stands only
+ *  in HQ's requests sheet (src/app/HqSheet.tsx), for a fleet lying at a city. The Trade desk names both (its board's city, its fleet
+ *  head); the route then changes in place, as HQ's link does. */
+async function openQuayBoard(page: Page): Promise<void> {
+  const board = page.getByTestId('trade-board').first()
+  await expect(board, 'the fleet in hand is not docked').toHaveAttribute('data-docked', 'true', { timeout: WORLD_BOOT_MS })
+  const at = await board.getAttribute('data-city')
+  const fleet = await page.getByTestId('fleet-head').first().getAttribute('data-fleet')
+  expect(at && fleet, 'the desk names no city or no fleet').toBeTruthy()
+  await page.evaluate(({ at, fleet }) => {
+    history.pushState({}, '', `${location.pathname.replace(/\/[^/]*$/, '')}/city?sheet=requests&at=${at}&fleet=${fleet}`)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }, { at: at!, fleet: fleet! })
+  await expect(page.getByTestId('hq-sheet-requests')).toBeVisible({ timeout: WORLD_BOOT_MS })
+}
+
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A REQUEST STANDS A DAY (owner, 2026-11-05, migration 0311; docs/dev-log/2026-11-05-city-requests.md)
@@ -59,8 +75,7 @@ for (const glass of GLASSES) {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await page.goto('command')
       await ready(page)
-      await openCityFace(page)
-      await page.getByRole('tablist', { name: 'Trade faces' }).getByRole('tab', { name: /^Requests$/ }).click()
+      await openQuayBoard(page)
       await expect(page.locator('[data-testid="request-row"]').first()).toBeVisible({ timeout: 30_000 })
 
       await expect.poll(async () => (await rowsOf(page)).length).toBeGreaterThan(0)

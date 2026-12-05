@@ -1,12 +1,14 @@
-import { Figure, IconDisc, KEEP_WORDS_CLASS, NeedChip, Note, goodIcon, tileToneClass, type NeedTone } from '../../../components/ui'
+import { FOLD, FoldMark, Figure, IconDisc, KEEP_WORDS_CLASS, NeedChip, Note, goodIcon, tileToneClass, type NeedTone } from '../../../components/ui'
 import type { Move } from '../../../domain/hq'
 import { formatDucats, formatDucatsDelta, formatInt, formatRealShort } from '../../../lib/format'
-import type { HqMove, HqRace, HqRisk, ShipRole, ShipRoleWhy } from '../../../lib/rpc'
+import type { HqRace, HqRisk, ShipRole, ShipRoleWhy } from '../../../lib/rpc'
 import { properName, useT } from '../../../lib/i18n'
 import { PortFlag } from '../../../live/PortFlag'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { KIND_ICON, ROLE_ICON, ROLE_WORD } from './jobMarks'
 import { useServedPress } from './servedPress'
+import { useMoveFolds } from './useMovePress'
+import { useMoveTitle } from './moveTitle'
 import type { MoveData } from './useBoard'
 
 // ONE MOVE AS A CARD (docs/design/hq-command-2026-11-23.md): the activity's glyph on a disc, what it is (whole names, never cut), the
@@ -58,37 +60,16 @@ export function MoveCard({
   const goodByCode = useWorld((s) => s.goodByCode)
   // WHOSE MOVE IT IS needs saying only when she has more than one fleet (HQ names a thing once: with one fleet, her row says it)
   const manyFleets = useWorld((s) => s.fleets.length > 1)
+  const servedTitle = useMoveTitle()
   const refusal = useServedPress((s) => s.refused[move.id] ?? null)
   const pending = useServedPress((s) => s.pending === move.id)
   const d = move.data
   const goodName = (code: string) => properName('good', code, goodByCode[code]?.name ?? code)
+  // the card wears the fold mark when its press unfolds a sheet (useMovePress.ts), and not when it commits its own act
+  const folds = useMoveFolds()(d)
   // a card is a served move; no other shape is built (useBoard.ts)
   if (d.kind !== 'served') return null
   const s = d.move
-
-  function servedTitle(m: HqMove): string {
-    switch (m.kind) {
-      case 'trade':
-        return t('hq.tradeTo', { good: goodName(m.needs.good ?? ''), port: portNameOf(portByCode, m.needs.to ?? '') })
-      case 'request':
-        return t('hq.fulfil', { good: goodName(m.needs.good ?? '') })
-      case 'yard':
-        // 0485 (lit): past the second hull, the yard's card is the next ship's, and names her role
-        return m.role ? t('hq.nextShip') : t('hq.secondShip')
-      case 'role':
-        return t('hq.roleOf', { role: t(ROLE_WORD[m.needs.role ?? 'guard']), ship: m.needs.ship_name ?? '' })
-      case 'land':
-        return t('hq.collect', { good: goodName(m.needs.good ?? '') })
-      case 'crew':
-        return t('hq.hireCaptain')
-      case 'invest':
-        return t('hq.investIdle')
-      case 'contract':
-        return m.act.rpc === 'cmd.deliver_contract'
-          ? t('hq.deliver', { good: goodName(m.needs.good ?? '') })
-          : t('hq.carry', { good: goodName(m.needs.good ?? ''), port: portNameOf(portByCode, m.needs.to ?? '') })
-    }
-  }
 
   const title = servedTitle(s)
   const fleetName = manyFleets ? (s.fleet_name ?? null) : null
@@ -125,9 +106,10 @@ export function MoveCard({
       <button
         type="button"
         onClick={() => onPress(d)}
+        {...(folds ? FOLD : {})}
         disabled={pending}
         aria-busy={pending || undefined}
-        className={`grid w-full grid-cols-[auto_minmax(min-content,1fr)_auto] items-start gap-x-3 gap-y-1.5 rounded-tile p-3 text-left disabled:opacity-60 ${slot ? 'min-h-full content-start' : ''} ${tileToneClass(inline)}`}
+        className={`grid w-full grid-cols-[auto_minmax(min-content,1fr)_auto] items-start max-[359px]:grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-tile p-3 text-left disabled:opacity-60 ${slot ? 'min-h-full content-start' : ''} ${tileToneClass(inline)}`}
         data-testid="hq-move"
         data-kind={move.kind}
         data-served="true"
@@ -159,14 +141,18 @@ export function MoveCard({
           </span>
         </span>
         {/* THE TITLE KEEPS ITS WORDS, THE FIGURE GIVES WAY (a 320-px glass: "Quicksilver" stood under "+27,583 / hour"): the title's column is
-            never under its longest word, and the hour's figure turns at its space when the card is narrow */}
-        <span className="flex flex-col items-end self-center" data-testid="hq-move-figure">
-          {headline !== null && <Figure value={headline} tone={tone} />}
-          {move.perHour !== null && (
-            <span className="text-right text-t-caption tabular-nums text-success">{t('hq.perHour', { n: formatDucatsDelta(move.perHour) })}</span>
-          )}
+            never under its longest word, and the hour's figure turns at its space when the card is narrow; under 360 px the figure takes
+            its own line under the title (beside it, the card stood 4 px past a 320-px glass in More's fold) */}
+        <span className="flex items-center gap-1.5 self-center max-[359px]:col-span-2 max-[359px]:justify-self-end">
+          <span className="flex flex-col items-end" data-testid="hq-move-figure">
+            {headline !== null && <Figure value={headline} tone={tone} />}
+            {move.perHour !== null && (
+              <span className="text-right text-t-caption tabular-nums text-success">{t('hq.perHour', { n: formatDucatsDelta(move.perHour) })}</span>
+            )}
+          </span>
+          {folds && <FoldMark />}
         </span>
-        <span className="col-span-3 flex flex-wrap gap-1.5" data-testid="hq-move-needs">
+        <span className="col-span-full flex flex-wrap gap-1.5" data-testid="hq-move-needs">
           {fleetName && (
             <NeedChip icon="ship" label={t('hq.fleets')}>
               {fleetName}
@@ -242,7 +228,7 @@ export function MoveCard({
           )}
         </span>
         {costs && costs.upkeep > 0 && (
-          <span className="col-span-3 min-w-0 text-t-caption tabular-nums text-ink-faint" data-testid="hq-move-split" data-tax={costs.tax} data-fees={costs.fees}>
+          <span className="col-span-full min-w-0 text-t-caption tabular-nums text-ink-faint" data-testid="hq-move-split" data-tax={costs.tax} data-fees={costs.fees}>
             {`${t('hq.rateTax')} ${formatDucats(costs.tax)} · ${t('corp.fees')} ${formatDucats(costs.fees)}`}
           </span>
         )}

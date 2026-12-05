@@ -3,7 +3,8 @@ import { serveNoBoundary } from './noBoundary.fixture'
 import { boundFor } from '../src/domain/order'
 import { MINUS, formatDaysReal, formatRealShort, formatVoyageDays, moneyFigure, moneyWord, voyageDaysToRealMs } from '../src/lib/format'
 import type { FleetView, QueuedOrder } from '../src/lib/rpc'
-import { closeDetail, openDetail, ready } from './appReady.fixture'
+import { ready } from './appReady.fixture'
+import { openGood } from './deskMap.fixture'
 // HOW LONG A NEAR TRIP MAY TAKE TO LAND: the fixture's ten voyage-days (a calm or a storm costs one or more, 450 real seconds
 // each since 0413). CI met a delay on 2026-11-12 (run 43137152187, a 300-second wait) and a 480-second wait ran out
 // on 2026-11-15.
@@ -37,6 +38,14 @@ import { LOCALES } from './korean.paused'
 //       Loss) and is the served figure in the tray's own rounding.
 //
 // Nothing here compares a price with a number: only words, boxes, order, and one figure with itself.
+//
+// 2026-12-03 (THE PORT RENEWAL, the market is a place): the cargo is the hold's Sell row / crate (no page), a good opens its bill in the
+// page (no tray), and the board's own head line left the desk. The laws stand on the new shape: T1 a place in her hold opens its sale's
+// bill on the glass, and on a phone Back folds it and the tab stays; T3 the line that says where she is stands at the head of the desk's
+// ship (TradeStatus) on the wide glass, and on a phone the top bar names the city in hand and the chips start at it (the phone has no
+// line for the arrival clock: noted for the lead); T2 "No buyer" is said nowhere a bid is served, and a good with none aboard offers no
+// Sell; T8 a chip pressed moves no chip, and neither the chips nor the goods' frame below them; T9 a trip's time on the bill is the real
+// time.
 
 // ── THE PURE LAWS (no browser) ─────────────────────────────────────────────────────────────────
 
@@ -93,6 +102,7 @@ const WORDS = {
     docked: 'Docked',
     notDocked: 'Not docked',
     noBuyer: 'No buyer',
+    time: /^\d+(s|m|h\d\dm)$/,
     noneAboard: 'None on board',
     avg: 'avg',
     cost: 'Cost',
@@ -109,6 +119,7 @@ const WORDS = {
     docked: '정박 중',
     notDocked: '정박 중 아님',
     noBuyer: '안 삼',
+    time: /^\d+\S*$/,
     noneAboard: '적재 없음',
     avg: '평균',
     cost: '비용',
@@ -149,10 +160,17 @@ const boxOf = (page: Page, testid: string) =>
     let scrolled = 0
     for (let p = e.parentElement; p; p = p.parentElement) scrolled += p.scrollTop
     const r = e.getBoundingClientRect()
-    return { top: Math.round(r.top + scrolled), height: Math.round(r.height) }
+    return { top: Math.round(r.top + scrolled), left: Math.round(r.left), height: Math.round(r.height) }
   })
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+/** Her hold (the Sell row on a phone, the Sell crate on the desk), opened. */
+async function openHold(page: Page) {
+  const hold = page.getByTestId('trade-hold')
+  if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
+  await expect(page.getByTestId('trade-hold-bill')).toBeVisible()
+}
 
 for (const locale of LOCALES) {
   const W = WORDS[locale]
@@ -161,7 +179,7 @@ for (const locale of LOCALES) {
     test.describe(`Trade's flow — ${locale} at ${glass.width}×${glass.height}`, () => {
       test.use({ locale, viewport: glass })
 
-      test('in port: the strip, the honest sell word, no jumps, the cargo page and its tray both ways, the units; then a near trip and its arrival', async ({ page }) => {
+      test('in port: where she is, the honest sell word, no jumps, her hold and its sale both ways, the units; then a near trip and its arrival', async ({ page }) => {
         await openTrade(page)
         const where = `${locale} @${glass.width}`
         const face = page.getByTestId('desk-trade')
@@ -169,117 +187,87 @@ for (const locale of LOCALES) {
         const status = page.getByTestId('trade-status')
         const panel = page.getByTestId('good-detail')
         const act = page.getByTestId('trade-act')
-        const cargoPage = page.getByTestId('cargo-open-page')
+        const place = page.getByTestId('trade-place')
         const home = (await chipsOf(page)).order[0]
 
-        await test.step('T3: in port, the strip names her port', async () => {
-          await expect(status).toHaveAttribute('data-state', 'docked')
-          await expect(status).toContainText(W.inPort)
+        await test.step('T3: in port, the desk names her port', async () => {
           const name = await face.locator(`[data-testid="city-chip"][data-port="${home}"]`).getByTestId('city-chip-name').innerText()
-          await expect(status.getByTestId('trade-status-place')).toContainText(name)
-          expect((await boxOf(page, 'trade-status')).top, `${where}: the strip is not above the goods`).toBeLessThan((await boxOf(page, 'trade-good')).top)
+          await expect(place, `${where}: the top bar does not name the city in hand`).toHaveAttribute('data-port', home)
+          await expect(place).toContainText(name)
+          if (!phone) {
+            await expect(status).toHaveAttribute('data-state', 'docked')
+            await expect(status).toContainText(W.inPort)
+            await expect(status.getByTestId('trade-status-place')).toContainText(name)
+          }
         })
 
-        await test.step('T2: a bid is printed with none aboard; "No buyer" only where no bid is served', async () => {
-          const cells = await face.getByTestId('trade-good').evaluateAll((cards) =>
-            cards.map((c) => {
-              const sell = c.querySelector('[data-testid="trade-good-sell"]') as HTMLElement
-              return {
-                good: c.getAttribute('data-good') ?? '',
-                state: sell.dataset.state ?? '',
-                text: (sell.textContent ?? '').trim(),
-                title: sell.title,
-                buy: (c.querySelector('[data-testid="trade-good-buy"]')?.textContent ?? '').trim(),
-                sellDead: (c.querySelector('[data-testid="trade-sell"]') as HTMLButtonElement).disabled,
-              }
-            }),
+        await test.step('T2: "No buyer" is said nowhere a bid is served; a good with none aboard offers no Sell', async () => {
+          const goods = await face.getByTestId('trade-good').evaluateAll((es) =>
+            es.map((e) => ({ good: e.getAttribute('data-good') ?? '', buy: e.hasAttribute('data-buy'), sell: e.getAttribute('data-sell') === 'true', units: Number(e.getAttribute('data-units') ?? 0), text: e.textContent ?? '' })),
           )
-          const figure = (s: string) => Number(s.replace(/,/g, ''))
-          const none = cells.filter((c) => c.state === 'none-aboard')
-          // a new company carries nothing, and Lisbon bids for what it sells: the cards that said "No buyer"
-          expect(none.length, `${where}: no card prints a bid with none aboard`).toBeGreaterThan(0)
-          for (const c of none) {
-            expect(c.text, `${where}: ${c.good} prints no bid`).toMatch(/^\d[\d,.]*$/)
-            expect(c.title, `${where}: ${c.good} does not say why Sell is dead`).toBe(W.noneAboard)
-            expect(c.sellDead, `${where}: ${c.good} offers Sell with none aboard`).toBe(true)
-            // a fixed fact, not a price: a city buys a good for less than it sells it
-            if (/\d/.test(c.buy)) expect(figure(c.text), `${where}: ${c.good}'s bid is not under its ask`).toBeLessThan(figure(c.buy))
-          }
-          for (const c of cells) {
-            if (c.state === 'no-buyer') expect(c.text).toBe(W.noBuyer)
-            else expect(c.text, `${where}: ${c.good} says "${W.noBuyer}" beside a served bid`).not.toBe(W.noBuyer)
-          }
+          expect(goods.filter((g) => g.sell && g.units === 0).length, `${where}: no good shows a served bid with none aboard`).toBeGreaterThan(0)
+          for (const g of goods) if (g.sell) expect(g.text, `${where}: ${g.good} says "${W.noBuyer}" beside a served bid`).not.toContain(W.noBuyer)
+          const none = goods.find((g) => g.units === 0 && g.sell && g.buy)!
+          await openGood(face, none.good)
+          await expect(panel).toHaveAttribute('data-side', 'buy')
+          // (2026-12-03) the bill's chips may offer its trip and the buy here; never Sell with none aboard
+          await expect(page.locator('[data-testid="bill-side"] [data-side="sell"]'), `${where}: ${none.good} offers Sell with none aboard`).toHaveCount(0)
         })
 
-        await test.step('T8: a chip pressed moves no chip and nothing under the chips; the phone sheet still does not scroll', async () => {
+        await test.step('T8: a chip pressed moves no chip, and neither the chips nor the goods below them', async () => {
           const before = await chipsOf(page)
           expect(before.on).toEqual([home])
-          // what stands under the chips: the board's own line on the wide desk; on a phone there is none, the cards start there
-          const under = async () => ({
-            chips: await boxOf(page, 'city-chips'),
-            head: phone ? null : await boxOf(page, 'trade-board-head'),
-            headShown: await face.getByTestId('trade-board-head').isVisible(),
-          })
+          const under = async () => ({ chips: await boxOf(page, 'city-chips'), board: (await boxOf(page, 'trade-board')).top })
           const rest = await under()
-          expect(rest.headShown, `${where}: the board's own line`).toBe(!phone)
-          if (!phone) await expect(face.getByTestId('trade-board-docked')).toHaveText(W.docked)
-          else await expect(page.getByTestId('trade-status-board')).toHaveCount(0)
-          const strip0 = await boxOf(page, 'trade-status')
+          const strip0 = phone ? null : await boxOf(page, 'trade-status')
           for (const i of [2, before.order.length - 1, 1]) {
             const code = before.order[i]
             const chip = face.locator(`[data-testid="city-chip"][data-port="${code}"]`)
             await chip.click()
             await expect(board).toHaveAttribute('data-city', code)
+            await expect(board).toHaveAttribute('data-docked', 'false')
             const now = await chipsOf(page)
             expect(now.order, `${where}: pressing ${code} moved the chips`).toEqual(before.order)
             expect(now.on, `${where}: ${code} is not the one marked`).toEqual([code])
-            // "Not docked" is said, in a place that pushes nothing
-            if (!phone) await expect(face.getByTestId('trade-board-not-docked')).toHaveText(W.notDocked)
-            else {
+            await expect(place).toHaveAttribute('data-port', code)
+            if (!phone) {
               const name = await chip.getByTestId('city-chip-name').innerText()
               await expect(page.getByTestId('trade-status-board')).toHaveText(`${name} · ${W.notDocked}`)
+              expect(await boxOf(page, 'trade-status'), `${where}: the line that says where she is changed its box when ${code} was pressed`).toEqual(strip0)
             }
-            expect(await under(), `${where}: something under the chips moved when ${code} was pressed`).toEqual(rest)
-            expect(await boxOf(page, 'trade-status'), `${where}: the line that says where she is changed its box when ${code} was pressed`).toEqual(strip0)
+            expect(await under(), `${where}: the chips or the goods' frame moved when ${code} was pressed`).toEqual(rest)
           }
           await face.locator(`[data-testid="city-chip"][data-port="${home}"]`).click()
           await expect(board).toHaveAttribute('data-city', home)
           await expect(board).toHaveAttribute('data-docked', 'true')
           expect((await chipsOf(page)).order).toEqual(before.order)
-          expect(await under(), `${where}: something under the chips moved back at her own city`).toEqual(rest)
+          expect(await under(), `${where}: the chips or the goods' frame moved back at her own city`).toEqual(rest)
           await expect(face.getByTestId('trade-good').first()).toBeVisible({ timeout: 60_000 })
-
-          // THE OWNER'S ONE-PAGE LAW ON THIS FACE (tests/onepage.spec.ts holds it for every tab): the phone's sheet does not
-          // scroll with the line that says where she is added, and that line is in the fleet picker's own 44-px row
-          if (phone) {
-            // (the Trade face is a page since the map stands on it, 2026-11-25: it scrolls as one)
-            expect(strip0.height, `${where}: the line beside her name is taller than the picker's row`).toBeLessThanOrEqual(44)
-          }
         })
 
         let bought = ''
-        await test.step('T9: a buy is a Cost, unsigned, on the tray and on its toast', async () => {
-          const card = face.locator('[data-testid="trade-good"]:has([data-testid="trade-buy"]:not([disabled]))').first()
-          bought = (await card.getAttribute('data-good'))!
-          await card.getByTestId('trade-buy').click()
+        await test.step('T9: a buy is a Cost, unsigned, on the bill and on its toast', async () => {
+          bought = (await face.locator('[data-testid="trade-good"][data-buy]').first().getAttribute('data-good'))!
+          await openGood(face, bought, 'buy')
           const total = panel.getByTestId('good-detail-total')
           await expect(total).toContainText(/\d/, { timeout: 60_000 })
           const words = oneLine(await total.innerText())
           expect(words, `${where}: a buy's money is not named a cost`).toContain(W.cost)
           expect(words, `${where}: a buy's money is drawn with a minus`).not.toMatch(/[−-]/)
-          await expect(act).toBeEnabled({ timeout: 60_000 })
-          await act.click()
+          const here = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : act
+          await expect(here).toHaveAttribute('data-act', 'buy')
+          await expect(here).toBeEnabled({ timeout: 60_000 })
+          await here.click()
           const toast = page.getByTestId('trade-toast')
           await expect(toast).toContainText(W.bought, { timeout: 60_000 })
           expect(await toast.innerText(), `${where}: the buy's toast is drawn with a minus`).not.toMatch(/[−-]/)
-          await expect(panel).toHaveCount(0)
         })
 
-        const block = page.getByTestId('cargo-best').locator(`[data-testid="cargo-good"][data-good="${bought}"]`)
+        const block = page.getByTestId('trade-hold-bill').locator(`[data-testid="cargo-good"][data-good="${bought}"]`)
         const away = block.locator(`[data-testid="cargo-place"]:not([data-port="${home}"])`)
         let to = ''
-        await test.step('T9: Your cargo prints the real time beside the days, and "avg" on an averaged price', async () => {
-          await openDetail(page, 'cargo-open')
+        await test.step('T9: her hold prints the real time beside the days, and "avg" on an averaged price', async () => {
+          await openHold(page)
           await expect(away.first()).toBeVisible({ timeout: 120_000 })
           const rows = await block.getByTestId('cargo-place').evaluateAll((es) =>
             es.map((e) => ({
@@ -292,140 +280,127 @@ for (const locale of LOCALES) {
             expect(r.days, `${where}: ${r.port}'s days carry no real time`).toMatch(W.days)
             expect(r.avg, `${where}: ${r.port}'s averaged price does not say so`).toBe(W.avg)
           }
-          // her own quay's price is the bid now, not an average, and has no trip
           for (const r of rows.filter((x) => x.port === home)) expect(r.avg + r.days).toBe('')
           to = (await away.first().getAttribute('data-port'))!
         })
 
-        await test.step('T1: a cargo row closes its page and shows the tray; Back returns to the page; Back again to Trade', async () => {
+        await test.step("T1: a place in her hold opens its sale's bill on the glass; on a phone Back folds it and the tab stays", async () => {
           await away.first().click()
-          await expect(cargoPage, `${where}: the cargo page stays over the tray`).toHaveCount(0)
           await expect(panel).toBeVisible()
           await expect(panel).toHaveAttribute('data-city', to)
           await expect(panel).toHaveAttribute('data-good', bought)
           await expect(act).toHaveAttribute('data-act', 'sail-sell')
+          await act.scrollIntoViewIfNeeded()
           await expect(act).toBeInViewport()
-          // the button is ON the glass: a press would land on it, not on a page lying over it
           const covered = await act.evaluate((b) => {
             const r = b.getBoundingClientRect()
             const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
             return !(at === b || b.contains(at))
           })
-          expect(covered, `${where}: something lies over the tray's button`).toBe(false)
-          await expect(page.getByTestId('plan-days'), `${where}: the tray's days carry no real time`).toContainText(new RegExp(W.days.source.replace(/^\^|\$$/g, '')), { timeout: 60_000 })
-          // Back from the tray: where she was
-          await panel.getByTestId('tray-close').click()
-          await expect(panel).toHaveCount(0)
-          await expect(cargoPage, `${where}: the tray's Back did not return to the cargo page`).toBeVisible()
-          await expect(away.first()).toBeVisible()
-          // Back from the page: Trade
-          await closeDetail(page)
-          await expect(board).toBeVisible()
-          await expect(panel).toHaveCount(0)
+          expect(covered, `${where}: something lies over the bill's button`).toBe(false)
+          await expect(page.getByTestId('plan-days').locator('span').last(), `${where}: the bill's time is not the real time`).toHaveText(W.time, { timeout: 60_000 })
+          if (phone) {
+            await page.goBack()
+            await expect(panel).toHaveCount(0)
+            await expect(page).toHaveURL(/\/command$/)
+            await expect(board).toBeVisible()
+          }
         })
 
         let sailing: string[] = []
-        await test.step('T3 + T9: a near trip — its toast carries the amount, the strip says where and when, the board is her destination', async () => {
-          await openDetail(page, 'cargo-open')
+        await test.step('T3 + T9: a near trip — its toast carries the amount, the desk says where and when, the board is her destination', async () => {
+          await openHold(page)
           await block.locator(`[data-testid="cargo-place"][data-port="${to}"]`).click()
           await expect(act).toBeEnabled({ timeout: 60_000 })
           await act.click()
           await expect(page.getByTestId('trade-toast')).toContainText(W.sailed, { timeout: 60_000 })
-          await expect(status).toHaveAttribute('data-state', 'sailing', { timeout: 30_000 })
-          await expect(status).toHaveAttribute('data-to', to)
-          await expect(status.getByRole('meter')).toBeVisible()
-          // one leg: the clock is the arrival's
-          await expect(status).toHaveAttribute('data-next', '')
-          expect(oneLine(await status.getByTestId('trade-status-arrives').innerText()), `${where}: the strip gives no arrival clock`).toMatch(W.arrives)
-          await expect(board).toHaveAttribute('data-city', to)
+          if (!phone) {
+            await expect(status).toHaveAttribute('data-state', 'sailing', { timeout: 30_000 })
+            await expect(status).toHaveAttribute('data-to', to)
+            await expect(status.getByRole('meter')).toBeVisible()
+            await expect(status).toHaveAttribute('data-next', '')
+            expect(oneLine(await status.getByTestId('trade-status-arrives').innerText()), `${where}: the line gives no arrival clock`).toMatch(W.arrives)
+            expect((await boxOf(page, 'trade-status')).height, `${where}: the line under way is taller than its place`).toBeLessThanOrEqual(84)
+          }
+          await expect(board).toHaveAttribute('data-city', to, { timeout: 30_000 })
+          await expect(place).toHaveAttribute('data-port', to)
           const chips = await chipsOf(page)
           expect(chips.order[0], `${where}: under way the chips do not start at her destination`).toBe(to)
           expect(chips.on).toEqual([to])
           sailing = chips.order
-          // a short strip: one line and its bar where the words fit, never more than two lines
-          expect((await boxOf(page, 'trade-status')).height, `${where}: the line under way is taller than its place`).toBeLessThanOrEqual(phone ? 44 : 84)
         })
 
         await test.step('T9 + T8: the arrival card names its figure; landing does not sort the chips again', async () => {
-          // watched from the moment the trip is sent (the step above ends within seconds of it), so the card cannot come and go
-          // unseen: it stands 20 s (ArrivalCard.tsx SHOWN_MS) and this polls it every second or less
           const card = page.getByTestId('arrival-card')
-          await expect(card, `${where}: no arrival card ${LANDS_WITHIN_MS / 1000} s after she sailed; the line read ${JSON.stringify(oneLine(await status.innerText()))}`).toBeVisible({ timeout: LANDS_WITHIN_MS })
+          await expect(card, `${where}: no arrival card ${LANDS_WITHIN_MS / 1000} s after she sailed`).toBeVisible({ timeout: LANDS_WITHIN_MS })
           const figure = card.getByTestId('arrival-figure').first()
           await expect(figure).toHaveAttribute('data-kind', 'profit')
           const word = (await figure.getByTestId('arrival-figure-word').innerText()).trim()
           const text = oneLine(await figure.innerText())
           expect([W.profit, W.loss], `${where}: the arrival figure has no word`).toContain(word)
           expect(word === W.loss, `${where}: "${text}" — the word and the sign disagree`).toBe(text.includes(MINUS))
-          // the one sale's figure is the served one (data-net), in the tray's rounding
           const net = Number(await card.getAttribute('data-net'))
           expect(text, `${where}: the card does not print the served figure`).toContain(moneyFigure('profit', net).replace(/\s.*$/, ''))
           await page.getByTestId('arrival-close').click()
-          await expect(status).toHaveAttribute('data-state', 'docked', { timeout: 60_000 })
-          await expect(board).toHaveAttribute('data-docked', 'true')
+          if (!phone) await expect(status).toHaveAttribute('data-state', 'docked', { timeout: 60_000 })
+          await expect(board).toHaveAttribute('data-docked', 'true', { timeout: 60_000 })
           expect((await chipsOf(page)).order, `${where}: landing sorted the chips again`).toEqual(sailing)
         })
       })
 
-      test('T3: on a far trip the board, the strip and the first chip are her destination, and the strip names the next stop', async ({ page }) => {
-        // 0541: inside Europe a far trip is a Baltic one (Riga by Copenhagen), and the stop on the way is one of the destination's own neighbours, so the
-        // chips' law below cannot tell them apart: the far trip this law is about is sailed in the world without the boundary
+      test('T3: on a far trip the board, the line and the first chip are her destination, and the line names the next stop', async ({ page }) => {
         await serveNoBoundary(page)
         await openTrade(page)
         const where = `${locale} @${glass.width}`
         const face = page.getByTestId('desk-trade')
         const status = page.getByTestId('trade-status')
         const act = page.getByTestId('trade-act')
-        // a best sale pressed is a trip: bought here, sold at its city. The first one her purse can pay for.
-        // Since 0351 the card's own sale is the NEAR one she can pay for (one leg), and its dearer, farther sale is the tray's
-        // places to sell (P1). The far one is the trip this law is about, so it is the one sent: the first good whose far
-        // sale makes a trip she can sail.
-        const sales = face.locator('[data-testid="best-sale"][data-state="sale"][data-far]')
-        await expect(sales.first(), `${where}: no card serves a far sale`).toBeVisible({ timeout: 180_000 })
         const panel = page.getByTestId('good-detail')
+        // a far sale: a good's trip, sold at the slowest of its places that can be sailed
+        const paying = face.locator('[data-testid="trade-good"][data-buy]:has([data-testid="trade-good-sale"] .text-success)')
+        await expect(paying.first(), `${where}: no good serves a sale that pays`).toBeVisible({ timeout: 180_000 })
+        const secs = (t: string) => {
+          const m = t.trim().match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/)
+          return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0
+        }
         let to = ''
-        for (let i = 0; i < (await sales.count()); i++) {
-          const far = (await sales.nth(i).getAttribute('data-far'))!
-          await sales.nth(i).click()
+        for (let i = 0; i < Math.min(4, await paying.count()) && !to; i++) {
+          await openGood(face, (await paying.nth(i).getAttribute('data-good'))!, 'buy')
           await expect(act).toHaveAttribute('data-act', 'buy-sell')
-          // P1 (2026-11-22): the far sale is one of the tray's places to sell
-          const other = panel.locator(`[data-testid="trade-sale-choice"][data-port="${far}"]`)
-          // the place lands with the trip's board; a good whose far sale is not offered is not this law's
-          if (!(await other.waitFor({ timeout: 15_000 }).then(() => true, () => false))) continue
-          await other.click()
-          await expect(panel).toHaveAttribute('data-sell-at', far)
-          const ready = await expect(act).toBeEnabled({ timeout: 20_000 }).then(
-            () => true,
-            () => false,
+          const choices = panel.locator('[data-testid="trade-sale-choices"] [data-choice]')
+          if (!(await choices.first().waitFor({ timeout: 15_000 }).then(() => true, () => false))) continue
+          const list = await choices.evaluateAll((es) =>
+            es.map((e) => ({ port: e.getAttribute('data-choice') ?? '', time: e.querySelector('[data-testid="trade-sale-choice-time"]')?.textContent ?? '' })),
           )
-          if (ready) {
-            to = far
-            break
+          const slow = [...list].sort((a, b) => secs(b.time) - secs(a.time))
+          for (const c of slow) {
+            await panel.locator(`[data-testid="trade-sale-choices"] [data-choice="${c.port}"]`).click()
+            await expect(page.getByTestId('good-detail')).toHaveAttribute('data-sell-at', c.port)
+            if (await expect(act).toBeEnabled({ timeout: 20_000 }).then(() => true, () => false)) {
+              to = c.port
+              break
+            }
           }
         }
         expect(to, `${where}: no far sale made a trip she can sail`).not.toBe('')
         await act.click()
         await expect(page.getByTestId('trade-toast')).toContainText(W.sailed, { timeout: 60_000 })
-        await expect(status).toHaveAttribute('data-state', 'sailing', { timeout: 60_000 })
-        await expect(status).toHaveAttribute('data-to', to)
-        await expect(face.getByTestId('trade-board')).toHaveAttribute('data-city', to)
+        await expect(face.getByTestId('trade-board')).toHaveAttribute('data-city', to, { timeout: 60_000 })
+        await expect(page.getByTestId('trade-place')).toHaveAttribute('data-port', to)
         const chips = await chipsOf(page)
         expect(chips.order[0], `${where}: the chips do not start at her destination`).toBe(to)
-        // her orders: every SAIL past the leg she is on means a stop on the way
         const orders = Number((await face.getByTestId('command-queue').innerText()).replace(/\D+/g, ' ').trim().split(' ')[0])
-        const next = (await status.getAttribute('data-next')) ?? ''
-        console.log(`far trip ${where}: to ${to}, next stop "${next}", ${orders} orders, strip ${JSON.stringify(oneLine(await status.innerText()))}`)
-        const box = await boxOf(page, 'trade-status')
-        const sheet = glass.width < 1024 ? await page.getByTestId('desk-scroll').evaluate((e) => ({ h: e.scrollHeight, ch: e.clientHeight })) : null
-        console.log(`far trip ${where}: the line is ${box.height} px high${sheet ? `, the sheet ${sheet.h} in ${sheet.ch}` : ''}`)
-        if (glass.width < 1024) {
-          expect(box.height, `${where}: under way the line beside her name is taller than the picker's row`).toBeLessThanOrEqual(44)
-        }
-        if (orders > 1) {
-          expect(next, `${where}: a trip of ${orders} orders has no next stop on the strip`).not.toBe('')
-          expect(next, `${where}: the next stop is the destination`).not.toBe(to)
-          expect(oneLine(await status.getByTestId('trade-status-next').innerText()), `${where}: the strip does not name the next stop and its clock`).toMatch(W.nextStop)
-          expect(chips.order, `${where}: the stop on the way has taken the board's chips`).not.toContain(next)
+        if (!phone) {
+          await expect(status).toHaveAttribute('data-state', 'sailing', { timeout: 60_000 })
+          await expect(status).toHaveAttribute('data-to', to)
+          const next = (await status.getAttribute('data-next')) ?? ''
+          console.log(`far trip ${where}: to ${to}, next stop "${next}", ${orders} orders, line ${JSON.stringify(oneLine(await status.innerText()))}`)
+          if (orders > 1) {
+            expect(next, `${where}: a trip of ${orders} orders has no next stop on the line`).not.toBe('')
+            expect(next, `${where}: the next stop is the destination`).not.toBe(to)
+            expect(oneLine(await status.getByTestId('trade-status-next').innerText()), `${where}: the line does not name the next stop and its clock`).toMatch(W.nextStop)
+            expect(chips.order, `${where}: the stop on the way has taken the board's chips`).not.toContain(next)
+          }
         }
       })
     })

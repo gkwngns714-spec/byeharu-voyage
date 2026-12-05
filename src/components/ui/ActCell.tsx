@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { DEAD_INK_CLASS } from './dead'
 
 // THE ACT CELL — one act on a row, with the figure it is about, and why it is dead when it is.
 //
@@ -13,7 +14,8 @@ import type { ReactNode } from 'react'
 // ── WHAT IT DOES NOT KNOW ──────────────────────────────────────────────────────────────────────
 // What the figure is (a price, a count), what a press opens, or why a cell is dead — all three
 // arrive as props. A dead cell ALWAYS says why on its own face: a cell that goes grey with no
-// reason is the defect tests/layout.spec.ts was written to stop.
+// reason is the defect tests/layout.spec.ts was written to stop. Dead, it wears the one dead look
+// (dead.ts): its words faint and readable, never faded.
 
 export function ActCell({
   label,
@@ -48,7 +50,7 @@ export function ActCell({
       disabled={dead !== null}
       aria-pressed={selected}
       data-act-cell=""
-      className={`flex w-28 min-h-14 min-w-0 max-w-full flex-col items-start justify-start whitespace-normal rounded-control px-2 py-1 text-left disabled:opacity-45 narrow:px-1.5 tight:min-h-11 tight:flex-row tight:flex-wrap tight:content-center tight:items-baseline tight:gap-x-2 ${selected ? 'bg-accent-soft' : 'bg-surface-2'}`}
+      className={`flex w-28 min-h-14 min-w-0 max-w-full flex-col items-start justify-start whitespace-normal rounded-control px-2 py-1 text-left ${DEAD_INK_CLASS} narrow:px-1.5 tight:min-h-11 tight:flex-row tight:flex-wrap tight:content-center tight:items-baseline tight:gap-x-2 ${selected ? 'bg-accent-soft' : 'bg-surface-2'}`}
       {...rest}
     >
       <span className="block text-t-caption text-ink-faint">{label}</span>

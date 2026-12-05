@@ -181,9 +181,9 @@ for (const locale of LOCALES) {
           const count = await page.getByTestId(face.panel).locator('[data-list-count]').count()
           if (count === 0) failures.push(`${where}: U3 the card does not count its rows`)
           // the title line carries the settled caption beside the tab's word (a young board reads "just now", so no digit is asked for)
+          // the title is in the top bar since 2026-12-03 (BarPlace); the page's head line holds the caption alone
           const header = (await page.locator(SHEET).locator('[data-testid="sheet-header"]').innerText()).trim()
-          const word = (await page.locator(SHEET).locator('[data-testid="sheet-header"] h1').innerText()).trim()
-          if (header === word) failures.push(`${where}: U3 the settled caption is gone from the title line`)
+          if (header === '') failures.push(`${where}: U3 the settled caption is gone from the title line`)
           // U5 — cut text carries its full text; overlaps are in phoneLaws
         }
 

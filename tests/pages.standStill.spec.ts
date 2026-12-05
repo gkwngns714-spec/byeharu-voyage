@@ -53,11 +53,12 @@ test('HQ: the board read lands two seconds late and the Rank strip, Best moves a
   expect(moves.map(sayMove), 'a box on HQ moved by itself when the board read landed').toEqual([])
 })
 
-// THE TRADE DESK'S "FROM HERE" TILES, WIDE. Main's run 45444351462 failed the align law on `Sanlucar de Barrameda +4,166`: its
-// cells' first lines sat 8.3 px apart. No read was late. The name is the one long enough to turn onto two lines in the 1280 desk's
-// left pane, the profit was centred against both lines, and whether that harbour is among the three best sales is the market's
-// state at that minute. Here every harbour has a name that turns, so the tile is drawn every run.
-test('From here at 1280: a harbour name that turns onto two lines keeps the profit on its first line', async ({ page }) => {
+// THE TRADE DESK'S BEST SALES, WIDE (the "From here" tiles' law, 2026-11-25; the tiles left with the port renewal, 2026-12-03: each
+// crate names its own best sale — its profit over its city and its time). Main's run 45444351462 failed the align law on
+// `Sanlucar de Barrameda +4,166`: the name turned onto two lines and the profit was centred against both. Here every harbour has a
+// name that turns, so the long name is on the glass every run: the profit stands whole above the city's first line (never beside
+// it, never against its second line), and the city stands inside its crate.
+test("the desk at 1280: a harbour name that turns onto two lines keeps its sale's profit above it, inside its crate", async ({ page }) => {
   test.setTimeout(600_000)
   await page.setViewportSize({ width: 1280, height: 800 })
   await serveWorldImage(
@@ -68,29 +69,29 @@ test('From here at 1280: a harbour name that turns onto two lines keeps the prof
   )
   await page.goto('command')
   await ready(page)
-  await expect(page.getByTestId('from-here-tile').first()).toBeVisible({ timeout: 120_000 })
-  const tiles = await page.getByTestId('from-here-tile').evaluateAll((els) =>
+  await expect(page.locator('[data-testid="trade-board"] [data-testid="trade-good-sale"]').first()).toBeVisible({ timeout: 120_000 })
+  const sales = await page.locator('[data-testid="trade-board"] [data-testid="trade-good-sale"]').evaluateAll((els) =>
     els.map((el) => {
-      // the centre of the first line of text under `cell`
-      const firstLine = (cell: Element | null) => {
-        if (!cell) return null
-        const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
-        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-          if (!n.textContent?.trim()) continue
-          const range = document.createRange()
-          range.selectNodeContents(n)
-          const rects = [...range.getClientRects()].filter((x) => x.width > 0)
-          if (rects[0]) return { y: rects[0].top + rects[0].height / 2, lines: new Set(rects.map((x) => Math.round(x.top))).size }
-        }
-        return null
+      const crate = el.closest('[data-testid="trade-good"]')!.getBoundingClientRect()
+      const profit = el.querySelector(':scope > b')!.getBoundingClientRect()
+      const city = el.querySelector(':scope > span') as HTMLElement
+      const range = document.createRange()
+      range.selectNodeContents(city)
+      const rects = [...range.getClientRects()].filter((x) => x.width > 0)
+      const c = city.getBoundingClientRect()
+      return {
+        text: (el.textContent ?? '').trim(),
+        lines: new Set(rects.map((r) => Math.round(r.top))).size,
+        above: profit.bottom <= (rects[0]?.top ?? c.top) + 1,
+        inside: c.left >= crate.left - 0.5 && c.right <= crate.right + 0.5,
       }
-      const name = firstLine(el.querySelector('[data-testid="from-here-city"]'))
-      const profit = firstLine(el.querySelector('[data-testid="from-here-profit"]'))
-      return { text: (el.textContent ?? '').trim(), lines: name?.lines ?? 0, apart: name && profit ? Math.abs(name.y - profit.y) : null }
     }),
   )
-  expect(tiles.some((x) => x.lines >= 2), `no name turned onto a second line: ${JSON.stringify(tiles)}`).toBe(true)
-  for (const x of tiles) expect(x.apart, `${x.text}: the profit stands ${x.apart} px off the name's first line`).toBeLessThanOrEqual(2)
+  expect(sales.some((x) => x.lines >= 2), `no name turned onto a second line: ${JSON.stringify(sales)}`).toBe(true)
+  for (const x of sales) {
+    expect(x.above, `${x.text}: the profit does not stand above its city`).toBe(true)
+    expect(x.inside, `${x.text}: the city stands out of its crate`).toBe(true)
+  }
 })
 
 // ── THE SECOND ROUND (2026-11-25): what the first round found and left ────────────────────────────────────────────────────────────
@@ -139,7 +140,7 @@ const ONE_CARD = `
   $one$;
   grant execute on function world.hq_board() to authenticated;`
 
-test('HQ, the board lit: Best moves is three slots of one height whether the late board serves many cards or one, under any filter, and More unfolds in place', async ({ browser, baseURL }) => {
+test('HQ, the board lit: the best move’s paper is one height whether the late board serves many cards or one, and More unfolds in place', async ({ browser, baseURL }) => {
   test.setTimeout(900_000)
   const heights: Record<string, number> = {}
   for (const world of ['many', 'one'] as const) {
@@ -147,51 +148,44 @@ test('HQ, the board lit: Best moves is three slots of one height whether the lat
     const page = await context.newPage()
     await page.addInitScript(() => window.localStorage.setItem('bv:welcome-seen', '1'))
     await serveHqLit(page, { served: true, late: ['world.hq_board'], also: world === 'one' ? { name: 'one-card', sql: ONE_CARD } : undefined })
-    await watchBoxes(page, { company: '[data-testid="hq-company"]', board: '[data-testid="hq-board"]', plate: '[data-plate-mark]' }, '[data-testid="hq-company"]')
+    await watchBoxes(page, { company: '[data-testid="hq-company"]', board: '[data-testid="hq-board"]', plate: '[data-plate="press"]' }, '[data-testid="hq-company"]')
     await page.goto('city')
     await ready(page)
     await expect(page.locator('[data-testid="hq-board"][data-source="served"]')).toBeVisible({ timeout: 180_000 })
     await expect(page.locator('[data-testid="corp-ledger"]:not([data-state="asking"])')).toBeVisible({ timeout: 60_000 })
     await expect(page.locator('[data-testid="corp-warehouse"]:not([data-state="asking"])')).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByTestId('hq-move-slot')).toHaveCount(3)
-    const cards = await page.getByTestId('hq-moves').getByTestId('hq-move').count()
-    if (world === 'one') expect(cards, 'the cut board draws one card').toBe(1)
-    else expect(cards, 'the lit board draws three cards').toBe(3)
-    const boardHeight = async () => Math.round((await page.getByTestId('hq-board').boundingBox())!.height)
-    heights[world] = await boardHeight()
+    // 2026-12-03 (HQ is a place): the board's first move is the ONE paper, its next ones the desk's rows under the rank
+    await expect(page.locator('[data-testid="hq-board"][data-paper-source="served"]')).toBeVisible()
+    const next = await page.getByTestId('hq-moves-next').getByTestId('hq-next-move').count()
+    if (world === 'one') expect(next, 'the cut board draws its one card on the paper and none under it').toBe(0)
+    else expect(next, 'the lit board draws its next moves under the paper').toBeGreaterThan(0)
+    const paperHeight = async () => Math.round((await page.getByTestId('hq-best').boundingBox())!.height)
+    heights[world] = await paperHeight()
 
-    // A FILTER: each chip in turn, the height unmoved
-    const chips = page.getByTestId('hq-filters').locator('button:not([data-gave-way])')
-    for (let i = 0; i < (await chips.count()); i++) {
-      await chips.nth(i).click()
-      expect(await boardHeight(), `the filter ${await chips.nth(i).innerText()} changed Best moves' height`).toBe(heights[world])
-    }
-    await chips.first().click()
-
-    // NOTHING MOVED BY ITSELF up to here (the late board, the filters): read before More, whose fold moves HQ on purpose
+    // NOTHING MOVED BY ITSELF up to here (the late board): read before More, whose fold moves HQ on purpose
     const { moves, seen } = await movesOf(page)
     expect(seen, 'the watch saw no plate').toContain('plate#0')
     expect(moves.map(sayMove), `the board of ${world}: a box on HQ moved by itself`).toEqual([])
 
-    // MORE: every move, UNFOLDED IN PLACE under Best moves (owner 2026-12-01: HQ opens nothing over itself, components/ui/foldPlace.ts);
-    // Best moves itself keeps its height, and once it is closed HQ is exactly as it was
+    // MORE: every move, UNFOLDED IN PLACE (owner 2026-12-01: HQ opens nothing over itself, components/ui/foldPlace.ts); the paper keeps
+    // its height, and once it is closed HQ is exactly as it was
     if (world === 'many') {
       const companyBox = async () => (await page.getByTestId('hq-company').boundingBox())!
       const before = await companyBox()
       await page.getByTestId('hq-moves-more').click()
       await expect(page.getByTestId('hq-sheet-moves')).toBeVisible()
       await expect(page.getByTestId('hq-sheet-moves')).toHaveAttribute('data-detail-fold', '')
-      expect(await page.getByTestId('hq-moves-all').getByTestId('hq-move').count(), 'the sheet holds more than the three').toBeGreaterThan(3)
-      expect(await boardHeight(), 'More changed Best moves itself').toBe(heights[world])
+      expect(await page.getByTestId('hq-moves-all').getByTestId('hq-move').count(), 'the fold holds every move').toBeGreaterThan(1)
+      expect(await paperHeight(), 'More changed the paper itself').toBe(heights[world])
       await page.keyboard.press('Escape')
       await expect(page.getByTestId('hq-sheet-moves')).toHaveCount(0)
       expect(await companyBox(), 'More left HQ other than it was').toEqual(before)
     } else {
-      await expect(page.getByTestId('hq-moves-more')).toBeDisabled()
+      await expect(page.getByTestId('hq-moves-more'), 'More opens every move, the paper’s one too').toBeEnabled()
     }
     await context.close()
   }
-  expect(heights.one, 'Best moves is one height with one card and with many').toBe(heights.many)
+  expect(heights.one, 'the paper is one height with one card and with many').toBe(heights.many)
 })
 
 // THE WORKER LIST IS AS MANY ROWS AS THE WORLD ALREADY SAYS: her fleets, and her Land party when the Land's switch is lit. PR #862's
@@ -201,7 +195,7 @@ test('HQ, the Land lit, a first visit: the Land read lands late and the party ro
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveHqLit(page, { late: ['world.land'] })
-  await watchBoxes(page, { workers: '[data-testid="corp-workers"]', board: '[data-testid="hq-board"]', plate: '[data-plate-mark]' }, '[data-testid="hq-company"]')
+  await watchBoxes(page, { workers: '[data-testid="corp-workers"]', board: '[data-testid="hq-board"]', plate: '[data-plate="press"]' }, '[data-testid="hq-company"]')
   await page.goto('city')
   await ready(page)
   // a first visit, and nothing remembered for the list in any case: it is not a held room
@@ -218,7 +212,7 @@ test('HQ: the Land, requests and warehouse reads land late and the Storage, the 
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveLateWorld(page, ['world.land', 'world.requests', 'world.warehouse'], 1)
-  await watchBoxes(page, { storage: '[data-testid="corp-warehouse"]', ledger: '[data-testid="corp-ledger"]', plate: '[data-plate-mark]' }, '[data-testid="hq-company"]')
+  await watchBoxes(page, { storage: '[data-testid="corp-warehouse"]', ledger: '[data-testid="corp-ledger"]', plate: '[data-plate="press"]' }, '[data-testid="hq-company"]')
   await page.goto('city')
   await ready(page)
   await expect(page.locator('[data-testid="corp-warehouse"][data-state="shed"]')).toBeVisible({ timeout: 180_000 })

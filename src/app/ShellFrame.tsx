@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react'
-import { railSlotClass, shellColumnClass, shellFrameClass } from '../components/ui'
+import { useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import { BarPlaceContext, railSlotClass, shellColumnClass, shellFrameClass } from '../components/ui'
+import { useT } from '../lib/i18n'
+import { ErrorBoundary } from './ErrorBoundary'
 import { NavBar } from './NavBar'
 import { TopBar } from './TopBar'
 
@@ -32,13 +35,35 @@ export function ShellFrame({
   'data-world'?: string
   'data-testid'?: string
 }) {
+  const t = useT()
+  const { pathname } = useLocation()
+  // the top bar's place slot, handed to every screen under it (BarPlace, Sheet)
+  const [place, setPlace] = useState<HTMLElement | null>(null)
   return (
+    <BarPlaceContext.Provider value={place}>
     <div className={`bv-sea text-ink ${shellFrameClass()}`} {...rest}>
+      {/* THE SKIP LINK (2026-12-03): the first stop of the keyboard, drawn only when it has the focus. It jumps the bar and
+          lands on the page; on a phone the nav is after the page already. */}
+      <a
+        href="#page"
+        className="absolute top-2 left-2 z-[90] -translate-y-[300%] rounded-control bg-brass px-4 py-3 font-bold text-brass-ink focus:translate-y-0"
+        data-testid="skip-link"
+        onClick={(e) => {
+          e.preventDefault()
+          document.getElementById('page')?.focus()
+        }}
+      >
+        {t('shell.skip')}
+      </a>
       <div className={shellColumnClass()}>
         {/* The persistent game chrome: a 32-px STATUS STRIP — the purse, the clocks, and the market countdown on a trade screen
             (TopBar.tsx carries what it dropped and why). */}
-        <TopBar />
-        {children}
+        <TopBar placeRef={setPlace} />
+        {/* THE PAGE, and its net: a screen that throws is a plain refusal HERE, with the bar above and the nav beside it still
+            alive (ErrorBoundary.tsx). Another tab pressed clears it (`resetKey`). */}
+        <div id="page" tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none" data-shell-page="">
+          <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
+        </div>
       </div>
       {nav && (
         <div className={railSlotClass()} data-testid={navTestId}>
@@ -47,5 +72,6 @@ export function ShellFrame({
       )}
       {overlay}
     </div>
+    </BarPlaceContext.Provider>
   )
 }

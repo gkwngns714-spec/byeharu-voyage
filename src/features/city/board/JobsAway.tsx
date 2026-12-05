@@ -1,4 +1,4 @@
-import { Button, Figure, Icon, KEEP_WORDS_CLASS, NeedChip, SheetSection } from '../../../components/ui'
+import { Button, FOLD, FoldMark, Figure, Icon, KEEP_WORDS_CLASS, NeedChip, SheetSection } from '../../../components/ui'
 import { openHq } from '../../../app/hqPlace'
 import { SaleBars } from '../../../live/SaleBars'
 import { formatDucatsDelta, formatInt } from '../../../lib/format'
@@ -102,8 +102,9 @@ export function JobsAway({ report, sea = [] }: { report: Extract<FleetJobsReport
       {/* one bar a sale made since she last pressed OK, the sales in hand (the store's newest page of events); work that sells nothing draws none */}
       <SaleBars events={events} sinceMs={since} height="h-16" className="mt-3" data-testid="hq-away-bars" />
       <div className="mt-3 flex flex-wrap justify-end gap-2">
-        <Button variant="secondary" onClick={() => openHq({ sheet: 'away' })} data-testid="hq-away-records">
+        <Button variant="secondary" onClick={() => openHq({ sheet: 'away' })} {...FOLD} data-testid="hq-away-records">
           {t('history.records')}
+          <FoldMark />
         </Button>
         <Button variant="secondary" onClick={() => void seenAwayReport()} disabled={pending} data-testid="hq-away-seen">
           {t('hq.seen')}

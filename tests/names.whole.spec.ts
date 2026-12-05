@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { KO_GOODS } from '../src/lib/i18n/names/goods'
 import { KO_PORTS } from '../src/lib/i18n/names/ports'
 import { KO_HULLS } from '../src/lib/i18n/names/realms'
-import { openDetail, ready, settled } from './appReady.fixture'
+import { ready, settled } from './appReady.fixture'
 import { serveVeteranWorld, VETERAN_FLEETS } from './manyFleets.fixture'
 import { openCityPanel } from './openCity.fixture'
 import { LOCALES } from './korean.paused'
@@ -45,14 +45,8 @@ const SRC = path.join(ROOT, 'src')
 
 /** WHAT MAY STILL CUT, AND WHY. `n` is how many cutting marks the file holds; a count that moves fails, so a new one is seen. */
 const ALLOW: Record<string, { n: number; why: string }> = {
-  'src/components/ui/Clip.tsx': {
-    n: 1,
-    why: 'the `cut` line itself: one line of figures in a fixed bar, read whole by a hover or a press; never asked for a name (the default prints whole)',
-  },
-  'src/app/TopBar.tsx': {
-    n: 1,
-    why: '<Clip cut>: the game date, hour and price countdown in the 32-px top bar on a phone: figures, not a name',
-  },
+  // (2026-12-03, the port's one bar: `<Clip cut>` is deleted with its last callers; the bar's date and purse are whole at every
+  // width, and so is what stands in the bar's place slot: src/components/ui/Clip.tsx, src/app/TopBar.tsx)
   'src/components/ui/LoadMeter.tsx': {
     n: 1,
     why: 'the loading step in hand ("Opening the world"): a status line, not a name',
@@ -380,35 +374,35 @@ for (const locale of LOCALES) {
         await serveVeteranWorld(page)
 
         // TRADE, AND "YOUR CARGO" (the page the owner saw the cut on): buy one unit so the hold has a good and its cities
+        // (2026-12-03, the port renewal: a good's bill opens on a press; a trip's bill has the plain Buy as its outline; her cargo is the
+        // Sell row / crate, unfolded in place)
         await open('command')
-        const card = page.locator('[data-testid="trade-good"]:has([data-testid="trade-buy"]:not([disabled]))').first()
+        const card = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
         await expect(card).toBeVisible({ timeout: 120_000 })
-        await card.getByTestId('trade-buy').click()
+        const code = (await card.getAttribute('data-good'))!
+        if ((await card.getAttribute('data-on')) === null) await card.click()
+        await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', code, { timeout: 60_000 })
         const figure = page.getByTestId('good-detail').getByTestId('stepper-figure')
         await expect(figure).toBeVisible({ timeout: 60_000 })
         await figure.fill('1')
         await figure.press('Enter')
-        await expect(page.getByTestId('trade-act')).toBeEnabled({ timeout: 60_000 })
-        await page.getByTestId('trade-act').click()
+        const buy = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
+        await expect(buy).toBeEnabled({ timeout: 60_000 })
+        await buy.click()
         await expect(page.getByTestId('trade-toast')).toBeVisible({ timeout: 60_000 })
         await open('command')
         await look('Trade')
-        await openDetail(page, 'cargo-open')
-        const cargo = page.getByTestId('cargo-open-page')
+        await page.getByTestId('trade-hold').click()
+        const cargo = page.getByTestId('trade-hold-bill')
         await expect(cargo.getByTestId('cargo-place').first()).toBeVisible({ timeout: 120_000 })
         await settled(cargo)
-        // the good's name, the page's title, and a city in every row
-        await look('Trade › Your cargo', '[data-testid="cargo-open-page"]', 3)
+        // the good's name, and a city in every row
+        await look('Trade › Your cargo', '[data-testid="trade-hold-bill"]', 3)
         for (const name of [null, ...cat.stress.port]) {
           const rows = await page.evaluate(CARGO_ROWS, name)
           expect(rows.rows, 'Your cargo has no city row').toBeGreaterThan(0)
           for (const f of rows.faults) faults.push(`Trade › Your cargo, the row's line: ${f}`)
         }
-
-        // THE OFFICE'S FACES (2026-11-16, #755: City · Invest · Report left the Trade desk for the Office tab; City carries the
-        // city's name over its buildings). Levels went to the You page, walked below with the ships and captains.
-        await open('office')
-        await faces('Office')
 
         // THE CITY PAGE (its market chart names the good in hand) AND THE HQ's PRODUCTION
         await open('city')
@@ -431,7 +425,8 @@ for (const locale of LOCALES) {
 
         // YOU: the captains (one with a 47-character name) and the house's plate; the ships are Fleets' one list (S7, 2026-11-24)
         await open('you')
-        await look('You', null, 2)
+        // (one name since 2026-12-03: the screen's title is in the top bar now, and it is the tab's word, not a name)
+        await look('You', null, 1)
 
         // STATS (cities, markets, merchant houses), RANK, ROUTES, THE COMPENDIUM
         await open('stats')

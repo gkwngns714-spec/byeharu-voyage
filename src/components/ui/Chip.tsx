@@ -44,8 +44,10 @@ export function Chip({
       aria-pressed={on}
       onClick={onClick}
       className={[
-        'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-chip px-3 text-t-caption transition',
-        on ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-ink-muted',
+        // 2026-12-03, the port's chip: a ruled pill on the desk; lit, a brass edge and a brass wash. The edge is 1 px and the weight is
+        // the same in both states, so lighting a chip moves nothing in a wrapping row (the owner's law: a press only selects).
+        'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-chip border px-3.5 text-t-label transition',
+        on ? 'border-accent bg-accent-soft text-ink' : 'border-ink/20 bg-surface text-ink-muted hover:text-ink',
         className,
       ].join(' ')}
       {...rest}
@@ -106,7 +108,7 @@ export function Segmented<T extends string>({
       label={label}
       columns={cols}
       words={words}
-      className={['rounded-control bg-bg/60 p-1 ring-1 ring-inset ring-edge', six && !words ? 'sm:grid-cols-6' : '', fill ? 'w-full' : 'w-fit max-w-full', className].filter(Boolean).join(' ')}
+      className={['rounded-control bg-night-deep/60 p-1 ring-1 ring-inset ring-hairline', six && !words ? 'sm:grid-cols-6' : '', fill ? 'w-full' : 'w-fit max-w-full', className].filter(Boolean).join(' ')}
     >
       {segments.map((s) => {
         const on = s.id === value
@@ -117,7 +119,7 @@ export function Segmented<T extends string>({
             type="button"
             aria-selected={on}
             onClick={() => onChange(s.id)}
-            className={`${tileCellClass()} min-w-11 ${s.icon ? 'flex-col gap-0.5 py-1' : ''} ${on ? 'bg-surface-2 text-ink shadow-raise' : 'text-ink-muted'}`}
+            className={`${tileCellClass()} min-w-11 ${s.icon ? 'flex-col gap-0.5 py-1' : ''} ${on ? 'bg-accent-soft text-ink ring-1 ring-inset ring-plate-edge' : 'text-ink-muted hover:text-ink'}`}
             data-face-mark={s.icon}
           >
             {s.icon && <Icon name={s.icon} size={18} strokeWidth={on ? 1.9 : 1.5} className={on ? 'text-accent' : ''} />}

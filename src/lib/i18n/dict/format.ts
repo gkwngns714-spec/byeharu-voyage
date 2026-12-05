@@ -35,6 +35,8 @@ export const formatDict = defineDict({
     gameToday: '{day} {month} {year}',
     m0: 'January', m1: 'February', m2: 'March', m3: 'April', m4: 'May', m5: 'June',
     m6: 'July', m7: 'August', m8: 'September', m9: 'October', m10: 'November', m11: 'December',
+    mon0: 'Jan', mon1: 'Feb', mon2: 'Mar', mon3: 'Apr', mon4: 'May', mon5: 'Jun',
+    mon6: 'Jul', mon7: 'Aug', mon8: 'Sep', mon9: 'Oct', mon10: 'Nov', mon11: 'Dec',
     Spring: 'Spring', Summer: 'Summer', Autumn: 'Autumn', Winter: 'Winter',
   },
   ko: {

@@ -53,7 +53,6 @@ export function BountyBoard({ read }: { read: PirateBounties | null }) {
   return (
     <PageSplit
       data-testid="rank-bounties-page"
-      stickySide
       main={
         <ListPanel
           look="card"

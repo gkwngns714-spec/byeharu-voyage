@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
+import { openMoves } from './hqMoves.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
@@ -95,12 +96,14 @@ for (const glass of [
       const button = (await page.getByTestId('hq-bridge-rate').boundingBox())!
       const fig = (await figure.boundingBox())!
       expect(fig.y + fig.height, 'the rate stands out of its button').toBeLessThanOrEqual(button.y + button.height + 0.5)
+      await openMoves(page)
       const moves = page.getByTestId('hq-move')
       await expect(moves.first()).toBeVisible({ timeout: 180_000 })
       for (const m of await moves.all()) {
         const title = (await m.getByTestId('hq-move-title').boundingBox())!
         const right = (await m.getByTestId('hq-move-figure').boundingBox())!
-        expect(title.x + title.width, `"${await m.getByTestId('hq-move-title').innerText()}" runs under its figure`).toBeLessThanOrEqual(right.x + 0.5)
+        // beside it on one line, the title ends before its figure; under 360 px the figure has its own line under the title
+        if (right.y < title.y + title.height) expect(title.x + title.width, `"${await m.getByTestId('hq-move-title').innerText()}" runs under its figure`).toBeLessThanOrEqual(right.x + 0.5)
       }
     })
   })

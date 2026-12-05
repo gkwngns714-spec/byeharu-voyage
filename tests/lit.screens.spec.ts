@@ -96,8 +96,8 @@ for (const locale of LOCALES) {
       test.use({ locale, viewport: glass })
 
       test("the yard's hull tiles: a tonnage is one line and no name is turned inside a word", async ({ page }) => {
-        await open(page, 'port')
-        await page.getByRole('tablist', { name: translate(lang, 'desk.cityBuildings') }).getByRole('tab', { name: translate(lang, 'town.f_building_yard'), exact: true }).click()
+        await open(page, 'city?place=port')
+        await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
         const yard = page.getByTestId('port-yard')
         await expect(yard).toBeVisible({ timeout: 60_000 })
         await settled(yard)
@@ -157,35 +157,8 @@ for (const locale of LOCALES) {
   test.describe(`lit screens — ${locale} at 320×640`, () => {
     test.use({ locale, viewport: { width: 320, height: 640 } })
 
-    test("the HQ's title: the name and the kind are one line each, the kind under the name where they do not fit", async ({ page }) => {
-      await open(page, 'city')
-      await expect(page.getByTestId('city-building-grid')).toBeVisible({ timeout: 120_000 })
-      const read = await page.evaluate(() => {
-        const set = (id: string, text: string) => {
-          const el = document.querySelector(`[data-testid="${id}"]`)
-          if (!el) return null
-          const node = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text | null
-          if (!node) return null
-          node.data = text
-          const r = document.createRange()
-          r.selectNodeContents(node)
-          const rects = [...r.getClientRects()].filter((b) => b.width > 0.5)
-          return { lines: new Set(rects.map((b) => Math.round(b.top))).size, box: el.getBoundingClientRect() }
-        }
-        set('city-name', 'Port Royal')
-        set('city-kind', 'Island capital')
-        const name = set('city-name', 'Port Royal')
-        const kind = set('city-kind', 'Island capital')
-        if (!name || !kind) return null
-        const over = kind.box.left < name.box.right - 1 && kind.box.right > name.box.left + 1 && kind.box.top < name.box.bottom - 1 && kind.box.bottom > name.box.top + 1
-        return { name: name.lines, kind: kind.lines, over, right: Math.max(name.box.right, kind.box.right), glass: window.innerWidth }
-      })
-      expect(read, 'the HQ draws no title with a kind').not.toBeNull()
-      expect(read!.name, `${locale}: "Port Royal" stands on ${read!.name} lines`).toBe(1)
-      expect(read!.kind, `${locale}: "Island capital" stands on ${read!.kind} lines`).toBe(1)
-      expect(read!.over, `${locale}: the kind stands over the name`).toBe(false)
-      expect(read!.right, `${locale}: the title stands past the glass`).toBeLessThanOrEqual(read!.glass)
-    })
+    // the HQ's title (the city's name and its kind) went with the old frame (2026-12-03): the city's name is the top bar's place, printed
+    // whole there (tests/nav.geometry.spec.ts, the bar's place at 320)
 
     test('five choices keep their words inside their own cells', async ({ page }) => {
       // THE CODEX'S FIVE FACES: the game's set of five since Trade's face strip went (2026-11-16, #755: City · Invest · Report
@@ -303,7 +276,7 @@ for (const locale of LOCALES) {
     test.describe(`lit screens, the bar and the pickers — ${locale} at ${glass.width}×${glass.height}`, () => {
       test.use({ locale, viewport: glass })
 
-      test('the top bar gives way whole: the date is not cut and nothing on its right side is cut in half', async ({ page }) => {
+      test('the top bar keeps its date and its purse whole, whatever the purse', async ({ page }) => {
         await open(page, 'fleets')
         await expect(page.getByTestId('fleet-row').first()).toBeVisible()
         const faults = await page.evaluate(() => {
@@ -312,17 +285,25 @@ for (const locale of LOCALES) {
           const node = document.createTreeWalker(purse, NodeFilter.SHOW_TEXT).nextNode() as Text
           for (const figure of ['240,000', '99,960,000']) {
             node.data = figure
-            const box = document.querySelector('[data-testid="top-bar-right"]')!.getBoundingClientRect()
-            const date = document.querySelector('[data-testid="game-date"]')!.parentElement!
+            // the date and the purse take their room first (src/app/TopBar.tsx): both stand wholly in the bar, neither cut
+            const box = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect()
+            const date = document.querySelector('[data-testid="bar-date"]') as HTMLElement
             if (date.scrollWidth > date.clientWidth + 1) out.push(`purse ${figure}: the date and hour are cut (${date.scrollWidth} > ${date.clientWidth})`)
-            for (const id of ['purse', 'kst-clock', 'kst-word']) {
+            for (const id of ['purse', 'bar-date']) {
+              const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
+              const b = el?.getBoundingClientRect()
+              const whollyOn = !!b && b.width > 0 && b.left >= box.left - 0.5 && b.right <= box.right + 0.5 && b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5
+              if (!whollyOn) out.push(`purse ${figure}: ${id} is not whole on the bar`)
+            }
+            // what is only sometimes true (owed, a gift) gives way whole: wholly on its line, or wholly off it
+            const line = document.querySelector('[data-testid="top-bar-extras"]')!.getBoundingClientRect()
+            for (const id of ['owed', 'gift-toast']) {
               const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
               if (!el || el.getClientRects().length === 0) continue
               const b = el.getBoundingClientRect()
-              const whollyOff = b.top >= box.bottom - 0.5
-              const whollyOn = b.left >= box.left - 0.5 && b.right <= box.right + 0.5 && b.bottom <= box.bottom + 0.5
+              const whollyOff = b.top >= line.bottom - 0.5
+              const whollyOn = b.left >= line.left - 0.5 && b.right <= line.right + 0.5 && b.bottom <= line.bottom + 0.5
               if (!whollyOff && !whollyOn) out.push(`purse ${figure}: ${id} is cut in half`)
-              if (id === 'purse' && !whollyOn) out.push(`purse ${figure}: the purse is not on the bar`)
             }
             if (document.documentElement.scrollWidth > window.innerWidth) out.push(`purse ${figure}: the page scrolls sideways`)
           }

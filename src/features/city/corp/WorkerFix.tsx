@@ -20,7 +20,7 @@ function PaidRow({ fix, row, fleet, names, nowMs, onPress }: { fix: PaidFix; row
         q.none ? (
           <WorkerRow row={row} names={names} nowMs={nowMs} onPress={onPress} />
         ) : (
-          <WorkerRow row={row} names={names} nowMs={nowMs} pill={word(fix, q.cost)} fixCost={q.cost} onPress={q.cost !== null && !q.busy ? () => q.send() : onPress} />
+          <WorkerRow row={row} names={names} nowMs={nowMs} pill={word(fix, q.cost)} fixCost={q.cost} folds={!(q.cost !== null && !q.busy)} onPress={q.cost !== null && !q.busy ? () => q.send() : onPress} />
         )
       }
     </QuoteNow>
@@ -37,7 +37,7 @@ function WreckRow({ row, fleet, names, nowMs, onPress }: { row: Row; fleet: Flee
     <WreckNow fleet={fleet}>
       {(step) => {
         const w = word(step)
-        return <WorkerRow row={row} names={names} nowMs={nowMs} pill={w.pill} note={w.note} fixKind={step.kind} fixCost={step.fee} onPress={step.press !== null && !step.busy ? step.press : onPress} />
+        return <WorkerRow row={row} names={names} nowMs={nowMs} pill={w.pill} note={w.note} fixKind={step.kind} fixCost={step.fee} folds={!(step.press !== null && !step.busy)} onPress={step.press !== null && !step.busy ? step.press : onPress} />
       }}
     </WreckNow>
   )
@@ -50,6 +50,6 @@ export function FixableRow({ row, names, nowMs, onPress }: { row: Row; names: Ac
   const fleet = useWorld((s) => (isPaidFix(fix) || fix === 'wreck' ? (s.fleets.find((f) => f.id === row.id) ?? null) : null))
   if (fix === 'wreck') return fleet ? <WreckRow row={row} fleet={fleet} names={names} nowMs={nowMs} onPress={onPress} /> : <WorkerRow row={row} names={names} nowMs={nowMs} onPress={onPress} />
   if (isPaidFix(fix)) return fleet ? <PaidRow fix={fix} row={row} fleet={fleet} names={names} nowMs={nowMs} onPress={onPress} /> : <WorkerRow row={row} names={names} nowMs={nowMs} onPress={onPress} />
-  if (fix !== null) return <WorkerRow row={row} names={names} nowMs={nowMs} pill={word(fix)} onPress={fixPressOf(fix, row.id)} />
+  if (fix !== null) return <WorkerRow row={row} names={names} nowMs={nowMs} pill={word(fix)} folds={false} onPress={fixPressOf(fix, row.id)} />
   return <WorkerRow row={row} names={names} nowMs={nowMs} onPress={onPress} />
 }

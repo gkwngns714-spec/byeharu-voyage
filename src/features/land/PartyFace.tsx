@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bar, Button, Card, Countdown, Empty, Figure, Icon, Note, PageSplit, Row, Segmented, goodIcon } from '../../components/ui'
+import { Bar, Button, Countdown, Crate, DeskBlock, Empty, Figure, FigurePair, Hairline, JETTY_CARD_CLASS, Note, PageSplit, Plate, Row, Segmented } from '../../components/ui'
 import { formatDucats, formatInt } from '../../lib/format'
 import { properName, useLocale, useT } from '../../lib/i18n'
 import { cmdLandCollect, cmdLandHome, cmdLandPack, cmdLandRepeat, cmdLandTool, type LandDone, type LandView, type Refusal } from '../../lib/rpc'
@@ -20,6 +20,9 @@ type Lit = Extract<LandView, { company: true }>
 // along as the trip bar under it; the Storage lists each good by its mark.
 
 /** A good's name in the reader's language: the catalogue's (the snapshot's English, names/goods.ts in Korean), else the code. */
+/** The tools' Buy presses: one width, so the column of them is one edge whatever each price reads. */
+const BUY_CLASS = 'w-40'
+
 function useGoodName(): (code: string | null) => string {
   const goods = useWorld((s) => s.goodByCode)
   return (code) => (code ? properName('good', code, goods[code]?.name ?? code) : '')
@@ -76,54 +79,49 @@ export function PartyFace({ v }: { v: Lit }) {
   const make = !!terms?.take   // 0461: a make job, at home
   const site = make ? v.home.name : siteWord(locale, p.region ?? v.home.region, terms?.skill === 'woodcutting' ? 'woods' : 'mines', v.regions)
 
+  const waits = pr.new + p.waiting
   const main = (
-    <Card icon="mountain" title={`${t('land.party')} · ${site}`} data-testid="land-party">
-      <div className="mb-2 overflow-hidden rounded-tile border border-edge">
-        <LandSite at={fill} out={out} far={out && terms !== null && !terms.home} make={make} />
-      </div>
-      <Row
-        label={<span data-testid="land-phase" data-phase={pr.phase}>{pr.stopped ? t('land.stopped') : phaseWord(locale, pr.phase, make)}</span>}
-        value={out ? <span className="text-t-body text-ink">{goodName(p.good)}</span> : undefined}
-        hairline={false}
-      >
-        <Bar pct={fill} label={t('land.trip')} tone="accent" className="mt-1" />
-      </Row>
-      <Row
-        mark={<Icon name="hold" size={20} className="text-accent" />}
-        label={make ? t('land.made') : t('land.packs')}
-        value={
-          <span className="tabular-nums" data-testid="land-packs">
-            {terms ? (make ? `${formatInt(pr.turns)} / ${formatInt(terms.last ?? 0)}` : `${formatInt(pr.in_packs)} / ${formatInt(terms.p)}`) : '0'}
-          </span>
-        }
-      />
-      <Row
-        mark={<Icon name="history" size={20} className="text-accent" />}
-        label={t('land.homeIn')}
-        value={
-          homeAt && out ? (
-            <Countdown untilMs={Date.parse(homeAt)} nowMs={nowMs} className="tabular-nums" />
-          ) : (
-            <span className="text-ink-muted">{t('land.idle')}</span>
-          )
-        }
-      />
-      <Row
-        mark={<Icon name="crate" size={20} className="text-accent" />}
-        label={t('land.toBook')}
-        value={
-          <span className="tabular-nums" data-testid="land-to-book">
-            {formatInt(pr.new + p.waiting)} {pr.new + p.waiting > 0 ? goodName(p.good ?? p.waiting_good) : ''}
-            {Object.keys(p.found_waiting).length > 0 ? ` · ${foundWord(p.found_waiting, goodName)}` : ''}
-          </span>
-        }
-      />
-      {/* 0458: Repeat, the party goes out again by itself (on) or comes home after the trip under way (off) */}
-      <Row
-        label={t('land.repeat')}
-        end
-        hairline={false}
-        value={
+    <section className={JETTY_CARD_CLASS} data-card="" data-testid="land-party">
+      {/* THE PICTURE: the site, the party on its road, and two plates: where it is, and what it is doing */}
+      <LandSite at={fill} out={out} far={out && terms !== null && !terms.home} make={make}>
+        <span className="absolute top-2 left-2 flex max-w-[55%]">
+          <Plate label={t('land.party')} name>
+            {site}
+          </Plate>
+        </span>
+        <span className="absolute top-2 right-2 flex max-w-[42%]">
+          <Plate label={out ? goodName(p.good) : undefined}>
+            <span data-testid="land-phase" data-phase={pr.phase}>
+              {pr.stopped ? t('land.stopped') : phaseWord(locale, pr.phase, make)}
+            </span>
+          </Plate>
+        </span>
+      </LandSite>
+      <div className="flex min-w-0 flex-col gap-3 p-3 lg:p-4">
+        <Bar pct={fill} size="tall" label={t('land.trip')} tone="accent" />
+        {/* THE THREE FIGURES: what it carries, when it is home, what waits to be collected */}
+        <div className="grid min-w-0 grid-cols-3 gap-3">
+          <FigurePair
+            label={make ? t('land.made') : t('land.packs')}
+            value={
+              <span data-testid="land-packs">
+                {terms ? (make ? `${formatInt(pr.turns)} / ${formatInt(terms.last ?? 0)}` : `${formatInt(pr.in_packs)} / ${formatInt(terms.p)}`) : '0'}
+              </span>
+            }
+          />
+          <FigurePair
+            label={t('land.homeIn')}
+            value={homeAt && out ? <Countdown untilMs={Date.parse(homeAt)} nowMs={nowMs} className="tabular-nums" /> : <span className="text-ink-muted">{t('land.idle')}</span>}
+          />
+          <FigurePair label={t('land.toBook')} value={<span data-testid="land-to-book-n">{formatInt(waits)}</span>} tone={waits > 0 ? 'accent' : 'ink'} />
+        </div>
+        {/* what waits, by name: the good and the rare finds (the line's room is held, so a Collect moves nothing) */}
+        <p className="min-h-5 text-t-caption break-words tabular-nums text-ink-muted" data-testid="land-to-book">
+          {[waits > 0 ? `${formatInt(waits)} ${goodName(p.good ?? p.waiting_good)}` : '', foundWord(p.found_waiting, goodName)].filter(Boolean).join(' · ')}
+        </p>
+        <Hairline />
+        <div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <span className="text-t-label font-semibold text-ink-muted">{t('land.repeat')}</span>
           <span data-testid="land-repeat" data-on={p.repeat ? 'true' : 'false'}>
             <Segmented<'on' | 'off'>
               segments={[
@@ -138,115 +136,90 @@ export function PartyFace({ v }: { v: Lit }) {
               columns={2}
             />
           </span>
-        }
-      />
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button
-          variant="primary"
-          busy={busy === 'collect'}
-          disabled={busy !== null || nothingWaits}
-          onClick={() => press('collect', () => cmdLandCollect())}
-          data-testid="land-collect"
-        >
-          {t('land.collect')}
-        </Button>
-        <Button
-          variant="secondary"
-          busy={busy === 'home'}
-          disabled={busy !== null || !out || pr.state === 'returning'}
-          onClick={() => press('home', () => cmdLandHome())}
-          data-testid="land-home"
-        >
-          {t('land.home')}
-        </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="primary" size="lg" busy={busy === 'collect'} disabled={busy !== null || nothingWaits} onClick={() => press('collect', () => cmdLandCollect())} data-testid="land-collect">
+            {t('land.collect')}
+          </Button>
+          <Button variant="secondary" size="lg" busy={busy === 'home'} disabled={busy !== null || !out || pr.state === 'returning'} onClick={() => press('home', () => cmdLandHome())} data-testid="land-home">
+            {t('land.home')}
+          </Button>
+        </div>
+        <div className="min-h-6" data-testid="land-refusal-slot">
+          {refusal ? (
+            <Note tone="danger" code={refusal.code} figures={refusal.figures}>
+              {refusal.sentence}
+            </Note>
+          ) : found ? (
+            <Note tone="success" data-testid="land-found">
+              {t('land.found', { list: foundWord(found, goodName) })}
+            </Note>
+          ) : back ? (
+            <Note tone="neutral" data-testid="land-back">
+              {t('land.back', { list: foundWord(back, goodName) })}
+            </Note>
+          ) : null}
+        </div>
+        {out && terms && !terms.home && (
+          <p className="text-t-caption break-words text-ink-faint" data-testid="land-far-line">
+            {`${t('land.far')} · ${regionWord(locale, p.region, v.regions)} · ${t('land.passage')} ${(terms.via ? portNameOf(ports, terms.via) : '')}`}
+          </p>
+        )}
       </div>
-      {/* the refusal's place is always there, so a refusal never moves what is under it */}
-      <div className="mt-2 min-h-6" data-testid="land-refusal-slot">
-        {refusal ? (
-          <Note tone="danger" code={refusal.code} figures={refusal.figures}>
-            {refusal.sentence}
-          </Note>
-        ) : found ? (
-          <Note tone="success" data-testid="land-found">
-            {t('land.found', { list: foundWord(found, goodName) })}
-          </Note>
-        ) : back ? (
-          <Note tone="neutral" data-testid="land-back">
-            {t('land.back', { list: foundWord(back, goodName) })}
-          </Note>
-        ) : null}
-      </div>
-      {out && terms && !terms.home && (
-        <p className="mt-1 break-words text-t-caption text-ink-faint" data-testid="land-far-line">
-          {`${t('land.far')} · ${regionWord(locale, p.region, v.regions)} · ${t('land.passage')} ${(terms.via ? portNameOf(ports, terms.via) : '')}`}
-        </p>
-      )}
-    </Card>
+    </section>
   )
 
   const stored = Object.entries(v.stored).filter(([, n]) => n > 0)
   const side = (
     <>
-      <Card icon="crate" title={t('land.stored')} data-testid="land-stored">
+      <DeskBlock icon="crate" title={t('land.stored')} data-testid="land-stored">
         {stored.length === 0 ? (
-          // an empty store is a drawn crate and its one line (visual pass 2): it was a lone grey "0" under the title
-          <Empty icon="crate">{t('city.cargoEmpty')}</Empty>
+          <Empty bare>{t('city.cargoEmpty')}</Empty>
         ) : (
           stored.map(([code, n], i) => (
             <Row
               key={code}
-              mark={<Icon name={goodIcon(code, goods[code]?.category ?? '')} size={20} className="text-accent" />}
+              mark={<Crate code={code} category={goods[code]?.category ?? ''} size="sm" />}
               label={goodName(code)}
-              value={<span className="tabular-nums">{formatInt(n)}</span>}
+              value={<span className="font-semibold tabular-nums">{formatInt(n)}</span>}
               hairline={i < stored.length - 1}
             />
           ))
         )}
         <p className="mt-1 text-t-caption text-ink-faint">{`${v.home.name} · ${t('land.awayHours', { n: v.away_hours })}`}</p>
-      </Card>
-      <Card icon="pick" title={t('land.tools')} data-testid="land-tools">
+      </DeskBlock>
+      <DeskBlock icon="pick" title={t('land.tools')} aside={<span data-testid="land-purse"><span className="sr-only">{`${t('land.purse')} `}</span><Figure value={formatDucats(v.purse)} /></span>} data-testid="land-tools">
         {v.tools.map((tool) => (
           <Row
             key={tool.code}
             label={t('land.faster', { n: tool.speed_pct })}
             end
             hairline
+            className="py-4!"
             value={
               tool.owned ? (
-                <span className="text-t-label text-success">{t('land.owned')}</span>
+                <span className="text-t-label font-semibold text-accent">{t('land.owned')}</span>
               ) : (
-                <Button
-                  variant="secondary"
-                  busy={busy === 'tool'}
-                  disabled={busy !== null}
-                  onClick={() => press('tool', () => cmdLandTool(tool.code))}
-                  data-testid={`land-tool-${tool.code}`}
-                >
+                <Button variant="secondary" busy={busy === 'tool'} disabled={busy !== null} onClick={() => press('tool', () => cmdLandTool(tool.code))} className={BUY_CLASS} data-testid={`land-tool-${tool.code}`}>
                   {`${t('land.buy')} ${formatDucats(tool.price)}`}
                 </Button>
               )
             }
           />
         ))}
-        {/* 0458: the mules: what a trip carries now, and the next mule for coin (the last bought, "Full") */}
         <Row
           label={t('land.mules')}
           end
           hairline={false}
+          className="py-4!"
           data-testid="land-mules"
           value={
             v.packs.next ? (
-              <Button
-                variant="secondary"
-                busy={busy === 'pack'}
-                disabled={busy !== null}
-                onClick={() => press('pack', () => cmdLandPack())}
-                data-testid="land-mule-buy"
-              >
+              <Button variant="secondary" busy={busy === 'pack'} disabled={busy !== null} onClick={() => press('pack', () => cmdLandPack())} className={BUY_CLASS} data-testid="land-mule-buy">
                 {`${t('land.buy')} ${formatDucats(v.packs.next.price)}`}
               </Button>
             ) : (
-              <span className="text-t-label text-success">{t('land.full')}</span>
+              <span className="text-t-label font-semibold text-accent">{t('land.full')}</span>
             )
           }
         >
@@ -256,20 +229,16 @@ export function PartyFace({ v }: { v: Lit }) {
               : t('land.packsN', { n: formatInt(v.packs.now) })}
           </span>
         </Row>
-        <p className="mt-1 text-t-caption text-ink-faint" data-testid="land-purse">
-          {`${t('land.purse')} `}
-          <Figure value={formatDucats(v.purse)} />
-        </p>
-      </Card>
-      <Card icon="crew" title={`${t('land.here')} · ${regionWord(locale, v.site.region, v.regions)}`} data-testid="land-here">
+      </DeskBlock>
+      <DeskBlock icon="crew" title={`${t('land.here')} · ${regionWord(locale, v.site.region, v.regions)}`} data-testid="land-here">
         {v.site.parties.filter((x) => !x.mine).length === 0 ? (
-          <Empty icon="crew">{t('land.nobody')}</Empty>
+          <Empty bare>{t('land.nobody')}</Empty>
         ) : (
           v.site.parties
             .filter((x) => !x.mine)
             .map((x, i, all) => <Row key={x.company} label={x.company} value={phaseWord(locale, x.phase)} hairline={i < all.length - 1} />)
         )}
-      </Card>
+      </DeskBlock>
     </>
   )
 

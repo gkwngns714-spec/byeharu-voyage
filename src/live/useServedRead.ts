@@ -54,7 +54,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { RpcResult } from '../lib/rpc'
-import { peekResource, readResource, type Freshness } from '../store/resourceCache'
+import { peekLastResource, peekResource, readResource, type Freshness } from '../store/resourceCache'
 import { useWorld } from './worldStore'
 
 export interface ServedRead<V> {
@@ -96,6 +96,9 @@ export interface ServedReadOptions<V = unknown> {
   freshMs?: Freshness<V>
   /** False for a DRY RUN (`cmd.preview*`): a write rolled back, never remembered. Default true. */
   cache?: boolean
+  /** KEEP ACROSS A REMOUNT (row 250, as live/liveRead.ts `keep`): a new mount draws this question's last answer at once, however old,
+   *  while its own ask refreshes it; never one dropped by an act of hers (resourceCache.ts peekLastResource). Needs `name`. */
+  keep?: boolean
 }
 
 /**
@@ -108,7 +111,7 @@ export interface ServedReadOptions<V = unknown> {
 export function useServedRead<V>(
   subject: string | null,
   ask: () => Promise<RpcResult<V>>,
-  { question = subject, trigger, name, freshMs = worldBeatFresh, cache = true }: ServedReadOptions<V> = {},
+  { question = subject, trigger, name, freshMs = worldBeatFresh, cache = true, keep = false }: ServedReadOptions<V> = {},
 ): ServedRead<V> {
   // The world's read: a new one re-asks the same question — unless the caller names its own trigger.
   const worldBeat = useWorld((s) => s.readAt) ?? 0
@@ -163,6 +166,9 @@ export function useServedRead<V>(
   // answered — the tab-switch rule. After a mutation the cache is empty and this waits instead.
   const remembered = key ? peekResource<V>(key) : undefined
   if (remembered !== undefined) return { view: remembered, loading: false, stale: false }
+  // a read that keeps: its last answer, past its lifetime, drawn while this mount's ask refreshes it
+  const kept = keep && key && (answer === null || answer.subject !== subject) ? peekLastResource<V>(key) : undefined
+  if (kept !== undefined) return { view: kept, loading: false, stale: false }
   // Nothing of THIS subject's has been answered yet: wait, and show none of another subject's.
   if (answer === null || answer.subject !== subject) return WAITING
   // The last answer stands while the next read of the same subject — the same question on the

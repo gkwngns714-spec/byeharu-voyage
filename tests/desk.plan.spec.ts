@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
-import { pressFirstPricedCard, pressNearCity } from './deskMap.fixture'
+import { openGood, pressFirstPricedCard, pressNearCity } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // SAIL & BUY, DRIVEN (owner row 229; the trip's lines since docs/COMMAND_REDESIGN.md §2) — on a local build, at the phone:
@@ -12,7 +12,7 @@ import { pressFirstPricedCard, pressNearCity } from './deskMap.fixture'
 
 test.use({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
 
-test('Sail & buy from a city she is not at is queued whole and stands on Trade', async ({ page, request, baseURL }) => {
+test('a trip from a city she is not at is queued whole and stands on Trade', async ({ page, request, baseURL }) => {
   test.setTimeout(420_000)
   test.skip(
     !(await reachable(request, baseURL ?? '')),
@@ -24,11 +24,17 @@ test('Sail & buy from a city she is not at is queued whole and stands on Trade',
   await expect(face.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
   const city = await pressNearCity(face)
   await expect(face.getByTestId('trade-board')).toHaveAttribute('data-docked', 'false')
-  await pressFirstPricedCard(face)
+  // 2026-12-03 (the port renewal): a good pressed at another city opens its best paying sale as a trip (Buy & sell); a good with no paying
+  // sale opens the trip there alone (Sail & buy). The one-ended trip is pinned here: the first good whose row names no paying sale; with none,
+  // the trip that sells, and its SELL is then the queue's last line.
+  const plain = face.locator('[data-testid="trade-good"][data-buy]:not(:has([data-testid="trade-good-sale"] .text-success))')
+  const oneEnded = (await plain.count()) > 0
+  if (oneEnded) await openGood(face, (await plain.first().getAttribute('data-good'))!, 'buy')
+  else await pressFirstPricedCard(face)
 
   const act = page.getByTestId('trade-act')
-  await expect(act).toHaveAttribute('data-act', 'sail-buy')
-  await expect(act).toHaveText('Sail & buy', { timeout: 60_000 })
+  await expect(act).toHaveAttribute('data-act', oneEnded ? 'sail-buy' : 'buy-sell')
+  await expect(act).toHaveText(oneEnded ? 'Sail & buy' : 'Buy & sell', { timeout: 60_000 })
   await expect(page.getByTestId('trade-sell-list')).toHaveCount(0)
   await expect(page.getByTestId('plan-days')).not.toContainText('—', { timeout: 60_000 })
   await act.click()
@@ -54,7 +60,8 @@ test('Sail & buy from a city she is not at is queued whole and stands on Trade',
       { timeout: 90_000, message: 'no SAIL there' },
     )
     .toBe(true)
-  expect(texts.some((t) => /sell/i.test(t)), 'a Sail & buy wrote a SELL').toBe(false)
+  if (oneEnded) expect(texts.some((t) => /sell/i.test(t)), 'a Sail & buy wrote a SELL').toBe(false)
+  else expect(/sell/i.test(texts[texts.length - 1]), "a Buy & sell's SELL is not last").toBe(true)
   expect(texts.some((t) => /provision/i.test(t)), "the plan wrote a PROVISION line: supplies are the SAIL's own (0225)").toBe(false)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })

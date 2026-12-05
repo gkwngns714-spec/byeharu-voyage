@@ -36,9 +36,10 @@ async function pressKeepsPlace(page: Page, target: Locator, tray: string) {
 }
 
 async function yard(page: Page) {
-  await page.goto('port')
+  // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
+  await page.goto('city?place=port')
   await ready(page)
-  await page.getByRole('tablist', { name: 'City buildings' }).getByRole('tab', { name: 'Build', exact: true }).click()
+  await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
   await expect(page.getByTestId('port-yard')).toBeVisible({ timeout: 60_000 })
   // S8: the hulls not buildable here and now wait under one "More" row (the crown hulls are built abroad, at Lisbon)
   await page.getByTestId('yard-more').click()
@@ -127,9 +128,9 @@ koreanDescribe('the words, in Korean', () => {
   test('the yard and the Codex at 390', async ({ page, request, baseURL }, info) => {
     test.setTimeout(170_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-    await page.goto('port')
+    await page.goto('city?place=port')
     await ready(page)
-    await page.getByRole('tablist').getByRole('tab', { name: '건조', exact: true }).click()
+    await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
     await page.getByTestId('yard-more').click()
     await expect(page.getByTestId('hull-navire').getByTestId('hull-crown')).toHaveText('화물선')
     await expect(page.getByTestId('hull-galion').getByTestId('hull-crown')).toHaveText('군함')

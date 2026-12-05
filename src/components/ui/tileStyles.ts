@@ -87,7 +87,8 @@ export const WRAP_ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x
 
 /** A pressable tile's tone: lit (accent wash and ring) or at rest. One recipe for TileChoice and the desk's From here tiles. */
 export function tileToneClass(on: boolean): string {
-  return on ? 'bg-accent-soft text-accent ring-1 ring-accent' : 'bg-surface-2 text-ink-muted hover:text-ink'
+  // 2026-12-03, the port: a chosen tile is brass-edged with the brass halo; at rest it is a ruled cell of the desk.
+  return on ? 'bg-accent-soft text-ink ring-2 ring-accent shadow-halo' : 'bg-surface-2 text-ink-muted ring-1 ring-edge hover:text-ink'
 }
 
 /** One line under the Buy & sell plan (Also load, If attacked): a label and its presses, wrapping on a phone. */

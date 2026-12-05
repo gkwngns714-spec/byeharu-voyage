@@ -7,8 +7,6 @@ export const fleetsDict = defineDict({
     // THE LIST PANEL'S TITLE (the sheets-grow slice, 2026-11-02): how many fleets the panel holds, the way RANK counts its captains.
     count: { one: '{n} fleet', other: '{n} fleets' },
     // THE TITLE'S FIGURES (slice 5, 2026-11-23; the side card "Your company" folded into them): the count of fleets under sail.
-    underway: 'Under way',
-    worstHull: 'worst, {pct}',
     unfolded: '{name} unfolded',
     howFar: 'voyage progress',
     unitMiles: 'miles',
@@ -105,12 +103,15 @@ export const fleetsDict = defineDict({
     storesSpace: 'Supply room',
     holdFigure: '{pct} · {tons} {word}',
     holdShare: '{what}, {pct}',
+    // the renewal's fleet card (2026-12-03): one word per idea
+    send: 'Send',
+    hold: 'Hold',
+    holdEmpty: 'Hold empty',
+    income: 'Income',
   },
   ko: {
     noFleets: '선단 없음',
     count: { one: '선단 {n}개', other: '선단 {n}개' },
-    underway: '항해 중',
-    worstHull: '최악, {pct}',
     unfolded: '{name} 펼침',
     howFar: '항해 진행',
     unitMiles: '해리',

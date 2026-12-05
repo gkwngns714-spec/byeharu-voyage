@@ -6,8 +6,6 @@ export const commandDict = defineDict({
   en: {
     loading: 'Loading…',
     noFleets: 'No fleets yet.',
-    officeFaces: 'Office faces',
-    f_city: 'City',
     f_invest: 'Invest',
     f_report: 'Report',
     supplies: 'Supplies',
@@ -162,6 +160,7 @@ export const commandDict = defineDict({
     lvLevel: 'Level {n}',
     lvOf: '/ {max}',
     lvTop: 'Top level',
+    lvClosed: 'Not open',
     lvNextGift: 'Next +{n}',
     lvOpens: 'Opens: {what}',
     lvSeas: '{n} seas',
@@ -187,8 +186,6 @@ export const commandDict = defineDict({
   ko: {
     loading: '불러오는 중…',
     noFleets: '아직 선단 없음.',
-    officeFaces: '사무소 분류',
-    f_city: '도시',
     f_invest: '투자',
     f_report: '보고',
     supplies: '보급',

@@ -13,6 +13,8 @@ export const youDict = defineDict({
     // F5: the room the company has (world.house_room), one line, a link to Fleets
     // 2026-11-22 second play-test: "Ships 1 / 4" here beside Fleets' "Ships each 1 / 2" read as two counts of one thing; this is every fleet's room together
     room: 'Fleets {a} / {b} · All ships {c} / {d}',
+    // the picture at the head of You, for assistive tech: her harbour with her ships at anchor
+    picture: '{name}: ships at anchor',
   },
   ko: {
     noCompany: '아직 회사 없음.',

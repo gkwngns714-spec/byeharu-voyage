@@ -175,7 +175,6 @@ export function GoodsFace({ query, search }: { query: string; search: ReactNode 
       {wide ? (
         <PageSplit
           data-testid="codex-goods"
-          stickySide
           main={list}
           side={
             <>

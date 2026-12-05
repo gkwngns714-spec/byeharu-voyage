@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openOfficeFace } from './desk.fixture'
+import { openHqSheet } from './desk.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -263,7 +263,7 @@ test('Stats: a city row opens its page with its kind in the title and the People
   await rows.first().click()
   const cityPage = page.getByTestId('stats-city-page')
   await expect(cityPage).toBeVisible({ timeout: 60_000 })
-  await expect(cityPage.locator('h1')).toContainText(name)
+  await expect(cityPage.getByTestId('detail-title')).toContainText(name)
   const kindWord = (await page.getByTestId('stats-city-page-kind').innerText()).trim()
   expect(allowed.has(kindWord), `the page's kind word "${kindWord}"`).toBe(true)
   await expect(page.getByTestId('stats-city-people')).toBeVisible({ timeout: 60_000 })
@@ -284,7 +284,7 @@ test('Stats: a city row opens its page with its kind in the title and the People
 // ── ROW 296: THE REPORT'S DAY AND WEEK ───────────────────────────────────────────────────────────
 test('Report: its spans and its bars are real days (row 296)', async ({ page, request, baseURL }) => {
   await open(page, request, baseURL, 'command')
-  await openOfficeFace(page, /^(Report|보고)$/)
+  await openHqSheet(page, 'report')
   await expect(page.getByTestId('report-spans')).toBeVisible({ timeout: 60_000 })
   await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 60_000 })
   const spans = (await page.getByTestId('report-spans').getByRole('tab').allInnerTexts()).map((s) => s.trim())

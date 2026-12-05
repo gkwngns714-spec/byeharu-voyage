@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, DetailPage, Field, Hint, Note } from '../../components/ui'
+import { Button, DetailPage, Field, Hint, Note, Paper } from '../../components/ui'
 import { cmdRenameCompany } from '../../lib/rpc'
 import type { Refusal } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
@@ -52,7 +52,13 @@ function RenamePage({ name: current, free, onClose }: { name: string; free: bool
   return (
     <DetailPage title={t('profile.renameTitle')} onClose={onClose} data-testid="company-rename-page">
       {free ? (
-        <>
+        <Paper
+          foot={
+            <Button variant="primary" size="lg" className="w-full" busy={busy} disabled={toSend.length < 3 || toSend === current} onClick={save} data-testid="company-rename-save">
+              {t('profile.renameSave')}
+            </Button>
+          }
+        >
           <Field
             icon={null}
             value={name}
@@ -64,19 +70,17 @@ function RenamePage({ name: current, free, onClose }: { name: string; free: bool
             }}
             aria-label={t('found.nameQ')}
             autoComplete="off"
+            className="font-name"
             data-testid="company-rename-name"
           />
-          <Hint className="mt-2">{t('found.nameRule')}</Hint>
-          <Hint className="mt-1">{t('profile.renameOnce')}</Hint>
-          <Button className="mt-3 w-full" busy={busy} disabled={toSend.length < 3 || toSend === current} onClick={save} data-testid="company-rename-save">
-            {t('profile.renameSave')}
-          </Button>
+          <Hint>{t('found.nameRule')}</Hint>
+          <Hint>{t('profile.renameOnce')}</Hint>
           {refusal && (
-            <Note tone="danger" code={refusal.code} figures={refusal.figures} className="mt-3">
+            <Note tone="danger" code={refusal.code} figures={refusal.figures}>
               {refusal.sentence}
             </Note>
           )}
-        </>
+        </Paper>
       ) : (
         <p className="text-t-body text-ink" data-testid="company-rename-used">
           {t('profile.renameUsed')}

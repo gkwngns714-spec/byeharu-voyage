@@ -32,8 +32,9 @@ export function FleetTotals({ fleet }: { fleet: FleetView }) {
         </span>
       )}
       {s.slowest && (
-        <span className="break-words" data-testid="fleet-total-slowest">
-          {t('fleets.slowest')} <span className="text-ink">{s.slowest.name}</span> <span className="tabular-nums">{formatKnots(s.slowest.speed)}</span>
+        // three pieces that wrap BETWEEN each other, never one long inline run across lines (a narrow fold, 320 px)
+        <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1 break-words" data-testid="fleet-total-slowest">
+          <span>{t('fleets.slowest')}</span> <span className="text-ink">{s.slowest.name}</span> <span className="tabular-nums">{formatKnots(s.slowest.speed)}</span>
         </span>
       )}
       {s.short_crew.length > 0 && (

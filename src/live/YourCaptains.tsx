@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { BackLayer, Button, Clip, Empty, Facts, FactsLine, ListHeading, Note, Row, Tray } from '../components/ui'
+import { BackLayer, Button, Clip, Empty, Facts, ListHeading, Note, Row, Tray } from '../components/ui'
 import { cmdCaptainTraitsSet, cmdPromoteCaptain } from '../lib/rpc'
 import type { Refusal, YourCaptain } from '../lib/rpc'
 import { formatInt } from '../lib/format'
@@ -10,7 +10,8 @@ import { CaptainAshore, CaptainDismiss, CaptainPlacesLine, CaptainUpgrades, Capt
 import { useWorld } from './worldStore'
 import { t as tl } from '../lib/i18n'
 import { ROLE_ORDER, jobWord, roleKeyWord, roleOf, roleRank, roleWord, traitWorks } from './captainWords'
-import { CaptainPortrait, LevelRing, LevelRings, TraitChips } from './captainLook'
+import { CaptainPortrait, LevelRing, TraitChips } from './captainLook'
+import { Mark } from './LevelTiles'
 import { levelsThatMatter } from './captainMarks'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -38,9 +39,9 @@ import { levelsThatMatter } from './captainMarks'
 export function CaptainRows({ face }: { face: YourCaptainsFace }) {
   const { captains, press, places, honor } = face
   if (captains.length === 0) {
-    // nobody hired yet: a drawn tricorne over the one line (visual pass 2), not a grey sentence alone
+    // nobody hired yet: ONE quiet line on the desk (the renewal, 2026-12-04: it was a box inside the block's box)
     return (
-      <Empty icon="captain" className="my-1" data-testid="your-captains-none">
+      <Empty bare data-testid="your-captains-none">
         {tl('books.noCaptains')}
       </Empty>
     )
@@ -66,33 +67,46 @@ export function CaptainRows({ face }: { face: YourCaptainsFace }) {
             {role === '' ? tl('books.captains') : roleKeyWord(role)}
           </ListHeading>
           {list.length === 0 && <Row label={tl('books.roleEmpty')} tone="muted" hairline={false} data-testid="captain-role-empty" />}
-          {[...list]
-            .sort((a, b) => (b.grade_ord ?? 0) - (a.grade_ord ?? 0) || a.name.localeCompare(b.name))
-            .map((c, i) => {
-              // muted when her job is one nothing reads yet
-              const job = c.traits?.[0]
-              const takesEffect = job ? traitWorks(job) : false
-              // VISUAL SLICE 6 (2026-11-23): her plate (role hat, tongue tint, grade in the corner); under her name, her two levels that
-              // matter as rings, then her job and her ship. The rings stand on line 2, not beside the name: at 320 a name's longest word
-              // ("Bartholomäus") and two rings do not fit one line. The cabin and her job's per cent are on her sheet.
-              return (
-                <Row
-                  key={c.code}
-                  mark={<CaptainPortrait captain={c} />}
-                  label={<Clip>{c.name}</Clip>}
-                  tone={takesEffect ? 'default' : 'muted'}
-                  chevron
-                  onClick={() => press(c.code)}
-                  hairline={i < list.length - 1}
-                  data-testid="your-captain"
-                >
-                  <FactsLine>
-                    <LevelRings captain={c} size={20} />
-                    <Facts items={[jobWord(c.job_word), c.ship ?? (c.party != null ? tl('land.leads') : tl('books.ashore'))]} />
-                  </FactsLine>
-                </Row>
-              )
-            })}
+          {/* HER CAPTAINS AS PLATES IN A ROW (the renewal, 2026-12-04): each her portrait (role hat, tongue tint, grade in the corner)
+              with her name whole beside it, her two levels that matter as a mark and a figure, her job and her ship. As many to a
+              line as fit; a press opens her sheet in the tray. Muted when her job is one nothing reads yet. */}
+          {list.length > 0 && (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-x-4 gap-y-1 pb-2">
+              {[...list]
+                .sort((a, b) => (b.grade_ord ?? 0) - (a.grade_ord ?? 0) || a.name.localeCompare(b.name))
+                .map((c) => {
+                  const job = c.traits?.[0]
+                  const takesEffect = job ? traitWorks(job) : false
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => press(c.code)}
+                      className={`flex min-h-14 min-w-0 items-center gap-3 py-1 text-left hover:text-accent ${takesEffect ? '' : 'text-ink-muted'}`}
+                      data-testid="your-captain"
+                    >
+                      <CaptainPortrait captain={c} size={48} />
+                      <span className="min-w-0 flex-1">
+                        <Clip className="font-name text-t-body">{c.name}</Clip>
+                        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-t-caption text-ink-muted">
+                          <span className="inline-flex items-center gap-2" data-testid="captain-rings">
+                            {levelsThatMatter(c).map((l) => (
+                              <span key={l.track} className="inline-flex items-center gap-1 tabular-nums" data-testid={`captain-ring-${l.track}`} data-level={l.level}>
+                                <span className="text-accent">
+                                  <Mark code={l.track} size={14} />
+                                </span>
+                                {formatInt(l.level)}
+                              </span>
+                            ))}
+                          </span>
+                          <Facts items={[jobWord(c.job_word), c.ship ?? (c.party != null ? tl('land.leads') : tl('books.ashore'))]} />
+                        </span>
+                      </span>
+                    </button>
+                  )
+                })}
+            </div>
+          )}
         </Fragment>
       ))}
     </>

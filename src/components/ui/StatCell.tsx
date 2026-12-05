@@ -47,7 +47,7 @@ export function StatCell({
   format,
   text,
   unit,
-  size = 'figure',
+  size: sizeAsked,
   tone = 'ink',
   delta,
   trend,
@@ -97,6 +97,10 @@ export function StatCell({
   // line takes what the figure leaves, so a flat one was a hairline from the number to the card's edge and read as a stray
   // rule ("Who holds it", every holder whose money stood still). The figure already says it. The plain cell keeps its line.
   const flat = trend !== undefined && trend.every((v) => v === trend[0])
+  // A STATEMENT LINE'S FIGURE IS THE LINE'S OWN SIZE (2026-12-03): the figure face is 26 px bold now, and `130,305,000 🪙` beside
+  // `Merchant purses` no longer fits a phone's card line (measured 108 + 16 + 208 px in 324: the label broke in two and stood 10 px
+  // off the figure). A line of a list reads label · value, as a Row does; the block's one figure (`stacked`, `cell`) keeps the figure face.
+  const size = sizeAsked ?? (look === 'line' ? 'body' : 'figure')
   const drawn = trend !== undefined && trend.length > 1 && !(flat && look !== 'cell')
   // `text` wins: a caller that has a reading which is NOT a number ("—", "locked") passes it
   // beside the value it would otherwise have counted to.

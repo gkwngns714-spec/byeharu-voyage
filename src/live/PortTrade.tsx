@@ -1,9 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Field, Figure, Note, Row, TradeTray, useWide, type TradePick } from '../components/ui'
+import { Field, Figure, Note, Row } from '../components/ui'
 import { FulfilTray } from './FulfilTray'
-import { CityGoodTrades } from './CityGoodTrades'
-import { HaggleThread } from './HaggleThread'
-import { ManifestPanel } from './ManifestPanel'
 import { QuayLedger } from './QuayLedger'
 import { RequestBoard } from './RequestBoard'
 import { StepQuestion } from './StepQuestion'
@@ -11,16 +8,11 @@ import { TradeFaces } from './TradeFaces'
 import { useTradeFace } from './tradeFace'
 import { useStepOrder } from './useStepOrder'
 import { fleetCargoByCode } from '../domain/fleet'
-import { useManifestPreview } from './useManifestPreview'
-import { usePriceSeries } from './usePriceSeries'
-import { useTrendNews } from './useChartNews'
 import { useRequests } from './useRequests'
-import { useWorld } from './worldStore'
-import { useTrade } from './useTrade'
 import { fold, foldedMatch } from '../lib/text'
 import { formatVoyageDays } from '../lib/format'
-import type { FleetView, ManifestLine, MarketGood, SnapshotPort, TradeRequest } from '../lib/rpc'
-import { linesFor, useManifest } from '../store/manifest'
+import type { FleetView, MarketGood, SnapshotPort, TradeRequest } from '../lib/rpc'
+import { useManifest } from '../store/manifest'
 import { useT } from '../lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -82,14 +74,12 @@ import { useT } from '../lib/i18n'
 // docked is not this file's at all — PortScreen mounts the read-only ledger (PortPrices.tsx).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
-type Slot =
-  | { kind: 'basket' }
-  | { kind: 'none' }
-  | { kind: 'supplies' }
-  | { kind: 'pick'; pick: TradePick }
-  | { kind: 'request'; request: TradeRequest }
+// 2026-12-03 (the port renewal): A PRICE PRESSED OPENS THE ONE TRADE SURFACE (features/command/buysell/Bill.tsx) through `onTrade`, on
+// every caller (HQ's sheet, the Office's City). The tray this face opened itself (TradeTray, its haggle thread and its basket stage) is
+// deleted: it could no longer be reached. What stays here is the ledger, the supplies row and the request board.
+type Slot = { kind: 'none' } | { kind: 'supplies' } | { kind: 'request'; request: TradeRequest }
 
-const BASKET: Slot = { kind: 'basket' }
+const NONE: Slot = { kind: 'none' }
 
 export function PortTrade({
   goods,
@@ -103,22 +93,12 @@ export function PortTrade({
   fleet: FleetView
   /** This harbour — its culture, printed only where it refuses a good (§6). */
   port: SnapshotPort
-  /** X1 (live/tradeOnDesk.ts): a price pressed opens the Trade desk instead of the tray here, and no basket stands. */
-  onTrade?: (good: MarketGood, intent: 'buy' | 'sell') => void
+  /** A price pressed: THE trade surface opens for that good and side (HQ's sheet). */
+  onTrade: (good: MarketGood, intent: 'buy' | 'sell') => void
 }) {
   const t = useT()
   const [filter, setFilter] = useState('')
-  const [slot, setSlot] = useState<Slot>(BASKET)
-  // The quantity is this screen's; the tray owns the default and materialises it through
-  // `onChange`, so no rule is spelt here.
-  const [qty, setQty] = useState<number | null>(null)
-  const wide = useWide()
-
-  const pick = slot.kind === 'pick' ? slot.pick : null
-  // the tray's chart carries its news (owner row 216); the card a dot opens stands beside the tray, out of the flow
-  const { trend: history, card: newsCard } = useTrendNews(port.id, pick?.good.good_id ?? null, usePriceSeries(port.id, pick?.good.good_id ?? null))
-  // A unit's bulk is a catalogue fact; the market row does not carry it, the snapshot does.
-  const goodByCode = useWorld((s) => s.goodByCode)
+  const [slot, setSlot] = useState<Slot>(NONE)
   const aboard = useMemo(() => fleetCargoByCode(fleet), [fleet])
   // WHICH FACE — shared with the read-only board (tradeFace.ts). The request board is read on
   // the world's beat whatever face is up: a fresh board on turning to it is the reader's due.
@@ -139,43 +119,8 @@ export function PortTrade({
   // THE OPEN REQUEST, as the board now serves it: its price and its budget move while the tray stands. One gone from the board keeps its last row; the tray's dry run says why.
   const openRequest = slot.kind === 'request' ? (board.view?.contracts.find((r) => r.id === slot.request.id) ?? slot.request) : null
   const settleReceipt = useManifest((s) => s.settle)
-
-  // CLOSING ANYTHING RETURNS TO THE BASKET — the one rule, for the pick, the supplies and the
-  // receipt alike.
-  const toBasket = () => {
-    setSlot(BASKET)
-    setQty(null)
-  }
-  const open = (good: MarketGood, intent: 'buy' | 'sell') => {
-    if (onTrade) {
-      onTrade(good, intent)
-      return
-    }
-    setQty(null)
-    setSlot({ kind: 'pick', pick: { good, intent } })
-  }
-
-  // THE BASKET: this fleet's lines at this port, priced once. The stage press carries the
-  // quantity the tray materialised — the same figure on the tray's button.
-  const lines = useManifest((s) => linesFor(s, fleet.id, port.code))
-  const stageOnBasket = useManifest((s) => s.stage)
-  const preview = useManifestPreview(fleet.id, port.code, lines)
-  const stage = (n: number) => {
-    if (!pick || n <= 0) return
-    stageOnBasket(fleet.id, port.code, { side: pick.intent, good: pick.good.code, qty: n })
-    toBasket()
-  }
-  const edit = (line: ManifestLine) => {
-    const good = goods.find((g) => g.code === line.good)
-    if (!good) return
-    open(good, line.side)
-    setQty(line.qty)
-  }
-
-  const trade = useTrade(fleet, pick?.intent ?? 'buy', pick?.good ?? null, qty, toBasket, stage)
-  const provision = useStepOrder(fleet, 'PROVISION', slot.kind === 'supplies', toBasket)
-
-  const shown = slot.kind === 'none' && wide ? 'basket' : slot.kind
+  const shut = () => setSlot(NONE)
+  const provision = useStepOrder(fleet, 'PROVISION', slot.kind === 'supplies', shut)
 
   return (
     <>
@@ -184,10 +129,7 @@ export function PortTrade({
         label={t('trade.supplies')}
         value={<Figure value={formatVoyageDays(fleet.endurance_days)} />}
         chevron
-        onClick={() => {
-          setQty(null)
-          setSlot({ kind: 'supplies' })
-        }}
+        onClick={() => setSlot({ kind: 'supplies' })}
         data-testid="quay-stores"
       />
 
@@ -211,18 +153,15 @@ export function PortTrade({
           aboard={aboard}
           docked
           pick={slot.kind === 'request' ? slot.request.id : null}
-          onPick={(request) => {
-            setQty(null)
-            setSlot({ kind: 'request', request })
-          }}
+          onPick={(request) => setSlot({ kind: 'request', request })}
           at={port.code}
         />
       ) : (
         <QuayLedger
           goods={matching}
           aboard={aboard}
-          pick={pick}
-          onPick={open}
+          pick={null}
+          onPick={onTrade}
           empty={
             <Note tone="neutral" className="mt-3">
               {t(face === 'sell' ? 'trade.noCargoSell' : 'trade.noMatch')}
@@ -236,58 +175,23 @@ export function PortTrade({
           fleet={fleet}
           request={openRequest}
           aboard={aboard[openRequest.good] ?? 0}
-          onClose={toBasket}
+          onClose={shut}
           onSettled={(receipt) => {
             settleReceipt(fleet.id, port.code, receipt)
-            toBasket()
+            shut()
           }}
         />
       )}
 
-      {pick && (
-        <TradeTray
-          pick={pick}
-          quay={{ aboard: aboard[pick.good.code] ?? 0, bulk: goodByCode[pick.good.code]?.bulk ?? 1, culture: port.culture, history }}
-          trade={trade}
-          qty={{ value: qty, onChange: setQty }}
-          onClose={toBasket}
-        >
-          {/* Keyed per pick, so a thread never carries another good's (or the other side's) turns. */}
-          <HaggleThread
-            key={`${pick.good.code}:${pick.intent}`}
-            fleetId={fleet.id}
-            good={pick.good}
-            side={pick.intent}
-            preview={trade.act.preview}
-          />
-          {/* Who bought what (0227, owner row 211) — the same list PORT's price tray shows. */}
-          <CityGoodTrades portId={port.id} goodId={pick.good.good_id} refresh={fleet.version} />
-        </TradeTray>
-      )}
-      {newsCard}
-
-      {shown === 'supplies' && (
+      {slot.kind === 'supplies' && (
         <StepQuestion
           fleet={fleet}
           port={port}
           step={provision}
           onClose={() => {
-            toBasket()
+            shut()
             provision.reset()
           }}
-        />
-      )}
-
-      {shown === 'basket' && !onTrade && (
-        <ManifestPanel
-          fleet={fleet}
-          port={port}
-          goods={goods}
-          preview={preview}
-          onEdit={edit}
-          onBuy={(good) => open(good, 'buy')}
-          onSell={(good) => open(good, 'sell')}
-          onClose={() => setSlot({ kind: 'none' })}
         />
       )}
     </>

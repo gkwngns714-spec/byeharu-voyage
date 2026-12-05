@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, DetailPage, Icon, KEEP_WORDS_CLASS, Note, Row } from '../../components/ui'
+import { Button, DetailPage, FOLD, FoldMark, KEEP_WORDS_CLASS, Note, Row } from '../../components/ui'
 import { PortFlag } from '../../live/PortFlag'
 import { useWorld } from '../../live/worldStore'
 import { formatDucats, formatInt } from '../../lib/format'
@@ -27,12 +27,13 @@ export function HqCityName({ port, onOpen }: { port: SnapshotPort; onOpen: () =>
     <button
       type="button"
       onClick={onOpen}
+      {...FOLD}
       aria-label={`${port.name}: ${t('hq.cities')}`}
       className="-my-2 flex min-h-11 min-w-11 items-center gap-1 text-left"
       data-testid="hq-city-switch"
     >
       {name}
-      <Icon name="chevron" size={18} className="shrink-0 rotate-90 text-ink-muted" />
+      <FoldMark size={18} className="text-ink-muted" />
     </button>
   )
 }

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Icon } from './Icon'
 import { KEEP_WORDS_CLASS } from './tileStyles'
-import { DetailFoldContext, notePress } from './foldPlace'
+import { TRAIL_FIGURE_CLASS } from './typography'
+import { DetailFoldContext, notePress, ownScrollCount, pressedTrigger, scrollAtPress, scrollerOf } from './foldPlace'
 import { useT } from '../../lib/i18n'
 
 // HQ's folds (foldPlace.ts says why and where). Three pieces: the provider HQ mounts, an area with its slot, and the fold itself.
@@ -10,12 +11,11 @@ import { useT } from '../../lib/i18n'
  *  known before the page mounts). */
 export function DetailFolds({ children }: { children: ReactNode }) {
   useEffect(() => {
-    const note = (e: Event) => notePress(e.target)
-    document.addEventListener('pointerdown', note, true)
-    document.addEventListener('click', note, true)
+    const note = (e: Event) => notePress(e)
+    const kinds = ['pointerdown', 'keydown', 'click', 'wheel', 'touchmove'] as const
+    for (const k of kinds) document.addEventListener(k, note, { capture: true, passive: true })
     return () => {
-      document.removeEventListener('pointerdown', note, true)
-      document.removeEventListener('click', note, true)
+      for (const k of kinds) document.removeEventListener(k, note, { capture: true })
     }
   }, [])
   return <DetailFoldContext.Provider value>{children}</DetailFoldContext.Provider>
@@ -33,43 +33,68 @@ export function FoldArea({ children, top = false, name, className }: { children?
   )
 }
 
-/** The box that scrolls round `el` (HQ's page), or the document's. */
-function scrollerOf(el: HTMLElement): HTMLElement {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const y = getComputedStyle(p).overflowY
-    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p
-  }
-  return document.scrollingElement as HTMLElement
+/** THE FOLD MARK (owner 2026-12-02: *"i can't distinguish which to fold"*): the one small chevron every control that opens a fold wears
+ *  (with `FOLD`, foldPlace.ts): right while it is closed, down while its fold stands (index.css turns it by `aria-expanded`). The only
+ *  place the mark is drawn; a control that does not fold wears none. */
+export function FoldMark({ size = 16, className = '' }: { size?: number; className?: string }) {
+  return <Icon name="chevron" size={size} className={`fold-mark shrink-0 ${className}`} />
 }
 
-/** OPENED, a fold is brought into view; CLOSED, HQ is back where she left it (the scroll it had at the press), however it was closed. */
+/** WHILE A FOLD STANDS, THE CONTROL THAT OPENED IT IS OPEN: `aria-expanded` true (index.css lights it), false again when the fold
+ *  goes, however it goes. The one place this is set, for every fold at once. */
+function useTriggerLit() {
+  useLayoutEffect(() => {
+    const trigger = pressedTrigger()
+    trigger?.setAttribute('aria-expanded', 'true')
+    return () => trigger?.setAttribute('aria-expanded', 'false')
+  }, [])
+}
+
+/** OPENED, A FOLD SCROLLS NOTHING (2026-12-03, the review of the port's foundation; the owner's law: a press never moves what is
+ *  under the finger). It used to bring itself into view (`scrollIntoView`): measured on HQ at 390x844, pressing Report moved Report
+ *  209 px up the glass, Invest 121, a ledger row 252. That is deleted: the control lit above the fold (`aria-expanded`, the turned
+ *  chevron) says it is open, and the page is the player's to scroll.
+ *  CLOSED, HQ IS BACK WHERE SHE LEFT IT (the owner's S1 law, 2026-11-24: after the close, HQ's scroll is exactly as it was at the
+ *  press), however it was closed: she may have scrolled down a long fold before closing it (tests/hq.inplace.spec.ts,
+ *  tests/hq.away.spec.ts). */
 function useScrollBack(ref: RefObject<HTMLElement | null>) {
   // a LAYOUT effect: the scroll is given back in the same commit that takes the fold away (a frame later, a read of HQ between the two
   // saw it moved: hq.away on CI, 2026-12-02); the scroll she had is still in range while the fold stands, and after it goes
   useLayoutEffect(() => {
     const el = ref.current
     const scroller = el ? scrollerOf(el) : null
-    const was = scroller?.scrollTop ?? null
-    el?.scrollIntoView({ block: 'nearest' })
+    // where the page stood at the press that opened it (foldPlace.ts scrollAtPress), else where it stands now
+    const was = scroller ? (scrollAtPress(scroller) ?? scroller.scrollTop) : null
     return () => {
-      if (scroller && was !== null) scroller.scrollTop = was
+      if (!scroller || was === null) return
+      scroller.scrollTop = was
+      // and once more on the next frame, after the close has committed and laid out (a box under her that shrank with the fold may
+      // have clamped the scroll for that frame); never over a scroll of her own made since
+      const own = ownScrollCount()
+      requestAnimationFrame(() => {
+        if (ownScrollCount() === own && scroller.scrollTop !== was) scroller.scrollTop = was
+      })
     }
   }, [ref])
 }
 
-/** A tray unfolded in place (HQ's trade): in flow, brought into view, and HQ's scroll given back when it closes, as a fold's. */
+/** The fold's left edge: the accent line that ties an open fold to the control lit above it. */
+const FOLD_EDGE = 'border-l-2 border-accent pl-2'
+
+/** A tray unfolded in place (HQ's trade): in flow, under what was pressed, and HQ's scroll given back when it closes, as a fold's. */
 export function InFold({ children, ...rest }: { children: ReactNode } & { 'data-testid'?: string; 'data-detail-fold'?: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useScrollBack(ref)
+  useTriggerLit()
   return (
-    <div ref={ref} {...rest}>
+    <div ref={ref} {...rest} className={`${FOLD_EDGE} ${rest.className ?? ''}`}>
       {children}
     </div>
   )
 }
 
-/** THE FOLD: a page's title, figure and word over its content, inline, with a close (the page's back: `data-detail-back`). It scrolls
- *  itself into view when it opens; what stands above it does not move. It is a fold area itself. */
+/** THE FOLD: a page's title, figure and word over its content, inline, with a close (the page's back: `data-detail-back`). It opens
+ *  under what was pressed and scrolls nothing; closed, HQ's scroll is as it was at the press. It is a fold area itself. */
 export function DetailFold({
   title,
   figure,
@@ -87,6 +112,7 @@ export function DetailFold({
   const t = useT()
   const ref = useRef<HTMLElement>(null)
   useScrollBack(ref)
+  useTriggerLit()
   return (
     <section
       ref={ref}
@@ -94,16 +120,16 @@ export function DetailFold({
       aria-label={typeof title === 'string' ? title : undefined}
       data-detail-page=""
       data-detail-fold=""
-      className="@container my-3 scroll-mt-3 rounded-card border border-accent/40 bg-surface text-ink shadow-sheet"
+      className="@container my-3 rounded-sheet border border-l-[3px] border-hairline border-l-accent bg-surface text-ink"
       {...rest}
     >
       {/* the title, its figure and word turn onto a second line before the close is pushed off a 320-px glass */}
-      <header className="flex min-h-12 items-center gap-2 border-b border-edge pl-3 pr-1">
+      <header className="flex min-h-12 items-center gap-2 border-b border-hairline pl-3 pr-1">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5 py-1">
           <h2 data-name="" className={`min-w-0 flex-1 ${KEEP_WORDS_CLASS} text-t-heading font-semibold`}>
             {title}
           </h2>
-          {figure !== undefined && <span className="shrink-0 text-t-body font-semibold tabular-nums text-ink">{figure}</span>}
+          {figure !== undefined && <span className={TRAIL_FIGURE_CLASS}>{figure}</span>}
           {word !== undefined && <span className="shrink-0 text-t-caption text-ink-muted">{word}</span>}
         </div>
         <button
