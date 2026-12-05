@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Hint, Row, SheetSection, Skyline, skylineOf, Tray, TrayTitle, seaName, type TrayDetent } from '../../components/ui'
+import { Button, Row, SheetSection, Skyline, skylineOf, Tray, TrayTitle, seaName, useWide, type TrayDetent } from '../../components/ui'
 import { useWorld } from '../../live/worldStore'
 import { PortFlag } from '../../live/PortFlag'
 import { CHART_CHROME, GoToLink } from '../../chart'
@@ -35,6 +35,13 @@ import { useLocale, useT } from '../../lib/i18n'
 //
 // `CHART_CHROME` for the two reasons every piece of chrome on this chart carries it: a press here
 // never pans, and the label planner keeps a harbour's name from under it.
+//
+// ON A PHONE IT IS A SHORT SHEET, NOT A PAGE OVER THE CHART (review 2026-12-06, phone #9: "the harbour panel covers the whole map";
+// b-port.md deletes "the full-screen harbour panel that hid the map"): below the wide break the tray is docked at the chart's foot,
+// standing on the tab bar, at its peek (the name, its line, Send fleet) with the chart above it; Send fleet lifts it to half, and
+// its handle drags it (up to the glass under the top bar) or down to close. From the wide break it is the side panel, as before.
+const SHEET_CLASS = 'bottom-[var(--nav-h)]! max-h-[calc(100dvh-var(--bar-h)-var(--nav-h))]'
+
 export function SendFleet({
   dest,
   sea = null,
@@ -57,6 +64,7 @@ export function SendFleet({
 }) {
   const t = useT()
   const locale = useLocale()
+  const wide = useWide()
   const [detent, setDetent] = useState<TrayDetent>('peek')
   const open = detent !== 'peek'
   const flow = useSendFleet(dest, open)
@@ -78,11 +86,8 @@ export function SendFleet({
   // harbour for a city, alone for a point of open sea.
   const sendSection = open && (
     <SheetSection heading={t('map.yourFleets')} data-testid="map-send-fleets">
-      {/* WHY THE TRACK WILL NOT TOUCH THE QUAY (0076): the marker leaves the triangle for a point
-          up to 67.7 nm out, and a player who was not told reads that as a bug. Said only where a
-          passage is being chosen — above the lists it was the first line of every city (2026-10-15,
-          "stupid useless info"). The wording is domain/passage's. */}
-      {flow.roads && <Hint data-testid="map-send-roads">{flow.roads}</Hint>}
+      {/* No anchorage sentence ("Ends at the anchorage, 23.3 miles offshore."): the renewal deletes every sentence on the Map
+          (docs/design/renewal-2026-12-03/b-port.md; review 2026-12-06, desktop #14, phone #9). */}
       {flow.fleets.length === 0 && (
         <Row tone="muted" hairline={false} label={t('map.noFleetsYet')} data-testid="map-send-none" />
       )}
@@ -111,7 +116,8 @@ export function SendFleet({
 
   return (
     <Tray
-      mode="side"
+      mode={wide ? 'side' : 'docked'}
+      className={wide ? '' : SHEET_CLASS}
       detent={detent}
       onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
       title={

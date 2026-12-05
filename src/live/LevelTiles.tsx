@@ -162,7 +162,7 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
             <>
               <span className="whitespace-nowrap tabular-nums">{t('command.lvExpOf', { a: formatInt(s.points), b: formatInt(s.next_at) })}</span>
               {gift > 0 && (
-                <span className="whitespace-nowrap text-accent" data-testid="levels-gift" data-value={gift}>
+                <span className="text-accent" data-testid="levels-gift" data-value={gift}>
                   {t('command.lvNextGift', { n: formatInt(gift) })}
                 </span>
               )}
@@ -172,9 +172,10 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
         {/* WHAT THE NEXT LEVEL OPENS: the chevron, the level, and the served benefit's own phrase */}
         {opens && (
           <span className="flex items-start gap-1 text-t-caption text-ink-muted" data-testid="levels-next-opens" data-level={opens.level}>
-            <span className="flex shrink-0 items-center gap-0.5 tabular-nums text-accent">
+            {/* "Level 3: Room for one more fleet" (review 2026-12-06, desktop #18: a bare "3" beside a chevron said nothing) */}
+            <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap tabular-nums text-accent">
               <Icon name="levelUp" size={12} />
-              {formatInt(opens.level)}
+              {`${t('command.lvLevel', { n: formatInt(opens.level) })}:`}
             </span>
             <span className="min-w-0 break-words">{opens.what}</span>
           </span>
@@ -191,7 +192,8 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
         >
           <Icon name="speed" size={14} className="shrink-0 text-accent max-[374px]:hidden" />
           <Icon name={way.icon} size={16} className="shrink-0" />
-          <span className="min-w-0 flex-1 break-keep">{way.word(locale)}</span>
+          {/* where it is earned, said ("Earn in Trade"; review 2026-12-06, desktop #18: nothing said what earns points) */}
+          <span className="min-w-0 flex-1 break-keep">{t('you.earnIn', { place: way.word(locale) })}</span>
           <Icon name="chevron" size={14} className="shrink-0" />
         </Link>
       )}

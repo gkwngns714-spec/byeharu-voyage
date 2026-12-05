@@ -81,6 +81,7 @@ export function WeekBoard({ read }: { read: HousesWeek | null }) {
           {read.board.length === 0 && <Row label={t('rank.empty')} tone="muted" hairline={false} />}
           <Podium
             label={t('rank.podium')}
+            unit={t('rank.profit')}
             steps={read.board.slice(0, 3).map((r) => ({
               key: `${r.position}-${r.company_name}`,
               place: r.position,

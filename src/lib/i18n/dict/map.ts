@@ -50,7 +50,7 @@ export const mapDict = defineDict({
     shipment: 'Shipment',
     nextCities: 'Next cities',
     hqHere: 'HQ here',
-    noShips: 'No ships here or coming.',
+    noShips: 'No ships',
     inPort: 'In port',
     incoming: 'Incoming',
     yours: 'yours',

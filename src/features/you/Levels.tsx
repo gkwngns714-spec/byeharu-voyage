@@ -45,7 +45,7 @@ export function YouLevelsDoor() {
         <Note tone="neutral">{t('command.lvNoCompany')}</Note>
       ) : (
         <Link to={LEVELS_ROUTE} className="-m-1 block min-h-11 rounded-control p-1 hover:bg-surface-2" aria-label={tabWord(locale, LEVELS_ROUTE)} data-testid="you-levels">
-          <span className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-x-2 gap-y-3">
+          <span className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-2 gap-y-3">
             {v.level_skills.skills.map((s) => {
               const name = levelName(locale, s.code, s.word)
               return (
@@ -54,6 +54,8 @@ export function YouLevelsDoor() {
                     <Mark code={s.code} size={22} />
                   </span>
                   <span className="text-t-title leading-none tabular-nums text-ink">{formatInt(s.level)}</span>
+                  {/* its name under it (review 2026-12-06, phone #21: twelve marks with numbers and no names) */}
+                  <span className="max-w-full text-center text-t-caption text-ink-muted" data-testid="you-level-name">{name}</span>
                   <Bar pct={levelFill(s)} size="thin" tone={s.counted ? 'accent' : 'neutral'} label={t('books.levelRing', { track: name, n: formatInt(s.level) })} className="w-full" />
                 </span>
               )

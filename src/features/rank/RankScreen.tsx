@@ -290,7 +290,7 @@ function Board({
             footer={mine !== null && !lines.onBoard ? <Hint>{t('rank.below', { n: formatInt(board.board_size) })}</Hint> : undefined}
             data-testid="rank-list"
           >
-            <Podium steps={podium} label={t('rank.podium')} />
+            <Podium steps={podium} label={t('rank.podium')} unit={t('rank.fame')} />
             {/* YOUR LINE, PINNED AT THE HEAD OF THE LIST (slice 8), whether you placed or stand off the board's end */}
             {mine !== null ? <Pinned>{row(mine, true)}</Pinned> : <Row label={t('rank.notRanked')} tone="muted" hairline={false} />}
             {/* EACH COMPANY ONCE: the podium holds the first three, the rows stand from the fourth (your line is pinned above, lit) */}

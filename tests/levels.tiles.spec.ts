@@ -48,8 +48,9 @@ const WORDS = {
     gift: (n: number) => `Reputation +${n}`,
     today: (a: number) => `Today ${a} / 300`,
     toGo: '25 to go',
-    fleet: '+1 fleet',
-    promote: 'Captain promotion to B',
+    // review 2026-12-06 (desktop #18): the rewards in plain words
+    fleet: 'Room for one more fleet',
+    promote: 'Captains can reach grade B',
     trade: /Buy or sell goods: 1 exp per 500/,
     noCap: 'No daily limit',
     perkFrom: 'Supplies cost 1% less: from level 4',

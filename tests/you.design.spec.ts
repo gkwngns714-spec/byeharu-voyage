@@ -96,6 +96,9 @@ for (const locale of LOCALES) {
         // (c) THE HIERARCHY
         for (const track of ['trading', 'exploration', 'combat'])
           if ((await page.getByTestId(`you-level-${track}`).count()) !== 1) failures.push(`${where}: (c) the ${track} level is not on the door`)
+        // review 2026-12-06 (phone #21): each level on the door is named under its mark, not twelve bare numbers
+        if (locale === 'en-US' && (await page.getByTestId('you-level-trading').getByTestId('you-level-name').innerText()).trim() !== 'Trading')
+          failures.push(`${where}: (c) the Trading level on the door has no name`)
         if (d.figures.length < 1) failures.push(`${where}: (c) no level figure is shown`)
         for (const f of d.figures) {
           if (f.font < 20) failures.push(`${where}: (c) the level figure is ${f.font} px — the law is 20`)

@@ -28,8 +28,11 @@ export interface PodiumStep {
 const STEP_MIN = 28
 const STEP_MAX = 84
 
-/** THE PODIUM: the first three rows of a board, second · first · third across, each on a step as tall as its figure against the first's. */
-export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: string }) {
+/** THE PODIUM: the first three rows of a board, second · first · third across, each on a step as tall as its figure against the first's.
+ *  `unit` names what the figure counts (Fame, Profit, Cities held) under it, and the step says its place in words ("Place 2"): bare,
+ *  the two read as "11 / 2" (review 2026-12-06, desktop #17). */
+export function Podium({ steps, label, unit }: { steps: readonly PodiumStep[]; label: string; unit: string }) {
+  const t = useT()
   const nationByCode = useWorld((s) => s.nationByCode)
   if (steps.length === 0) return null
   // AN ALL-ZERO BOARD HAS NO LEADER (2026-11-23, visual pass 3): three equal steps each reading "1" said three houses had won. The
@@ -56,13 +59,16 @@ export function Podium({ steps, label }: { steps: readonly PodiumStep[]; label: 
             <span className={`w-full min-w-0 text-t-label [overflow-wrap:anywhere] ${s.mine ? 'font-semibold text-accent' : 'text-ink'}`} data-testid="rank-podium-name">
               {s.name}
             </span>
-            <Figure value={s.text} tone={s.mine ? 'accent' : 'ink'} />
+            <span className="flex flex-col items-center">
+              <Figure value={s.text} tone={s.mine ? 'accent' : 'ink'} />
+              <span className="text-t-caption text-ink-muted" data-testid="rank-podium-unit">{unit}</span>
+            </span>
             <div
               className={`flex w-full items-start justify-center rounded-t-[10px] pt-1 ${s.mine ? 'bg-accent-soft' : 'bg-surface-2'}`}
               style={{ height }}
               aria-hidden="true"
             >
-              {s.place !== null && <span className={`text-t-label font-semibold tabular-nums ${s.mine ? 'text-accent' : 'text-ink-muted'}`}>{formatInt(s.place)}</span>}
+              {s.place !== null && <span className={`text-t-label font-semibold tabular-nums ${s.mine ? 'text-accent' : 'text-ink-muted'}`}>{t('rank.placeN', { n: formatInt(s.place) })}</span>}
             </div>
           </div>
         )

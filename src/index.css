@@ -1202,6 +1202,11 @@ html:lang(ko) body {
   transform: translateX(100%);
   visibility: hidden;
 }
+/* The harbour's short sheet on a phone (SendFleet.tsx, docked at the chart's foot) folds the same way, down past the bar. */
+[data-panels-folded] [data-tray-mode='docked'] {
+  transform: translateY(100%);
+  visibility: hidden;
+}
 
 /* §4.6: reduced motion collapses ALL of it to zero — the tokens first, so anything that reads
    them is already still, and then the sweep for whatever does not. */

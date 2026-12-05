@@ -53,7 +53,8 @@ export function Rank({ className = '' }: { className?: string }) {
         size="tall"
         label={title ? t('hq.rankStep', { n: formatInt(title.level), of: formatInt(title.max) }) : t('hq.rank')}
         // the figure's slot stands before the levels read lands, so the bar's line is one height (an empty slot would make it 10 px shorter)
-        figure={<span className="whitespace-nowrap text-t-caption tabular-nums text-ink-muted" aria-hidden>{title ? `${formatInt(title.level)} / ${formatInt(title.max)}` : ' '}</span>}
+        // the step said in words ("Rank 1 of 11", review 2026-12-06 desktop #12: a bare "1 / 11" said nothing)
+        figure={<span className="whitespace-nowrap text-t-caption tabular-nums text-ink-muted" aria-hidden data-testid="hq-rank-step">{title ? t('hq.rankStep', { n: formatInt(title.level), of: formatInt(title.max) }) : ' '}</span>}
       />
       <span className="min-h-[1.125rem] break-words text-t-caption text-ink-muted" data-testid="hq-rank-next" data-level={opening?.level}>
         {nextWord}

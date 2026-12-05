@@ -9,7 +9,7 @@
 // starts before it). Then, at 390 and at 1,280, at DPR 2:
 //   1. Stats → Overview: the world's money chart carries a dot on its time axis; pressing it opens the card (a Tray, out of the flow:
 //      the chart's card does not move by a pixel and nothing scrolls sideways), and the card says what happened, and what moved.
-//   2. Stats → News: the face lists the happening, newest first, beside 0347's own "News" update row (0433: the headline is the title alone); nothing scrolls sideways.
+//   2. Stats → News: the face lists the happening, newest first, and no migration's "Update" row (a developer's note, review 2026-12-06); nothing scrolls sideways.
 // It names NewsDots.tsx, NewsCard.tsx, useChartNews.tsx, News.tsx, Overview.tsx, SeriesChart.tsx and StatsScreen.tsx so CI's rule N selects it.
 
 import { test, expect, type Page } from '@playwright/test'
@@ -131,17 +131,10 @@ for (const glass of [PHONE, WIDE]) {
     await expect(items.first()).toBeVisible({ timeout: 60_000 })
     await expect(items.first().getByTestId('news-headline')).toHaveText(headline!.en)
     await expect(items.first().getByTestId('news-move')).toHaveText(headline!.move)
-    // 0347's own "News" update row is in the list too. The face shows 50 rows a page and the chain has posted more updates than that since
-    // 0347, so the row is reached as a player reaches it: by Older, until it is there (never more presses than the feed has pages).
-    const own = face.getByTestId('news-headline').filter({ hasText: /^News$/ })
-    for (let page = 0; page < 20 && (await own.count()) === 0; page++) {
-      const older = face.getByTestId('news-older')
-      await expect(older, 'the "News" row of 0347 is not listed, and there is no older page to ask for').toBeVisible({ timeout: 30_000 })
-      const had = await items.count()
-      await older.click()
-      await expect.poll(() => items.count(), { timeout: 30_000 }).toBeGreaterThan(had)
-    }
-    await expect(own).toHaveCount(1)
+    // A MIGRATION'S OWN "Update" ROW IS A DEVELOPER'S NOTE, NOT NEWS (review 2026-12-06, desktop #17, phone #25): the face lists none of
+    // them, though the feed serves them (0347's own "News" row among them)
+    await expect(face.locator('[data-testid="news-item"][data-kind="UPDATE"]')).toHaveCount(0)
+    await expect(face.getByTestId('news-headline').filter({ hasText: /^News$/ })).toHaveCount(0)
     // My cities: a fresh house lies at one city; this happening is the world's, so it is not hers
     await face.getByRole('tab', { name: 'My cities', exact: true }).click()
     await expect(face.getByTestId('news-headline').filter({ hasText: headline!.en })).toHaveCount(0, { timeout: 30_000 })

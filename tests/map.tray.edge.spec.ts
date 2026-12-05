@@ -19,8 +19,9 @@ const SIZES = [
   { name: '1440', width: 1440, height: 900 },
   { name: '1280', width: 1280, height: 800 },
   { name: '1024', width: 1024, height: 768 },
-  { name: 'phone', width: 390, height: 844 },
 ]
+// A PHONE NO LONGER SLIDES A PAGE OVER THE MAP (review 2026-12-06, phone #9): its harbour is a short sheet at the chart's foot, with the
+// chart above it (the last test of this file). The side panel's slide is the wide glass's.
 
 async function pressAPort(page: Page) {
   const pos = await page.evaluate(() => {
@@ -190,7 +191,6 @@ for (const size of SIZES) {
 // closing on nothing. At the real 240 ms it is a race, so the way out is held to 3 s here: the tap lands in it every time.
 const SLOW_EXIT = '.bv-slide-to-right { animation-duration: 3s !important; }'
 const HARBOUR_UNDER_TRAY = [
-  { name: 'phone', width: 390, height: 844, code: 'AGA', word: 'Agadir' },
   { name: '1440', width: 1440, height: 900, code: 'CEU', word: 'Ceuta' },
 ]
 
@@ -276,4 +276,38 @@ test('a close completes for a player who asks for reduced motion', async ({ page
   await expect(tray).toBeVisible()
   await tray.getByTestId('tray-close').first().click()
   await expect(tray).toHaveCount(0, { timeout: 2000 })
+})
+
+// ── A PHONE'S HARBOUR IS A SHORT SHEET (review 2026-12-06, phone #9; b-port.md deletes "the full-screen harbour panel that hid the map") ──
+// It stands at the chart's foot on the tab bar, at its peek, the chart above it whole; its handle lifts it and its ✕ closes it.
+test('a harbour on a phone opens a short sheet at the foot, the chart above it', async ({ page, request, baseURL }) => {
+  test.setTimeout(420_000)
+  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+  const glass = { width: 390, height: 844 }
+  await openTheMap(page, glass.width, glass.height)
+  await pressHarbour(page, 'CAD')
+  const tray = page.getByTestId('map-detail-tray')
+  await expect(tray).toContainText('Cadiz')
+  await expect(tray).toHaveAttribute('data-tray-mode', 'docked')
+  await expect(tray).toHaveAttribute('data-tray-detent', 'peek')
+  const nav = (await page.locator('nav').last().boundingBox())!
+  await expect(async () => {
+    const box = (await tray.boundingBox())!
+    expect(box.x).toBeCloseTo(0, 0)
+    expect(box.width).toBeCloseTo(glass.width, 0)
+    expect(box.y + box.height, 'the sheet covers the tab bar').toBeLessThanOrEqual(nav.y + 1)
+    expect(box.height, 'the sheet is not short').toBeLessThan(glass.height / 4)
+  }).toPass()
+  // Send fleet lifts it to half: the chart's upper half is still on the glass
+  await page.getByTestId('map-send-fleet').click()
+  await expect(tray).toHaveAttribute('data-tray-detent', 'half')
+  await expect(async () => expect((await tray.boundingBox())!.y).toBeGreaterThan(glass.height / 3)).toPass()
+  // the handle is a real control: a step down returns it to its peek
+  await tray.getByRole('button', { name: 'Resize' }).press('ArrowDown')
+  await expect(tray).toHaveAttribute('data-tray-detent', 'peek')
+  // the ✕ closes it, and the chart is all there is again
+  await tray.getByTestId('tray-close').click()
+  await expect(tray).toHaveCount(0)
+  const after = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(after).toBeLessThanOrEqual(0)
 })

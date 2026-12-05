@@ -70,6 +70,9 @@ export function RaidOrder({ fleetId, danger = null, className = '' }: { fleetId:
   }))
   const foes = now.foes ?? []
   const foe = (danger !== null ? foes.find((f) => f.danger === danger) : undefined) ?? foes[foes.length - 1]
+  // A PLAIN WARNING BESIDE THE CHOICE (review 2026-12-06, desktop #14, phone #8): she holds Fight (the server's default) with no
+  // gun against raiders the server calls far stronger. The order is not changed here: the words only say what the read says.
+  const warn = now.order === 'FIGHT' && now.guns === false && foe?.word === 'far_stronger'
 
   return (
     <div className={`pb-2 ${className}`} data-testid="raid-order" data-order={now.order}>
@@ -106,7 +109,13 @@ export function RaidOrder({ fleetId, danger = null, className = '' }: { fleetId:
         hairline={now.guns === false}
       />
       {now.guns === false ? (
-        <Row tone="muted" hairline={false} label={t('fight.noGuns')} data-testid="raid-order-noguns" />
+        <Row
+          tone="muted"
+          hairline={false}
+          label={t('fight.noGuns')}
+          value={warn ? <span className="text-t-caption font-semibold text-warning" data-testid="raid-order-warn">{t('fight.fleeSafer')}</span> : undefined}
+          data-testid="raid-order-noguns"
+        />
       ) : (
         <Row hairline={false} label={BLANK} aria-hidden data-testid="raid-order-guns-line" />
       )}

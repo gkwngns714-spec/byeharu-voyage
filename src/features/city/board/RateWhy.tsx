@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { FOLD, FoldMark } from '../../../components/ui'
+import { FOLD, FoldMark, Icon } from '../../../components/ui'
 import { useT } from '../../../lib/i18n'
 import { CompanyPage } from './CompanyPage'
 import { signed, spent, toneOf, wordOf } from './rateLines'
@@ -21,11 +21,15 @@ import type { Money } from '../corp/money'
 /** A slot one caption line high, held whether its words are here yet or not: nothing under the figure moves when they arrive. */
 const HELD_LINE = 'flex h-[1.125rem] min-w-0 flex-wrap content-start gap-x-1 overflow-hidden text-t-caption tabular-nums text-ink-muted'
 
-/** The figure, signed, and its span's word beside it. */
+/** The figure, signed, with the coin mark before it (review 2026-12-06, desktop #12: "0 today" said no money), and its span's word
+ *  beside it. Nought reads "+0": a day with no coin yet is not a loss. */
 function Grand({ n, unit, muted = false }: { n: number | null; unit: string; muted?: boolean }) {
   return (
     <span className="flex flex-wrap items-baseline gap-x-2 whitespace-nowrap">
-      <span className={`text-t-grand font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>{n === null ? '—' : signed(n)}</span>
+      <span className={`inline-flex items-center gap-1.5 text-t-grand font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>
+        <Icon name="coin" size={28} className="shrink-0 self-center text-accent" aria-hidden data-testid="hq-rate-coin" />
+        {n === null ? '—' : n === 0 ? '+0' : signed(n)}
+      </span>
       <span className="text-t-body text-ink-muted">{unit}</span>
     </span>
   )

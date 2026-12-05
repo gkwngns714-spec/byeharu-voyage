@@ -147,13 +147,6 @@ export function roadsteadNote(nm: number): string | null {
   return t('domain.roadstead', { miles: formatMiles(nm, 1) })
 }
 
-/** The same fact where an ORDER is being composed: why the track she is about to buy will not
- *  touch the quay. Shorter, because it sits under a destination's name on the chart's own glass. */
-export function roadsteadCourseNote(nm: number): string | null {
-  if (!(nm > 0)) return null
-  return t('domain.roadsteadCourse', { miles: formatMiles(nm, 1) })
-}
-
 /** Where the fleet IS right now — for a DIVERT, which turns where she stands. The served
  *  closed-form position; never a client derivation. */
 export function fleetNow(fleet: FleetView, portByCode: Record<string, SnapshotPort>): LatLon | null {

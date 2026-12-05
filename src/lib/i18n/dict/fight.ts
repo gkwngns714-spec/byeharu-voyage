@@ -27,6 +27,8 @@ export const fightDict = defineDict({
     crew: 'Crew',
     cargo: 'Cargo',
     noGuns: 'No guns',
+    // review 2026-12-06: beside "No guns" while she holds Fight against far stronger raiders
+    fleeSafer: 'Fleeing is safer',
     outOfRange: 'Out of range',
     unready: 'Caught unready',
     run: 'Run',
