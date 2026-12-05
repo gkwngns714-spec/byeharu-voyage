@@ -20,7 +20,7 @@ for (const size of [
   { width: 1440, height: 900 },
 ])
   testSettings(`Assign's settings @${size.width}: out of range, stopped for her hull, mended, in range`, async ({ page, request, baseURL }) => {
-    test.setTimeout(900_000)
+    test.setTimeout(1_200_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await corpWorld({ courses: true, home: true, settings: true }))
     await page.setViewportSize(size)
@@ -32,13 +32,30 @@ for (const size of [
     const worker = page.getByTestId('hq-sheet-worker')
     const shot = (n: string) => page.screenshot({ path: `${OUT}/${n}-${size.width}.png` })
     const box = (code: string) => sheet.getByTestId(`corp-setting-${code}`)
+    const run = sheet.locator('[data-testid="corp-assign-runs"][data-end="sell"] [data-testid="corp-assign-run"]').first()
+    const noRun = sheet.getByTestId('corp-assign-norun')
     const open = async () => {
-      await hers.click({ position: { x: 30, y: 24 } })
-      await expect(sheet.or(worker).first()).toBeVisible({ timeout: 60_000 })
-      if (await worker.count()) await worker.getByTestId('corp-sheet-change').click()
-      await expect(sheet).toBeVisible({ timeout: 60_000 })
-      const run = sheet.locator('[data-testid="corp-assign-runs"][data-end="sell"] [data-testid="corp-assign-run"]').first()
-      // a losing run is folded (#875), a slow read offers Try again: the one helper waits through both
+      // MID-RUN, HER PURSE IS IN HER HOLD. Mended, she goes on at once: BUY ALL where she lies, then out to her sale. Assign reads her
+      // runs ONCE, from where she lies or is bound for, priced for the purse she has NOW (world.actions over world.best_sales: no run she
+      // cannot pay for). At sea with the whole load aboard she has a few hundred ducats, and on some market days nothing at her sale
+      // harbour pays for that: the sheet says "No run", no run and no fold (main 2026-12-05, run 47537170402: "At sea", purse 499,
+      // "Run · Tangier", "No run"; the read never asks again by itself). That is the world, not a fault: close the sheet and ask again
+      // until her sale is in and a sell run stands.
+      const until = Date.now() + 480_000
+      for (;;) {
+        await hers.click({ position: { x: 30, y: 24 } })
+        await expect(sheet.or(worker).first()).toBeVisible({ timeout: 60_000 })
+        if (await worker.count()) await worker.getByTestId('corp-sheet-change').click()
+        await expect(sheet).toBeVisible({ timeout: 60_000 })
+        // a losing run is folded (#875), a slow read offers Try again: the one helper below waits through both
+        await expect(run.or(sheet.getByTestId('corp-assign-losses')).or(sheet.getByTestId('corp-assign-retry')).or(noRun).first(), 'a sell run on Assign').toBeVisible({ timeout: 180_000 })
+        // ("No run pays now" stands over the fold of losing runs: the helper opens it)
+        if ((await noRun.count()) === 0 || (await sheet.getByTestId('corp-assign-losses').count()) > 0) break
+        if (Date.now() > until) throw new Error('a sell run on Assign: "No run" on every ask for 8 minutes')
+        for (let back = 0; back < 3 && ((await sheet.count()) > 0 || (await worker.count()) > 0); back++) await page.goBack()
+        await expect(sheet.or(worker)).toHaveCount(0, { timeout: 30_000 })
+        await page.waitForTimeout(15_000)
+      }
       await assignRunsShown(sheet, 'a sell run on Assign', 180_000, run)
       await run.click()
       if ((await sheet.getByTestId('corp-settings').count()) === 0) await sheet.getByTestId('corp-settings-open').click()

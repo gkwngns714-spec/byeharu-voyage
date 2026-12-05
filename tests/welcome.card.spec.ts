@@ -24,7 +24,7 @@ test('a new company is welcomed once: who, the goal, the first press; Start clos
   await expect(card.getByTestId('welcome-goal')).toHaveText('Second ship · materials 0 / 4', { timeout: 60_000 })
   await expect(card.getByTestId('welcome-bar').getByRole('meter')).toHaveAttribute('aria-label', 'Second ship · materials 0 / 4')
   await expect(page.getByTestId('goal-second-ship')).toHaveText('Second ship · materials 0 / 4')
-  await expect(card.getByTestId('welcome-first')).toHaveText('First: press a good’s green line, then Buy & sell.')
+  await expect(card.getByTestId('welcome-first')).toHaveText('First: pick a good, then press Buy & sell.')
   // an overlay: out of the flow (fixed), and the page does not scroll sideways
   expect(await page.getByTestId('welcome-card-wrap').evaluate((el) => getComputedStyle(el).position)).toBe('fixed')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page scrolls sideways').toBe(true)

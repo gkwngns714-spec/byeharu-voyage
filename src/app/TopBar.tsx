@@ -4,7 +4,7 @@ import { BAR_PLACE_CLASS, Figure, TOP_BAR_CLASS } from '../components/ui'
 import { useWorld } from '../live/worldStore'
 import { tabWord } from './navTabs'
 import { useShellState } from './shellState'
-import { COIN, formatDucatsDelta, formatGameClock, formatGameToday, formatInt, instantMs } from '../lib/format'
+import { COIN, formatDucatsDelta, formatGameClock, formatGameToday, formatInt, gameClockDays, instantMs } from '../lib/format'
 import { useLocale, useT } from '../lib/i18n'
 
 // THE TOP BAR (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "ONE top bar, the same on every tab, never changing shape").
@@ -50,6 +50,7 @@ export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => voi
   const locale = useLocale()
   const { pathname } = useLocation()
   const { nowMs } = useShellState()
+  const clockKnown = gameClockDays(nowMs) !== null
   const ducats = useWorld((s) => s.ducats)
   const owed = useWorld((s) => s.player?.owed ?? 0)
   const reputation = useWorld((s) => s.player?.reputation?.balance ?? null)
@@ -108,10 +109,11 @@ export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => voi
       <div className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-3" data-testid="top-bar-right">
         {/* THE ONE CLOCK: the world's date and its hour, on one line. */}
         <span className="flex shrink-0 items-baseline gap-1 text-t-caption whitespace-nowrap text-ink-muted" aria-label={t('shell.gameDate')} data-testid="bar-date">
-          <span data-testid="game-date">{formatGameToday(nowMs)}</span>
+          {/* until the world's clock has landed, a dash (review 2026-12-06: the old calendar's date showed first, then jumped) */}
+          <span data-testid="game-date">{clockKnown ? formatGameToday(nowMs) : '—'}</span>
           <span aria-hidden>·</span>
           <span data-testid="game-clock" className="tabular-nums">
-            {formatGameClock(nowMs)}
+            {clockKnown ? formatGameClock(nowMs) : '—'}
           </span>
         </span>
         {/* The purse. NOT hidden while the world opens: a dash holds the column, so the bar does not jump when the first read lands. */}
