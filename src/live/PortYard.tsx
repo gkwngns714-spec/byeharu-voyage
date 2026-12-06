@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Bar,
@@ -192,6 +192,22 @@ export function PortYard({
   const purse = useWorld((s) => s.ducats)
   // A HULL ASKED FOR FROM OUTSIDE (the goal card's press, yardAsk.ts `useYardAsk`): its sheet opens once the yard has answered
   const asked = useYardAsk((s) => s.hull)
+  // the sheet asked for from the goal card opens ON what she needs (2026-12-06, desktop review 9): its own scroll set once, as it opens
+  const landOnNeeds = useRef(false)
+  // a callback ref: the block may mount a read after the sheet (its plan), and it is placed the moment it stands
+  const needsRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el || !landOnNeeds.current) return
+    landOnNeeds.current = false
+    // the sheet's own scroll only, never the page under it
+    const sheet = el.closest('[data-testid="yard-tray"]')
+    for (let p = el.parentElement; p && sheet?.contains(p); p = p.parentElement) {
+      const y = getComputedStyle(p).overflowY
+      if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) {
+        p.scrollTop += el.getBoundingClientRect().top - p.getBoundingClientRect().top
+        return
+      }
+    }
+  }, [])
   useEffect(() => {
     if (asked === null || !view) return
     // on the next frame, as a press would: the yard's tiles are drawn first, and the sheet rises over them
@@ -200,6 +216,7 @@ export function PortYard({
       if (!h) return
       setRefusal(null)
       setDetent('half')
+      landOnNeeds.current = true
       setOpen(h)
     })
     return () => cancelAnimationFrame(frame)
@@ -537,6 +554,109 @@ export function PortYard({
               {t('yard.fleetFull')}
             </Note>
           )}
+          {/* WHAT SHE NEEDS FIRST (the play review of 2026-12-06, desktop 9: the goal card's "Second ship · materials 0 / 4" opened this
+              sheet on the hull's fight figures and a dead "Build · Ready 0 / 4", and what was missing, where it is sold and Plan trip
+              stood below the glass). What is missing, Plan trip, the totals and the materials with where each is sold now stand right
+              under her picture; her figures (cargo, speed, crew, the fight's) follow them. Opened from the goal card, the sheet opens
+              ON this block (`landOnNeeds`), her picture above it one scroll away. */}
+          <div ref={needsRef} data-testid="yard-needs-first">
+            {hull.buildable && short !== null && (
+              <Note tone="warning" className="mb-2" data-testid="yard-missing">{t('yard.missing', { list: short })}</Note>
+            )}
+            {/* S3: one press to the trip that fetches what is short, right under what is missing (2026-12-06). It stands above
+                the lines, with the totals, so a part unfolding does not move it; it goes when nothing is left to fetch by sea. */}
+            {trip.length > 0 && (
+              <Row
+                label={t('yard.planTrip')}
+                value={<Figure value={formatInt(trip.length)} unit={t('yard.stops')} />}
+                chevron
+                onClick={planTrip}
+                data-testid="yard-plan-trip"
+                data-stops={trip.join(' ')}
+              />
+            )}
+            {/* S1 — THE TOTALS, above the lines so a part unfolding moves neither: what is still to buy at the sellers'
+                prices now plus the yard's labour, and the weight of what is still to fetch against her free hold. */}
+            {/* ONE PRICE A ROAD (slice 10): Total is the road of building her yourself; the labour in it (the tile's one figure) is its
+                small print, so Total still reads as labour + the goods still to buy */}
+            <Row
+              label={t('yard.total')}
+              value={<Figure value={plan.goodsCost === null ? '…' : formatDucats(Math.round(plan.goodsCost) + hull.ducats)} />}
+              data-testid="yard-total"
+              data-cost={plan.goodsCost === null ? undefined : Math.round(plan.goodsCost) + hull.ducats}
+            >
+              <span className="block text-t-caption tabular-nums text-ink-faint" data-testid="yard-labour" data-labour={hull.ducats}>
+                {`${t('yard.labour')} ${formatDucats(hull.ducats)}`}
+              </span>
+            </Row>
+            <Row
+              label={t('yard.weight')}
+              value={
+                <Figure
+                  value={plan.weight === null ? '…' : formatTons(plan.weight, 1)}
+                  unit={plan.weight === null || !fleet ? undefined : plan.weight <= fleet.free_hold ? t('yard.fits') : t('yard.tooHeavy')}
+                  tone={plan.weight !== null && fleet && plan.weight > fleet.free_hold ? 'warning' : 'ink'}
+                />
+              }
+              data-testid="yard-weight"
+              data-fits={plan.weight === null || !fleet ? undefined : plan.weight <= fleet.free_hold}
+            />
+            {/* 0465: an order's wait, beside the totals; the order's price is its press, under the one button */}
+            {offerOrder && (
+              <Row
+                label={t('yard.wait')}
+                value={<Figure value={quoted && typeof quoted.minutes === 'number' ? formatRealShort(quoted.minutes * 60_000) : '…'} />}
+                data-testid="yard-order-wait"
+              >
+                {/* an order's fee (world.hull_quote): what the order adds over labour and every good bought at the nearest ask, the
+                    Order's small print. 0472: on her second hull the fee is raised to the floor (served `first`, absent dark), and it says
+                    "First-ship fee" so the price says why */}
+                {quoted && typeof quoted.fee === 'number' ? (
+                  quoted.first === true ? (
+                    <span className="block text-t-caption tabular-nums text-ink-faint" data-testid="yard-order-first" data-fee={quoted.fee}>
+                      {`${t('yard.firstOrder')} ${formatDucats(quoted.fee)}`}
+                    </span>
+                  ) : (
+                    <span className="block text-t-caption tabular-nums text-ink-faint" data-testid="yard-order-fee" data-fee={quoted.fee}>
+                      {`${t('yard.orderFee')} ${formatDucats(quoted.fee)}`}
+                    </span>
+                  )
+                ) : null}
+              </Row>
+            )}
+            {plan.goods.length > 0 && <GroupHeading className="mt-3">{t('yard.materials')}</GroupHeading>}
+            {plan.goods.map((g) => (
+              <GoodLine
+                key={g.code}
+                good={g}
+                label={properName('good', g.code, g.name)}
+                speed={fleet?.speed_kn ?? null}
+                id={g.code}
+              />
+            ))}
+            {plan.parts.length > 0 && <GroupHeading className="mt-3">{t('yard.parts')}</GroupHeading>}
+            {plan.parts.map((p) => (
+              <PartLine
+                key={p.code}
+                part={p}
+                label={p.name}
+                speed={fleet?.speed_kn ?? null}
+                open={unfolded.has(p.code)}
+                onToggle={() =>
+                  setUnfolded((was) => {
+                    const next = new Set(was)
+                    if (!next.delete(p.code)) next.add(p.code)
+                    return next
+                  })
+                }
+              />
+            ))}
+            {hull.goods.some((m) => m.have < m.qty) && (
+              <Hint className="mb-2" data-testid="yard-store-hint">
+                {t('yard.storeHint')}
+              </Hint>
+            )}
+          </div>
           {/* 0166 (S17): a famous ship carries her history line — the hull's served note, printed as served */}
           {hull.tech === 'F' && (
             <Hint className="mb-2" data-testid="yard-history">
@@ -568,99 +688,6 @@ export function PortYard({
               data-testid="yard-variety"
             />
           )}
-          {/* S1 — THE TOTALS, above the lines so a part unfolding moves neither: what is still to buy at the sellers'
-              prices now plus the yard's labour, and the weight of what is still to fetch against her free hold. */}
-          {/* ONE PRICE A ROAD (slice 10): Total is the road of building her yourself; the labour in it (the tile's one figure) is its
-              small print, so Total still reads as labour + the goods still to buy */}
-          <Row
-            label={t('yard.total')}
-            value={<Figure value={plan.goodsCost === null ? '…' : formatDucats(Math.round(plan.goodsCost) + hull.ducats)} />}
-            data-testid="yard-total"
-            data-cost={plan.goodsCost === null ? undefined : Math.round(plan.goodsCost) + hull.ducats}
-          >
-            <span className="block text-t-caption tabular-nums text-ink-faint" data-testid="yard-labour" data-labour={hull.ducats}>
-              {`${t('yard.labour')} ${formatDucats(hull.ducats)}`}
-            </span>
-          </Row>
-          <Row
-            label={t('yard.weight')}
-            value={
-              <Figure
-                value={plan.weight === null ? '…' : formatTons(plan.weight, 1)}
-                unit={plan.weight === null || !fleet ? undefined : plan.weight <= fleet.free_hold ? t('yard.fits') : t('yard.tooHeavy')}
-                tone={plan.weight !== null && fleet && plan.weight > fleet.free_hold ? 'warning' : 'ink'}
-              />
-            }
-            data-testid="yard-weight"
-            data-fits={plan.weight === null || !fleet ? undefined : plan.weight <= fleet.free_hold}
-          />
-          {/* 0465: an order's wait, beside the totals; the order's price is its press, under the one button */}
-          {offerOrder && (
-            <Row
-              label={t('yard.wait')}
-              value={<Figure value={quoted && typeof quoted.minutes === 'number' ? formatRealShort(quoted.minutes * 60_000) : '…'} />}
-              data-testid="yard-order-wait"
-            >
-              {/* an order's fee (world.hull_quote): what the order adds over labour and every good bought at the nearest ask, the
-                  Order's small print. 0472: on her second hull the fee is raised to the floor (served `first`, absent dark), and it says
-                  "First-ship fee" so the price says why */}
-              {quoted && typeof quoted.fee === 'number' ? (
-                quoted.first === true ? (
-                  <span className="block text-t-caption tabular-nums text-ink-faint" data-testid="yard-order-first" data-fee={quoted.fee}>
-                    {`${t('yard.firstOrder')} ${formatDucats(quoted.fee)}`}
-                  </span>
-                ) : (
-                  <span className="block text-t-caption tabular-nums text-ink-faint" data-testid="yard-order-fee" data-fee={quoted.fee}>
-                    {`${t('yard.orderFee')} ${formatDucats(quoted.fee)}`}
-                  </span>
-                )
-              ) : null}
-            </Row>
-          )}
-          {/* S3: one press from the totals to the trip that fetches what is short. It stands above the lines, with the
-              totals, so a part unfolding does not move it; it goes when nothing is left to fetch by sea. */}
-          {trip.length > 0 && (
-            <Row
-              label={t('yard.planTrip')}
-              value={<Figure value={formatInt(trip.length)} unit={t('yard.stops')} />}
-              chevron
-              onClick={planTrip}
-              data-testid="yard-plan-trip"
-              data-stops={trip.join(' ')}
-            />
-          )}
-          {plan.goods.length > 0 && <GroupHeading className="mt-3">{t('yard.materials')}</GroupHeading>}
-          {plan.goods.map((g) => (
-            <GoodLine
-              key={g.code}
-              good={g}
-              label={properName('good', g.code, g.name)}
-              speed={fleet?.speed_kn ?? null}
-              id={g.code}
-            />
-          ))}
-          {plan.parts.length > 0 && <GroupHeading className="mt-3">{t('yard.parts')}</GroupHeading>}
-          {plan.parts.map((p) => (
-            <PartLine
-              key={p.code}
-              part={p}
-              label={p.name}
-              speed={fleet?.speed_kn ?? null}
-              open={unfolded.has(p.code)}
-              onToggle={() =>
-                setUnfolded((was) => {
-                  const next = new Set(was)
-                  if (!next.delete(p.code)) next.add(p.code)
-                  return next
-                })
-              }
-            />
-          ))}
-          {hull.goods.some((m) => m.have < m.qty) && (
-            <Hint className="mb-2" data-testid="yard-store-hint">
-              {t('yard.storeHint')}
-            </Hint>
-          )}
 
           {hull.wrong_yard && (
             <Note tone="warning" data-testid="yard-country">
@@ -686,9 +713,6 @@ export function PortYard({
             <Note tone="warning">
               {t('yard.yardTier', { have: formatInt(tier), need: formatInt(hull.yard_tier) })}
             </Note>
-          )}
-          {hull.buildable && short !== null && (
-            <Note tone="warning">{t('yard.missing', { list: short })}</Note>
           )}
 
           {ready && (

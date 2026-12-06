@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } fr
 import { Icon } from './Icon'
 import { KEEP_WORDS_CLASS } from './tileStyles'
 import { TRAIL_FIGURE_CLASS } from './typography'
-import { DetailFoldContext, notePress, ownScrollCount, pressedTrigger, scrollAtPress, scrollerOf } from './foldPlace'
+import { DetailFoldContext, notePress, ownScrollCount, pressedTrigger, revealOpened, scrollAtPress, scrollerOf } from './foldPlace'
 import { useT } from '../../lib/i18n'
 
 // HQ's folds (foldPlace.ts says why and where). Three pieces: the provider HQ mounts, an area with its slot, and the fold itself.
@@ -50,7 +50,34 @@ function useTriggerLit() {
   }, [])
 }
 
-/** OPENED, A FOLD SCROLLS NOTHING (2026-12-03, the review of the port's foundation; the owner's law: a press never moves what is
+/** OPENED OUT OF SIGHT, A FOLD IS BROUGHT ONTO THE GLASS (2026-12-06, the play reviews: desktop 11, phone 10), by the least scroll that
+ *  shows its head and never so far that the control pressed leaves the glass (foldPlace.ts `revealOpened`, which says the rule). Opened
+ *  where she can see it, it scrolls nothing (the law below). Read on the frame after it is laid out. The control is the one pressed
+ *  (HQ's and Fleets' provider notes it), else the fold trigger standing right before it (Trade's Orders). */
+function useRevealOpened(ref: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const before = el.previousElementSibling
+    const trigger = pressedTrigger() ?? (before instanceof HTMLElement && before.hasAttribute('data-fold-trigger') ? before : null)
+    const frame = requestAnimationFrame(() => revealOpened(el, trigger))
+    return () => cancelAnimationFrame(frame)
+  }, [ref])
+}
+
+/** A fold's content shown under its own control, outside HQ's provider (Trade's Orders): it is brought onto the glass when it opens out
+ *  of sight, as every fold is, and nothing else. */
+export function Unfolded({ children, ...rest }: { children: ReactNode } & { 'data-testid'?: string; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useRevealOpened(ref)
+  return (
+    <div ref={ref} {...rest}>
+      {children}
+    </div>
+  )
+}
+
+/** OPENED WHERE SHE CAN SEE IT, A FOLD SCROLLS NOTHING (2026-12-03, the review of the port's foundation; the owner's law: a press never moves what is
  *  under the finger). It used to bring itself into view (`scrollIntoView`): measured on HQ at 390x844, pressing Report moved Report
  *  209 px up the glass, Invest 121, a ledger row 252. That is deleted: the control lit above the fold (`aria-expanded`, the turned
  *  chevron) says it is open, and the page is the player's to scroll.
@@ -86,6 +113,7 @@ export function InFold({ children, ...rest }: { children: ReactNode } & { 'data-
   const ref = useRef<HTMLDivElement>(null)
   useScrollBack(ref)
   useTriggerLit()
+  useRevealOpened(ref)
   return (
     <div ref={ref} {...rest} className={`${FOLD_EDGE} ${rest.className ?? ''}`}>
       {children}
@@ -94,7 +122,7 @@ export function InFold({ children, ...rest }: { children: ReactNode } & { 'data-
 }
 
 /** THE FOLD: a page's title, figure and word over its content, inline, with a close (the page's back: `data-detail-back`). It opens
- *  under what was pressed and scrolls nothing; closed, HQ's scroll is as it was at the press. It is a fold area itself. */
+ *  under what was pressed and scrolls nothing (unless it opened out of sight: useRevealOpened); closed, HQ's scroll is as it was at the press. It is a fold area itself. */
 export function DetailFold({
   title,
   figure,
@@ -113,6 +141,7 @@ export function DetailFold({
   const ref = useRef<HTMLElement>(null)
   useScrollBack(ref)
   useTriggerLit()
+  useRevealOpened(ref)
   return (
     <section
       ref={ref}
