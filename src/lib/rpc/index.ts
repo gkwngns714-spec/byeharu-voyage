@@ -940,6 +940,25 @@ export function cmdStartFleetJob(fleetId: string): Promise<RpcResult<{ ok: true;
   return call<{ ok: true; fleet: string; started: number }>('cmdStartFleetJob', [fleetId])
 }
 
+/** 0548: what a sale from Storage answers: `estimate` for a dry run (nothing moved), `result` for the sale. The figures are
+ *  cmd.do_sell's own keys (domain/order `saleEstimate` reads them), with `stored_here`: what is left in that city's Storage. */
+export interface StoredSale {
+  ok: true
+  estimate?: Record<string, unknown>
+  result?: Record<string, unknown>
+}
+
+/** 0548 (owner row 401): sell what she keeps in a city's Storage at that city's market. `qty` null: all of it. Refused in the
+ *  sale's own words (E_NONE_STORED, E_UNAVAILABLE, E_DAILY_CAP, E_CITY_BROKE). */
+export function cmdSellStored(portId: string, goodId: string, qty: number | null): Promise<RpcResult<StoredSale>> {
+  return call<StoredSale>('cmdSellStored', [portId, goodId, qty, false])
+}
+
+/** 0548: the same sale run and rolled back by the server: its figures before the press (`estimate`). Nothing moves. */
+export function cmdPreviewSellStored(portId: string, goodId: string, qty: number | null): Promise<RpcResult<StoredSale>> {
+  return call<StoredSale>('cmdPreviewSellStored', [portId, goodId, qty, true])
+}
+
 /** 0481: she has read the away report: each job's tallies start again. */
 export function cmdFleetJobsSeen(): Promise<RpcResult<{ ok: true; seen_at: string }>> {
   return call<{ ok: true; seen_at: string }>('cmdFleetJobsSeen', [])

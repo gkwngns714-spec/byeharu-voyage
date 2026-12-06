@@ -217,6 +217,18 @@ export function sortWorkers(rows: readonly WorkerRow[]): WorkerRow[] {
     .map((x) => x.r)
 }
 
+/** 0550: SHE WAITS FOR SOMETHING OF HERS TO BE MENDED (her crew, her hull): the server's wait carries an E_ code (0500's E_CREW_SHORT and
+ *  E_FLAGSHIP_DISABLED, 0550's E_HULL_LOW), not a price's word (low, range, purse). */
+export function rowMends(r: Pick<WorkerRow, 'wait'>): boolean {
+  return r.wait !== null && r.wait.code.startsWith('E_')
+}
+
+/** 0550 (owner row 402): HER JOB DOES NOT RUN: stopped, or waiting to be mended. Such a row draws no coin an hour: the served rate is what
+ *  her runs earned while she ran, and she earns nothing now. */
+export function rowHalted(r: Pick<WorkerRow, 'state' | 'wait'>): boolean {
+  return r.state === 'stopped' || rowMends(r)
+}
+
 /** The state's word. A job that waits for a price (0497's `low`) says so: "Prices low". */
 export function stateWord(r: Pick<WorkerRow, 'state' | 'waiting' | 'wait'>): TKey {
   return r.state === 'idle' ? 'corp.idle' : r.state === 'stopped' ? 'corp.stopped' : r.wait?.code === 'low' ? 'corp.pricesLow' : r.wait?.code === 'range' ? 'corp.outOfRange' : r.waiting ? 'corp.waiting' : 'corp.working'

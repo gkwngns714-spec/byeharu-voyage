@@ -492,7 +492,10 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
           ...(act.preview?.tax_total ? [{ key: 'tax', label: t('desk.tax'), value: money(act.preview.tax_total), testid: 'buy-tax' }] : []),
         ]
       : [
-          { key: 'bought', label: t('trade.bought'), value: sale?.cost == null ? null : money(sale.cost), testid: 'sale-pair-bought' },
+          // goods that cost her nothing (a Land haul, spoils: the served cost is 0) were not bought: no "Bought 0" (owner row 399)
+          ...(sale?.cost === 0 || (sale == null && paidPerTun(fleet, good.code) === 0)
+            ? []
+            : [{ key: 'bought', label: t('trade.bought'), value: sale?.cost == null ? null : money(sale.cost), testid: 'sale-pair-bought' }]),
           { key: 'sells', label: t('desk.sells'), value: sale?.total == null ? null : money(sale.total), testid: 'sale-pair-sells' },
           { key: 'profit', label: t(profit !== null && profit < 0 ? 'ui.loss' : 'desk.profit'), value: profit === null ? null : signed(profit), tone: profit !== null && profit < 0 ? 'danger' : 'success', testid: 'trade-profit' },
         ]
@@ -639,8 +642,10 @@ function TripAct({
   const course = useMemo(() => trip.legs.flatMap((l) => l.path.map(([lat, lon]) => ({ lat, lon }))), [trip.legs])
   const figures: BillFigure[] = [
     side === 'buy'
-      ? { key: 'cost', label: t('desk.cost'), value: mine && total !== null ? money(-total) : null, testid: 'good-detail-total' }
-      : { key: 'bought', label: t('trade.bought'), value: go.sellRow?.cost == null ? null : money(go.sellRow.cost), testid: 'sale-pair-bought' },
+      ? ({ key: 'cost', label: t('desk.cost'), value: mine && total !== null ? money(-total) : null, testid: 'good-detail-total' } as BillFigure)
+      : paidPerTun(fleet, good.code) === 0
+        ? null   // goods that cost her nothing were not bought: no "Bought 0" (owner row 399)
+        : { key: 'bought', label: t('trade.bought'), value: go.sellRow?.cost == null ? null : money(go.sellRow.cost), testid: 'sale-pair-bought' },
     ...(sells
       ? [
           { key: 'sells', label: t('desk.sells'), value: go.sellRow?.proceeds == null ? null : money(go.sellRow.proceeds), testid: 'sale-pair-sells' },
@@ -656,7 +661,11 @@ function TripAct({
           },
         ]),
     { key: 'time', label: t('desk.time'), value: go.days !== null ? realTime(go.days) : null, testid: 'plan-days' },
-  ]
+  ].filter((f): f is BillFigure => f !== null)
+  // AT SEA NOTHING IS SOLD (owner row 401, 2026-12-07: "if it is carried on ship, it shouldn't have ability to sell, since it is outside
+  // city"): a fleet that lies in no port (under sail, at anchor) has no Sell press, here or by a trip; the bill still says where it would
+  // sell and what it would leave. In a port she sells there, or sails to the city in hand and sells (the trip).
+  const atSea = side === 'sell' && cargoPort(fleet) === null
   return (
     <BillPaper
       side={side}
@@ -696,6 +705,11 @@ function TripAct({
         )
       }
       button={
+        atSea ? (
+          <Note tone="neutral" data-testid="trade-sell-in-port">
+            {t('trade.sellInPort')}
+          </Note>
+        ) : (
         <>
           {go.noCourse && (
             <Note tone="danger" data-testid="trade-no-water">
@@ -721,6 +735,7 @@ function TripAct({
             <Brass act={sellAt !== null ? 'buy-sell' : side === 'buy' ? 'sail-buy' : 'sail-sell'} label={label} disabled={!mine || !go.ready} waiting={waiting} busy={go.pending} onClick={go.go} />
           )}
         </>
+        )
       }
       second={
         here ? (
@@ -837,7 +852,8 @@ function SaleLines({
     n !== null && n !== 0 ? <Row label={label} value={<Figure value={note ? `${formatPriceDelta(-n)} · ${note}` : formatPriceDelta(-n)} />} data-testid={testid} /> : null
   return (
     <div className={`pb-1 transition-opacity ${dim ? 'opacity-60' : ''}`} data-testid="sale-lines" data-profit={profit ?? undefined}>
-      <Row label={t('trade.boughtEach')} value={unit(boughtEach)} data-testid="sale-bought" data-each={boughtEach ?? undefined} />
+      {/* goods that cost her nothing were not bought: no "Paid each 0" (owner row 399) */}
+      {boughtEach !== 0 && <Row label={t('trade.boughtEach')} value={unit(boughtEach)} data-testid="sale-bought" data-each={boughtEach ?? undefined} />}
       <Row label={t('trade.sellsEach')} value={unit(sellEach)} data-testid="sale-sells" data-each={sellEach ?? undefined} />
       {cut(tax, t('desk.tax'), 'sale-tax')}
       {cut(wages, t('desk.wages'), 'sale-wages')}
