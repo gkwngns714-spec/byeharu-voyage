@@ -68,6 +68,7 @@ import {
   cmdStandingRouteSave,
   cmdSkillEnroll,
   cmdSkillQueueSet,
+  cmdSellStored,
   cmdTradeBasket,
   initRpc,
   worldFleets,
@@ -310,6 +311,10 @@ export interface LiveWorld {
    *  string a keyboard would. A SAIL also carries its PROPOSED course (0039), which the server
    *  verifies and measures itself. Refreshes on success so the queue and purse are never stale. */
   issue: (fleetId: string, text: string, path?: [number, number][] | null) => Promise<boolean>
+  /** 0548 (owner row 401): sell what she keeps in a city's Storage at that city's market; no fleet is asked. `qty` null: all of it.
+   *  Answers the sale's served figures (units sold, the total paid), or null with the refusal in `refusal`. The world and that
+   *  city's market are read back as after `issue`. */
+  sellStored: (portId: string, goodId: string, qty: number | null) => Promise<{ units: number; total: number | null } | null>
   /** A PLAN (0175): several lines queued together or not at all — the desk's "Queue it once". A refusal
    *  (naming its line) lands in `refusal` as every verb's does; the world is read back as after `issue`. False too when a line
    *  that ran at once was refused (the lines before it stand): true only when nothing was refused. */
@@ -553,6 +558,18 @@ export const useWorld = create<LiveWorld>((set, get) => {
   }
   /** The last trade verb's read-back still running (`soon`), or a settled promise: the next trade verb waits for it before it sends. */
   let settled: Promise<unknown> = Promise.resolve()
+
+  /**
+   * A PRESS THE SERVER CUT AT ITS TIME LIMIT IS SENT ONCE MORE (owner row 400, 2026-12-07: "i press sell and it says canceling
+   * statement due to statement timeout"). Measured on prod that night: the database was held up for minutes (the arrivals beat 130 ms
+   * -> 10 s and 19.8 s) by reads asked beside the press, and a sale that takes about a second alone ran past the role's 8 s. SQLSTATE
+   * 57014 is a statement cancelled WHOLE (nothing written), so the same call is safe to send again; an order carries her fleet's
+   * version, so one that did land could only be refused as stale, never traded twice. Once: a second cut is said (`E_TIMEOUT`).
+   */
+  const onceMore = async <V>(send: () => Promise<RpcResult<V>>): Promise<RpcResult<V>> => {
+    const first = await send()
+    return !first.ok && first.refusal.code === 'E_TIMEOUT' ? send() : first
+  }
 
   /**
    * THE READ'S DOOR — an on-demand read lands its answer through `land`. A LOUD read (the screen IS
@@ -1127,7 +1144,23 @@ export const useWorld = create<LiveWorld>((set, get) => {
   issue: async (fleetId, text, path = null) => {
     await settled
     const fleet = get().fleets.find((f) => f.id === fleetId)
-    return (await verb(cmdIssue(fleetId, text, fleet?.version ?? null, path), () => afterTrade(fleet), { soon: true })) !== null
+    return (await verb(onceMore(() => cmdIssue(fleetId, text, fleet?.version ?? null, path)), () => afterTrade(fleet), { soon: true })) !== null
+  },
+
+  sellStored: async (portId, goodId, qty) => {
+    await settled
+    const done = await verb(
+      onceMore(() => cmdSellStored(portId, goodId, qty)),
+      async () => {
+        await get().refresh()
+        await get().loadMarket(portId, true)
+      },
+      { soon: true },
+    )
+    if (!done) return null
+    const sold = done.value.result ?? {}
+    const figure = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null)
+    return { units: figure(sold.qty) ?? 0, total: figure(sold.total) }
   },
 
   issueLines: async (fleetId, lines) => {

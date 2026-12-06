@@ -104,6 +104,10 @@ export const tradeDict = defineDict({
     fvPaid: 'Done +{ducats}',
     // 0490 (owner 2026-11-24, "the price i bought, the price i will get, how much profit"): the sell face's lines, before the press
     bought: 'Bought',
+    // owner row 399 (2026-12-07): goods that cost her nothing (a Land haul, spoils) were not bought, and no "Bought 0" says they were
+    notBought: 'Not bought',
+    // owner row 401: cargo at sea has no Sell (it is outside a city); the places still say where it would sell
+    sellInPort: 'At sea. Sell in port.',
     boughtEach: 'Paid each',
     sellsEach: 'Sells each',
     sellsFor: 'Sells for',

@@ -20,6 +20,11 @@ import { useT } from '../../../lib/i18n'
 //     tax (the row's `profit`, served — nothing is added up here).
 //     The board prices in full its `good_board_quoted` dearest cities (10) and its `good_board_quoted_near` nearest
 //     she can sail to (5, 0251), so "best" is the best of those and "near" the nearest of them. Nearest first.
+// HERE DOES NOT WAIT FOR THE BOARD (owner row 400, 2026-12-07): where she lies, the row is that city's own bid (world.price_why, a
+// small read) and the sale's own dry run. The board (world.good_board) is the OTHER cities; it took 8.6 s for her on prod and was cut at
+// 8, and until this the Here row stood behind it: no board, no place to sell. A board that does not answer leaves Here standing.
+// AT SEA NOTHING IS SOLD (owner row 401: "if it is carried on ship, it shouldn't have ability to sell, since it is outside city"): the
+// places still say where it would sell and what it would leave, and a place pressed opens its bill, which has no Sell until she is in a port.
 // One press on a row is that city and that good, ready to go (BuySell.tsx: the city in hand, the map glides to it,
 // the panel opens with ONE button — Sell there, or Sail & sell).
 
@@ -81,9 +86,8 @@ function CargoGood({
   const docked = cargoPort(fleet)   // 0497: or the port a wreck lies in
   const board = useGoodBoard(good?.id ?? null, fleet.id, fleet.version, null, null)
   const b = board.view
-  // where she lies, when that city buys it (the board has its row): its bid now, the served price
-  const hereRow = b && docked ? (b.sell.find((r) => r.port === docked) ?? null) : null
-  const hereBid = usePriceWhy(hereRow && docked ? (portByCode[docked]?.id ?? null) : null, hereRow ? (good?.id ?? null) : null)
+  // where she lies, when that city trades it: its bid now, the served price. Asked of the city itself, never of the board (the header)
+  const hereBid = usePriceWhy(docked ? (portByCode[docked]?.id ?? null) : null, docked ? (good?.id ?? null) : null)
   const priced: BoardSellRow[] = (b?.sell ?? []).filter((r) => r.port !== docked && r.price_each != null && r.sailable === true)
   // the served profit first; where none is served (her cost unknown), the served price
   const top = [...priced]
@@ -93,12 +97,16 @@ function CargoGood({
   const near = priced.filter((r) => !top.includes(r)).sort(byDays).slice(0, NEAR)
   // one list, nearest first: the near cities and the best ones, each with its days and profit
   const best = [...top, ...near].sort(byDays)
-  const here = hereRow && hereBid.view ? hereBid.view.bid : null
+  const here = docked && hereBid.view ? hereBid.view.bid : null
   // 0490: HERE'S PROFIT is the sale's own dry run (cmd.do_sell of all she carries of it, rolled back): its `trip_net`, the one profit
   // the SOLD event then tells, tax, wages and the dock fee of her call counted. Asked only where she lies and the city buys it.
-  const hereSale = useSaleEstimate(fleet, 'sell', docked && hereRow ? code : null, docked && hereRow ? units : 0)
+  const hereSale = useSaleEstimate(fleet, 'sell', here !== null ? code : null, here !== null ? units : 0)
   const paid = paidPerTun(fleet, code)
+  // the board is on the wire (or waits its turn in the line): the other cities are not known yet
+  const boardWaits = b === null && board.loading
   const none = b !== null && best.length === 0 && here === null && !hereBid.loading
+  // the board did not answer (cut at the server's limit) and she lies nowhere that buys it: said, never an endless skeleton
+  const unanswered = b === null && !board.loading && here === null && !hereBid.loading
   return (
     <div className="rounded-md bg-surface-2 p-2" data-testid="cargo-good" data-good={code}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
@@ -107,21 +115,27 @@ function CargoGood({
           <Clip className="text-t-label font-medium text-ink">{good?.name ?? code}</Clip>
         </span>
         <span className="flex shrink-0 items-baseline gap-x-3 text-t-caption tabular-nums text-ink-muted">
-          {/* 0490: what she paid a unit (FleetView.cargo_basis, served) beside what she carries */}
-          {paid !== null && (
+          {/* 0490: what she paid a unit (FleetView.cargo_basis, served) beside what she carries. Goods that cost her nothing (a Land
+              haul taken on board, spoils) were not bought, and say so: no "Bought 0" (owner row 399, 2026-12-07) */}
+          {paid !== null && paid > 0 && (
             <span data-testid="cargo-good-bought" data-each={paid}>
               {t('trade.bought')} {formatPriceFigure(paid)}
             </span>
           )}
+          {paid === 0 && <span data-testid="cargo-good-free">{t('trade.notBought')}</span>}
           <span>{t('desk.aboardN', { n: formatInt(units) })}</span>
         </span>
       </div>
-      {!b ? (
-        <Skeleton className="h-8 w-full" />
-      ) : none ? (
+      {none ? (
         <Hint className="mt-0" data-testid="cargo-best-none">
           {t('desk.noPlace')}
         </Hint>
+      ) : unanswered ? (
+        <Hint className="mt-0" data-testid="cargo-best-unanswered">
+          {t('codes.E_TIMEOUT')}
+        </Hint>
+      ) : here === null && (boardWaits || hereBid.loading) ? (
+        <Skeleton className="h-8 w-full" />
       ) : (
         <ul className="flex flex-col">
           {docked && here !== null && (
@@ -149,6 +163,12 @@ function CargoGood({
               onPress={() => onPress(r.port, code)}
             />
           ))}
+          {/* the other cities are still asked for: Here stands meanwhile */}
+          {boardWaits && (
+            <li>
+              <Skeleton className="mt-1 h-6 w-full" data-testid="cargo-best-waiting" />
+            </li>
+          )}
         </ul>
       )}
     </div>
