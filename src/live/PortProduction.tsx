@@ -401,6 +401,9 @@ function MoveTray({
       detent={detent}
       onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
       title={`${name} · ${t(move === 'put' ? 'inn.put' : 'inn.take')}`}
+      // SLIDES OPEN TO THE RIGHT at every width (owner, 2026-12-06: "press storage and make it slide open to right"): it rose from the
+      // bottom on a phone; the side tray is the panel at the window's right edge, as on a wide glass
+      mode="side"
       data-testid="storage-tray"
       action={
         <Button

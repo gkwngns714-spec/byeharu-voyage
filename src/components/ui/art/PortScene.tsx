@@ -103,7 +103,28 @@ export function PortScene({
   const boxH = F.h - boxTop
   const slots: SceneSlot[] = [
     ...doors.flatMap((d, i) =>
-      d.plate === undefined ? [] : [{ key: `door-${i}`, x: doorAt(i) - doorW / 2, y: 20, w: doorW, h: F.Q + F.wallH - 22, content: d.plate }],
+      d.plate === undefined
+        ? []
+        : [
+            {
+              key: `door-${i}`,
+              x: doorAt(i) - doorW / 2,
+              y: 20,
+              w: doorW,
+              h: F.Q + F.wallH - 22,
+              content: d.plate,
+              // A NARROW PHONE STAGGERS THE PLATES (owner, 2026-12-06: "the words are outside the boxes"): five plates sized to their words
+              // are wider than five doors at 320-430 px, so neighbours overlapped and a word ran out of its box under the next. Every
+              // other plate stands one plate higher; no word is cut or shrunk (the 13 px floor stands).
+              className: !wide && nd >= 4
+                ? [
+                    i % 2 === 1 ? 'max-[430px]:*:-translate-y-[calc(100%+0.25rem)]' : '',
+                    // the end plates keep to the picture: the first stands from its slot's left, the last to its right
+                    i === 0 ? 'max-[430px]:items-start!' : i === nd - 1 ? 'max-[430px]:items-end!' : '',
+                  ].join(' ')
+                : undefined,
+            },
+          ],
     ),
     // her fleet, laid over her berth: the box's waterline is the jetty's, so her hulls lie at it
     ...berths.map((b, i) => ({
