@@ -78,10 +78,12 @@ export function AllMoves() {
         <MovesMap moves={served} asking={board.asking} />
       </div>
       <Filters board={board} filter={filter} onFilter={setFilter} />
+      {/* AS MANY COLUMNS AS THE FOLD'S OWN WIDTH HOLDS, never the glass's: on a desk the fold stands in HQ's middle column (about 400 px
+          at 1,280), where three columns by the glass's width stood the cards over each other, their words outside their boxes */}
       {shown.length === 0 ? (
         <p className="text-t-label text-ink-muted">{board.asking ? ' ' : t('hq.none')}</p>
       ) : (
-        <ol className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3" data-testid="hq-moves">
+        <ol className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-2" data-testid="hq-moves">
           {shown.map((m) => (
             <li key={m.id} className="min-w-0">
               <MoveCard move={m} onPress={press} mark={m.data.kind === 'served' ? markOf(marks, m.data.move) : null} />

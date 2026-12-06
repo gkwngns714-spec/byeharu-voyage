@@ -222,6 +222,7 @@ export const codesDict = defineDict({
     E_LAND_HAVE: 'Already have it.',
     E_NO_SUCH_JOB: 'No such job.',
     E_SERVER: 'Server error. Try again.',
+    E_TIMEOUT: 'Server busy. Try again.',
     E_ROUTE_CAP: 'Route limit reached.',
     E_ROUTE_BROKEN: 'Route can no longer be sailed.',
     E_PORT_CLOSED: 'Port closed by ice.',

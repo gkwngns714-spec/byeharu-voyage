@@ -15,12 +15,12 @@ export function Step({ word, children }: { word: string; children: ReactNode }) 
 }
 
 /** One choice of a list: a full-width row of 44 px, lit while it is picked. */
-export function ChoiceRow({ on, ...rest }: { on: boolean } & Omit<ComponentProps<'button'>, 'className' | 'type'>) {
+export function ChoiceRow({ on, turn = false, ...rest }: { on: boolean; /** Its figures turn onto a line of their own under its name when both do not fit on one (a narrow glass), so the name keeps its words whole. */ turn?: boolean } & Omit<ComponentProps<'button'>, 'className' | 'type'>) {
   return (
     <button
       type="button"
       aria-pressed={on}
-      className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-control px-3 text-left transition ${on ? 'bg-accent-soft ring-1 ring-inset ring-accent' : 'bg-surface hover:bg-surface-2'} ${DEAD_INK_CLASS}`}
+      className={`flex min-h-11 w-full items-center justify-between gap-x-3 rounded-control px-3 text-left transition ${turn ? 'flex-wrap py-1' : ''} ${on ? 'bg-accent-soft ring-1 ring-inset ring-accent' : 'bg-surface hover:bg-surface-2'} ${DEAD_INK_CLASS}`}
       {...rest}
     />
   )
@@ -76,7 +76,8 @@ export function FootLine({ word, figure }: { word: ReactNode; figure: ReactNode 
 export function Foot({ figures, refusal, press }: { figures: ReactNode; refusal: Refusal | null; press: ReactNode }) {
   return (
     <div className="sticky -bottom-6 -mx-gutter bg-bg px-gutter pb-6 pt-3" data-testid="corp-assign-foot">
-      <div className="flex min-h-[5.25rem] flex-col justify-center gap-0.5" data-testid="corp-assign-figures">
+      {/* the room of the tallest it holds: a sale's bill (RunBill.tsx, five lines) and one line under it */}
+      <div className="flex min-h-[7.75rem] flex-col justify-center gap-1" data-testid="corp-assign-figures">
         {figures}
       </div>
       <div className="min-h-6">

@@ -179,20 +179,28 @@ export function fromError(err: unknown): Refusal {
     }
   }
 
+  const code = faultCode(e)
   return {
-    code: faultCode(e),
-    sentence: raw,
+    code,
+    // A STATEMENT CUT AT THE SERVER'S TIME LIMIT (owner row 400, 2026-12-07: "i press sell and it says canceling statement due to
+    // statement timeout"): PostgreSQL's own words are not a player's. Nothing was written (a cancelled statement is rolled back whole).
+    sentence: code === 'E_TIMEOUT' ? TIMEOUT_SENTENCE : raw,
     fixes: [],
     source: 'fault',
     detail: detailParts.join('; ') || undefined,
   }
 }
 
+/** What a press or a read cut at the server's time limit says (SQLSTATE 57014). The Korean is `codes.E_TIMEOUT`'s, when written. */
+export const TIMEOUT_SENTENCE = 'Server busy. Try again.'
+
 function faultCode(e: { code?: unknown; name?: unknown }): string {
   if (typeof e.code === 'string') {
     if (e.code === '42501') return 'E_FORBIDDEN'
     if (e.code === '42883' || e.code === 'PGRST202') return 'E_NO_SUCH_RPC'
     if (e.code.startsWith('23')) return 'E_CONSTRAINT'
+    // query_canceled: the role's statement_timeout (8 s for a signed-in player) cut the call; it was rolled back whole
+    if (e.code === '57014') return 'E_TIMEOUT'
   }
   if (e.name === 'TypeError' || e.name === 'AbortError') return 'E_TRANSPORT'
   return 'E_SERVER'

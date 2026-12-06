@@ -1641,6 +1641,9 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // Pin moved deliberately 2026-12-04 with migration 0544 (a job starts when pressed): cmd.start_fleet_job(fleet), no player id; a fleet not hers
       // refused; dark E_NOT_IN_USE. Called by the press that set the job (src/live/useAwayReport.ts).
       'cmdStartFleetJob',
+      // Pin moved deliberately 2026-12-07 with migration 0548 (stored goods are sold at their city's market; owner row 401):
+      // cmd.sell_stored(port, good, qty, dry), no player id (her own Storage); dry runs and rolls back. Called by HQ's Storage tray.
+      'cmdSellStored', 'cmdPreviewSellStored',
       // Pin moved deliberately 2026-11-24 with migration 0496 (the workers and their actions): world.workers() - no argument, no player
       // id; her fleets and land party, each with her action in the one shape. world.actions(worker) - a row's id; only what the doors
       // would take, priced by the server's own quotes. Both READS. The server lands first: the HQ worker list (H1) hooks them up after.
