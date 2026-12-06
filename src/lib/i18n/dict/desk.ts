@@ -100,6 +100,8 @@ export const deskDict = defineDict({
     reachOk: '{port} · in reach',
     legLine: '{from} → {to}',
     atSea: 'At sea',
+    /** review 2026-12-06: the top bar names where she is; under way, where she is bound */
+    atSeaTo: 'At sea → {city}',
     notDocked: 'Not docked',
     // THE PLAN'S MINI ROUTE MAP (owner row 191, docs/COMMAND_REDESIGN.md §3)
     now: 'Now',
@@ -161,6 +163,8 @@ export const deskDict = defineDict({
     avg: 'avg',
     arrivesAt: 'arrives {t}',
     nextStop: 'next stop {city}',
+    /** review 2026-12-06 (one clock): the time left, never a wall-clock instant: "in 4m" */
+    inTime: 'in {t}',
     // WHY A BUTTON WILL NOT PRESS, AND THE CARGO LIST ON SELL (owner row 231)
     whyNoBuyer: '{city} buys no {good} · pick another city',
     whyNoSeller: '{city} sells no {good} · pick another city',
@@ -170,6 +174,9 @@ export const deskDict = defineDict({
     // THE BILL AND THE MARKET (2026-12-03, the port renewal): one or two words each
     sells: 'Sells',
     holdRoom: 'Hold',
+    /** review 2026-12-06: each hold figure names its measure; the amount is in units, the hold in tons ("168 of 180 tons") */
+    holdOf: '{n} of {total}',
+    unitWord: { one: 'unit', other: 'units' },
     crewWord: 'Crew',
     market: 'Market',
     marketOf: '{city} market',

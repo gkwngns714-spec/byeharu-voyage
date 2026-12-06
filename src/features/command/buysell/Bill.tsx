@@ -38,10 +38,10 @@ import { useShellState } from '../../../app/shellState'
 import {
   formatCountdown,
   formatInt,
-  formatOfTotal,
   formatPctDelta,
   formatPriceDelta,
   formatPriceFigure,
+  formatTons,
   instantMs,
   MINUS,
 } from '../../../lib/format'
@@ -218,6 +218,8 @@ function BillPaper({
   const day = usePriceSeries(portId, good.good_id, '1d')
   const line = dayLine(day.series, side, good.price)
   const aboard = fleetCargoByCode(fleet)[good.code] ?? 0
+  // her hold after this, never past her hull (the amount's note below)
+  const holdAfter = hold ? Math.min(hold.total, Math.round(hold.after)) : 0
 
   // THE SMALL CHART: from where she is (or where the trip buys) to where it ends. A trade where she lies has one end: no chart.
   const from = side === 'buy' && sellAt !== null ? city : (cargoPort(fleet) ?? fleet.voyage?.to ?? null)
@@ -300,13 +302,20 @@ function BillPaper({
             {t('desk.noGainWarn')}
           </Note>
         )}
-        {/* THE AMOUNT and her hold after it, one line that wraps before it is cut */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="min-w-0 flex-[1_1_13rem]">{units}</div>
+        {/* THE AMOUNT and her hold after it, one line that wraps before it is cut. EACH FIGURE NAMES ITS MEASURE (review 2026-12-06: "280"
+            beside "168 / 180" read as one count): the amount is in units (the stepper's word), the hold in tons, "168 of 180 tons". The hold
+            never reads past her hull: a buy is sized to her free hold, so a figure over it is the bill's units added to a hold that already
+            took them (the read after a send lands before the bill moves on; it flashed "336 / 180") and is drawn full, not overshot. */}
+        {/* the hold on its own line under the amount (CI 2026-12-06, command.design @1280/1440: side by side in the bill's column the
+            stepper's Max stood on "42 of 180 tons") */}
+        <div className="flex flex-col gap-2">
+          <div className="min-w-0">{units}</div>
           {hold && (
-            <div className="flex min-w-0 flex-[1_0_5rem] flex-col gap-1" data-testid="bill-hold">
-              <span className="self-end text-t-label font-bold tabular-nums">{formatOfTotal(Math.round(hold.after), hold.total)}</span>
-              <Bar pct={hold.total > 0 ? (hold.after / hold.total) * 100 : 0} label={t('desk.holdRoom')} />
+            <div className="flex min-w-0 flex-col gap-1" data-testid="bill-hold">
+              <span className="self-end whitespace-nowrap text-t-label font-bold tabular-nums" data-testid="bill-hold-figure" data-after={Math.round(holdAfter)} data-total={hold.total}>
+                {t('desk.holdOf', { n: formatInt(holdAfter), total: formatTons(hold.total) })}
+              </span>
+              <Bar pct={hold.total > 0 ? (holdAfter / hold.total) * 100 : 0} label={t('desk.holdRoom')} />
             </div>
           )}
         </div>
@@ -512,6 +521,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
             step={1}
             lot={lot}
             label={t('ui.unitsOf', { good: good.name })}
+            unit={t('desk.unitWord', { count: chosen })}
             className="flex-nowrap!"
             data-testid="trade-tray-qty"
           />
@@ -675,6 +685,7 @@ function TripAct({
             step={1}
             lot={side === 'buy' ? lot : undefined}
             label={t('ui.unitsOf', { good: good.name })}
+            unit={t('desk.unitWord', { count: units })}
             className="flex-nowrap!"
             data-testid="trade-tray-qty"
           />

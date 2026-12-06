@@ -77,7 +77,6 @@ const boxes = (page: Page) =>
     })
   })
 
-const top = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!
 
 for (const glass of [
   { width: 320, height: 640 },
@@ -99,10 +98,20 @@ for (const glass of [
     await expect(sheet.locator('header'), 'the head still says which hours the figure is of').toContainText('last 24 h')
 
     // THE ORDER: Money, Workers, Captains, Ships; from 1,024 px Money left, Captains and Ships right, Workers under both
-    const money = await top(page, 'company-money')
-    const workers = await top(page, 'company-workers')
-    const captains = await top(page, 'company-captains')
-    const ships = await top(page, 'company-ships')
+    // ONE READING of the four (2026-12-06): a fold opened below the glass is now scrolled onto it, smoothly, so four reads one after the
+    // other were taken at four scroll places mid-glide and compared as if they were one page
+    const at = await page.evaluate(() =>
+      Object.fromEntries(
+        ['company-money', 'company-workers', 'company-captains', 'company-ships'].map((id) => {
+          const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
+          return [id, { x: r.x, y: r.y, width: r.width, height: r.height }]
+        }),
+      ),
+    )
+    const money = at['company-money']
+    const workers = at['company-workers']
+    const captains = at['company-captains']
+    const ships = at['company-ships']
     if (glass.width >= 1024) {
       expect(captains.x, 'Captains stand right of Money').toBeGreaterThan(money.x + money.width - 2)
       expect(ships.x).toBeGreaterThan(money.x + money.width - 2)
