@@ -9,6 +9,8 @@ export const landDict = defineDict({
     party: 'Party',
     send: 'Send',
     collect: 'Collect',
+    // 2026-12-06 (phone review 17): Collect with nothing come home is an outline press saying so, never the brass call
+    nothingYet: 'Nothing yet',
     home: 'Call home',
     far: 'Far',
     atHome: 'Home land',

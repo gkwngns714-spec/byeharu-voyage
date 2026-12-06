@@ -1,3 +1,4 @@
+import { WelcomeCard } from '../../app/WelcomeCard'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { BarPlace, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, useWide, type IconName, type LoadStep } from '../../components/ui'
@@ -103,7 +104,9 @@ export function CityScreen({ founding }: { founding: ReactNode }) {
     <ShellStateContext.Provider value={shell}>
       {/* THE SHELL'S FRAME (2026-11-11, S9): the same status strip every tab has over the page, and the nav — a bar on a phone,
           the rail from `lg` — in its slot, named `city-rail`. Every state below draws inside it, so none is a dead end. */}
-      <ShellFrame data-world={phase} data-testid="city-screen" navTestId="city-rail" nav={!unfounded}>
+      {/* the first-run welcome stands here too (2026-12-06, phone review 24): HQ is the app's landing screen, outside AppShell, so a
+          new player who landed here never met it (src/app/WelcomeCard.tsx) */}
+      <ShellFrame data-world={phase} data-testid="city-screen" navTestId="city-rail" nav={!unfounded} overlay={<WelcomeCard />}>
         {/* ON HQ A PAGE UNFOLDS IN PLACE, under what was pressed (owner 2026-12-01: "no new page/tab"; components/ui/foldPlace.ts) */}
         <DetailFolds>{body}</DetailFolds>
       </ShellFrame>

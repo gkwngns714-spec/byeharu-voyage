@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Bar, Button, HarbourScene, Icon, Paper, fleetHullsOf, glassBesideRailClass } from '../components/ui'
 import { useSecondShipGoal } from '../live/useSecondShipGoal'
 import { gameTimeOfDayMs, gameToday } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { useShellState } from './shellState'
+import { HOME_TAB } from './navTabs'
 
 // THE FIRST-RUN WELCOME (2026-11-22, P0 of docs/design/playable-2026-11-22.md: "No welcome, no goal"). A new player met about
 // 20 s of loading and then the Trade desk with 40,000 coins and nothing saying who she is or what to do. One short card says it,
@@ -32,6 +33,13 @@ import { useShellState } from './shellState'
 // THE PORT'S LANGUAGE (the renewal, 2026-12-04, docs/design/renewal-2026-12-03/b-port.md). The picture is the harbour at the game's
 // hour with her own ships at anchor (`HarbourScene`, the roadstead a fleet's card is drawn on), and under it ONE paper: who she is
 // as its name, the goal as a thick bar under its line (it was a ring), the first press, and the one brass button.
+//
+// ON HQ TOO (2026-12-06, the phone review 24: a new player who opened HQ never saw it). It stands on the two tabs a new player opens
+// first, Trade and HQ (the app's landing screen, outside AppShell: CityScreen.tsx mounts it in its own frame), once, under the same
+// mark. On HQ its Start also takes her to Trade, where the first press it names is.
+
+/** The tabs it stands on: Trade (where the first press is) and HQ (the first tab a player may open instead). */
+const WELCOME_TABS: readonly string[] = [HOME_TAB, '/city']
 
 /** The mark, one per browser: the card says the same thing to every company. */
 export const WELCOME_KEY = 'bv:welcome-seen'
@@ -55,6 +63,7 @@ function keep() {
 export function WelcomeCard() {
   const t = useT()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const { nowMs } = useShellState()
   const [closed, setClosed] = useState(seen)
   const ready = useWorld((s) => s.phase === 'ready')
@@ -63,7 +72,7 @@ export function WelcomeCard() {
   const portByCode = useWorld((s) => s.portByCode)
   const goal = useSecondShipGoal(nowMs)
 
-  if (closed || !ready || !fresh || pathname !== '/command') return null
+  if (closed || !ready || !fresh || !WELCOME_TABS.includes(pathname)) return null
   const year = gameToday(nowMs).year
   const at = fleet?.port ?? null
   const kinds = fleet ? fleetHullsOf(fleet.ships) : []
@@ -95,6 +104,8 @@ export function WelcomeCard() {
               onClick={() => {
                 keep()
                 setClosed(true)
+                // on HQ, Start goes where the first press is
+                if (pathname !== HOME_TAB) navigate(HOME_TAB)
               }}
             >
               {t('feed.welcomeStart')}
