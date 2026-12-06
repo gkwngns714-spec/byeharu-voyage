@@ -100,8 +100,14 @@ for (const glass of [
       const moves = page.getByTestId('hq-move')
       await expect(moves.first()).toBeVisible({ timeout: 180_000 })
       for (const m of await moves.all()) {
-        const title = (await m.getByTestId('hq-move-title').boundingBox())!
-        const right = (await m.getByTestId('hq-move-figure').boundingBox())!
+        // one reading of both (2026-12-07): a fold opened below the glass now glides onto it, so two reads were two scroll places
+        const { title, right } = await m.evaluate((el) => {
+          const box = (id: string) => {
+            const r = el.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
+            return { x: r.x, y: r.y, width: r.width, height: r.height }
+          }
+          return { title: box('hq-move-title'), right: box('hq-move-figure') }
+        })
         // beside it on one line, the title ends before its figure; under 360 px the figure has its own line under the title
         if (right.y < title.y + title.height) expect(title.x + title.width, `"${await m.getByTestId('hq-move-title').innerText()}" runs under its figure`).toBeLessThanOrEqual(right.x + 0.5)
       }
