@@ -8,7 +8,7 @@ import type { BestSale, FleetView, HqMove, WorkerAction as ServedAction } from '
 //
 // ONE SHAPE for every place a run or a trade is said on HQ (RunBill.tsx draws it): the good and its units, where it is bought and for
 // how much, where it is sold and for how much, what the run costs beside the cargo, and what it leaves. EVERY FIGURE IS A SERVED ONE;
-// a figure its source does not serve is null and is drawn as a dash, never a zero and never a guess:
+// a figure its source does not serve is null and is left out (no dash, no zero, no guess):
 //   world.actions (Assign, a docked fleet's sheet)   units, the buy (`inputs.coin`), the sale (`outputs.coin`), the upkeep (`cost.total`:
 //                                                    tax, wages, stores, dock fees, the sail back), the net, the coin an hour
 //   world.hq_board (the paper, Best moves' cards)    units, the buy (`needs.cost`), the sale, the tax, the fees and the upkeep (`costs`,

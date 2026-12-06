@@ -649,7 +649,7 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
           {/* HER RUN'S BILL (owner 2026-12-07): in port, the quote of her run as Assign draws it (bought where at what price, sold where
               at what price, the upkeep, the profit); under way, what is served of it: the units aboard and what she paid a tun, and
               what one run of hers leaves once her own runs say. No sale is served under way, and none is drawn. */}
-          {sheetBill && <RunBill bill={sheetBill} lean className="border-b border-hairline py-2" testid="corp-sheet-bill" />}
+          {sheetBill && <RunBill bill={sheetBill} className="border-b border-hairline py-2" testid="corp-sheet-bill" />}
           {fleetOf?.totals && (
             <Row label={t('corp.wagesDay')} value={<span className="tabular-nums" data-testid="corp-sheet-wages" data-wages={fleetOf.totals.wages_day}>{t('corp.aDay', { n: formatDucats(Math.round(fleetOf.totals.wages_day)) })}</span>} />
           )}

@@ -14,15 +14,17 @@ import type { Bill } from './billOf'
 //     Upkeep  Tax 300 · Fees 900          1,200
 //     Profit  +3,000 / h                 +7,520
 //
-// Figures in columns under their words, so nothing is a sentence. A figure not served is a dash. THE BLOCK IS ONE SHAPE whatever it
-// holds: its four lines stand with or without their figures (`lean` drops the upkeep's line where none is served, for a sheet that
-// holds nothing under it in place), so a figure arriving moves nothing. It is spans all through, so a card that is one press may hold it. Names are whole: a harbour's name turns at its spaces in its
+// Figures in columns under their words, so nothing is a sentence. A figure not served is left out: its cell stands empty, and a line
+// with nothing served in it (an upkeep, a profit) is not drawn. Never a dash, never a zero. A place that must not move when a bill
+// lands holds the room of the whole block (`steady`), so a shorter bill moves nothing. It is spans all through, so a card that is one press may hold it. Names are whole: a harbour's name turns at its spaces in its
 // own column and the figures keep their line.
 
-const DASH = '—'
+// NO DASH STANDS WHERE A FIGURE IS OWED (the owner's law, tests/consistency.spec.ts): a figure not served leaves its cell empty, and a
+// line with nothing served in it is not drawn.
+const NONE = ''
 const signed = (n: number) => (n > 0 ? `+${formatInt(n)}` : formatInt(n))
-const whole = (n: number | null) => (n === null ? DASH : formatInt(n))
-const price = (n: number | null) => (n === null ? DASH : formatPriceFigure(n))
+const whole = (n: number | null) => (n === null ? NONE : formatInt(n))
+const price = (n: number | null) => (n === null ? NONE : formatPriceFigure(n))
 
 /** THE ROOM OF A STEADY BLOCK (`steady`: a place that must not move when a bill lands, HQ's paper). From 360 px its heading and four
  *  lines stand a line each (101 px as drawn: the heading holds its 16-px mark). Under 360 px a harbour's name has about 90 px and may take two lines ("Sanlucar de
@@ -31,12 +33,12 @@ const price = (n: number | null) => (n === null ? DASH : formatPriceFigure(n))
 export const BILL_ROOM_CLASS = 'min-h-[6.3125rem] max-[359px]:min-h-[9.5rem]'
 const TWO_LINES = 'max-[359px]:min-h-[2lh]'
 
-export function RunBill({ bill, lean = false, steady = false, className = '', testid = 'run-bill' }: { bill: Bill; lean?: boolean; /** One height for every run (see BILL_ROOM_CLASS). */ steady?: boolean; className?: string; testid?: string }) {
+export function RunBill({ bill, steady = false, className = '', testid = 'run-bill' }: { bill: Bill; /** One height for every run (see BILL_ROOM_CLASS). */ steady?: boolean; className?: string; testid?: string }) {
   const t = useT()
   const goodByCode = useWorld((s) => s.goodByCode)
   const portByCode = useWorld((s) => s.portByCode)
   const good = bill.good
-  const port = (code: string | null) => (code ? portNameOf(portByCode, code) : DASH)
+  const port = (code: string | null) => (code ? portNameOf(portByCode, code) : NONE)
   const parts = [bill.tax !== null ? `${t('hq.rateTax')} ${formatInt(bill.tax)}` : null, bill.fees !== null ? `${t('corp.fees')} ${formatInt(bill.fees)}` : null].filter(Boolean).join(' · ')
   const word = 'text-ink-muted'
   const place = `min-w-0 break-words text-ink ${steady ? TWO_LINES : ''}`
@@ -57,23 +59,31 @@ export function RunBill({ bill, lean = false, steady = false, className = '', te
     >
       <span className={`col-span-2 flex min-w-0 flex-wrap items-center gap-x-1.5 ${steady ? `${TWO_LINES} max-[359px]:content-start` : ''}`} data-testid="run-bill-good">
         {good && <Icon name={goodIcon(good, goodByCode[good]?.category ?? '')} size={16} aria-hidden className="shrink-0 text-ink-muted" />}
-        <span className="min-w-0 break-words font-semibold text-ink">{good ? properName('good', good, goodByCode[good]?.name ?? good) : DASH}</span>
-        <span className={`whitespace-nowrap text-ink-muted ${steady ? 'max-[359px]:basis-full' : ''}`} data-testid="run-bill-units">{`${whole(bill.units)} ${t('trade.units')}`}</span>
+        <span className="min-w-0 break-words font-semibold text-ink">{good ? properName('good', good, goodByCode[good]?.name ?? good) : NONE}</span>
+        {bill.units !== null && <span className={`whitespace-nowrap text-ink-muted ${steady ? 'max-[359px]:basis-full' : ''}`} data-testid="run-bill-units">{`${formatInt(bill.units)} ${t('trade.units')}`}</span>}
       </span>
       <span className="text-right text-ink-faint">{t('corp.each')}</span>
       <span className="text-right text-ink-faint">{t('corp.total')}</span>
 
-      <span className={word}>{t('corp.buy')}</span>
-      <span className={place} data-testid="run-bill-buy-at">{port(bill.buyAt)}</span>
-      <span className={figure} data-testid="run-bill-buy-each" data-each={bill.buyEach ?? undefined}>{price(bill.buyEach)}</span>
-      <span className={figure} data-testid="run-bill-buy">{whole(bill.buy)}</span>
+      {(bill.buyAt !== null || bill.buyEach !== null || bill.buy !== null) && (
+        <>
+          <span className={word}>{t('corp.buy')}</span>
+          <span className={place} data-testid="run-bill-buy-at">{port(bill.buyAt)}</span>
+          <span className={figure} data-testid="run-bill-buy-each" data-each={bill.buyEach ?? undefined}>{price(bill.buyEach)}</span>
+          <span className={figure} data-testid="run-bill-buy">{whole(bill.buy)}</span>
+        </>
+      )}
 
-      <span className={word}>{t('corp.sell')}</span>
-      <span className={place} data-testid="run-bill-sell-at">{port(bill.sellAt)}</span>
-      <span className={figure} data-testid="run-bill-sell-each" data-each={bill.saleEach ?? undefined}>{price(bill.saleEach)}</span>
-      <span className={figure} data-testid="run-bill-sale">{whole(bill.sale)}</span>
+      {(bill.sellAt !== null || bill.saleEach !== null || bill.sale !== null) && (
+        <>
+          <span className={word}>{t('corp.sell')}</span>
+          <span className={place} data-testid="run-bill-sell-at">{port(bill.sellAt)}</span>
+          <span className={figure} data-testid="run-bill-sell-each" data-each={bill.saleEach ?? undefined}>{price(bill.saleEach)}</span>
+          <span className={figure} data-testid="run-bill-sale">{whole(bill.sale)}</span>
+        </>
+      )}
 
-      {(bill.upkeep !== null || !lean) && (
+      {bill.upkeep !== null && (
         <>
           <span className={word}>{t('corp.upkeep')}</span>
           <span className="col-span-2 min-w-0 break-words text-ink-faint" data-testid="run-bill-parts" data-tax={bill.tax ?? undefined} data-fees={bill.fees ?? undefined}>{parts}</span>
@@ -81,13 +91,17 @@ export function RunBill({ bill, lean = false, steady = false, className = '', te
         </>
       )}
 
-      <span className={word}>{t('corp.profit')}</span>
-      <span className={`col-span-2 min-w-0 whitespace-nowrap text-right ${bill.perHour !== null && bill.perHour < 0 ? 'text-danger' : 'text-success'}`} data-testid="run-bill-rate" data-per-hour={bill.perHour ?? undefined}>
-        {bill.perHour !== null ? t('corp.perHour', { n: signed(Math.round(bill.perHour)) }) : ''}
-      </span>
-      <span className={`whitespace-nowrap text-right font-semibold ${bill.profit === null ? 'text-ink-muted' : bill.profit < 0 ? 'text-danger' : 'text-success'}`} data-testid="run-bill-profit">
-        {bill.profit === null ? DASH : signed(Math.round(bill.profit))}
-      </span>
+      {(bill.profit !== null || bill.perHour !== null) && (
+        <>
+          <span className={word}>{t('corp.profit')}</span>
+          <span className={`col-span-2 min-w-0 whitespace-nowrap text-right ${bill.perHour !== null && bill.perHour < 0 ? 'text-danger' : 'text-success'}`} data-testid="run-bill-rate" data-per-hour={bill.perHour ?? undefined}>
+            {bill.perHour !== null ? t('corp.perHour', { n: signed(Math.round(bill.perHour)) }) : NONE}
+          </span>
+          <span className={`whitespace-nowrap text-right font-semibold ${bill.profit !== null && bill.profit < 0 ? 'text-danger' : 'text-success'}`} data-testid="run-bill-profit">
+            {bill.profit === null ? NONE : signed(Math.round(bill.profit))}
+          </span>
+        </>
+      )}
     </span>
   )
 }

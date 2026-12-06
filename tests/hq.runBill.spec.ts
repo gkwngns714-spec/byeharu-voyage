@@ -35,7 +35,8 @@ const drawn = (s: string) => (/\d/.test(s) ? Number(s.replace(/[^0-9.\-−]/g, '
 /** The bill as served (its data) and as drawn (its cells), and whether every cell stands inside it and it inside its holder. */
 async function read(bill: Locator) {
   await expect(bill).toBeVisible({ timeout: 120_000 })
-  const cell = async (id: string) => (await bill.getByTestId(id).innerText()).trim()
+  // a line with nothing served in it is not drawn: its cells read as empty
+  const cell = async (id: string) => ((await bill.getByTestId(id).count()) ? (await bill.getByTestId(id).innerText()).trim() : '')
   const served = {
     good: await bill.getAttribute('data-good'),
     units: num(await bill.getAttribute('data-units')),
@@ -55,7 +56,7 @@ async function read(bill: Locator) {
     sellAt: await cell('run-bill-sell-at'),
     sellEach: drawn(await cell('run-bill-sell-each')),
     sale: drawn(await cell('run-bill-sale')),
-    upkeep: (await bill.getByTestId('run-bill-upkeep').count()) ? drawn(await cell('run-bill-upkeep')) : null,
+    upkeep: drawn(await cell('run-bill-upkeep')),
     profit: drawn(await cell('run-bill-profit')),
     rate: drawn(await cell('run-bill-rate')),
   }
@@ -179,7 +180,7 @@ for (const size of SIZES)
     expect(await sheet.count(), 'the run could not be assigned').toBe(0)
 
     // HER SHEET, ON THE RUN: the good, where it is bought and sold; the quote's figures while she lies in port, and under way what is
-    // served of it (the units aboard and what she paid each), a dash for what is not (no sale is served under way), never a zero
+    // served of it (the units aboard and what she paid each); what is not (no sale is served under way) is left out
     const hers = page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first()
     await expect(hers).toHaveAttribute('data-state', 'working', { timeout: 180_000 })
     await hers.click()
@@ -192,10 +193,12 @@ for (const size of SIZES)
     expect(onSheet.said.buyAt).toBe(inFoot.said.buyAt)
     expect(onSheet.said.sellAt).toBe(inFoot.said.sellAt)
     if (onSheet.served.sale === null) {
-      await expect(own.getByTestId('run-bill-sale'), 'a sale is drawn where none is served').toHaveText('—')
-      await expect(own.getByTestId('run-bill-sell-each')).toHaveText('—')
+      await expect(own.getByTestId('run-bill-sale'), 'a sale is drawn where none is served').toHaveText('')
+      await expect(own.getByTestId('run-bill-sell-each')).toHaveText('')
+      await expect(own.getByTestId('run-bill-upkeep'), 'an upkeep line is drawn where none is served').toHaveCount(0)
     } else whole(onSheet, 'her sheet')
-    await expect(own.getByTestId('corp-sheet-bill')).not.toContainText(/(^|\s)0(\s|$)/)
+    // NO DASH WHERE A FIGURE IS OWED, AND NO ZERO (tests/consistency.spec.ts holds the first on every screen)
+    await expect(own.getByTestId('corp-sheet-bill')).not.toContainText(/[—–]|(^|\s)0(\s|$)/)
     expect(await sideways(page), 'her sheet scrolls sideways').toBe(false)
     await own.getByTestId('corp-sheet-bill').scrollIntoViewIfNeeded()
     await page.screenshot({ path: `${OUT}/sheet-${size.width}.png` })
