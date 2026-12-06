@@ -1,6 +1,6 @@
 // A FLEET THAT CANNOT SAIL IS TOLD SO WHERE BUY & SELL WAS (owner row 402; docs/design/gameplay-2026-12-07/player-run.md problem 3).
 // The play test: seven Buy & sell presses in a row bought the cargo and the sail was refused ("Gaivota: Crew 7 / 8"), the purse 20,366 -> 33.
-// The server now refuses such a plan whole (cmd.issue_lines, 0551: proof 255); and Trade no longer offers the trip to a docked fleet that
+// The server now refuses such a plan whole (cmd.issue_lines, 0555: proof 255); and Trade no longer offers the trip to a docked fleet that
 // is not fit: the reason and its one press ("Hire crew 100") stand where the trip's press was. It names issue_lines so CI's rule S selects
 // it whenever a migration re-defines it.
 //

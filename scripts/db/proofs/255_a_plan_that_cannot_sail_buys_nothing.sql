@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
--- PROOF 255 - A PLAN THAT CANNOT SAIL BUYS NOTHING  (migration 0551; owner row 402, docs/design/gameplay-2026-12-07/player-run.md problem 3)
+-- PROOF 255 - A PLAN THAT CANNOT SAIL BUYS NOTHING  (migration 0555; owner row 402, docs/design/gameplay-2026-12-07/player-run.md problem 3)
 --
 --   A company where a new house founds, as a player lives Trade's Buy & sell: BUY / SAIL / SELL through cmd.issue_lines, as her. Its own
 --   company; rolled back by proof.mjs.
@@ -7,11 +7,11 @@
 -- @pass BS_WHOLE   one man short, Buy & sell is refused whole on the sail's own refusal (E_CREW_SHORT, line 2, the crew's figures, a fix), seven presses in a row:
 --                  purse, cargo, the quay's stock, her orders, her events, her ledger and her fleet's version are as before the press
 -- @pass BS_HIRE    the purse still pays the hire the refusal names; manned, the same press buys and she sails, the SELL waiting behind
--- @pass BS_LONE    a lone SAIL refused (nothing bought before it) stands failed in her queue with its reason, as before 0551
+-- @pass BS_LONE    a lone SAIL refused (nothing bought before it) stands failed in her queue with its reason, as before 0555
 -- ═══════════════════════════════════════════════════════════════════════════════
 do $p$
 declare
-  c_uid constant uuid := '00000000-0551-4000-8000-0000000002a1';
+  c_uid constant uuid := '00000000-0555-4000-8000-0000000002a1';
   v_p uuid; v_f uuid; v_here uuid; v_dest uuid; v_dcode text; v_good text; v_gid uuid; v_path jsonb; v_plan jsonb; v_r jsonb;
   v_s0 text; v_s1 text; v_purse bigint;
 begin

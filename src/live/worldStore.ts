@@ -1171,7 +1171,7 @@ export const useWorld = create<LiveWorld>((set, get) => {
     // QUEUED IS NOT DONE (2026-12-06 phone review, finding 1): a line run at once and refused (the SAIL after a BUY at the quay) is a
     // refusal of the press, said as every verb's is; what ran before it (the cargo bought) stands. Refused, the press waits for the world
     // read back, so what she now holds is read from it (useTripGo's "Cargo kept").
-    // 0551: a plan that BOUGHT and was then refused is refused whole by the door itself (ok false, nothing bought): `verb` says it.
+    // 0555: a plan that BOUGHT and was then refused is refused whole by the door itself (ok false, nothing bought): `verb` says it.
     const refused = refusalOfIssued(done.value)
     if (refused) {
       await settled

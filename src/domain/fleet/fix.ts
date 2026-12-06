@@ -26,7 +26,7 @@ export function wreckFix(fleet: { status: string; port?: string | null; ships: r
  *  the sail was refused, "Crew 7 / 8"). A reading of her served ships by the server's own fitness rule (public.fleet_unfit, 0500), its two
  *  gates in its order: a ship with fewer crew than she needs (the figures: the crew aboard those ships against what they need, as the
  *  server's "Crew 7 / 8"), then a flagship with no hull. Null for a fleet that is fit, not docked, or has no ship. Trade shows it where
- *  the trip's press was; whether she sails stays the server's (voyage.sail_refusal when the SAIL runs; 0551 takes the whole plan back). */
+ *  the trip's press was; whether she sails stays the server's (voyage.sail_refusal when the SAIL runs; 0555 takes the whole plan back). */
 export function sailFix(
   fleet: { status: string; ships: readonly { is_flagship: boolean; durability: number; crew: number; crew_required: number }[] } | null,
 ): { code: 'E_CREW_SHORT'; fix: 'hire'; have: number; need: number } | { code: 'E_FLAGSHIP_DISABLED'; fix: 'repair' } | null {

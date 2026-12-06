@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- news: none (a repair: a Buy & sell whose sail is refused buys nothing, and says the sail's own refusal)
--- 0551 - A PLAN THAT CANNOT SAIL BUYS NOTHING  (a repair of cmd.issue_lines, 0175; one hunk; no switch, no knob, no table, no cron job)
+-- 0555 - A PLAN THAT CANNOT SAIL BUYS NOTHING  (a repair of cmd.issue_lines, 0175; one hunk; no switch, no knob, no table, no cron job)
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- THE OWNER'S PLAY TEST, 2026-12-07 (row 402; docs/design/gameplay-2026-12-07/player-run.md, problem 3): "Buy & sell takes the money, then the
 --   sail is refused." Seven presses in a row bought the cargo and did not sail ("Gaivota: Crew 7 / 8. The rest was cancelled"): the purse went
@@ -26,7 +26,7 @@
 -- ROWS: none new. A refused Buy & sell now writes nothing (it wrote 3 orders, a BOUGHT event and its ledger rows).
 -- budget: no table, no cron job, no autovacuum or fillfactor change. -- retention: none.
 -- LOCKS: CREATE OR REPLACE x1 by one hunk. TIME: under a second (the probe). BUDGET: statement_timeout 60 s, lock_timeout 5 s; fails above 30 s.
--- ROLLBACK (forward): the hunk reversed (scripts/ops/harness/buy-sail/rollback-0551.sql).
+-- ROLLBACK (forward): the hunk reversed (scripts/ops/harness/buy-sail/rollback-0555.sql).
 -- SELF-ASSERT: the hunk once and reversing; no other function or knob moved; the body's grants, volatility, definer, search path and owner kept;
 --   THE PROBE (its own company where a new house founds; rolled back): BEFORE the hunk the fault (BUY done, SAIL failed, the coin spent); AFTER
 --   it the same plan is refused whole on E_CREW_SHORT at line 2 with the crew's figures and nothing of it stands (purse, cargo, the quay's
@@ -37,8 +37,8 @@
 do $m$
 declare
   c_fn   constant text := 'cmd.issue_lines(uuid,jsonb,integer)';
-  c_uid  constant uuid := '00000000-0551-4000-8000-0000000000a1';
-  c_name constant text := 'Casa Compra 0551';
+  c_uid  constant uuid := '00000000-0555-4000-8000-0000000000a1';
+  c_name constant text := 'Casa Compra 0555';
   c_old  constant text := $h$  exception when sqlstate 'ZQ174' then
     return v_fail || jsonb_build_object('ok', false,
       'error_message', format('Line %s: %s', v_fail->>'line', v_fail->>'error_message'),
@@ -56,7 +56,7 @@ $h$;
     update public.orders set plan_id = v_ids[1] where id = any(v_ids);
 
     -- Run whatever the fleet's state now permits, exactly as cmd.issue does after its one line.
-    -- 0551 (owner row 402): INSIDE THE PLAN'S SUB-TRANSACTION. A line of this plan refused as it ran, after a BUY of this plan had run in
+    -- 0555 (owner row 402): INSIDE THE PLAN'S SUB-TRANSACTION. A line of this plan refused as it ran, after a BUY of this plan had run in
     -- this call (Buy & sell at the quay: the cargo bought, then the SAIL refused, Crew 7 / 8): the plan is refused WHOLE with that line's
     -- own refusal, and everything it did is taken back with its lines (the cargo, the coin, the market's move). Nothing was bought.
     perform cmd.advance(p_fleet);
@@ -68,13 +68,13 @@ $h$;
        and exists (select 1 from public.orders b where b.id = any(v_ids) and b.verb = 'BUY' and b.status = 'done' and b.seq < o.seq)
      order by o.seq limit 1;
     if v_fail is not null then
-      raise exception using errcode = 'ZQ551', message = 'a plan that bought could not go on';
+      raise exception using errcode = 'ZQ555', message = 'a plan that bought could not go on';
     end if;
   exception when sqlstate 'ZQ174' then
     return v_fail || jsonb_build_object('ok', false,
       'error_message', format('Line %s: %s', v_fail->>'line', v_fail->>'error_message'),
       'fixes', cmd.fixes(v_fail->>'error_code', p_fleet), 'queue', cmd.queue(p_fleet));
-  when sqlstate 'ZQ551' then
+  when sqlstate 'ZQ555' then
     return v_fail || jsonb_build_object('ok', false,
       'fixes', cmd.fixes(v_fail->>'error_code', p_fleet), 'queue', cmd.queue(p_fleet));
   end;
@@ -110,10 +110,10 @@ begin
   -- ── 0. GUARD ──
   if to_regprocedure(c_fn) is null or to_regprocedure('cmd.advance(uuid,timestamp with time zone)') is null
      or to_regprocedure('public.fleet_unfit(uuid)') is null or to_regprocedure('public.sea_course(uuid,uuid)') is null then
-    raise exception '0551 refuses: a function it cuts or reads is not in this world';
+    raise exception '0555 refuses: a function it cuts or reads is not in this world';
   end if;
   if exists (select 1 from public.players p where p.company_name = c_name) then
-    raise exception '0551 refuses: the probe''s company name is taken';
+    raise exception '0555 refuses: the probe''s company name is taken';
   end if;
 
   -- ── 1. THE PRE-IMAGES ──
@@ -128,7 +128,7 @@ begin
   v_pre := replace(pg_get_functiondef(c_fn::regprocedure), E'\r', '');
   v_n := (length(v_pre) - length(replace(v_pre, c_old, ''))) / length(c_old);
   if v_n <> 1 then
-    raise exception '0551 refuses: the hunk is found % times in the live body of %, not once', v_n, c_fn;
+    raise exception '0555 refuses: the hunk is found % times in the live body of %, not once', v_n, c_fn;
   end if;
 
   -- ── 2. THE PROBE (her own company; rolled back) ──
@@ -146,7 +146,7 @@ begin
      where p.kind = 'HARBOUR' and p.code in ('SET', 'CAD', 'OPO', 'FAO', 'LIS') and p.id <> v_here and public.sea_course(v_here, p.id) is not null
      order by p.code desc limit 1;
     if v_f is null or v_here is null or v_good is null or v_dest is null or (select f.status from public.fleets f where f.id = v_f) <> 'DOCKED' then
-      raise exception '0551 self-assert FAIL: the probe has no docked fleet, no good to buy or no harbour to sail to (fleet %, good %, to %)', v_f, v_good, v_dcode;
+      raise exception '0555 self-assert FAIL: the probe has no docked fleet, no good to buy or no harbour to sail to (fleet %, good %, to %)', v_f, v_good, v_dcode;
     end if;
     v_plan := jsonb_build_array(jsonb_build_object('text', format('BUY %s 5', v_good)),
                                 jsonb_build_object('text', 'SAIL ' || v_dcode, 'path', v_path),
@@ -154,7 +154,7 @@ begin
     -- one man short on every hull: the sail's own gate (public.fleet_unfit), the play test's "Crew 7 / 8"
     update public.ships s set crew = c.crew_required - 1 from public.ship_classes c where c.id = s.class_id and s.fleet_id = v_f;
     if public.fleet_unfit(v_f)->>'code' is distinct from 'E_CREW_SHORT' then
-      raise exception '0551 self-assert FAIL: the probe''s fleet is not short of crew: %', public.fleet_unfit(v_f);
+      raise exception '0555 self-assert FAIL: the probe''s fleet is not short of crew: %', public.fleet_unfit(v_f);
     end if;
     select ducats into v_purse0 from public.players where id = v_p;
 
@@ -164,10 +164,10 @@ begin
       v_spent := v_purse0 - (select ducats from public.players where id = v_p);
       if (v_r->>'ok')::boolean is not true or v_spent <= 0 or coalesce(public.fleet_cargo_qty(v_f, v_good), 0) < 5
          or not exists (select 1 from public.orders o where o.fleet_id = v_f and o.verb = 'SAIL' and o.status = 'failed' and o.error_code = 'E_CREW_SHORT') then
-        raise exception '0551 self-assert FAIL: the fault is not reproduced before the hunk (spent %): %', v_spent, left(v_r::text, 500);
+        raise exception '0555 self-assert FAIL: the fault is not reproduced before the hunk (spent %): %', v_spent, left(v_r::text, 500);
       end if;
-      raise exception using errcode = 'ZY551', message = 'FAULT_ROLLBACK_0551';
-    exception when sqlstate 'ZY551' then null;
+      raise exception using errcode = 'ZY555', message = 'FAULT_ROLLBACK_0555';
+    exception when sqlstate 'ZY555' then null;
     end;
 
     -- THE HUNK (in the probe; made again for good in step 3)
@@ -190,10 +190,10 @@ begin
     if (v_r->>'ok')::boolean is not false or v_r->>'error_code' is distinct from 'E_CREW_SHORT' or (v_r->>'line')::int is distinct from 2
        or v_r->>'error_message' not like 'Crew % / %' or (v_r #>> '{figures,have}')::numeric >= (v_r #>> '{figures,need}')::numeric
        or jsonb_typeof(v_r->'fixes') <> 'array' or jsonb_array_length(v_r->'fixes') < 1 or jsonb_typeof(v_r->'queue') <> 'array' then
-      raise exception '0551 self-assert FAIL: a plan that bought and could not sail was not refused whole on the sail''s refusal: %', left(v_r::text, 600);
+      raise exception '0555 self-assert FAIL: a plan that bought and could not sail was not refused whole on the sail''s refusal: %', left(v_r::text, 600);
     end if;
     if v_state1 is distinct from v_state0 or v_state0 is null then
-      raise exception '0551 self-assert FAIL: a refused plan left something behind: before % / after %', v_state0, v_state1;
+      raise exception '0555 self-assert FAIL: a refused plan left something behind: before % / after %', v_state0, v_state1;
     end if;
 
     -- (c) A LONE SAIL REFUSED (nothing bought before it): as before, ok and the line failed in her queue with its reason
@@ -201,10 +201,10 @@ begin
       v_r := cmd.issue_lines(v_f, jsonb_build_array(v_plan->1), null);
       if (v_r->>'ok')::boolean is not true or v_r #>> '{orders,0,status}' is distinct from 'failed' or v_r #>> '{orders,0,error_code}' is distinct from 'E_CREW_SHORT'
          or not exists (select 1 from public.orders o where o.fleet_id = v_f and o.status = 'failed' and o.error_code = 'E_CREW_SHORT') then
-        raise exception '0551 self-assert FAIL: a lone refused SAIL does not stand failed in her queue as before: %', left(v_r::text, 500);
+        raise exception '0555 self-assert FAIL: a lone refused SAIL does not stand failed in her queue as before: %', left(v_r::text, 500);
       end if;
-      raise exception using errcode = 'ZY551', message = 'LONE_ROLLBACK_0551';
-    exception when sqlstate 'ZY551' then null;
+      raise exception using errcode = 'ZY555', message = 'LONE_ROLLBACK_0555';
+    exception when sqlstate 'ZY555' then null;
     end;
 
     -- (d) MANNED: the same plan stands. The BUY is done and aboard and the coin spent; no line of it failed. Whether she is under way is
@@ -214,58 +214,58 @@ begin
     if (v_r->>'ok')::boolean is true then
       if v_r #>> '{orders,0,status}' is distinct from 'done' or exists (select 1 from jsonb_array_elements(v_r->'orders') o where o->>'status' = 'failed')
          or coalesce(public.fleet_cargo_qty(v_f, v_good), 0) < 5 or (select p.ducats from public.players p where p.id = v_p) >= v_purse0 then
-        raise exception '0551 self-assert FAIL: manned, the plan did not stand: %', left(v_r::text, 600);
+        raise exception '0555 self-assert FAIL: manned, the plan did not stand: %', left(v_r::text, 600);
       end if;
       v_sailed := format('manned, the plan stands (her fleet %s, SAIL %s)', (select f.status from public.fleets f where f.id = v_f), v_r #>> '{orders,1,status}');
     else
       if coalesce(public.fleet_cargo_qty(v_f, v_good), 0) <> 0 or (select p.ducats from public.players p where p.id = v_p) <> v_purse0
          or exists (select 1 from public.orders o where o.fleet_id = v_f) then
-        raise exception '0551 self-assert FAIL: manned, a refused plan left something behind: %', left(v_r::text, 600);
+        raise exception '0555 self-assert FAIL: manned, a refused plan left something behind: %', left(v_r::text, 600);
       end if;
       v_sailed := format('manned, this world refused the plan whole (%s at line %s), nothing bought', v_r->>'error_code', v_r->>'line');
     end if;
 
     v_note := format('BUY %s 5 / SAIL %s / SELL, one man short: before the hunk %s spent and the SAIL failed; after it refused whole (E_CREW_SHORT, line 2), purse, cargo, stock, orders, events, ledger and version as before the press; a lone refused SAIL stands failed as before; %s',
                      v_good, v_dcode, v_spent, v_sailed);
-    raise exception using errcode = 'ZX551', message = 'PROBE_ROLLBACK_0551';
-  exception when sqlstate 'ZX551' then
+    raise exception using errcode = 'ZX555', message = 'PROBE_ROLLBACK_0555';
+  exception when sqlstate 'ZX555' then
     v_lived := true;
   end;
   if not v_lived or exists (select 1 from public.players p where p.company_name = c_name) then
-    raise exception '0551 self-assert FAIL: the probe did not run to its end, or left something behind';
+    raise exception '0555 self-assert FAIL: the probe did not run to its end, or left something behind';
   end if;
 
   -- ── 3. THE HUNK FOR GOOD (the probe's was rolled back with it) ──
   v_def := replace(pg_get_functiondef(c_fn::regprocedure), E'\r', '');
   if v_def <> v_pre then
-    raise exception '0551 self-assert FAIL: the probe did not give the body back';
+    raise exception '0555 self-assert FAIL: the probe did not give the body back';
   end if;
   execute replace(v_def, c_old, c_new);
   v_def := replace(pg_get_functiondef(c_fn::regprocedure), E'\r', '');
   if (length(v_def) - length(replace(v_def, c_new, ''))) / length(c_new) <> 1 or replace(v_def, c_new, c_old) <> v_pre then
-    raise exception '0551 self-assert FAIL: % does not reverse to its pre-image', c_fn;
+    raise exception '0555 self-assert FAIL: % does not reverse to its pre-image', c_fn;
   end if;
 
   -- ── 4. SELF-ASSERT: the catalog, the grants, the knobs ──
   if (select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text))
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p') and p.oid <> c_fn::regprocedure::oid) <> v_fn_before then
-    raise exception '0551 self-assert FAIL: another function moved';
+    raise exception '0555 self-assert FAIL: another function moved';
   end if;
   if (select coalesce(p.proacl::text, '') || ':' || p.provolatile::text || p.prosecdef::text || coalesce(p.proconfig::text, '') || ':' || p.proowner::text
         from pg_proc p where p.oid = c_fn::regprocedure::oid) <> v_meta then
-    raise exception '0551 self-assert FAIL: the grants, volatility, definer, search path or owner of % moved', c_fn;
+    raise exception '0555 self-assert FAIL: the grants, volatility, definer, search path or owner of % moved', c_fn;
   end if;
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c) <> v_cfg_before then
-    raise exception '0551 self-assert FAIL: a knob moved';
+    raise exception '0555 self-assert FAIL: a knob moved';
   end if;
   if not has_function_privilege('authenticated', c_fn, 'execute') or has_function_privilege('anon', c_fn, 'execute') then
-    raise exception '0551 self-assert FAIL: the door''s grants are not authenticated-only';
+    raise exception '0555 self-assert FAIL: the door''s grants are not authenticated-only';
   end if;
 
   if clock_timestamp() - v_t0 > interval '30 seconds' then
-    raise exception '0551 self-assert FAIL: the file took % (budget 30 s)', clock_timestamp() - v_t0;
+    raise exception '0555 self-assert FAIL: the file took % (budget 30 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0551 self-assert ok: A PLAN THAT CANNOT SAIL BUYS NOTHING. One hunk once and reversing (cmd.issue_lines); no other function, grant or knob moved. Probe: %. % ms.',
+  raise notice '0555 self-assert ok: A PLAN THAT CANNOT SAIL BUYS NOTHING. One hunk once and reversing (cmd.issue_lines); no other function, grant or knob moved. Probe: %. % ms.',
     v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
 end $m$;

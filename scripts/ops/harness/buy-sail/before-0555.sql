@@ -1,7 +1,7 @@
--- 0551 BEFORE (read only; one statement): the hunk's OLD text is in the live body of cmd.issue_lines once, nothing of 0551 is there, the
+-- 0555 BEFORE (read only; one statement): the hunk's OLD text is in the live body of cmd.issue_lines once, nothing of 0555 is there, the
 -- probe's company name is free, and what the file's probe leans on where a new house founds is so (Lisbon sells goods; a harbour near it to sail to:
--- Setubal, Cadiz, Porto or Faro). The head must be 20260818000550 when 0551 is deployed (0548-0550 before it).
---   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/buy-sail/before-0551.sql
+-- Setubal, Cadiz, Porto or Faro). The head must be 20260818000554 when 0555 is deployed (0552-0554 before it).
+--   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/buy-sail/before-0555.sql
 -- Expected: hunk 1; handler 1 (the hunk's two parts, each once); here 0; name_free true; lisbon_goods > 0; near_harbour true; door true; beat_ms under 2000.
 begin transaction read only;
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
@@ -29,8 +29,8 @@ $t$, ''))) / length($t$  exception when sqlstate 'ZQ174' then
       'fixes', cmd.fixes(v_fail->>'error_code', p_fleet), 'queue', cmd.queue(p_fleet));
   end;
 $t$) from (select replace(pg_get_functiondef('cmd.issue_lines(uuid,jsonb,integer)'::regprocedure), E'\r', '') d) q),
-  'here', (select count(*) from pg_proc p where p.oid = 'cmd.issue_lines(uuid,jsonb,integer)'::regprocedure and p.prosrc like '%ZQ551%'),
-  'name_free', not exists (select 1 from public.players p where p.company_name = 'Casa Compra 0551'),
+  'here', (select count(*) from pg_proc p where p.oid = 'cmd.issue_lines(uuid,jsonb,integer)'::regprocedure and p.prosrc like '%ZQ555%'),
+  'name_free', not exists (select 1 from public.players p where p.company_name = 'Casa Compra 0555'),
   'lisbon_goods', (select count(*) from public.port_goods pg join public.ports p on p.id = pg.port_id where p.code = 'LIS' and p.kind = 'HARBOUR'),
   'near_harbour', exists (select 1 from public.ports p where p.kind = 'HARBOUR' and p.code in ('SET', 'CAD', 'OPO', 'FAO')),
   'door', has_function_privilege('authenticated', 'cmd.issue_lines(uuid,jsonb,integer)', 'execute')
