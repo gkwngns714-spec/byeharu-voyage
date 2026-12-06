@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { MenuTile, NAV_TRAY_CEILING, Nav, TapAway, Tray, navTrayAnchorClass, useBackLayer, useWide, type NavItem, type TrayDetent } from '../components/ui'
-import { litRoute, navCells, navWord, tabHref, type LitSwitches, type ServedSwitch } from './navTabs'
+import { litRoute, navCells, navWord, routeOfHref, tabHref, type LitSwitches, type ServedSwitch } from './navTabs'
 import { useT, useLocale } from '../lib/i18n'
 import { useWorld } from '../live/worldStore'
 
@@ -85,13 +85,21 @@ export function NavBar() {
   // (`react-hooks/set-state-in-effect` forbids the effect spelling, and it is right to: the effect
   // renders the stale tray once, then renders again to remove it.) Pressing the member you are
   // ALREADY on does not change the pathname, so those rows close it explicitly too.
-  const [opened, setOpened] = useState<{ path: string; group: string; detent: TrayDetent } | null>(
-    null,
-  )
-  const open = opened && opened.path === pathname ? opened : null
+  //
+  // "THE ROUTE IT WAS OPENED ON" IS THE ROUTE THE ADDRESS IS ON, TOO (2026-12-06, the intermittent red of nav.geometry.spec.ts's
+  // shell test, tests/nav.menuPendingRoute.spec.ts). The router moves `useLocation()` inside a React transition (react-router's
+  // BrowserRouter wraps every location change in `startTransition`): a tile pressed sets the address at once, but `pathname`
+  // keeps the old route until the new screen is ready to draw — the Codex's 629 rows, a script still on the wire, a slow phone.
+  // A Menu opened in that gap was stored on the OLD route, and when the new screen landed the tray decided it belonged elsewhere
+  // and shut under the finger. So an open tray holds both: the route on the glass and the route in the address bar. Arriving
+  // anywhere else still closes it.
+  const [opened, setOpened] = useState<{ on: readonly string[]; group: string; detent: TrayDetent } | null>(null)
+  const open = opened && opened.on.includes(pathname) ? opened : null
   const openGroup = open?.group ?? null
   const trayDetent = open?.detent ?? CABIN_DETENT
   const closeGroup = () => setOpened(null)
+  /** Where a tray opened now stands: the route drawn, and the one the address has already moved to (read at the press, not in render). */
+  const openedOn = () => [pathname, routeOfHref(window.location.pathname)]
 
   // THE OPEN MENU IS A LAYER (components/ui/useBackLayer.ts; 2026-12-03, the review of the port's shell: with the Menu open the
   // browser's back LEFT THE SCREEN, and the Menu went with it). Open, it holds one step of the history: the browser's back, a
@@ -157,7 +165,7 @@ export function NavBar() {
               className={trayDetent === 'half' ? CABIN_FLOOR : ''}
               onDetentChange={(next) => {
                 if (next === 'closed') back()
-                else setOpened({ path: pathname, group: openMembers.id, detent: next })
+                else setOpened((was) => was && { ...was, detent: next })
               }}
               title={word(openMembers.label)}
             >
@@ -197,7 +205,7 @@ export function NavBar() {
         openGroup={openGroup ?? undefined}
         onGroup={(id) => {
           if (openGroup === id) back()
-          else setOpened({ path: pathname, group: id, detent: CABIN_DETENT })
+          else setOpened({ on: openedOn(), group: id, detent: CABIN_DETENT })
         }}
         onNavigate={(item) => go(item.id)}
       />
