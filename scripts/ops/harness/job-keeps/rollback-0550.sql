@@ -1,0 +1,15 @@
+-- ROLLBACK DRAFT for 0550 (a job keeps itself going). NOT a migration and NOT run by anything: the owner's, forward only.
+-- QUICK (lit, and something is wrong): the switch off. Every body answers as before 0550 at once.
+--   update public.world_config set value = 'false'::jsonb where key = 'job_keeps_enabled';
+-- FULL: as the NEXT migration (prod head + 1), a file that
+--   1. reverses the two hunks, each found once in the live body (0550's own `new` text back to its `old`):
+--        public.fleet_job_plan(uuid)   the six lines from "-- 0550 (job_keeps_enabled): SHE KEEPS HERSELF GOING." to its "end if;", before
+--                                      "v_s := public.fleet_unfit(p_fleet);"
+--        cmd.do_hire(uuid,jsonb)       the block "-- 0550 (job_keeps_enabled): THE HANDS A SHIP LACKS TO SAIL ARE SIGNED ON FIRST" through
+--                                      its "end if;", before the loop by room
+--   2. drops public.job_keep(uuid) and public.job_keeps_on() (after 1: the two bodies call them);
+--   3. deletes the two knobs: delete from public.world_config where key in ('job_keeps_enabled', 'job_hull_floor');
+--   4. asserts: both hunks gone, each body equal to its pre-0550 text, no other function or knob moved.
+-- NOTHING TO UNDO IN THE DATA: 0550 writes no row of its own. A job that waits on E_HULL_LOW (fleet_jobs.last.wait) is asked again by
+-- the tick ten minutes on and planned as before; a job a refused keep stopped stays stopped on the door's code until she sets it again.
+-- A hire or a repair a keep paid for is an ordinary HIRE / REPAIR ledger row and stays.

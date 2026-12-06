@@ -1,7 +1,7 @@
 import { Bar, Countdown, FleetPicture, FOLD, FoldMark, Icon, KEEP_WORDS_CLASS, Portrait, StateGlyph } from '../../../components/ui'
 import { useT } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
-import { actionWord, figureWord, rateWords, stateWord, type ActionNames, type WorkerRow as Row } from './workerRows'
+import { actionWord, figureWord, rateWords, rowHalted, rowMends, stateWord, type ActionNames, type WorkerRow as Row } from './workerRows'
 
 // ONE WORKER, ONE ROW, ONE FIXED HEIGHT (docs/design/hq-corp-2026-11-24.md C1, C2; slice H1): her picture (her ship with her
 // captain's face, or the party's pick), her name, her action in a few words, a progress bar to the next completion with its clock,
@@ -34,8 +34,14 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
   const act = idle && row.assignable
   const name = row.name ?? t('corp.party')
   const state = t(stateWord(row))
-  const rate = rateWords(row.rates, t)
-  const said = note ?? row.stopSaid ?? actionWord(row.action, t, names)
+  // 0550 (owner row 402: a stalled job showed a green hourly figure for nine hours): A JOB THAT DOES NOT RUN SHOWS NO COIN AN HOUR. Stopped,
+  // or waiting on a code of hers to mend (her crew, her hull: the server's E_ code), her row says the server's sentence where her action
+  // stood, and her figure's place holds her state's word or the fixing press (WorkerFix.tsx).
+  const mend = rowMends(row)
+  const halted = rowHalted(row)
+  const served = rateWords(row.rates, t)
+  const rate = halted ? { ...served, coin: null } : served
+  const said = note ?? row.stopSaid ?? (mend ? row.wait!.sentence : null) ?? actionWord(row.action, t, names)
   const left = row.figures.find((f) => f.key === 'left') ?? null
   const ships = useWorld((s) => (row.kind === 'fleet' ? s.fleets.find((f) => f.id === row.id)?.ships : undefined))
   return (
@@ -53,6 +59,7 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
       data-action={row.action.kind}
       data-fix={pill ? (fixKind ?? row.fix ?? undefined) : undefined}
       data-fix-cost={pill && fixCost != null ? fixCost : undefined}
+      data-halted={halted}
     >
       {/* her fleet as her ships (FleetPicture, the one way a fleet is drawn: never one ship), the chart mark's hulls */}
       <span className="relative flex w-16 shrink-0 justify-center">
@@ -117,7 +124,7 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
             className="flex max-w-[6.5rem] flex-wrap items-center justify-end gap-x-2 text-right text-t-caption tabular-nums text-ink sm:max-w-none"
             data-testid="corp-worker-figures"
             data-basis={row.rates?.basis}
-            data-per-hour={row.rates?.perHour ?? undefined}
+            data-per-hour={halted ? undefined : (row.rates?.perHour ?? undefined)}
             data-xp-hour={row.rates?.xpPerHour ?? undefined}
             data-items-hour={row.rates?.itemsPerHour ?? undefined}
           >

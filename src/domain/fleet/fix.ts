@@ -6,8 +6,9 @@
  *  (live/WreckFix.tsx: Sell cargo, then Tow). */
 export type WorkerFix = 'repair' | 'hire' | 'assign' | 'storage' | 'wreck'
 
+// 0550: E_HULL_LOW is a job that waits because her hull is under the floor and her purse cannot pay the yard (public.job_keep).
 export function fixOf(code: string | null | undefined): WorkerFix | null {
-  return code === 'E_FLAGSHIP_DISABLED' || code === 'E_STOP_DAMAGE' ? 'repair' : code === 'E_CREW_SHORT' ? 'hire' : code === 'E_LEG_TOO_FAR' ? 'assign' : code === 'E_SHED_FULL' ? 'storage' : null
+  return code === 'E_FLAGSHIP_DISABLED' || code === 'E_STOP_DAMAGE' || code === 'E_HULL_LOW' ? 'repair' : code === 'E_CREW_SHORT' ? 'hire' : code === 'E_LEG_TOO_FAR' ? 'assign' : code === 'E_SHED_FULL' ? 'storage' : null
 }
 
 /** THE PRESS A FLEET'S OWN SERVED STATE ASKS FOR, where no job's code names one (0497; the owner's fleet lay wrecked at Diego Garcia
