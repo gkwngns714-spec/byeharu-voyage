@@ -266,6 +266,12 @@ export function tabHref(to: string): string {
   return `${import.meta.env.BASE_URL.replace(/\/$/, '')}${to}`
 }
 
+/** `tabHref` read backwards: the route an address-bar path names (`/byeharu-voyage/compendium` → `/compendium`). */
+export function routeOfHref(href: string): string {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+  return href.startsWith(`${base}/`) ? href.slice(base.length) : href === base ? '/' : href
+}
+
 /** THE BAR'S WORD for a label — the shell dictionary's `tab_<label>` entry, else the label itself.
  *  This is the ONE AUTHORITY for what a destination is called: the rail's cells and every tab
  *  screen's own Sheet title read it, so a rail word and a screen word cannot drift. They had:
