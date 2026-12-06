@@ -43,7 +43,7 @@
 --   she lies; a sail to a yard reads at most three ways (public.fleet_job_sails). Prod 2026-12-07: 1 job, 0 stopped, 0 short, 0 worn.
 -- LOCKS: one INSERT (world_config); CREATE FUNCTION x2; CREATE OR REPLACE x2 by hunks. TIME: under a second. BUDGET: statement_timeout
 --   60 s, lock_timeout 5 s; fails above 30 s.
--- ROLLBACK (forward, owner only): QUICK, job_keeps_enabled false. FULL: scripts/ops/harness/job-keeps/rollback-0550.sql (the draft).
+-- ROLLBACK (forward, owner only): QUICK, job_keeps_enabled false. FULL: scripts/ops/harness/job-keeps/rollback-0550.md (the draft).
 -- SELF-ASSERT: each hunk once and reversing; no other function moved; the hunked bodies' grants and meta unmoved; the two new functions
 --   STABLE definer reads, server only; two knobs added, no other moved. THE PROBE (rolled back by a raised sentinel; its own company, its
 --   own rows counted): dark the plan is 0500's wait; lit it is HIRE for the hands she lacks, a thin purse waits with its sentence, the
