@@ -81,6 +81,10 @@ test('HQ: with the purses lit, a purchase at the Market shows on the hall\'s Gol
     .poll(async () => (await gold.innerText()).replace(/\s+/g, ' '), { timeout: 15_000, intervals: [500] })
     .not.toBe(goldBefore)
   const goldAfter = (await gold.innerText()).replace(/\s+/g, ' ')
+  // the purse lands with the world read back, which since #935 runs behind the trade's answer: asked for, not read once
+  await expect
+    .poll(async () => (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' '), { timeout: 15_000, intervals: [500] })
+    .not.toBe(purseBefore)
   const purseAfter = (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' ')
   console.log(`hall after: gold "${goldAfter}", your purse "${purseAfter}"`)
   expect(purseAfter, 'your purse did not fall after the purchase').not.toBe(purseBefore)
