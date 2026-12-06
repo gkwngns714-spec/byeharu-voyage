@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fixOf } from '../src/domain/fleet'
-import { jobCode } from '../src/features/city/corp/workerRows'
+import { jobCode, rowHalted, rowMends } from '../src/features/city/corp/workerRows'
 import type { FleetJobRow } from '../src/lib/rpc'
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════════
@@ -28,6 +28,7 @@ test('a code has one fixing press, or none', () => {
   expect(fixOf('E_CREW_SHORT')).toBe('hire')
   expect(fixOf('E_LEG_TOO_FAR')).toBe('assign')
   expect(fixOf('E_SHED_FULL')).toBe('storage')
+  expect(fixOf('E_HULL_LOW'), '0550: a job that waits because her hull is under the floor and her purse cannot pay').toBe('repair')
   for (const code of ['E_ENDURANCE', 'E_NO_COURSE', 'E_REFUSED', 'E_INSUFFICIENT_FUNDS', 'low', 'nothing', '', null, undefined]) expect(fixOf(code), `${code}`).toBeNull()
 })
 
@@ -59,4 +60,23 @@ test('ONE table: only domain/fleet reads a code to pick a press, and no file tha
   expect(src('features/city/corp/AssignSheet.tsx')).toContain('WorkerFixButton')
   expect(src('features/city/board/JobsAway.tsx')).toContain('WorkerFixButton')
   expect(src('features/command/Queue.tsx')).toContain('WorkerFixButton')
+})
+
+// 0550 (owner row 402; the play test of 2026-12-07: a job stalled on one missing crewman and HQ showed a green "+1,472 / hour" for nine
+// hours). A JOB THAT DOES NOT RUN DRAWS NO COIN AN HOUR: stopped, or waiting on a code of hers to mend. A wait for a price still does.
+test('0550: a stopped job, or one waiting to be mended, is halted (no coin an hour); a wait for a price is not', () => {
+  const wait = (code: string) => ({ code, sentence: 'x', retryMs: 1 })
+  expect(rowHalted({ state: 'stopped', wait: null })).toBe(true)
+  for (const code of ['E_CREW_SHORT', 'E_HULL_LOW', 'E_FLAGSHIP_DISABLED']) {
+    expect(rowMends({ wait: wait(code) }), code).toBe(true)
+    expect(rowHalted({ state: 'working', wait: wait(code) }), code).toBe(true)
+  }
+  for (const code of ['low', 'range', 'purse', 'danger', 'nothing']) expect(rowHalted({ state: 'working', wait: wait(code) }), code).toBe(false)
+  expect(rowHalted({ state: 'working', wait: null })).toBe(false)
+  expect(rowHalted({ state: 'idle', wait: null })).toBe(false)
+  // the row reads the one rule, and draws neither the rate nor its attribute for a halted row
+  const row = src('features/city/corp/WorkerRow.tsx')
+  expect(row).toContain('const halted = rowHalted(row)')
+  expect(row).toContain('const rate = halted ? { ...served, coin: null } : served')
+  expect(row).toContain('data-per-hour={halted ? undefined : (row.rates?.perHour ?? undefined)}')
 })

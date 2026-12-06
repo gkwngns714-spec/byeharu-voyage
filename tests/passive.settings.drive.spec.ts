@@ -131,7 +131,11 @@ for (const size of [
     await box('stop_damage').fill('90')
     await box('under').fill('1000000')
     await box('over').fill('0.01')
-    await box('crew').fill(/–(\d+)/.exec(await sheet.getByTestId('corp-settings').innerText())![1])
+    // HER CREW AT THE LEAST SHE MAY SET, NOT THE MOST (#943, run 47701093913 @1440: "this run would leave -1,275, you stop under 0", and she stayed
+    // Stopped). The hands a job signs on are a cost of its run (public.job_settings_judge, 0516): crew to the most is 13 hands at 100 on a
+    // Barca, and the nearest run pressed above netted 25 that market day, so with `stop_profit` 0 the server stopped her, as it should. The
+    // least is the hands she sails with: nothing is hired, and the run is judged on its trade alone. (Hiring by a job is proof 220's.)
+    await box('crew').fill(/(\d+)–\d+/.exec(await sheet.getByTestId('corp-settings').innerText())![1])
     await box('days').fill('5')
     await box('stop_profit').fill('0')
     await sheet.getByText('Runs', { exact: true }).last().click()
