@@ -51,6 +51,7 @@ import { cutRosterRow, onFightCut } from './fightCuts'
 import { create } from 'zustand'
 import { useEffect } from 'react'
 import {
+  backendKind,
   cmdCancel,
   cmdClear,
   cmdDivert,
@@ -536,7 +537,10 @@ export const useWorld = create<LiveWorld>((set, get) => {
       return null
     }
     if (!keepRefusal) set({ refusal: null })
-    if (after && soon) {
+    // ON THE CLOUD ONLY: the in-browser world (local backend, the specs' and the offline game's) writes its database to the browser's
+    // store a moment after a verb, and a page left at once lost the trade (main's suite after #935: names.whole, city.phone): there the
+    // read-back is waited for as before, which also gives the write its moment. Its reads are fast, so nothing is lost.
+    if (after && soon && backendKind() === 'cloud') {
       // THE ANSWER FIRST, THE READ-BACK BEHIND IT (owner, 2026-12-06: "i press any command and the ui doesnt change, nothing happens"):
       // the read-back (fleets, purse, ledger, routes, the market) took 2-5 s on prod, and the press said nothing until it landed. A trade
       // verb now answers when the server has, and the read-back runs on; the next trade verb waits for it (`settled`), so it is never
