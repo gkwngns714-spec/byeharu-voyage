@@ -1,5 +1,6 @@
 -- 0548 ROLLBACK DRAFT (a WRITE: never run on prod by hand; it becomes the next migration if the door must go). Drops the two functions and
 -- reverses the one hunk of public.client_rpc_entry_points. The client's Storage tray then answers its Sell E_NO_SUCH_RPC; Take is untouched.
+do $$ begin if inet_server_addr() is not null then raise exception 'local PGlite world only: this scene writes'; end if; end $$;
 do $r$
 declare
   v_def text := replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '');
