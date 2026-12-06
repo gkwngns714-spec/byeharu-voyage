@@ -21,7 +21,7 @@ import { LANGS } from './korean.paused'
 //     (KO `탐험 2레벨 · 평판 +20`), from the LEVEL_UP event and not from comparing two reads;
 //   - the card's `+N Reputation` line is the arrival's own earnings; a level's gift stands on its level line. So the top
 //     bar is what it read at the quay + N + every level line's gift;
-//   - the Levels page prints the next level's gift beside each bar: `Next +30` (KO `다음 +30`) at Exploration level 2.
+//   - the Levels page prints the next level's gift beside each bar: `Next level: +30 Reputation` (KO `다음 +30`) at Exploration level 2.
 // THE WAIT is tests/arrivalWait.fixture.ts (`arrivalCard`, ten voyage-days): a calm or a storm on the near trip delays her by
 // one or more voyage-days (450 real seconds each since 0413), so no shorter wait of this spec's own may stand in front of it.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -41,7 +41,7 @@ const WORDS = {
     today: (a: number) => `Day cap ${a} / 600`,
     track: { trading: 'Trading', exploration: 'Exploration', combat: 'Combat', weather: 'Weather' },
     level: (track: string, n: number, rep: number) => `${track} level ${n} · +${rep} Reputation`,
-    next: (n: number) => `Next +${n}`,
+    next: (n: number) => `Next level: +${n} Reputation`,
   },
   ko: {
     name: '평판',

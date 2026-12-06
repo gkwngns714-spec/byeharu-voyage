@@ -20,6 +20,8 @@ export interface SceneSlot {
   h: number
   /** where its content stands inside the box */
   place?: 'foot' | 'head' | 'middle'
+  /** classes for the slot's box (a narrow glass staggers neighbours: PortScene) */
+  className?: string
   content: ReactNode
 }
 
@@ -51,7 +53,7 @@ export function Scene({
         const box: CSSProperties = { left: `${(s.x / w) * 100}%`, top: `${(s.y / h) * 100}%`, width: `${(s.w / w) * 100}%`, height: `${(s.h / h) * 100}%` }
         const place = s.place === 'head' ? 'justify-start' : s.place === 'middle' ? 'justify-center' : 'justify-end'
         return (
-          <div key={s.key} style={box} className={`pointer-events-none absolute flex flex-col items-center ${place} *:pointer-events-auto`} data-scene-slot={s.key}>
+          <div key={s.key} style={box} className={`pointer-events-none absolute flex flex-col items-center ${place} *:pointer-events-auto ${s.className ?? ''}`} data-scene-slot={s.key}>
             {s.content}
           </div>
         )

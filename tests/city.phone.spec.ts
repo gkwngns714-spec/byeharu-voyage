@@ -129,8 +129,12 @@ async function stockOneLot(page: Page) {
   await ready(page)
   await openHqPlace(page, 'market')
   // the Buy opens THE trade sheet in place, and the buy runs there (its toast is the proof)
+  const purse = (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' ')
   await page.locator('[data-testid="trade-buy"]:enabled').first().click()
   await tradeOnDesk(page)
+  // since #935 the toast comes on the server's answer and the world is read back behind it: the page is left only once the purse has
+  // moved, so the reload below finds the lot aboard
+  await expect.poll(async () => (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' '), { timeout: 30_000 }).not.toBe(purse)
 }
 
 async function storageWithAGood(page: Page, glass: Glass): Promise<string[]> {

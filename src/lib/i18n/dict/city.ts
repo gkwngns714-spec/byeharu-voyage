@@ -98,6 +98,12 @@ export const cityDict = defineDict({
     fleetsHere: 'Fleets here',
     crewHere: 'Crew here',
     yourShares: 'Your shares',
+    // review 2026-12-06 (desktop #12): each plate's figure carries its unit under it, so a new player reads what it counts
+    plateInfluence: 'influence',
+    plateGoods: { one: 'good', other: 'goods' },
+    plateFree: 't free',
+    plateFleets: 'here',
+    plateCrew: 'crew',
     opensAt: 'Opens at',
   },
   ko: {

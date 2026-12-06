@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { LatLon } from '../../lib/geo'
 import type { FleetView, Refusal, VerbSpec } from '../../lib/rpc'
 import { findVerb, fixAction, isComplete, orderText, sailEstimate, useCommandDraft, verbWord, type SailInsurance } from '../../domain/order'
-import { fleetNow, passageLines, proposeCourse, roadsteadCourseNote, sailOrigin, sailTarget, shutByReach, type PassagePlan } from '../../domain/passage'
+import { fleetNow, passageLines, proposeCourse, sailOrigin, sailTarget, shutByReach, type PassagePlan } from '../../domain/passage'
 import { planPassage } from '../../live/passagePlan'
 import { useWorld } from '../../live/worldStore'
 import {
@@ -84,7 +84,6 @@ export function useSendFleet(dest: SailDest, open: boolean) {
   // (domain/passage): for a harbour that is her ROADS (0076), not her quay.
   const args = useMemo(() => destArgs(dest), [dest])
   const target: LatLon | null = useMemo(() => sailTarget(args, portByCode), [args, portByCode])
-  const roads = dest.kind === 'port' ? roadsteadCourseNote(portByCode[dest.code]?.roadstead.nm ?? 0) : null
   const spec = findVerb(verbs, 'SAIL')
   const standingOf = useCallback(
     (f: FleetView): Standing => standingFor(dest, f, (code) => portByCode[code] !== undefined),
@@ -253,7 +252,6 @@ export function useSendFleet(dest: SailDest, open: boolean) {
   return {
     fleets,
     destName: destName(dest),
-    roads,
     standingOf,
     verdicts,
     planOf,

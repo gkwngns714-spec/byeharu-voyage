@@ -15,7 +15,7 @@ export const hqDict = defineDict({
     openNeeds: 'Total level {level} · Reputation {rep} · {coin}',
     shown: 'Shown',
     show: 'Show',
-    rankStep: 'Rank {n} / {of}',
+    rankStep: 'Rank {n} of {of}',
     perHour: '{n} / hour',
     rateDay: '24 h, per hour',
     // RateWhy.tsx (0493's client; the file is that slice's own): the figure's span on a board that is not the server's

@@ -80,6 +80,7 @@ export function CountriesBoard() {
         <ListPanel look="card" columns="fit" title={t('rank.countries')} count={formatInt(board.countries.length)} data-testid="rank-countries">
           <Podium
             label={t('rank.podium')}
+            unit={t('rank.held')}
             steps={board.countries.slice(0, 3).map((c) => ({
               key: c.nation,
               // the countries' board serves its order and no place, so the steps carry none (a tie would read as a second place)

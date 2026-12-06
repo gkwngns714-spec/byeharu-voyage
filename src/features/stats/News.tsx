@@ -19,6 +19,15 @@ const PAGE = 50
 
 const FILTERS: readonly NewsFilter[] = ['world', 'cities']
 
+/** A MIGRATION'S OWN "Update: …" ROW (0347 `public.news_update`, kind UPDATE) is a developer's note, not news of the world: the
+ *  players read it as a changelog (review 2026-12-06, desktop #17, phone #25). The face lists the world's happenings only; the
+ *  feed still serves every row, and "Older" still pages by the served ids. */
+const DEV_NOTE = 'UPDATE'
+const isNews = (i: NewsItem) => i.kind !== DEV_NOTE
+/** Fewer happenings than this on the pages read, and older pages are asked for, up to FILL_PAGES more. */
+const FILL_ROWS = 10
+const FILL_PAGES = 3
+
 type NewsList = { filter: NewsFilter; items: NewsItem[]; more: boolean }
 
 /** THE LAST LIST OF EACH FILTER, kept across a remount (row 250, *"keep it even though you move from tab to tab"*; src/live/liveRead.ts
@@ -81,6 +90,19 @@ export function NewsFace({ live }: { live: StatsNow | null }) {
   }
 
   const shown = list !== null && list.filter === filter ? list : (keptNews.get(filter) ?? null)
+  const items = shown === null ? [] : shown.items.filter(isNews)
+  // A PAGE OF NOTHING BUT NOTES is not "No news": the next older page is asked, at most FILL_PAGES times a filter while mounted
+  const filled = useRef(new Map<NewsFilter, number>())
+  const short = shown !== null && shown.filter === filter && shown.more && items.length < FILL_ROWS
+  const had = shown?.items.length ?? 0
+  useEffect(() => {
+    if (!short) return
+    const asked = filled.current.get(filter) ?? 0
+    if (asked >= FILL_PAGES) return
+    filled.current.set(filter, asked + 1)
+    older()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per page that came back short (`older` reads the list it pages)
+  }, [short, filter, had])
   const openHarbour = (code: string) => {
     setDeskCity(code)
     navigate('/command')
@@ -113,13 +135,13 @@ export function NewsFace({ live }: { live: StatsNow | null }) {
       <WorldEventsLine city={null} onCity={openHarbour} className="mx-3 mb-3" />
       {shown === null ? (
         <Skeleton className="h-40 w-full" />
-      ) : shown.items.length === 0 ? (
+      ) : items.length === 0 ? (
         <Empty data-testid="news-empty">{t('news.none')}</Empty>
       ) : (
         <>
-          <NewsTimeline items={shown.items} nowMs={nowMs} />
+          <NewsTimeline items={items} nowMs={nowMs} />
           <div data-testid="news-list">
-            {shown.items.map((item) => (
+            {items.map((item) => (
               <NewsLine key={item.id} item={item} nowMs={nowMs} />
             ))}
           </div>
