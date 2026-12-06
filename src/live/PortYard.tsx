@@ -33,7 +33,7 @@ import { planStops, yardPlan, type PlanGood, type PlanPart } from './yardPlan'
 import { fleetCargoByCode, fleetCrew } from '../domain/fleet/derive'
 import { formatDucats, formatInt, formatMiles, formatRealShort, formatTons, voyageDaysToRealMs } from '../lib/format'
 import { cmdLaunchHull, cmdOrderHull, worldHullQuote, worldLevels } from '../lib/rpc'
-import type { FleetView, HullQuote, LevelsView, PlanLine, Refusal, YardHull, YardInput, YardSource } from '../lib/rpc'
+import type { FleetView, HullQuote, LevelsView, PlanLine, Refusal, YardHull, YardInput, YardOrder, YardSource } from '../lib/rpc'
 import { goTo, useGoTo } from '../chart'
 import { useDeskGood } from '../store/deskGood'
 import { useYardAsk } from './yardAsk'
@@ -184,6 +184,8 @@ export function PortYard({
     { name: 'worldHullQuote' },
   )
   const [ordering, setOrdering] = useState(false)
+  /** The order the server just took, said until the yard's own read shows it (then that read's countdown is the one figure). */
+  const [ordered, setOrdered] = useState<YardOrder | null>(null)
   const [launchName, setLaunchName] = useState('')
   const [launchRefusal, setLaunchRefusal] = useState<Refusal | null>(null)
   const [launched, setLaunched] = useState<string | null>(null)
@@ -236,8 +238,19 @@ export function PortYard({
     void (async () => {
       const r = await cmdOrderHull(portId, hull.class)
       if (r.ok) {
-        await refresh()
+        // SAID AT ONCE (owner, 2026-12-06: "i press build … the ui doesnt change"): the sheet closes on the server's answer and the yard
+        // says what was ordered and when it is ready, from that answer, while the world and the yard are read back behind it
+        setOrdered({
+          id: r.value.order,
+          class: r.value.class,
+          name: r.value.name,
+          price: r.value.price,
+          ordered_at: new Date().toISOString(),
+          ready_at: r.value.ready_at,
+          ready: false,
+        })
         setOpen(null)
+        void refresh()
       } else {
         setRefusal(r.refusal)
       }
@@ -252,6 +265,7 @@ export function PortYard({
     void (async () => {
       const r = await cmdLaunchHull(fleet.id, wanted)
       if (r.ok) {
+        setOrdered(null)
         setLaunched(r.value.name)
         setLaunchName('')
         await refresh()
@@ -372,7 +386,8 @@ export function PortYard({
   }
 
   // 0465: the order at this yard is ready once its time has passed (the read's `ready`, or the clock since)
-  const openOrder = order?.open ?? null
+  // the yard's read once it has the order; until then the server's answer to the press (`ordered`)
+  const openOrder = order?.open ?? (ordered && order?.on ? ordered : null)
   const orderReady = openOrder !== null && (openOrder.ready || clock >= Date.parse(openOrder.ready_at))
   const untilReady = (at: string) => t('yard.readyIn', { t: formatRealShort(Math.max(0, Date.parse(at) - clock)) })
   const offerOrder = hull !== null && order?.on === true && openOrder === null && hull.buildable
