@@ -113,7 +113,7 @@ export const commandDict = defineDict({
     lvGiveCaptains: 'Captains up to your {name} level',
     lvGiftAt: 'Reputation +{n}',
     lvGivePromote: 'Captains can reach grade {grade}',
-    lvGiveFleet: 'One more fleet',
+    lvGiveFleet: '+1 fleet',
     lvGiveTitle: 'Title {name}, with {other} {n}',
     // 0417: a level's own benefit, by its served code; {n} is the served figure it is worth from that level on
     lvPerkFrom: '{what}: from level {n}',
@@ -176,7 +176,7 @@ export const commandDict = defineDict({
     goalExploration: 'Exploration {a}/{n}',
     goalExplorationMet: 'Exploration {a} ✓',
     /** 0468: the goal card names what the next level opens ("Trading 4 → Ships per fleet +1": the arrow says it is ahead; "Trading 4: …" read as a level she had) */
-    goalOpens: '{track} {n}: {what}',
+    goalOpens: '{track} {n} → {what}',
     lvActsAs: 'acts as level {n}',
     lvRegard: 'Countries',
     lvRegardDark: 'Not open yet.',

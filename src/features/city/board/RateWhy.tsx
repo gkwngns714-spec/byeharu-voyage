@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { FOLD, FoldMark, Icon } from '../../../components/ui'
+import { FOLD, FoldMark } from '../../../components/ui'
 import { useT } from '../../../lib/i18n'
 import { CompanyPage } from './CompanyPage'
 import { signed, spent, toneOf, wordOf } from './rateLines'
@@ -26,8 +26,9 @@ const HELD_LINE = 'flex h-[1.125rem] min-w-0 flex-wrap content-start gap-x-1 ove
 function Grand({ n, unit, muted = false }: { n: number | null; unit: string; muted?: boolean }) {
   return (
     <span className="flex flex-wrap items-baseline gap-x-2 whitespace-nowrap">
-      <span className={`inline-flex items-center gap-1.5 text-t-grand font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>
-        <Icon name="coin" size={28} className="shrink-0 self-center text-accent" aria-hidden data-testid="hq-rate-coin" />
+      {/* no coin mark on the grand figure (CI 2026-12-06, pages.standStill): with it, "+1,310 / hour" wrapped in the 182-px strip when
+          the read landed and the strip grew a line; the money is said by the per-hour/today word and the Company page's coin */}
+      <span className={`text-t-grand font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>
         {n === null ? '—' : n === 0 ? '+0' : signed(n)}
       </span>
       <span className="text-t-body text-ink-muted">{unit}</span>

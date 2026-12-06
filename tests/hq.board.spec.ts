@@ -89,7 +89,6 @@ test.describe('the Rank strip (H2)', () => {
       const digits = (await page.getByTestId('hq-rate-figure').innerText()).replace(/[^0-9]/g, '')
       expect(Number(digits), 'the figure drawn is not the served per-hour').toBe(Math.abs(Math.round(perHour)))
       await expect(page.getByTestId('hq-rate-figure')).toHaveText(/\/ hour$/)
-      await expect(page.getByTestId('hq-rate-coin')).toBeVisible()   // the hero figure wears the coin mark
       const boxes = await stripBoxes(page)
       expect(boxes.slot, 'the per-hour figure stands in the hero slot').toBeGreaterThanOrEqual(56)
 
