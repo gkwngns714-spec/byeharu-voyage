@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Hint, Row, SheetSection, Skyline, skylineOf, Tray, TrayTitle, seaName, type TrayDetent } from '../../components/ui'
+import { Button, Row, SheetSection, Skyline, skylineOf, Tray, TrayTitle, seaName, type TrayDetent } from '../../components/ui'
 import { useWorld } from '../../live/worldStore'
 import { PortFlag } from '../../live/PortFlag'
 import { CHART_CHROME, GoToLink } from '../../chart'
@@ -78,11 +78,8 @@ export function SendFleet({
   // harbour for a city, alone for a point of open sea.
   const sendSection = open && (
     <SheetSection heading={t('map.yourFleets')} data-testid="map-send-fleets">
-      {/* WHY THE TRACK WILL NOT TOUCH THE QUAY (0076): the marker leaves the triangle for a point
-          up to 67.7 nm out, and a player who was not told reads that as a bug. Said only where a
-          passage is being chosen — above the lists it was the first line of every city (2026-10-15,
-          "stupid useless info"). The wording is domain/passage's. */}
-      {flow.roads && <Hint data-testid="map-send-roads">{flow.roads}</Hint>}
+      {/* No anchorage sentence ("Ends at the anchorage, 23.3 miles offshore."): the renewal deletes every sentence on the Map
+          (docs/design/renewal-2026-12-03/b-port.md; review 2026-12-06, desktop #14, phone #9). */}
       {flow.fleets.length === 0 && (
         <Row tone="muted" hairline={false} label={t('map.noFleetsYet')} data-testid="map-send-none" />
       )}

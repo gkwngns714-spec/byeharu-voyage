@@ -95,7 +95,10 @@ for (const run of RUNS) {
       expect([await page.getByTestId('raid-order-FIGHT').innerText(), await page.getByTestId('raid-order-FLEE').innerText(), await page.getByTestId('raid-order-PAY').innerText()].map(flat)).toEqual([...w.orders])
       await expect(page.getByTestId('raid-order-pay')).toHaveText(w.nothing)   // an empty hold: Pay would cost nothing, and would be refused
       await expect(page.getByTestId('raid-order-pay')).toHaveAttribute('data-pay', '0')
-      await expect(page.getByTestId('raid-order-noguns')).toHaveText(w.noGuns)   // the founding barca carries no gun
+      await expect(page.getByTestId('raid-order-noguns')).toContainText(w.noGuns)   // the founding barca carries no gun
+      // review 2026-12-06: Fight held with no gun against far stronger raiders says, beside it, that fleeing is safer (and only then)
+      const foeWord = await page.getByTestId('raid-order-foe').getAttribute('data-word')
+      await expect(page.getByTestId('raid-order-warn')).toHaveCount(foeWord === 'far_stronger' ? 1 : 0)
       const slip = (await page.getByTestId('raid-order-slip').getAttribute('data-word'))!
       expect(['poor', 'fair', 'good']).toContain(slip)
       await expect(page.getByTestId('raid-order-slip')).toHaveText(w.slip[['poor', 'fair', 'good'].indexOf(slip)])

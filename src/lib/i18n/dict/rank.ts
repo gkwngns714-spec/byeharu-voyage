@@ -13,6 +13,8 @@ export const rankDict = defineDict({
     // 2026-11-23 (slice 8): the top three's picture, and your place's count under its figure
     podium: 'Top three',
     podiumEmpty: 'No leader',
+    // review 2026-12-06 (desktop #17): a podium step's place, in words
+    placeN: 'Place {n}',
     ofN: 'of {of}',
     country: 'Your country',
     held: 'Cities held',

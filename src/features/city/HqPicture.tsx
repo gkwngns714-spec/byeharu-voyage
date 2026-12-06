@@ -19,8 +19,9 @@ import { PLACE_WORD } from './placeWords'
 //
 // The harbour drawn (components/ui/art/PortScene.tsx, the city's own region of houses, the sky at the game's hour over THIS city):
 //   THE DOORS    the five places of the city, each with a brass plate carrying its word and ONE live figure, a fact already served
-//                (the hall's one read, the market's one read, her fleets): the hall your influence here, the market its goods, production
-//                the free hold of your fleets here, the port your fleets here of all of them, the inn their crew.
+//                (the hall's one read, the market's one read, her fleets), each with its unit under it: the hall your influence here
+//                (influence), the market its goods (goods), production the free hold of your fleets here (t free), the port your fleets
+//                here of all of them (here), the inn their crew (crew).
 //   THE BERTHS   her fleets at the jetty, each her ships moored together at one berth (FleetPicture `quay`: a fleet is never one ship),
 //                her plate her state, her count and her name. At most four stand (two on a phone); every fleet is a row of the desk under the picture.
 // A PRESS ONLY SELECTS: a door or a berth opens its fold DIRECTLY UNDER THE PICTURE, in the page (the picture is a fold area whose slot
@@ -72,12 +73,18 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
 
   // THE PLATES' FIGURES: each a served fact already read for this page
   const { docked } = alongsideAt(fleets, port.code, draft)
-  const figure: Record<HqPlaceId, ReactNode> = {
-    hall: hall?.influence.you ? formatInt(hall.influence.you.points) : '—',
-    market: market ? formatInt(market.goods.length) : '—',
-    production: docked.length > 0 ? formatInt(docked.reduce((n, f) => n + f.free_hold, 0)) : '—',
-    port: `${formatInt(docked.length)} / ${formatInt(fleets.length)}`,
-    inn: formatInt(docked.reduce((n, f) => n + f.ships.reduce((m, s) => m + s.crew, 0), 0)),
+  // EACH FIGURE WEARS ITS UNIT, on a line of its own under it (review 2026-12-06, desktop #12: "Market 10", "Inn 8" read as numbers
+  // without meaning). Under, not beside: five plates stand across a phone's quay, so a plate may grow no wider than its word.
+  const goods = market ? market.goods.length : null
+  const crew = docked.reduce((n, f) => n + f.ships.reduce((m, s) => m + s.crew, 0), 0)
+  // THE UNIT STANDS FROM THE FIRST FRAME, whether its figure is read yet or not ("—"): a line that came with the read made the plate
+  // grow under the player (tests/pages.standStill.spec.ts).
+  const figure: Record<HqPlaceId, { n: ReactNode; unit: string }> = {
+    hall: { n: hall?.influence.you ? formatInt(hall.influence.you.points) : '—', unit: t('city.plateInfluence') },
+    market: { n: goods !== null ? formatInt(goods) : '—', unit: t('city.plateGoods', { count: goods ?? 0 }) },
+    production: { n: docked.length > 0 ? formatInt(docked.reduce((n, f) => n + f.free_hold, 0)) : '—', unit: t('city.plateFree') },
+    port: { n: `${formatInt(docked.length)} / ${formatInt(fleets.length)}`, unit: t('city.plateFleets') },
+    inn: { n: formatInt(crew), unit: t('city.plateCrew', { count: crew }) },
   }
   const doors: PortDoor[] = DOORS.map((d) => {
     const a: HqAsk = { sheet: 'place', place: d.id, port: port.code }
@@ -95,7 +102,10 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
         >
           <span className="inline-flex items-center gap-1 whitespace-nowrap" data-plate-figure="">
             <Icon name={d.icon} size={14} className="text-accent" aria-hidden />
-            {figure[d.id]}
+            {figure[d.id].n}
+          </span>
+          <span className="block whitespace-nowrap text-t-caption leading-4 font-normal text-ink-muted" data-plate-unit="">
+            {figure[d.id].unit}
           </span>
         </Plate>
       ),

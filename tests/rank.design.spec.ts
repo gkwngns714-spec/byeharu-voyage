@@ -217,6 +217,12 @@ for (const glass of DESIGN_GLASSES) {
     for (const place of await page.getByTestId('rank-podium-step').evaluateAll((els) => els.map((e) => e.getAttribute('data-place')))) {
       expect(await rows.filter({ hasText: new RegExp(`^${place}\b`) }).count(), `place ${place} stands on the podium and again as a row`).toBe(0)
     }
+    // review 2026-12-06 (desktop #17): a podium's figures are labelled, never a bare "11 / 2": the figure's unit under it, the step's place in words
+    const steps = page.getByTestId('rank-podium-step')
+    for (let i = 0; i < (await steps.count()); i++) {
+      await expect(steps.nth(i).getByTestId('rank-podium-unit')).toHaveText('Fame')
+      await expect(steps.nth(i)).toContainText(/Place \d+/)
+    }
     const ids = ['rank-list', ...FACES[0].side]
 
     // Bring your line under the finger FIRST, then measure: a scroll the browser makes to reach a control is not a move.

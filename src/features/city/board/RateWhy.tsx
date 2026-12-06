@@ -21,11 +21,16 @@ import type { Money } from '../corp/money'
 /** A slot one caption line high, held whether its words are here yet or not: nothing under the figure moves when they arrive. */
 const HELD_LINE = 'flex h-[1.125rem] min-w-0 flex-wrap content-start gap-x-1 overflow-hidden text-t-caption tabular-nums text-ink-muted'
 
-/** The figure, signed, and its span's word beside it. */
+/** The figure, signed, with the coin mark before it (review 2026-12-06, desktop #12: "0 today" said no money), and its span's word
+ *  beside it. Nought reads "+0": a day with no coin yet is not a loss. */
 function Grand({ n, unit, muted = false }: { n: number | null; unit: string; muted?: boolean }) {
   return (
     <span className="flex flex-wrap items-baseline gap-x-2 whitespace-nowrap">
-      <span className={`text-t-grand font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>{n === null ? '—' : signed(n)}</span>
+      {/* no coin mark on the grand figure (CI 2026-12-06, pages.standStill): with it, "+1,310 / hour" wrapped in the 182-px strip when
+          the read landed and the strip grew a line; the money is said by the per-hour/today word and the Company page's coin */}
+      <span className={`text-t-grand font-bold tabular-nums ${n === null || muted ? 'text-ink-muted' : toneOf(n)}`}>
+        {n === null ? '—' : n === 0 ? '+0' : signed(n)}
+      </span>
       <span className="text-t-body text-ink-muted">{unit}</span>
     </span>
   )

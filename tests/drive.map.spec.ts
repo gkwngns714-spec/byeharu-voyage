@@ -113,13 +113,9 @@ test('Map: the dotted line and the roadstead ring stand off Lisbon on the glass;
   await expect(page.getByTestId('map-send-row-head').first()).not.toContainText(/checking/i, { timeout: 60_000 })
   await page.getByTestId('map-send-row-head').first().click()
   await page.waitForTimeout(1200)
-  const roadsHint = page.getByTestId('map-send-roads')
-  await expect(roadsHint, 'the send tray says nothing about the roads').toBeVisible({ timeout: 30_000 })
-  const hint = (await roadsHint.innerText()).replace(/\s+/g, ' ')
-  console.log(`send tray: ${hint}`)
-  // the plain-words slice calls the roads "the anchorage" and the distance "miles offshore"
-  expect(hint).toMatch(/roads|anchorage|offshore|정박지|nm|miles/)
-  await shot(page, 'map-send-roads-1280@2x')
+  // review 2026-12-06 (desktop #14): the anchorage sentence is gone from the send tray (b-port.md deletes every sentence on the Map)
+  await expect(page.getByTestId('map-send-roads')).toHaveCount(0)
+  await shot(page, 'map-send-1280@2x')
   await page.getByTestId('map-send-ratio-send').click()
   await page.waitForTimeout(3000)
 
