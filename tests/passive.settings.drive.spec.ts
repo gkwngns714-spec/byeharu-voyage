@@ -57,7 +57,12 @@ for (const size of [
         await page.waitForTimeout(15_000)
       }
       await assignRunsShown(sheet, 'a sell run on Assign', 180_000, run)
-      await run.click()
+      // THE NEAREST SALE: once mended she sails the run pressed here, and the next Assign waits for her purse to come home from it. A far
+      // sale (PR #928's run 47574900110 @390: Lisbon → Naples, still at sea after 8 minutes of asking) outlasts any wait, so the
+      // shortest served run is pressed (`data-interval`, the whole cycle)
+      const sells = sheet.locator('[data-testid="corp-assign-runs"][data-end="sell"] [data-testid="corp-assign-run"]')
+      const times = await sells.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-interval') ?? Infinity)))
+      await sells.nth(times.indexOf(Math.min(...times))).click()
       if ((await sheet.getByTestId('corp-settings').count()) === 0) await sheet.getByTestId('corp-settings-open').click()
     }
     const assign = async () => {

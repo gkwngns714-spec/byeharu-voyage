@@ -36,6 +36,9 @@ begin
   select f.id into v_fb from public.fleets f where f.player_id = v_b;
   update public.world_config set value = 'true'::jsonb
    where key in ('fleet_jobs_enabled', 'sea_courses_enabled', 'sea_choices_enabled', 'economy_closed', 'city_treasury_enabled');
+  -- 0541: this proof's world has no boundary (proof 247 proves the boundary); since 0545 a job plans around a closed sea, so her chain
+  -- off Mozambique paused at planning on the Europe-only rung
+  update public.world_config set value = '8'::jsonb where key = 'seas_open_rung';
   perform cmd.assume_identity(c_a);
 
   -- NR_DARK
