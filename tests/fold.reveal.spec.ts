@@ -76,9 +76,25 @@ async function law(page: Page, what: string, control: Locator, fold: Locator, cl
   await atFoot(page, what, control, fold, close)
 }
 
+/** The page at rest: the control's place unchanged for three reads half a second apart (CI 2026-12-06, Trade at 390: the bill above
+ *  Orders was still filling after it showed, and the press was measured against a page that had not finished laying out). */
+async function atRest(control: Locator) {
+  let last = Number.NaN
+  let same = 0
+  for (let i = 0; i < 60 && same < 3; i++) {
+    const y = (await control.boundingBox())?.y ?? Number.NaN
+    same = Math.abs(y - last) < 0.5 ? same + 1 : 0
+    last = y
+    await control.page().waitForTimeout(500)
+  }
+}
+
 async function atHead(what: string, control: Locator, fold: Locator, close: () => Promise<void>) {
   // AT THE HEAD: its fold opens in sight, and the page does not move
-  const top = await place(control, 'start')
+  await atRest(control)
+  await place(control, 'start')
+  await atRest(control)
+  const top = await restingScroll(control)
   const y = (await control.boundingBox())!.y
   await control.click()
   await expect(fold).toBeVisible({ timeout: 60_000 })

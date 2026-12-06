@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bar, Button, Figure, Icon, Note, Row } from '../../components/ui'
-import { formatDaysReal, formatInt, formatPriceDelta } from '../../lib/format'
+import { formatTripTime, formatInt, formatPriceDelta } from '../../lib/format'
 import { cmdArmadaSail, cmdPreviewArmadaSail } from '../../lib/rpc'
 import type { ArmadaSailed, ArmadaView, Refusal } from '../../lib/rpc'
 import { proposeCourse, sailOrigin, sailTarget } from '../../domain/passage'
@@ -103,7 +103,7 @@ export function SendArmadaRow({ armada, dest, open }: { armada: ArmadaView; dest
       <Row
         mark={<Icon name="ship" size={20} className={picked ? 'text-accent' : 'text-ink-faint'} />}
         label={<span className="break-words">{armada.name}</span>}
-        value={days !== null ? <Figure value={<span data-testid="map-send-armada-passage">{formatDaysReal(days)}</span>} /> : undefined}
+        value={days !== null ? <Figure value={<span data-testid="map-send-armada-passage">{formatTripTime(days)}</span>} /> : undefined}
         tone={picked ? 'accent' : sendable ? 'default' : 'muted'}
         hairline={!picked}
         onClick={sendable ? () => setPicked((p) => !p) : undefined}

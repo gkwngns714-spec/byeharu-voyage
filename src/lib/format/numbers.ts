@@ -94,7 +94,10 @@ export function formatUnitPrice(n: number): string {
  *  below 10 two places (1.42), below 100 one (42.6), from 100 none (1,240 · 98,400). */
 export function priceDigits(n: number): number {
   const a = Math.abs(n)
-  return a < 10 ? 2 : a < 100 ? 1 : 0
+  const dp = a < 10 ? 2 : a < 100 ? 1 : 0
+  // WHOLE DUCATS PRINT WHOLE (review 2026-12-06: "+58.0", "+3.00", "7.00 each" were decimal noise): a figure that is whole at its
+  // places has none, so 58 → "58", 3 → "3", while 42.6 and 1.42 keep theirs
+  return dp > 0 && Math.round(a * 10 ** dp) % 10 ** dp === 0 ? 0 : dp
 }
 
 /** The bare figure of `formatPrice`, for an axis label or a column: 1.42 · 42.6 · 1,240. */

@@ -143,7 +143,9 @@ for (const size of [
       await page.locator(`[data-testid="city-chip"][data-port="${far}"]`).click()
       await expect(board).toHaveAttribute('data-city', far)
       await expect(board).toHaveAttribute('data-docked', 'false')
-      await expect(page.getByTestId('trade-place')).toHaveAttribute('data-port', far)
+      // the top bar still names where she LIES (review 2026-12-06, phone #6): a chip picks whose prices are shown, it does not move her
+      await expect(page.getByTestId('trade-place')).toHaveAttribute('data-port', home)
+      await expect(page.getByTestId('trade-place')).toHaveAttribute('data-state', 'docked')
       const goods = board.locator('[data-testid="trade-good"][data-buy]')
       await expect(goods.first()).toBeVisible({ timeout: 60_000 })
       const asked = await asksSince(page, from)
