@@ -64,13 +64,25 @@ for (const size of SIZES) {
         await expect(row, `section ${id} is not a summary row`).toHaveAttribute('data-summary-row', '')
       }
 
-      // A PRESS OPENS THE SECTION'S OWN PAGE, with its lines and a back press; the spans do not move.
-      const before = await page.getByTestId('report-spans').boundingBox()
+      // A PRESS OPENS THE SECTION'S OWN PAGE, with its lines and a back press; the spans do not re-flow. (Since 2026-12-06, owner row
+      // 395, a fold opened below the glass is scrolled onto it, so the glass may scroll: the spans' place IN THE PAGE is what holds.)
+      const laid = () =>
+        page.getByTestId('report-spans').evaluate((e) => {
+          const el = e as HTMLElement
+          let top = 0
+          let left = 0
+          for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) {
+            top += n.offsetTop
+            left += n.offsetLeft
+          }
+          return { top, left, w: el.offsetWidth, h: el.offsetHeight }
+        })
+      const before = await laid()
       await page.getByTestId('report-section-trade').click()
       const pageEl = page.getByTestId('report-section-trade-page')
       await expect(pageEl).toBeVisible()
       await expect(pageEl.locator('[data-detail-back]')).toBeVisible()
-      expect(await page.getByTestId('report-spans').boundingBox()).toEqual(before)
+      expect(await laid()).toEqual(before)
       await pageEl.locator('[data-detail-back]').click()
       await expect(pageEl).toHaveCount(0)
 

@@ -138,6 +138,26 @@ async function boxes(page: Page, ids: readonly string[]) {
   )
 }
 
+/** THE PAGE SCROLLED, NOTHING RE-FLOWED (2026-12-06, the play reviews: a fold that opens under the glass's foot is brought onto it,
+ *  Fold.tsx `useRevealOpened`): every box stands where it stood, shifted by one and the same scroll (0 when the fold opened in sight). */
+function shiftOf(before: readonly string[], after: readonly string[]): number | null {
+  if (before.length !== after.length) return null
+  const parse = (b: string) => {
+    const m = /^(\S+) (-?\d+),(-?\d+) (\S+)$/.exec(b)
+    return m ? { id: m[1], left: m[2], top: Number(m[3]), size: m[4] } : null
+  }
+  let dy: number | null = null
+  for (let i = 0; i < before.length; i++) {
+    const a = parse(before[i])
+    const b = parse(after[i])
+    if (!a || !b || a.id !== b.id || a.left !== b.left || a.size !== b.size) return null
+    const d = b.top - a.top
+    if (dy === null) dy = d
+    else if (Math.abs(d - dy) > 1) return null
+  }
+  return dy ?? 0
+}
+
 for (const glass of GLASSES) {
   for (const locale of LOCALES) {
     const tag = `${glass.width}×${glass.height} ${locale}`
@@ -166,7 +186,14 @@ for (const glass of GLASSES) {
         presses++
         const newPage = page.getByTestId('fleet-new-page')
         await expect(newPage).toBeVisible()
-        expect(await boxes(page, list), 'the press on New fleet moved the list').toEqual(listBefore)
+        // the list did not re-flow: at most the page scrolled (once its smooth scroll has stopped), to bring a page opened under the
+        // glass's foot onto it, and never so far that New fleet left the glass
+        let listAfter = await boxes(page, list)
+        await expect.poll(async () => { const was = listAfter; await page.waitForTimeout(300); listAfter = await boxes(page, list); return was.join() === listAfter.join() }, { timeout: 10_000 }).toBe(true)
+        expect(shiftOf(listBefore, listAfter), `the press on New fleet moved the list: ${listBefore.join(' | ')} → ${listAfter.join(' | ')}`).not.toBeNull()
+        const pressed = (await page.getByTestId('fleet-new').boundingBox())!
+        expect(pressed.y, 'New fleet was scrolled off the glass').toBeGreaterThanOrEqual(0)
+        expect((await newPage.boundingBox())!.y, "the New fleet page's head is not on the glass").toBeLessThan(glass.height)
         const choices = newPage.getByTestId('fleet-new-ship')
         await expect(choices).toHaveCount(2)
         await expect(newPage.getByTestId('fleet-new-make')).toBeDisabled()
