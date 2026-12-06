@@ -372,6 +372,18 @@ declare
   v_def text := replace(pg_get_functiondef(p_fn::regprocedure), E'\r', '');
   x     record;
 begin
+  -- 0547's two hunks of world.board_sell_memo (her captains' share once a category), cut after 0543, put back first
+  v_def := replace(v_def, $z$  -- 0547: HER CAPTAINS' SHARE ONCE A CATEGORY A READ. world.spread_purser reads the good only through its category (public.crew_pct's category_spread
+  -- filter): a good of a category an earlier good of this read asked takes its answer from the memo ('p'); else it is asked here, and handed on
+  v_cat     text := (select g0.category from public.goods g0 where g0.id = p_good);
+  v_purser  numeric := coalesce((v_memo->'p'->>v_cat)::numeric, world.spread_purser(p_fleet, p_good));
+$z$, $z$  v_purser  numeric := world.spread_purser(p_fleet, p_good);
+$z$);
+  v_def := replace(v_def, $z$  o_memo := v_memo || jsonb_build_object('q', (v_memo->'q') || (v_new->'q'), 'f', (v_memo->'f') || (v_new->'f'), 't', (v_memo->'t') || (v_new->'t'))
+            || case when v_cat is null then '{}'::jsonb
+                    else jsonb_build_object('p', coalesce(v_memo->'p', '{}'::jsonb) || jsonb_build_object(v_cat, v_purser::text)) end;   -- 0547
+$z$, $z$  o_memo := v_memo || jsonb_build_object('q', (v_memo->'q') || (v_new->'q'), 'f', (v_memo->'f') || (v_new->'f'), 't', (v_memo->'t') || (v_new->'t'));
+$z$);
   -- 0543's one hunk of world.board_sell_memo (the buy quay's terms once), cut after 0517, put back before it
   v_def := replace(v_def, $z$     -- 0543: the buy quay's terms once (world.quote_terms' arithmetic, world.quote_terms_from, with the purser this call read once), not once a count
      cross join (select t.* from world.quote_terms_from((select id from src), p_good, p_fleet, world.quote_quay((select id from src), p_fleet), v_purser) t offset 0) bt
