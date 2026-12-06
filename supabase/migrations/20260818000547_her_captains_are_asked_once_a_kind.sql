@@ -175,7 +175,10 @@ $h$);
     end loop;
     -- her captain as prod's: a Purser who plies Crafts, seated, past level 1 (the traits in use planted: the probe asks the arithmetic, not the door)
     v_r := public.sign_officer(v_a, 'BARROS', null);
-    if (v_r->>'ok')::boolean is not true then raise exception '0547 self-assert FAIL: the probe''s captain was not signed: %', v_r; end if;
+    -- a new house may already have her (prod, 2026-12-07: "Leonor de Barros already serves this house"; a founding seats a starter captain)
+    if (v_r->>'ok')::boolean is not true and v_r->>'error_code' is distinct from 'E_ALREADY_SIGNED' then
+      raise exception '0547 self-assert FAIL: the probe''s captain was not signed: %', v_r;
+    end if;
     if not exists (select 1 from public.captain_seats cs join public.player_officers po on po.id = cs.player_officer_id where po.player_id = v_a) then
       v_r := public.seat_captain_for(v_a, 'BARROS', v_sh, 1);
       if (v_r->>'ok')::boolean is not true then raise exception '0547 self-assert FAIL: the probe''s captain was not seated: %', v_r; end if;
