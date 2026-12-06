@@ -737,10 +737,7 @@ function Chart({
       }
       let u = 0.5
       let clearShare = 1
-      // a phone's harbour sheet (SendFleet.tsx, docked at the chart's foot) folds for a go-to like the side panels: the whole glass is
-      // the city's, and the edge tab brings the sheet back
-      if (element.querySelector('[data-tray-mode="docked"]')) setFoldedFor({ selection })
-      else if (clear < rect.width - 1) {
+      if (clear < rect.width - 1) {
         if (clear >= GOTO_MIN_CLEAR_PX) {
           u = clear / 2 / rect.width
           clearShare = clear / rect.width

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Row, SheetSection, Skyline, skylineOf, Tray, TrayTitle, seaName, useWide, type TrayDetent } from '../../components/ui'
+import { Button, Row, SheetSection, Skyline, skylineOf, Tray, TrayTitle, seaName, type TrayDetent } from '../../components/ui'
 import { useWorld } from '../../live/worldStore'
 import { PortFlag } from '../../live/PortFlag'
 import { CHART_CHROME, GoToLink } from '../../chart'
@@ -35,14 +35,6 @@ import { useLocale, useT } from '../../lib/i18n'
 //
 // `CHART_CHROME` for the two reasons every piece of chrome on this chart carries it: a press here
 // never pans, and the label planner keeps a harbour's name from under it.
-//
-// ON A PHONE IT IS A SHORT SHEET, NOT A PAGE OVER THE CHART (review 2026-12-06, phone #9: "the harbour panel covers the whole map";
-// b-port.md deletes "the full-screen harbour panel that hid the map"): below the wide break the tray is docked at the chart's foot,
-// standing on the tab bar, at half (the name, Send fleet, who is in port: every row pressable) with the chart's upper half above it;
-// its handle drags it down to a peek, up to the glass under the top bar, or away. A go-to folds it to the edge tab (MapScreen). From
-// the wide break it is the side panel, as before. Send fleet unfolds her fleets (`sending`); the side panel also steps to half.
-const SHEET_CLASS = 'bottom-[var(--nav-h)]! max-h-[calc(100dvh-var(--bar-h)-var(--nav-h))]'
-
 export function SendFleet({
   dest,
   sea = null,
@@ -65,10 +57,8 @@ export function SendFleet({
 }) {
   const t = useT()
   const locale = useLocale()
-  const wide = useWide()
-  const [detent, setDetent] = useState<TrayDetent>(wide ? 'peek' : 'half')
-  const [sending, setSending] = useState(false)
-  const open = sending
+  const [detent, setDetent] = useState<TrayDetent>('peek')
+  const open = detent !== 'peek'
   const flow = useSendFleet(dest, open)
   // 0367: an armada is sent as ONE row (SendArmadaRow), and her fleets are not listed again under her: a fleet of an armada sails on the armada's order only.
   const armadas = useArmadas()
@@ -118,8 +108,7 @@ export function SendFleet({
 
   return (
     <Tray
-      mode={wide ? 'side' : 'docked'}
-      className={wide ? '' : SHEET_CLASS}
+      mode="side"
       detent={detent}
       onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
       title={
@@ -146,15 +135,7 @@ export function SendFleet({
           trailing={
             <span className="flex shrink-0 items-center gap-1.5">
               {!open && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    setSending(true)
-                    if (detent === 'peek') setDetent('half')
-                  }}
-                  data-testid="map-send-fleet"
-                >
+                <Button variant="primary" size="sm" onClick={() => setDetent('half')} data-testid="map-send-fleet">
                   {t('map.sendFleet')}
                 </Button>
               )}
