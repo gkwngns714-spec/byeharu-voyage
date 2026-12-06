@@ -46,7 +46,8 @@ import { knownPortsOf, newHarbours } from './arrivalPorts'
 // 2026-12-06 (the play reviews, desktop 6): ITS BRASS PRESS NEVER LEADS TO THE TAB SHE IS ON. On Trade it stood as "Trade" and did
 // nothing but close; there it is not drawn, and Close is the card's one press. The level-up card waits while this card stands
 // (arrivalShown.ts): the sale first, the level next.
-// SLICE B (2026-11-16): a profitable trip between two harbours offers "Make route" (src/live/ArrivalRepeat.tsx).
+// SLICE B (2026-11-16): a profitable trip between two harbours offers "Repeat" (a standing job; owner row 402) or, where jobs are dark,
+// "Make route" (src/live/ArrivalRepeat.tsx).
 // 0468 (P2, each level opens something): what a level OPENS stood under its line here ("Opens: Ships a fleet +1"). Since roadmap slice 10
 // it stands on the level-up card (LevelUpCard.tsx), the one loud moment a level has; this card keeps the level's line and its gift.
 // An overlay: fixed, never in the flow, pointer-events only on the card itself; reduced motion is index.css's rule.
