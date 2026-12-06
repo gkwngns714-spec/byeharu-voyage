@@ -59,16 +59,24 @@ export function CommandScreen() {
   )
 }
 
-/** The top bar's place: the city she trades at, with its flag (b-port.md: "where you are"). */
+/** The top bar's place: WHERE SHE LIES, with its flag (b-port.md: "where you are"); at sea, "At sea → Porto".
+ *  Review 2026-12-06 (phone #6): it named the city in hand, so a price chip pressed ("Sale") or her destination right after Buy & sell
+ *  ("Agadir", 13 minutes away) read as where the ship was. A chip only picks whose prices the board shows; the board's own line says so
+ *  ("Sale · Not docked", TradeStatus). `data-port`: the port she lies at, else the one she is bound for; `data-state` which. */
 function TradePlace({ fleet, title }: { fleet: FleetView; title: string }) {
+  const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
-  const { city } = useTradeCity(fleet)
+  const { docked, dest } = useTradeCity(fleet)
   return (
     <BarPlace>
-      {city ? (
-        <span className="inline-flex items-center gap-2" data-testid="trade-place" data-port={city}>
-          <PortFlag code={city} size="title" />
-          {portNameOf(portByCode, city)}
+      {docked ? (
+        <span className="inline-flex items-center gap-2" data-testid="trade-place" data-port={docked} data-state="docked">
+          <PortFlag code={docked} size="title" />
+          {portNameOf(portByCode, docked)}
+        </span>
+      ) : dest ? (
+        <span className="inline-flex items-center gap-2" data-testid="trade-place" data-port={dest} data-state="sailing">
+          {t('desk.atSeaTo', { city: portNameOf(portByCode, dest) })}
         </span>
       ) : (
         title

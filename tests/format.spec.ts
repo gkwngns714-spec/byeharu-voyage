@@ -29,6 +29,8 @@ import {
   formatMiles,
   formatOfTotal,
   formatPct,
+  formatPriceDelta,
+  formatPriceFigure,
   formatPctDelta,
   formatPctPoints,
   formatRealDuration,
@@ -104,7 +106,15 @@ test('units print as the design document writes them', () => {
   expect(formatMiles(11736)).toBe('11,736 miles')
   expect(formatKnots(3.5695)).toBe('3.6 knots')
   // Pin moved deliberately 2026-10-19 with 0208 (goods ÷ 5): a unit price follows priceDigits, like every price.
-  expect(formatUnitPrice(7)).toBe(`7.00${C} each`)
+  // review 2026-12-06: a whole figure prints whole at any size (no "7.00", "+58.0")
+  expect(formatUnitPrice(7)).toBe(`7${C} each`)
+  expect(formatUnitPrice(7.4)).toBe(`7.40${C} each`)
+  expect(formatPriceFigure(58)).toBe('58')
+  expect(formatPriceFigure(42.6)).toBe('42.6')
+  expect(formatPriceFigure(2.999)).toBe('3')
+  expect(formatPriceDelta(3)).toBe(`+3${C}`)
+  expect(formatPriceDelta(-58)).toBe(`${MINUS}58${C}`)
+  expect(formatPriceDelta(1.42)).toBe(`+1.42${C}`)
   expect(formatUnitPrice(12.5)).toBe(`12.5${C} each`)
   expect(formatUnitPrice(1240)).toBe(`1,240${C} each`)
   expect(formatUnits(20)).toBe('20 units')

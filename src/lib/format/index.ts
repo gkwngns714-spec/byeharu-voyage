@@ -48,7 +48,7 @@ export {
   formatCountdown,
   formatTimeLeft,
   formatTwoClocks,
-  formatDaysReal,
+  formatTripTime,
   formatRelative,
   formatClock,
   formatDate,
