@@ -134,7 +134,8 @@ for (const glass of PHONES) {
       expect(cost, 'a second Barca is not within half her purse').toBeLessThan(20_000)
       await expect(tray.getByTestId('yard-weight')).toHaveAttribute('data-fits', 'true')
 
-      // the one press under the totals: the four sellers, nearest first
+      // the one press, now right under Missing and above the totals (owner row 395, 2026-12-06: the goal lands on what is needed): the four
+      // sellers, nearest first
       const trip = tray.getByTestId('yard-plan-trip')
       await expect(trip).toContainText('Plan trip')
       await expect(trip).toContainText(/4\s*stops/)
@@ -142,7 +143,7 @@ for (const glass of PHONES) {
       const weight = await tray.getByTestId('yard-weight').boundingBox()
       const tripBox = await trip.boundingBox()
       const firstGood = await tray.locator('[data-testid^="yard-good-"]').first().boundingBox()
-      expect(tripBox!.y, 'Plan trip does not stand under the totals').toBeGreaterThanOrEqual(weight!.y + weight!.height - 1)
+      expect(tripBox!.y + tripBox!.height, 'Plan trip does not stand above the totals').toBeLessThanOrEqual(weight!.y + 1)
       expect(tripBox!.y + tripBox!.height, 'Plan trip does not stand above the lines').toBeLessThanOrEqual(firstGood!.y + 1)
       await wholeWords(tray, 'the Barca\'s sheet')
       await noSideways(page, 'the Barca\'s sheet')
