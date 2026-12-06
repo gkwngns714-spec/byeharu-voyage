@@ -27,9 +27,11 @@ const LIT = [
  *  row), so nothing is within it and she waits for a price at her base at once: the wait state without hours of play.
  *  `courses`: 0482's switch lit too (sea_courses_enabled: the server holds a course between any two harbours, so a job's run needs no
  *  voyage sailed before it, and a board card's run can be assigned as it stands).
- *  `home`: 0492's switch lit too (assign_home_enabled: Bring home and the run count). */
-export const corpWorld = ({ courses = false, home = false, near = false, nearLow = false, slow = 0, wreck = false, settings = false, rounds = false, clear = false }: { courses?: boolean; home?: boolean; near?: boolean; nearLow?: boolean; slow?: number; wreck?: boolean; settings?: boolean; rounds?: boolean; clear?: boolean } = {}) =>
-  patchedWorldImage(`hq-corp${courses ? '-courses' : ''}${home ? '-home' : ''}${near ? '-near' : ''}${nearLow ? '-low' : ''}${slow ? `-slow${slow}` : ''}${wreck ? '-wreck' : ''}${settings ? '-settings' : ''}${rounds ? '-rounds' : ''}${clear ? '-clear' : ''}`, async (pg) => {
+ *  `home`: 0492's switch lit too (assign_home_enabled: Bring home and the run count).
+ *  `sellAt`: every fixed job set is sent to sell its good (`sellGood`) at this harbour, whatever run was pressed (a spec's own trigger on
+ *  her job's row): a run Assign's market of the day may not offer (tests/jobs.closedSea.spec.ts: Torshavn, whose course crosses Iceland). */
+export const corpWorld = ({ courses = false, home = false, near = false, nearLow = false, slow = 0, wreck = false, settings = false, rounds = false, clear = false, sellAt = '', sellGood = 'silk-cloth' }: { courses?: boolean; home?: boolean; near?: boolean; nearLow?: boolean; slow?: number; wreck?: boolean; settings?: boolean; rounds?: boolean; clear?: boolean; sellAt?: string; sellGood?: string } = {}) =>
+  patchedWorldImage(`hq-corp${courses ? '-courses' : ''}${home ? '-home' : ''}${near ? '-near' : ''}${nearLow ? '-low' : ''}${slow ? `-slow${slow}` : ''}${wreck ? '-wreck' : ''}${settings ? '-settings' : ''}${rounds ? '-rounds' : ''}${clear ? '-clear' : ''}${sellAt ? `-sell-${sellGood}-${sellAt}` : ''}`, async (pg) => {
     // (0500: her job then WAITS for her repair. A tab has no cron, so the yard's work done is followed by the jobs' tick, as the next
     // two minutes would: the trigger at the foot of this world.)
     // `wreck`: the FIRST SAIL order ever queued finds its flagship a wreck (her hull put at nought as the order is written, once), so
@@ -71,6 +73,14 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
         grant execute on function world.actions(text) to authenticated;`)
     // `settings`: 0516's switch lit (a world without it has no such row); a job that stops over 31 % finds her hull halved; and her jobs
     // are asked again when a repair is over, seconds here (the server's tick runs every 2 minutes; a tab has no cron)
+    if (sellAt)
+      await pg.exec(`
+        create function public.spec_sell_at() returns trigger language plpgsql as $f$
+        begin
+          if new.kind = 'fixed' then new.params := new.params || jsonb_build_object('good', '${sellGood}', 'sell', '${sellAt}'); end if;
+          return new;
+        end $f$;
+        create trigger aa_spec_sell_at before insert or update of params on public.fleet_jobs for each row execute function public.spec_sell_at();`)
     if (settings)
       await pg.exec(`
         create function public.spec_halve_hull() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
