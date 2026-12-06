@@ -10,6 +10,8 @@ import type { FleetView, HqMove } from '../../../lib/rpc'
 import { useFleetNav } from '../../../live/useFleetNav'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { toggleHq } from '../../../app/hqPlace'
+import { RunBill } from '../corp/RunBill'
+import { billOfMove, billOfSale, type Bill } from '../corp/billOf'
 import { useWorkers } from '../corp/workerRows'
 import { useBestSend, useSendPress, type BestSend } from './bestSend'
 import { KIND_ICON } from './jobMarks'
@@ -33,8 +35,8 @@ import { useMovePress } from './useMovePress'
 //   nothing to send          what to do next, in figures: her purse and her idle fleet's free hold, and the button opens the Market
 // A NEW COMPANY NEVER OPENS ON EMPTY BOXES (docs/design/ui-review-2026-12-03.md: "HQ opens on empty boxes for a new company, with the
 // developer word Board off"): one of the three always stands, and none says why another does not.
-// The paper is one fixed shape at each width whichever it holds (its least height holds the tallest it draws), so a read landing late
-// moves nothing under it.
+// The paper is one fixed shape at each width whichever it holds (its least height holds the tallest it draws: a trade with its bill
+// under the chart, corp/RunBill.tsx), so a read landing late moves nothing under it.
 // Its route is the served course (a move's own SAIL lines, 0482), or the one course author's for a sale (domain/plan `planLines`);
 // with none, the two harbours are marked and no line is drawn (never a straight line over the land).
 
@@ -50,6 +52,8 @@ interface Deal {
   profit: number | null
   seconds: number | null
   cost: number | null
+  /** A trade's bill (corp/RunBill.tsx): bought where at what price, sold where at what price, what it leaves. Null for any other move. */
+  bill: Bill | null
   course: readonly LatLon[] | undefined
   go: { word: string; icon: IconName; press: () => void; busy?: boolean; folds: boolean }
   attrs: Record<string, string | number | undefined>
@@ -105,6 +109,7 @@ function useServedDeal(m: HqMove | null, data: MoveData | null): Deal | null {
     profit: m.kind === 'yard' ? null : m.profit,
     seconds: m.seconds,
     cost: m.needs.cost ?? null,
+    bill: billOfMove(m),
     course: course.length > 1 ? course : undefined,
     go: { word: word[m.kind], icon: m.kind === 'trade' || m.kind === 'contract' ? 'sailing' : KIND_ICON[m.kind], press: () => press(data), busy: pending, folds: true },
     attrs: { 'data-act': m.act.rpc, 'data-fleet': m.fleet ?? undefined, 'data-profit': m.profit ?? undefined },
@@ -143,6 +148,7 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
             profit: sendRead.sale.profit,
             seconds: sendRead.sale.seconds ?? null,
             cost: sendRead.sale.cost ?? null,
+            bill: billOfSale(sendRead.sale, sendRead.at),
             course: saleCourse,
             go: { word: t('hq.sendShip', { name: sendRead.fleet.name }), icon: 'sailing', press: () => send(sendRead), folds: true },
             attrs: { 'data-fleet': sendRead.fleet.id, 'data-profit': sendRead.sale.profit ?? undefined },
@@ -171,7 +177,9 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-3 lg:gap-2" data-testid="hq-board" data-source={board.source ?? undefined} data-paper-source={deal?.source ?? (deal === null ? 'next' : 'asking')}>
-      <Paper className="min-h-[14.5rem] lg:min-h-[14rem]" data-testid="hq-best" label={t('hq.bestMove')}>
+      {/* its least height: what it held before the bill (14.5 rem; 14 on a desk) and the bill's own room under it with its gap
+          (corp/RunBill.tsx BILL_ROOM_CLASS: 101 px, 152 px under 360 px, and 12 px) */}
+      <Paper className="min-h-[21.625rem] max-[359px]:min-h-[24.75rem] lg:min-h-[21.125rem]" data-testid="hq-best" label={t('hq.bestMove')}>
         {deal === undefined ? (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4" aria-busy>
             <Skeleton className="aspect-[150/190] w-full rounded-paper lg:aspect-[30/19]" />
@@ -184,7 +192,8 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
         ) : deal === null ? (
           <NextStep head={head} ducats={ducats} idle={idle} port={port} />
         ) : (
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-4" data-kind={deal.kind} data-good={deal.good ?? undefined} data-port={deal.to ?? undefined} {...deal.attrs}>
+          <div className="flex flex-col gap-3" data-kind={deal.kind} data-good={deal.good ?? undefined} data-port={deal.to ?? undefined} {...deal.attrs}>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-4">
             <DealChart deal={deal} portByCode={portByCode} />
             <div className="flex min-w-0 flex-col gap-1.5">
               {head}
@@ -209,10 +218,15 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
                 )}
                 <span className="flex flex-wrap gap-x-5 gap-y-2">
                   {deal.seconds !== null && <FigurePair label={t('hq.time')} value={formatRealShort(deal.seconds * 1000)} size={wide ? 'figure' : 'body'} />}
-                  {deal.cost !== null && <FigurePair label={t('corp.cost')} value={formatInt(deal.cost)} size={wide ? 'figure' : 'body'} />}
+                  {/* a trade says what it is bought for in its bill, under; any other move's cost stands here */}
+                  {deal.cost !== null && !deal.bill && <FigurePair label={t('corp.cost')} value={formatInt(deal.cost)} size={wide ? 'figure' : 'body'} />}
                 </span>
               </div>
             </div>
+          </div>
+          {/* THE DEAL'S BILL (owner 2026-12-07), across the paper under its chart: what she buys, where and at what price, what it
+              sells for and where, the upkeep and the profit, as served. The paper's least height holds it, so it moves nothing. */}
+          {deal.bill && <RunBill bill={deal.bill} steady testid="hq-best-bill" />}
           </div>
         )}
       </Paper>

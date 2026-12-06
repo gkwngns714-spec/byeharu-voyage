@@ -83,6 +83,9 @@ export const corpDict = defineDict({
     upkeep: 'Upkeep',
     money: 'Money',
     fees: 'Fees',
+    // a run's bill (RunBill.tsx, owner 2026-12-07): the two columns of its figures
+    each: 'Each',
+    total: 'Total',
     aRun: 'A run',
     wagesDay: 'Wages',
     movesMap: 'Best moves map',

@@ -13,7 +13,7 @@ import { serveWorldImage } from './worldImage.fixture'
 //   * More (every move, folded in place under HQ's paper) holds ONE small chart, a picture (no zoom controls); a course is drawn for the
 //     trade cards; one numbered disc a harbour the cards sell at; each trade card wears its harbour's number; a filter moves not the map;
 //   * the best move's paper is the same box before the board answers and after (2026-12-03, HQ is a place);
-//   * Assign from a card: the foot says Sale, Buy and Upkeep as served (the buy once), and sale less buy less upkeep is the profit;
+//   * Assign from a card: the foot's bill says the sale, the buy and the upkeep as served (the buy once), and sale less buy less upkeep is the profit;
 //   * a working fleet's sheet draws her chart with her course, and says wages a day and crew as served;
 //   * no sideways scroll.
 
@@ -73,21 +73,17 @@ for (const size of SIZES)
       await page.screenshot({ path: `${process.env.HQ_SHOTS}/moves-${size.width}.png` })
     }
 
-    // THE CARD SAYS WHAT SHE BUYS FOR WITH ASSIGN'S WORD, AND ITS DANGER
-    await expect(cards.first()).toContainText(/Buy [\d,]+/)
-
-    // 0539: AND ITS UPKEEP, with the split the server serves: the parts make the upkeep, and sale less buy less upkeep is the profit
+    // THE CARD SAYS ITS BILL (corp/RunBill.tsx; tests/hq.runBill.spec.ts is its law): what she buys for, and
+    // 0539: ITS UPKEEP, with the split the server serves: the parts make the upkeep, and sale less buy less upkeep is the profit
     const first = cards.first()
-    const up = first.getByTestId('hq-move-upkeep')
-    await expect(up, 'the card does not say its upkeep').toContainText(/Upkeep [\d,]+/)
-    const upkeep = num(await up.getAttribute('data-upkeep'))
-    const split = first.getByTestId('hq-move-split')
-    const parts = [0, 0]
-    if (await split.count()) parts.splice(0, 2, num(await split.getAttribute('data-tax')), num(await split.getAttribute('data-fees')))
-    expect(parts.reduce((a, b) => a + b, 0), 'the tax and the fees are not the upkeep').toBe(upkeep)
-    const cardBuy = num((await first.innerText()).match(/Buy ([\d,]+)/)![1].replace(/,/g, ''))
-    expect(Math.abs(num(await up.getAttribute('data-sale')) - cardBuy - upkeep - num(await first.getAttribute('data-profit'))), 'sale less buy less upkeep is not the card profit').toBeLessThanOrEqual(2)
-    expect(await sideways(page), 'a card with its upkeep scrolls sideways').toBe(false)
+    const bill = first.getByTestId('hq-move-bill')
+    await expect(bill.getByTestId('run-bill-buy'), 'the card does not say what she buys for').toHaveText(/[\d,]+/)
+    await expect(bill.getByTestId('run-bill-upkeep'), 'the card does not say its upkeep').toHaveText(/[\d,]+/)
+    const upkeep = num(await bill.getAttribute('data-upkeep'))
+    const split = bill.getByTestId('run-bill-parts')
+    expect(num(await split.getAttribute('data-tax')) + num(await split.getAttribute('data-fees')), 'the tax and the fees are not the upkeep').toBe(upkeep)
+    expect(Math.abs(num(await bill.getAttribute('data-sale')) - num(await bill.getAttribute('data-buy')) - upkeep - num(await first.getAttribute('data-profit'))), 'sale less buy less upkeep is not the card profit').toBeLessThanOrEqual(2)
+    expect(await sideways(page), 'a card with its bill scrolls sideways').toBe(false)
 
     // A FILTER PRESS MOVES NOT THE MAP
     const mapBox = board.locator('[data-testid="hq-moves-map"], [data-testid="hq-moves-map-empty"]').first()
@@ -110,11 +106,10 @@ for (const size of SIZES)
     const costs = num(await quote.getAttribute('data-costs'))
     const profit = num(await quote.getAttribute('data-profit'))
     expect(Math.abs(sale - buy - costs - profit), `sale ${sale} less buy ${buy} less costs ${costs} is not the profit ${profit}`).toBeLessThanOrEqual(1)
-    const said = (await sheet.getByTestId('corp-assign-money').innerText()).match(/Sale\s*([\d,]+)\D+Buy\s*([\d,]+)\D+Upkeep\s*([\d,]+)/)
-    expect(said, 'the foot does not say Sale, Buy and Upkeep').not.toBeNull()
+    const footBill = quote.getByTestId('run-bill')
+    const said = await Promise.all(['run-bill-sale', 'run-bill-buy', 'run-bill-upkeep'].map(async (id) => Number((await footBill.getByTestId(id).innerText()).replace(/[^0-9]/g, ''))))
     expect(await sheet.getByTestId('corp-assign-figures').innerText(), 'the foot says what she buys for twice').not.toMatch(/Cost/)
-    expect(said!.slice(1).map((x) => Number(x.replace(/,/g, ''))), 'the foot says other figures than the served ones').toEqual([sale, buy, costs].map((x) => Math.round(x)))
-    await expect(sheet.getByTestId('corp-assign-money')).toContainText('Sale')
+    expect(said, 'the foot says other figures than the served ones').toEqual([sale, buy, costs].map((x) => Math.round(x)))
     expect(await sideways(page), 'Assign scrolls sideways').toBe(false)
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/assign-${size.width}.png` })
     await sheet.getByTestId('corp-assign-go').click()
@@ -129,10 +124,8 @@ for (const size of SIZES)
     await expect(own).toBeVisible({ timeout: 60_000 })
     await expect(own.getByTestId('small-chart')).toHaveCount(1)
     await expect(own.getByTestId('corp-fleet-map')).toHaveAttribute('data-legs', '1', { timeout: 60_000 })
-    // 0539: HER RUN'S MONEY is drawn only for a fleet in port (the server prices a run from the harbour she lies in); under way nothing is
-    // asked and nothing is drawn, so what stands is either nothing or Assign's own words
-    const money = own.getByTestId('corp-assign-money')
-    if (await money.count()) await expect(money).toContainText(/Sale [\d,]+ . Buy [\d,]+ . Upkeep [\d,]+/)
+    // HER RUN'S BILL: the quote's figures while she lies in port; under way what is served of it (tests/hq.runBill.spec.ts)
+    await expect(own.getByTestId('corp-sheet-bill')).toBeVisible()
     await expect(own.getByTestId('corp-sheet-wages')).toHaveText(/a day/)
     expect(num(await own.getByTestId('corp-sheet-wages').getAttribute('data-wages'))).toBeGreaterThanOrEqual(0)
     const crew = own.getByTestId('corp-sheet-crew')
