@@ -21,7 +21,8 @@ import { RoundAssign } from './RoundAssign'
 import { RoundCard } from './RoundCard'
 import { FleetMap } from './FleetMap'
 import { RunMap } from './RunMap'
-import { RunMoney } from './RunMoney'
+import { RunBill } from './RunBill'
+import { billOfOption, billOfRun } from './billOf'
 import { PARTY, actionWord, figureWord, rateWords, servedId, stateWord, useWorkers, type ActionNames, type WorkerRow } from './workerRows'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -63,15 +64,6 @@ type AssignAsk = Extract<HqAsk, { sheet: 'assign' }>
 
 /** The step back that closes the sheet (useBackLayer: the close comes through the one door). */
 const stepBack = () => window.history.back()
-
-/** A served coin an hour, toned by its sign. */
-function Rate({ perHour, text }: { perHour: number; text: string }) {
-  return (
-    <span className={`tabular-nums ${perHour < 0 ? 'text-danger' : 'text-success'}`} data-testid="corp-assign-rate" data-per-hour={perHour}>
-      {text}
-    </span>
-  )
-}
 
 export function AssignSheet({ ask, onClose }: { ask: AssignAsk; onClose: () => void }) {
   const t = useT()
@@ -245,6 +237,9 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
   const ready = view.closed === null && (mode === 'haul' || (mode === 'near' ? near !== null : mode === 'best' ? best !== null : option !== null))
   const modes = (near ? 1 : 0) + 2 + (haul ? 1 : 0)
   const rate = option && many === 'repeat' && option.per_hour !== null ? option.per_hour : null
+  // the bills, each the served option's own figures (billOf.ts): the run picked, and the sale the Best run would take now
+  const optionBill = option ? billOfOption(option, rate) : null
+  const bestBill = best ? billOfOption(best, null) : null
 
   return (
     <div data-testid="corp-assign-sea" data-fleet={fleet.id} data-home-open={countOpen} data-at={view.at ?? undefined} data-options={view.options.length}>
@@ -304,6 +299,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                           key={o.id}
                           ref={o.id === asked && on ? showFilled : undefined}
                           on={on}
+                          turn
                           onClick={() => setPicked(o.id)}
                           data-testid="corp-assign-run"
                           data-id={o.id}
@@ -320,7 +316,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
                             <Icon name={goodIcon(o.good ?? '', goodByCode[o.good ?? '']?.category ?? '')} size={18} aria-hidden className="shrink-0" />
                             <span className="min-w-0 break-words">{end === 'store' ? names.good(o.good ?? '') : `${names.good(o.good ?? '')} → ${names.port(o.sell ?? '')}`}</span>
                           </span>
-                          <span className="flex shrink-0 items-center gap-3 text-t-caption tabular-nums">
+                          <span className="ml-auto flex shrink-0 items-center gap-3 text-t-caption tabular-nums">
                             {losing && <span className="text-danger">{t('ui.loss')}</span>}
                             <span className="text-ink-muted">{timeOf(o)}</span>
                             {end === 'store' ? (
@@ -377,7 +373,11 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
               <FootLine word={actionWord({ kind: 'near', base: near.base ?? null }, t, names)} figure={<span className="text-t-caption text-ink-muted">{t('corp.nearNote')}</span>} />
             </div>
           ) : mode === 'best' ? (
-            <FootLine word={t('corp.bestRun')} figure={<span className="text-t-caption text-ink-muted">{t('corp.bestNote')}</span>} />
+            // THE BEST RUN'S BILL IS THE SALE IT WOULD TAKE NOW (world.actions `sea:best`, `varies`: each run picks its own); no rate is served
+            <div data-testid="corp-assign-best" data-id={best?.id}>
+              <FootLine word={t('corp.bestRun')} figure={<span className="text-t-caption text-ink-muted">{t('corp.bestNote')}</span>} />
+              {bestBill && <RunBill bill={bestBill} />}
+            </div>
           ) : mode === 'haul' ? (
             <FootLine word={t('corp.haul')} figure={null} />
           ) : option ? (
@@ -396,54 +396,45 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
               data-buy={option.inputs.coin}
               data-costs={option.cost.total}
             >
-              <FootLine
-                word={actionWord({ kind: 'fixed', good: option.good ?? '', buy: option.buy ?? '', sell: option.sell ?? '', end }, t, names)}
-                figure={
-                  end === 'store' ? (
-                    <span data-testid="corp-assign-stored" title={t('corp.stored')}>
-                      <Figure size="figure" tone="ink" value={formatInt(option.units ?? 0)} />
-                    </span>
-                  ) : (
-                    <span data-testid="corp-assign-profit" title={t('corp.profit')}>
-                      <Figure size="figure" tone={(option.net ?? 0) < 0 ? 'danger' : 'success'} value={formatDucatsDelta(option.net ?? 0)} />
-                    </span>
-                  )
-                }
-              />
-              {end === 'sell' && (
-                <FootLine
-                  word={
-                    <RunMoney className="text-t-caption text-ink-faint" sale={option.outputs.coin} buy={option.inputs.coin} upkeep={option.cost.total} />
-                  }
-                  figure={null}
-                />
-              )}
-              <FootLine
-                word={
-                  <span className="text-t-caption tabular-nums text-ink-faint">
-                    {/* a sale says what she buys for once, on the money line above ("Buy"); a bring-home has no money line and says it here */}
-                    {end === 'sell' ? (option.units !== undefined ? `${t('corp.units')} ${formatInt(option.units)}` : '') : `${t('corp.cost')} ${formatDucats(option.inputs.coin)}`}
-                  </span>
-                }
-                figure={
-                  <span className="text-t-caption tabular-nums text-ink-muted" data-testid="corp-assign-time" title={t('corp.time')}>
-                    {timeOf(option)}
-                  </span>
-                }
-              />
-              {rate !== null && (
-                <FootLine
-                  word={
-                    <span className="text-t-caption tabular-nums text-ink-faint" data-testid="corp-assign-day">
-                      {option.day ? `${t('corp.repeat')} · ${t('corp.aDay', { n: formatInt(option.day.runs) })}` : t('corp.repeat')}
-                    </span>
-                  }
-                  figure={
-                    <span className="text-t-caption">
-                      <Rate perHour={rate} text={t('corp.perHour', { n: formatDucatsDelta(rate) })} />
-                    </span>
-                  }
-                />
+              {end === 'store' ? (
+                <>
+                  <FootLine
+                    word={actionWord({ kind: 'fixed', good: option.good ?? '', buy: option.buy ?? '', sell: option.sell ?? '', end }, t, names)}
+                    figure={
+                      <span data-testid="corp-assign-stored" title={t('corp.stored')}>
+                        <Figure size="figure" tone="ink" value={formatInt(option.units ?? 0)} />
+                      </span>
+                    }
+                  />
+                  <FootLine
+                    word={<span className="text-t-caption tabular-nums text-ink-faint">{`${t('corp.cost')} ${formatDucats(option.inputs.coin)}`}</span>}
+                    figure={
+                      <span className="text-t-caption tabular-nums text-ink-muted" data-testid="corp-assign-time" title={t('corp.time')}>
+                        {timeOf(option)}
+                      </span>
+                    }
+                  />
+                </>
+              ) : (
+                <>
+                  {/* A SALE'S BILL (owner 2026-12-07): the good and its units, bought where at what price, sold where at what price, the
+                      upkeep, and what it leaves (with the day's coin an hour while it is set to repeat). Said once: no line repeats it. */}
+                  {optionBill && <RunBill bill={optionBill} />}
+                  <FootLine
+                    word={
+                      <span className="text-t-caption tabular-nums text-ink-muted" data-testid="corp-assign-time" title={t('corp.time')}>
+                        {`${t('corp.time')} ${timeOf(option)}`}
+                      </span>
+                    }
+                    figure={
+                      rate !== null ? (
+                        <span className="text-t-caption tabular-nums text-ink-faint" data-testid="corp-assign-day">
+                          {option.day ? `${t('corp.repeat')} · ${t('corp.aDay', { n: formatInt(option.day.runs) })}` : t('corp.repeat')}
+                        </span>
+                      ) : null
+                    }
+                  />
+                </>
               )}
             </div>
           ) : null
@@ -583,7 +574,7 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
   const job = jobs?.get(worker) ?? null
   const last = job?.last ?? null
   const lastAt = last ? instantMs(last.at) : null
-  // a DOCKED fleet on a run that sells: its money (sale, buy, upkeep), read of the SAME option Assign draws (world.actions: asked once, when her
+  // a DOCKED fleet on a run that sells: its bill (bought, sold, the upkeep, the profit), read of the SAME option Assign draws (world.actions: asked once, when her
   // sheet opens). Under way she has no quote (the server prices a run from the harbour she lies in): nothing is asked and nothing is drawn.
   const docked = useWorld((s) => s.fleets.find((f) => f.id === worker)?.status === 'DOCKED')
   const runId = row?.kind === 'fleet' && docked ? runOptionId(row.action) : null
@@ -618,6 +609,8 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
   // one run's coin and time, as world.workers() serves them (a Best run serves its last sale and no rate; none: the row is not drawn)
   const runNet = row?.run?.net ?? null
   const runTime = row?.run?.intervalS ?? null
+  const runOf = row?.action.kind === 'fixed' && row.action.end === 'sell' ? row.action : null
+  const sheetBill = runOption ? billOfOption(runOption) : runOf && fleetOf ? billOfRun(runOf, fleetOf, runNet, row?.rates?.basis === 'none' ? null : (row?.rates?.perHour ?? null)) : null
 
   return (
     <DetailPage title={row?.name ?? t('corp.party')} word={row ? t(stateWord(row)) : undefined} onClose={onClose} data-testid="hq-sheet-worker">
@@ -653,12 +646,10 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
               }
             />
           )}
-          {runOption && (
-            <Row
-              label={t('corp.money')}
-              value={<RunMoney className="text-t-caption text-ink-muted" sale={runOption.outputs.coin} buy={runOption.inputs.coin} upkeep={runOption.cost.total} />}
-            />
-          )}
+          {/* HER RUN'S BILL (owner 2026-12-07): in port, the quote of her run as Assign draws it (bought where at what price, sold where
+              at what price, the upkeep, the profit); under way, what is served of it: the units aboard and what she paid a tun, and
+              what one run of hers leaves once her own runs say. No sale is served under way, and none is drawn. */}
+          {sheetBill && <RunBill bill={sheetBill} lean className="border-b border-hairline py-2" testid="corp-sheet-bill" />}
           {fleetOf?.totals && (
             <Row label={t('corp.wagesDay')} value={<span className="tabular-nums" data-testid="corp-sheet-wages" data-wages={fleetOf.totals.wages_day}>{t('corp.aDay', { n: formatDucats(Math.round(fleetOf.totals.wages_day)) })}</span>} />
           )}

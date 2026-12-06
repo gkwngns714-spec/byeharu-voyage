@@ -305,7 +305,7 @@ test('Assign: every run the server offers is within her purse, in the order of t
     expect(Number(await quote.getAttribute('data-units')), `run ${g}: a quote for no units`).toBeGreaterThan(0)
     expect(cost, `run ${g}: quoted at ${cost}, more than her purse of ${purse}`).toBeLessThanOrEqual(purse)
     // the coin an hour drawn is the served figure, digit for digit
-    const rate = quote.getByTestId('corp-assign-rate')
+    const rate = quote.getByTestId('run-bill-rate')
     const servedRate = Number(await rate.getAttribute('data-per-hour'))
     expect((await rate.innerText()).replace(/[^0-9]/g, ''), `run ${g}: the coin an hour drawn is not the served one`).toBe(String(Math.abs(servedRate)))
     rates.push(servedRate)
@@ -412,7 +412,7 @@ for (const size of SIZES) {
     const foot = sheet.getByTestId('corp-assign-near')
     await expect(foot).toContainText('Trade near Lisbon')
     await expect(foot).toHaveAttribute('data-basis', 'none')
-    await expect(sheet.getByTestId('corp-assign-rate'), 'a rate is drawn for the near round, which serves none').toHaveCount(0)
+    await expect(sheet.getByTestId('run-bill-rate'), 'a rate is drawn for the near round, which serves none').toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), 'Assign scrolls sideways').toBe(false)
     await page.screenshot({ path: `${OUT}/assign-near-${size.width}.png` })
     expect(await pressGo(sheet), 'the server refused the near round it offered').toBe(true)
