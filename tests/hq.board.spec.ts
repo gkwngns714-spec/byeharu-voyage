@@ -73,11 +73,8 @@ test.describe('the Rank strip (H2)', () => {
       await expect(unit('port')).toHaveText('here')
       await expect(unit('inn')).toHaveText('crew')
       await expect(unit('production')).toHaveText('t free')   // her barca lies here
-      // a figure with no reading yet ("—") wears no unit; a reading always does
-      for (const door of ['hall', 'market', 'production', 'port', 'inn']) {
-        const figure = (await plate(door).locator('[data-plate-figure]').innerText()).trim()
-        await expect(unit(door)).toHaveCount(figure === '—' ? 0 : 1)
-      }
+      // every plate wears its unit, read or not yet ("—"): the line stands from the first frame (tests/pages.standStill.spec.ts)
+      for (const door of ['hall', 'market', 'production', 'port', 'inn']) await expect(unit(door)).toHaveCount(1)
       // THE NEXT OPENING: a served level_perks step, named with its level (level_unlocks_enabled is lit in this world)
       const next = page.getByTestId('hq-rank-next')
       await expect(next).toHaveText(/\S/)

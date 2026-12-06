@@ -77,11 +77,12 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
   // without meaning). Under, not beside: five plates stand across a phone's quay, so a plate may grow no wider than its word.
   const goods = market ? market.goods.length : null
   const crew = docked.reduce((n, f) => n + f.ships.reduce((m, s) => m + s.crew, 0), 0)
-  const figure: Record<HqPlaceId, { n: ReactNode; unit: string | null }> = {
-    hall: hall?.influence.you ? { n: formatInt(hall.influence.you.points), unit: t('city.plateInfluence') } : { n: '—', unit: null },
-    market: goods !== null ? { n: formatInt(goods), unit: t('city.plateGoods', { count: goods }) } : { n: '—', unit: null },
-    production:
-      docked.length > 0 ? { n: formatInt(docked.reduce((n, f) => n + f.free_hold, 0)), unit: t('city.plateFree') } : { n: '—', unit: null },
+  // THE UNIT STANDS FROM THE FIRST FRAME, whether its figure is read yet or not ("—"): a line that came with the read made the plate
+  // grow under the player (tests/pages.standStill.spec.ts).
+  const figure: Record<HqPlaceId, { n: ReactNode; unit: string }> = {
+    hall: { n: hall?.influence.you ? formatInt(hall.influence.you.points) : '—', unit: t('city.plateInfluence') },
+    market: { n: goods !== null ? formatInt(goods) : '—', unit: t('city.plateGoods', { count: goods ?? 0 }) },
+    production: { n: docked.length > 0 ? formatInt(docked.reduce((n, f) => n + f.free_hold, 0)) : '—', unit: t('city.plateFree') },
     port: { n: `${formatInt(docked.length)} / ${formatInt(fleets.length)}`, unit: t('city.plateFleets') },
     inn: { n: formatInt(crew), unit: t('city.plateCrew', { count: crew }) },
   }
@@ -103,11 +104,9 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
             <Icon name={d.icon} size={14} className="text-accent" aria-hidden />
             {figure[d.id].n}
           </span>
-          {figure[d.id].unit !== null && (
-            <span className="block whitespace-nowrap text-t-caption leading-4 font-normal text-ink-muted" data-plate-unit="">
-              {figure[d.id].unit}
-            </span>
-          )}
+          <span className="block whitespace-nowrap text-t-caption leading-4 font-normal text-ink-muted" data-plate-unit="">
+            {figure[d.id].unit}
+          </span>
         </Plate>
       ),
     }

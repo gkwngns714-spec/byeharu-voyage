@@ -172,7 +172,7 @@ function LevelTile({ s, on, onSelect }: { s: LevelSkill; on: boolean; onSelect: 
         {/* WHAT THE NEXT LEVEL OPENS: the chevron, the level, and the served benefit's own phrase */}
         {opens && (
           <span className="flex items-start gap-1 text-t-caption text-ink-muted" data-testid="levels-next-opens" data-level={opens.level}>
-            {/* "Level 3: Room for one more fleet" (review 2026-12-06, desktop #18: a bare "3" beside a chevron said nothing) */}
+            {/* "Level 3: One more fleet" (review 2026-12-06, desktop #18: a bare "3" beside a chevron said nothing) */}
             <span className="flex shrink-0 items-center gap-0.5 whitespace-nowrap tabular-nums text-accent">
               <Icon name="levelUp" size={12} />
               {`${t('command.lvLevel', { n: formatInt(opens.level) })}:`}
