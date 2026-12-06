@@ -4,7 +4,7 @@ import { PortFlag } from '../../../live/PortFlag'
 import { useGoodBoard, usePriceWhy } from '../../../live/useDesk'
 import { useSaleEstimate } from '../../../live/useSaleEstimate'
 import { portNameOf, useWorld } from '../../../live/worldStore'
-import { formatDaysReal, formatInt, formatPriceDelta, formatPriceFigure } from '../../../lib/format'
+import { formatTripTime, formatInt, formatPriceDelta, formatPriceFigure } from '../../../lib/format'
 import type { BoardSellRow, FleetView } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 
@@ -231,8 +231,8 @@ function PlaceRow({
             )}
           </span>
           <span className="text-t-caption tabular-nums text-ink-muted" data-testid="cargo-place-days">
-            {/* the trip's days and the real wait beside them (lib/format/time.ts: the one rate) */}
-            {days === null ? '' : formatDaysReal(days)}
+            {/* the trip's real wait, one unit (lib/format/time.ts `formatTripTime`) */}
+            {days === null ? '' : formatTripTime(days)}
           </span>
           <span
             className={`text-t-caption tabular-nums ${profit === null ? 'text-ink-faint' : profit >= 0 ? 'text-success' : 'text-danger'}`}

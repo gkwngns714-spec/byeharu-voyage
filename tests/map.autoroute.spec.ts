@@ -190,8 +190,8 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     const stops = ((await via.getAttribute('data-stops')) ?? '').split(' ').filter(Boolean)
     expect(stops.length, 'a chain names at least one harbour between').toBeGreaterThanOrEqual(1)
     await expect(via).toHaveText(/^via \S/)
-    // THE FINAL TIME: voyage-days with the real wait beside them, as the app prints a trip's days
-    await expect(row.getByTestId('map-send-passage')).toHaveText(/^[\d,.]+ days? · \d+(s|m|h)/)
+    // THE FINAL TIME: the real wait only, one unit (review 2026-12-06: no voyage-days beside it)
+    await expect(row.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h\d\dm)$/)
     // THE PRICE, SEPARATELY (the owner: "add wages and dock fees to the price too", "but separately"): Supplies, Wages and
     // Dock fee, named as Trade's Sail & sell names them and in its order, each the server's figure (world.trip_cost, 0360),
     // and their Total, which is their sum
@@ -279,7 +279,7 @@ koreanDescribe('a far city and a city past every chain (320 px, Korean)', () => 
       expect(l.oneLine && l.apart, `cost line ${i} wraps or its label runs into its figure at 320`).toBe(true)
       if (i > 0) expect(l.top, `cost line ${i} overlaps the one above`).toBeGreaterThanOrEqual(lines[i - 1].bottom - 0.5)
     }
-    await expect(row.getByTestId('map-send-passage')).toHaveText(/\d.* · \d/)
+    await expect(row.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h\d\dm)$/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the tray scrolls sideways at 320').toBe(true)
     // NAMES WHOLE: the stops line wraps, it is never cut
     expect(await row.getByTestId('map-send-via').evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'the stops are cut off').toBe(true)

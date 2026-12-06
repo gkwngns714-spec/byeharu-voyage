@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { serveNoBoundary } from './noBoundary.fixture'
 import { boundFor } from '../src/domain/order'
-import { MINUS, formatDaysReal, formatRealShort, formatVoyageDays, moneyFigure, moneyWord, voyageDaysToRealMs } from '../src/lib/format'
+import { MINUS, formatTripTime, formatRealShort, moneyFigure, moneyWord, voyageDaysToRealMs } from '../src/lib/format'
 import type { FleetView, QueuedOrder } from '../src/lib/rpc'
 import { ready } from './appReady.fixture'
 import { openGood } from './deskMap.fixture'
@@ -80,9 +80,9 @@ test('T3 (pure): she is bound for the last harbour of the SAILs that follow her 
   expect(boundFor(fleetWith(false, [order('SAIL', 'SAIL MAT', 'pending')]), isPort)).toBeNull()
 })
 
-test('T9 (pure): days carry the real time through the one rate; a cost is unsigned; a profit has its word', () => {
-  for (const d of [0.1, 0.7, 1, 40.8]) expect(formatDaysReal(d)).toBe(`${formatVoyageDays(d)} · ${formatRealShort(voyageDaysToRealMs(d))}`)
-  expect(formatDaysReal(Number.NaN)).toBe('—')
+test('T9 (pure): a trip prints its real wait only, through the one rate (one clock, review 2026-12-06); a cost is unsigned; a profit has its word', () => {
+  for (const d of [0.1, 0.7, 1, 40.8]) expect(formatTripTime(d)).toBe(formatRealShort(voyageDaysToRealMs(d)))
+  expect(formatTripTime(Number.NaN)).toBe('—')
   for (const n of [856, -856]) {
     expect(moneyFigure('cost', n)).not.toContain(MINUS)
     expect(moneyFigure('cost', n)).not.toContain('+')
@@ -106,11 +106,11 @@ const WORDS = {
     noneAboard: 'None on board',
     avg: 'avg',
     cost: 'Cost',
-    days: /^\d[\d.,]* days · \d+\S*$/,
+    days: /^\d+(s|m|h\d\dm)$/,
     bought: /^Bought \d[\d,]* .+ · Cost \d[\d,.]*/,
     sailed: /^Sailing to .+ · (Profit|Loss|Total|Cost) [+−]?\d[\d,.]*/,
-    arrives: /^arrives \d\d:\d\d · \d+\S*$/,
-    nextStop: /^next stop .+ \d\d:\d\d · \d+\S*$/,
+    arrives: /^arrives in \d+(s|m|h\d\dm)$/,
+    nextStop: /^next stop .+ in \d+(s|m|h\d\dm)$/,
     profit: 'Profit',
     loss: 'Loss',
   },
@@ -229,7 +229,8 @@ for (const locale of LOCALES) {
             const now = await chipsOf(page)
             expect(now.order, `${where}: pressing ${code} moved the chips`).toEqual(before.order)
             expect(now.on, `${where}: ${code} is not the one marked`).toEqual([code])
-            await expect(place).toHaveAttribute('data-port', code)
+            // the top bar names where she LIES, not the chip pressed (review 2026-12-06, phone #6)
+            await expect(place).toHaveAttribute('data-port', home)
             if (!phone) {
               const name = await chip.getByTestId('city-chip-name').innerText()
               await expect(page.getByTestId('trade-status-board')).toHaveText(`${name} · ${W.notDocked}`)
@@ -266,7 +267,7 @@ for (const locale of LOCALES) {
         const block = page.getByTestId('trade-hold-bill').locator(`[data-testid="cargo-good"][data-good="${bought}"]`)
         const away = block.locator(`[data-testid="cargo-place"]:not([data-port="${home}"])`)
         let to = ''
-        await test.step('T9: her hold prints the real time beside the days, and "avg" on an averaged price', async () => {
+        await test.step('T9: her hold prints the real wait only (one unit), and "avg" on an averaged price', async () => {
           await openHold(page)
           await expect(away.first()).toBeVisible({ timeout: 120_000 })
           const rows = await block.getByTestId('cargo-place').evaluateAll((es) =>
@@ -386,7 +387,10 @@ for (const locale of LOCALES) {
         await act.click()
         await expect(page.getByTestId('trade-toast')).toContainText(W.sailed, { timeout: 60_000 })
         await expect(face.getByTestId('trade-board')).toHaveAttribute('data-city', to, { timeout: 60_000 })
+        // the top bar names where she is: under way, "At sea → <to>" (review 2026-12-06, phone #6), never the city in hand alone
+        await expect(page.getByTestId('trade-place')).toHaveAttribute('data-state', 'sailing', { timeout: 60_000 })
         await expect(page.getByTestId('trade-place')).toHaveAttribute('data-port', to)
+        if (locale === 'en-US') await expect(page.getByTestId('trade-place')).toContainText(/^At sea → \S/)
         const chips = await chipsOf(page)
         expect(chips.order[0], `${where}: the chips do not start at her destination`).toBe(to)
         const orders = Number((await face.getByTestId('command-queue').innerText()).replace(/\D+/g, ' ').trim().split(' ')[0])
