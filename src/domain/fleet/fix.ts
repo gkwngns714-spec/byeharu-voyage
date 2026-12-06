@@ -21,6 +21,21 @@ export function wreckFix(fleet: { status: string; port?: string | null; ships: r
   return null
 }
 
+/** WHY A DOCKED FLEET CANNOT SAIL NOW, AND ITS ONE PRESS (owner row 402, 2026-12-07 play test: Buy & sell bought the cargo seven times and
+ *  the sail was refused, "Crew 7 / 8"). A reading of her served ships by the server's own fitness rule (public.fleet_unfit, 0500), its two
+ *  gates in its order: a ship with fewer crew than she needs (the figures: the crew aboard those ships against what they need, as the
+ *  server's "Crew 7 / 8"), then a flagship with no hull. Null for a fleet that is fit, not docked, or has no ship. Trade shows it where
+ *  the trip's press was; whether she sails stays the server's (voyage.sail_refusal when the SAIL runs; 0551 takes the whole plan back). */
+export function sailFix(
+  fleet: { status: string; ships: readonly { is_flagship: boolean; durability: number; crew: number; crew_required: number }[] } | null,
+): { code: 'E_CREW_SHORT'; fix: 'hire'; have: number; need: number } | { code: 'E_FLAGSHIP_DISABLED'; fix: 'repair' } | null {
+  if (!fleet || fleet.status !== 'DOCKED' || fleet.ships.length === 0) return null
+  const short = fleet.ships.filter((s) => s.crew < s.crew_required)
+  if (short.length > 0) return { code: 'E_CREW_SHORT', fix: 'hire', have: short.reduce((n, s) => n + s.crew, 0), need: short.reduce((n, s) => n + s.crew_required, 0) }
+  if (!fleet.ships.some((s) => s.is_flagship && s.durability > 0)) return { code: 'E_FLAGSHIP_DISABLED', fix: 'repair' }
+  return null
+}
+
 /** THE HARBOUR WHERE HER CARGO CAN BE LANDED NOW, or null: the port she lies docked in; or (0497) the port a fleet that cannot sail
  *  lies in, while she has a ship: her hulls are wrecked, her cargo is not, and the server sells and stores it there
  *  (public.fleet_alongside). The sell face reads "is she HERE" from this, so a wreck's coral is sold where she lies, not offered as
