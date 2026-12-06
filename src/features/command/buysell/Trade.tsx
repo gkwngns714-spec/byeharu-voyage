@@ -285,7 +285,11 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const done = (d: TradeDone, from: string) => {
     setToast(doneWords(t, d, (c) => portNameOf(portByCode, c)))
     // a refused trip did not leave: its bill stays, with the server's reason on it
-    if (d.sailTo !== null && !d.refused && !wide && openBill.current === from) back()
+    // THE SAME GOOD'S BILL, wherever it now stands (CI 2026-12-06, desk.plan @390): the bill's key names her city, and the trip sent moves
+    // the city in hand (she is bound for the next stop) before this lands, so the key changed under the same bill and it stayed open over
+    // the page. Only a bill of ANOTHER good, pressed since, is the player's own and stays.
+    const good = (k: string | null) => (k === null ? null : k.split(':').slice(1, 3).join(':'))
+    if (d.sailTo !== null && !d.refused && !wide && good(openBill.current) === good(from)) back()
   }
 
   // THE OTHER SIDE of a good she carries that is also sold here (a press only changes what the bill names): under the buttons, one outline
