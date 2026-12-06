@@ -94,6 +94,13 @@ export const feedDict = defineDict({
     close: 'Close',
     // REPEAT AS A ROUTE on the arrival card (src/live/ArrivalRepeat.tsx, the content plan's slice B)
     makeRoute: 'Make route',
+    // REPEAT AS A JOB on the arrival card (src/live/ArrivalRepeat.tsx, owner row 402 Leg 1): one press, and what it set
+    repeat: 'Repeat',
+    repeating: 'Repeating',
+    repeatTrip: '{good} · {buy} → {sell}',
+    repeatOn: '{fleet} repeats this trip by herself.',
+    repeatLimits: 'Buys under {under}, sells over {over}.',
+    repeatStop: 'To stop her: HQ, her row, Stop.',
     // WHILE YOU WERE AWAY (src/app/AwayCard.tsx)
     awayTitle: 'While away',
     awayLaps: { one: '{n} lap', other: '{n} laps' },
