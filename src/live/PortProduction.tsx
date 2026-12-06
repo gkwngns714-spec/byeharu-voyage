@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ActCell,
   Bar,
@@ -22,12 +22,13 @@ import {
 import { fleetHoldBreakdown, fleetHoldTotal, fleetHoldUsed } from '../domain/fleet'
 import { findVerb, moveEstimate, orderText, useCommandDraft } from '../domain/order'
 import { hasBuilding } from '../domain/port'
-import { formatFixed, formatOfTotal, formatTons, formatUnits, tonsWord } from '../lib/format'
+import { formatFixed, formatOfTotal, formatPriceDelta, formatPriceFigure, formatTons, formatUnits, tonsWord } from '../lib/format'
 import type { FleetView, Refusal, SnapshotPort, StoredGood } from '../lib/rpc'
 import { PortForge } from './PortForge'
 import { useForge } from './useForge'
 import { useOrderPreview } from './useOrderPreview'
 import { useStorage } from './useStorage'
+import { useStoredSale } from './useStoredSale'
 import { useWorld } from './worldStore'
 import { useT } from '../lib/i18n'
 
@@ -57,10 +58,15 @@ import { useT } from '../lib/i18n'
 // From 1,024 px three across (`PageThree`). Below it one at a time under a fixed segmented control; the others are hidden by CSS, so
 // the width is read once, by the stylesheet. The tray is `fixed`, so a press moves nothing in the lists.
 //
+// ── A STORED GOOD IS ALSO SOLD HERE (0548; owner, 2026-12-07: "if it is in storage, i should be able to sell this") ───────────────
+// `cmd.sell_stored` sells what she keeps in this city's Storage to this city's market, no ship asked. A stored line's tray has two
+// sides, Take on board and Sell; with no ship here it has Sell alone (the line was dead, "no ship here"). The figures before the press
+// are the sale's own dry run (useStoredSale). Goods on board are not sold from this page: a ship sells on Trade, in port.
+//
 // ── WHAT THIS FILE DOES NOT KNOW ───────────────────────────────────────────────────────────────
 // How big the storage is, whether a cargo fits, what a recipe needs. All are the verbs' rules and arrive answered or refused.
 
-type Move = 'put' | 'take'
+type Move = 'put' | 'take' | 'sell'
 type Column = 'storage' | 'cargo' | 'recipes'
 type Open = { kind: 'move'; code: string; move: Move } | { kind: 'recipe'; product: string }
 
@@ -154,13 +160,14 @@ export function PortProduction({
                     </Empty>
                   ) : (
                     stored.map((g, i) => (
+                      // 0548: with a ship here the line opens on Take (its tray has Sell beside it); with none it is sold
                       <GoodRow
                         key={g.good}
                         good={g}
-                        act={t('inn.take')}
-                        dead={fleet ? null : t('inn.noShip')}
-                        selected={held?.code === g.good && held.move === 'take'}
-                        onPress={() => pickMove(g.good, 'take')}
+                        act={fleet ? t('inn.take') : t('inn.sell')}
+                        dead={null}
+                        selected={held?.code === g.good && held.move !== 'put'}
+                        onPress={() => pickMove(g.good, fleet ? 'take' : 'sell')}
                         hairline={i < stored.length - 1}
                         testid="storage-row"
                         cellTestid={`storage-take-${g.good}`}
@@ -274,7 +281,7 @@ export function PortProduction({
         </div>
       </PageThree>
 
-      {held && heldLine && fleet && (
+      {held && heldLine && fleet && held.move !== 'sell' && (
         <MoveTray
           key={`${fleet.id}:${held.code}:${held.move}`}
           code={held.code}
@@ -284,6 +291,18 @@ export function PortProduction({
           onBoard={heldAboard ? Math.floor(heldAboard.qty) : 0}
           move={held.move}
           fleet={fleet}
+          sides={held.move === 'take' ? <Sides move="take" onChange={(m) => pickMove(held.code, m)} /> : null}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {held && held.move === 'sell' && heldStored && (
+        <SellTray
+          key={`sell:${held.code}`}
+          portId={port.id}
+          code={held.code}
+          name={heldStored.name}
+          inStorage={Math.floor(heldStored.qty)}
+          sides={fleet ? <Sides move="sell" onChange={(m) => pickMove(held.code, m)} /> : null}
           onClose={() => setOpen(null)}
         />
       )}
@@ -353,6 +372,7 @@ function MoveTray({
   onBoard,
   move,
   fleet,
+  sides,
   onClose,
 }: {
   code: string
@@ -360,8 +380,10 @@ function MoveTray({
   bulk: number
   inStorage: number
   onBoard: number
-  move: Move
+  move: Exclude<Move, 'sell'>
   fleet: FleetView
+  /** A stored line's two sides (Take on board, Sell), over the count; null for a cargo line. */
+  sides: ReactNode
   onClose: () => void
 }) {
   const t = useT()
@@ -419,6 +441,7 @@ function MoveTray({
         </Button>
       }
     >
+      {sides}
       <Row label={t('inn.inStorage')} value={<Figure value={formatUnits(inStorage)} size="figure" />} />
       <Row label={t('inn.onBoard')} value={<Figure value={formatUnits(onBoard)} size="figure" />} />
 
@@ -464,6 +487,163 @@ function MoveTray({
       <Row label={t('inn.pickupHere')} tone="muted" hairline={false} />
       {refusal && (
         <Note tone="danger" code={refusal.code} figures={refusal.figures}>
+          {refusal.sentence}
+        </Note>
+      )}
+    </Tray>
+  )
+}
+
+/** A STORED LINE'S TWO SIDES (0548): Take on board, or Sell at this city's market. Drawn only where a ship of hers lies here. */
+function Sides({ move, onChange }: { move: 'take' | 'sell'; onChange: (move: 'take' | 'sell') => void }) {
+  const t = useT()
+  return (
+    <div className="mb-2" data-testid="storage-sides">
+      <Segmented<'take' | 'sell'>
+        fill
+        label={t('city.storage')}
+        segments={[
+          { id: 'take', label: t('inn.take') },
+          { id: 'sell', label: t('inn.sell') },
+        ]}
+        value={move}
+        onChange={onChange}
+      />
+    </div>
+  )
+}
+
+/** A STORED GOOD, SOLD AT THIS CITY'S MARKET (0548; owner row 401). The count, the sale's own dry run (what it sells for, the tax, what
+ *  she gets; what it cost and the profit only where it was bought: goods from the Land cost nothing and no "Bought" says they did, owner
+ *  row 399), and one button. No ship is asked. All she keeps is asked as "all": the server sells what the day's allowance takes. */
+function SellTray({
+  portId,
+  code,
+  name,
+  inStorage,
+  sides,
+  onClose,
+}: {
+  portId: string
+  code: string
+  name: string
+  inStorage: number
+  sides: ReactNode
+  onClose: () => void
+}) {
+  const t = useT()
+  const [detent, setDetent] = useState<TrayDetent>('half')
+  const [qty, setQty] = useState<number | null>(null)
+  const [sending, setSending] = useState(false)
+  const [refusal, setRefusal] = useState<Refusal | null>(null)
+  const [sold, setSold] = useState<{ units: number; total: number | null } | null>(null)
+  const sellStored = useWorld((s) => s.sellStored)
+  const goodId = useWorld((s) => s.goodByCode[code]?.id ?? null)
+
+  const chosen = Math.max(0, Math.min(qty ?? inStorage, inStorage))
+  const all = chosen > 0 && chosen === inStorage
+  const dry = useStoredSale(portId, goodId, chosen, all)
+  const est = dry.estimate
+  // a rule's refusal of the dry run is the press's too (the day's allowance, a city that does not trade it); a fault is not: the press may still land
+  const refused = dry.refusal !== null && dry.refusal.source !== 'fault'
+  const live = goodId !== null && chosen > 0 && !sending && !refused
+  const units = est?.qty ?? chosen
+  const bought = est !== null && est.cost !== null && est.cost > 0
+  const net = est !== null && est.total !== null ? est.total - (est.tax ?? 0) : null
+
+  const send = () => {
+    if (goodId === null || !live) return
+    setSending(true)
+    setRefusal(null)
+    setSold(null)
+    void (async () => {
+      const done = await sellStored(portId, goodId, all ? null : chosen)
+      setSending(false)
+      if (done) {
+        setSold(done)
+        setQty(null)
+      } else setRefusal(useWorld.getState().refusal)
+    })()
+  }
+
+  return (
+    <Tray
+      detent={detent}
+      onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
+      title={`${name} · ${t('inn.sell')}`}
+      mode="side"
+      data-testid="storage-tray"
+      action={
+        <Button variant="primary" className="w-full" busy={sending} busyLabel={t('inn.sending')} disabled={!live} onClick={send} data-testid="storage-sell-act">
+          {t('inn.sellN', { units: formatUnits(units) })}
+        </Button>
+      }
+    >
+      {sides}
+      <Row label={t('inn.inStorage')} value={<Figure value={formatUnits(inStorage)} size="figure" />} data-testid="storage-sell-kept" />
+
+      <div className="py-3">
+        <Stepper
+          value={chosen}
+          onChange={setQty}
+          max={inStorage}
+          min={inStorage > 0 ? 1 : 0}
+          step={1}
+          unit={t('trade.unitsUnit')}
+          label={t('inn.unitsOf', { name })}
+          presets={inStorage > 0 ? [{ label: t('inn.all'), value: inStorage }] : undefined}
+          data-testid="storage-qty"
+        />
+      </div>
+
+      <div className={`transition-opacity ${dry.loading ? 'opacity-60' : ''}`} data-testid="storage-sell-lines">
+        <Row
+          label={t('inn.sells')}
+          value={<Figure value={est?.total == null ? '—' : formatPriceFigure(est.total)} />}
+          data-testid="storage-sell-total"
+          data-total={est?.total ?? undefined}
+        />
+        {/* what it cost her, only where it was bought (owner row 399): a Land haul is kept at 0 and shows no "Bought" */}
+        {bought && <Row label={t('trade.bought')} value={<Figure value={formatPriceFigure(est.cost as number)} />} data-testid="storage-sell-bought" />}
+        {est !== null && est.tax !== null && est.tax > 0 && (
+          <Row label={t('inn.tax')} value={<Figure value={formatPriceDelta(-est.tax)} />} data-testid="storage-sell-tax" />
+        )}
+        {bought && est.trip_net !== null ? (
+          <Row
+            label={t('inn.profit')}
+            value={<Figure value={formatPriceDelta(est.trip_net)} tone={est.trip_net >= 0 ? 'success' : 'danger'} />}
+            hairline={false}
+            data-testid="storage-sell-profit"
+          />
+        ) : (
+          <Row
+            label={t('inn.youGet')}
+            value={<Figure value={net === null ? '—' : formatPriceDelta(net)} tone={net === null ? 'faint' : 'success'} />}
+            hairline={false}
+            data-testid="storage-sell-net"
+          />
+        )}
+      </div>
+
+      {/* the day's allowance took fewer than she asked: said in units, as a Take that does not fit is */}
+      {est !== null && est.qty !== null && est.qty < chosen && !dry.loading && (
+        <Note tone="warning" data-testid="storage-sell-fits">
+          {t('inn.sellN', { units: formatUnits(est.qty) })}
+        </Note>
+      )}
+      {dry.refusal && (
+        <Note tone="warning" code={dry.refusal.code} figures={dry.refusal.figures} data-testid="storage-preview-refusal">
+          {dry.refusal.sentence}
+        </Note>
+      )}
+      {sold && (
+        <Note tone="success" data-testid="storage-sold" data-units={sold.units}>
+          {t('inn.sold', { units: formatUnits(sold.units), name })}
+          {sold.total !== null ? ` · ${formatPriceDelta(sold.total)}` : ''}
+        </Note>
+      )}
+      {refusal && (
+        <Note tone="danger" code={refusal.code} figures={refusal.figures} data-testid="storage-sell-refusal">
           {refusal.sentence}
         </Note>
       )}

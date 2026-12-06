@@ -19,6 +19,7 @@ import { useCallback, useState } from 'react'
 import { useReaskAtEdge } from '../components/ui'
 import { useShellState } from '../app/shellState'
 import { worldBestSales, worldGoodBoard, worldPriceWhy } from '../lib/rpc'
+import { refused } from '../lib/rpc'
 import type { BestSales, GoodBoard, PriceWhy, RpcResult } from '../lib/rpc'
 import { useServedRead, type ServedRead } from './useServedRead'
 import { msUntilEdge } from '../store/resourceCache'
@@ -53,6 +54,25 @@ function useEdgeRead<V extends Clocked>(name: string, { subject, question, ask }
   return read
 }
 
+// ── ONE GOOD BOARD ON THE WIRE AT A TIME (owner row 400, 2026-12-07: "i press sell and it says canceling statement due to statement
+// timeout") ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Measured on prod that night (scripts/ops/harness/sell-fixes/profile-good-board.sql): ONE world.good_board of her company took 8.6 s on
+// a calm database, over the 8 s a signed-in player's statement is given, and Your cargo asked one for EVERY good of her hold AT ONCE,
+// again after every trade. Two of them held the database up for minutes (the arrivals beat went from 130 ms to 10 s and 19.8 s; every
+// job of the minute ran 17-35 s), and her Sell beside them, about a second alone, ran past the limit and was cut. So the boards wait in
+// ONE line: the next is asked when the one before has answered or been cut. A question a newer one has replaced while it waited (a
+// trade moved her fleet's version) is not asked at all.
+let boardLine: Promise<unknown> = Promise.resolve()
+const boardAsked = new Map<string, string>()
+const REPLACED = refused<GoodBoard>({ code: 'E_REPLACED', sentence: 'A newer question replaced this one.', fixes: [], source: 'fault' })
+
+function inBoardLine(subject: string, question: string, ask: () => Promise<RpcResult<GoodBoard>>): Promise<RpcResult<GoodBoard>> {
+  boardAsked.set(subject, question)
+  const mine = boardLine.then(() => (boardAsked.get(subject) === question ? ask() : REPLACED))
+  boardLine = mine.catch(() => undefined)
+  return mine
+}
+
 function goodBoardRead(
   goodId: string | null,
   fleetId: string | null,
@@ -61,10 +81,11 @@ function goodBoardRead(
   fromPortId: string | null,
 ): DeskRead<GoodBoard> {
   const subject = goodId && fleetId ? `${goodId}:${fleetId}` : null
+  const question = subject ? `${subject}:${fleetVersion ?? '-'}:${qty ?? '-'}:${fromPortId ?? '-'}` : null
   return {
     subject,
-    question: subject ? `${subject}:${fleetVersion ?? '-'}:${qty ?? '-'}:${fromPortId ?? '-'}` : null,
-    ask: () => worldGoodBoard(goodId as string, fleetId as string, fromPortId, qty),
+    question,
+    ask: () => inBoardLine(subject as string, question as string, () => worldGoodBoard(goodId as string, fleetId as string, fromPortId, qty)),
   }
 }
 

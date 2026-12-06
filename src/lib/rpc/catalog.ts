@@ -469,6 +469,30 @@ const TABLE = {
   // 0544: start her fleet's standing job now (the tick would, within two minutes); called by the press that set it
   cmdStartFleetJob: { schema: 'cmd', fn: 'start_fleet_job', mutates: true, args: [{ name: 'p_fleet', type: 'uuid' }] },
   cmdFleetJobsSeen: { schema: 'cmd', fn: 'fleet_jobs_seen', mutates: true, args: [] },
+  // 0548 (owner row 401): what she keeps in a city's Storage, sold at that city's market (no fleet asked). `p_qty` null: all of it.
+  // ONE server door, two spellings here, as cmd.issue and cmd.preview are two: `p_dry` true runs the sale and rolls it back (the figures
+  // before the press: a read, it drops no kept answer); false sells (a verb that changes the world).
+  cmdSellStored: {
+    schema: 'cmd',
+    fn: 'sell_stored',
+    mutates: true,
+    args: [
+      { name: 'p_port', type: 'uuid' },
+      { name: 'p_good', type: 'uuid' },
+      { name: 'p_qty', type: 'numeric' },
+      { name: 'p_dry', type: 'boolean' },
+    ],
+  },
+  cmdPreviewSellStored: {
+    schema: 'cmd',
+    fn: 'sell_stored',
+    args: [
+      { name: 'p_port', type: 'uuid' },
+      { name: 'p_good', type: 'uuid' },
+      { name: 'p_qty', type: 'numeric' },
+      { name: 'p_dry', type: 'boolean' },
+    ],
+  },
   // 0496 (docs/design/hq-corp-2026-11-24.md A2.1, B3): HQ's worker list and one worker's options, each action in one served shape.
   // Reads; no switch of their own. world.actions prices (the server's quotes): asked when the Assign sheet opens, never on a timer.
   worldWorkers: { schema: 'world', fn: 'workers', args: [] },
