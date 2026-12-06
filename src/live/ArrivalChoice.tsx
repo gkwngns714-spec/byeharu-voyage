@@ -15,7 +15,7 @@ export function ArrivalChoice({ s }: { s: SeaEnd }) {
     <p className="mt-1 flex justify-between gap-3 text-t-body" data-testid="arrival-sea" data-kind={s.kind} data-by={s.by} data-amount={s.amount}>
       <span className="flex min-w-0 items-center gap-1.5 break-words">
         <Icon name={SEA_KIND_ICON[s.kind]} size={16} aria-hidden />
-        {t(SEA_KIND_WORD[s.kind])} · {word ? t(word) : s.option}
+        {t(SEA_KIND_WORD[s.kind])}: {word ? t(word) : s.option}
         {s.by === 'default' && <span className="text-t-caption text-ink-muted">({t('hq.seaDefault')})</span>}
       </span>
       {s.amount !== 0 && (
