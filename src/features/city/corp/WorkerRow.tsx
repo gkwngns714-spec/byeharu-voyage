@@ -1,3 +1,5 @@
+import { CargoLine } from '../../fleets/CargoLine'
+import { CARGO_LINE_HEIGHT } from '../../fleets/cargoLeg'
 import { Bar, Countdown, FleetPicture, FOLD, FoldMark, Icon, KEEP_WORDS_CLASS, Portrait, StateGlyph } from '../../../components/ui'
 import { useT } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
@@ -37,7 +39,8 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
   const rate = rateWords(row.rates, t)
   const said = note ?? row.stopSaid ?? actionWord(row.action, t, names)
   const left = row.figures.find((f) => f.key === 'left') ?? null
-  const ships = useWorld((s) => (row.kind === 'fleet' ? s.fleets.find((f) => f.id === row.id)?.ships : undefined))
+  const fleet = useWorld((s) => (row.kind === 'fleet' ? (s.fleets.find((f) => f.id === row.id) ?? null) : null))
+  const ships = fleet?.ships
   return (
     <button
       type="button"
@@ -141,6 +144,9 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
         </span>
         {folds && <FoldMark />}
       </span>
+      {/* THE ASSIGNED CARGO LINE (owner 2026-12-04), across the whole row: what she carries, her hold, what she paid and what it sells for.
+          The party has none, and keeps its place so every row is one height. */}
+      <span className="col-span-full min-w-0 pt-1">{fleet ? <CargoLine fleet={fleet} leg={row.leg} /> : <span className={`block ${CARGO_LINE_HEIGHT}`} aria-hidden="true" />}</span>
     </button>
   )
 }
