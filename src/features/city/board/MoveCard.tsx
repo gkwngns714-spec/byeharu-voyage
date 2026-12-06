@@ -5,6 +5,8 @@ import type { HqRace, HqRisk, ShipRole, ShipRoleWhy } from '../../../lib/rpc'
 import { properName, useT } from '../../../lib/i18n'
 import { PortFlag } from '../../../live/PortFlag'
 import { portNameOf, useWorld } from '../../../live/worldStore'
+import { RunBill } from '../corp/RunBill'
+import { billOfMove } from '../corp/billOf'
 import { KIND_ICON, ROLE_ICON, ROLE_WORD } from './jobMarks'
 import { useServedPress } from './servedPress'
 import { useMoveFolds } from './useMovePress'
@@ -13,7 +15,8 @@ import type { MoveData } from './useBoard'
 
 // ONE MOVE AS A CARD (docs/design/hq-command-2026-11-23.md): the activity's glyph on a disc, what it is (whole names, never cut), the
 // headline figure (coin, and coin per hour where the server serves one), and what it needs as marks: the fleet, the time, the cost, the
-// pirate risk. The whole card is the one press (useMovePress.ts: a trade she buys for opens Assign, filled in; any other card commits
+// pirate risk. A TRADE CARD HOLDS ITS BILL under the marks (corp/RunBill.tsx: bought where at what price, sold where at what price,
+// the upkeep, the profit). The whole card is the one press (useMovePress.ts: a trade she buys for opens Assign, filled in; any other card commits
 // its own act). There is no Repeat chip: Assign's Once / Repeat is that choice.
 // EVERY CARD IS A SERVED MOVE (0480; H2, docs/design/hq-corp-2026-11-24.md: the client-made cards are deleted). Its figures are the
 // server's; its RISK is a mark — a shield in the tone of the waters' danger, or the pirate in the danger tone when a bounty pirate's
@@ -82,13 +85,14 @@ export function MoveCard({
           ? formatDucats(s.needs.wage)
           : null
   const tone = move.kind === 'trade' || move.kind === 'request' || move.kind === 'contract' || (s.kind === 'invest' && s.profit !== null) ? 'success' : 'ink'
-  // what is moved: the good and its units (a trade, a request, Land's goods)
-  const goods: { code: string; units: number | null } | null = s.needs.good ? { code: s.needs.good, units: s.needs.units ?? null } : null
-  const cost = s.kind === 'trade' || s.kind === 'invest' ? (s.needs.cost ?? null) : null
-  // a trade card's coin is what she buys the cargo for, said with the word Assign's foot says it with ("Buy"); an investment's is its cost
-  const costWord = cost === null ? '' : s.kind === 'trade' ? `${t('corp.buy')} ${formatDucats(cost)}` : t('hq.cost', { n: formatDucats(cost) })
-  // 0539: the run's upkeep and its parts, as the board serves them (the card's own figures); a trade card only
-  const costs = s.kind === 'trade' ? (s.costs ?? null) : null
+  // A TRADE CARD'S BILL (owner 2026-12-07): what she buys, where and for how much, what it sells for and where, the upkeep with its
+  // served parts (0539) and what it leaves, in one block (corp/RunBill.tsx). It says the good, its units, the buy and the upkeep, so
+  // the card's chips do not say them again.
+  const bill = s.kind === 'trade' ? billOfMove(s) : null
+  // what is moved: the good and its units (a request, Land's goods)
+  const goods: { code: string; units: number | null } | null = !bill && s.needs.good ? { code: s.needs.good, units: s.needs.units ?? null } : null
+  const cost = s.kind === 'invest' ? (s.needs.cost ?? null) : null
+  const costWord = cost === null ? '' : t('hq.cost', { n: formatDucats(cost) })
   const flag = s.kind === 'trade' || s.kind === 'contract' ? (s.needs.to ?? null) : null
   const risk = (s.kind === 'trade' || s.kind === 'contract') && s.risk ? riskMark(s.risk) : null
   // 0483: a contract to take loads at its harbour A (a chip when she lies elsewhere) and holds her collateral
@@ -169,11 +173,6 @@ export function MoveCard({
               {costWord}
             </NeedChip>
           )}
-          {costs && (
-            <NeedChip icon="coin" label={`${t('corp.upkeep')} ${formatDucats(costs.upkeep)}`}>
-              <span data-testid="hq-move-upkeep" data-upkeep={costs.upkeep} data-sale={costs.sale}>{`${t('corp.upkeep')} ${formatDucats(costs.upkeep)}`}</span>
-            </NeedChip>
-          )}
           {loadAt && (
             <NeedChip icon="anchor" label={t('hq.loadAt', { port: portNameOf(portByCode, loadAt) })}>
               <span className="inline-flex items-center gap-1" data-testid="hq-move-load">
@@ -227,11 +226,7 @@ export function MoveCard({
             </span>
           )}
         </span>
-        {costs && costs.upkeep > 0 && (
-          <span className="col-span-full min-w-0 text-t-caption tabular-nums text-ink-faint" data-testid="hq-move-split" data-tax={costs.tax} data-fees={costs.fees}>
-            {`${t('hq.rateTax')} ${formatDucats(costs.tax)} · ${t('corp.fees')} ${formatDucats(costs.fees)}`}
-          </span>
-        )}
+        {bill && <RunBill bill={bill} className="col-span-full" testid="hq-move-bill" />}
       </button>
       {refusal && (
         <div className={slot ? 'pointer-events-none absolute inset-x-0 bottom-0' : undefined}>
