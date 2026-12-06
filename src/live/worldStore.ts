@@ -523,7 +523,11 @@ export const useWorld = create<LiveWorld>((set, get) => {
   const verb = async <V>(
     call: Promise<RpcResult<V>>,
     after: (() => Promise<unknown>) | null,
-    { keepRefusal = false, refreshOnStale = false }: { keepRefusal?: boolean; refreshOnStale?: boolean } = {},
+    {
+      keepRefusal = false,
+      refreshOnStale = false,
+      soon = false,
+    }: { keepRefusal?: boolean; refreshOnStale?: boolean; soon?: boolean } = {},
   ): Promise<{ value: V } | null> => {
     const r = await call
     if (!r.ok) {
@@ -532,9 +536,19 @@ export const useWorld = create<LiveWorld>((set, get) => {
       return null
     }
     if (!keepRefusal) set({ refusal: null })
+    if (after && soon) {
+      // THE ANSWER FIRST, THE READ-BACK BEHIND IT (owner, 2026-12-06: "i press any command and the ui doesnt change, nothing happens"):
+      // the read-back (fleets, purse, ledger, routes, the market) took 2-5 s on prod, and the press said nothing until it landed. A trade
+      // verb now answers when the server has, and the read-back runs on; the next trade verb waits for it (`settled`), so it is never
+      // sent with the version this one moved (E_STALE).
+      settled = after().catch(() => undefined)
+      return { value: r.value }
+    }
     if (after) await after()
     return { value: r.value }
   }
+  /** The last trade verb's read-back still running (`soon`), or a settled promise: the next trade verb waits for it before it sends. */
+  let settled: Promise<unknown> = Promise.resolve()
 
   /**
    * THE READ'S DOOR — an on-demand read lands its answer through `land`. A LOUD read (the screen IS
@@ -1107,34 +1121,44 @@ export const useWorld = create<LiveWorld>((set, get) => {
   haggle: async (fleetId, goodId, side) => (await verb(cmdHaggle(fleetId, goodId, side), get().refresh))?.value ?? null,
 
   issue: async (fleetId, text, path = null) => {
+    await settled
     const fleet = get().fleets.find((f) => f.id === fleetId)
-    return (await verb(cmdIssue(fleetId, text, fleet?.version ?? null, path), () => afterTrade(fleet))) !== null
+    return (await verb(cmdIssue(fleetId, text, fleet?.version ?? null, path), () => afterTrade(fleet), { soon: true })) !== null
   },
 
   issueLines: async (fleetId, lines) => {
+    await settled
     const fleet = get().fleets.find((f) => f.id === fleetId)
-    const done = await verb(cmdIssueLines(fleetId, lines, fleet?.version ?? null), () => afterTrade(fleet), { refreshOnStale: true })
+    const done = await verb(cmdIssueLines(fleetId, lines, fleet?.version ?? null), () => afterTrade(fleet), { refreshOnStale: true, soon: true })
     if (!done) return false
     // QUEUED IS NOT DONE (2026-12-06 phone review, finding 1): a line run at once and refused (the SAIL after a BUY at the quay) is a
-    // refusal of the press, said as every verb's is; what ran before it (the cargo bought) stands, and the world was read back above.
+    // refusal of the press, said as every verb's is; what ran before it (the cargo bought) stands. Refused, the press waits for the world
+    // read back, so what she now holds is read from it (useTripGo's "Cargo kept").
     const refused = refusalOfIssued(done.value)
-    if (refused) set({ refusal: refused })
+    if (refused) {
+      await settled
+      set({ refusal: refused })
+    }
     return refused === null
   },
 
   issueManifest: async (fleetId, lines) => {
+    await settled
     const fleet = get().fleets.find((f) => f.id === fleetId)
     const done = await verb(cmdTradeBasket(fleetId, lines, fleet?.version ?? null), () => afterTrade(fleet), {
       refreshOnStale: true,
+      soon: true,
     })
     return done?.value ?? null
   },
 
   // The same door-shape as issueManifest: version from the fleet in hand, E_STALE read back now.
   fulfil: async (fleetId, contractId) => {
+    await settled
     const fleet = get().fleets.find((f) => f.id === fleetId)
     const done = await verb(cmdFulfil(fleetId, contractId, fleet?.version ?? null), () => afterTrade(fleet), {
       refreshOnStale: true,
+      soon: true,
     })
     return done?.value ?? null
   },

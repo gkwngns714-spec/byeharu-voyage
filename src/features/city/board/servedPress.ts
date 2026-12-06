@@ -51,7 +51,9 @@ function storeRefusal(): Refusal {
 async function readBack<T>(r: Promise<RpcResult<T>>): Promise<Refusal | null> {
   const done = await r
   if (!done.ok) return done.refusal
-  await useWorld.getState().refresh()
+  // the press answers when the server has; the world read back runs behind it (owner, 2026-12-06: "i press build … nothing happens":
+  // the read-back took 2-5 s on prod and the card stood pressed through it)
+  void useWorld.getState().refresh()
   return null
 }
 
