@@ -1,6 +1,7 @@
 -- 0551 ROLLBACK DRAFT (a WRITE: never run on prod by hand; it becomes the next migration if the change must go). Reverses the one hunk of
 -- cmd.issue_lines: the run (cmd.advance) goes back outside the plan's sub-transaction, and a Buy & sell whose SAIL is refused keeps its
 -- cargo again (the play test's fault). The client needs nothing: it reads a refused line either way (refusalOfIssued, or the door's refusal).
+do $$ begin if inet_server_addr() is not null then raise exception 'local PGlite world only: this scene writes'; end if; end $$;
 do $r$
 declare
   v_def text := replace(pg_get_functiondef('cmd.issue_lines(uuid,jsonb,integer)'::regprocedure), E'\r', '');
