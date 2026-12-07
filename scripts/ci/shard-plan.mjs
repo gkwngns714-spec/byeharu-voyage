@@ -8,7 +8,8 @@
 // 29.6 minutes of test time (four tests that each build the world from migration 0001, the
 // from-zero coverage nobody may drop) and all four landed in one chunk.
 //
-// SO: every spec file is one group weighted by its measured seconds (tests/shard-weights.json),
+// SO: every spec file is one group weighted by its measured seconds (tests/shard-weights.json —
+// re-measured from real runs by scripts/ci/shard-weights.mjs; a stale file is an uneven split),
 // except the files listed under `splitFiles`, whose tests are independent and become one group
 // each. Groups are dealt longest-first onto the least-loaded shard (LPT). The output is a
 // Playwright `--test-list` file for shard `i`: whole files by name, split tests by their
@@ -135,7 +136,7 @@ if (isMain) {
   }
   const shards = planShards(tests, n, weights)
   shards.forEach((s, k) =>
-    console.log(`shard ${k + 1}/${n}: ~${Math.round(s.seconds / 60)} min of measured test time (summed over its tests: two workers take about half on the clock), ${s.tests} test(s), ${s.entries.length} group(s)`),
+    console.log(`shard ${k + 1}/${n}: ~${Math.round(s.seconds / 60)} min of measured test time (summed over its tests; the clock time is this divided by what the shard's workers buy, about 1.9 for two), ${s.tests} test(s), ${s.entries.length} group(s)`),
   )
   const mine = shards[i - 1]
   if (mine.tests === 0) {

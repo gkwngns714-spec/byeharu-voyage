@@ -347,15 +347,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { shard: 1, workers: 2, diagnostics: 'on' }
-          - { shard: 2, workers: 2, diagnostics: 'off' }
-          - { shard: 3, workers: 3, diagnostics: 'on' }
-          - { shard: 4, workers: 3, diagnostics: 'off' }
-          - { shard: 5, workers: 4, diagnostics: 'on' }
-          - { shard: 6, workers: 4, diagnostics: 'off' }
-          - { shard: 7, workers: 3, diagnostics: 'off' }
-          - { shard: 8, workers: 4, diagnostics: 'off' }
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     # The budget history (25 -> 40 -> 75 -> 120, 2026-08-25 to 2026-10-12) is in git history; every
     # raise was a world being built inside a shard — db.chain's from-zero builds, three rpc/sea
     # specs applying the whole chain in a beforeAll (~40 min each since 0105, hidden from every
@@ -370,8 +362,7 @@ jobs:
           kind: plain
           index: ${{ matrix.shard }}
           total: 8
-          workers: ${{ matrix.workers }}
-          diagnostics: ${{ matrix.diagnostics }}
+          workers: 3
           prefix-cache: ${{ github.event_name == 'pull_request' && needs.select.outputs.cold != 'true' && 'required' || '' }}
 
   acceptance-npc:

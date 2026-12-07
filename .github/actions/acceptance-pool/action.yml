@@ -30,10 +30,6 @@ inputs:
     description: "how many Playwright workers this shard runs; empty = Playwright's own default (half the runner's cores: 2)"
     required: false
     default: ''
-  diagnostics:
-    description: "EXPERIMENT: 'off' records no trace and no video"
-    required: false
-    default: 'on'
 
 runs:
   using: composite
@@ -184,18 +180,25 @@ runs:
 
     # Reporters are set on the CLI rather than in playwright.config.ts so the config keeps
     # describing how a developer runs the suite. `json` is here only to be read by the next steps.
+    #
+    # NO TRACE AND NO VIDEO WHILE THE SUITE RUNS (2026-12-07, PW_DIAGNOSTICS=off, read by
+    # playwright.config.ts). Measured on run 47736004565, the same plan on eight runners: with both
+    # recorded a shard's tests summed to 86-102 minutes; without, 40-66. No test reads a trace or a
+    # video, so no check changed — only what a red shard has to show for itself, and the step
+    # "Run the failed tests again with trace and video" below gives that back. The end-of-test
+    # screenshot stays on.
     - name: Run this shard of the suite
+      id: suite
       if: steps.plan.outputs.planned != '0'
       shell: bash
       env:
         PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-results.json
         GREP_INVERT: ${{ inputs.grep-invert }}
         WORKERS: ${{ inputs.workers }}
-        PW_VIDEO: ${{ inputs.diagnostics == 'off' && 'off' || '' }}
-        TRACE: ${{ inputs.diagnostics == 'off' && 'off' || '' }}
+        PW_DIAGNOSTICS: 'off'
       run: |
         set -euo pipefail
-        npx playwright test --test-list shard-tests.txt ${GREP_INVERT:+--grep-invert "$GREP_INVERT"} ${WORKERS:+--workers="$WORKERS"} ${TRACE:+--trace="$TRACE"} --reporter=list,html,json
+        npx playwright test --test-list shard-tests.txt ${GREP_INVERT:+--grep-invert "$GREP_INVERT"} ${WORKERS:+--workers="$WORKERS"} --reporter=list,html,json
 
     # THE NON-VACUITY FLOOR, PER SHARD. Green is not "playwright exited 0" — it is "the tests that
     # matter actually ran". Every skip in tests/ lives in layout.spec.ts and every one of them
@@ -281,6 +284,21 @@ runs:
         path: shard-stats/
         retention-days: 1
 
+    # FOR THE REPORT ONLY — THE VERDICT IS ALREADY RED AND NOTHING HERE CAN CHANGE IT. The suite ran
+    # without trace and video (above); a red shard runs its FAILED tests once more with both, one
+    # worker, into its own folders, so the uploaded report still carries a trace and a video of each
+    # failure. It runs after the counts were written and writes no JSON, so the floor above and the
+    # verdict read the first run only: a test that fails once and passes here is still a failure.
+    - name: Run the failed tests again with trace and video (for the report; the shard stays red)
+      if: failure() && steps.suite.outcome == 'failure' && inputs.kind != 'db'
+      continue-on-error: true
+      shell: bash
+      env:
+        PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-with-trace
+      run: |
+        timeout 20m npx playwright test --last-failed --last-failed-file=test-results/.last-run.json \
+          --output=test-results-with-trace --workers=1 --reporter=list,html || true
+
     # ONLY ON FAILURE, AND NEVER ALLOWED TO FAIL THE JOB (2026-08-22): an always() upload hit the
     # artifact quota and turned a green suite red. A storage problem must never mask a test result.
     - name: Upload the Playwright report (only when something failed)
@@ -291,6 +309,7 @@ runs:
         name: playwright-report-${{ inputs.kind }}-${{ inputs.index }}
         path: |
           playwright-report/
+          playwright-report-with-trace/
           playwright-results.json
         retention-days: 7
 
