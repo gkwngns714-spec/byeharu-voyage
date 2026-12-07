@@ -24,7 +24,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 import { call } from './backend'
-import { readManifestReceipt } from './manifest'
+import { readManifestReceipt, readTradeEach } from './manifest'
 import { ok, type RpcResult } from './result'
 import type {
   InnView,
@@ -56,6 +56,7 @@ import type {
   ManifestLine,
   ManifestPreview,
   ManifestReceipt,
+  TradeEach,
   MarketView,
   OfficerRoster,
   PlayerView,
@@ -495,6 +496,29 @@ export async function cmdTradeBasket(
 }
 
 /**
+ * THE BASKET WHOSE EVERY LINE ANSWERS ON ITS OWN (0564, owner row 406 Leg 1: "Sell all" of a hold, a Buy basket, in one press). The
+ * same lines as `cmdTradeBasket` through the same runner, but a line the server refuses is set aside with its reason (`refused`) and
+ * the rest go through (`receipt`; null when none did). Sells run before buys. Takes the fleet's `version` as `cmdTradeBasket` does:
+ * a stale one is `E_STALE`, so a double tap trades once. Refused WHOLE only for what no line caused (not your fleet, no lines, over
+ * 40 lines, `E_STALE`, `E_BUSY`). A sell line may ask more than she carries: the server sells what she has.
+ */
+export async function cmdTradeEach(
+  fleetId: string,
+  lines: readonly ManifestLine[],
+  expectedVersion: number | null = null,
+): Promise<RpcResult<TradeEach>> {
+  const r = await call<unknown>('cmdTradeEach', [fleetId, lines, expectedVersion, false])
+  return r.ok ? ok(readTradeEach(r.value)) : r
+}
+
+/** 0564: the same basket run and rolled back by the server: the bill before the press, each line's figures or its reason. Nothing
+ *  moves and no version is asked. */
+export async function cmdPreviewTradeEach(fleetId: string, lines: readonly ManifestLine[]): Promise<RpcResult<TradeEach>> {
+  const r = await call<unknown>('cmdPreviewTradeEach', [fleetId, lines, null, true])
+  return r.ok ? ok(readTradeEach(r.value)) : r
+}
+
+/**
  * THE REQUEST BOARD of one harbour (0087): its open requests — the good, the whole lot, the
  * premium per unit and for the lot, when it closes. Reading it WINDS the board there (the read is
  * the catch-up), so a face that shows requests is also what makes them exist on that port.
@@ -604,7 +628,7 @@ export { createCloudBackend } from './cloudBackend'
 export { RPCS, rpcLabel, localSql, namedArgs } from './catalog'
 export type { RpcName, RpcSpec } from './catalog'
 export { expectOk, fromError, fromPayload, ok, refused, sentenceCase } from './result'
-export { lineDelta, readManifestReceipt } from './manifest'
+export { lineDelta, readManifestReceipt, readTradeEach } from './manifest'
 export type { Refusal, RefusalFigures, RpcResult } from './result'
 export { SEA_CLOSED, readSeaWall, seaWallOf, type SeaWall } from './seaWall'
 export type * from './types'

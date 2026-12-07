@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom'
+import { tabHref } from '../../../app/navTabs'
 import { Bar, Icon, SheetSection, Skeleton, goodIcon } from '../../../components/ui'
 import { formatInt, formatOfTotal, tonsWord } from '../../../lib/format'
 import { properName, useT } from '../../../lib/i18n'
@@ -17,7 +19,10 @@ import { useCorpLand } from './workerRows'
 // answered, and then pushed the Ledger and the city's plates down. It now stands from the page's first frame and is the same box
 // whatever is known: the heading, and one tile of one height holding the bar over ONE line of goods. While its reads are asked the
 // tile is a skeleton; with no shed it says so; with more goods than the line holds, the ones that do not fit give way whole (the
-// Production sheet lists every one).
+// Cargo tab lists every one).
+//
+// A DOOR INTO THE CARGO TAB (owner row 406, Leg 2, 2026-12-07): the tile was read-only; it is a link now, the same box at the same
+// height, and its press opens Cargo (everything she holds, in every fleet and city). A real href, answered by the router on a plain click.
 
 /** How many goods stand as marks. */
 const TOP = 8
@@ -33,6 +38,7 @@ function useHome(port: SnapshotPort): { home: SnapshotPort | null; asking: boole
 
 export function WarehouseArea({ port }: { port: SnapshotPort }) {
   const t = useT()
+  const navigate = useNavigate()
   const goods = useWorld((s) => s.goodByCode)
   const { home, asking: homeAsking } = useHome(port)
   const read = useStorage(home?.id ?? null, null)
@@ -47,7 +53,17 @@ export function WarehouseArea({ port }: { port: SnapshotPort }) {
       data-state={asking ? 'asking' : shed ? 'shed' : 'none'}
     >
       {/* on the desk, no box (2026-12-03): one height, the bar's line over the goods' line, under a brass hairline */}
-      <div className="flex h-16 flex-col justify-between border-t border-hairline pt-3">
+      <a
+        href={tabHref('/cargo')}
+        aria-label={`${t('corp.warehouse')}: ${t('city.seeAll')}`}
+        onClick={(e) => {
+          if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+          e.preventDefault()
+          navigate('/cargo')
+        }}
+        className="flex h-16 flex-col justify-between border-t border-hairline pt-3 hover:border-accent"
+        data-testid="corp-warehouse-door"
+      >
         {asking ? (
           <Skeleton className="h-full w-full" />
         ) : !shed ? (
@@ -77,7 +93,7 @@ export function WarehouseArea({ port }: { port: SnapshotPort }) {
             </div>
           </>
         )}
-      </div>
+      </a>
     </SheetSection>
   )
 }

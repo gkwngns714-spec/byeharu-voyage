@@ -5,7 +5,7 @@
 -- `stale_now`: the jobs the new `stale` item would name on prod now (not the Best run, waiting on prices, nothing done for 60 minutes),
 -- with the hours each has waited: on 2026-12-08 the owner's Gaivota and Andorinha (fixed, prices low since about 14:40 UTC).
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/ux-needs/before-0567.sql
--- Expected: head 20260818000563 (the migration before 0567 in the chain); hunk 1; here false; knob_free true; names_free true; lisbon_goods >= 1; harbours >= 2;
+-- Expected: head 20260818000566 (0566, the migration before 0567 in the deploy order); hunk 1; here false; knob_free true; names_free true; lisbon_goods >= 1; harbours >= 2;
 -- storage_cap > 0; leans true. `lit`: the switches the read's items depend on (a dark one has no rows, so no item of its kind).
 begin transaction read only;
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(

@@ -53,7 +53,7 @@ const FACES = [
   { name: 'Overview', fold: 0, panel: 'money-log', row: 'money-move', ids: ['stats-live', 'stats-live-world', 'stats-live-sea', 'stats-live-trades', 'stats-money', 'stats-holder', 'stats-new-money', 'stats-watch', 'stats-overview'] },
   { name: 'Merchants', fold: 1, panel: 'stats-merchants-all', row: 'stats-merchant', ids: ['stats-merchants', 'stats-merchant-figures', 'stats-merchant-fold', 'stats-merchant-states', 'stats-merchants-filters', 'stats-merchants-sort'] },
   { name: 'Navy', fold: 2, panel: 'stats-navy-list', row: null, ids: [] },
-  { name: 'Cargo', fold: 3, panel: 'stats-cargo-list', row: null, ids: [] },
+  { name: 'Cargo ships', fold: 3, panel: 'stats-cargo-list', row: null, ids: [] },
   { name: 'Ships', fold: 4, panel: 'stats-ships-by-country', row: null, ids: [] },
 ] as const
 

@@ -6,6 +6,7 @@ export const shellDict = defineDict({
     tab_HQ: 'HQ',
     tab_Menu: 'Menu',
     tab_Trade: 'Trade',
+    tab_Cargo: 'Cargo',
     tab_Fleets: 'Fleets',
     tab_Map: 'Map',
     tab_Land: 'Land',

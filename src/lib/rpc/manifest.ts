@@ -13,7 +13,8 @@
 // magnitude) or null (a basis, a profit — where null is a meaning), and that is the whole rule.
 
 import { num, str } from '../json'
-import type { ManifestReceipt, ManifestReceiptLine, ReceiptContract } from './types'
+import { fromPayload } from './result'
+import type { ManifestReceipt, ManifestReceiptLine, ReceiptContract, TradeEach, TradeEachRefused } from './types'
 
 type Obj = Record<string, unknown>
 
@@ -39,6 +40,11 @@ function readLine(raw: unknown): ManifestReceiptLine {
     basis: num(l, 'basis'),
     cost: num(l, 'cost'),
     profit: num(l, 'profit'),
+    tax: num(l, 'tax'),
+    wages: num(l, 'wages'),
+    dock_fee: num(l, 'dock_fee'),
+    net: num(l, 'net'),
+    trip_net: num(l, 'trip_net'),
   }
 }
 
@@ -113,5 +119,35 @@ export function readManifestReceipt(payload: unknown): ManifestReceipt {
       turnover_after: n0(trading, 'turnover_after'),
     },
     ...(version !== null ? { version } : {}),
+  }
+}
+
+/** 0564 — one refused line of `cmd.trade_each`: what it asked, and the refusal read by the ONE refusal reader (`fromPayload`), so a
+ *  line's reason has the shape every other refusal has. */
+function readRefusedLine(raw: unknown): TradeEachRefused {
+  const l = obj(raw)
+  const side = str(l, 'side')
+  const r = fromPayload<never>({ ...l, ok: false })
+  return {
+    index: n0(l, 'index'),
+    side: side === 'buy' || side === 'sell' ? side : null,
+    good: str(l, 'good') ?? '',
+    name: str(l, 'name'),
+    qty: num(l, 'qty'),
+    // fromPayload answers a refusal for `ok: false`, always; the other arm is unreachable and says so rather than throwing
+    refusal: r.ok ? { code: 'E_REFUSED', sentence: 'The server refused, without a reason.', fixes: [], source: 'server' } : r.refusal,
+  }
+}
+
+/** 0564 — `cmd.trade_each`'s answer: the receipt (the basket's own, read by `readManifestReceipt`; null when no line went through)
+ *  and the refused lines, in the order they were sent. */
+export function readTradeEach(payload: unknown): TradeEach {
+  const r = obj(payload)
+  return {
+    ok: true,
+    dry: r?.dry === true,
+    receipt: obj(r?.receipt) ? readManifestReceipt(r?.receipt) : null,
+    refused: Array.isArray(r?.refused) ? r.refused.map(readRefusedLine) : [],
+    version: num(r, 'version'),
   }
 }
