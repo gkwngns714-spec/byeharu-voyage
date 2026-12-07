@@ -36,6 +36,7 @@
 //   node scripts/db/proof.mjs                 # every proof in scripts/db/proofs/
 //   node scripts/db/proof.mjs offline         # only proofs whose filename contains "offline"
 //   node scripts/db/proof.mjs --exclude=02_,12_ # every proof EXCEPT those (CI's catch-all leg)
+//   node scripts/db/proof.mjs --exclude=02_,12_ --part=2/3  # the 2nd of 3 parts of that list (below)
 //   node scripts/db/proof.mjs --fresh         # build the world from migration 0001, ignoring the
 //                                             # prefix cache (it still writes fresh snapshots)
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -86,6 +87,41 @@ try {
 }
 if (filter) files = files.filter((f) => f.includes(filter))
 if (excludes.length) files = files.filter((f) => !excludes.some((x) => f.includes(x)))
+
+// --part=i/N (2026-12-07) runs the i-th of N parts of the list the flags above leave. CI's catch-all
+// leg had grown to 225 proofs run one after another on one wasm Postgres — 27 to 44 minutes, the
+// whole wall clock of migrations-apply-proof — so that leg is now N jobs, each running one part.
+// NOTHING CAN FALL BETWEEN PARTS: every part computes the SAME deal from the SAME directory listing
+// (longest proof first onto the lightest part, by scripts/ci/proof-weights.json's measured seconds;
+// a proof with no weight is dealt at the default), and the deal is checked here, on every run, to
+// hold every listed proof exactly once before a single proof runs. A proof added tomorrow is in
+// the listing, so it is in exactly one part. Each proof still runs in its own rolled-back,
+// digest-checked transaction on the same chain's world, so which part runs it changes nothing.
+const partArg = process.argv.find((a) => a.startsWith('--part='))
+if (partArg) {
+  const m = /^--part=(\d+)\/(\d+)$/.exec(partArg)
+  const [i, n] = m ? [Number(m[1]), Number(m[2])] : [0, 0]
+  if (!m || i < 1 || i > n) {
+    console.error(`FAIL: ${partArg} — expected --part=i/N with 1 <= i <= N.`)
+    process.exit(1)
+  }
+  const weights = JSON.parse(await readFile(path.join(REPO_ROOT, 'scripts', 'ci', 'proof-weights.json'), 'utf8'))
+  const secs = (f) => weights.seconds?.[f] ?? weights.defaultSeconds ?? 5
+  const parts = Array.from({ length: n }, () => ({ seconds: 0, files: [] }))
+  for (const f of [...files].sort((a, b) => secs(b) - secs(a) || (a < b ? -1 : 1))) {
+    const lightest = parts.reduce((best, x) => (x.seconds < best.seconds ? x : best), parts[0])
+    lightest.seconds += secs(f)
+    lightest.files.push(f)
+  }
+  const dealt = parts.flatMap((x) => x.files).sort()
+  if (JSON.stringify(dealt) !== JSON.stringify([...files].sort())) {
+    console.error(`FAIL: the ${n} parts hold ${dealt.length} proof(s) but ${files.length} are listed — a proof fell between the parts. Refusing to run.`)
+    process.exit(1)
+  }
+  parts.forEach((x, k) => console.log(`part ${k + 1}/${n}: ${x.files.length} proof(s), ~${(x.seconds / 60).toFixed(1)} min measured${k + 1 === i ? '   <- this run' : ''}`))
+  console.log(`all ${n} parts together: ${dealt.length} of the ${files.length} listed proof(s), each exactly once`)
+  files = parts[i - 1].files.sort()
+}
 
 if (files.length === 0) {
   console.error(`FAIL: no proof .sql files matched${filter ? ` "${filter}"` : ''} in ${PROOFS_DIR}.`)

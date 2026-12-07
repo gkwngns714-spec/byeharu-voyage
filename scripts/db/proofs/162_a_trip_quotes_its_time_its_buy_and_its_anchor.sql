@@ -54,11 +54,13 @@ begin
   perform cmd.assume_identity(c_auth);
   v_port := voyage.fleet_speed(v_fl);
 
-  -- THE LEG: the longest from Lisbon with a course whose stores fit her (the more stores aboard, the slower she sails it than in port)
+  -- THE LEG: the longest from Lisbon with a course whose stores fit her (the more stores aboard, the slower she sails it than in port), in
+  -- seas open to a company (public.passage_gate, the sail door's own answer for the very course: 0541 shut the seas past Europe)
   select q.code, q.course, q.nm into v_a, v_c, v_nm
-    from (select p.code, proof.course('LIS', p.code) as course from public.ports p where p.kind = 'HARBOUR' and p.code <> 'LIS') c
+    from (select p.id, p.code, proof.course('LIS', p.code) as course from public.ports p where p.kind = 'HARBOUR' and p.code <> 'LIS') c
    cross join lateral (select c.code, c.course, (select sum((s->>'nm')::numeric) from jsonb_array_elements(voyage.segments_from_course(c.course)) s) as nm) q
    where c.course is not null and (select n.fits from public.supply_need(v_fl, q.nm) n) and q.nm <= public.passage_reach_nm(v_pl)
+     and public.passage_gate(v_pl, v_fl, null, c.id, c.course) is null
    order by q.nm desc, q.code
    limit 1;
   if v_a is null then

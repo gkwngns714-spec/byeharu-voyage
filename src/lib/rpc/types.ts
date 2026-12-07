@@ -550,6 +550,26 @@ export interface HullLaunched {
   fleet: string
 }
 
+/** 0556 — world.starter_fleet(port): the starter fleet's offer to this company at this harbour; `{on: false}` dark. `open`: she may
+ *  buy it here now (her purse is the door's to judge); shut, `why` is the server's code (E_STARTER_TAKEN, E_NOT_FIRST, E_FLEET_MAX,
+ *  E_NO_BUILDING_YARD, E_NO_HOUSE). `name` is the hull's class name, `crew` the hands she comes with. */
+export type StarterFleet =
+  | { on: false }
+  | { on: true; open: boolean; why: string | null; price: number; class: string; name: string; crew: number }
+
+/** 0556 — cmd.buy_starter_fleet's answer: the new fleet (named by the server), her ship, what was paid and the purse after. */
+export interface StarterFleetBought {
+  ok: true
+  fleet_id: string
+  fleet: string
+  ship: string
+  class: string
+  port: string
+  price: number
+  crew: number
+  purse: number
+}
+
 // ── world.yard_sources(port, class) — where each material of a hull is had nearest (0349) ────────
 
 /** The nearest harbour that sells a material (a good) or makes it (a fitting), from THIS yard. `port`,
@@ -3666,7 +3686,8 @@ export interface SeaOutcome {
   good: boolean
   amount: number
   full: number
-  by: 'you' | 'default'
+  /** 0554: `order` is her fleet's standing answer, given at her departure. */
+  by: 'you' | 'default' | 'order'
   kind: SeaChoiceKind
 }
 
@@ -3687,7 +3708,7 @@ export interface SeaChoice {
   best: string
   chosen: string | null
   state: 'open' | 'settled' | 'lapsed'
-  by: 'you' | 'default' | null
+  by: 'you' | 'default' | 'order' | null
   outcome: SeaOutcome | null
   settled_at: string | null
 }
@@ -3697,6 +3718,27 @@ export type SeaChoicesView =
   | { on: false }
   | { on: true; company: false }
   | { on: true; company: true; open: SeaChoice[]; recent: SeaChoice[] }
+
+/** 0554 `world.sea_orders(fleet, cargo, danger)`: her fleet's standing answer to each kind of sea choice, with the kind's options at the
+ *  stake this trip would set. Dark, or not her fleet: `{on: false}`. */
+export type SeaOrdersView =
+  | { on: false }
+  | {
+      on: true
+      /** What an event on this trip would be played for (her cargo at cost and the plan's, at the server's share). */
+      stake: number
+      /** The share of long trips that meet an event, and the shortest trip that can (real seconds). */
+      chance: number
+      min_s: number
+      kinds: { kind: SeaChoiceKind; order: string; options: SeaOption[] }[]
+    }
+
+/** `cmd.sea_order` committed. */
+export interface SeaOrderSet {
+  ok: true
+  kind: SeaChoiceKind
+  option: string
+}
 
 /** `cmd.sea_choose` committed. */
 export interface SeaChosen {

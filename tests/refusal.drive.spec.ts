@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
+import { pressFirstPricedCard } from './deskMap.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -8,12 +9,12 @@ import { serveWorldImage } from './worldImage.fixture'
 // ═══════════════════════════════════════════════════════════════════════════════
 //
 // tests/refusal.stale.spec.ts holds the rule in plain Node. THIS DRIVES IT ONCE IN THE BROWSER, at 390 and 1440:
-//   * her job's first sail is refused because her flagship is a wreck (tests/corpWorld.fixture.ts `wreck`). 0500: the job is NOT stopped,
-//     it WAITS for her repair (no line issued again), and her row on HQ wears Repair at the server's price, with no working dot;
-//   * on the Trade desk the note at the head of her queue names HER (never an order's number), says why in the server's words,
-//     prints no code, and carries Repair at the same price;
-//   * Repair is pressed there: the note is gone (the cause is mended), the refused order is still a row of her queue, and her row
-//     on HQ no longer wears Repair: she goes on with her run by herself (nobody assigns her again).
+//   * her flagship is a wreck when her job is planned (tests/corpWorld.fixture.ts `wreck`). 0500: the job is NOT stopped, it WAITS for her
+//     repair (no line issued), and her row on HQ wears Repair at the server's price, with no working dot;
+//   * on the Trade desk nothing of hers was refused, so her queue announces nothing (0555: a run that cannot sail leaves no order, and
+//     0557: its job waits); the bill says she cannot sail, prints no code, and carries Repair at the same price where the trip's press was;
+//   * Repair is pressed there: the reason is gone, and her row on HQ no longer wears Repair: she goes on with her run by herself (nobody
+//     assigns her again).
 
 const OUT = process.env.HQ_SHOTS ?? 'test-results/refusal-drive'
 
@@ -30,9 +31,8 @@ for (const size of [
     await ready(page)
     await expect(page.getByTestId('corp-worker-list')).toBeVisible({ timeout: 300_000 })
     const row = page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first()
-    const name = (await row.getByTestId('corp-worker-name').innerText()).trim()
 
-    // she is given a run; its sail is refused: her job stops, and her row wears Repair at the server's price
+    // she is given a run; she cannot sail: her job waits, and her row wears Repair at the server's price
     await row.click()
     const sheet = page.getByTestId('hq-sheet-assign')
     // (the runs that lose are listed when asked for; a quay may have no other)
@@ -55,32 +55,32 @@ for (const size of [
     await page.getByTestId('corp-workers').scrollIntoViewIfNeeded()
     await page.screenshot({ path: `${OUT}/refusal-hq-${size.width}.png` })
 
-    // THE FRESH NOTE, on the Trade desk: her name, the server's words, no code, no order number, and Repair at the same price
+    // ON THE TRADE DESK: nothing of hers was refused (the plan asked nothing of a wreck, and since 0555 a run that cannot sail leaves no
+    // order behind), so her queue announces nothing; the reason and Repair at the same price stand where the trip's press was (the bill)
     await page.goto('command')
     await ready(page)
-    // her queue stands behind the desk's Orders row
     await page.getByTestId('command-queue').click({ timeout: 180_000 })
-    const note = page.getByTestId('queue-halt')
-    await expect(note).toBeVisible({ timeout: 180_000 })
-    await expect(note).toContainText(name)
-    await expect(note).toContainText('not fit to sail')
-    expect(await note.innerText(), 'the note names an order number').not.toMatch(/Order \d+/)
-    expect((await note.innerText()).match(/E_[A-Z_]+/g) ?? [], 'a code is printed').toEqual([])
-    const fix = page.getByTestId('queue-halt-fix').getByTestId('corp-fix')
+    await expect(page.getByTestId('command-queue-page')).toBeVisible({ timeout: 180_000 })
+    await expect(page.getByTestId('queue-halt'), 'a refusal is announced for a run that never ran').toHaveCount(0)
+    await page.getByTestId('command-queue').click()
+    await pressFirstPricedCard(page.getByTestId('desk-trade'))
+    const cant = page.getByTestId('good-detail').getByTestId('trade-cant-sail')
+    await expect(cant).toBeVisible({ timeout: 60_000 })
+    await expect(cant).toHaveAttribute('data-code', 'E_FLAGSHIP_DISABLED')
+    expect((await cant.innerText()).match(/E_[A-Z_]+/g) ?? [], 'a code is printed').toEqual([])
+    await expect(page.getByTestId('good-detail').getByTestId('trade-act'), 'a trip is offered to a wreck').toHaveCount(0)
+    const fix = cant.getByTestId('corp-fix')
     await expect(fix).toHaveAttribute('data-fix', 'repair')
     await expect(fix).toHaveAttribute('data-cost', String(cost), { timeout: 60_000 })
     const box = (await fix.boundingBox())!
     expect(box.height, 'Repair is under 44 px').toBeGreaterThanOrEqual(43.5)
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), 'the desk scrolls sideways').toBe(false)
-    await note.scrollIntoViewIfNeeded()
+    await cant.scrollIntoViewIfNeeded()
     await page.screenshot({ path: `${OUT}/refusal-fresh-${size.width}.png` })
 
-    // REPAIRED: the note is gone; the refused order is still a row of her queue
+    // REPAIRED: the reason and its press are gone from the bill
     await fix.click()
-    await expect(note, 'the refusal is still announced after the repair').toHaveCount(0, { timeout: 180_000 })
-    await expect(page.getByTestId('queue-halt-fix')).toHaveCount(0)
-    await expect(page.getByTestId('queue-row').first(), 'the refused order left her queue with the note').toBeVisible()
-    await page.getByTestId('queue-row').first().scrollIntoViewIfNeeded()
+    await expect(cant, 'the bill still says she cannot sail after the repair').toHaveCount(0, { timeout: 180_000 })
     await page.screenshot({ path: `${OUT}/refusal-mended-${size.width}.png` })
 
     // and on HQ her row no longer wears Repair; the yard's work done, she goes on with her run by herself: under way, waiting no more
