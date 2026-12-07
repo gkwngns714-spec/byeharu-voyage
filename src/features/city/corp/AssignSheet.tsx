@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { Bar, Button, Countdown, DetailPage, FOLD, FoldMark, Figure, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
+import { Bar, Button, Countdown, DetailPage, FOLD, showFoldHead, FoldMark, Figure, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
 import { fleetCrew } from '../../../domain/fleet'
 import { openHq, type HqAsk } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
@@ -15,6 +15,7 @@ import { useWorld } from '../../../live/worldStore'
 import { RoleControl } from '../board/RoleControl'
 import { WorkerFixButton } from '../../../live/FixButton'
 import { JobSettings } from './JobSettings'
+import { showWorkerRow, useJobSaid } from './jobSaid'
 import { draftOf, settingsOf, type JobSettingsDraft } from './settingsDraft'
 import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
 import { RoundAssign } from './RoundAssign'
@@ -227,7 +228,12 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
       const counted = times === null ? {} : end === 'store' ? { times } : { end, times }
       ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted, ...settings }, key)
     }
-    if (ok) return stepBack()
+    if (ok) {
+      // said in one line, and her row is where the view lands (jobSaid.ts)
+      useJobSaid.getState().say(t('corp.jobSet', { name: fleet.name }))
+      stepBack()
+      return showWorkerRow(fleet.id)
+    }
     // the door says counts are not open: they leave the sheet, and its sentence stands over the plain choice
     if (useJobEdits.getState().refused[key]?.code === 'E_NOT_IN_USE' && times !== null) {
       useHomeDoor.getState().close()
@@ -468,7 +474,9 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
       if (r.ok) {
         useWorkEdits.getState().touch()
         await refresh()
+        useJobSaid.getState().say(t('corp.jobSet', { name: t('corp.party') }))
         stepBack()
+        showWorkerRow(PARTY)
       } else setRefusal(r.refusal)
       setBusy(false)
     })()
@@ -698,7 +706,11 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
             )}
           </div>
           <div className={`mt-2 grid gap-2 ${row.kind === 'fleet' ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            <Button variant="primary" disabled={!row.assignable || (worker === PARTY && row.state !== 'idle')} onClick={() => openHq({ sheet: 'assign', worker })} {...FOLD} data-testid="corp-sheet-change">
+            <Button variant="primary" disabled={!row.assignable || (worker === PARTY && row.state !== 'idle')} onClick={() => {
+              openHq({ sheet: 'assign', worker })
+              // Assign takes this sheet's place: it is read from its head (foldPlace.ts showFoldHead)
+              showFoldHead('[data-testid="hq-sheet-assign"]')
+            }} {...FOLD} data-testid="corp-sheet-change">
               {row.state === 'idle' || (row.kind === 'fleet' && !job) ? t('corp.assign') : t('corp.change')}
               <FoldMark />
             </Button>

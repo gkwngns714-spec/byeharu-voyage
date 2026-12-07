@@ -120,12 +120,14 @@ export function billOfSale(sale: BestSale, at: string): Bill {
  *  the units of it aboard and what she paid a tun (world.fleets), and what one run of hers leaves once her own runs say. */
 export function billOfRun(run: { good: string; buy: string | null; sell: string | null }, fleet: FleetView, net: number | null, perHour: number | null): Bill {
   const aboard = fleetCargoByCode(fleet)[run.good] ?? null
+  const paid = aboard === null ? null : paidPerTun(fleet, run.good)
   return {
     good: run.good,
     units: aboard,
     buyAt: run.buy,
-    buy: null,
-    buyEach: aboard === null ? null : paidPerTun(fleet, run.good),
+    // what the cargo aboard cost her: the served price a unit over the served units (the sum `eachOf` reads the other way)
+    buy: paid === null || aboard === null ? null : Math.round(paid * aboard),
+    buyEach: paid,
     sellAt: run.sell,
     sale: null,
     saleEach: null,

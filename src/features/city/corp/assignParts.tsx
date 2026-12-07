@@ -72,10 +72,13 @@ export function FootLine({ word, figure }: { word: ReactNode; figure: ReactNode 
   )
 }
 
-/** The foot: the figures, the refusal's place and the press, standing under the choices on every glass. */
+/** The foot: the figures, the refusal's place and the press, standing under the choices on every glass.
+ *  IT STANDS IN THE SHEET, AT ITS END (owner row 406, Leg 0): it was pinned to the glass's foot, 229 px of it, and stood over the
+ *  choices themselves (Repeat / Once / Runs could not be pressed under it; on a phone it covered the sheet from the Work row down).
+ *  Nothing follows the scroll: the bill and Assign are where the choices end. */
 export function Foot({ figures, refusal, press }: { figures: ReactNode; refusal: Refusal | null; press: ReactNode }) {
   return (
-    <div className="sticky -bottom-6 -mx-gutter bg-bg px-gutter pb-6 pt-3" data-testid="corp-assign-foot">
+    <div className="border-t border-hairline pt-3" data-testid="corp-assign-foot">
       {/* the room of the tallest it holds: a sale's bill (RunBill.tsx, five lines) and one line under it */}
       <div className="flex min-h-[7.75rem] flex-col justify-center gap-1" data-testid="corp-assign-figures">
         {figures}

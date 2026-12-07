@@ -8,6 +8,7 @@ export const corpDict = defineDict({
     workers: 'Fleets',
     party: 'Party',
     assign: 'Assign',
+    jobSet: '{name}: job set',
     change: 'Change',
     stop: 'Stop',
     repair: 'Repair',

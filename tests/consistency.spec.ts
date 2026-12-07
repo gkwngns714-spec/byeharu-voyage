@@ -189,12 +189,12 @@ async function snapshot(page: Page): Promise<Snapshot> {
 }
 
 /** Every law that applies to any screen or page, as a list of failures (all of them, not the first). */
-function violations(s: Snapshot, where: string, opts: { dashes?: boolean } = {}): string[] {
+function violations(s: Snapshot, where: string, opts: { dashes?: boolean; /** A fold opened under her card may have been brought onto the glass (Fold.tsx useRevealOpened): the page's scroll is that fold's. */ revealed?: boolean } = {}): string[] {
   const out: string[] = []
   if (s.doc.sw > s.doc.cw + 1) out.push(`${where}: the document scrolls sideways ${s.doc.sw}/${s.doc.cw}`)
   if (s.doc.sh > s.doc.ch + 1) out.push(`${where}: the document scrolls down ${s.doc.sh}/${s.doc.ch}`)
   if (s.sheet !== null) {
-    if (s.sheet.top > 0) out.push(`${where}: the Sheet is already scrolled on arrival`)
+    if (s.sheet.top > 0 && !opts.revealed) out.push(`${where}: the Sheet is already scrolled on arrival`)
     if (s.sheet.sh > s.sheet.ch + 1 && !s.sheet.page) out.push(`${where}: the Sheet scrolls ${s.sheet.sh}/${s.sheet.ch}`)
   }
   if (s.pageRoot !== null) {
@@ -456,7 +456,8 @@ for (const size of SIZES) {
             continue
           }
           await page.waitForTimeout(250)
-          failures.push(...violations(await snapshot(page), `${size.width} fleets/fleet${i}`))
+          // her fold opens under her card; where that is under the glass's foot it is brought onto the glass (owner row 406, Leg 0)
+          failures.push(...violations(await snapshot(page), `${size.width} fleets/fleet${i}`, { revealed: true }))
           await page.locator('[data-detail-back]').last().click()
           await expect(page.getByTestId('fleet-page')).toHaveCount(0)
           pagesOpened++

@@ -24,7 +24,7 @@ export { SectionColumns, Sheet, SheetSection } from './Sheet'
 //    opens — a back press, its own bounded scroll, the tab untouched behind. SectionFold is retired.
 export { DetailPage, SummaryRow } from './Detail'
 export { DetailFolds, FoldArea, FoldMark, InFold, Unfolded } from './Fold'
-export { FOLD, useFolds, useFoldSlot } from './foldPlace'
+export { FOLD, showFoldHead, useFolds, useFoldSlot } from './foldPlace'
 export { FLOAT_CARD_CLASS, JETTY_CARD_CLASS, SUMMARY_STACK_CLASS } from './cardStyles'
 export { TRAIL_FIGURE_CLASS } from './typography'
 export { useBackLayer } from './useBackLayer'
