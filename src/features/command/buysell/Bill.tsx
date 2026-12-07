@@ -21,13 +21,15 @@ import {
 } from '../../../components/ui'
 import { SmallPaperChart, type ChartPlace } from '../../../chart'
 import type { LatLon } from '../../../lib/geo'
-import { cargoPort, fleetCargoByCode, fleetHoldTotal, fleetHoldUsed, paidPerTun } from '../../../domain/fleet'
+import { cargoPort, fleetCargoByCode, fleetHoldTotal, fleetHoldUsed, paidPerTun, sailFix } from '../../../domain/fleet'
 import { taxShareWords } from '../../../domain/order'
 import { taxFactorWords } from '../../../domain/port'
 import { dayLine } from '../../../domain/market'
 import type { PlanDraft } from '../../../domain/plan'
 import { CityGoodTrades } from '../../../live/CityGoodTrades'
+import { WorkerFixButton } from '../../../live/FixButton'
 import { IfAttacked } from '../../../live/IfAttacked'
+import { SeaOrders } from '../../../live/SeaOrders'
 import { PortFlag } from '../../../live/PortFlag'
 import { usePriceWhy } from '../../../live/useDesk'
 import { usePriceSeries } from '../../../live/usePriceSeries'
@@ -627,6 +629,7 @@ function TripAct({
   const total = side === 'buy' ? (go.buyRow && b?.qty.basis !== 'on_board' ? -go.buyRow.cost : null) : (go.sellRow?.proceeds ?? null)
   const profit = sells ? (go.sellRow?.profit ?? null) : null
   const label = go.stop ?? t(sellAt !== null ? 'desk.buySell' : side === 'buy' ? 'desk.sailBuy' : 'desk.sailSell')
+  const unfit = sailFix(fleet)
 
   // A TRIP FROM WHERE SHE LIES has a second press: buy here only, the same units (useTrade → cmd.issue, the docked act's door)
   const here = side === 'buy' && sellAt !== null && cargoPort(fleet) === city && market !== null
@@ -721,7 +724,19 @@ function TripAct({
               {go.why}
             </Note>
           )}
-          <Brass act={sellAt !== null ? 'buy-sell' : side === 'buy' ? 'sail-buy' : 'sail-sell'} label={label} disabled={!mine || !go.ready} waiting={waiting} busy={go.pending} onClick={go.go} />
+          {unfit ? (
+            // SHE CANNOT SAIL (owner row 402, 2026-12-07 play test: seven Buy & sells bought and did not sail): the reason and its one press
+            // stand where the trip's press was (domain/fleet `sailFix`, live/FixButton.tsx: the Inn's hire or the yard's repair at the
+            // server's price). Mended, the world is read back and the trip's press returns.
+            <div className="flex min-w-0 flex-col gap-2" data-testid="trade-cant-sail" data-code={unfit.code}>
+              <Note tone="danger" code={unfit.code} figures={unfit.code === 'E_CREW_SHORT' ? { have: unfit.have, need: unfit.need, unit: 'crew' } : undefined} data-testid="trade-cant-sail-why">
+                {unfit.code === 'E_CREW_SHORT' ? t('desk.cantSailCrew', { have: formatInt(unfit.have), need: formatInt(unfit.need) }) : t('codes.E_FLAGSHIP_DISABLED')}
+              </Note>
+              <WorkerFixButton fix={unfit.fix} worker={fleet.id} className="w-full" />
+            </div>
+          ) : (
+            <Brass act={sellAt !== null ? 'buy-sell' : side === 'buy' ? 'sail-buy' : 'sail-sell'} label={label} disabled={!mine || !go.ready} waiting={waiting} busy={go.pending} onClick={go.go} />
+          )}
         </>
         )
       }
@@ -772,6 +787,8 @@ function TripAct({
           </div>
           {/* 0477: her standing order when raiders close (drawn only while the early sighting is lit) */}
           <IfAttacked fleetId={fleet.id} />
+          {/* 0554: her standing answers at sea (a storm, a wreck, a strange sail), with their coin at this plan's stake. Dark: nothing. */}
+          {sells && <SeaOrders fleetId={fleet.id} cargo={side === 'buy' && total !== null ? -total : 0} />}
           {fleet.ready_at && !fleet.voyage && <ReadyIn at={fleet.ready_at} />}
           {mine && <PlanVoyage fleet={fleet} board={b} buyRow={go.buyRow} sellRow={go.sellRow} />}
         </div>

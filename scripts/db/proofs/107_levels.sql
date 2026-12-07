@@ -111,6 +111,9 @@ begin
     from jsonb_array_elements(v_r -> 'routes') e join public.goods g on g.code = e ->> 'code'
    where g.bulk <= 1.0 and (e ->> 'qty')::numeric >= 2
      and (e ->> 'nm')::numeric >= (select t.voyage_nm from public.level_activity_terms() t where t.code = 'fed')
+     -- the course proof.sail proposes lies in seas open to a company (public.passage_gate, the sail door's own answer): the quay names Torshavn by
+     -- a way round Iceland's waters (0545), the proofs' straight course crosses them, and since 0541 that SAIL is refused E_SEA_CLOSED
+     and public.passage_gate(v_a, v_fleet, null, (e -> 'to' ->> 'id')::uuid, proof.course('LIS', e -> 'to' ->> 'code')) is null
    order by (e ->> 'profit')::numeric desc, e ->> 'code' limit 1;
   if v_dest_code is null then
     raise exception 'PROOF 107 FAILED: the quay at Lisbon names no trade a starter can sail';

@@ -1520,6 +1520,11 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // class) and cmd.launch_hull(fleet, name), neither taking a player id. Dark the order door refuses E_NOT_IN_USE. Landed WITH the
       // Yard's Order and Launch (live/PortYard.tsx).
       'worldHullQuote', 'cmdOrderHull', 'cmdLaunchHull',
+      // Pin moved deliberately 2026-12-07 with migration 0556 (owner row 403, "Growth = Fast start"): world.starter_fleet(port) - a READ,
+      // no player id: the starter fleet's offer to the caller at that harbour, {on: false} dark - and its one door
+      // cmd.buy_starter_fleet(port), which takes no player id and no name. Dark the door refuses E_NOT_IN_USE. Landed WITH the faces
+      // (live/StarterFleet.tsx on the Yard and on HQ's desk).
+      'worldStarterFleet', 'cmdBuyStarterFleet',
       // 0070 — world.warehouse(p_port, p_fleet). A READ, no player id: what is ashore comes from
       // current_player_id(), so naming another house's port tells you the shed's SIZE and nothing
       // about what is in it. Lands with the face that reads it.
@@ -1676,6 +1681,11 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // {on: false}; lit her open and lately settled choices. A read. And its door, no player id: cmd.sea_choose(choice, option); a choice
       // not hers refused; dark E_NOT_IN_USE. Landed WITH the faces (HQ's decision card, While away's lines, the arrival card's line).
       'worldSeaChoices', 'cmdSeaChoose',
+      // Pin moved deliberately 2026-12-07 with migration 0554 (owner row 402: sea choices answered before she sails): world.sea_orders(fleet,
+      // cargo, danger) - her own fleet, no player id; dark {on: false}; lit her standing answer to each kind with the options' coin. A read.
+      // And its door, no player id: cmd.sea_order(fleet, kind, option); a fleet not hers refused; dark E_NOT_IN_USE. Landed WITH the face
+      // (src/live/SeaOrders.tsx on the Buy & sell sheet and the map's Send tray).
+      'worldSeaOrders', 'cmdSeaOrder',
       // Pin moved deliberately with migration 0327 (docs/WORLD_POWERS.md §4.2): A FLEET ATTACKS A CARGO SHIP, and its dry run. No player id; dark (E_NOT_IN_USE) until
       // attack_enabled. Landed WITH the face (src/live/AttackSection.tsx).
       'cmdAttack', 'cmdPreviewAttack',

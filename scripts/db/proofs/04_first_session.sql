@@ -204,6 +204,9 @@ begin
       from jsonb_array_elements(v_routes->'routes') e
       join public.goods g on g.code = e->>'code'
      where g.bulk <= 1.0                                -- a Barca's hold is 60 tuns, stores included
+       -- the course proof.sail proposes lies in seas open to a company (public.passage_gate, the sail door's
+       -- own answer; 0541 shut the seas past Europe): a quay may name a harbour by a way round a closed sea
+       and public.passage_gate(v_player, v_fleet, null, (e->'to'->>'id')::uuid, proof.course('LIS', e->'to'->>'code')) is null
      order by (e->>'profit')::numeric desc, e->>'code'
   loop
     v_home := world.trade_routes(r_out.dest_id, null, null, null, v_lis);
