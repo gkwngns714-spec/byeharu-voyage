@@ -21,6 +21,9 @@ import { serveHqLit } from './hqLit.fixture'
 //       when done).
 //   N1  NOTIFICATIONS ARE OFF until she turns them on (Account); on, a thing that newly needs her while the game is out of view is
 //       said once by the browser.
+//   S1  A JOB WAITING ON PRICES TOO LONG (0567 `stale`; prod 2026-12-07: two fixed jobs set by Repeat waited "prices low" seven hours
+//       and nothing said so) badges Fleets and is one plain line on While away, "Terceira: prices low for 7 h", with Best run and
+//       Change: Change opens Assign for her; Best run makes her job the Best run, said in one line, and the line is gone.
 
 const SIZES = [
   { width: 390, height: 844 },
@@ -60,6 +63,41 @@ const NEEDS = {
     end $f$;
     create trigger spec_needs_seed after insert on public.ships
       for each row when (new.is_flagship) execute function public.spec_needs_seed();`,
+}
+
+const TERCEIRA = 'Terceira'
+
+/** Every new company: a second fleet whose fixed job has waited on prices for seven hours (not due again for an hour). */
+const STALE = {
+  name: 'needs-stale',
+  sql: `
+    create function public.spec_stale_seed() returns trigger
+    language plpgsql security definer set search_path = public, pg_temp as $f$
+    declare
+      v_port  uuid;
+      v_fleet uuid;
+      v_good  text;
+      v_buy   text;
+      v_sell  text;
+    begin
+      if pg_trigger_depth() > 1 then return null; end if;
+      if exists (select 1 from public.players p where p.id = new.player_id and p.is_npc) then return null; end if;
+      if exists (select 1 from public.fleets f where f.player_id = new.player_id and f.name = '${TERCEIRA}') then return null; end if;
+      select f.port_id into v_port from public.fleets f where f.id = new.fleet_id;
+      select g.code into v_good from public.goods g join public.port_goods pg on pg.good_id = g.id and pg.port_id = v_port
+       where g.bulk > 0 order by g.bulk, g.code limit 1;
+      select p.code into v_buy from public.ports p where p.id = v_port;
+      select p.code into v_sell from public.ports p where p.kind = 'HARBOUR' and p.id <> v_port order by p.code limit 1;
+      v_fleet := public.form_fleet(new.player_id, '${TERCEIRA}', v_port);
+      perform public.commission_ship(new.player_id, v_fleet, 'barca', '${TERCEIRA}', true, true);
+      insert into public.fleet_jobs (fleet_id, player_id, kind, params, since, seen_at, next_at, runs, last)
+      values (v_fleet, new.player_id, 'fixed', jsonb_build_object('good', v_good, 'buy', v_buy, 'sell', v_sell),
+              now() - interval '7 hours', now() - interval '7 hours', now() + interval '1 hour', 3,
+              jsonb_build_object('at', now() - interval '5 minutes', 'wait', 'low', 'sentence', 'prices low', 'net', -969));
+      return null;
+    end $f$;
+    create trigger spec_stale_seed after insert on public.ships
+      for each row when (new.is_flagship) execute function public.spec_stale_seed();`,
 }
 
 const OUT = process.env.UX_SHOTS ?? 'test-results/ux-leg5'
@@ -108,7 +146,7 @@ async function comeBack(page: Page, route: string) {
   await ready(page)
 }
 
-async function open(page: Page, route: string) {
+async function open(page: Page, route: string, also: { name: string; sql: string } = NEEDS) {
   await page.addInitScript(() => {
     const m = sessionStorage.getItem('leg5-away')
     if (m === null) return
@@ -116,7 +154,7 @@ async function open(page: Page, route: string) {
     const key = Object.keys(localStorage).find((k) => k.startsWith('bv:last-seen:'))
     if (key) localStorage.setItem(key, m)
   })
-  await serveHqLit(page, { served: true, jobs: true, also: NEEDS })
+  await serveHqLit(page, { served: true, jobs: true, also })
   await page.goto(route)
   await ready(page)
 }
@@ -333,3 +371,49 @@ test.describe('Leg 5, notifications', () => {
     expect(await page.evaluate(() => (window as unknown as { __notes: unknown[] }).__notes.length), 'the same thing was notified twice').toBe(1)
   })
 })
+
+for (const size of SIZES) {
+  test.describe(`Leg 5, a job waiting on prices too long at ${size.width}×${size.height}`, () => {
+    test.use({ viewport: size })
+
+    test('badges Fleets, one plain line on While away with Best run and Change', async ({ page, request, baseURL }) => {
+      test.setTimeout(900_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      await open(page, 'fleets', STALE)
+
+      // ── S1: Fleets wears it (with her first fleet, idle) ──
+      await expect(badge(page, '/fleets'), 'Fleets does not count the job waiting on prices').toHaveAttribute('data-count', '2', { timeout: 180_000 })
+      await comeBack(page, 'fleets')
+      const away = page.getByTestId('away-card')
+      await expect(away).toBeVisible({ timeout: 180_000 })
+      const stale = away.locator('[data-testid="away-need"][data-kind="stale"]')
+      await expect(stale).toHaveCount(1, { timeout: 120_000 })
+      const terceira = (await stale.getAttribute('data-fleet'))!
+      await expect(stale).toHaveAttribute('data-code', 'low')
+      await expect(stale.getByTestId('away-need-what')).toHaveText(`${TERCEIRA}: prices low for 7 h`)
+      await expect(stale.getByTestId('away-need-why')).toHaveText('Lisbon')
+      await expect(stale.getByTestId('away-best')).toHaveText('Best run')
+      await expect(stale.getByTestId('away-go')).toHaveText('Change')
+      expect(await smallestType(away), 'type under 13 px on the card').toBeGreaterThanOrEqual(13)
+      expect(await sideways(page), 'the page scrolls sideways under the card').toBe(false)
+      await away.evaluate((e) => Promise.all(e.getAnimations().map((x) => x.finished)))
+      await page.screenshot({ path: `${OUT}/stale-${size.width}.png` })
+
+      // Change opens Assign for her
+      await stale.getByTestId('away-go').click()
+      const sheet = page.getByTestId('corp-assign-sea')
+      await expect(sheet, 'Change did not open Assign').toBeVisible({ timeout: 180_000 })
+      await expect(sheet).toHaveAttribute('data-fleet', terceira)
+      await expect(away).toHaveAttribute('data-folded', 'true')
+      await page.screenshot({ path: `${OUT}/stale-change-${size.width}.png` })
+
+      // Best run: her job becomes the Best run, said in one line, and the line and its count are gone
+      await away.getByTestId('away-open').click()
+      await stale.getByTestId('away-best').click()
+      await expect(page.getByTestId('job-line'), 'the Best run set was not said').toHaveText(new RegExp(`^${TERCEIRA}: job changed( · .+)?$`), { timeout: 120_000 })
+      await expect(stale, 'the stale line stayed after the Best run').toHaveCount(0, { timeout: 120_000 })
+      await expect(badge(page, '/fleets'), 'the Fleets count did not drop').not.toHaveAttribute('data-count', '2', { timeout: 120_000 })
+      await page.screenshot({ path: `${OUT}/stale-best-${size.width}.png` })
+    })
+  })
+}

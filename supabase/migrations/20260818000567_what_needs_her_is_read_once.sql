@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- news: none (the badges and the While away card say it)
--- 0567 - WHAT NEEDS HER IS READ ONCE  (a new read; no switch, no knob, no table, no cron job, no write)
+-- 0567 - WHAT NEEDS HER IS READ ONCE  (a new read and one knob; no switch, no table, no cron job, no write)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE OWNER, 2026-12-07 (row 406, the convenience plan, Leg 5 "Needs you"; docs/design/ux-convenience-2026-12-07/PLAN.md): "Nothing calls
 --   the player: no tab badges, no live alert on arrival or a halted job." The plan's one home for the concept: "Needs me = ONE server
@@ -14,7 +14,17 @@
 --     each thing she can act on NOW, and nothing else:
 --       stopped   her fleet's standing job is stopped (fleet_jobs.paused_reason): `code` the reason, `sentence` its last word
 --       waiting   her job is not stopped but waits on a fault of her fleet (fleet_jobs.last.wait is an E_ code: her crew, her flagship,
---                 her hull) and is not asked again yet: `code`, `sentence`. A wait she cannot mend (prices low, nothing pays) is no item.
+--                 her hull) and is not asked again yet: `code`, `sentence`.
+--       stale     her job is not stopped but has waited on prices (fleet_jobs.last.wait low or range) for needs_stale_wait_minutes or
+--                 more, and it is not the Best run itself (kind best with no `within`): `code` the wait, `sentence` its word, `since`
+--                 when it began. Her mend is a new job: the Best run (the client's press, world.actions' sea:best job) or Change.
+--                 WHEN IT BEGAN, decided by default (nothing stores the first wait; `last.at` is only the latest ask, rewritten every
+--                 job_wait_s): the last time her fleet did anything, the latest of her job's `since`, her last order's time and her
+--                 last voyage's arrival (its eta, voyages_fleet_ended_0249). A job that waits does neither, so this is when the wait
+--                 began, to within one ask. A shorter wait on prices, and a Best run that finds nothing paying, are no item (no press
+--                 of hers mends them).
+--                 THE CASE (prod 2026-12-07): the owner's fleets Gaivota and Andorinha, fixed jobs set by Repeat, waited `prices low`
+--                 from 14:40 UTC for seven hours, docked and earning nothing, and nothing told him.
 --       wrecked   her fleet cannot sail and lies in a port with a ship (public.fleet_state: wrecked)
 --       route     her fleet's standing route was paused by the game (reserve, losing, off_route, error), not by her: `code`
 --       cargo     her fleet lies docked with cargo aboard after a voyage (her last order is the SAIL that brought her), with no job,
@@ -24,7 +34,7 @@
 --       collect   her land party stands until she collects: `code` cap (the away cap) or done (its last trip is home)
 --       shed      a haul of her land party waits for room in Storage: `code` E_SHED_FULL
 --       storage   a city's Storage of hers is full: `port`, `n` used, `cap`
---     A fleet has ONE item at most (the first of stopped, waiting, wrecked, route, cargo, idle that is true). An item names its
+--     A fleet has ONE item at most (the first of stopped, waiting, stale, wrecked, route, cargo, idle that is true). An item names its
 --     `fleet` and `name`, and the `port` (code) she lies in. Signed out or a merchant: {company: false, items: []}.
 --     ONE AUTHORITY EACH: a fleet's state is public.fleet_state (public.fleet_state_of, THE one rule); a job's stop and wait are
 --     fleet_jobs' own columns as public.fleet_job_note writes them (the words public.workers_for serves HQ); a choice is open as
@@ -32,14 +42,15 @@
 --     and use are public.storage_cap and public.storage_used. It decides no fix: the press that mends a code is the client's one
 --     table (src/domain/fleet fixOf), as HQ's rows use it.
 --     It settles no voyage and writes nothing: a fleet whose arrival is due reads at sea until the next world.fleets.
--- NOT CHANGED: world.workers, world.away_report, world.land, world.sea_choices, any door, knob, grant or other function.
+-- KNOB (new, the owner's): needs_stale_wait_minutes = 60, the minutes a job waits on prices before it needs her.
+-- NOT CHANGED: world.workers, world.away_report, world.land, world.sea_choices, any door, other knob, grant or other function.
 -- LOAD: one statement over her own rows by key: her fleets (fleets_player_name_unique), each one's job and route (by fleet), her last
 --   order and whether one is pending (orders_seq_unique backwards, one row; orders_fleet_pending), her ships' cargo, public.fleet_state
---   a fleet; her open choices (sea_choices_player); her Storage ports (player_storage_pkey). Lit, the land party's row and one
+--   a fleet; for a job waiting on prices alone, her last arrival (voyages_fleet_ended_0249, one row) and the knob; her open choices (sea_choices_player); her Storage ports (player_storage_pkey). Lit, the land party's row and one
 --   public.land_progress. NO LEDGER ROW IS READ, no quote asked, no run measured. Asked by the client when the game opens, when one
 --   of her fleets acts (a new version) and after a press of hers, no sooner than ask_s (60 s) otherwise; NEVER ON THE BEAT.
 -- THE HUNK (1: public.client_rpc_entry_points, one row; once in the live body, reverses). NEW: world.needs_me (authenticated).
--- ROWS: none. budget: no table, no cron job, no autovacuum or fillfactor change. -- retention: none.
+-- ROWS: one world_config row (the knob). budget: no table, no cron job, no autovacuum or fillfactor change. -- retention: none.
 -- LOCKS: CREATE FUNCTION x1, CREATE OR REPLACE x1. TIME: a second or two (the probe). BUDGET: statement_timeout 60 s, lock_timeout 5 s;
 --   fails above 45 s.
 -- THIS NEEDS A db push BEFORE ITS CLIENT IS MERGED: the badges and the While away card ask it (a client that asks a world without it
@@ -47,8 +58,9 @@
 -- ROLLBACK (forward): a migration dropping the function and reversing the hunk (scripts/ops/harness/ux-needs/rollback-0567.md).
 -- SELF-ASSERT: the hunk once and reversing; no other function or knob moved; the read authenticated alone and STABLE; THE PROBE
 --   (rolled back): a new company at Lisbon: her empty docked fleet is idle; cargo she is loading is no item; cargo after a voyage is
---   cargo; an order queued is no item; a stopped job says its code and sentence; a job waiting on her crew says so, a job waiting on
---   prices is no item; at sea she has no item; an open choice on a voyage under way is a choice, answered it is none; a full Storage
+--   cargo; an order queued is no item; a stopped job says its code and sentence; a job waiting on her crew says so; a job waiting on
+--   prices is no item until it has waited the knob's minutes, then it is stale with its since (a Best run waiting is none; the knob
+--   raised, none); at sea she has no item; an open choice on a voyage under way is a choice, answered it is none; a full Storage
 --   is storage; a haul waiting for room is shed (the land lit inside the probe); a stranger reads none of it; only the probe's own
 --   rows are counted.
 -- VERSION: 0567 (0560 to 0566 are other open slices; this file leans on none of them and its hunk is anchored on a row of 0481).
@@ -98,8 +110,8 @@ begin
      or v_lis is null then
     raise exception '0567 refuses: the fleet''s state, the jobs, the choices, the land, the Storage or Lisbon is not in this world';
   end if;
-  if to_regprocedure('world.needs_me()') is not null then
-    raise exception '0567 refuses: its function is already here';
+  if to_regprocedure('world.needs_me()') is not null or exists (select 1 from public.world_config c where c.key = 'needs_stale_wait_minutes') then
+    raise exception '0567 refuses: its function or its knob is already here';
   end if;
 
   -- ── 1. THE PRE-IMAGES ──
@@ -115,7 +127,9 @@ begin
   select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key))
     into v_cfg_before from public.world_config c;
 
-  -- ── 2. THE NEW BODY ──
+  -- ── 2. THE KNOB AND THE NEW BODY ──
+  insert into public.world_config (key, value, description) values ('needs_stale_wait_minutes', '60'::jsonb,
+    '0567: the minutes a standing job (not the Best run itself) waits on prices (last.wait low or range) before world.needs_me names it stale: the badge on Fleets and a line on While away, with Best run and Change. Counted from the last time her fleet did anything (the latest of the job''s since, her last order, her last arrival).');
   execute $f$
 create function world.needs_me()
 returns jsonb
@@ -125,7 +139,8 @@ security definer
 set search_path = public, pg_temp
 as $body$
 -- 0567: WHAT NEEDS HER NOW (the one read the tab badges and the While away card stand on; the caller's own company, no argument). One
--- item for each thing she can act on now: a fleet's job stopped (its code and sentence) or waiting on a fault of hers; a fleet that
+-- item for each thing she can act on now: a fleet's job stopped (its code and sentence) or waiting on a fault of hers, or waiting on
+-- prices for needs_stale_wait_minutes (stale: since the last time her fleet did anything); a fleet that
 -- cannot sail, in a port; a route the game paused; cargo landed by a voyage and not sold; a fleet idle in port; a choice at sea open
 -- and unanswered; the land party standing until she collects, or its haul waiting for room; a full Storage. One item a fleet at most.
 -- Her fleet's state is public.fleet_state (THE one rule); a job's stop and wait are fleet_jobs' own columns; a choice is open as
@@ -138,16 +153,19 @@ declare
   v_land  jsonb := '[]'::jsonb;
   lp      public.land_parties%rowtype;
   v_pr    jsonb;
+  v_stale interval;
 begin
   if v_me is null or coalesce((select pl.is_npc from public.players pl where pl.id = v_me), true) then
     return jsonb_build_object('company', false, 'items', '[]'::jsonb);
   end if;
+  v_stale := make_interval(mins => greatest(1, public.wc_num('needs_stale_wait_minutes'))::int);
   with
   fl as materialized (
     select f.id, f.name, f.status, f.created_at, pt.code as port, st.s as state,
-           j.fleet_id is not null as has_job, j.paused_reason, j.last, j.next_at,
+           j.fleet_id is not null as has_job, j.paused_reason, j.last, j.next_at, j.since as job_since,
+           j.kind = 'best' and not coalesce(j.params ? 'within', false) as best_run,
            r.id is not null as routed, r.paused_reason as route_paused,
-           lo.verb as last_verb,
+           lo.verb as last_verb, lo.at as last_order_at,
            coalesce(lo.status in ('pending', 'active'), false)
              or exists (select 1 from public.orders o where o.fleet_id = f.id and o.status = 'pending') as queued,
            exists (select 1 from public.ships s where s.fleet_id = f.id) as hulled,
@@ -157,26 +175,38 @@ begin
       left join public.ports pt on pt.id = f.port_id
       left join public.fleet_jobs j on j.fleet_id = f.id
       left join public.standing_routes r on r.fleet_id = f.id
-      left join lateral (select o.verb, o.status from public.orders o where o.fleet_id = f.id order by o.seq desc limit 1) lo on true
+      left join lateral (select o.verb, o.status, coalesce(o.executed_at, o.issued_at) as at
+                           from public.orders o where o.fleet_id = f.id order by o.seq desc limit 1) lo on true
      cross join lateral (select public.fleet_state(f.id) as s) st
      where f.player_id = v_me),
-  fk as (
+  fw as (
+    -- a job waiting on prices: since the last time her fleet did anything (its job set, her last order, her last arrival)
     select fl.*,
-           case when fl.has_job and fl.paused_reason is not null then 'stopped'
-                when fl.has_job and fl.last->>'wait' like 'E\_%' and fl.next_at > now() then 'waiting'
-                when fl.state = 'wrecked' and fl.port is not null and fl.hulled then 'wrecked'
-                when fl.routed and fl.route_paused in ('reserve', 'losing', 'off_route', 'error') then 'route'
-                when not fl.has_job and not fl.routed and fl.state = 'port' and fl.status = 'DOCKED' and fl.hulled and not fl.queued then
-                  case when fl.goods = 0 then 'idle' when fl.last_verb = 'SAIL' then 'cargo' end
-           end as kind
+           case when fl.has_job and fl.paused_reason is null and fl.last->>'wait' in ('low', 'range') and not fl.best_run then
+             greatest(fl.job_since, fl.last_order_at,
+                      (select max(v.eta) from public.voyages v where v.fleet_id = fl.id and v.status <> 'SAILING' and v.eta <= now()))
+           end as wait_since
       from fl),
+  fk as (
+    select fw.*,
+           case when fw.has_job and fw.paused_reason is not null then 'stopped'
+                when fw.has_job and fw.last->>'wait' like 'E\_%' and fw.next_at > now() then 'waiting'
+                when fw.wait_since <= now() - v_stale then 'stale'
+                when fw.state = 'wrecked' and fw.port is not null and fw.hulled then 'wrecked'
+                when fw.routed and fw.route_paused in ('reserve', 'losing', 'off_route', 'error') then 'route'
+                when not fw.has_job and not fw.routed and fw.state = 'port' and fw.status = 'DOCKED' and fw.hulled and not fw.queued then
+                  case when fw.goods = 0 then 'idle' when fw.last_verb = 'SAIL' then 'cargo' end
+           end as kind
+      from fw),
   it as (
-    select case fk.kind when 'stopped' then 1 when 'waiting' then 2 when 'wrecked' then 3 when 'route' then 4 when 'cargo' then 6 else 9 end as ord,
+    select case fk.kind when 'stopped' then 1 when 'waiting' then 2 when 'stale' then 2 when 'wrecked' then 3 when 'route' then 4 when 'cargo' then 6 else 9 end as ord,
            fk.created_at as at, fk.name as nm,
            jsonb_strip_nulls(jsonb_build_object(
              'kind', fk.kind, 'fleet', fk.id, 'name', fk.name, 'port', fk.port,
-             'code', case fk.kind when 'stopped' then fk.paused_reason when 'waiting' then fk.last->>'wait' when 'route' then fk.route_paused end,
-             'sentence', case when fk.kind in ('stopped', 'waiting') then fk.last->>'sentence' end,
+             'code', case fk.kind when 'stopped' then fk.paused_reason when 'waiting' then fk.last->>'wait' when 'stale' then fk.last->>'wait'
+                                  when 'route' then fk.route_paused end,
+             'sentence', case when fk.kind in ('stopped', 'waiting', 'stale') then fk.last->>'sentence' end,
+             'since', case when fk.kind = 'stale' then fk.wait_since end,
              'n', case when fk.kind = 'cargo' then fk.goods end)) as item
       from fk where fk.kind is not null
     union all
@@ -225,7 +255,7 @@ $body$
   execute 'revoke all on function world.needs_me() from public, anon';
   execute 'grant execute on function world.needs_me() to authenticated';
   comment on function world.needs_me() is
-    '0567: what needs the caller''s company now, one item each: a job stopped or waiting on a fault of her fleet, a wreck in port, a route the game paused, cargo landed and not sold, an idle fleet, an open choice at sea, the land party to collect, a full Storage. A read; no ledger row, no quote. Client read: when the game opens, when a fleet of hers acts, after a press; never on the beat.';
+    '0567: what needs the caller''s company now, one item each: a job stopped or waiting on a fault of her fleet, a job waiting on prices for needs_stale_wait_minutes, a wreck in port, a route the game paused, cargo landed and not sold, an idle fleet, an open choice at sea, the land party to collect, a full Storage. A read; no ledger row, no quote. Client read: when the game opens, when a fleet of hers acts, after a press; never on the beat.';
 
   -- ── 3. THE HUNK ──
   create temp table hunks_0567 (fn text, ord int, old text, new text) on commit drop;
@@ -330,11 +360,38 @@ $h$      ('world',       'away_report',           ''),
        or v_it->>'sentence' <> 'her flagship has no hull' then
       raise exception '0567 self-assert FAIL: a job waiting on her flagship is not her waiting item: %', v_r;
     end if;
-    update public.fleet_jobs set last = jsonb_build_object('at', now(), 'wait', 'low', 'sentence', 'prices low') where fleet_id = v_fa;
+    -- a wait on prices: none while it is short; stale once her fleet has done nothing for the knob's minutes; a Best run's wait is none
+    update public.fleet_jobs set last = jsonb_build_object('at', now(), 'wait', 'low', 'sentence', 'prices low', 'net', -969) where fleet_id = v_fa;
     v_r := world.needs_me();
     if jsonb_array_length(v_r->'items') <> 0 then
-      raise exception '0567 self-assert FAIL: a job waiting on prices (nothing of hers to mend) is an item: %', v_r;
+      raise exception '0567 self-assert FAIL: a job waiting on prices for a moment is an item: %', v_r;
     end if;
+    update public.fleet_jobs set since = now() - interval '7 hours' where fleet_id = v_fa;
+    if jsonb_array_length(world.needs_me()->'items') <> 0 then
+      raise exception '0567 self-assert FAIL: the Best run waiting on prices (no press of hers mends it) is an item: %', world.needs_me();
+    end if;
+    update public.fleet_jobs set kind = 'fixed' where fleet_id = v_fa;
+    v_r := world.needs_me();
+    v_it := v_r #> '{items,0}';
+    if jsonb_array_length(v_r->'items') <> 1 or v_it->>'kind' <> 'stale' or v_it->>'code' <> 'low' or v_it->>'sentence' <> 'prices low'
+       or (v_it->>'fleet')::uuid <> v_fa or (v_it->>'since')::timestamptz <> (select j.since from public.fleet_jobs j where j.fleet_id = v_fa) then
+      raise exception '0567 self-assert FAIL: a fixed job waiting on prices for 7 hours is not her stale item since its job was set: %', v_r;
+    end if;
+    -- her last order and her last arrival are later: the wait began then (the arrival stays: an ended voyage is no item later on)
+    insert into public.orders (fleet_id, player_id, seq, raw_text, verb, args, status, issued_at, executed_at)
+    values (v_fa, v_a, 1, 'SAIL LIS', 'SAIL', '{}'::jsonb, 'done', now() - interval '3 hours', now() - interval '3 hours');
+    insert into public.voyages (fleet_id, player_id, path, total_nm, speed_profile, departed_at, eta, status, origin_port_id, dest_port_id)
+    values (v_fa, v_a, '[]'::jsonb, 100, '{}'::jsonb, now() - interval '3 hours', now() - interval '2 hours', 'ARRIVED', v_else, v_lis);
+    v_r := world.needs_me();
+    if v_r #>> '{items,0,kind}' <> 'stale' or (v_r #>> '{items,0,since}')::timestamptz <> now() - interval '2 hours' then
+      raise exception '0567 self-assert FAIL: a stale wait is not counted from her last arrival: %', v_r;
+    end if;
+    update public.world_config set value = '180'::jsonb where key = 'needs_stale_wait_minutes';
+    if jsonb_array_length(world.needs_me()->'items') <> 0 then
+      raise exception '0567 self-assert FAIL: a wait under the knob''s minutes is an item: %', world.needs_me();
+    end if;
+    update public.world_config set value = '60'::jsonb where key = 'needs_stale_wait_minutes';
+    delete from public.orders o where o.fleet_id = v_fa;
     delete from public.fleet_jobs where fleet_id = v_fa;
 
     -- (d) at sea she has no item of her own; a choice shown, open and unanswered on that voyage is one; answered, it is none
@@ -404,7 +461,7 @@ $h$      ('world',       'away_report',           ''),
                        where e->>'kind' = 'idle' and (e->>'fleet')::uuid = (select f.id from public.fleets f where f.player_id = v_b)) then
       raise exception '0567 self-assert FAIL: a stranger reads another company''s needs, or not her own idle fleet: %', v_r;
     end if;
-    v_note := format('idle, cargo landed (loading and queued: none), stopped E_CREW_SHORT with its sentence, waiting on her flagship (prices low: none), at sea none, an open choice (answered: none), a full Storage of %s, a haul waiting (the land dark: none), a stranger none of it; the first read took %s ms',
+    v_note := format('idle, cargo landed (loading and queued: none), stopped E_CREW_SHORT with its sentence, waiting on her flagship, prices low a moment none and 7 h stale (since her last arrival; the Best run and a raised knob none), at sea none, an open choice (answered: none), a full Storage of %s, a haul waiting (the land dark: none), a stranger none of it; the first read took %s ms',
                      v_cap, v_ms);
     raise exception using errcode = 'ZX567', message = 'PROBE_ROLLBACK_0567';
   exception when sqlstate 'ZX567' then
@@ -437,13 +494,17 @@ $h$      ('world',       'away_report',           ''),
        where (e.schema_name, e.function_name) = ('world', 'needs_me') and e.fn is not null) <> 1 then
     raise exception '0567 self-assert FAIL: the read is not among the client''s entry points';
   end if;
-  if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c) <> v_cfg_before then
+  if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c
+       where c.key <> 'needs_stale_wait_minutes') <> v_cfg_before then
     raise exception '0567 self-assert FAIL: a knob moved';
+  end if;
+  if (select c.value from public.world_config c where c.key = 'needs_stale_wait_minutes') is distinct from '60'::jsonb then
+    raise exception '0567 self-assert FAIL: the knob needs_stale_wait_minutes is not 60';
   end if;
   if clock_timestamp() - v_t0 > interval '45 seconds' then
     raise exception '0567 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0567 self-assert ok: WHAT NEEDS HER IS READ ONCE. One hunk once and reversing (public.client_rpc_entry_points); one function new; no other function, grant or knob moved. Probe: %. % ms.',
+  raise notice '0567 self-assert ok: WHAT NEEDS HER IS READ ONCE. One hunk once and reversing (public.client_rpc_entry_points); one function and one knob new; no other function, grant or knob moved. Probe: %. % ms.',
     v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0567;
   drop table pre_0567;

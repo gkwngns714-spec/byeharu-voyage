@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, Dot, FLOAT_CARD_CLASS, glassBesideRailClass } from '../components/ui'
-import { needFix, needKey } from '../domain/needs'
+import { BEST_RUN_JOB, needFix, needKey, staleFor } from '../domain/needs'
 import { AWAY_MS, awayLand, awayReport, parseSeenMark, routeCaption, routeTitle, seenMark, type AwayReport } from '../domain/route'
 import { formatDucatsDelta, formatInt, formatRealShort } from '../lib/format'
 import { properName, translateMaybe, useLocale, useT } from '../lib/i18n'
 import { worldLand, type NeedItem } from '../lib/rpc'
 import { WorkerFixButton } from '../live/FixButton'
 import { levelName } from '../live/levelWords'
-import { litAway, useAwayReport } from '../live/useAwayReport'
+import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
 import { useNeeds } from '../live/useNeeds'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { ShipPicture } from '../live/ShipPicture'
@@ -44,6 +44,9 @@ import { goOf, takeGo } from './needGo'
 // · DONE: what each standing job did since she last pressed OK on HQ (world.away_report, asked only while the card is drawn).
 // · A GO FOLDS THE CARD to its title line, so the thing it landed on is not under it; Open unfolds it. Close is the only end.
 // A return with nothing to report but something that needs her still draws the card (its Needs you lines alone).
+// · A JOB WAITING ON PRICES TOO LONG (0567 `stale`; prod 2026-12-07: two fixed jobs waited "prices low" seven hours, and nothing
+//   said so) is one plain line, "Gaivota: prices low for 7 h", with two presses: Best run (her job becomes the Best run, as Assign's
+//   Best run sets it) and Change (Assign).
 
 const markKey = (mode: string, player: string) => `bv:last-seen:${mode}:${player}`
 const cardKey = (mode: string, player: string) => `bv:away-card:${mode}:${player}`
@@ -104,6 +107,7 @@ export function AwayCard() {
   const cardAt = useWorld((s) => (s.mode && s.player ? cardKey(s.mode, s.player.id) : null))
   const needs = useNeeds((s) => s.items)
   const needsReady = useNeeds((s) => s.ready)
+  const needsAt = useNeeds((s) => s.at)
   // her flagship's class, for the fleet's picture (a fleet no longer served draws the smallest)
   const fleetClass = (id: string | undefined) => fleets.find((f) => f.id === id)?.ships[0]?.class_code ?? null
   // the card kept for this company; read again when the company is known (a reload) or changes
@@ -242,19 +246,35 @@ export function AwayCard() {
                             ? `${formatInt(Math.round(it.n))} / ${formatInt(Math.round(it.cap))}`
                             : null
                 const head = it.name ?? (it.kind === 'storage' ? where : null)
+                const stale = it.kind === 'stale'
                 return (
                   <li key={needKey(it)} className="flex items-center gap-3" data-testid="away-need" data-kind={it.kind} data-fleet={it.fleet ?? undefined} data-code={it.code ?? undefined}>
                     <Dot tone="danger" />
                     <span className="min-w-0 flex-1">
                       <span className="block break-words text-t-body font-semibold" data-testid="away-need-what">
-                        {head ? `${head} · ${t(`needs.${it.kind}`)}` : t(`needs.${it.kind}`)}
+                        {stale
+                          ? t('needs.staleFor', {
+                              name: it.name ?? '',
+                              why: it.sentence ?? t('needs.stalePrices'),
+                              time: waitedWords(t, staleFor(it, needsAt ?? 0)),
+                            })
+                          : head
+                            ? `${head} · ${t(`needs.${it.kind}`)}`
+                            : t(`needs.${it.kind}`)}
                       </span>
                       <span className="block break-words text-t-caption text-ink-muted" data-testid="away-need-why">
-                        {[it.kind === 'storage' ? null : where, why].filter(Boolean).join(' · ')}
+                        {(stale ? [where] : [it.kind === 'storage' ? null : where, why]).filter(Boolean).join(' · ')}
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1" data-testid="away-need-go">
-                      {mendHere ? (
+                      {stale && it.fleet ? (
+                        <>
+                          <BestRunButton fleet={it.fleet} />
+                          <Button variant="secondary" size="sm" data-testid="away-go" onClick={() => go(it)}>
+                            {t('needs.goChange')}
+                          </Button>
+                        </>
+                      ) : mendHere ? (
                         <WorkerFixButton fix={fix} worker={it.fleet!} />
                       ) : (
                         <Button variant="secondary" size="sm" data-testid="away-go" onClick={() => go(it)}>
@@ -324,6 +344,39 @@ export function AwayCard() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** How long a job has waited, in whole hours ("7 h"), or whole minutes under an hour (a knob the owner set under 60). */
+function waitedWords(t: ReturnType<typeof useT>, ms: number): string {
+  const min = Math.floor(ms / 60_000)
+  return min >= 60 ? t('format.hours', { n: formatInt(Math.floor(min / 60)) }) : t('format.minutes', { n: formatInt(min) })
+}
+
+/** A stale job's mend in place: her job becomes the Best run (the job Assign's Best run sets), started at once and said in one line
+ *  (setFleetJob). The server's refusal stands under it. */
+function BestRunButton({ fleet }: { fleet: string }) {
+  const t = useT()
+  const pending = useJobEdits((s) => s.pending)
+  const refused = useJobEdits((s) => s.refused[fleet])
+  return (
+    <>
+      <Button
+        variant="primary"
+        size="sm"
+        busy={pending === fleet}
+        disabled={pending !== null}
+        data-testid="away-best"
+        onClick={() => void setFleetJob(fleet, BEST_RUN_JOB.kind, BEST_RUN_JOB.params, fleet, { changed: true })}
+      >
+        {t('needs.goBest')}
+      </Button>
+      {refused && (
+        <span className="max-w-40 break-words text-right text-t-caption text-danger" data-testid="away-best-refused">
+          {refused.sentence}
+        </span>
+      )}
+    </>
   )
 }
 

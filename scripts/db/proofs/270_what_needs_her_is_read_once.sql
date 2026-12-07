@@ -7,7 +7,8 @@
 --   beside, and shows what it leaves out: anything she cannot act on now.
 --
 -- @pass NM_FLEET    an empty docked fleet with no job is idle; cargo she is loading is no item; cargo landed by a voyage is cargo with its goods counted; a fleet with an order queued or at sea is no item
--- @pass NM_JOB      a stopped job is stopped with fleet_jobs' own code and sentence, and world.workers says the same stop; a job waiting on a fault of her fleet is waiting with its code; a job waiting on prices is no item
+-- @pass NM_JOB      a stopped job is stopped with fleet_jobs' own code and sentence, and world.workers says the same stop; a job waiting on a fault of her fleet is waiting with its code; a job waiting on prices a moment is no item
+-- @pass NM_STALE  a fixed job waiting on prices longer than needs_stale_wait_minutes is stale, its code, sentence and since (the latest of its job set, her last order, her last arrival); the Best run waiting is none; under the knob none; one item a fleet
 -- @pass NM_ONE      a fleet has one item at most: a stopped job on a fleet that also lies idle in port is the stopped item alone
 -- @pass NM_CHOICE   a choice shown, open and unanswered on a voyage under way is a choice, and world.sea_choices lists the same one; not shown yet, answered, or her voyage ended, it is none
 -- @pass NM_STORAGE  a Storage at its cap is storage with the city's cap and her use; under the cap it is none
@@ -96,12 +97,42 @@ begin
      or v_w #>> '{wait,code}' <> 'E_CREW_SHORT' then
     raise exception 'NM_JOB: a job waiting on her crew is not her waiting item, or world.workers says another wait: % / %', v_r, v_w;
   end if;
-  update public.fleet_jobs set last = jsonb_build_object('at', now(), 'wait', 'low', 'sentence', 'prices low') where fleet_id = v_fa;
+  update public.fleet_jobs set last = jsonb_build_object('at', now(), 'wait', 'low', 'sentence', 'prices low', 'net', -969) where fleet_id = v_fa;
   if jsonb_array_length(world.needs_me()->'items') <> 0 then
-    raise exception 'NM_JOB: a job waiting on prices is an item: %', world.needs_me();
+    raise exception 'NM_JOB: a job waiting on prices a moment is an item: %', world.needs_me();
   end if;
+  raise notice 'PASS: NM_JOB — stopped E_CREW_SHORT "Crew 7 / 8" as world.workers stops her; waiting E_CREW_SHORT; prices low a moment: none';
+
+  -- ── NM_STALE ── (the owner's case, prod 2026-12-07: a fixed job set by Repeat waited "prices low" seven hours and nothing said so)
+  update public.fleet_jobs set since = now() - interval '7 hours' where fleet_id = v_fa;
+  if jsonb_array_length(world.needs_me()->'items') <> 0 then
+    raise exception 'NM_STALE: the Best run waiting on prices is an item: %', world.needs_me();
+  end if;
+  update public.fleet_jobs set kind = 'fixed', last = jsonb_build_object('at', now(), 'wait', 'range', 'sentence', 'prices low') where fleet_id = v_fa;
+  v_r := world.needs_me();
+  v_it := v_r #> '{items,0}';
+  if jsonb_array_length(v_r->'items') <> 1 or v_it->>'kind' <> 'stale' or v_it->>'code' <> 'range' or v_it->>'sentence' <> 'prices low'
+     or (v_it->>'since')::timestamptz <> now() - interval '7 hours' or (v_it->>'fleet')::uuid <> v_fa then
+    raise exception 'NM_STALE: a fixed job waiting on prices 7 hours is not her one stale item since its job was set: %', v_r;
+  end if;
+  insert into public.orders (fleet_id, player_id, seq, raw_text, verb, args, status, issued_at, executed_at)
+  values (v_fa, v_a, 1, 'SAIL', 'SAIL', '{}'::jsonb, 'done', now() - interval '90 minutes', now() - interval '90 minutes');
+  if (world.needs_me() #>> '{items,0,since}')::timestamptz <> now() - interval '90 minutes' then
+    raise exception 'NM_STALE: a stale wait is not counted from her last order: %', world.needs_me();
+  end if;
+  insert into public.voyages (fleet_id, player_id, path, total_nm, speed_profile, departed_at, eta, status, origin_port_id, dest_port_id)
+  values (v_fa, v_a, '[]'::jsonb, 100, '{}'::jsonb, now() - interval '90 minutes', now() - interval '30 minutes', 'ARRIVED', v_else, v_lis);
+  if jsonb_array_length(world.needs_me()->'items') <> 0 then
+    raise exception 'NM_STALE: a wait of 30 minutes since her arrival (the knob 60) is an item: %', world.needs_me();
+  end if;
+  update public.world_config set value = '20'::jsonb where key = 'needs_stale_wait_minutes';
+  if (world.needs_me() #>> '{items,0,since}')::timestamptz <> now() - interval '30 minutes' then
+    raise exception 'NM_STALE: the knob lowered to 20, a wait since her arrival 30 minutes ago is not stale: %', world.needs_me();
+  end if;
+  update public.world_config set value = '60'::jsonb where key = 'needs_stale_wait_minutes';
+  delete from public.orders o where o.fleet_id = v_fa;
   delete from public.fleet_jobs where fleet_id = v_fa;
-  raise notice 'PASS: NM_JOB — stopped E_CREW_SHORT "Crew 7 / 8" as world.workers stops her; waiting E_CREW_SHORT; prices low: none';
+  raise notice 'PASS: NM_STALE — a fixed job on prices 7 h: stale since its job was set, then since her last order, then her arrival; the Best run, and 30 min under the knob 60: none';
 
   -- ── NM_CHOICE ──
   update public.fleets f set status = 'SAILING', port_id = null where f.id = v_fa;

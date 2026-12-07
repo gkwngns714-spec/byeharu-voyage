@@ -11,6 +11,10 @@ export const needsDict = defineDict({
     // one line an item: what, then where or why under it
     stopped: 'Job stopped',
     waiting: 'Job waits',
+    stale: 'Prices low',
+    // a job waiting on prices too long, one plain sentence: "Gaivota: prices low for 7 h"
+    staleFor: '{name}: {why} for {time}',
+    stalePrices: 'prices low',
     wrecked: 'Cannot sail',
     route: 'Route paused',
     idle: 'Idle',
@@ -29,6 +33,8 @@ export const needsDict = defineDict({
     goOpen: 'Open',
     goChoose: 'Choose',
     goCollect: 'Collect',
+    goBest: 'Best run',
+    goChange: 'Change',
     // While away, with how long
     awayFor: 'While away · {time}',
     done: 'Done',

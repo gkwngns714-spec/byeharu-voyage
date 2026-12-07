@@ -1,7 +1,10 @@
 # 0567 rollback (a draft; forward only, owner only)
 
-0567 adds one read (`world.needs_me()`) and one row in `public.client_rpc_entry_points`. It has no switch, no knob, no table and no cron
-job, it writes nothing, and it changes no existing function's behaviour. Nothing needs undoing in the data.
+0567 adds one read (`world.needs_me()`), one row in `public.client_rpc_entry_points` and one knob (`needs_stale_wait_minutes`, 60: the
+minutes a job waits on prices before it is a `stale` item). It has no switch, no table and no cron job, it writes nothing, and it changes
+no existing function's behaviour. Nothing needs undoing in the data but the knob's row.
+
+The quick stop for the `stale` item alone: the owner raises `needs_stale_wait_minutes` (say to 100000); no migration.
 
 ## When
 
@@ -29,6 +32,7 @@ In one transaction:
 ```
 
 2. `drop function world.needs_me();`
+3. `delete from public.world_config where key = 'needs_stale_wait_minutes';`
 
 ## The client
 
@@ -37,4 +41,4 @@ away card keeps its other lines. Nothing else reads it.
 
 ## After
 
-Run `scripts/ops/harness/ux-needs/before-0567.sql`: `here` false and `hunk` 1 again.
+Run `scripts/ops/harness/ux-needs/before-0567.sql`: `here` false, `knob_free` true and `hunk` 1 again.

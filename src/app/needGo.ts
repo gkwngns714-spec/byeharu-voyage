@@ -46,6 +46,13 @@ export function goOf(item: NeedItem, sheet: boolean): NeedGo {
         return { to: hqHref({ ask }), ask }
       }
       return { to: tab, selector: item.fleet ? fleetCard(item.fleet) : undefined }
+    case 'stale':
+      // a job that waits on prices is mended by a new job: Change opens Assign (its Best run is pressed on the line itself)
+      if (sheet && item.fleet) {
+        const ask: HqAsk = { sheet: 'assign', worker: item.fleet }
+        return { to: hqHref({ ask }), ask }
+      }
+      return { to: tab, selector: item.fleet ? fleetCard(item.fleet) : undefined }
     case 'wrecked':
     case 'route':
       return { to: tab, selector: item.fleet ? fleetCard(item.fleet) : undefined }

@@ -23,6 +23,7 @@ export type NeedTab = '/city' | '/command' | '/cargo' | '/fleets' | '/land'
 const TAB: Record<NeedKind, NeedTab> = {
   stopped: '/fleets',
   waiting: '/fleets',
+  stale: '/fleets',
   wrecked: '/fleets',
   route: '/fleets',
   idle: '/fleets',
@@ -48,6 +49,17 @@ export function needCounts(items: readonly NeedItem[], cargoTab: boolean): Parti
     out[tab] = (out[tab] ?? 0) + 1
   }
   return out
+}
+
+/** A stale job's mend (0567 `stale`: a job that has waited on prices past `needs_stale_wait_minutes`): the Best run, the job the
+ *  server picks a sale for each time. The same job Assign's Best run sets (world.actions `sea:best`: kind best, no settings). Its
+ *  other press is Change (Assign). */
+export const BEST_RUN_JOB = { kind: 'best', params: {} } as const
+
+/** How long a stale job has waited, in ms, at `now` (0 when the server named no start). */
+export function staleFor(item: Pick<NeedItem, 'since'>, now: number): number {
+  const at = item.since ? Date.parse(item.since) : NaN
+  return Number.isFinite(at) ? Math.max(0, now - at) : 0
 }
 
 /** The one press that mends an item in place, or null (it is acted on where its tab lands): a job's code by `fixOf`, a wreck's own. */

@@ -15,7 +15,8 @@ import { useWorld } from '../../../live/worldStore'
 import { RoleControl } from '../board/RoleControl'
 import { WorkerFixButton } from '../../../live/FixButton'
 import { JobSettings } from './JobSettings'
-import { showWorkerRow, useJobSaid } from './jobSaid'
+import { showWorkerRow } from './jobSaid'
+import { useJobSaid } from '../../../live/jobSaid'
 import { draftOf, settingsOf, type JobSettingsDraft } from './settingsDraft'
 import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
 import { RoundAssign } from './RoundAssign'
@@ -241,9 +242,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
       ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted, ...settings }, key, { changed, perHour: rate })
     }
     if (ok) {
-      // said in one line, and her row is where the view lands (jobSaid.ts). The line does not name her: her own row, brought onto the
-      // glass under it, does, and HQ says a fleet's name once (tests/hq.join.spec.ts)
-      useJobSaid.getState().say(t('corp.jobSet'))
+      // said in one line by the door itself (live/jobSaid.ts, over the glass, outside the page), and her row is where the view lands
       stepBack()
       return showWorkerRow(fleet.id)
     }
@@ -539,6 +538,7 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
       if (r.ok) {
         useWorkEdits.getState().touch()
         await refresh()
+        // the party's send is not a fleet's job door: said here, on the same one line (live/jobSaid.ts)
         useJobSaid.getState().say(t('corp.jobSet'))
         stepBack()
         showWorkerRow(PARTY)

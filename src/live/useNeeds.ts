@@ -32,13 +32,15 @@ const SLOW_MS = 60_000
 interface NeedsState {
   /** What needs her now; empty until the first answer and when nothing does. */
   items: readonly NeedItem[]
+  /** When the server read them (ms; null before the first answer): how long a stale job has waited is counted to here. */
+  at: number | null
   /** True once the read has answered for this company. */
   ready: boolean
   /** Moved by `askNeeds`: the watcher asks again. */
   asks: number
 }
 
-export const useNeeds = create<NeedsState>()(() => ({ items: [], ready: false, asks: 0 }))
+export const useNeeds = create<NeedsState>()(() => ({ items: [], at: null, ready: false, asks: 0 }))
 
 /** A press changed what may need her (a choice answered, a collect): ask again. */
 export function askNeeds(): void {
@@ -110,13 +112,13 @@ const watch = (() => {
     if (!r.ok) {
       // a world without the read, or a fault: draw nothing, and do not ask a missing door again
       gone = r.refusal.code === 'E_NO_SUCH_RPC'
-      useNeeds.setState({ items: [], ready: false })
+      useNeeds.setState({ items: [], at: null, ready: false })
     } else {
       const items = r.value.company ? r.value.items : []
       if (r.value.company && r.value.ask_s > 0) slowMs = Math.max(GAP_MS, r.value.ask_s * 1000)
       notify(items, first)
       first = false
-      useNeeds.setState({ items, ready: true })
+      useNeeds.setState({ items, at: r.value.company ? Date.parse(r.value.at) : null, ready: true })
     }
     if (again) {
       again = false
@@ -155,7 +157,7 @@ const watch = (() => {
         first = true
         lastAt = 0
         said.clear()
-        useNeeds.setState({ items: [], ready: false })
+        useNeeds.setState({ items: [], at: null, ready: false })
       }
       mounts += 1
       if (mounts === 1) {

@@ -4083,7 +4083,7 @@ export type FleetJobsReport =
 
 /** 0567: what an item of `world.needs_me()` is about. One a fleet at most, the first that is true in this order: stopped, waiting,
  *  wrecked, route, cargo, idle. */
-export type NeedKind = 'stopped' | 'waiting' | 'wrecked' | 'route' | 'choice' | 'cargo' | 'collect' | 'shed' | 'storage' | 'idle'
+export type NeedKind = 'stopped' | 'waiting' | 'stale' | 'wrecked' | 'route' | 'choice' | 'cargo' | 'collect' | 'shed' | 'storage' | 'idle'
 
 /** 0567: one thing she can act on now. */
 export interface NeedItem {
@@ -4094,10 +4094,13 @@ export interface NeedItem {
   name?: string
   /** The port CODE: where her fleet lies, the party's home, the full Storage's city. */
   port?: string
-  /** stopped / waiting: the job's code; route: why the game paused it; collect: cap | done; shed: E_SHED_FULL. */
+  /** stopped / waiting: the job's code; stale: its wait (low | range); route: why the game paused it; collect: cap | done; shed: E_SHED_FULL. */
   code?: string
-  /** stopped / waiting: the job's last word, the server's. */
+  /** stopped / waiting / stale: the job's last word, the server's ("prices low"). */
   sentence?: string
+  /** stale: when the wait began (the last time her fleet did anything: its job set, her last order, her last arrival). A job that
+   *  waits on prices longer than the knob `needs_stale_wait_minutes` (60) is stale. */
+  since?: string
   /** cargo: the goods aboard; storage: what she keeps there; collect: the turns home; shed: the units waiting. */
   n?: number
   /** storage: the city's cap. */
