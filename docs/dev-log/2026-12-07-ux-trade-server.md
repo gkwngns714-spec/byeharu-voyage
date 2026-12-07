@@ -47,7 +47,16 @@ So neither existing door answers each line. The basket's runner is the right bod
 3. **Client**: `cmdTradeEach`, `cmdPreviewTradeEach` (the same door, `p_dry`), `readTradeEach` (the receipt by the one receipt reader,
    each refused line by the one refusal reader), `TradeEach` / `TradeEachRefused`, `MarketGood.usual`. No screen calls them yet.
 
-Not changed: `cmd.trade_basket`, `cmd.preview_basket`, `cmd.run_manifest`, `cmd.do_sell`, `cmd.do_buy`, `cmd.issue_lines` (0555 stands).
+4. **A sold line says the sale's own profit** (added after the Trade builder's finding, PR #965: the Sell face's Profit could stand
+   above what the arrival card and the Report print). One hunk of `cmd.run_manifest`: a line of its receipt forwards four more keys
+   of what `cmd.do_sell` itself answered: `net`, `dock_fee`, `trip_net` (the one profit of the trip, 0490: profit - tax - wages -
+   dock fee) and `debt_paid`; it forwarded `tax` and `wages` already. Nothing is worked out a second time. Null on a bought line. Every
+   receipt of the runner gains them (`cmd.trade_each` dry and pressed, `cmd.trade_basket`, `cmd.preview_basket`, `cmd.fulfil`); no
+   total moved. `ManifestReceiptLine` reads `tax`, `wages`, `dock_fee`, `net`, `trip_net` (nullable). The face prints `trip_net`.
+   Pinned against the line's own SOLD event in the self-assert, proof 267 (TE_PROFIT) and `rpc.tradeEach`.
+
+Not changed: `cmd.trade_basket`, `cmd.preview_basket`, `cmd.do_sell`, `cmd.do_buy`, `cmd.issue_lines` (0555 stands); `cmd.run_manifest`
+but for those four keys.
 
 ## Load
 
@@ -62,7 +71,9 @@ face should ask it on a settled basket, not on every keystroke. `world.market`: 
   and a second line: 2 bought for 695, 2 refused (E_NO_SUCH_GOOD, E_MANIFEST_DUPLICATE), dry = pressed; the same version again
   E_STALE; Sell all: anise sold, abaca not aboard stays with its reason (E_NO_CARGO); nothing can go: all as it was; one line = the
   basket's receipt; 10 rows of the quay carry `usual`, a row at rest is priced at it".
-- Proof 267: 5 markers pass (TE_BUY, TE_SELL, TE_NONE, TE_WHOLE, TE_USUAL).
+- Proof 267: 6 markers pass (TE_BUY, TE_SELL, TE_PROFIT, TE_NONE, TE_WHOLE, TE_USUAL). Proof 10 (the manifest) still passes, 10 markers.
+- Run again over main at 0559 with the third hunk: self-assert ok, 259 ms; before-0564 on prod (gate green, beat 79 ms): head 0559,
+  the three hunks found once each, nothing of 0564 there.
 - `scripts/ops/harness/ux-trade/before-0564.sql` on prod (read only, gate green first: beat 134 ms, 1,015 MB): head 0555, both hunks
   found once, nothing of 0564 there, the probe's name free. Lisbon's ten goods today, price as a share of usual: iron 0.68,
   black-pepper 0.81, porcelain 0.86, silk-raw 0.89, quicksilver 1.00, anise 1.04, cork 1.12, cinnamon 1.20, silk-cloth 1.22,

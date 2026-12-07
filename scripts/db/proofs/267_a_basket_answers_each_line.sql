@@ -9,6 +9,8 @@
 --                  refused whole); the receipt is the purse's own move
 -- @pass TE_SELL    Sell all of the hold with a line for a good she does not carry: every good aboard is sold in one call, that line
 --                  stays with its reason; a line that asks more than she carries sells what she has
+-- @pass TE_PROFIT  each sold line says the sale's own figures, those of its SOLD event: trip_net (the one profit of the trip), the
+--                  dock fee, the tax and the profit; the dry run said the same trip_net before the press; a bought line says none
 -- @pass TE_NONE    a dry run moves nothing; a basket none of whose lines can go leaves purse, cargo, events, ledger and her fleet's
 --                  version as they were, and answers no receipt
 -- @pass TE_WHOLE   the all-or-none basket (cmd.trade_basket) and the plan door (cmd.issue_lines) are as they were: the same lines are
@@ -19,7 +21,7 @@ do $p$
 declare
   c_uid constant uuid := '00000000-0564-4000-8000-0000000002a1';
   v_p uuid; v_f uuid; v_here uuid; v_g text[]; v_gone text; v_id1 uuid; v_r jsonb; v_d jsonb; v_b jsonb;
-  v_purse bigint; v_s0 text; v_s1 text; v_rows int; v_bad int;
+  v_buy jsonb; v_purse bigint; v_s0 text; v_s1 text; v_rows int; v_bad int;
 begin
   v_p := public.new_house(c_uid, 'Casa Cesto 267', 'PRT');
   select f.id, f.port_id into v_f, v_here from public.fleets f where f.player_id = v_p;
@@ -51,6 +53,7 @@ begin
      or (v_r #>> '{receipt,purse,after}')::bigint <> (select ducats from public.players where id = v_p) then
     raise exception 'TE_BUY: a Buy basket with one line that cannot be paid did not buy the others: %', left(v_r::text, 800);
   end if;
+  v_buy := v_r;
   raise notice 'PASS: TE_BUY — % 4 and % 2 bought for %, % 5,000,000 kept with its reason (%: %)', v_g[1], v_g[3],
     v_r #>> '{receipt,totals,bought}', v_g[2], v_r #>> '{refused,0,error_code}', v_r #>> '{refused,0,error_message}';
 
@@ -108,6 +111,25 @@ begin
   end if;
   raise notice 'PASS: TE_SELL — one call sold % 4 and % 2 of 900 asked for % (as the dry run said); % kept with its reason (%: %)', v_g[1], v_g[3],
     v_r #>> '{receipt,totals,sold}', v_gone, v_r #>> '{refused,0,error_code}', v_r #>> '{refused,0,error_message}';
+
+  -- TE_PROFIT: the two sold lines against their own SOLD events (hers, written by this call), and against the dry run
+  select count(*), count(*) filter (where
+           jsonb_typeof(l->'trip_net') is distinct from 'number'
+           or (l->>'trip_net')::numeric is distinct from (e.payload->>'trip_net')::numeric
+           or (l->>'dock_fee')::numeric is distinct from (e.payload->>'dock_fee')::numeric
+           or (l->>'tax')::numeric is distinct from (e.payload->>'tax')::numeric
+           or (l->>'profit')::numeric is distinct from (e.payload->>'profit')::numeric
+           or (l->>'trip_net')::numeric is distinct from (l->>'profit')::numeric - (l->>'tax')::numeric - (e.payload->>'wages')::numeric - (l->>'dock_fee')::numeric
+           or (l->>'trip_net')::numeric is distinct from (select (dl->>'trip_net')::numeric from jsonb_array_elements(v_d #> '{receipt,lines}') dl where dl->>'good' = l->>'good'))
+    into v_rows, v_bad
+    from jsonb_array_elements(v_r #> '{receipt,lines}') l
+    join public.events e on e.player_id = v_p and e.kind = 'SOLD' and e.payload->>'good' = l->>'name';
+  if v_rows <> 2 or v_bad <> 0
+     or exists (select 1 from jsonb_array_elements(v_buy #> '{receipt,lines}') bl where jsonb_typeof(bl->'trip_net') <> 'null' or jsonb_typeof(bl->'dock_fee') <> 'null') then
+    raise exception 'TE_PROFIT: % of % sold lines do not say their SOLD event''s own figures (or a bought line says a trip profit): %', v_bad, v_rows, v_r #> '{receipt,lines}';
+  end if;
+  raise notice 'PASS: TE_PROFIT — % sold lines say their SOLD event''s trip_net, dock fee, tax and profit, as the dry run did (% and %); a bought line says none', v_rows,
+    v_r #>> '{receipt,lines,0,trip_net}', v_r #>> '{receipt,lines,1,trip_net}';
 
   -- TE_USUAL
   v_r := world.market(v_here);

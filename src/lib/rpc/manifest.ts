@@ -40,6 +40,11 @@ function readLine(raw: unknown): ManifestReceiptLine {
     basis: num(l, 'basis'),
     cost: num(l, 'cost'),
     profit: num(l, 'profit'),
+    tax: num(l, 'tax'),
+    wages: num(l, 'wages'),
+    dock_fee: num(l, 'dock_fee'),
+    net: num(l, 'net'),
+    trip_net: num(l, 'trip_net'),
   }
 }
 

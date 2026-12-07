@@ -14,7 +14,8 @@
 //      the same version trades nothing (E_STALE);
 //   4. a Buy basket whose later line cannot be paid still buys the earlier one (it is NOT refused whole, unlike a BUY ... SAIL plan
 //      of cmd.issue_lines, 0555);
-//   5. Sell all with one line that cannot sell sells the rest; a sell that asks more than she carries sells what she has;
+//   5. Sell all with one line that cannot sell sells the rest; a sell that asks more than she carries sells what she has; each sold
+//      line says the sale's own trip_net, dock fee, tax and profit (its SOLD event's), and the dry run said the same;
 //   6. a basket none of whose lines can go answers no receipt and moves nothing; no lines, and a fleet not hers, are refused whole.
 // It names trade_each and run_manifest so CI's rule S selects it whenever a migration re-defines either.
 
@@ -111,6 +112,8 @@ test('a dry basket answers each line and moves nothing; pressed, it does what th
   const done = expectOk(await cmdTradeEach(fleetId, lines, before.version))
   expect(done.dry).toBe(false)
   expect(done.receipt!.totals).toEqual(dry.receipt!.totals)
+  // a bought line has no trip profit to say
+  for (const l of done.receipt!.lines) expect([l.trip_net, l.dock_fee, l.wages]).toEqual([null, null, null])
   expect(done.refused).toEqual(dry.refused)
   expect(await purse()).toBe(purse0 - done.receipt!.totals.bought)
   expect(done.receipt!.purse).toEqual({ before: purse0, after: purse0 - done.receipt!.totals.bought })
@@ -158,6 +161,7 @@ test('Sell all with one line that cannot sell sells the rest, and a sell over wh
   // the all-or-none basket refuses this hold whole, with no figures: the fault this door mends
   const whole = await cmdPreviewBasket(fleetId, lines)
   expect(whole.ok).toBe(false)
+  const dry = expectOk(await cmdPreviewTradeEach(fleetId, lines))
 
   const r = expectOk(await cmdTradeEach(fleetId, lines, (await fleet()).version))
   expect(r.receipt!.lines.map((l) => [l.index, l.side, l.good, l.qty])).toEqual([
@@ -165,6 +169,8 @@ test('Sell all with one line that cannot sell sells the rest, and a sell over wh
     [2, 'sell', b.code, hasB],
   ])
   expect(r.refused.map((x) => [x.index, x.good])).toEqual([[0, absent.code]])
+  // the bill before the press said each line's trip profit as the press then made it
+  expect(dry.receipt!.lines.map((l) => [l.good, l.trip_net])).toEqual(r.receipt!.lines.map((l) => [l.good, l.trip_net]))
   expect(r.refused[0].refusal.code).toMatch(/^E_/)
   expect(r.refused[0].refusal.sentence.length).toBeGreaterThan(3)
   expect(await aboard(a.code)).toBe(0)
@@ -172,6 +178,23 @@ test('Sell all with one line that cannot sell sells the rest, and a sell over wh
   expect(await purse()).toBe(r.receipt!.purse.after)
   expect(r.receipt!.purse.before).toBe(purse0)
   expect(r.receipt!.totals.sold).toBeGreaterThan(0)
+
+  // each sold line says the sale's own figures, the ones its SOLD event (the arrival card, the Report) carries: the one profit of
+  // the trip, the dock fee, the tax. Forwarded, never worked out by the client.
+  const sold = await db.pg.query<{ payload: Record<string, unknown> }>(
+    "select e.payload from public.events e join public.fleets f on f.player_id = e.player_id where f.id = $1 and e.kind = 'SOLD' order by e.created_at desc, e.id desc limit 2",
+    [fleetId],
+  )
+  for (const line of r.receipt!.lines) {
+    const ev = sold.rows.find((x) => x.payload.good === line.name)!.payload
+    expect(typeof line.trip_net, `${line.good} carries no trip_net`).toBe('number')
+    expect(line.trip_net).toBe(Number(ev.trip_net))
+    expect(line.dock_fee).toBe(Number(ev.dock_fee))
+    expect(line.tax).toBe(Number(ev.tax))
+    expect(line.profit).toBe(Number(ev.profit))
+    expect(line.trip_net).toBe(line.profit! - line.tax! - Number(ev.wages) - line.dock_fee!)
+    expect(typeof line.net).toBe('number')
+  }
 })
 
 test('a basket none of whose lines can go answers no receipt and moves nothing; no lines and a fleet not hers are refused whole', async () => {

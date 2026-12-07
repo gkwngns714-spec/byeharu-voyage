@@ -1884,6 +1884,15 @@ export interface ManifestReceiptLine {
   basis: number | null
   cost: number | null
   profit: number | null
+  /** 0564 — the rest of what the sale itself answered (`cmd.do_sell`), forwarded by the runner as said: the profit tax, the wages
+   *  this sale paid, the dock fee of this call, the coin after tax and wages (`net`), and `trip_net`, THE ONE PROFIT of the trip
+   *  (0490: profit - tax - wages - dock fee), the figure the arrival card and the Report print. A bill shows `trip_net`, never its
+   *  own subtraction. Null on a bought line, where a sale had no known cost, and from a server before 0564. */
+  tax: number | null
+  wages: number | null
+  dock_fee: number | null
+  net: number | null
+  trip_net: number | null
 }
 
 /**
