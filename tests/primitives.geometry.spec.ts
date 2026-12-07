@@ -608,14 +608,19 @@ test("the port's paper: ink on cream with its own gain and loss, the stepper has
   expect(d.pairs, 'the paper\'s figures: ink, its own gain, ink, its own loss').toEqual(['rgb(43, 32, 21)', 'rgb(28, 106, 63)', 'rgb(43, 32, 21)', 'rgb(163, 39, 28)'])
   expect(d.fill, 'a bar on paper is not plain ink').toBe('rgb(43, 32, 21)')
 
-  // THE STEPPER: − figure + Max, and no slider anywhere on the page
+  // THE STEPPER: − figure +, then its chips (a quarter, a half, Max: owner row 406, Leg 0), and no slider anywhere on the page
   await expect(page.locator('input[type="range"]'), 'a slider is back').toHaveCount(0)
   const stepper = page.getByTestId('gallery-stepper')
   const figure = stepper.getByTestId('stepper-figure')
   await expect(figure).toHaveAttribute('role', 'spinbutton')
-  await stepper.locator('[data-stepper-jump]').click()
+  await expect(stepper.locator('[data-stepper-jump]'), 'the chips are not a quarter, a half and the most').toHaveText(['¼', '½', 'Max'])
+  await stepper.locator('[data-stepper-jump="half"]').click()
+  await expect(stepper, 'Half is not half the cap (60 of 120)').toHaveAttribute('data-value', '60')
+  await stepper.locator('[data-stepper-jump="quarter"]').click()
+  await expect(stepper, 'Quarter is not a quarter of the cap (30 of 120)').toHaveAttribute('data-value', '30')
+  await stepper.locator('[data-stepper-jump="most"]').click()
   await expect(stepper, 'Max did not go to the cap (120 of 180)').toHaveAttribute('data-value', '120')
-  await expect(stepper.locator('[data-stepper-jump]'), 'Max is not spent at the ceiling').toBeDisabled()
+  await expect(stepper.locator('[data-stepper-jump="most"]'), 'Max is not spent at the ceiling').toBeDisabled()
   await figure.focus()
   await figure.press('ArrowDown')
   await expect(stepper).toHaveAttribute('data-value', '119')

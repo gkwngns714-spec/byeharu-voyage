@@ -112,6 +112,10 @@ const TABLE = {
       { name: 'p_name', type: 'text' },
     ],
   },
+  // 0556: the starter fleet (owner row 403): its offer to the caller at a harbour ({on: false} dark), and the one buy: a crewed hull
+  // in a fleet of her own, for coin alone, once a company.
+  worldStarterFleet: { schema: 'world', fn: 'starter_fleet', args: [{ name: 'p_port', type: 'uuid' }] },
+  cmdBuyStarterFleet: { schema: 'cmd', fn: 'buy_starter_fleet', mutates: true, args: [{ name: 'p_port', type: 'uuid' }] },
   worldWorkstation: {
     schema: 'world',
     fn: 'workstation',

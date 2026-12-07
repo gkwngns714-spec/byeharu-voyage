@@ -21,6 +21,12 @@ export const formatDict = defineDict({
     agoDay: '{n}d',
     agoYear: '{n}y',
     shortHM: '{h}h{m}m',
+    // the one time-to-arrive text (lib/format/time.ts `formatArrival`)
+    arriveDue: 'due',
+    arriveSoon: 'soon',
+    arriveNow: 'now',
+    arriveIn: 'in {t}',
+    arrives: 'arrives {t}',
     twoClocks: '{days} voyage-days · {real} real',
     justNow: 'just now',
     relHours: '{n} h',
