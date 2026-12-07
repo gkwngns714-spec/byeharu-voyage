@@ -812,10 +812,10 @@ async function closeTray(page: Page): Promise<void> {
 }
 
 /**
- * Tap ONE named harbour and stand its tray at half.
+ * Tap ONE named harbour and read its tray (a side panel, its whole height: no press stands it at half).
  *
- *   'listed'  the city's tray is at half with its merchant list on the glass
- *   'empty'   the city's tray is at half and no list came (nobody's loop calls here)
+ *   'listed'  the city's tray is open with its merchant list on the glass
+ *   'empty'   the city's tray is open and no list came (nobody's loop calls here)
  *   'taken'   the tap never opened the CITY: a merchant hull drifting over her mark, or one of your
  *             own fleets, won it by the chart's own tie rule (hitTest.ts) — three aims, a second
  *             apart, because a sailing hull moves on. Correct behaviour, not a defect, and it
@@ -894,8 +894,8 @@ async function openHarbour(
     const city = await send.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
     const hqHere = tray.getByTestId('map-hq-here')
     if (city && (await tray.isVisible()) && (await hqHere.isVisible())) {
-      await send.click()
-      await expect(tray).toHaveAttribute('data-tray-detent', 'half')
+      // THE PANEL IS A SIDE PANEL, its whole height at once (Tray `side`): the harbour's list is read without a press. `Send fleet`
+      // opens the one Send sheet now (owner row 406, Leg 4), no longer the panel's own fold, so it is not pressed here.
       // THE HARBOUR'S READ IS WAITED FOR UNTIL IT ANSWERS, not for a fixed 8 s (2026-10-16). Until
       // it lands the tray shows a placeholder (`map-harbour-loading`), and only an ANSWER prints the
       // list or "No ships in port or bound here." The fixed wait was the flake on PR #130 and #131:
