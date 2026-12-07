@@ -64,14 +64,17 @@ A press only selects, never re-flows; nothing follows the scroll; nothing scroll
 
 Drag and drop, floating windows, right-click menus; forced middle steps before selling; red dots that never clear or advertise; conveniences hidden behind an arrow; automation that takes the trading decision away; convenience sold for coin; a confirm box on every press.
 
-## Owner decisions (defaults are built as data until he answers; his answers go in row 406)
+## Owner decisions
 
-1. Where Cargo lives: its own sixth phone tab with Land moved into Menu (default) / a face inside Fleets.
-2. Which prices are known: live in her fleets' light and round HQ, elsewhere the last price a fleet of hers saw, with its age (default) / every city live.
-3. Fleet to fleet cargo in the same port, free and instant: yes (default).
-4. Routes and jobs folded into one: not now (default), decide after Leg 4.
-5. Browser notifications: built, off until he turns it on (default).
-6. The model game: Uncharted Waters Origin as read (default).
+**DECIDED by the owner, 2026-12-07 (chosen from options):**
+1. Cargo lives in its OWN TAB: phone bar HQ, Trade, Cargo, Fleets, Map, Menu; Land moves into Menu, badged when a collect waits.
+2. Known prices = SEEN PRICES: live for cities in her fleets' light and round her HQ; elsewhere the last price a fleet of hers saw, with its age.
+3. Fleet to fleet cargo: SAME PORT, FREE, at once.
+4. The model game is Uncharted Waters Origin.
+
+**Not asked yet; built as the default, as data ("decided by default"):**
+5. Routes and jobs folded into one: not now; ask after Leg 4.
+6. Browser notifications: built, off until he turns them on.
 
 ## Two computers
 
