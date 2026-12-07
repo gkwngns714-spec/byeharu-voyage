@@ -4,7 +4,7 @@ import { routeOfFleet, routeStateWord } from '../../../domain/route'
 import { PortFlag } from '../../../live/PortFlag'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { useShellState } from '../../../app/shellState'
-import { formatRealShort } from '../../../lib/format'
+import { formatArrivalIn } from '../../../lib/format'
 import type { FleetView } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { useTradeCity } from './tradeCity'
@@ -103,7 +103,8 @@ export function TradeStatus({ fleet, compact = false, board = false, fill = fals
   const stop = w.to !== null && w.to !== to ? w.to : null
   const eta = w.etaMs
   // the time left only, "in 4m" (ONE CLOCK, above); no arrival served: a dash
-  const clock = eta === null ? '—' : t('desk.inTime', { t: formatRealShort(eta - nowMs) })
+  // the one time-to-arrive text (lib/format/time.ts): "in 11m", "now" once her hour has come (it read "in 0s"), "soon" with no hour served
+  const clock = formatArrivalIn(eta, nowMs)
   return (
     <div className={box} data-testid="trade-status" data-state="sailing" data-to={to ?? ''} data-next={stop ?? ''}>
       <span className={line} data-testid="trade-status-line">
@@ -116,7 +117,7 @@ export function TradeStatus({ fleet, compact = false, board = false, fill = fals
           </span>
         ) : (
           <span className="tabular-nums text-ink-muted" data-testid="trade-status-arrives">
-            {t('desk.arrivesAt', { t: clock })}
+            {t('format.arrives', { t: clock })}
           </span>
         )}
       </span>

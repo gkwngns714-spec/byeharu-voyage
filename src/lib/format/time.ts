@@ -145,6 +145,26 @@ export function formatRealShort(ms: number): string {
   return t('format.shortHM', { h, m: String(m).padStart(2, '0') })
 }
 
+/** THE ONE TIME-TO-ARRIVE TEXT (owner row 406, Leg 0; docs/design/ux-convenience-2026-12-07/PLAN.md "Time-to-arrive text").
+ *  The game said when a fleet arrives three ways: the Fleets card "11m", the Map's tray a clock face "4:12", Trade's head "in 11m"
+ *  (and "in 0s" for the seconds between her hour and the read that lands her). One text now, on the Fleets card, the Map's tray, the
+ *  send rows (a trip's time is the same text: `formatTripTime`), Trade's head and HQ's row:
+ *    "12s" · "11m" · "1h04m"   the wait, compact (`formatRealShort`)
+ *    "due"                     her hour has come and the read that lands her has not: never "0s", never a minus
+ *    "soon"                    no hour is served for her
+ *  `etaMs`: the served instant. Nothing here lands a voyage. */
+export function formatArrival(etaMs: number | null | undefined, nowMs: number): string {
+  if (etaMs == null || !Number.isFinite(etaMs)) return t('format.arriveSoon')
+  const left = etaMs - nowMs
+  return left < 1000 ? t('format.arriveDue') : formatRealShort(left)
+}
+
+/** The same instant inside a sentence ("arrives …", "next stop Porto …"): "in 11m", "now" once her hour has come, "soon". */
+export function formatArrivalIn(etaMs: number | null | undefined, nowMs: number): string {
+  if (etaMs == null || !Number.isFinite(etaMs)) return t('format.arriveSoon')
+  return etaMs - nowMs < 1000 ? t('format.arriveNow') : t('format.arriveIn', { t: formatArrival(etaMs, nowMs) })
+}
+
 /** A LIVE countdown's clock face: "4:12", "0:07", "1:02:07" (0029). Ticks legibly every second,
  *  which is what separates it from `formatRealShort` — that is a duration in a four-character
  *  table cell ("11m") and rounds the seconds away, so a countdown drawn with it would only move
@@ -181,7 +201,9 @@ export function formatTwoClocks(voyageDays: number): string {
  *  was "0.1 days · 9s" (2026-11-11, the trade-flow slice); a trip's line, the Map's send row and Trade's bill now print the wait only. */
 export function formatTripTime(voyageDays: number): string {
   if (!Number.isFinite(voyageDays)) return '—'
-  return formatRealShort(voyageDaysToRealMs(voyageDays))
+  // the one time-to-arrive text (`formatArrival`), for a trip that leaves now; a trip of no length is "0s", not "due"
+  const ms = voyageDaysToRealMs(voyageDays)
+  return ms < 1000 ? formatRealShort(ms) : formatArrival(ms, 0)
 }
 
 /** Relative time against a supplied `now`, in ONE whole plain unit: "24 min ago", "1 h ago", "3 d ago";

@@ -454,7 +454,7 @@ function MoveTray({
           step={1}
           unit={t('trade.unitsUnit')}
           label={t('inn.unitsOf', { name })}
-          presets={there > 0 ? [{ label: t('inn.all'), value: there }] : undefined}
+          most="all"
           data-testid="storage-qty"
         />
       </div>
@@ -591,7 +591,7 @@ function SellTray({
           step={1}
           unit={t('trade.unitsUnit')}
           label={t('inn.unitsOf', { name })}
-          presets={inStorage > 0 ? [{ label: t('inn.all'), value: inStorage }] : undefined}
+          most="all"
           data-testid="storage-qty"
         />
       </div>

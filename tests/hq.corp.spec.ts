@@ -166,7 +166,8 @@ for (const size of SIZES)
         await expect(bar, 'no bar under way').toHaveAttribute('data-on', 'true', { timeout: 180_000 })
         const clock = hers.getByTestId('corp-worker-clock')
         const c0 = await clock.innerText()
-        await expect.poll(async () => clock.innerText(), { timeout: 30_000, message: 'the clock to her arrival does not move' }).not.toBe(c0)
+        // the one time-to-arrive text (lib/format/time.ts formatArrival): whole minutes until the last one, so it moves within the minute
+        await expect.poll(async () => clock.innerText(), { timeout: 75_000, message: 'the clock to her arrival does not move' }).not.toBe(c0)
         const f0 = Number(await bar.getAttribute('data-fill'))
         await expect
           .poll(async () => Number(await bar.getAttribute('data-fill')), { timeout: 120_000, message: 'the bar does not move' })
