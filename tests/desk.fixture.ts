@@ -19,6 +19,16 @@ export async function openHqSheet(page: Page, sheet: 'invest' | 'report'): Promi
   await expect(page.getByTestId(`hq-sheet-${sheet}`)).toBeVisible({ timeout: WORLD_BOOT_MS })
 }
 
+/** MY MONEY (owner row 405, 2026-12-07): the profit by section, by place and by day stood on HQ's Report until the Report became the
+ *  voyage log; it is Stats > Me's card now (features/stats/MyMoney.tsx). Reached as a link reaches it: the route changed in place. */
+export async function openMyMoney(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    history.pushState({}, '', `${location.pathname.replace(/\/[^/]*$/, '')}/stats?face=me`)
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.getByTestId('stats-money')).toBeVisible({ timeout: WORLD_BOOT_MS })
+}
+
 /** One of HQ's doors, folded open under the picture, on the city in hand. */
 export async function openHqPlace(page: Page, place: 'hall' | 'market' | 'production' | 'port' | 'inn'): Promise<void> {
   await toHq(page, `place=${place}`)

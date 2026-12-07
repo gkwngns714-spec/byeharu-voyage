@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { assignRunsShown, corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { formatPriceFigure } from '../src/lib/format'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HER FLEET'S SHEET SAYS WHERE SHE IS AND WHAT SHE CARRIES (owner row 404, 2026-12-07: "when i press gaviota, my fleet in hq below
@@ -39,6 +40,7 @@ async function read(bill: Locator) {
     sellAt: await bill.getAttribute('data-sell-at'),
     buy: num(await bill.getAttribute('data-buy')),
     sale: num(await bill.getAttribute('data-sale')),
+    sellEach: (await bill.getByTestId('run-bill-sell-each').count()) ? num(await bill.getByTestId('run-bill-sell-each').getAttribute('data-each')) : null,
     tax: num(await bill.getAttribute('data-upkeep')),
     profit: num(await bill.getAttribute('data-profit')),
   }
@@ -91,7 +93,18 @@ async function cargoLaw(sheet: Locator, at: string, harbour: RegExp, where: stri
   expect(amber.said.sellAt, `${where}: the harbour of the sale`).toMatch(harbour)
   expect(amber.served.sale, `${where}: no sale is served`).toBeGreaterThan(0)
   expect(amber.said.sale, `${where}: the sale drawn is not the served one`).toBe(amber.served.sale)
-  expect(Math.abs(amber.said.sellEach! - amber.served.sale! / 20), `${where}: the price each is not the sale over the units`).toBeLessThanOrEqual(0.51)
+  // THE PRICE EACH, IN ITS TWO STEPS (2026-12-07). It was held to the sale over the units within 0.51, and main's shard read 0.55. Both
+  // figures are the same answer's (world.quote, through world.fleet_hold): `sale` is the sum's whole coin, ROUNDED DOWN for a sale
+  // (0211: `floor(v_total)`), `sale_each` is the sum over the units to two places, and the glass prints a price of 100 or more whole
+  // (formatPriceFigure). A sum of 10,249.9 is a sale of 10,249 (512.45 each) beside an each of 512.50, drawn 513: 0.55 apart, and
+  // every figure right; which side of the half the each falls on moves with the day's price. So: the each drawn is the served each
+  // as a price is printed, to the digit; and the served each times the units is the served sale within the server's own two
+  // roundings (under one coin of the floor, and half a hundredth a unit).
+  expect(amber.served.sellEach, `${where}: no price each is served`).toBeGreaterThan(0)
+  expect(amber.said.sellEach, `${where}: the price each drawn is not the served one`).toBe(Number(formatPriceFigure(amber.served.sellEach!).replace(/,/g, '')))
+  const over = amber.served.sellEach! * 20 - amber.served.sale!
+  expect(over, `${where}: the price each is under the sale over the units`).toBeGreaterThanOrEqual(-20 * 0.005 - 1e-6)
+  expect(over, `${where}: the price each is over the sale over the units`).toBeLessThan(1 + 20 * 0.005 + 1e-6)
   expect(amber.said.tax, `${where}: the tax drawn is not the served one`).toBe(amber.served.tax)
   expect(amber.said.profit, `${where}: the profit drawn is not the served one`).toBe(amber.served.profit)
   expect(amber.served.profit, `${where}: sale less paid less tax is not the profit`).toBe(amber.served.sale! - 10000 - (amber.served.tax ?? 0))
