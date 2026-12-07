@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openHqSheet } from './desk.fixture'
+import { openMyMoney } from './desk.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
 import { serveRaidWorld } from './raidWorld.fixture'
@@ -69,13 +69,19 @@ for (const size of SIZES) {
       // profit tax and dock fee are Trade, the wages it paid are Crew). Since 0474 the card says the trip's net (`trip_net`),
       // the Buy & sell sheet's figure. Not the Report's total: since 0454/0459 a trip buys its stores at departure, and the
       // total takes those (Supplies) too (main's red on 9636db6c: card +1 vs total 0, card +43 vs total +35).
-      await openHqSheet(page, 'report')
+      await openMyMoney(page) // the profit by section is Stats > Me's My money card since 2026-12-07 (owner row 405: the Report is the voyage log)
       await expect(page.getByTestId('report-total')).toBeVisible()
       const amount = (s: string) => Number(s.replace(/[^\d−+-]/g, '').replace(/[−-]/, '-').replace('+', ''))
-      const sections = (await page.getByTestId('report-sections').innerText()).replace(/\s+/g, ' ')
-      const trade = amount(await page.getByTestId('report-section-trade').innerText())
-      const crew = (await page.getByTestId('report-section-crew').count()) ? amount(await page.getByTestId('report-section-crew').innerText()) : 0
-      expect(trade + crew, `card ${figures} vs the Report's Trade and Crew (${sections})`).toBe(net)
+      // The Report is a read that follows the sale by a moment. Read once, straight after Next, it
+      // can still show the purchase alone (run 47736004565: card −573, Trade −4,130 — the buy without
+      // the sale; the suite then ran without a trace slowing each step). So the same equality is
+      // asked until it holds, for 30 s at most — it must still hold, to the ducat.
+      await expect(async () => {
+        const sections = (await page.getByTestId('report-sections').innerText()).replace(/\s+/g, ' ')
+        const trade = amount(await page.getByTestId('report-section-trade').innerText())
+        const crew = (await page.getByTestId('report-section-crew').count()) ? amount(await page.getByTestId('report-section-crew').innerText()) : 0
+        expect(trade + crew, `card ${figures} vs the Report's Trade and Crew (${sections})`).toBe(net)
+      }).toPass({ timeout: 30_000 })
     })
   })
 }
