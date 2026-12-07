@@ -265,23 +265,46 @@ jobs:
   # bound for (how world.market itself drifts a quay since 0137); proof 02 is 28.9 s and the leg
   # 1m36s (run 39186187514, PR #255) with the same six markers. proof.mjs prints each proof's wall
   # time and the soak a TIMING line, so the next growth is read off the log.
+  #
+  # ── `THE REST` IN THREE PARTS (2026-12-07, the owner: "make the CI shorter time") ──────────────
+  # The catch-all leg had grown from "nine proofs, ~35 s" to 225 proofs, run one after another:
+  # 29, 35 and 47 minutes on main runs 47721512971, 47725734178 and 47710447074, against 3-5 for
+  # the two named legs and for disposable-chain — it alone was this workflow's wall clock, and a
+  # migration PR's. It is now three jobs, each running one part of the SAME list
+  # (`--exclude=` the two named proofs, then `--part=i/3`): proof.mjs deals the listed proofs
+  # onto the parts by their measured seconds (scripts/db/proof-weights.json, re-measured with
+  # scripts/ci/proof-weights.mjs), and every part checks, before it runs a proof, that the three
+  # parts together hold every listed proof exactly once — so a proof added tomorrow still lands
+  # in exactly one of them BY CONSTRUCTION. Measured split: ~10 minutes of proofs per part.
+  # Every part builds the same world through the same prefix cache and enforces the same receipts
+  # floor, world guard, markers and leak check as the one leg did; select-specs.mjs still decides
+  # `the rest` as ONE leg (it always runs), and each part reads that one answer (`key`).
   pglite-gate:
     name: pglite-gate (${{ matrix.leg }})
     needs: select
     # Skipped, as a whole, on a pull request that touches no database path (select's `db`).
     if: needs.select.outputs.db != 'false'
     env:
-      RUN: ${{ fromJSON(needs.select.outputs.legs)[matrix.leg] }}
+      RUN: ${{ fromJSON(needs.select.outputs.legs)[matrix.key] }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - leg: merchants
+            key: merchants
             args: 12_merchant_companies
           - leg: ledger
+            key: ledger
             args: 02_ledger_reconciliation
-          - leg: the rest
-            args: --exclude=12_merchant_companies,02_ledger_reconciliation
+          - leg: the rest 1/3
+            key: the rest
+            args: --exclude=12_merchant_companies,02_ledger_reconciliation --part=1/3
+          - leg: the rest 2/3
+            key: the rest
+            args: --exclude=12_merchant_companies,02_ledger_reconciliation --part=2/3
+          - leg: the rest 3/3
+            key: the rest
+            args: --exclude=12_merchant_companies,02_ledger_reconciliation --part=3/3
     runs-on: ubuntu-latest
     # 2026-08-31: RAISED 15 -> 30, and it is CAPACITY, not a slack limit. The chain takes ~13
     # minutes on wasm Postgres and grows with the world; PR #3 was CANCELLED at 15m14s with no
@@ -441,10 +464,10 @@ jobs:
           BYEHARU_PREFIX_CACHE: ${{ github.event_name == 'pull_request' && needs.select.outputs.cold != 'true' && 'required' || '' }}
         run: npm run db:proof -- ${{ matrix.args }}
 
-      # One leg saves (all three built the same snapshots from the same chain); the others would
+      # One job saves (all five built the same snapshots from the same chain); the others would
       # only race it for the same key.
       - name: Save the chain-prefix snapshots (even when a proof failed)
-        if: always() && env.RUN == 'true' && matrix.leg == 'the rest' && steps.prefix.outputs.cache-hit != 'true' && hashFiles('node_modules/.cache/byeharu-chain-prefix/**') != ''
+        if: always() && env.RUN == 'true' && matrix.leg == 'the rest 1/3' && steps.prefix.outputs.cache-hit != 'true' && hashFiles('node_modules/.cache/byeharu-chain-prefix/**') != ''
         uses: actions/cache/save@v4
         with:
           path: node_modules/.cache/byeharu-chain-prefix

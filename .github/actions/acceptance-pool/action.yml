@@ -26,6 +26,14 @@ inputs:
       PR changed the chain machinery (docs/CI.md, "The law")
     required: false
     default: ''
+  workers:
+    description: "how many Playwright workers this shard runs; empty = Playwright's own default (half the runner's cores: 2)"
+    required: false
+    default: ''
+  diagnostics:
+    description: "EXPERIMENT: 'off' records no trace and no video"
+    required: false
+    default: 'on'
 
 runs:
   using: composite
@@ -74,6 +82,7 @@ runs:
           plain) cut="--not-files=^db\\.|^($npc)\$" ;;
           *)     echo "unknown pool $KIND"; exit 1 ;;
         esac
+        echo "runner: $(nproc) cpu(s), $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs), $(awk '/MemTotal/ {printf "%.0f GB", $2/1048576}' /proc/meminfo)"
         echo "pool $KIND, shard ${{ inputs.index }}/${{ inputs.total }}: $cut   (selection: $(jq -r .mode spec-selection/selection.json))"
         node scripts/ci/shard-plan.mjs ${{ inputs.index }} ${{ inputs.total }} shard-tests.txt "$cut" \
           --select=spec-selection/selection.json ${GREP_INVERT:+"--grep-invert=$GREP_INVERT"}
@@ -181,9 +190,12 @@ runs:
       env:
         PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-results.json
         GREP_INVERT: ${{ inputs.grep-invert }}
+        WORKERS: ${{ inputs.workers }}
+        PW_VIDEO: ${{ inputs.diagnostics == 'off' && 'off' || '' }}
+        TRACE: ${{ inputs.diagnostics == 'off' && 'off' || '' }}
       run: |
         set -euo pipefail
-        npx playwright test --test-list shard-tests.txt ${GREP_INVERT:+--grep-invert "$GREP_INVERT"} --reporter=list,html,json
+        npx playwright test --test-list shard-tests.txt ${GREP_INVERT:+--grep-invert "$GREP_INVERT"} ${WORKERS:+--workers="$WORKERS"} ${TRACE:+--trace="$TRACE"} --reporter=list,html,json
 
     # THE NON-VACUITY FLOOR, PER SHARD. Green is not "playwright exited 0" — it is "the tests that
     # matter actually ran". Every skip in tests/ lives in layout.spec.ts and every one of them

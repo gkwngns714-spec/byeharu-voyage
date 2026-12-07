@@ -28,7 +28,7 @@ export default defineConfig({
     storageState: { cookies: [], origins: [{ origin: new URL(BASE).origin, localStorage: [{ name: 'bv:welcome-seen', value: '1' }] }] },
     screenshot: 'on',
     trace: 'on',
-    video: 'retain-on-failure',
+    video: process.env.PW_VIDEO === 'off' ? 'off' : 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 })

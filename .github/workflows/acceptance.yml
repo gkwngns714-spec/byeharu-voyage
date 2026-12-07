@@ -341,13 +341,21 @@ jobs:
           prefix-cache: ${{ github.event_name == 'pull_request' && needs.select.outputs.cold != 'true' && 'required' || '' }}
 
   acceptance-shard:
-    name: acceptance-shard (${{ matrix.shard }}/6)
+    name: acceptance-shard (${{ matrix.shard }}/8)
     needs: select
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        include:
+          - { shard: 1, workers: 2, diagnostics: 'on' }
+          - { shard: 2, workers: 2, diagnostics: 'off' }
+          - { shard: 3, workers: 3, diagnostics: 'on' }
+          - { shard: 4, workers: 3, diagnostics: 'off' }
+          - { shard: 5, workers: 4, diagnostics: 'on' }
+          - { shard: 6, workers: 4, diagnostics: 'off' }
+          - { shard: 7, workers: 3, diagnostics: 'off' }
+          - { shard: 8, workers: 4, diagnostics: 'off' }
     # The budget history (25 -> 40 -> 75 -> 120, 2026-08-25 to 2026-10-12) is in git history; every
     # raise was a world being built inside a shard — db.chain's from-zero builds, three rpc/sea
     # specs applying the whole chain in a beforeAll (~40 min each since 0105, hidden from every
@@ -361,7 +369,9 @@ jobs:
         with:
           kind: plain
           index: ${{ matrix.shard }}
-          total: 6
+          total: 8
+          workers: ${{ matrix.workers }}
+          diagnostics: ${{ matrix.diagnostics }}
           prefix-cache: ${{ github.event_name == 'pull_request' && needs.select.outputs.cold != 'true' && 'required' || '' }}
 
   acceptance-npc:
@@ -437,7 +447,7 @@ jobs:
           echo "selection: $mode — $(jq -r '.specs | length' spec-selection/selection.json) spec file(s)"
           total_expected=0
           total_planned=0
-          for i in plain-1 plain-2 plain-3 plain-4 plain-5 plain-6 npc-1 npc-2 db-1; do
+          for i in plain-1 plain-2 plain-3 plain-4 plain-5 plain-6 plain-7 plain-8 npc-1 npc-2 db-1; do
             f="shard-stats/shard-$i.json"
             if [ ! -f "$f" ]; then
               echo "::error title=Missing shard::shard $i handed back no counts — it did not run to the end"; fail=1; continue
