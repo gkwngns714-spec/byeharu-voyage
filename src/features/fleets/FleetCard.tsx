@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Bar, Button, Crate, Flag, FleetPicture, FOLD, FoldArea, Icon, JETTY_CARD_CLASS, TRAIL_FIGURE_CLASS, useBackLayer, type IconName } from '../../components/ui'
+import { Bar, Button, Crate, Flag, FleetPicture, FOLD, FoldArea, Icon, JETTY_CARD_CLASS, TRAIL_FIGURE_CLASS, type IconName } from '../../components/ui'
 import type { BarTone } from '../../components/ui'
 import { fleetCargo, fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, inBattle, voyageFraction, whereabouts, whereLine, worstHullFraction } from '../../domain/fleet'
 import { formatDucatsDelta, formatInt, formatOfTotal, formatPct, formatVoyageDays } from '../../lib/format'
@@ -8,7 +8,7 @@ import type { FleetView, WorkerRow } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import { berthOf, canSend, hullTone, workFraction } from './fleetBerth'
 import { fleetDue } from './fleetLine'
-import { SendFold } from './SendFold'
+import { openSend } from '../../live/openSend'
 
 // ONE FLEET, ONE CARD (renewal 2026-12-03, b-port.md "Fleets"; the owner: "it is fleet - multiple ships").
 //
@@ -17,7 +17,8 @@ import { SendFold } from './SendFold'
 //   her TASK         idle: her harbour's flag and name, and Send · loading: the good and its bar · at sea: from, the voyage's bar, to, when
 //   her FIGURES      Hold (brass), Hull (green), Supplies (green): thick notched bars with their figures, no sentence
 //   her INCOME       her coin an hour as served (world.workers), and what she carries
-// Send opens its fold under the card (SendFold.tsx): one history step, Back or a second press closes it, nothing above it moves.
+// Send opens the one Send sheet with her named (owner row 406, Leg 4; src/app/RouteSheet.tsx): the city is chosen there. The card's own
+// fold of runs is deleted for it; her runs are the sheet's first list.
 // Her ships' page, her ship's page and her whole fleet open as folds in the card's own slot (FleetsScreen mounts `DetailFolds`).
 
 export function FleetCard({
@@ -28,9 +29,6 @@ export function FleetCard({
   nowMs,
   shipsOpen,
   onShips,
-  sendOpen,
-  onSend,
-  jobs,
 }: {
   fleet: FleetView
   /** Her served row of world.workers; null until it answers. */
@@ -40,13 +38,8 @@ export function FleetCard({
   nowMs: number
   shipsOpen: boolean
   onShips: () => void
-  sendOpen: boolean
-  onSend: (open: boolean) => void
-  /** Standing jobs are lit on this server (world.away_report): only then is there a Send to offer. */
-  jobs: boolean
 }) {
   const berth = berthOf(worker)
-  const closeSend = useBackLayer(() => onSend(false), sendOpen)
   const ships = fleet.ships.length > 0
 
   return (
@@ -64,10 +57,9 @@ export function FleetCard({
           <FleetPicture place="card" size={wide ? 'tall' : 'band'} hour={hour} name={fleet.name} ships={fleet.ships} state={berth} data-testid="fleet-picture" />
         </button>
         <div className="flex flex-col gap-3 px-3 pb-3 pt-2 lg:gap-4 lg:px-4 lg:pb-4">
-          <Task fleet={fleet} worker={worker} nowMs={nowMs} send={jobs && canSend(fleet, worker)} sendOpen={sendOpen} onSend={() => (sendOpen ? closeSend() : onSend(true))} />
+          <Task fleet={fleet} worker={worker} nowMs={nowMs} send={canSend(fleet, worker)} onSend={() => openSend({ fleetId: fleet.id })} />
           {ships && <Meters fleet={fleet} wide={wide} />}
           {ships && <Foot fleet={fleet} worker={worker} />}
-          {sendOpen && <SendFold fleet={fleet} onDone={closeSend} />}
         </div>
       </article>
     </FoldArea>
@@ -75,7 +67,7 @@ export function FleetCard({
 }
 
 /** The task line: one fixed height whatever she is doing, so a read that changes it moves nothing. */
-function Task({ fleet, worker, nowMs, send, sendOpen, onSend }: { fleet: FleetView; worker: WorkerRow | null; nowMs: number; send: boolean; sendOpen: boolean; onSend: () => void }) {
+function Task({ fleet, worker, nowMs, send, onSend }: { fleet: FleetView; worker: WorkerRow | null; nowMs: number; send: boolean; onSend: () => void }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const nationByCode = useWorld((s) => s.nationByCode)
@@ -131,7 +123,7 @@ function Task({ fleet, worker, nowMs, send, sendOpen, onSend }: { fleet: FleetVi
           </span>
         )}
         {send && (
-          <Button variant="primary" className="shrink-0 gap-2" onClick={onSend} aria-expanded={sendOpen} data-testid="fleet-send-open">
+          <Button variant="primary" className="shrink-0 gap-2" onClick={onSend} data-testid="fleet-send-open">
             <Icon name="sailing" size={18} />
             {t('fleets.send')}
           </Button>

@@ -1052,6 +1052,30 @@ const TABLE = {
       { name: 'p_legs', type: 'jsonb' },
     ],
   },
+  // 0566 (owner row 406, Leg 4) — ONE PRESS MAKES HER READY: crew, supplies and repair for one fleet (or, `p_fleet` null, every fleet of
+  // hers in port) through the three existing verbs, each fix answering on its own. ONE server door, two spellings here, as cmd.sell_stored
+  // has: `p_dry` true runs it and rolls it back (the bill before the press: a read); false pays (a verb that changes the world).
+  cmdMakeReady: {
+    schema: 'cmd',
+    fn: 'make_ready',
+    mutates: true,
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_fixes', type: 'text[]' },
+      { name: 'p_dry', type: 'boolean' },
+    ],
+  },
+  cmdPreviewMakeReady: {
+    schema: 'cmd',
+    fn: 'make_ready',
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_fixes', type: 'text[]' },
+      { name: 'p_dry', type: 'boolean' },
+    ],
+  },
+  // 0566: the danger of a trip she is about to send (public.hq_course_risk for the harbours named, 16 at most). A read; no player id.
+  worldCourseRisk: { schema: 'world', fn: 'course_risk', args: [{ name: 'p_codes', type: 'text[]' }] },
 } as const satisfies Record<string, RpcSpec>
 
 export type RpcName = keyof typeof TABLE

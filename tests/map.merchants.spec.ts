@@ -1049,8 +1049,8 @@ test('Porto lists every merchant it concerns, grouped — the fixture\'s resting
   // world is at most ninety minutes old (NPC_ON_MAX_AGE_MS) — so at least 4 h 30 min remain.
   expect(resting?.rest, 'the time her rest ends').toMatch(/^\d+ h( \d+ min)?$/)
   expect(Number((resting?.rest ?? '0').split(' ')[0]), 'hours left on her rest').toBeGreaterThanOrEqual(4)
-  // YOUR FLEETS are still here, under the list, so the owner's send flow did not move.
-  await expect(page.getByTestId('map-send-fleets')).toBeVisible()
+  // THE SEND is still here: the panel's one press opens the Send sheet (owner row 406, Leg 4; its list of fleets is the sheet's).
+  await expect(page.getByTestId('map-send-fleet')).toBeVisible()
   await page.screenshot({ path: path.join(SHOTS, 'city-tray-half-390.png') })
 
   // HER ROW OPENS THE SAME READ-ONLY SHEET a hull on the water opens — and a resting merchant is

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { DetailFolds, DetailPage, FoldArea, Sheet, useWide } from '../../components/ui'
+import { Button, DetailFolds, FOLD, DetailPage, FoldArea, Sheet, useWide } from '../../components/ui'
 import { gameTimeOfDayMs } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
 import { useWorld } from '../../live/worldStore'
 import { litWorkers, useWorkersRead } from '../../live/useWorkers'
-import { litAway, useAwayReport } from '../../live/useAwayReport'
+import { MakeReady } from '../../live/MakeReady'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
 import { FleetShipSheet } from '../../live/FleetShipSheet'
 import { Armadas } from './Armadas'
@@ -31,7 +31,7 @@ import { useLocale, useT } from '../../lib/i18n'
 // ── EVERYTHING OPENS IN PLACE (the owner's laws 1 and 4) ──────────────────────────────────────
 // The page mounts `DetailFolds`, so every page it opens (her ships, a ship, her whole fleet, New fleet, an armada) unfolds under the card
 // it was opened from, in that card's slot, not over the glass: the tab bar stays pressable and Back closes the last fold
-// (useBackLayer: one history step a fold). Send (SendFold.tsx) is the card's own fold. A press only selects or opens below itself.
+// (useBackLayer: one history step a fold). Send opens the one Send sheet (src/app/RouteSheet.tsx, owner row 406). A press only selects or opens below itself.
 //
 // ── THE CAPTAINS ARE ON THE YOU TAB (owner row 181) and the numbers are the server's: every figure on a card is served or a fold
 // of served figures in domain/fleet; her state is her served row of world.workers (fleetBerth.ts).
@@ -62,8 +62,6 @@ function FleetsBody({ title }: { title: string }) {
   const hour = Math.floor(gameTimeOfDayMs(nowMs) / 3_600_000)
   // HER SERVED ROW (0496): her state, her bar's stamps and her coin an hour. Asked once when the tab opens, kept `ask_s`.
   const workers = litWorkers(useWorkersRead().view)
-  // STANDING JOBS LIT (the HQ's own test, world.away_report): dark, no card offers Send (a press would only be refused)
-  const jobs = litAway(useAwayReport().view) !== null
   const workerOf = (id: string) => workers?.workers.find((w) => w.kind === 'fleet' && w.fleet === id) ?? null
   // WHICH FOLDS ARE OPEN, BY ID (the store hands out a new FleetView every half minute; an open fold survives a read)
   const [openFleetId, setOpenFleetId] = useState<string | null>(null)
@@ -71,7 +69,9 @@ function FleetsBody({ title }: { title: string }) {
   const [openShipId, setOpenShipId] = useState<string | null>(null)
   const [statsOpen, setStatsOpen] = useState(false)
   const [newOpen, setNewOpen] = useState(false)
-  const [sendId, setSendId] = useState<string | null>(null)
+  // MAKE READY, all in port (owner row 406, Leg 4): the one bill opens on a press, so the tab asks nothing until she wants it
+  const [readyOpen, setReadyOpen] = useState(false)
+  const inPort = fleets.some((f) => f.status === 'DOCKED' && f.ships.length > 0)
   const closeShip = () => {
     setStatsOpen(false)
     setOpenShipId(null)
@@ -87,6 +87,13 @@ function FleetsBody({ title }: { title: string }) {
     <Sheet title={title} layout="page" data-testid="fleets">
       <DetailFolds>
         <FoldArea top className="min-w-0">
+          {inPort && (
+            <FoldArea name="ready" className="mb-3 min-w-0">
+              <Button variant="secondary" onClick={() => setReadyOpen(true)} {...FOLD} aria-expanded={readyOpen} data-testid="fleets-ready-open">
+                {t('fleets.ready')}
+              </Button>
+            </FoldArea>
+          )}
           <div className="grid grid-cols-1 items-start gap-3 md:max-lg:grid-cols-2 md:max-lg:gap-4 lg:max-[1400px]:grid-cols-3 lg:max-[1400px]:gap-5 min-[1400px]:grid-cols-4 min-[1400px]:gap-6" data-testid="fleets-list">
             {fleets.length === 0 && <p className="text-t-body text-ink-muted">{t('fleets.noFleets')}</p>}
             {fleets.map((fleet) => (
@@ -99,9 +106,6 @@ function FleetsBody({ title }: { title: string }) {
                 nowMs={nowMs}
                 shipsOpen={openFleetId === fleet.id}
                 onShips={() => toggleShips(fleet.id)}
-                sendOpen={sendId === fleet.id}
-                onSend={(open) => setSendId(open ? fleet.id : null)}
-                jobs={jobs}
               />
             ))}
             {/* 0354: the room she has and how more opens; F5: a new fleet is made from here */}
@@ -113,6 +117,13 @@ function FleetsBody({ title }: { title: string }) {
           </FoldArea>
         </FoldArea>
         {newOpen && <NewFleetPage onClose={() => setNewOpen(false)} />}
+        {readyOpen && (
+          <DetailPage title={t('fleets.ready')} onClose={() => setReadyOpen(false)} data-testid="fleets-ready">
+            <div className="mx-auto w-full max-w-2xl">
+              <MakeReady fleetId={null} />
+            </div>
+          </DetailPage>
+        )}
         {openFleet !== null && (
           <DetailPage title={openFleet.name} onClose={closeFleet} data-testid="fleet-page">
             <FleetFold fleet={openFleet} openShipId={openShipId} onOpenShip={setOpenShipId} />
