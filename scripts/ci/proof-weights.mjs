@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// proof-weights.mjs — re-measure scripts/db/proof-weights.json from real "Migrations — apply proof" runs
+// proof-weights.mjs — re-measure scripts/ci/proof-weights.json from real "Migrations — apply proof" runs
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // WHY: migrations-apply-proof.yml cuts `pglite-gate (the rest)` into parts, and scripts/db/proof.mjs
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
-const OUT = path.join(ROOT, 'scripts', 'db', 'proof-weights.json')
+const OUT = path.join(ROOT, 'scripts', 'ci', 'proof-weights.json')
 
 const runs = process.argv.slice(2)
 if (runs.length === 0) {

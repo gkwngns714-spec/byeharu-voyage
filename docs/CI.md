@@ -226,7 +226,7 @@ A run takes as long as its slowest job, so the jobs must stay even.
   its failed tests a second time with both, for the uploaded report (`playwright-report-with-trace/`).
   That second run never changes the verdict.
 - **`pglite-gate (the rest)` is three jobs.** `scripts/db/proof.mjs --part=i/3` deals the proofs by
-  `scripts/db/proof-weights.json`; every part checks that the three parts hold every proof exactly
+  `scripts/ci/proof-weights.json`; every part checks that the three parts hold every proof exactly
   once. Re-measure with `node scripts/ci/proof-weights.mjs <run> <run> <run>`.
 
 ## The non-vacuity floors

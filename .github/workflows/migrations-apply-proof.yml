@@ -272,7 +272,7 @@ jobs:
   # the two named legs and for disposable-chain — it alone was this workflow's wall clock, and a
   # migration PR's. It is now three jobs, each running one part of the SAME list
   # (`--exclude=` the two named proofs, then `--part=i/3`): proof.mjs deals the listed proofs
-  # onto the parts by their measured seconds (scripts/db/proof-weights.json, re-measured with
+  # onto the parts by their measured seconds (scripts/ci/proof-weights.json, re-measured with
   # scripts/ci/proof-weights.mjs), and every part checks, before it runs a proof, that the three
   # parts together hold every listed proof exactly once — so a proof added tomorrow still lands
   # in exactly one of them BY CONSTRUCTION. Measured split: ~10 minutes of proofs per part.

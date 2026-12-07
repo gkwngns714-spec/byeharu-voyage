@@ -92,7 +92,7 @@ if (excludes.length) files = files.filter((f) => !excludes.some((x) => f.include
 // leg had grown to 225 proofs run one after another on one wasm Postgres — 27 to 44 minutes, the
 // whole wall clock of migrations-apply-proof — so that leg is now N jobs, each running one part.
 // NOTHING CAN FALL BETWEEN PARTS: every part computes the SAME deal from the SAME directory listing
-// (longest proof first onto the lightest part, by scripts/db/proof-weights.json's measured seconds;
+// (longest proof first onto the lightest part, by scripts/ci/proof-weights.json's measured seconds;
 // a proof with no weight is dealt at the default), and the deal is checked here, on every run, to
 // hold every listed proof exactly once before a single proof runs. A proof added tomorrow is in
 // the listing, so it is in exactly one part. Each proof still runs in its own rolled-back,
@@ -105,7 +105,7 @@ if (partArg) {
     console.error(`FAIL: ${partArg} — expected --part=i/N with 1 <= i <= N.`)
     process.exit(1)
   }
-  const weights = JSON.parse(await readFile(path.join(REPO_ROOT, 'scripts', 'db', 'proof-weights.json'), 'utf8'))
+  const weights = JSON.parse(await readFile(path.join(REPO_ROOT, 'scripts', 'ci', 'proof-weights.json'), 'utf8'))
   const secs = (f) => weights.seconds?.[f] ?? weights.defaultSeconds ?? 5
   const parts = Array.from({ length: n }, () => ({ seconds: 0, files: [] }))
   for (const f of [...files].sort((a, b) => secs(b) - secs(a) || (a < b ? -1 : 1))) {
