@@ -533,6 +533,17 @@ const TABLE = {
       { name: 'p_qty', type: 'numeric' },
     ],
   },
+  // 0568 (owner row 408, dark behind bring_home_enabled): bring a city's Storage home at one press. One of her fleets (`p_fleet`; null: the
+  // nearest free one) sails there, takes what fits, brings it to her home Storage, and the job (kind `fetch`) clears itself. No player id.
+  cmdBringHome: {
+    schema: 'cmd',
+    fn: 'bring_home',
+    mutates: true,
+    args: [
+      { name: 'p_port', type: 'uuid' },
+      { name: 'p_fleet', type: 'uuid' },
+    ],
+  },
   // 0496 (docs/design/hq-corp-2026-11-24.md A2.1, B3): HQ's worker list and one worker's options, each action in one served shape.
   // Reads; no switch of their own. world.actions prices (the server's quotes): asked when the Assign sheet opens, never on a timer.
   worldWorkers: { schema: 'world', fn: 'workers', args: [] },

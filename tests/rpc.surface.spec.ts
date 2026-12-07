@@ -1653,6 +1653,9 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // Leg 2): world.cargo() - no argument, no player id; her holds and Storages with their worth. A read. cmd.move_cargo(from, to, good,
       // qty) - no player id; both fleets hers, alongside in one port. The server lands first: the Cargo tab hooks them up after Leg 0.
       'worldCargo', 'cmdMoveCargo',
+      // Pin moved deliberately 2026-12-08 with migration 0568 (a city's Storage comes home at one press; owner row 408): cmd.bring_home(port,
+      // fleet) - no player id; fleet null = her nearest free fleet. Dark behind bring_home_enabled. The Cargo tab's press is its own PR.
+      'cmdBringHome',
       // Pin moved deliberately 2026-11-24 with migration 0496 (the workers and their actions): world.workers() - no argument, no player
       // id; her fleets and land party, each with her action in the one shape. world.actions(worker) - a row's id; only what the doors
       // would take, priced by the server's own quotes. Both READS. The server lands first: the HQ worker list (H1) hooks them up after.

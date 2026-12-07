@@ -113,6 +113,7 @@ export const hqDict = defineDict({
     jobFixed: 'Fixed run',
     jobLand: 'Land haul',
     jobRound: 'Rounds',
+    jobFetch: 'Bring home',
     jobWorking: 'Working',
     jobWaiting: 'Waiting',
     jobStopped: 'Stopped',
