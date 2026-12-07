@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { Bar, Button, Countdown, DetailPage, FOLD, FoldMark, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, Segmented, Skeleton, Stepper, Tray, goodIcon, type TrayDetent } from '../../../components/ui'
+import { Bar, Button, DetailPage, FOLD, FoldMark, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, Segmented, Skeleton, Stepper, Tray, goodIcon, type TrayDetent } from '../../../components/ui'
 import { fleetCrew } from '../../../domain/fleet'
 import { openHq, type HqAsk } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
-import { formatDucats, formatDucatsDelta, formatInt, formatRealShort, formatRelative, instantMs, formatMiles } from '../../../lib/format'
+import { formatArrival, formatDucats, formatDucatsDelta, formatInt, formatRealShort, formatRelative, instantMs, formatMiles } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { cmdLandHome, cmdLandSend, sentenceCase, type FleetJobParams, type FleetView, type Refusal, type WorkerAction as ServedAction } from '../../../lib/rpc'
 import { clearFleetJob, setFleetJob, useJobEdits } from '../../../live/useAwayReport'
@@ -670,7 +670,7 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
         <div className="mx-auto w-full max-w-2xl" data-worker={row.id} data-state={row.state}>
           {fleetOf && <FleetMap fleet={fleetOf} action={row.action} />}
           <Row label={<span data-testid="corp-sheet-action">{actionWord(row.action, t, names)}</span>} hairline={false}>
-            <Bar pct={fill} tone={row.state === 'stopped' ? 'danger' : 'accent'} label={t('corp.trip')} className="mt-1" figure={row.bar ? <Countdown untilMs={row.bar.toMs} nowMs={nowMs} className="text-t-caption tabular-nums text-ink-muted" /> : undefined} />
+            <Bar pct={fill} tone={row.state === 'stopped' ? 'danger' : 'accent'} label={t('corp.trip')} className="mt-1" figure={row.bar ? <span className="text-t-caption tabular-nums text-ink-muted">{formatArrival(row.bar.toMs, nowMs)}</span> : undefined} />
           </Row>
           {row.captain && <Row mark={<Icon name="captain" size={20} className="text-accent" />} label={row.captain.name} value={<span className="text-t-caption text-ink-muted">{row.captain.grade}</span>} />}
           {(rate.coin !== null || rate.goods !== null || rate.xp !== null) && (

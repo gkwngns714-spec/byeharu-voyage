@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Bar, Button, Figure, Icon, Row, Tray, TrayTitle, type TrayDetent, Clip } from '../../components/ui'
 import {
+  formatArrival,
   formatCountdown,
   formatDucatsDelta,
   formatFixed,
@@ -339,7 +340,7 @@ export function VoyageTray({
                 )
               }
             />
-            <Fact label={t('map.arrivesIn')} value={formatCountdown(voyage.etaMs - nowMs)} />
+            <Fact label={t('map.arrivesIn')} value={formatArrival(voyage.etaMs, nowMs)} />
             <Fact label={t('map.sailed')} value={`${formatInt(voyage.sailedNm)} / ${formatMiles(voyage.totalNm)}`} />
             {voyage.departedMs !== null && (
               <Fact label={t('map.atSea')} value={formatCountdown(nowMs - voyage.departedMs)} />

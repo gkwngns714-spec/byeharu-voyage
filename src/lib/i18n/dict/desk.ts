@@ -163,10 +163,8 @@ export const deskDict = defineDict({
     docked: 'Docked',
     noneAboard: 'None on board',
     avg: 'avg',
-    arrivesAt: 'arrives {t}',
     nextStop: 'next stop {city}',
     /** review 2026-12-06 (one clock): the time left, never a wall-clock instant: "in 4m" */
-    inTime: 'in {t}',
     // WHY A BUTTON WILL NOT PRESS, AND THE CARGO LIST ON SELL (owner row 231)
     whyNoBuyer: '{city} buys no {good} · pick another city',
     whyNoSeller: '{city} sells no {good} · pick another city',
@@ -317,7 +315,6 @@ export const deskDict = defineDict({
     docked: '정박 중',
     noneAboard: '적재 없음',
     avg: '평균',
-    arrivesAt: '{t} 도착',
     nextStop: '다음 기항 {city}',
     whyNoBuyer: '{city}: {good} 안 삼 · 다른 도시를 고르세요',
     whyNoSeller: '{city}: {good} 안 팖 · 다른 도시를 고르세요',
