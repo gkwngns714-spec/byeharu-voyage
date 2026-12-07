@@ -1,10 +1,10 @@
 import { useState } from 'react'
+import { CargoRows } from '../../components/goods'
 import {
   Bar,
   Button,
   Card,
   Chip,
-  CargoRows,
   Clip,
   Col,
   Cols,

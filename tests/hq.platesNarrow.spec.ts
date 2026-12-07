@@ -69,7 +69,7 @@ for (const size of [
     const put = page.getByTestId(`storage-put-${GOOD}`)
     await expect(put).toBeVisible({ timeout: 60_000 })
     await put.click()
-    const tray = page.getByTestId('storage-tray')
+    const tray = page.getByTestId('good-panel')
     await expect(tray).toBeVisible()
     await expect(tray).toHaveAttribute('data-tray-mode', 'side')
     await page.waitForTimeout(600)
