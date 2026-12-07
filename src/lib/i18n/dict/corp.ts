@@ -56,6 +56,7 @@ export const corpDict = defineDict({
     work: 'Work',
     run: 'Run',
     job: 'Job',
+    allJobs: 'All jobs · {n}',
     profit: 'Profit',
     cost: 'Cost',
     units: 'Units',

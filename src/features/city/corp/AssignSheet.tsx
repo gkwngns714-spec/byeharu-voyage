@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { Bar, Button, Countdown, DetailPage, FOLD, showFoldHead, FoldMark, Figure, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
+import { Bar, Button, Countdown, DetailPage, FOLD, showFoldHead, FoldMark, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, Segmented, Skeleton, Stepper, Tray, goodIcon, type TrayDetent } from '../../../components/ui'
 import { fleetCrew } from '../../../domain/fleet'
 import { openHq, type HqAsk } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
@@ -456,16 +456,59 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
   )
 }
 
+/** How many jobs the party's sheet lists itself: the best by the served XP an hour. The rest are one press away (All jobs). */
+const LAND_SHORT = 4
+
+/** The served jobs in the order of the served XP an hour, the best first (one without a rate last); ties keep the served order. */
+function byXpHour(options: readonly ServedAction[]): ServedAction[] {
+  return options
+    .map((o, i) => ({ o, i }))
+    .sort((a, b) => (b.o.xp_per_hour ?? -Infinity) - (a.o.xp_per_hour ?? -Infinity) || a.i - b.i)
+    .map((x) => x.o)
+}
+
+/** One job of the Land, a row: its mark, its name whole over its land, and its served XP an hour, which turns onto a line of its
+ *  own where the name leaves it no room. Every word stays inside the row. */
+function LandJobRow({ job, on, names, onPick }: { job: ServedAction; on: boolean; names: ActionNames; onPick: (id: string) => void }) {
+  const t = useT()
+  const category = useWorld((s) => s.goodByCode[job.good ?? '']?.category ?? '')
+  return (
+    <ChoiceRow on={on} turn onClick={() => onPick(job.id)} data-testid="corp-assign-job" data-job={job.action} data-xp-hour={job.xp_per_hour ?? undefined}>
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <Icon name={goodIcon(job.good ?? '', category)} size={20} aria-hidden className="shrink-0 text-accent" />
+        <span className="min-w-min flex-1">
+          <span className={`block ${KEEP_WORDS_CLASS} text-t-body text-ink`}>{names.good(job.good ?? '')}</span>
+          <span className="block break-words text-t-caption text-ink-faint">{names.region(job.home ? null : (job.region ?? null))}</span>
+        </span>
+      </span>
+      {job.xp_per_hour !== null && <span className="ml-auto shrink-0 whitespace-nowrap text-t-label tabular-nums text-ink">{t('corp.xpHour', { n: formatInt(job.xp_per_hour) })}</span>}
+    </ChoiceRow>
+  )
+}
+
+// THE PARTY'S JOBS, SHORT (owner row 407, 2026-12-07: *"there comes a list words that are outside boxes and again, a long list that goes
+// too far"*). The sheet drew EVERY job the server offers as a tile in a field: a company of high levels is offered the whole catalogue,
+// so the field ran thousands of pixels down HQ, and in a phone's half-width tile a long name pushed its figure out of the tile. Now:
+//   * the sheet lists the best few by the served XP an hour (LAND_SHORT), one row each, a fixed height whatever she presses;
+//   * the rest are one press away: "All jobs · n" opens the panel at the window's right edge (Tray `side`), every job in the same
+//     order; a press there picks the job and the panel slides back, and the foot says its terms over Assign;
+//   * the foot stands in the sheet under the list (assignParts.tsx `short`), never over a row;
+//   * a job picked from the panel is not moved into the short list (nothing above the press re-flows): All jobs wears the ring.
 function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
   const t = useT()
   const refresh = useWorld((s) => s.refresh)
-  const goods = useWorld((s) => s.goodByCode)
   const [picked, setPicked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
-  // only what the server would take now, in the served order
-  const jobs = view.options.filter((o) => o.action !== undefined)
+  const [all, setAll] = useState<TrayDetent>('closed')
+  // only what the server would take now, the best served XP an hour first
+  const jobs = useMemo(() => byXpHour(view.options.filter((o) => o.action !== undefined)), [view.options])
+  const short = jobs.slice(0, LAND_SHORT)
   const job = jobs.find((o) => o.id === picked) ?? null
+  const pick = (id: string) => {
+    setPicked(id)
+    setRefusal(null)
+  }
   const send = () => {
     if (busy || !job?.action) return
     setBusy(true)
@@ -483,6 +526,7 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
     })()
   }
   const rate = job ? rateWords({ perHour: job.per_hour, xpPerHour: job.xp_per_hour, itemsPerHour: job.items_per_hour, basis: job.basis }, t) : null
+  const allWord = t('corp.allJobs', { n: formatInt(jobs.length) })
   return (
     <div data-testid="corp-assign-land" data-options={jobs.length}>
       {view.closed ? (
@@ -496,32 +540,38 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
               {t('corp.noRun')}
             </Note>
           ) : (
-            <TileField>
-              {jobs.map((o) => (
-                <Tile
-                  key={o.id}
-                  tap="whole"
-                  state="rest"
-                  aria-pressed={o.id === picked}
-                  className={o.id === picked ? 'ring-1 ring-inset ring-accent' : ''}
-                  mark={<Icon name={goodIcon(o.good ?? '', goods[o.good ?? '']?.category ?? '')} size={22} className="text-accent" />}
-                  name={names.good(o.good ?? '')}
-                  meta={names.region(o.home ? null : (o.region ?? null))}
-                  figure={o.xp_per_hour !== null ? <span className="text-t-label tabular-nums text-ink">{t('corp.xpHour', { n: formatInt(o.xp_per_hour) })}</span> : undefined}
-                  onClick={() => {
-                    setPicked(o.id)
-                    setRefusal(null)
-                  }}
-                  data-testid="corp-assign-job"
-                  data-job={o.action}
-                  data-xp-hour={o.xp_per_hour ?? undefined}
-                />
+            <div className="flex flex-col gap-1" data-testid="corp-assign-jobs">
+              {short.map((o) => (
+                <LandJobRow key={o.id} job={o} on={o.id === picked} names={names} onPick={pick} />
               ))}
-            </TileField>
+              {jobs.length > short.length && (
+                <ChoiceRow on={job !== null && !short.includes(job)} onClick={() => setAll('full')} aria-haspopup="dialog" data-testid="corp-assign-all">
+                  <span className="min-w-0 break-words text-t-body text-ink-muted">{allWord}</span>
+                  <Icon name="chevron" size={18} aria-hidden className="shrink-0 text-ink-muted" />
+                </ChoiceRow>
+              )}
+            </div>
           )}
         </Step>
       )}
+      <Tray detent={all} onDetentChange={setAll} title={allWord} mode="side" data-testid="corp-assign-all-tray">
+        <div className="flex flex-col gap-1 pb-4" data-testid="corp-assign-all-jobs">
+          {jobs.map((o) => (
+            <LandJobRow
+              key={o.id}
+              job={o}
+              on={o.id === picked}
+              names={names}
+              onPick={(id) => {
+                pick(id)
+                setAll('closed')
+              }}
+            />
+          ))}
+        </div>
+      </Tray>
       <Foot
+        short
         refusal={refusal}
         figures={
           job && (
