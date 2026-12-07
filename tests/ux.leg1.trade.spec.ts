@@ -187,6 +187,12 @@ for (const size of SIZES) {
       await expect(page.getByTestId('sell-bill-total').locator('[data-figure]')).toHaveText(/\d/)
       await expect(page.getByTestId('sell-bill-tax').locator('[data-figure]')).toHaveText(/\d/)
       await expect(page.getByTestId('sell-bill-profit').locator('[data-figure]')).toHaveText(/\d/)
+      // the bill's profit is the trip's one profit (the sold lines' own `trip_net`, 0564), with what it has paid beside it
+      await expect(page.getByTestId('sell-bill-wages').locator('[data-figure]')).toHaveText(/\d/)
+      await expect(page.getByTestId('sell-bill-dock').locator('[data-figure]')).toHaveText(/\d/)
+      const each = await page.getByTestId('sell-line-profit').evaluateAll((es) => es.map((e) => Number(e.getAttribute('data-profit'))))
+      expect(each.length, 'a sold line has no profit of its own').toBe(2)
+      expect(Number(await page.getByTestId('sell-bill').getAttribute('data-profit')), "the bill's profit is not its lines'").toBe(each[0] + each[1])
       await expect(page.getByTestId('sell-line-paid').first()).toHaveText(/paid \d/)
       expect((await sell.boundingBox())!.y, '"Sell all" is not above the hold\'s lines').toBeLessThan(phone ? (await lines.first().boundingBox())!.y : 9e9)
       if (phone) {

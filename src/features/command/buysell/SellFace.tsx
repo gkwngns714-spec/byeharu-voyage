@@ -7,7 +7,7 @@ import type { FleetView } from '../../../lib/rpc'
 import { seaWallOf } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { BargainPress } from './BargainPress'
-import { billMoney as money, billSigned as signed, purseMove } from './billRules'
+import { billMoney as money, billSigned as signed, purseMove, soldSum } from './billRules'
 import { BillLine, HoldAfter } from './faceParts'
 import { UsualPct } from './UsualPct'
 import type { SellSheet } from './useSellSheet'
@@ -17,7 +17,7 @@ import type { SellSheet } from './useSellSheet'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // Where she lies, the Sell face opens on her hold: every good ticked at all she carries of it, ONE bill (the gain or loss against what
-// she paid, the tax, what she gets) and ONE press at the top, "Sell all". A good unticked, or its count set lower, stays aboard. The
+// she paid: the trip's one profit, with its tax, wages and dock fee; what she gets) and ONE press at the top, "Sell all". A good unticked, or its count set lower, stays aboard. The
 // press sends the ticked lines through the one door that answers each line (`cmd.trade_each`, 0564): a line the city will not take
 // stays on the face with the server's own reason, and the rest are sold.
 //
@@ -35,7 +35,13 @@ export function SellBill({ fleet, sheet }: { fleet: FleetView; sheet: SellSheet 
   const { preview, lines } = sheet
   const r = preview.receipt
   const waiting = lines.length > 0 && r === null && preview.pending
-  const profit = r?.totals.profit ?? null
+  // THE ONE PROFIT (0474 / 0490): each sold line's own `trip_net`, the figure the arrival card and the Report print; and what it has
+  // already paid: the profit tax, the wages and the dock fee of her call, as the sale itself answered them (billRules `soldSum`)
+  const profit = soldSum(r, 'trip_net')
+  const cut = (key: 'tax' | 'wages' | 'dock_fee') => {
+    const n = soldSum(r, key)
+    return n === null ? null : signed(-n)
+  }
   // its own words with nothing ticked too ("Sell 0 goods"): the face's switch already reads "Sell" (one label, one control)
   const label = sheet.all ? t('desk.sellAll') : t('desk.sellGoods', { n: formatInt(lines.length), count: lines.length })
   return (
@@ -50,7 +56,9 @@ export function SellBill({ fleet, sheet }: { fleet: FleetView; sheet: SellSheet 
           dim={preview.pending}
           data-testid="sell-bill-profit"
         />
-        <BillLine label={t('desk.tax')} value={r ? signed(-r.totals.tax) : null} waiting={waiting} dim={preview.pending} data-testid="sell-bill-tax" />
+        <BillLine label={t('desk.tax')} value={cut('tax')} waiting={waiting} dim={preview.pending} data-testid="sell-bill-tax" />
+        <BillLine label={t('desk.wages')} value={cut('wages')} waiting={waiting} dim={preview.pending} data-testid="sell-bill-wages" />
+        <BillLine label={t('desk.dockFee')} value={cut('dock_fee')} waiting={waiting} dim={preview.pending} data-testid="sell-bill-dock" />
         <BillLine label={t('desk.youGet')} value={r ? money(purseMove(r)) : null} total waiting={waiting} dim={preview.pending} data-testid="sell-bill-total" />
       </Paper>
       <Button
@@ -138,9 +146,10 @@ function SellLine({ fleet, r, sheet, open, onOpen }: { fleet: FleetView; r: Trad
                 <b className={`text-t-body tabular-nums text-ink transition-opacity ${dim ? 'opacity-60' : ''}`} data-testid="sell-line-total">
                   {money(line.total)}
                 </b>
-                {line.profit !== null && (
-                  <span className={`text-t-caption font-semibold tabular-nums transition-opacity ${line.profit < 0 ? 'text-danger' : 'text-success'} ${dim ? 'opacity-60' : ''}`} data-testid="sell-line-profit" data-profit={line.profit}>
-                    {signed(line.profit)}
+                {/* the line's own profit of the trip (`trip_net`, served: after its tax, wages and dock fee) */}
+                {line.trip_net !== null && (
+                  <span className={`text-t-caption font-semibold tabular-nums transition-opacity ${line.trip_net < 0 ? 'text-danger' : 'text-success'} ${dim ? 'opacity-60' : ''}`} data-testid="sell-line-profit" data-profit={line.trip_net}>
+                    {signed(line.trip_net)}
                   </span>
                 )}
               </>

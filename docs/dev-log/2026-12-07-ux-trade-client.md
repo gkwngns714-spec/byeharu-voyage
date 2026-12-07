@@ -17,8 +17,8 @@ Trade has two faces, **Buy** and **Sell**, one switch over the goods (`FaceTabs`
   press is on the first screen and a good added moves nothing above it. On the desk the basket stands over the bill once it holds a
   good (empty, it draws nothing there: the bill keeps its place and its press on the glass on arrival, `tests/trade.port.spec.ts`).
   A good's row or crate still opens its bill (the trip Buy & sell, Sail & buy), as before.
-- **Sell.** Where she lies it opens on her hold: every good ticked at all she carries, ONE bill (Profit or Loss against what she paid,
-  Tax, You get), and "Sell all" at the head. A good unticked, or its count set lower (press the line), stays aboard; the press then
+- **Sell.** Where she lies it opens on her hold: every good ticked at all she carries, ONE bill (Profit or Loss: the trip's one profit; Tax, Wages, Dock
+  fee; You get), and "Sell all" at the head. A good unticked, or its count set lower (press the line), stays aboard; the press then
   reads "Sell 2 goods". A line the city will not take stays on the face with the server's own reason and the rest are sold. A line over
   the day's allowance of its good carries its fix: one press, "Sell 210", sets it to what the city still takes today.
   Under the lines: **Other cities**, where each good sells elsewhere (`CargoBest`, as before, without its "Here" row).
@@ -83,13 +83,12 @@ only those (Trade and HQ's sheet).
 ## Not built here, and one thing for the server PR
 
 - The mock's line "Iron sells at a loss here. Best known: Famagusta." is Leg 3 (Prices).
-- **The hold's bill cannot show THE ONE PROFIT (0474 / 0490, `trip_net`).** `cmd.run_manifest`'s receipt line carries `profit` (0081:
-  the proceeds less what she paid) but not `trip_net`, `wages`, `dock_fee` or the profit tax, which the one-good Sell bill read from
-  `cmd.preview`. So the Sell face's "Profit" is the gain against what she paid; after a voyage, when wages or a dock fee are due with
-  the sale, it can stand above the figure the arrival card and Report print. "You get" is right either way (it is the purse's own
-  movement). To close it, the runner's sell line would forward `trip_net`, `wages`, `dock_fee` and `tax` (four keys from
-  `cmd.do_sell`'s own answer) and the totals their sum; the face would then print `trip_net`. Not done here: this PR changes no
-  migration.
+- **The hold's bill prints THE ONE PROFIT (0474 / 0490, `trip_net`).** First built on the receipt's `profit` (0081: the proceeds less
+  what she paid), which could stand above the figure the arrival card and Report print once wages or a dock fee were due with the
+  sale. The server half then forwarded the sale's own figures on every sold line (#954, 9580a0fd: `trip_net`, `tax`, `wages`,
+  `dock_fee`). The face now prints them: each line's gain or loss is its `trip_net`; the bill's Profit / Loss, Tax, Wages and Dock
+  fee are the sold lines' own figures added up (`billRules.ts` `soldSum`; the receipt carries no total of them, and no figure is taken
+  from another here). "You get" stays the purse's own movement.
 
 ## Checks
 
