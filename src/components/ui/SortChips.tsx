@@ -5,7 +5,7 @@ import { Chip } from './Chip'
 // One row of chips over a long list: the lit one is the order the list stands in. A press only changes the order (it is her press;
 // nothing sorts itself afterwards). THE CHIPS WRAP: a row too long for the glass goes to a second line, it never scrolls sideways.
 // The choice is the caller's (`useSortChoice`, filterState.ts, which keeps it across reloads). One recipe for every sorted list:
-// Trade's goods, Fleets, Stats > Markets, and the Cargo tab when it lands.
+// Trade's goods, Fleets, Stats > Markets and the Cargo tab.
 
 export interface SortOption<T extends string = string> {
   id: T

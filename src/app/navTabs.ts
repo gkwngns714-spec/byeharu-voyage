@@ -140,13 +140,20 @@ const ALL_TABS: readonly (NavTab & {
   // now: its own cell, one press from everywhere, and HOME_TAB. The route is still `/command` (old links,
   // FLEETS' "Command her"); the word is "Trade", the desk's own first face. Bar: HQ · Trade · Fleets · Map · Menu.
   { to: '/command', label: 'Trade', icon: 'scales', enabled: true },
+  // CARGO (owner row 406, Leg 2, 2026-12-07; his decision 1: "Cargo is its OWN TAB"): everything her company holds, where it lies and
+  // what it is worth; a good's press opens the one good panel (live/GoodPanel.tsx). Its own cell after Trade, on the bar and the rail.
+  // The phone's bar is HQ · Trade · Cargo · Fleets · Map · Menu: six cells, and Land gave its cell up for it (below).
+  { to: '/cargo', label: 'Cargo', icon: 'crate', enabled: true },
   { to: '/fleets', label: 'Fleets', icon: 'ship', enabled: true },
   { to: '/map', label: 'Map', icon: 'chart', enabled: true },
   // LAND (owner, 2026-11-16: *"sending expeditions to land site (mountains), for minerals like rs3"*; docs/design/land-2026-11.md 6.7).
   // The party ashore and its skills: its OWN cell, like Map, after the sea's loop. SHIPPED DARK (0455): on the bar only while the
   // world serves `land_enabled` true, so until the owner lights it the bar is the six cells nav.geometry.spec measures. Lit, the
   // phone's bar is seven cells: 320 / 7 = 45.7 px, over the 44-px reach floor (tests/land.party.spec.ts measures it).
-  { to: '/land', label: 'Land', icon: 'mountain', enabled: true, served: 'land_enabled' },
+  // IN THE MENU ON A PHONE since 2026-12-07 (owner row 406, his decision 1: "Land moves into Menu, badged when a collect waits"): the
+  // bar's sixth cell is Cargo's. The rail has the room, so there Land keeps its own cell (`rail: 0`, before You). Its Menu tile and
+  // the Menu cell (or its rail cell) wear a dot while a collect waits (NavBar.tsx).
+  { to: '/land', label: 'Land', icon: 'mountain', enabled: true, served: 'land_enabled', group: 'cabin', rail: 0 },
   // OFFICE (2026-11-16 to 2026-12-05): its faces stand on HQ (Invest and Report as HQ's sheets, the city's buildings as HQ's doors);
   // the route is gone (renewal slice 3), and an old /office link opens HOME_TAB.
   // STATS (owner, 2026-10-20) moved INTO the Menu on 2026-11-11 (S1): the top bar is for the loop you play
@@ -240,10 +247,10 @@ function buildCells(wide: boolean, lit: LitSwitches): readonly NavCell[] {
   return cells
 }
 
-/** The PHONE BAR's cells: HQ · Trade · Fleets · Map · (Land, lit) · Menu, with You and Stats inside the Menu. */
+/** The PHONE BAR's cells: HQ · Trade · Cargo · Fleets · Map · Menu, with (Land, lit) · You and Stats inside the Menu. */
 export const NAV_CELLS: readonly NavCell[] = buildCells(false, NONE_LIT)
 
-/** The WIDE RAIL's cells: HQ · Trade · Fleets · Map · (Land, lit) · You · Stats · Menu, the Menu without those two. */
+/** The WIDE RAIL's cells: HQ · Trade · Cargo · Fleets · Map · (Land, lit) · You · Stats · Menu, the Menu without those three. */
 export const NAV_RAIL_CELLS: readonly NavCell[] = buildCells(true, NONE_LIT)
 
 /** What the nav draws on this glass: the rail's cells from `lg` (`useWide()`), the bar's below it; a switched tab (`served`) only

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { CargoBar, CargoRows, Figure, Icon, Row, SheetSection, SkillTile } from '../../../components/ui'
+import { CargoRows } from '../../../components/goods'
+import { CargoBar, Figure, Icon, Row, SheetSection, SkillTile } from '../../../components/ui'
 import { fleetCargo, fleetCrew, fleetHoldBreakdown, fleetHoldTotal, fleetHoldUsed } from '../../../domain/fleet'
 import { formatFixed, formatInt, formatPrice } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'

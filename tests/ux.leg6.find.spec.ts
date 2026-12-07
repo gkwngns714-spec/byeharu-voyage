@@ -303,11 +303,19 @@ for (const size of SIZES) {
 
       // K1: 1 to 6 are the nav's cells as they stand
       const cells = await page.getByTestId('nav-bar').locator('[data-testid^="nav-cell-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('nav-cell-', '')))
-      expect(cells.slice(0, 4)).toEqual(['/city', '/command', '/fleets', '/map'])
+      // (the Cargo tab, #962, stands third)
+      expect(cells.slice(0, 4)).toEqual(['/city', '/command', '/cargo', '/fleets'])
       await page.keyboard.press('3')
-      await expect(page).toHaveURL(/\/fleets$/)
+      await expect(page).toHaveURL(/\/cargo$/)
+      // the Cargo tab's sort chips (S: the dearest first, by name), the same chips as Trade's and Fleets'
+      const csort = page.getByTestId('cargo-sort')
+      await expect(csort).toHaveAttribute('data-sort', 'value', { timeout: 120_000 })
+      await csort.getByTestId('sort-name').click()
+      await expect(csort).toHaveAttribute('data-sort', 'name')
+      await csort.getByTestId('sort-value').click()
+      await expect(csort).toHaveAttribute('data-sort', 'value')
       await page.keyboard.press('4')
-      await expect(page).toHaveURL(/\/map$/)
+      await expect(page).toHaveURL(/\/fleets$/)
       await page.keyboard.press('1')
       await expect(page).toHaveURL(/\/city/)
       await ready(page)

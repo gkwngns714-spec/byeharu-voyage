@@ -84,7 +84,6 @@ export { Tile, TileField, type TileState } from './Tile'
 //    rows, an officer, a skill — moved out of FLEETS, the Codex and the Academy so a merchant's
 //    sheet prints the SAME shapes. Pure props: the callers derive, these print.
 export { ShipPowerLine, ShipTile } from './ShipTile'
-export { CargoRows } from './CargoRows'
 export { OfficerTile } from './OfficerTile'
 export { SkillTile } from './SkillTile'
 //    A CAPTAIN'S PORTRAIT PLATE and THE RING a level fills around its mark (the visual overhaul's slice 6): pure props, drawn inline.

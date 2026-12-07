@@ -76,6 +76,7 @@ export const cityDict = defineDict({
     storage: 'Storage',
     cargo: 'Cargo',
     cargoEmpty: 'Empty',
+    seeAll: 'See all',
     recipes: 'Recipes',
     finished: 'Finished',
     noneFinished: 'None yet',

@@ -6,6 +6,7 @@ export const shellDict = defineDict({
     tab_HQ: 'HQ',
     tab_Menu: 'Menu',
     tab_Trade: 'Trade',
+    tab_Cargo: 'Cargo',
     tab_Fleets: 'Fleets',
     tab_Map: 'Map',
     tab_Land: 'Land',
@@ -27,6 +28,7 @@ export const shellDict = defineDict({
     findFleets: 'Fleets',
     findPrices: 'Prices',
     findNone: 'Nothing found',
+    collectWaits: 'Collect waits',
     // the skip link, and the refusal a broken screen draws (ErrorBoundary)
     now: 'now',
     skip: 'Skip bar',

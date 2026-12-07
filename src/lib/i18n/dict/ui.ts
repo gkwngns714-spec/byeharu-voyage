@@ -141,6 +141,7 @@ export const uiDict = defineDict({
     sortName: 'Name',
     sortIdle: 'Idle first',
     sortPlace: 'Place',
+    sortValue: 'Value',
     // a figure not landed yet (Wait): what a screen reader hears
     waiting: 'Loading',
   },
