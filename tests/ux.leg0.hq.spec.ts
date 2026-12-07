@@ -12,7 +12,7 @@ import { SECOND_FLEET_SQL } from './twoFleets.fixture'
 //   H2  ASSIGN IS SAID, AND THE VIEW IS HER ROW: one line names the fleet; her row is on the glass.
 //   H3  HER SHEET'S BILL DRAWS NO EMPTY TABLE: "Each / Total" stand only over a figure.
 //   H4  CHANGE OPENS ASSIGN AT ITS HEAD, under her own row.
-//   F1  (phone) A FLEET'S FOLD IS BROUGHT ONTO THE GLASS when her card is pressed low on it.
+//   F1  (phone) A FLEET PRESSED SHOWS IT WHERE SHE PRESSED: her picture's mark turns; the page is not moved (fleets.design law h).
 //   S1  A TAB KEEPS ITS PLACE: HQ scrolled, another tab, back: where she was.
 //   S2  HISTORY IS DATED BY THE GAME'S CLOCK, as the top bar is.
 //   N1  THE FLEET IS NAMED on the Inn's crew fold.
@@ -151,21 +151,29 @@ for (const size of SIZES) {
     })
 
     if (phone) {
-      test('phone: a fleet card pressed low on the glass: her fold is brought onto it', async ({ page, request, baseURL }) => {
+      test('phone: a fleet pressed: her picture stands still, its mark turns, her fold opens under her card', async ({ page, request, baseURL }) => {
         test.setTimeout(300_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
         await page.goto('fleets')
         await ready(page)
-        const row = page.getByTestId('fleet-card').nth(1).getByTestId('fleet-row')
+        const card = page.getByTestId('fleet-card').nth(1)
+        const row = card.getByTestId('fleet-row')
         await expect(row).toBeVisible({ timeout: 120_000 })
         const at = await boxOf(row)
+        const mark = row.getByTestId('fleet-row-mark')
+        await expect(mark, 'her picture wears no fold mark').toBeVisible()
         await row.click({ position: { x: at.width / 2, y: 10 } })
         const fold = page.getByTestId('fleet-page')
         await expect(fold).toBeVisible({ timeout: 30_000 })
+        await expect(row, 'the press is not shown on her picture').toHaveAttribute('aria-expanded', 'true')
+        // the page is not moved for her fold (tests/fleets.design.spec.ts law h), now or a moment later
+        await page.waitForTimeout(800)
+        expect(await boxOf(row), 'the pressed picture moved').toEqual(at)
+        expect((await boxOf(fold)).y, 'her fold is not under her card').toBeGreaterThanOrEqual((await boxOf(card)).y + (await boxOf(card)).height - 1)
         const glass = await glassOf(page)
-        await expect.poll(async () => { const b = await fold.boundingBox(); return b !== null && b.y + Math.min(b.height, 120) <= glass.bottom }, { message: 'her fold stands under the glass', timeout: 10_000 }).toBe(true)
-        expect((await boxOf(row)).y + 10, 'the card she pressed left the glass').toBeGreaterThanOrEqual(glass.top)
+        const m = await boxOf(mark)
+        expect(m.y >= glass.top && m.y + m.height <= glass.bottom, 'the turned mark is not on the glass').toBe(true)
       })
     }
   })

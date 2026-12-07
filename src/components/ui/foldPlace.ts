@@ -172,6 +172,10 @@ function glassOf(scroller: HTMLElement): { top: number; bottom: number } {
  *  Returns the pixels it scrolled (0: nothing). */
 export function revealOpened(el: HTMLElement, trigger: HTMLElement | null): number {
   if (!trigger?.isConnected || !el.isConnected) return 0
+  // A CONTROL THAT MUST STAND STILL (`data-fold-still`: a fleet's picture on Fleets, tests/fleets.design.spec.ts law h: a press on her
+  // picture moves nothing at or above it). Its fold opens under her card and the page is not scrolled for it; the control itself
+  // shows that it is open (its mark turns), and the page is hers to scroll.
+  if (trigger.hasAttribute('data-fold-still')) return 0
   const scroller = scrollerOf(el)
   const glass = glassOf(scroller)
   const box = el.getBoundingClientRect()
