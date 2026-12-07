@@ -5343,6 +5343,53 @@ export interface History<P> {
   points: P[]
 }
 
+/** 0561 `world.report_log(before, limit)`: one trade line of a stop, a line a good. `good` is the served NAME (as a ledger event's). */
+export interface ReportLogTrade {
+  good: string
+  qty: number
+  /** total / qty, to the hundredth. */
+  each: number
+  total: number
+  /** A sale's profit (sale less cost) as its own event said it; null when the event said none. Absent on a buy. */
+  profit?: number | null
+}
+
+/** Other money of a stop, summed by ledger kind (TAX, PORT_FEE, WAGES, PROVISION, ...); `word` is the server's own word for the kind. */
+export interface ReportLogMoney {
+  kind: string
+  word: string
+  ducats: number
+}
+
+/** One stop of the voyage log: a fleet's arrival at a harbour (or where she started, before her first voyage), and what was done there. */
+export interface ReportLogStop {
+  kind: 'arrival' | 'start'
+  /** The voyage that brought her; null for a start. */
+  voyage: string | null
+  fleet_id: string
+  fleet: string
+  /** Null for an arrival at a point of open sea. */
+  port: { code: string; name: string } | null
+  from: { code: string; name: string } | null
+  departed_at: string | null
+  /** When she arrived (a start: when the fleet was made). ISO. */
+  at: string
+  nm: number | null
+  /** The leg's days that were not quiet, by kind (STORM, PIRATES, ...), in the order met. */
+  sea: string[]
+  bought: ReportLogTrade[]
+  sold: ReportLogTrade[]
+  money: ReportLogMoney[]
+}
+
+/** 0561 `world.report_log(before, limit)`: her fleets' last stops, newest first. `next_before` asks the older page; null when none. */
+export interface ReportLog {
+  now: string
+  limit: number
+  stops: ReportLogStop[]
+  next_before: string | null
+}
+
 /** The report's three spans, in real UTC days (0317). */
 export type ReportSpan = 'day' | 'week' | 'all'
 
