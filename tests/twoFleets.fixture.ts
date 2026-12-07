@@ -16,9 +16,8 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 export const SECOND_FLEET = 'Segunda'
 
-export function twoFleets(): Promise<Buffer> {
-  return patchedWorldImage('two-fleets', async (pg) => {
-    await pg.exec(`
+/** The patch itself, for a world that needs the second fleet AND another patch (tests/hqLit.fixture.ts `also`). */
+export const SECOND_FLEET_SQL = `
       create function public.spec_second_fleet() returns trigger
       language plpgsql security definer set search_path = public, pg_temp as $$
       declare
@@ -38,7 +37,11 @@ export function twoFleets(): Promise<Buffer> {
       end $$;
       create trigger spec_second_fleet after insert on public.ships
         for each row when (new.is_flagship) execute function public.spec_second_fleet();
-    `)
+    `
+
+export function twoFleets(): Promise<Buffer> {
+  return patchedWorldImage('two-fleets', async (pg) => {
+    await pg.exec(SECOND_FLEET_SQL)
   })
 }
 

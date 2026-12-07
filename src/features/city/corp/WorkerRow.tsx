@@ -1,4 +1,5 @@
 import { Bar, Countdown, FleetPicture, FOLD, FoldMark, Icon, KEEP_WORDS_CLASS, Portrait, StateGlyph } from '../../../components/ui'
+import { formatArrival } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
 import { actionWord, figureWord, rateWords, rowHalted, rowMends, stateWord, type ActionNames, type WorkerRow as Row } from './workerRows'
@@ -91,7 +92,7 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
           </span>
           <span className="h-[1.125rem] w-12 shrink-0 text-right text-t-caption tabular-nums text-ink-muted" data-testid="corp-worker-clock">
             {/* under way: the clock to her arrival; waiting for a price (0497): the clock to the server's next ask, as served */}
-            {row.bar ? <Countdown untilMs={row.bar.toMs} nowMs={nowMs} /> : row.wait && row.wait.retryMs > nowMs ? <span data-testid="corp-worker-retry"><Countdown untilMs={row.wait.retryMs} nowMs={nowMs} /></span> : null}
+            {row.bar ? <span data-testid="corp-worker-due">{formatArrival(row.bar.toMs, nowMs)}</span> : row.wait && row.wait.retryMs > nowMs ? <span data-testid="corp-worker-retry"><Countdown untilMs={row.wait.retryMs} nowMs={nowMs} /></span> : null}
           </span>
         </span>
       </span>

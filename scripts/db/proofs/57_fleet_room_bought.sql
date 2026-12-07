@@ -41,6 +41,9 @@ declare
   h      record;
   i      int;
 begin
+  -- 0556 moved fleet_room_prices to [20000, 150000, 600000] (proof 259 holds those). This proof was written for TWO prices, and what it
+  -- proves is the ladder's rule, not its figures: it sets the two it was written for, for this transaction.
+  update public.world_config set value = '[60000, 1000000]'::jsonb where key = 'fleet_room_prices';
   -- 0370 lit fleet room in the chain. This proof starts from the dark world it was written for: the switch is set back here, for this rolled-back transaction only.
   update public.world_config set value = 'false'::jsonb where key = 'fleet_room_bite';
   if public.fleet_room_on() then
