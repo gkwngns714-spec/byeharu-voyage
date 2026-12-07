@@ -6,7 +6,7 @@
 -- @pass LJ_NOBUY   run_guard lit, a paying half load, a purse that bears no BUY: the BUY is left out and she goes
 -- @pass LJ_HOME    bring home: the shed holds exactly her load: no BUY, she brings it; the shed full and her load aboard: she waits, not stopped; nothing aboard: E_SHED_FULL as 0492
 -- @pass LJ_FITS    the shed has room for a part of her load: she waits (a STORE is whole or refused), not stopped
--- @pass LJ_HOLD    the stores in the hold: the run buys beside its stores, loses her flagship, is mended, and sails with that load
+-- @pass LJ_HOLD    the stores in the hold: the run's own lines buy beside its stores, she loses her flagship before the sail, is mended, and sails with that load
 -- @pass LJ_HAUL    a haul whose good changed: the old load is stored first; with the new good in the shed and room aboard, as before
 -- @pass LJ_SET     passive settings lit: the same laden run goes on; a stop_profit over what it leaves stops it
 -- @pass LJ_EMPTY   nothing aboard: the quote is 0498's to the letter (one unit, all, none), and the plan buys as before
@@ -191,16 +191,16 @@ begin
   update public.port_goods pg set stock = 0, affinity = 3 where pg.good_id = v_g and pg.port_id = v_set;
   update public.fleet_jobs set kind = 'fixed', params = jsonb_build_object('good', v_c, 'buy', 'LIS', 'sell', 'SET', 'stops', '[]'::jsonb), last_plan = null, next_at = null, last = null, paused_reason = null where fleet_id = v_f;
   delete from public.orders o where o.fleet_id = v_f;
-  create function pg_temp.wreck_243() returns trigger language plpgsql as $f$
-  begin
-    update public.ships set durability = 0 where fleet_id = new.fleet_id and is_flagship;
-    return null;
-  end $f$;
-  create trigger wreck_243 after insert on public.orders for each row when (new.verb = 'SAIL') execute function pg_temp.wreck_243();
-  call public.tick_fleet_jobs(false);
-  drop trigger wreck_243 on public.orders;
-  if public.fleet_cargo_qty(v_f, v_c) < 1 or not exists (select 1 from public.orders o where o.fleet_id = v_f and o.error_code = 'E_FLAGSHIP_DISABLED') then
-    raise exception 'LJ_HOLD: the scene: %', (select jsonb_agg(jsonb_build_array(o.raw_text, o.status, o.error_code)) from public.orders o where o.fleet_id = v_f);
+  -- her load and her stores taken on by the run's own lines before its SAIL (the plan's, through the door, as her), then her flagship lost
+  -- before the sail. (Until 0555 the scene was one run whose SAIL was refused with the cargo aboard; cmd.issue_lines now takes such a run
+  -- back whole: proof 242 LD_WHOLE, proof 255.)
+  v_p := public.fleet_job_plan(v_f);
+  v_p := cmd.issue_lines(v_f, (select jsonb_agg(l.v order by l.i) from jsonb_array_elements(v_p->'lines') with ordinality l(v, i)
+                                where l.i < (select min(x.i) from jsonb_array_elements(v_p->'lines') with ordinality x(v, i) where x.v->>'text' like 'SAIL %')), null);
+  update public.ships set durability = 0 where fleet_id = v_f and is_flagship;
+  if public.fleet_cargo_qty(v_f, v_c) < 1 or public.fleet_unfit(v_f)->>'code' is distinct from 'E_FLAGSHIP_DISABLED'
+     or (select sum(s.water_t + s.food_t) from public.ships s where s.fleet_id = v_f) <= 0 then
+    raise exception 'LJ_HOLD: the scene: % / %', left(v_p::text, 400), (select jsonb_agg(jsonb_build_array(o.raw_text, o.status, o.error_code)) from public.orders o where o.fleet_id = v_f);
   end if;
   v_u := public.fleet_cargo_qty(v_f, v_c);
   call public.tick_fleet_jobs(false);
