@@ -1,0 +1,27 @@
+-- ROLLBACK DRAFT for 0558 (the quiet seas rest; the test companies are closed). NOT a migration and NOT run by anything: the owner's, forward only.
+-- QUICK (lit, and something is wrong): the switch off. Every fleet is asked again at once.
+--   update public.world_config set value = 'false'::jsonb where key = 'quiet_seas_enabled';
+--   What follows by itself: public.quiet_ports() names no harbour, so public.fleet_rests is false for every fleet. A cargo, pirate or navy
+--   ship takes her next step in the next minute's job. A merchant laid up by the rest holds the ordinary pause 'laid_up': she is in
+--   public.npc_waiting_queue again and the waiting-asks job plans and resumes her as any laid-up merchant, a few a minute (0405's line and
+--   back-off; about 480 merchants take some hours to come back; the hourly public.tick_reconcile asks the overdue ones too). Nothing else
+--   was stored about the rest, so there is nothing else to undo.
+--   The same happens, harbour by harbour, when seas_open_rung is raised: that is the waking the owner asked for, not a rollback.
+-- FULL: as the NEXT migration (prod head + 1), a file that
+--   1. sets the switch false first (so no body rests anyone while it is cut);
+--   2. reverses the seven hunks, each found once in the live body (0558's own `new` text back to its `old`):
+--        public.npc_tend_route(timestamp with time zone,uuid,uuid,bigint)   the block "-- 0558 (quiet_seas_enabled): HER HOME LIES IN A SEA NO COMPANY MAY SAIL" through its "end if;" and the blank line, before "-- 0152: A WRECK IN PORT IS TOWED"
+--        public.npc_waiting_queue(timestamp with time zone)                 the comment line and "and not exists (select 1 from public.quiet_houses() qh ...)" after "where sr.paused_reason = 'laid_up'"
+--        public.tick_reconcile(boolean)                                     the comment line and the two lines "v_wait := v_wait || array(...)" after the 0182 line
+--        public.cargo_ships_load(jsonb)                                     the line "and not public.fleet_rests(c.fleet_id)"
+--        public.cargo_ship_step(uuid,timestamp with time zone)              the three lines "if public.fleet_rests(p_fleet) then ... end if;" after 0437's
+--        public.tick_pirates(timestamp with time zone)                      the line "and not public.fleet_rests(n.fleet_id)"
+--        public.tick_navy(timestamp with time zone,uuid)                    the line "and not public.fleet_rests(n.fleet_id)"
+--   3. drops, after 2 (the seven bodies call them): public.fleet_rests(uuid), public.fleet_home(uuid), public.port_quiet(uuid), public.quiet_houses(),
+--      public.quiet_ports(), public.quiet_seas_on(), in that order;
+--   4. deletes the knob: delete from public.world_config where key = 'quiet_seas_enabled';
+--   5. asserts: the seven hunks gone, each body equal to its pre-0558 text, no other function or knob moved.
+-- THE TEST COMPANIES ARE NOT RE-OPENED. public.company_retire is one-way by design (0509): the 14 rows stay in public.players as "Closed company ...",
+--   their ledger, events and public.company_retirements rows (name, nation, receipt) are kept, and their 1,064,975 coin is in Lisbon's purse
+--   (treasury_flows, kind COMPANY_CLOSED). If one must exist again it is founded anew (public.new_house) and paid by its capital as any founding is;
+--   no coin is made.
