@@ -23,7 +23,7 @@
 
 // The refusal's two numbers are declared where a refusal is declared (result.ts), not a second
 // time here — an order row carries the same shape the envelope does, because it is the same thing.
-import type { RefusalFigures } from './result'
+import type { Refusal, RefusalFigures } from './result'
 
 // ── world.snapshot() ───────────────────────────────────────────────────────────────────────────
 
@@ -789,6 +789,10 @@ export interface MarketGood {
    */
   range_lo: number
   range_hi: number
+  /** 0564 — WHAT THIS GOOD USUALLY COSTS AT THIS QUAY: the one price expression with the market's own swing at rest (the stock at its
+   *  normal level, no drift, no season, no glut; `world.usual_mid`). `mid / usual` is how dear or cheap it is here NOW; the client
+   *  divides and computes nothing else. Optional for the serve-order reason `rarity` is (a server before 0564 sends none). */
+  usual?: number
   stock: number
   stock_target: number
   /** 0..6 — the six-block stock meter. */
@@ -1805,6 +1809,31 @@ export interface PreviewResult {
 // the hold after, the trading points — never summed on this side of the wire. Numerics may arrive
 // as numbers or as strings by transport (lib/json.ts), so `readManifestReceipt` (./manifest.ts)
 // normalises them ONCE at the boundary and every caller reads numbers.
+
+/** 0564 — one line of a basket that did NOT go through (`cmd.trade_each`): its place in what was sent, what it asked, and the
+ *  server's own refusal (code, sentence, figures, fixes). */
+export interface TradeEachRefused {
+  /** The line's 0-based place in the lines sent. */
+  index: number
+  side: 'buy' | 'sell' | null
+  /** The good's code as sent ('' when the line named none). */
+  good: string
+  /** The good's name; null when the code is no good of this world. */
+  name: string | null
+  qty: number | null
+  refusal: Refusal
+}
+
+/** 0564 — what `cmd.trade_each` answers: the receipt of the lines that went through (null when none did; each line's `index` is
+ *  its place in what was sent), and the lines that did not, each with its reason. `dry`: run and rolled back, nothing moved. */
+export interface TradeEach {
+  ok: true
+  dry: boolean
+  receipt: ManifestReceipt | null
+  refused: TradeEachRefused[]
+  /** The fleet's version after the call (unchanged by a dry run, or when no line went through). */
+  version: number | null
+}
 
 /** One line of a manifest as the CLIENT stages it: an exact `goods.code`, whole tuns. */
 export interface ManifestLine {
