@@ -112,6 +112,10 @@ const TABLE = {
       { name: 'p_name', type: 'text' },
     ],
   },
+  // 0556: the starter fleet (owner row 403): its offer to the caller at a harbour ({on: false} dark), and the one buy: a crewed hull
+  // in a fleet of her own, for coin alone, once a company.
+  worldStarterFleet: { schema: 'world', fn: 'starter_fleet', args: [{ name: 'p_port', type: 'uuid' }] },
+  cmdBuyStarterFleet: { schema: 'cmd', fn: 'buy_starter_fleet', mutates: true, args: [{ name: 'p_port', type: 'uuid' }] },
   worldWorkstation: {
     schema: 'world',
     fn: 'workstation',
@@ -956,6 +960,9 @@ const TABLE = {
       { name: 'p_port', type: 'uuid' },
     ],
   },
+  // 0560 (owner row 404) — WHAT HER HOLD SELLS FOR: every good aboard her fleet with what she paid and what it fetches now at the harbour
+  // it is bound for. One read when her sheet opens on HQ, never on the beat. Before 0560 lands the read is refused and the sheet says no sale.
+  worldFleetHold: { schema: 'world', fn: 'fleet_hold', args: [{ name: 'p_fleet', type: 'uuid' }] },
   worldWatchlist: { schema: 'world', fn: 'watchlist', args: [{ name: 'p_fleet', type: 'uuid' }] },
   // 0176 — WHAT YOU HOLD, in every city: the share register's rows, a share's price there now, the dividends
   // collected (docs/COMMAND_DESK.md §3.7). No arguments: the company is the caller's.
@@ -1019,6 +1026,16 @@ const TABLE = {
   },
   // 0235 — EVERY COIN THAT MOVES IS TOLD (owner row 219; docs/dev-log/2026-10-26-money-feed.md): both money books'
   // moves after `p_after` (null = no bound), newest first, at most `p_limit` (1…200). Asked every second beside World money.
+  // 0561 — THE REPORT IS A VOYAGE LOG (owner row 405): her fleets' last stops, newest first, each with what was bought and sold there
+  // and the other money of that stop. A READ, no player id (the company is the caller's); `p_before` is the older page's cursor.
+  worldReportLog: {
+    schema: 'world',
+    fn: 'report_log',
+    args: [
+      { name: 'p_before', type: 'timestamptz' },
+      { name: 'p_limit', type: 'int' },
+    ],
+  },
   worldMoneyFeed: {
     schema: 'world',
     fn: 'money_feed',

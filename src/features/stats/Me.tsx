@@ -6,12 +6,14 @@ import { useShellState } from '../../app/shellState'
 import { useLiveRead } from '../../live/liveRead'
 import { HistoryChart } from '../../live/HistoryChart'
 import { companyLines } from '../../live/historyLines'
+import { MyMoney } from './MyMoney'
 
 // ME — what only you have: your money record and your best sales (owner, 2026-11-01, row 260; 2026-11-02, row 267).
 //
-// THE PROFIT IS REPORT'S, AND ONLY THERE (2026-11-24, docs/design/simplify-2026-11-24.md S8). This face used to print a "My week" card
-// (Today, the day average, sold and bought, a bar a day) from world.report('week'), and its "Today" counted a buy as a loss
-// (-16,641 after one buy where HQ > Report said 0): a second, wrong profit. It is gone; the one profit is the Report's.
+// THE PROFIT IS "MY MONEY", AND ONLY THERE (2026-11-24, docs/design/simplify-2026-11-24.md S8; moved here 2026-12-07, owner row 405:
+// "for report, i don't want statistics, save it for statistics"). The profit by section, by place and by day (world.report) stood on HQ's
+// Report until the Report became the voyage log; it is this face's My money card (MyMoney.tsx), whole. There is no second profit: the
+// old "My week" card (a buy counted as a loss) stays gone.
 // THE CAPTAINS' BOARD LIVES ON RANK, AND ONLY THERE (owner, 2026-10-31: "no info duplicate info needed").
 // EVERY SECOND (0232, owner row 213): the read is computed from the record at the moment it is asked, and asked again every second.
 
@@ -42,6 +44,7 @@ export function MeFace() {
   return (
     <div className={`flex min-w-0 flex-col ${PAGE_GAP}`} data-testid="stats-me">
       <HistoryChart what="me" title={t('stats.yourHistory')} lines={companyLines(t)} data-testid="history-me" />
+      <MyMoney />
       <ListPanel
         look="card"
         columns="fit"

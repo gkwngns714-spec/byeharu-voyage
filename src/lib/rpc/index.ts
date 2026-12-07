@@ -31,6 +31,8 @@ import type {
   BuildingYardView,
   YardSources,
   HullQuote,
+  StarterFleet,
+  StarterFleetBought,
   HullOrdered,
   HullLaunched,
   WarehouseView,
@@ -127,6 +129,7 @@ import type {
   SeaZoneMap,
   GoodBoard,
   BestSales,
+  FleetHold,
   Watchlist,
   PlanLine,
   Holdings,
@@ -136,6 +139,7 @@ import type {
   HistoryPeriod,
   HistoryWhat,
   Report,
+  ReportLog,
   ReportSpan,
   StatsOverview,
   StatsMarkets,
@@ -285,6 +289,18 @@ export function cmdOrderHull(portId: string, classCode: string): Promise<RpcResu
 /** LAUNCH THE ORDERED HULL (0465) into this fleet, docked at the yard, once she is ready; named as a built hull is. */
 export function cmdLaunchHull(fleetId: string, name: string): Promise<RpcResult<HullLaunched>> {
   return call<HullLaunched>('cmdLaunchHull', [fleetId, name])
+}
+
+/** THE STARTER FLEET'S OFFER (0556) to this company at this harbour: its price, hull and crew, and whether she may buy it here.
+ *  `{on: false}` while it is not sold. */
+export function worldStarterFleet(portId: string): Promise<RpcResult<StarterFleet>> {
+  return call<StarterFleet>('worldStarterFleet', [portId])
+}
+
+/** BUY THE STARTER FLEET (0556): a crewed hull in a new fleet docked at this harbour, paid whole to this city. Once a company; the
+ *  server judges every gate and names the fleet. */
+export function cmdBuyStarterFleet(portId: string): Promise<RpcResult<StarterFleetBought>> {
+  return call<StarterFleetBought>('cmdBuyStarterFleet', [portId])
 }
 
 /**
@@ -1107,6 +1123,11 @@ export function worldSeaZoneMap(): Promise<RpcResult<SeaZoneMap>> {
   return call<SeaZoneMap>('worldSeaZoneMap', [])
 }
 
+/** What her hold sells for (0560): every good aboard her own fleet with what she paid and what it fetches now where it is bound. */
+export function worldFleetHold(fleetId: string): Promise<RpcResult<FleetHold>> {
+  return call<FleetHold>('worldFleetHold', [fleetId])
+}
+
 /** The best sale of every good a city sells, for your fleet (0348): the city and the served profit. */
 export function worldBestSales(fleetId: string, portId: string): Promise<RpcResult<BestSales>> {
   return call<BestSales>('worldBestSales', [fleetId, portId])
@@ -1148,6 +1169,11 @@ export function worldTripCost(fleetId: string, legs: readonly RouteLegAsk[]): Pr
 /** What your company holds in every city (0176): the register's rows, a share's price now, the dividends. */
 export function worldHoldings(): Promise<RpcResult<Holdings>> {
   return call<Holdings>('worldHoldings')
+}
+
+/** 0561: the voyage log, the Report's one read: her fleets' last stops, newest first, bundled by stop. `before` is a page's `next_before`. */
+export function worldReportLog(before: string | null = null, limit = 50): Promise<RpcResult<ReportLog>> {
+  return call<ReportLog>('worldReportLog', [before, limit])
 }
 
 /** The report (0286): the company's ledger by the design's sections and by point, over day / week / all. */

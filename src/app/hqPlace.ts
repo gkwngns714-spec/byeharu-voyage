@@ -21,7 +21,7 @@ export type HqAsk =
   | { sheet: 'place'; place: HqPlaceId; port: string }
   /** The company's shares and the city halls it may invest in (features/command/invest/Invest.tsx). */
   | { sheet: 'invest' }
-  /** Profit by section, Today / Week / All (features/command/report/Report.tsx). */
+  /** The voyage log: her fleets' last stops, newest first, each with what was bought and sold there (features/command/report/Report.tsx). */
   | { sheet: 'report' }
   /** The records of the time away: every entry since she last pressed OK, with the sales as bars (app/AwayRecords.tsx): While away's Records. */
   | { sheet: 'away' }
