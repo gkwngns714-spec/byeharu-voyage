@@ -71,22 +71,26 @@ begin
   v_port := voyage.fleet_speed(v_fl);
 
   -- HER FIRST LEG: from Lisbon, the one whose days in port lie closest under a whole day count (the least wear brings it to the edge), at least
-  -- one day; her second: from there, the shortest leg on with a course (not back to Lisbon)
+  -- one day; her second: from there, the shortest leg on with a course (not back to Lisbon). Both legs lie in seas open to a company
+  -- (public.passage_gate, the sail door's own answer for the very course: 0541 shut the seas past Europe, and the leg nearest the edge at her
+  -- speed of the day was now and then one to the Azores, refused E_SEA_CLOSED)
   select q.code, q.course, q.nm into v_a, v_c1, v_nm1
-    from (select p.code, proof.course('LIS', p.code) as course from public.ports p where p.kind = 'HARBOUR' and p.code <> 'LIS') c
+    from (select p.id, p.code, proof.course('LIS', p.code) as course from public.ports p where p.kind = 'HARBOUR' and p.code <> 'LIS') c
    cross join lateral (select c.code, c.course, (select sum((s->>'nm')::numeric) from jsonb_array_elements(voyage.segments_from_course(c.course)) s) as nm) q
    where c.course is not null and q.nm / 24 / v_port >= 1.05
+     and public.passage_gate(v_pl, v_fl, null, c.id, c.course) is null
      and ceil(q.nm / 24 / v_port) - q.nm / 24 / v_port >= 0.01 * ceil(q.nm / 24 / v_port)   -- room for half a top-up's slowing
    order by ceil(q.nm / 24 / v_port) - q.nm / 24 / v_port, q.code
    limit 1;
   select q.code, q.course, q.nm into v_b, v_c2, v_nm2
-    from (select p.code, proof.course(v_a, p.code) as course from public.ports p where p.kind = 'HARBOUR' and p.code not in ('LIS', v_a)) c
+    from (select p.id, p.code, proof.course(v_a, p.code) as course from public.ports p where p.kind = 'HARBOUR' and p.code not in ('LIS', v_a)) c
    cross join lateral (select c.code, c.course, (select sum((s->>'nm')::numeric) from jsonb_array_elements(voyage.segments_from_course(c.course)) s) as nm) q
    where c.course is not null
+     and public.passage_gate(v_pl, v_fl, null, c.id, c.course) is null
    order by q.nm, q.code
    limit 1;
   if v_a is null or v_b is null then
-    raise exception 'PROOF 157 FAIL: no two-leg trip from Lisbon with a course for each leg';
+    raise exception 'PROOF 157 FAIL: no two-leg trip from Lisbon with a course for each leg in seas open to a company';
   end if;
   v_n := ceil(v_nm1 / 24 / v_port);
 

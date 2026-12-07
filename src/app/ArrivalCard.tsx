@@ -15,6 +15,8 @@ import { ArrivalRepeat } from '../live/ArrivalRepeat'
 import { ArrivalSighting } from '../live/ArrivalSighting'
 import { sightingOf, type Sighting } from '../live/sightingOf'
 import { ArrivalChoice } from '../live/ArrivalChoice'
+import { ArrivalPirates } from '../live/ArrivalPirates'
+import { raidEndOf, type RaidEnd } from '../live/raidEndOf'
 import { seaChoiceOf, type SeaEnd } from '../live/seaChoiceOf'
 import { arrivalLogbookOf } from '../live/logbookOf'
 import { saleOf, type Sale } from '../live/saleOf'
@@ -59,6 +61,8 @@ import { knownPortsOf, newHarbours } from './arrivalPorts'
 // Reputation it paid (src/live/ArrivalLogbook.tsx; that Reputation is not counted again in the card's Reputation line). Dark: never there.
 // 0486 (roadmap slice 16, choices at sea): a SEA_CHOICE event (public.sea_choice_settle, written at her arrival in the same act as the
 // VOYAGE_REPORT) is one line on that arrival's card (src/live/ArrivalChoice.tsx): the event, the option (hers or the default), the coin.
+// 0554 (owner row 402): a raid on her fleet (her BATTLE_REPORT, written at sea) is one line on the card of her next arrival
+// (src/live/ArrivalPirates.tsx: "Pirates: paid 1,200"). It never brings a card up by itself; one an early sighting already tells is not said twice.
 // 0479 (roadmap slice 11, goods mastery): a SOLD event's mastery names the sale line in gold when the good stands at the top of its
 // ladder (the server's `next` is null), and a level it raised is a chip under the line (src/live/MasteryUp.tsx). Dark: never there.
 
@@ -95,11 +99,13 @@ interface Card {
   sightings: Sighting[]
   /** 0486: the choices at sea settled at these arrivals (SEA_CHOICE). */
   seaEnds: SeaEnd[]
+  /** 0554: the raids on her fleets since her last card (BATTLE_REPORT, raid). */
+  raids: RaidEnd[]
 }
 
 /** The facts of one read: the events not seen before, against the house as it stood on the read before. `known`: the harbours the
  *  events before this read name (knownPortsOf). */
-function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: PlayerHouse | null, held: LevelLine[], sightings: Sighting[], known: ReadonlySet<string>): Card | null {
+function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: PlayerHouse | null, held: LevelLine[], sightings: Sighting[], raids: RaidEnd[], known: ReadonlySet<string>): Card | null {
   const reports = fresh.filter((e) => e.kind === 'VOYAGE_REPORT')
   // 0471: a fight that paid a bounty brings the card up on its own, as an arrival does
   const bounties = fresh.flatMap((e) => bountyOf(e) ?? [])
@@ -126,7 +132,7 @@ function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: Play
   // 0356: a level's gift is not in this sum: it stands on its own level line.
   const seenSeq = before?.reputation?.seq ?? 0
   const reputation = (now?.reputation?.recent ?? []).reduce((n, r) => (r.seq > seenSeq && r.delta > 0 && r.kind !== 'level' && r.kind !== 'logbook' ? n + r.delta : n), 0)
-  return { arrivals, levels, newPorts, reputation, bounties, sightings, seaEnds: fresh.flatMap((e) => seaChoiceOf(e) ?? []) }
+  return { arrivals, levels, newPorts, reputation, bounties, sightings, seaEnds: fresh.flatMap((e) => seaChoiceOf(e) ?? []), raids }
 }
 
 function merge(a: Card | null, b: Card): Card {
@@ -147,12 +153,13 @@ function merge(a: Card | null, b: Card): Card {
     bounties: [...a.bounties, ...b.bounties],
     sightings: [...a.sightings, ...b.sightings],
     seaEnds: [...a.seaEnds, ...b.seaEnds],
+    raids: [...a.raids, ...b.raids],
   }
 }
 
 /** A card with nothing on it but these sightings (told after she came in, or joining a card that is open). */
 function sightingCard(sightings: Sighting[]): Card {
-  return { arrivals: [], levels: [], newPorts: 0, reputation: 0, bounties: [], sightings, seaEnds: [] }
+  return { arrivals: [], levels: [], newPorts: 0, reputation: 0, bounties: [], sightings, seaEnds: [], raids: [] }
 }
 
 export function ArrivalCard() {
@@ -173,6 +180,9 @@ export function ArrivalCard() {
     let held: LevelLine[] = []
     // 0477: the sightings told while her fleet was at sea, for her next arrival's card
     let heldSightings: Sighting[] = []
+    // 0554: the raids on her fleets since her last card, for her next arrival's card; and the battles an early sighting tells itself
+    let heldRaids: RaidEnd[] = []
+    const sightedBattles = new Set<string>()
     // the harbours her events named before this read (a "New port" is only one she had never been to)
     const known = new Set<string>()
     const read = (s: ReturnType<typeof useWorld.getState>) => {
@@ -187,12 +197,18 @@ export function ArrivalCard() {
       const fresh = s.events.filter((e) => !seen.current!.has(e.id))
       fresh.forEach((e) => seen.current!.add(e.id))
       const sighted = fresh.flatMap((e) => sightingOf(e) ?? [])
-      const found = readArrival(fresh, before, s.player, held, [...heldSightings, ...sighted], known)
+      fresh.forEach((e) => {
+        const b = e.kind === 'EARLY_SIGHTING' ? str(e.payload, 'battle_id') : null
+        if (b) sightedBattles.add(b)
+      })
+      heldRaids = [...heldRaids, ...fresh.flatMap((e) => raidEndOf(e) ?? [])].filter((r) => r.battle === null || !sightedBattles.has(r.battle))
+      const found = readArrival(fresh, before, s.player, held, [...heldSightings, ...sighted], heldRaids, known)
       knownPortsOf(fresh).forEach((c) => known.add(c))
       before = s.player
       if (found) {
         held = []
         heldSightings = []
+        heldRaids = []
         setCard((c) => merge(c, found))
         return
       }
@@ -206,7 +222,7 @@ export function ArrivalCard() {
       // No arrival on this read. A level-up joins the card that is open; with no card open it is held for the next one.
       const lines = levelLines(fresh)
       if (lines.length === 0) return
-      if (open.current) setCard((c) => (c ? merge(c, { arrivals: [], levels: lines, newPorts: 0, reputation: 0, bounties: [], sightings: [], seaEnds: [] }) : c))
+      if (open.current) setCard((c) => (c ? merge(c, { arrivals: [], levels: lines, newPorts: 0, reputation: 0, bounties: [], sightings: [], seaEnds: [], raids: [] }) : c))
       else held = levelLines(fresh, held)
     }
     read(useWorld.getState())
@@ -286,6 +302,9 @@ export function ArrivalCard() {
         <ArrivalRaids ids={card.arrivals.map((a) => a.id)} onOpen={setLogOpen} />
         {card.sightings.map((s) => (
           <ArrivalSighting key={s.id} s={s} />
+        ))}
+        {card.raids.map((r) => (
+          <ArrivalPirates key={r.id} r={r} />
         ))}
         {card.seaEnds.map((s) => (
           <ArrivalChoice key={s.id} s={s} />
