@@ -1,4 +1,4 @@
-# 2026-12-07: a run refused for her fitness waits (0565, after 0555)
+# 2026-12-07: a run refused for her fitness waits (0557, after 0555)
 
 Main went red after 0555 (#942): `tests/refusal.drive.spec.ts` at 390 and 1440, "her job does not wait on the wreck with a repair to
 press".
@@ -19,7 +19,7 @@ Two things, read from the live bodies and played on the head world (0556).
 
 ## What changed
 
-- **0565 (one hunk of `public.fleet_job_open`).** A run the door refuses on the sail's own fitness code (E_FLAGSHIP_DISABLED,
+- **0557 (one hunk of `public.fleet_job_open`).** A run the door refuses on the sail's own fitness code (E_FLAGSHIP_DISABLED,
   E_CREW_SHORT), while `public.fleet_unfit` says that code of her now, is written by `public.fleet_job_note` as 0500's plan writes it:
   the job waits with the code and sentence, is asked again 10 minutes on or at the first run after her repair or hire, and is not
   stopped. Short of crew where none can be hired stays a stop (the plan's own rule). Any other code stops the job as before. 0555's
@@ -35,7 +35,7 @@ Two things, read from the live bodies and played on the head world (0556).
 
 ## Checks
 
-- 0565 on the cached head world (0556 + 0565): self-assert ok, 231 ms: before the hunk stopped (E_FLAGSHIP_DISABLED); after it she
+- 0557 on the cached head world (0556 + 0557): self-assert ok, 231 ms: before the hunk stopped (E_FLAGSHIP_DISABLED); after it she
   waits on E_FLAGSHIP_DISABLED ("the flagship is not fit to sail") and on E_CREW_SHORT ("Crew 7 / 8"), nothing bought, no order left,
   mended she is due at once; a man short where no crew can be hired is still a stop.
 - Proof 268: 5 markers (the wait; her row in `world.workers`; repaired, she sails with her load; the same for crew; another code still
@@ -45,4 +45,4 @@ Two things, read from the live bodies and played on the head world (0556).
 ## Not verified
 
 - The self-assert under prod's switches (it runs at deploy). It sets a fixed job for its probe through `cmd.set_fleet_job`.
-- No prod read was made for this file: `scripts/ops/harness/wreck-wait/before-0565.sql` is for the lead to run before the deploy.
+- No prod read was made for this file: `scripts/ops/harness/wreck-wait/before-0557.sql` is for the lead to run before the deploy.

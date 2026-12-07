@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
--- PROOF 268 - A RUN REFUSED FOR HER FITNESS WAITS  (migration 0565, after 0555; tests/refusal.drive.spec.ts is the same scene in the browser)
+-- PROOF 268 - A RUN REFUSED FOR HER FITNESS WAITS  (migration 0557, after 0555; tests/refusal.drive.spec.ts is the same scene in the browser)
 --
 --   A company at Lisbon with a fixed job. The tick's two steps with the gap between them, as a raid between a plan and its open: the plan
 --   is made while she is fit (public.fleet_job_plan), then her flagship is lost (or a man), then that plan is opened (public.fleet_job_open).
@@ -15,7 +15,7 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
 do $p$
 declare
-  c_a   constant uuid := '00000000-0565-4000-8000-000000000268';
+  c_a   constant uuid := '00000000-0557-4000-8000-000000000268';
   v_a uuid; v_f uuid; v_c text; v_g uuid; v_o int; v_j record; v_w jsonb; v_row jsonb; v_case text; v_code text; v_plan jsonb;
   v_lis uuid := (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR');
 begin

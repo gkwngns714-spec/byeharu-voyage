@@ -12,7 +12,7 @@ import { serveWorldImage } from './worldImage.fixture'
 //   * her flagship is a wreck when her job is planned (tests/corpWorld.fixture.ts `wreck`). 0500: the job is NOT stopped, it WAITS for her
 //     repair (no line issued), and her row on HQ wears Repair at the server's price, with no working dot;
 //   * on the Trade desk nothing of hers was refused, so her queue announces nothing (0555: a run that cannot sail leaves no order, and
-//     0565: its job waits); the bill says she cannot sail, prints no code, and carries Repair at the same price where the trip's press was;
+//     0557: its job waits); the bill says she cannot sail, prints no code, and carries Repair at the same price where the trip's press was;
 //   * Repair is pressed there: the reason is gone, and her row on HQ no longer wears Repair: she goes on with her run by herself (nobody
 //     assigns her again).
 
