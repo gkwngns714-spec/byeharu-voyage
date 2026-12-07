@@ -5164,6 +5164,74 @@ export interface Watchlist {
   clock: { now: string; next_change_at: string }
 }
 
+/** How `world.good_prices` orders its rows (0563). */
+export type GoodPricesSort = 'profit' | 'near' | 'price'
+
+/** One harbour of `world.good_prices` (0563). */
+export interface GoodPriceRow {
+  /** The harbour's code, id and name. */
+  port: string
+  port_id: string
+  name: string
+  /** What the city asks a unit; null where it does not sell the good. */
+  buy: number | null
+  /** What the city pays a unit. */
+  sell: number | null
+  /** true: in her light now, the market's price now. false: the last price a fleet of hers saw. */
+  live: boolean
+  /** When it was seen (null when live) and how many real seconds ago (0 when live). */
+  seen_at: string | null
+  age_s: number
+  /** The fleet the next figures are for; null when none of hers can name a time. */
+  fleet: string | null
+  /** The stored sailed miles and the least real seconds to be there (no resupply call, no shut sea, no stay in port). Null: no time. */
+  nm: number | null
+  seconds: number | null
+  /** What that fleet carries of the good and its cost a unit (null: no cost on record). */
+  units: number
+  paid: number | null
+  /** units x (sell - paid) at the LISTED price: not the sale's bill. Null with nothing aboard, no cost or no sell price. */
+  profit: number | null
+  best_buy: boolean
+  best_sell: boolean
+}
+
+/** `world.good_prices(good, fleet, sort)` (0563): one good across the cities she knows a price of. Dark: `{on: false}`. */
+export type GoodPrices =
+  | { on: false }
+  | {
+      on: true
+      good: { id: string; code: string; name: string }
+      pinned: boolean
+      /** The fleet asked for, or null. */
+      fleet: string | null
+      /** The units of the good aboard the fleet asked for (all her fleets when none was). */
+      held: number
+      sort: GoodPricesSort
+      /** What the rows are ordered by: `price` is `sell` (highest first) when she carries the good, else `buy` (lowest first). */
+      sorted_by: 'profit' | 'near' | 'sell' | 'buy'
+      /** false: the fog is dark, so every harbour is live. */
+      fog: boolean
+      /** How many real days a seen price is kept. */
+      keep_days: number
+      rows: GoodPriceRow[]
+      clock: { now: string }
+    }
+
+/** `world.pins()` (0563): her pinned goods, the newest first. Dark: `{on: false}`. */
+export type PinsView =
+  | { on: false }
+  | { on: true; company: false }
+  | { on: true; company: true; cap: number; goods: { good_id: string; code: string; name: string; pinned_at: string }[] }
+
+/** `cmd.pin_good` committed (0563): `pins` is how many she holds now. */
+export interface PinSet {
+  ok: true
+  good: string
+  pinned: boolean
+  pins: number
+}
+
 /** One line of a plan (0175): a line of the grammar, and a SAIL's proposed course. */
 export interface PlanLine {
   text: string
