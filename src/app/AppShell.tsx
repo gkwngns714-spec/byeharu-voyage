@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useKeptScroll } from './keptScroll'
 import { ShellStateContext } from './shellState'
 import { ShellFrame } from './ShellFrame'
 import { RebuildNotice } from './RebuildNotice'
@@ -47,6 +48,11 @@ export function AppShell() {
   // GO TO (src/chart/goTo.ts): a place named on any tab brings the Map tab up — the one navigator
   // the request uses, registered here because this is the shell, inside the router.
   const navigate = useNavigate()
+  // each tab's page keeps its place while she is on another (keptScroll.ts)
+  // (the element itself, in state: the shell draws its <main> only once the world is open, and the memory starts with it)
+  const [main, setMain] = useState<HTMLElement | null>(null)
+  const { pathname, search } = useLocation()
+  useKeptScroll(main, pathname, search !== '')
   useEffect(() => {
     useGoTo.setState({ openMap: () => navigate('/map') })
     return () => useGoTo.setState({ openMap: null })
@@ -149,7 +155,7 @@ export function AppShell() {
         ) : (
           /* Tab content gets the glass the strip and the nav leave; each screen owns its own
              scroll (see the Screen primitive), so the page itself never scrolls. */
-          <main className="min-h-0 flex-1 overflow-hidden">
+          <main ref={setMain} className="min-h-0 flex-1 overflow-hidden">
             <Outlet />
           </main>
         )}

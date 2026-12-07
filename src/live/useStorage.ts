@@ -19,9 +19,13 @@ import { useServedRead, type ServedRead } from './useServedRead'
 
 export type StorageState = ServedRead<WarehouseView>
 
-export function useStorage(portId: string | null, fleetId: string | null): StorageState {
-  return useServedRead(portId ? `${portId}:${fleetId ?? '-'}` : null, () =>
+/** `moves`: how many moves this screen has sent (PortProduction). Each one asks again AT ONCE, the last answer kept on the glass
+ *  meanwhile: the read otherwise waits for the world's next beat, and the Cargo list showed a good for three seconds after it had gone
+ *  into storage (owner row 406, Leg 0). */
+export function useStorage(portId: string | null, fleetId: string | null, moves = 0): StorageState {
+  const subject = portId ? `${portId}:${fleetId ?? '-'}` : null
+  return useServedRead(subject, () =>
     worldWarehouse(portId as string, fleetId),
-    { name: 'worldWarehouse', keep: true },
+    { name: 'worldWarehouse', keep: true, question: subject === null ? null : `${subject}#${moves}` },
   )
 }
