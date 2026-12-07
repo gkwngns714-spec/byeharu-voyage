@@ -134,6 +134,7 @@ import type {
   HistoryPeriod,
   HistoryWhat,
   Report,
+  ReportLog,
   ReportSpan,
   StatsOverview,
   StatsMarkets,
@@ -1133,6 +1134,11 @@ export function worldTripCost(fleetId: string, legs: readonly RouteLegAsk[]): Pr
 /** What your company holds in every city (0176): the register's rows, a share's price now, the dividends. */
 export function worldHoldings(): Promise<RpcResult<Holdings>> {
   return call<Holdings>('worldHoldings')
+}
+
+/** 0561: the voyage log, the Report's one read: her fleets' last stops, newest first, bundled by stop. `before` is a page's `next_before`. */
+export function worldReportLog(before: string | null = null, limit = 50): Promise<RpcResult<ReportLog>> {
+  return call<ReportLog>('worldReportLog', [before, limit])
 }
 
 /** The report (0286): the company's ledger by the design's sections and by point, over day / week / all. */

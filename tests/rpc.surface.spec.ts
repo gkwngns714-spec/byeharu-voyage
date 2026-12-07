@@ -1681,6 +1681,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // And its door, no player id: cmd.sea_order(fleet, kind, option); a fleet not hers refused; dark E_NOT_IN_USE. Landed WITH the face
       // (src/live/SeaOrders.tsx on the Buy & sell sheet and the map's Send tray).
       'worldSeaOrders', 'cmdSeaOrder',
+      // Pin moved deliberately 2026-12-07 with migration 0561 (owner row 405: the Report is a voyage log): world.report_log(before, limit) -
+      // no player id (the company is the caller's); her fleets' last stops, newest first, bundled by stop. A read. Landed WITH the face
+      // (src/features/command/report/Report.tsx, HQ's Report).
+      'worldReportLog',
       // Pin moved deliberately with migration 0327 (docs/WORLD_POWERS.md §4.2): A FLEET ATTACKS A CARGO SHIP, and its dry run. No player id; dark (E_NOT_IN_USE) until
       // attack_enabled. Landed WITH the face (src/live/AttackSection.tsx).
       'cmdAttack', 'cmdPreviewAttack',

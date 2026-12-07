@@ -1003,6 +1003,16 @@ const TABLE = {
   },
   // 0235 — EVERY COIN THAT MOVES IS TOLD (owner row 219; docs/dev-log/2026-10-26-money-feed.md): both money books'
   // moves after `p_after` (null = no bound), newest first, at most `p_limit` (1…200). Asked every second beside World money.
+  // 0561 — THE REPORT IS A VOYAGE LOG (owner row 405): her fleets' last stops, newest first, each with what was bought and sold there
+  // and the other money of that stop. A READ, no player id (the company is the caller's); `p_before` is the older page's cursor.
+  worldReportLog: {
+    schema: 'world',
+    fn: 'report_log',
+    args: [
+      { name: 'p_before', type: 'timestamptz' },
+      { name: 'p_limit', type: 'int' },
+    ],
+  },
   worldMoneyFeed: {
     schema: 'world',
     fn: 'money_feed',

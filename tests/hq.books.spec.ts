@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openHqSheet } from './desk.fixture'
+import { openHqSheet, openMyMoney } from './desk.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ'S BOOKS, DRIVEN (on a local build, at the phone): Invest and Report, the Office's faces until renewal slice 3 (2026-12-05),
@@ -22,13 +22,17 @@ test('the Invest face: your holdings, and the Town Hall of the city the fleet is
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
-test('the Report face: spans, the total, eight section rows and the places', async ({ page, request, baseURL }) => {
+test('the Report sheet is the voyage log, and its statistics stand on Stats > Me: spans, the total, eight section rows and the places', async ({ page, request, baseURL }) => {
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   await page.goto('city')
   await ready(page)
   await openHqSheet(page, 'report')
   await expect(page.getByTestId('desk-report')).toBeVisible()
+  // a new company has sailed nowhere: the log says so, and holds no statistics (owner row 405)
+  await expect(page.getByTestId('report-log')).toContainText('No stops yet.', { timeout: 30_000 })
+  await expect(page.getByTestId('report-spans')).toHaveCount(0)
+  await openMyMoney(page)
   await expect(page.getByTestId('report-spans')).toBeVisible({ timeout: 30_000 })
   for (const id of ['trade', 'crew', 'supplies', 'repairs', 'insurance', 'invest', 'ships', 'other'])
     await expect(page.getByTestId(`report-section-${id}`)).toHaveAttribute('data-summary-row', '')
