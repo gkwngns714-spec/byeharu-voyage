@@ -1,4 +1,4 @@
-import { Button, Hint, Icon, KEEP_WORDS_CLASS, goodIcon } from '../../../components/ui'
+import { Button, Hint, Icon, KEEP_WORDS_CLASS, TRAIL_FIGURES_CLASS, goodIcon } from '../../../components/ui'
 import { PlaceName } from '../../../components/place'
 import { cargoPort, fleetCargoByCode, paidPerTun } from '../../../domain/fleet'
 import { PricesPress } from '../../../live/prices/PricesPress'
@@ -96,7 +96,7 @@ function HoldGood({
             {good?.name ?? code}
           </b>
         </span>
-        <span className="ml-auto flex shrink-0 items-baseline gap-x-3 text-t-caption tabular-nums text-ink-muted">
+        <span className={TRAIL_FIGURES_CLASS}>
           {/* 0490: what she paid a unit (FleetView.cargo_basis, served). Goods that cost her nothing (a Land haul, spoils) were not
               bought, and say so: no "Bought 0" (owner row 399) */}
           {paid !== null && paid > 0 && (

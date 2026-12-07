@@ -29,13 +29,32 @@ const LIT = [
  *  voyage sailed before it, and a board card's run can be assigned as it stands).
  *  `home`: 0492's switch lit too (assign_home_enabled: Bring home and the run count).
  *  `sellAt`: every fixed job set is sent to sell its good (`sellGood`) at this harbour, whatever run was pressed (a spec's own trigger on
- *  her job's row): a run Assign's market of the day may not offer (tests/jobs.closedSea.spec.ts: Torshavn, whose course crosses Iceland). */
-export const corpWorld = ({ courses = false, home = false, near = false, nearLow = false, slow = 0, wreck = false, settings = false, rounds = false, clear = false, sellAt = '', sellGood = 'silk-cloth' }: { courses?: boolean; home?: boolean; near?: boolean; nearLow?: boolean; slow?: number; wreck?: boolean; settings?: boolean; rounds?: boolean; clear?: boolean; sellAt?: string; sellGood?: string } = {}) =>
-  patchedWorldImage(`hq-corp${courses ? '-courses' : ''}${home ? '-home' : ''}${near ? '-near' : ''}${nearLow ? '-low' : ''}${slow ? `-slow${slow}` : ''}${wreck ? '-wreck' : ''}${settings ? '-settings' : ''}${rounds ? '-rounds' : ''}${clear ? '-clear' : ''}${sellAt ? `-sell-${sellGood}-${sellAt}` : ''}`, async (pg) => {
+ *  her job's row): a run Assign's market of the day may not offer (tests/jobs.closedSea.spec.ts: Torshavn, whose course crosses Iceland).
+ *  `hold`: every company's ship is founded LADEN (tests/hq.fleetSheet.spec.ts): 20 baltic-amber bought at 500, 10 black-coral that cost
+ *  nothing (not bought) and 10 burma-rubies of unknown cost: three goods Lisbon trades, little of her hold.
+ *  `veteran`: every job of the Land asks level 1 and Woodcutting is lit, so a fresh company is offered what a company of high levels
+ *  is: the party's whole list (tests/hq.partyList.spec.ts, owner row 407). */
+export const corpWorld = ({ courses = false, home = false, near = false, nearLow = false, slow = 0, wreck = false, settings = false, rounds = false, clear = false, veteran = false, sellAt = '', sellGood = 'silk-cloth', hold = false }: { hold?: boolean; courses?: boolean; home?: boolean; near?: boolean; nearLow?: boolean; slow?: number; wreck?: boolean; settings?: boolean; rounds?: boolean; clear?: boolean; veteran?: boolean; sellAt?: string; sellGood?: string } = {}) =>
+  patchedWorldImage(`hq-corp${courses ? '-courses' : ''}${home ? '-home' : ''}${near ? '-near' : ''}${nearLow ? '-low' : ''}${slow ? `-slow${slow}` : ''}${wreck ? '-wreck' : ''}${settings ? '-settings' : ''}${rounds ? '-rounds' : ''}${clear ? '-clear' : ''}${veteran ? '-veteran' : ''}${sellAt ? `-sell-${sellGood}-${sellAt}` : ''}${hold ? '-hold' : ''}`, async (pg) => {
+    if (hold)
+      await pg.exec(`
+        create function public.spec_laden() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
+        begin
+          if exists (select 1 from public.players p where p.id = new.player_id and not p.is_npc) then
+            new.cargo := '{"baltic-amber": 20, "black-coral": 10, "burma-rubies": 10}'::jsonb;
+            new.cargo_basis := '{"baltic-amber": 500, "black-coral": 0}'::jsonb;
+          end if;
+          return new;
+        end $f$;
+        create trigger spec_laden before insert on public.ships for each row execute function public.spec_laden();`)
+
     // (0500: her job then WAITS for her repair. A tab has no cron, so the yard's work done is followed by the jobs' tick, as the next
     // two minutes would: the trigger at the foot of this world.)
-    // `wreck`: the FIRST SAIL order ever queued finds its flagship a wreck (her hull put at nought as the order is written, once), so
-    // the server refuses it E_FLAGSHIP_DISABLED and her job stops on it: prod's case of 24 Nov, without a fight.
+    // `wreck`: her flagship is a wreck by the time her FIRST JOB is planned (her hull put at nought as the job's row is written, once, in the
+    // assign's own call, so it stands): the plan finds her not fit to sail and her job waits on E_FLAGSHIP_DISABLED (0500): prod's case of
+    // 24 Nov, without a fight. (Until 0555 the wreck was made as the run's first SAIL order was written. A run that bought and whose SAIL is
+    // refused is now taken back whole by the door, cmd.issue_lines, and a wreck made inside that run was taken back with it: no wreck at all.
+    // A flagship lost between a plan and its open is proofs 242 LD_WHOLE and 268.)
     if (wreck)
       await pg.exec(`
         create sequence public.spec_wrecks;
@@ -46,15 +65,7 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
           end if;
           return null;
         end $f$;
-        -- the run's cargo may have taken all her coin (its good is the day's market's): when the sail is refused she has the yard's price
-        create function public.spec_wreck_coin() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
-        begin
-          perform public.credit(new.player_id, 'PROOF', 20000, null);
-          return null;
-        end $f$;
-        create trigger spec_wreck_coin after update of status on public.orders for each row
-          when (new.status = 'failed' and new.error_code = 'E_FLAGSHIP_DISABLED' and old.status <> 'failed') execute function public.spec_wreck_coin();
-        create trigger spec_wreck_once after insert on public.orders for each row when (new.verb = 'SAIL') execute function public.spec_wreck_once();`)
+        create trigger spec_wreck_once after insert on public.fleet_jobs for each row execute function public.spec_wreck_once();`)
     // `slow`: world.actions' first `slow` answers are its last resort, closed E_SLOW (the read took too long), and every later one is the
     // real read: the real function is kept under another name and a spec's own door counts its calls.
     if (slow)
@@ -142,6 +153,10 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
     // `clear`: NO WEATHER (hazard_p_max 0), for a spec that waits a voyage out by the wall clock: a storm is 36 hours at sea (675 real seconds)
     // and a calm 1 to 4 days (450 to 1,800 s). Lisbon to Setubal is under a minute; 13 of 1,500 sails there met one (main, 2026-11-25)
     if (clear) await pg.exec(`update public.world_config set value = '0'::jsonb where key = 'hazard_p_max'`)
+    if (veteran)
+      await pg.exec(`
+        update public.land_actions set level = 1;
+        update public.world_config set value = 'true'::jsonb where key = 'land_wood_enabled';`)
     await pg.exec(`
       create function public.spec_tick_fleet_jobs() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
       begin
@@ -168,22 +183,27 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
 /**
  * ASSIGN'S RUNS, SHOWN (#875 folds a run that loses under "Show losses · n"; on a world's clock where no run pays the sheet lists none
  * and says "No run pays now"). Waits for a run or the fold, opens the fold when no run is listed, then holds a run visible. One helper
- * for every drive that presses a run (main's reds of 2026-11-30: hq.corp, passive.settings, hq.join).
+ * for every drive that presses a run (main's reds of 2026-11-30: hq.corp, passive.settings, hq.join). Returns how many times it pressed
+ * Try again.
  */
-export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000, runsOf?: Locator, retrySlow = true): Promise<void> {
+export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000, runsOf?: Locator, retrySlow = true): Promise<number> {
   const runs = runsOf ?? sheet.getByTestId('corp-assign-run')
   const losses = sheet.getByTestId('corp-assign-losses')
   // A SLOW READ (E_SLOW) says so and offers Try again: a busy runner's quote can take that long (#883's run, 2026-11-30). `retrySlow` false:
   // a drive that counts its own presses of Try again (hq.join's slow read) presses it itself, so the helper never does.
-  const retry = sheet.getByTestId('corp-assign-retry')
+  // ONLY A TRY AGAIN THAT CAN BE PRESSED COUNTS (2026-12-07): once pressed it stands disabled until its answer lands, and when that answer
+  // is the list the button is gone; a wait for "the button, then enabled" sat out its whole minute on a list that already stood.
+  const retry = sheet.locator('[data-testid="corp-assign-retry"]:enabled')
   const shown = retrySlow ? runs.first().or(losses).first().or(retry).first() : runs.first().or(losses).first()
-  for (let tries = 0; ; tries++) {
+  let presses = 0
+  for (;;) {
     await expect(shown, message).toBeVisible({ timeout })
     if (!retrySlow || (await runs.count()) > 0 || (await losses.count()) > 0) break
-    if (tries >= 3) throw new Error(`${message}: the read stayed slow after ${tries} presses of Try again`)
-    await expect(retry, message).toBeEnabled({ timeout: 60_000 })
-    await retry.click()
+    if (presses >= 3) throw new Error(`${message}: the read stayed slow after ${presses} presses of Try again`)
+    // (the list may land between the read above and this press: the press then finds no button, and the next turn finds the list)
+    if (await retry.click({ timeout: 5_000 }).then(() => true, () => false)) presses++
   }
   if ((await runs.count()) === 0) await losses.click()
   await expect(runs.first(), message).toBeVisible({ timeout: 60_000 })
+  return presses
 }

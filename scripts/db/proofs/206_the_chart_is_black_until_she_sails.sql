@@ -145,7 +145,10 @@ begin
   -- (the preview mints a voyage it rolls back: its id is not part of the answer)
   if v_p0->'parsed' is distinct from v_p1->'parsed' or v_p0#>'{estimate,total_nm}' is distinct from v_p1#>'{estimate,total_nm}'
      or (v_p1->>'ok')::boolean is not true or (v_p0->>'ok')::boolean is not true
-     or v_readers is distinct from 'chart_backfill(uuid,integer), chart_backfill_next(integer,integer), chart_mark(uuid,uuid), chart_sight_nm(uuid), voyage.settle(uuid,timestamp with time zone), world.chart()' then
+     -- 0563 (pin moved deliberately, 2026-12-08): public.price_light and public.seen_prices_mark read her SIGHT RADIUS (public.chart_sight_nm), never her
+     -- chart (public.company_chart): which harbours' prices are live, and which a call notes. Neither is asked by a door, a path or a job's judgement:
+     -- the note is written after her departure or arrival is done and never raises, so the fog still refuses nothing (the SAIL above is the same).
+     or v_readers is distinct from 'chart_backfill(uuid,integer), chart_backfill_next(integer,integer), chart_mark(uuid,uuid), chart_sight_nm(uuid), price_light(uuid), seen_prices_mark(uuid,uuid,timestamp with time zone), voyage.settle(uuid,timestamp with time zone), world.chart()' then
     raise exception 'CF_REACH: the fog changed a SAIL''s answer, or something else reads the chart: dark % / lit % / readers %', left(v_p0::text, 300), left(v_p1::text, 300), v_readers;
   end if;
   raise notice 'PASS: CF_REACH — SAIL % (over 300 nm from Lisbon, never seen) with a black chart: accepted, the same order and the same miles dark and lit (ok %); the chart is read by: %',

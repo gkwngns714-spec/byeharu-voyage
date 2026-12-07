@@ -2,7 +2,7 @@
 -- what the probe leans on (it founds two companies at Lisbon, sails one out through voyage.depart, and is rolled back), and the load the
 -- light would add: companies, their fleets, their voyages of the last 24 hours (a note is written at each departure and each arrival).
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/ux-prices/before-0563.sql
--- Expected: hunks all 1; here false; names_free true; lisbon true; far true; fog and hq_cities as the owner lit them.
+-- Expected: head 20260818000562; hunks all 1; here false; names_free true; lisbon true; far true; fog and hq_cities as the owner lit them.
 begin transaction read only;
 with h(fn, old) as (values
     ('voyage.settle(uuid,timestamp with time zone)', $t$    perform public.chart_mark(f.player_id, v.id);

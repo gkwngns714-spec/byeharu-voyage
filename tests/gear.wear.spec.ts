@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { ready, reachable } from './appReady.fixture'
+import { arrivedAtEdge, ready, reachable } from './appReady.fixture'
 import { serveGearWearWorld, WORN_SHIP } from './gearWear.fixture'
 import { translate } from '../src/lib/i18n'
 import { wornFittings } from '../src/domain/fleet'
@@ -90,6 +90,11 @@ for (const locale of LOCALES) {
         await expect(line).toContainText(translate(lang, 'ship.wornCount', { n: String(WORN_SHIP.worn) }))
         await expect(line).toContainText(translate(lang, 'ship.wornWeakest', { m: String(WORN_SHIP.weakest) }))
         await expect(sheet).not.toContainText('worn · works at')   // the server's English sentence is not on the glass
+        // THE SHEET SLIDES IN FROM THE RIGHT EDGE (index.css, bv-slide-in-right), and `fits` reads every box once. With her racks already
+        // read, every step above can end inside the slide: main's shard read "400 / 400", "Cargo", "Seat" and 11 more outside the glass
+        // on 2026-12-07, and passed the same build on the next run. Not a sleep: the sheet stands still at the window's edge (arrivedAtEdge),
+        // and `fits` stays the verdict.
+        await arrivedAtEdge(sheet, width)
         await fits(page, '[data-testid="map-ship-panel"]', `the sheet at ${width}`)
         await shot(page, `sheet-${lang}-${width}`)
 

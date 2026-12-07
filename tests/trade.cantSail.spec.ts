@@ -75,12 +75,35 @@ for (const size of [
     await expect(fix).toHaveText(/^Hire crew \d/, { timeout: 60_000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
-    // one press mends it: the trip's press returns, and it sails
+    // one press mends it: the purse pays the hire, the trip's press returns, and it sails
+    const purse = async () => Number((await page.getByTestId('purse').innerText()).replace(/[^0-9]/g, ''))
+    const had = await purse()
+    const hire = Number((await fix.innerText()).replace(/[^0-9]/g, ''))
+    expect(hire, 'the hire has a price').toBeGreaterThan(0)
     await fix.click()
     await expect(cant).toHaveCount(0, { timeout: 60_000 })
+    await expect.poll(purse, { message: 'the purse paid the hire', timeout: 60_000 }).toBe(had - hire)
     const act = bill.getByTestId('trade-act')
     await expect(act).toHaveAttribute('data-act', /^(buy-sell|sail-buy)$/, { timeout: 60_000 })
     if ((await act.getAttribute('data-act')) === 'buy-sell') {
+      // THE TRIP WAS PRICED BEFORE THE HIRE (2026-12-07). The card's units are the server's, sized to her whole purse when the card was
+      // read (40,000), and which good stands first and at what price moves with the world's clock: a load of 35,000 leaves the hire's
+      // 100, a load of 39,935 does not, and the press then truthfully says "No money" (useTripGo: the served cost against her purse)
+      // for as long as the plan stands. 3 of 40 local runs met that, at either width, on an idle machine. So both are read: where the purse no
+      // longer covers the load, the press says so and one unit less (the stepper, a player's own press) brings Buy & sell back.
+      await expect(act).toHaveText(/^(Buy & sell|No money)$/, { timeout: 60_000 })
+      const qty = bill.getByTestId('trade-tray-qty')
+      const cost = bill.getByTestId('good-detail-total')
+      for (let less = 0; (await act.innerText()) === 'No money'; less++) {
+        expect(less, 'the hire cost 100 and five units less did not free it').toBeLessThan(5)
+        await expect(page.getByTestId('trade-why'), 'No money is said without its reason').toBeVisible()
+        const was = await cost.innerText()
+        console.log(`at ${size.width}: her purse of ${had - hire} no longer covers the load (${was.replace(/\s+/g, ' ')}); one unit less`)
+        await qty.locator('button').first().click()
+        // the board prices the smaller load (the last board stands until it answers), and the press is judged on that
+        await expect.poll(() => cost.innerText(), { message: 'the smaller load was not priced', timeout: 60_000 }).not.toBe(was)
+        await expect(act).toHaveText(/^(Buy & sell|No money)$/, { timeout: 60_000 })
+      }
       await expect(act).toHaveText('Buy & sell', { timeout: 60_000 })
       await expect(act).toBeEnabled({ timeout: 60_000 })
       const toast = page.getByTestId('trade-toast').filter({ hasText: /^Sailing to/ }).waitFor({ state: 'visible', timeout: 60_000 })

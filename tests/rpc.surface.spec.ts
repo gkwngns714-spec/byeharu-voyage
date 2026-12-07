@@ -1649,6 +1649,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // Pin moved deliberately 2026-12-07 with migration 0548 (stored goods are sold at their city's market; owner row 401):
       // cmd.sell_stored(port, good, qty, dry), no player id (her own Storage); dry runs and rolls back. Called by HQ's Storage tray.
       'cmdSellStored', 'cmdPreviewSellStored',
+      // Pin moved deliberately 2026-12-07 with migration 0562 (cargo is read once, and moves between two fleets in one port; owner row 406,
+      // Leg 2): world.cargo() - no argument, no player id; her holds and Storages with their worth. A read. cmd.move_cargo(from, to, good,
+      // qty) - no player id; both fleets hers, alongside in one port. The server lands first: the Cargo tab hooks them up after Leg 0.
+      'worldCargo', 'cmdMoveCargo',
       // Pin moved deliberately 2026-11-24 with migration 0496 (the workers and their actions): world.workers() - no argument, no player
       // id; her fleets and land party, each with her action in the one shape. world.actions(worker) - a row's id; only what the doors
       // would take, priced by the server's own quotes. Both READS. The server lands first: the HQ worker list (H1) hooks them up after.
@@ -1686,6 +1690,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // And its door, no player id: cmd.sea_order(fleet, kind, option); a fleet not hers refused; dark E_NOT_IN_USE. Landed WITH the face
       // (src/live/SeaOrders.tsx on the Buy & sell sheet and the map's Send tray).
       'worldSeaOrders', 'cmdSeaOrder',
+      // Pin moved deliberately 2026-12-07 with migration 0561 (owner row 405: the Report is a voyage log): world.report_log(before, limit) -
+      // no player id (the company is the caller's); her fleets' last stops, newest first, bundled by stop. A read. Landed WITH the face
+      // (src/features/command/report/Report.tsx, HQ's Report).
+      'worldReportLog',
       // Pin moved deliberately with migration 0327 (docs/WORLD_POWERS.md §4.2): A FLEET ATTACKS A CARGO SHIP, and its dry run. No player id; dark (E_NOT_IN_USE) until
       // attack_enabled. Landed WITH the face (src/live/AttackSection.tsx).
       'cmdAttack', 'cmdPreviewAttack',
@@ -1840,6 +1848,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // world.best_sales(fleet, port) — a READ built from world.good_board's own sell rows; no player id (a fleet that is not
       // yours: E_NOT_YOURS). Landed WITH the line that prints it (features/command/buysell/TradeBoard.tsx).
       'worldBestSales',
+      // Pin moved deliberately 2026-12-07 with migration 0560 (owner row 404: her fleet's sheet says what her hold sells for):
+      // world.fleet_hold(fleet) - her own fleet, no player id; a fleet not hers answers {fleet: null, cargo: []}. A read built from world.quote.
+      // Landed WITH the face (src/features/city/corp/HoldBills.tsx on her sheet).
+      'worldFleetHold',
       // Pin moved deliberately 2026-10-18 with migration 0175 (docs/COMMAND_DESK.md D4): a PLAN's lines,
       // queued together or not at all — every line parsed by the one grammar and queued by the one
       // enqueuer. No player id; the fleet must be yours (E_NO_SUCH_FLEET), as cmd.issue's. Landed WITH
