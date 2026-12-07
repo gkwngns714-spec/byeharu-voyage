@@ -76,7 +76,6 @@ export const townDict = defineDict({
     investing: 'Investing…',
     investAmount: 'Invest {amount}',
     sharesToBuy: 'shares to buy',
-    max: 'Max',
     costCompletes: 'Cost · finishes the level',
     cost: 'Cost',
     dailyPay: 'Daily pay', // 0456: what the shares add to the daily coupon, an "up to"
@@ -217,7 +216,6 @@ export const townDict = defineDict({
     investing: '투자하는 중…',
     investAmount: '{amount} 투자',
     sharesToBuy: '살 지분 수',
-    max: '최대',
     costCompletes: '비용 · 이 단계 완성',
     cost: '비용',
     dailyPay: '하루 배당',

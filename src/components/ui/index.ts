@@ -149,6 +149,7 @@ export { Button, type ButtonTone } from './Button'
 //     owner's gauge: the slider spans the STOCK and the server's ceiling is a tick on it.
 export { Field, FieldButton } from './Field'
 export { Stepper } from './Stepper'
+export { quantityOf, useQuantityMode, useRememberedQuantity, type QuantityMode } from './quantityMode'
 
 // 11. NOTE — one line, a tone, at most one action. The code goes to console.debug, never on screen.
 export { Note, type NoteTone } from './Note'
