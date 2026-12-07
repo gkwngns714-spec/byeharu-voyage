@@ -847,7 +847,7 @@ function SaleLines({
   cost: number | null
   sellEach: number | null
   tax: number | null
-  /** 0557: the profit the tax is charged on (served), so the line says its share: "Tax 12%". */
+  /** 0565: the profit the tax is charged on (served), so the line says its share: "Tax 12%". */
   taxOf?: number | null
   wages: number | null
   dockFee: number | null

@@ -1,5 +1,5 @@
--- ROLLBACK DRAFT for 0557 (rarer pirates, real upkeep, a tax by city). NOT a migration and NOT run by anything: the owner's, forward only.
--- QUICK (a switch is lit, and something is wrong): that switch off. Every body answers as before 0557 at once; each is read at every call.
+-- ROLLBACK DRAFT for 0565 (rarer pirates, real upkeep, a tax by city). NOT a migration and NOT run by anything: the owner's, forward only.
+-- QUICK (a switch is lit, and something is wrong): that switch off. Every body answers as before 0565 at once; each is read at every call.
 --   update public.world_config set value = 'false'::jsonb where key = 'raids_softened_enabled';
 --   update public.world_config set value = 'false'::jsonb where key = 'upkeep_real_enabled';
 --   update public.world_config set value = 'false'::jsonb where key = 'city_tax_by_profit_enabled';
@@ -7,9 +7,9 @@
 --   raid_safe_hours (6), raid_company_pass (0.5; 0: no raid passes by the coin), upkeep_mult (3; 1: no more than before),
 --   city_tax_min (0.05), city_tax_size_step (0.025), city_tax_foreign (0.10), city_tax_max (0.25).
 -- FULL: as the NEXT migration (prod head + 1), a file that
---   1. reverses the ten hunks, each found once in the live body (0557's own `new` text back to its `old`; after-check-0557.sql holds
---      each `new` text and before-0557.sql each `old`):
---        voyage.hazard_roll(uuid,integer)                     the block "-- 0557 (raids_softened_enabled): a PIRATES day passes a player's company by"
+--   1. reverses the ten hunks, each found once in the live body (0565's own `new` text back to its `old`; after-check-0565.sql holds
+--      each `new` text and before-0565.sql each `old`):
+--        voyage.hazard_roll(uuid,integer)                     the block "-- 0565 (raids_softened_enabled): a PIRATES day passes a player's company by"
 --                                                             through its "end if;", before the last "return next;"
 --        public.raid_target(uuid,timestamptz)                 the line "continue when public.raids_soft_on() and public.raid_spares_fleet(...)"
 --        public.raid_price(uuid)                              public.ransom_basis(p_fleet) back to public.fleet_stock_at_cost(p_fleet), and its comment line
@@ -17,14 +17,14 @@
 --        public.raid_close(uuid,jsonb,timestamptz)            one line: public.ransom_basis(v_d) back to public.fleet_stock_at_cost(v_d)
 --        public.fleet_wage(uuid,boolean,integer)              two returns: "* public.upkeep_mult(v_player)" out
 --        public.stores_cost_terms(uuid)                       "* public.upkeep_mult(p_player)" out of the third term
---        world.tax_rate(uuid,uuid)                            the block "-- 0557 (city_tax_by_profit_enabled): THE TAX BY CITY" through its "end if;"
+--        world.tax_rate(uuid,uuid)                            the block "-- 0565 (city_tax_by_profit_enabled): THE TAX BY CITY" through its "end if;"
 --   2. drops the nine functions (after 1: the eight bodies call them): public.city_tax(uuid,uuid), public.city_tax_own(uuid),
 --      public.upkeep_mult(uuid), public.ransom_basis(uuid), public.ransom_basis_at(bigint,bigint,numeric), public.trip_profit(uuid,uuid),
 --      public.raid_spares_fleet(uuid,uuid,timestamptz), public.raid_spares(uuid,uuid,timestamptz,numeric), public.raids_soft_on();
 --   3. deletes the eleven knobs: raids_softened_enabled, raid_safe_hours, raid_company_pass, upkeep_real_enabled, upkeep_mult,
 --      city_tax_by_profit_enabled, city_tax_min, city_tax_size_step, city_tax_foreign, city_tax_max, city_tax_note;
---   4. asserts: every hunk gone, each body equal to its pre-0557 text, no other function or knob moved.
--- NOTHING TO UNDO IN THE DATA: 0557 writes no row of its own. A ransom, a wage, a stores bill or a tax paid while a switch was lit is an
+--   4. asserts: every hunk gone, each body equal to its pre-0565 text, no other function or knob moved.
+-- NOTHING TO UNDO IN THE DATA: 0565 writes no row of its own. A ransom, a wage, a stores bill or a tax paid while a switch was lit is an
 -- ordinary RANSOM / WAGES / PROVISION / TAX ledger row and stays (coin moved to a city, never made). A voyage at sea when
--- raids_softened_enabled goes dark rolls its remaining days as before 0557 (a day already settled is never rolled again). Wages owed
+-- raids_softened_enabled goes dark rolls its remaining days as before 0565 (a day already settled is never rolled again). Wages owed
 -- (fleet_wages.owed) while upkeep_real_enabled was lit stay owed at the tripled figure until a sale pays them.

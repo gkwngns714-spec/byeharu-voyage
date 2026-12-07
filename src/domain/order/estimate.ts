@@ -119,7 +119,7 @@ export function sailEstimate(estimate: Record<string, unknown> | undefined): Sai
   }
 }
 
-/** 0557, "Tax 12%": THE SHARE OF A SALE'S PROFIT ITS TAX TAKES, in words. Both figures are the server's (the profit tax and the profit it
+/** 0565, "Tax 12%": THE SHARE OF A SALE'S PROFIT ITS TAX TAKES, in words. Both figures are the server's (the profit tax and the profit it
  *  is charged on: `cmd.do_sell`'s `tax` and `profit`, a board row's `profit_tax` and `proceeds - cost`); the share is their quotient, to
  *  one decimal at most ("7.5%", "15%"). Null where either is not served, or there is no profit or no tax to name a share of. */
 export function taxShareWords(tax: number | null | undefined, profit: number | null | undefined): string | null {

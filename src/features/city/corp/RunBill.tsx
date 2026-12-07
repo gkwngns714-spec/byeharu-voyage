@@ -40,7 +40,7 @@ export function RunBill({ bill, steady = false, className = '', testid = 'run-bi
   const portByCode = useWorld((s) => s.portByCode)
   const good = bill.good
   const port = (code: string | null) => (code ? portNameOf(portByCode, code) : NONE)
-  // 0557: the tax's share of the run's profit before costs (the sale less the buy, both served): "Tax 12% 300"
+  // 0565: the tax's share of the run's profit before costs (the sale less the buy, both served): "Tax 12% 300"
   const taxPct = taxShareWords(bill.tax, bill.sale !== null && bill.buy !== null ? bill.sale - bill.buy : null)
   const parts = [bill.tax !== null ? `${t('hq.rateTax')}${taxPct ? ` ${taxPct}` : ''} ${formatInt(bill.tax)}` : null, bill.fees !== null ? `${t('corp.fees')} ${formatInt(bill.fees)}` : null].filter(Boolean).join(' · ')
   const word = 'text-ink-muted'

@@ -1,5 +1,5 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- PROOF 260 - RARER PIRATES, REAL UPKEEP, AND A TAX BY CITY  (migration 0557; owner row 403: "home waters safe for a new company's first
+-- PROOF 260 - RARER PIRATES, REAL UPKEEP, AND A TAX BY CITY  (migration 0565; owner row 403: "home waters safe for a new company's first
 --             hours; raid odds halved; a ransom never more than one trip's profit; wages and stores x3" and "5-25% of profit set by each
 --             city, bigger/foreign higher, halved at HQ and home nation, shown on the bill before selling")
 --
@@ -16,7 +16,7 @@
 
 do $p$
 declare
-  c_a     constant uuid := '00000000-0557-4000-8000-0000000002a1';
+  c_a     constant uuid := '00000000-0565-4000-8000-0000000002a1';
   v_lis   uuid := (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR');
   v_set   uuid := (select p.id from public.ports p where p.code = 'SET' and p.kind = 'HARBOUR');
   v_la    record;
