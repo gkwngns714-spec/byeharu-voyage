@@ -136,7 +136,7 @@ if (isMain) {
   }
   const shards = planShards(tests, n, weights)
   shards.forEach((s, k) =>
-    console.log(`shard ${k + 1}/${n}: ~${Math.round(s.seconds / 60)} min of measured test time (summed over its tests; the clock time is this divided by what the shard's workers buy, about 1.9 for two), ${s.tests} test(s), ${s.entries.length} group(s)`),
+    console.log(`shard ${k + 1}/${n}: ~${Math.round(s.seconds / 60)} min of measured test time (summed over its tests; the clock time is this divided by what the shard's workers buy, about 2.8 for the plain pool's three, 1.9 for two), ${s.tests} test(s), ${s.entries.length} group(s)`),
   )
   const mine = shards[i - 1]
   if (mine.tests === 0) {
