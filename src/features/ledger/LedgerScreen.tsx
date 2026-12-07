@@ -21,7 +21,7 @@ import {
   type RankRow,
   type TrayDetent,
 } from '../../components/ui'
-import { MINUS, formatClock, formatDate, formatDucatsDelta, formatInt } from '../../lib/format'
+import { MINUS, formatDucatsDelta, formatGameClock, formatGameToday, formatInt } from '../../lib/format'
 import { goodWordOf, nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import type { LedgerEvent } from '../../lib/rpc'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
@@ -180,8 +180,9 @@ export function LedgerEntries({
   const portName = (code: string) => portNameOf(portByCode, code)
   const nationName = (code: string) => nationNameOf(nationByCode, code)
   const fights = open === null ? [] : payloadFights(open.payload)
-  // the entries under their day (one date per group, spanning the card's columns)
-  const days = useMemo(() => byDay(events, (atMs) => formatDate(atMs, { year: 'numeric', month: 'short', day: 'numeric' })), [events])
+  // the entries under their day (one date per group, spanning the card's columns). THE GAME'S DAY AND HOUR, as the top bar says them
+  // (owner row 406, Leg 0: History was stamped with the real date, "Dec 7, 2026", under a bar that read "19 Nov 1508")
+  const days = useMemo(() => byDay(events, formatGameToday), [events])
   const show = (event: LedgerEvent) => {
     setOpen(event)
     setDetent('half')
@@ -211,7 +212,7 @@ export function LedgerEntries({
                     onClick={report.length > 0 ? () => show(event) : undefined}
                     hairline={false}
                   >
-                    <span className="block text-t-caption tabular-nums text-ink-faint">{Number.isFinite(atMs) ? formatClock(atMs) : '--:--'}</span>
+                    <span className="block text-t-caption tabular-nums text-ink-faint">{Number.isFinite(atMs) ? formatGameClock(atMs) : '--:--'}</span>
                   </Row>
                 )
               })}

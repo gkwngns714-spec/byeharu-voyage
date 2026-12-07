@@ -8,6 +8,7 @@ export const corpDict = defineDict({
     workers: 'Fleets',
     party: 'Party',
     assign: 'Assign',
+    jobSet: 'Job set',
     change: 'Change',
     stop: 'Stop',
     repair: 'Repair',
@@ -88,6 +89,10 @@ export const corpDict = defineDict({
     each: 'Each',
     total: 'Total',
     aRun: 'A run',
+    // her sheet (owner row 404): where she lies, or where she sails from and to and when she arrives
+    at: 'At',
+    atSea: 'At sea',
+    arrivesIn: 'arrives in {t}',
     wagesDay: 'Wages',
     movesMap: 'Best moves map',
     fleetMap: 'Course map',

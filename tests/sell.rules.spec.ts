@@ -40,7 +40,7 @@ test('a stored good is sold at its city from HQ Storage: the dry run, one press,
   await expect(page.getByTestId('city-load-host')).toHaveCount(0, { timeout: 60_000 })
   await page.getByTestId(`storage-put-${GOOD}`).scrollIntoViewIfNeeded()
   await page.getByTestId(`storage-put-${GOOD}`).click()
-  const tray = page.getByTestId('storage-tray')
+  const tray = page.getByTestId('good-panel')
   await expect(tray).toBeVisible()
   await tray.getByTestId('storage-qty').getByTestId('stepper-figure').fill('4')
   await tray.getByTestId('storage-qty').getByTestId('stepper-figure').press('Enter')
@@ -50,12 +50,12 @@ test('a stored good is sold at its city from HQ Storage: the dry run, one press,
   const line = page.getByTestId(`storage-take-${GOOD}`)
   await expect(line).toContainText(/4 unit/, { timeout: 30_000 })
 
-  // THE STORED LINE: its tray has two sides; Sell is the sale's own dry run
+  // THE STORED LINE: its press opens the one good panel (owner row 406, Leg 2); Sell is one of its four actions, the sale's own dry run
   await line.click()
   await expect(tray).toBeVisible()
-  const sides = tray.getByTestId('storage-sides')
-  await expect(sides).toBeVisible()
-  await sides.getByText('Sell', { exact: true }).click()
+  const actions = tray.getByTestId('good-actions')
+  await expect(actions).toBeVisible()
+  await actions.getByText('Sell', { exact: true }).click()
   const act = tray.getByTestId('storage-sell-act')
   await expect(act).toBeVisible()
   await tray.getByTestId('storage-qty').getByTestId('stepper-figure').fill('3')

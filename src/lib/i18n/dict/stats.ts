@@ -27,6 +27,8 @@ export const statsDict = defineDict({
     moneyHistory: 'Money record',
     marketHistory: 'Market record',
     yourHistory: 'Money record',
+    // 0561 (owner row 405): the Report's statistics, kept on Me
+    myMoney: 'My money',
     cityHistory: 'City record',
     histPrice: 'Price',
     histOpen: 'Open',
@@ -254,7 +256,8 @@ export const statsDict = defineDict({
     shipsN: { one: '{n} ship', other: '{n} ships' },
     noShips: 'No ships yet.',
     // Navy, Pirates, Cargo (0431, owner 2026-11-15: "a separate tab for navy, pirates, and cargoships like merchants")
-    cargo: 'Cargo',
+    // 2026-12-07 (owner row 406): "Cargo ships", since the bar's new Cargo cell is her own cargo and two controls on one screen may not share a word
+    cargo: 'Cargo ships',
     fleetsFailed: 'Figures not loaded.',
     week7: '7 days',
     totals: 'Totals',

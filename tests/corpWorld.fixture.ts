@@ -30,10 +30,24 @@ const LIT = [
  *  `home`: 0492's switch lit too (assign_home_enabled: Bring home and the run count).
  *  `sellAt`: every fixed job set is sent to sell its good (`sellGood`) at this harbour, whatever run was pressed (a spec's own trigger on
  *  her job's row): a run Assign's market of the day may not offer (tests/jobs.closedSea.spec.ts: Torshavn, whose course crosses Iceland).
+ *  `hold`: every company's ship is founded LADEN (tests/hq.fleetSheet.spec.ts): 20 baltic-amber bought at 500, 10 black-coral that cost
+ *  nothing (not bought) and 10 burma-rubies of unknown cost: three goods Lisbon trades, little of her hold.
  *  `veteran`: every job of the Land asks level 1 and Woodcutting is lit, so a fresh company is offered what a company of high levels
  *  is: the party's whole list (tests/hq.partyList.spec.ts, owner row 407). */
-export const corpWorld = ({ courses = false, home = false, near = false, nearLow = false, slow = 0, wreck = false, settings = false, rounds = false, clear = false, veteran = false, sellAt = '', sellGood = 'silk-cloth' }: { courses?: boolean; home?: boolean; near?: boolean; nearLow?: boolean; slow?: number; wreck?: boolean; settings?: boolean; rounds?: boolean; clear?: boolean; veteran?: boolean; sellAt?: string; sellGood?: string } = {}) =>
-  patchedWorldImage(`hq-corp${courses ? '-courses' : ''}${home ? '-home' : ''}${near ? '-near' : ''}${nearLow ? '-low' : ''}${slow ? `-slow${slow}` : ''}${wreck ? '-wreck' : ''}${settings ? '-settings' : ''}${rounds ? '-rounds' : ''}${clear ? '-clear' : ''}${veteran ? '-veteran' : ''}${sellAt ? `-sell-${sellGood}-${sellAt}` : ''}`, async (pg) => {
+export const corpWorld = ({ courses = false, home = false, near = false, nearLow = false, slow = 0, wreck = false, settings = false, rounds = false, clear = false, veteran = false, sellAt = '', sellGood = 'silk-cloth', hold = false }: { hold?: boolean; courses?: boolean; home?: boolean; near?: boolean; nearLow?: boolean; slow?: number; wreck?: boolean; settings?: boolean; rounds?: boolean; clear?: boolean; veteran?: boolean; sellAt?: string; sellGood?: string } = {}) =>
+  patchedWorldImage(`hq-corp${courses ? '-courses' : ''}${home ? '-home' : ''}${near ? '-near' : ''}${nearLow ? '-low' : ''}${slow ? `-slow${slow}` : ''}${wreck ? '-wreck' : ''}${settings ? '-settings' : ''}${rounds ? '-rounds' : ''}${clear ? '-clear' : ''}${veteran ? '-veteran' : ''}${sellAt ? `-sell-${sellGood}-${sellAt}` : ''}${hold ? '-hold' : ''}`, async (pg) => {
+    if (hold)
+      await pg.exec(`
+        create function public.spec_laden() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
+        begin
+          if exists (select 1 from public.players p where p.id = new.player_id and not p.is_npc) then
+            new.cargo := '{"baltic-amber": 20, "black-coral": 10, "burma-rubies": 10}'::jsonb;
+            new.cargo_basis := '{"baltic-amber": 500, "black-coral": 0}'::jsonb;
+          end if;
+          return new;
+        end $f$;
+        create trigger spec_laden before insert on public.ships for each row execute function public.spec_laden();`)
+
     // (0500: her job then WAITS for her repair. A tab has no cron, so the yard's work done is followed by the jobs' tick, as the next
     // two minutes would: the trigger at the foot of this world.)
     // `wreck`: her flagship is a wreck by the time her FIRST JOB is planned (her hull put at nought as the job's row is written, once, in the
@@ -169,22 +183,27 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
 /**
  * ASSIGN'S RUNS, SHOWN (#875 folds a run that loses under "Show losses · n"; on a world's clock where no run pays the sheet lists none
  * and says "No run pays now"). Waits for a run or the fold, opens the fold when no run is listed, then holds a run visible. One helper
- * for every drive that presses a run (main's reds of 2026-11-30: hq.corp, passive.settings, hq.join).
+ * for every drive that presses a run (main's reds of 2026-11-30: hq.corp, passive.settings, hq.join). Returns how many times it pressed
+ * Try again.
  */
-export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000, runsOf?: Locator, retrySlow = true): Promise<void> {
+export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000, runsOf?: Locator, retrySlow = true): Promise<number> {
   const runs = runsOf ?? sheet.getByTestId('corp-assign-run')
   const losses = sheet.getByTestId('corp-assign-losses')
   // A SLOW READ (E_SLOW) says so and offers Try again: a busy runner's quote can take that long (#883's run, 2026-11-30). `retrySlow` false:
   // a drive that counts its own presses of Try again (hq.join's slow read) presses it itself, so the helper never does.
-  const retry = sheet.getByTestId('corp-assign-retry')
+  // ONLY A TRY AGAIN THAT CAN BE PRESSED COUNTS (2026-12-07): once pressed it stands disabled until its answer lands, and when that answer
+  // is the list the button is gone; a wait for "the button, then enabled" sat out its whole minute on a list that already stood.
+  const retry = sheet.locator('[data-testid="corp-assign-retry"]:enabled')
   const shown = retrySlow ? runs.first().or(losses).first().or(retry).first() : runs.first().or(losses).first()
-  for (let tries = 0; ; tries++) {
+  let presses = 0
+  for (;;) {
     await expect(shown, message).toBeVisible({ timeout })
     if (!retrySlow || (await runs.count()) > 0 || (await losses.count()) > 0) break
-    if (tries >= 3) throw new Error(`${message}: the read stayed slow after ${tries} presses of Try again`)
-    await expect(retry, message).toBeEnabled({ timeout: 60_000 })
-    await retry.click()
+    if (presses >= 3) throw new Error(`${message}: the read stayed slow after ${presses} presses of Try again`)
+    // (the list may land between the read above and this press: the press then finds no button, and the next turn finds the list)
+    if (await retry.click({ timeout: 5_000 }).then(() => true, () => false)) presses++
   }
   if ((await runs.count()) === 0) await losses.click()
   await expect(runs.first(), message).toBeVisible({ timeout: 60_000 })
+  return presses
 }

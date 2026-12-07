@@ -200,6 +200,8 @@ export const codesDict = defineDict({
     E_RESTART_TODAY: 'Restarted today.',
     E_CONTRACT_OUT: 'A delivery of yours is under way.',
     E_BAD_ORDER: 'No such order.',
+    E_PIN_FULL: 'Pins full.',
+    E_BAD_SORT: 'No such sort.',
     E_WORLD_UNAVAILABLE: 'World not available.',
     E_WORLD_BROKE: 'World out of money.',
     E_WORKSTATION_TOO_SMALL: 'Workshop too small.',

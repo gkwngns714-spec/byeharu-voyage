@@ -4,6 +4,8 @@ import { MenuTile, NAV_TRAY_CEILING, Nav, TapAway, Tray, navTrayAnchorClass, use
 import { litRoute, navCells, navWord, routeOfHref, tabHref, type LitSwitches, type ServedSwitch } from './navTabs'
 import { useT, useLocale } from '../lib/i18n'
 import { useWorld } from '../live/worldStore'
+import { useServedRead } from '../live/useServedRead'
+import { worldLand, type LandView } from '../lib/rpc'
 
 // THE ONE navigation. Extracted from AppShell so it can be RENDERED AND MEASURED on its own at a
 // phone viewport without booting the shell — a number in a comment is not a measurement, and
@@ -94,6 +96,8 @@ export function NavBar() {
   // and shut under the finger. So an open tray holds both: the route on the glass and the route in the address bar. Arriving
   // anywhere else still closes it.
   const [opened, setOpened] = useState<{ on: readonly string[]; group: string; detent: TrayDetent } | null>(null)
+  /** How many times the Menu was opened: each asks the Land's read again (below). */
+  const [menuOpens, setMenuOpens] = useState(0)
   const open = opened && opened.on.includes(pathname) ? opened : null
   const openGroup = open?.group ?? null
   const trayDetent = open?.detent ?? CABIN_DETENT
@@ -115,6 +119,20 @@ export function NavBar() {
   const lit = useMemo<LitSwitches>(() => new Set<ServedSwitch>(landLit ? ['land_enabled'] : []), [landLit])
   const cells = navCells(useWide(), lit)
 
+  // LAND IS BADGED WHEN A COLLECT WAITS (owner row 406, his decision 1). The Land's own read (world.land, the one the Land tab and HQ
+  // keep under the same key), asked only while the Land is lit. On the Land tab and on HQ, which ask it on the world's beat, this
+  // rides the same ask (one read on the wire); on every other screen it is asked once when the bar mounts and again when the Menu
+  // opens, never on the beat. The dot clears with the read that says nothing waits.
+  const beat = useWorld((s) => s.readAt) ?? 0
+  const landRead = useServedRead<LandView>(landLit ? 'land:mining' : null, () => worldLand('mining'), {
+    name: 'worldLand',
+    keep: true,
+    trigger: pathname === '/land' || pathname === '/city' ? beat : -menuOpens,
+  })
+  const land = landRead.view
+  const collect = land && land.enabled && land.company && land.party.waiting > 0 ? t('shell.collectWaits') : undefined
+  const badgeOf = (to: string) => (to === '/land' ? collect : undefined)
+
   const cell = cells.find((c) => c.kind === 'group' && c.id === openGroup)
   const openMembers = cell?.kind === 'group' ? cell : null
 
@@ -134,8 +152,8 @@ export function NavBar() {
   const word = (label: string) => navWord(locale, label)
   const items: NavItem[] = cells.map((c) =>
     c.kind === 'tab'
-      ? { id: c.to, label: word(c.label), icon: c.icon, href: tabHref(c.to) }
-      : { id: c.id, label: word(c.label), icon: c.icon },
+      ? { id: c.to, label: word(c.label), icon: c.icon, href: tabHref(c.to), badge: badgeOf(c.to) }
+      : { id: c.id, label: word(c.label), icon: c.icon, badge: c.members.map((m) => badgeOf(m.to)).find((b) => b !== undefined) },
   )
 
   /** One spelling of "go there, and shut the tray on the way out" — for the cells and the Menu's
@@ -182,6 +200,7 @@ export function NavBar() {
                       icon={m.icon}
                       label={word(m.label)}
                       here={here}
+                      badge={badgeOf(m.to)}
                       onClick={(e) => {
                         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
                         e.preventDefault()
@@ -205,7 +224,10 @@ export function NavBar() {
         openGroup={openGroup ?? undefined}
         onGroup={(id) => {
           if (openGroup === id) back()
-          else setOpened({ on: openedOn(), group: id, detent: CABIN_DETENT })
+          else {
+            setOpened({ on: openedOn(), group: id, detent: CABIN_DETENT })
+            setMenuOpens((n) => n + 1)
+          }
         }}
         onNavigate={(item) => go(item.id)}
       />

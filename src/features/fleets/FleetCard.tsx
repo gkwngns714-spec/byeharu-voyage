@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Bar, Button, Crate, Flag, FleetPicture, FOLD, FoldArea, Icon, JETTY_CARD_CLASS, TRAIL_FIGURE_CLASS, type IconName } from '../../components/ui'
+import { Bar, Button, Crate, Flag, FleetPicture, FOLD, FoldArea, FoldMark, Icon, JETTY_CARD_CLASS, TRAIL_FIGURE_CLASS, type IconName } from '../../components/ui'
 import type { BarTone } from '../../components/ui'
 import { fleetCargo, fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, inBattle, voyageFraction, whereabouts, whereLine, worstHullFraction } from '../../domain/fleet'
 import { formatDucatsDelta, formatInt, formatOfTotal, formatPct, formatVoyageDays } from '../../lib/format'
@@ -50,11 +50,17 @@ export function FleetCard({
           type="button"
           onClick={onShips}
           {...FOLD}
+          data-fold-still=""
           aria-expanded={shipsOpen}
-          className="block w-full text-left outline-offset-[-3px]"
+          className="relative block w-full text-left outline-offset-[-3px]"
           data-testid="fleet-row"
         >
           <FleetPicture place="card" size={wide ? 'tall' : 'band'} hour={hour} name={fleet.name} ships={fleet.ships} state={berth} data-testid="fleet-picture" />
+          {/* THE FOLD MARK, on her picture (owner row 406, Leg 0): her ships open under her card, which may be under the glass's foot, and
+              the page is not moved for it (law h). The mark turns where she pressed, so the press is seen to have opened them. */}
+          <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-chip bg-night-deep/80 text-ink" data-testid="fleet-row-mark">
+            <FoldMark />
+          </span>
         </button>
         <div className="flex flex-col gap-3 px-3 pb-3 pt-2 lg:gap-4 lg:px-4 lg:pb-4">
           <Task fleet={fleet} worker={worker} nowMs={nowMs} send={canSend(fleet, worker)} onSend={() => openSend({ fleetId: fleet.id })} />

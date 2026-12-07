@@ -700,7 +700,7 @@ test(`PORT › Requests: the third face lists this port's requests as board rows
 //
 // ADDED 2026-09-13, owner rows 87 and 88; 2026-11-06 the owner merged Storage and the Forge into the HQ's Production page. A good
 // stands in its own column with one act, the ledger's own `ActCell`: `Put in storage` in Cargo, `Take on board` in Storage. A
-// press opens `storage-tray` with a `Stepper` for the COUNT and one button `Put N units in storage`.
+// press opens `good-panel` with a `Stepper` for the COUNT and one button `Put N units in storage`.
 // The starter fleet carries nothing, so the proof BUYS first through the trade tray — the in-tab
 // PGlite world is disposable — then puts part of it in storage and reads the world back.
 test(`HQ › Production: a cell opens the one tray with a stepper, moves nothing above it, and the button says the count`, async ({
@@ -771,10 +771,12 @@ test(`HQ › Production: a cell opens the one tray with a stepper, moves nothing
     ) as HTMLButtonElement | undefined
     cell?.click()
   })
-  const tray = page.locator('[data-testid="storage-tray"]')
+  const tray = page.locator('[data-testid="good-panel"]')
   await expect(tray).toBeVisible()
   await expect(tray.locator('[data-testid="storage-qty"] [data-testid="stepper-figure"]')).toHaveCount(1)
-  await expect(tray.locator('[data-testid="cargo-bar"]')).toContainText(/\d+ \/ \d+ tons?/)
+  // the room after the move, both sides (owner row 406, Leg 2: the one good panel)
+  await expect(tray.locator('[data-testid="good-move-giver"]')).toContainText(/\d+ \/ \d+\s*tons?/, { timeout: 30_000 })
+  await expect(tray.locator('[data-testid="good-move-taker"]')).toContainText(/\d+ \/ \d+\s*tons?/)
   await page.waitForTimeout(600)
   const after = await page.evaluate(ROWS_IN_PAGE, 'cargo-row')
   expect(after.length, 'the storage list unmounted its rows on a press').toBe(before.length)

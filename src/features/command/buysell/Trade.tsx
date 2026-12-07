@@ -51,7 +51,7 @@ import { saleChoices } from './saleChoice'
 import { doneWords, type TradeDone } from './tradeDone'
 import { useTradeCity } from './tradeCity'
 import { TradeStatus } from './TradeStatus'
-import { TradeToast } from './TradeToast'
+import { TradeToast } from '../../../live/TradeToast'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE — THE MARKET IS A PLACE (2026-12-03, the port renewal; docs/design/renewal-2026-12-03/b-port.md, b-port.mock.html "Trade")

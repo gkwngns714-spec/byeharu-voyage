@@ -2,7 +2,7 @@
 -- 0566 is there, the probe's name is free, the three verbs and the readings the door asks are as the file was written against, and
 -- what Make ready would look at today (how many player fleets lie docked, how many of them are short of hands).
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/ux-send/before-0566.sql
--- Expected: head = the migration before 0566 in the deploy order; hunk_entry 1; here false; name_free true; verbs true; readings true;
+-- Expected: head = 20260818000565 (0565, costs+tax, deploys before this); hunk_entry 1; here false; name_free true; verbs true; readings true;
 -- docked / short: small counts (a company holds a handful of fleets); beat_ms as the gate's.
 begin transaction read only;
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
