@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type Locator } from '@playwright/test'
 import { ready } from './appReady.fixture'
 import { openGood } from './deskMap.fixture'
 
@@ -42,7 +42,6 @@ const secs = (t: string) => {
 const choices = (bill: Locator) => bill.locator('[data-testid="trade-sale-choices"] [data-choice]')
 const choiceProfit = (bill: Locator, port: string) => bill.locator(`[data-testid="trade-sale-choices"] [data-choice="${port}"] [data-testid="trade-sale-choice-profit"]`)
 const profitOf = (bill: Locator) => bill.getByTestId('trade-profit').locator('span').last()
-const brassHere = async (page: Page) => ((await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act'))
 
 for (const size of SIZES) {
   test.describe(`Best sale at ${size.width}×${size.height}`, () => {
@@ -119,22 +118,20 @@ for (const size of SIZES) {
         els.map((e) => ({ good: e.getAttribute('data-good') ?? '', buy: Number(((e.textContent ?? '').match(/Buy\s*([\d,.]+)/)?.[1] ?? '').replace(/,/g, '')) })).filter((x) => x.buy > 0),
       )
       const filler = priced.sort((x, y) => x.buy - y.buy)[0].good
-      await openGood(face, filler, 'buy')
-      const buyBill = page.getByTestId('good-detail')
-      // the PLAIN Buy: a trip's Max leaves room in the hold for its stores, and this step wants the hold full but five (Details, first line)
-      if ((await buyBill.getByTestId('bill-more').count()) > 0 && (await buyBill.getByTestId('bill-more-fold').count()) === 0) await buyBill.getByTestId('bill-more').click()
-      const plain = buyBill.locator('[data-testid="bill-mode"] [data-side="plain"]')
-      if ((await plain.count()) > 0) await plain.click()
-      const act = await brassHere(page)
-      await expect(act).toHaveAttribute('data-act', 'buy')
-      const max = buyBill.getByRole('button', { name: 'Max', exact: true })
-      await expect(max).toBeVisible({ timeout: 60_000 })
-      // a trip's bill may open at the most she can take already (Max then stands dead, it is there)
-      if (await max.isEnabled()) await max.click()
-      const all = Number((await buyBill.getByTestId('stepper-figure').inputValue()).replace(/\D/g, ''))
+      // (2026-12-08, owner row 408: buying where she lies is the basket's) its Max is the most her hold and purse take, as served
+      const add = face.locator(`[data-testid="basket-add"][data-good="${filler}"]`)
+      await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+      await add.click()
+      const line = page.locator(`[data-testid="basket-line"][data-good="${filler}"]`)
+      const count = line.getByTestId('stepper-figure')
+      await expect(count).toBeVisible({ timeout: 60_000 })
+      await line.locator('[data-stepper-jump="most"]').click()
+      const all = Number((await count.inputValue()).replace(/\D/g, ''))
       expect(all).toBeGreaterThan(5)
-      await buyBill.getByTestId('stepper-figure').fill(String(all - 5))
-      await buyBill.getByTestId('stepper-figure').press('Enter')
+      await count.click()
+      await count.fill(String(all - 5))
+      await count.press('Enter')
+      const act = page.getByTestId('basket-go')
       await expect(act).toBeEnabled({ timeout: 60_000 })
       await act.click()
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought /, { timeout: 60_000 })
@@ -159,9 +156,13 @@ for (const size of SIZES) {
       const warn = lossBill.getByTestId('trade-no-gain')
       await expect(warn).toBeVisible({ timeout: 60_000 })
       await expect(warn).toContainText('No gain')
+      // (owner row 408) where she lies a good with no trip is its facts alone, with no amount: there the warning is all it needs to say
       const qty = lossBill.getByTestId('trade-tray-qty').or(lossBill.getByTestId('trade-units-none'))
-      await expect(qty.first()).toBeVisible()
-      expect((await warn.boundingBox())!.y).toBeLessThan((await qty.first().boundingBox())!.y)
+      const facts = (await lossBill.getAttribute('data-city')) === home && (await lossBill.getAttribute('data-sell-at')) === null
+      if (!facts) {
+        await expect(qty.first()).toBeVisible()
+        expect((await warn.boundingBox())!.y).toBeLessThan((await qty.first().boundingBox())!.y)
+      }
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })

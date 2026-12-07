@@ -43,15 +43,20 @@ export async function openHqPlace(page: Page, place: 'hall' | 'market' | 'produc
  *  (The name is X1's, kept so S3's specs read it unchanged until S3 renames it.) */
 export async function tradeOnDesk(page: Page, n = 1): Promise<void> {
   const before = page.url()
-  const figure = page.getByTestId('good-detail').getByTestId('stepper-figure')
-  await expect(figure).toBeVisible({ timeout: 60_000 })
+  const bill = page.getByTestId('good-detail')
+  await expect(bill).toBeVisible({ timeout: 60_000 })
   expect(page.url(), 'the Buy / Sell press left the page it was pressed on').toBe(before)
+  const buying = (await bill.getAttribute('data-side')) === 'buy' && (await bill.getAttribute('data-sell-at')) === null
+  // A BUY WHERE SHE LIES IS THE BASKET'S (owner row 408, 2026-12-08): the good pressed stands in her basket over its bill; its count,
+  // then the basket's one press. A sale is the bill's own.
+  const figure = buying ? page.locator(`[data-testid="basket-line"][data-good="${await bill.getAttribute('data-good')}"]`).getByTestId('stepper-figure') : bill.getByTestId('stepper-figure')
+  const act = page.getByTestId(buying ? 'basket-go' : 'trade-act')
+  await expect(figure).toBeVisible({ timeout: 60_000 })
+  await figure.click()
   await figure.fill(String(n))
   await figure.press('Enter')
-  await expect(page.getByTestId('trade-act')).toBeEnabled({ timeout: 60_000 })
-  // the toast stands 3.2 s: it is watched from BEFORE the press, in the page, so a busy tab (the world read back after the trade) cannot
-  // show and drop it between two polls from here (seen once at 390 with two workers)
+  await expect(act).toBeEnabled({ timeout: 60_000 })
   const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
-  await page.getByTestId('trade-act').click()
+  await act.click()
   await toast
 }

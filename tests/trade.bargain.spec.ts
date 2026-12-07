@@ -2,7 +2,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readdirSync } from 'node:fs'
 import { ready, reachable } from './appReady.fixture'
-import { openGood, toFace } from './deskMap.fixture'
+import { toFace } from './deskMap.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
@@ -47,13 +47,14 @@ const premiumWorld = () =>
   })
 
 const figure = (s: string) => Number(s.replace(/[^0-9.\-−]/g, '').replace('−', '-'))
-const total = async (page: Page) => figure((await page.getByTestId('good-detail-total').innerText()).split('\n')[1] ?? '')
+/** What the basket costs: its bill's Cost. */
+const total = async (page: Page) => figure(await page.getByTestId('basket-cost').locator('[data-figure]').innerText())
 
 /** What a sale pays: the hold's bill, "You get" (owner row 406, Leg 1: where she lies her hold is sold from the Sell face). */
 const sells = async (page: Page) => figure(await page.getByTestId('sell-bill-total').locator('[data-figure]').innerText())
 
-/** THE PLAIN BUY WHERE SHE LIES (2026-12-03, the port renewal): a good's bill. A good whose best sale pays opens on its trip (Buy & sell);
- *  a good whose row names no paying sale is taken first, else the bill's Buy chip turns the trip into the docked buy (the bargain, the tax). */
+/** A BUY WHERE SHE LIES (owner row 408, 2026-12-08: the basket's): a good added to the basket at `units`; its count, its bargain and its
+ *  cost stand in the basket, and the basket's one press buys it. */
 async function openBuy(page: Page, units: string) {
   await page.goto('command')
   await ready(page)
@@ -61,21 +62,16 @@ async function openBuy(page: Page, units: string) {
   const board = face.getByTestId('trade-board')
   await expect(board.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
   await page.waitForTimeout(3_000)
-  const plain = board.locator('[data-testid="trade-good"][data-buy]:not(:has([data-testid="trade-good-sale"] .text-success))')
-  const good = (await plain.count()) > 0 ? plain.first() : board.locator('[data-testid="trade-good"][data-buy]').first()
-  const code = (await good.getAttribute('data-good'))!
-  await openGood(face, code, 'buy')
-  // a good whose best sale pays opens on its trip; the first line of its Details is the plain buy where she lies (the bargain is its own)
-  await expect(page.getByTestId('trade-act')).toBeVisible({ timeout: 60_000 })
-  if ((await page.getByTestId('trade-act').getAttribute('data-act')) !== 'buy') {
-    await page.getByTestId('bill-more').click()
-    await page.locator('[data-testid="bill-mode"] [data-side="plain"]').click()
-  }
-  await expect(page.getByTestId('trade-act'), 'the bill is not the plain buy where she lies (a trip opened)').toHaveAttribute('data-act', 'buy')
-  const box = page.getByTestId('good-detail').getByTestId('stepper-figure')
+  const code = (await board.locator('[data-testid="trade-good"][data-buy]').first().getAttribute('data-good'))!
+  const add = face.locator(`[data-testid="basket-add"][data-good="${code}"]`)
+  await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await add.click()
+  const box = page.locator(`[data-testid="basket-line"][data-good="${code}"]`).getByTestId('stepper-figure')
+  await expect(box).toBeVisible({ timeout: 60_000 })
+  await box.click()
   await box.fill(units)
   await box.press('Enter')
-  await expect(page.getByTestId('trade-act')).toBeEnabled({ timeout: 60_000 })
+  await expect(page.getByTestId('basket-go')).toBeEnabled({ timeout: 60_000 })
   await page.waitForTimeout(1500)
   return { code, card: board.locator(`[data-testid="trade-good"][data-good="${code}"]`) }
 }
@@ -102,18 +98,18 @@ for (const size of SIZES) {
     await press.scrollIntoViewIfNeeded()
     await expect(press).toBeInViewport({ ratio: 1 })
     expect((await press.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-    await expect(page.getByTestId('trade-tray-qty')).toBeInViewport()
-    await expect(page.getByTestId('buy-tax')).toHaveText(/^Tax\s*[\d,.]+/)
+    await expect(page.getByTestId('basket-qty')).toBeInViewport()
+    await expect(page.getByTestId('basket-tax')).toHaveText(/^Tax\s*[−-]?[\d,.]+/)
     await page.screenshot({ path: `${OUT}/${size.width}-buy.png` })
     const plain = await total(page)
-    const where = (await page.getByTestId('trade-act').boundingBox())!
+    const where = (await page.getByTestId('basket-go').boundingBox())!
     await press.click()
     await expect(page.getByTestId('bargain-held')).toHaveText('Won · 5% off', { timeout: 60_000 })
     await expect.poll(() => total(page), { timeout: 60_000 }).toBeLessThan(plain)
     expect(Math.abs((await total(page)) / plain - 0.95)).toBeLessThan(0.01)
-    expect(await page.getByTestId('trade-act').boundingBox(), 'a won try moved the button').toEqual(where)
+    expect(await page.getByTestId('basket-go').boundingBox(), 'a won try moved the button').toEqual(where)
     await page.screenshot({ path: `${OUT}/${size.width}-buy-won.png` })
-    await page.getByTestId('trade-act').click()
+    await page.getByTestId('basket-go').click()
     await expect(page.getByTestId('trade-toast')).toBeVisible({ timeout: 60_000 })
 
     // THE SELL SIDE, the other good of the board's: the same day's row of this good is the buy's (the server says so)
@@ -136,7 +132,7 @@ for (const size of SIZES) {
     await serveWorldImage(page, await bargainWorld(1))
     await page.setViewportSize(size)
     const { code } = await openBuy(page, '20')
-    await page.getByTestId('trade-act').click()
+    await page.getByTestId('basket-go').click()
     await expect(page.getByTestId('trade-toast')).toBeVisible({ timeout: 60_000 })
     await openSell(page, code)
     await expect(page.getByTestId('sell-bill-profit')).toContainText(/\d/, { timeout: 60_000 })

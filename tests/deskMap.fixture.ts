@@ -166,15 +166,26 @@ export async function sailAndSell(page: Page, code: string, city: string): Promi
   await toast
 }
 
-/** Buy, where she lies, the good's first count: the bill's plain Buy (on a trip's bill, its brass outline "Buy"). */
-export async function buyHere(page: Page, code: string): Promise<void> {
+/** BUY WHERE SHE LIES (owner row 408, 2026-12-08: "Buy paths = basket only"): the good's Add press on Trade's Buy face, its count
+ *  (`n`; else the count the basket opens it on), the basket's one press, and its toast. A good already in the basket is not added twice. */
+export async function buyHere(page: Page, code: string, n?: number): Promise<void> {
   const face = page.getByTestId('desk-trade')
-  await openGood(face, code, 'buy')
-  const here = page.getByTestId('trade-act-here')
-  const act = (await here.count()) > 0 ? here : page.getByTestId('trade-act')
-  await expect(act).toHaveAttribute('data-act', 'buy', { timeout: 60_000 })
-  await expect(act).toBeEnabled({ timeout: 60_000 })
-  const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
-  await act.click()
+  await toFace(face, 'buy')
+  const add = face.locator(`[data-testid="basket-add"][data-good="${code}"]`)
+  await expect(add).toBeVisible({ timeout: 60_000 })
+  await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  if ((await add.getAttribute('data-on')) === null) await add.click()
+  const line = page.locator(`[data-testid="basket-line"][data-good="${code}"]`)
+  const figure = line.getByTestId('stepper-figure')
+  await expect(figure, `${code}: its count did not open in the basket`).toBeVisible({ timeout: 60_000 })
+  if (n !== undefined) {
+    await figure.click()
+    await figure.fill(String(n))
+    await figure.press('Enter')
+  }
+  const go = page.getByTestId('basket-go')
+  await expect(go).toBeEnabled({ timeout: 60_000 })
+  const toast = page.getByTestId('trade-toast').filter({ hasText: /^Bought / }).waitFor({ state: 'visible', timeout: 60_000 })
+  await go.click()
   await toast
 }

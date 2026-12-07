@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { buyHere } from './deskMap.fixture'
 import path from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 import { KO_GOODS } from '../src/lib/i18n/names/goods'
@@ -380,15 +381,7 @@ for (const locale of LOCALES) {
         const card = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
         await expect(card).toBeVisible({ timeout: 120_000 })
         const code = (await card.getAttribute('data-good'))!
-        if ((await card.getAttribute('data-on')) === null) await card.click()
-        await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', code, { timeout: 60_000 })
-        const figure = page.getByTestId('good-detail').getByTestId('stepper-figure')
-        await expect(figure).toBeVisible({ timeout: 60_000 })
-        await figure.fill('1')
-        await figure.press('Enter')
-        const buy = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-        await expect(buy).toBeEnabled({ timeout: 60_000 })
-        await buy.click()
+        await buyHere(page, code, 1)
         await expect(page.getByTestId('trade-toast')).toBeVisible({ timeout: 60_000 })
         await open('command')
         await look('Trade')

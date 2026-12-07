@@ -10,7 +10,8 @@ import { useT } from '../../../lib/i18n'
 import { BargainPress } from './BargainPress'
 import { BUY_COUNT, billMoney as money, billSigned as signed, firstBuy, purseMove, whyOf } from './billRules'
 import { BillLine, HoldAfter } from './faceParts'
-import type { Basket } from './useBasket'
+import { useBasket, type Basket } from './useBasket'
+import type { SheetDone } from './useSellSheet'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // BUY — A BASKET, ONE BILL, ONE PRESS (owner row 406, Leg 1 "Trade in one visit"; docs/design/ux-convenience-2026-12-07/PLAN.md)
@@ -22,7 +23,8 @@ import type { Basket } from './useBasket'
 // lines through the one door that answers each line (`cmd.trade_each`, 0564): a line the city refuses stays in the basket with the
 // server's own reason, the rest are bought.
 //
-// It replaces, on the Trade tab, buying one good at a time for a hold of several (the bill's own Buy stays for one good and for a trip).
+// It is the ONE way to buy where she lies (owner row 408, 2026-12-08: "Buy paths = basket only"): on Trade's Buy face and on HQ's Market
+// sheet (`BasketSheet`). A good's bill has no press that buys it where she lies; its Buy & sell is a trip.
 //
 // EVERY FIGURE IS SERVED: each line's ceiling is `world.buy_capacity`'s, each line's cost, the tax, the sum and the hold after are the
 // dry run's (`useTradeEachPreview`), asked for the lines as they stand once they have stood still. Nothing is priced or added up here.
@@ -159,6 +161,27 @@ export function BasketLine({ fleet, r, basket, named = false }: { fleet: FleetVi
           {t('desk.drop')}
         </button>
       )}
+    </div>
+  )
+}
+
+/** THE BASKET ON HQ'S TRADE SHEET (owner row 408, 2026-12-08: "Buy paths = basket only"): a Buy pressed on HQ's Market puts that good in
+ *  her basket for the port, and the basket stands over the good's bill: its head (her hold after, the tax, the cost, the one press)
+ *  and a line per good in it. The same basket, the same door and the same parts as Trade's Buy face. */
+export function BasketSheet({ fleet, port, rows, good, stamp, onDone }: { fleet: FleetView; port: string; rows: readonly TradeGoodRow[]; /** The good pressed: put in the basket as the sheet opens. */ good: string; stamp: string; onDone: (d: SheetDone) => void }) {
+  const basket = useBasket(fleet, port, true, stamp, onDone)
+  useEffect(() => {
+    if (!basket.has(good)) basket.add(good)
+    // once per good pressed: a good bought leaves the basket and is not put back by itself
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [good, port, fleet.id])
+  const lines = basket.goods.map((c) => rows.find((r) => r.code === c)).filter((r): r is TradeGoodRow => r !== undefined)
+  return (
+    <div className="flex min-w-0 flex-col gap-2 pb-3" data-testid="trade-basket">
+      <BasketHead fleet={fleet} basket={basket} />
+      {lines.map((r) => (
+        <BasketLine key={r.code} fleet={fleet} r={r} basket={basket} named />
+      ))}
     </div>
   )
 }

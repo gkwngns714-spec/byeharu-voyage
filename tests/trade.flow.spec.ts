@@ -246,16 +246,18 @@ for (const locale of LOCALES) {
         })
 
         let bought = ''
-        await test.step('T9: a buy is a Cost, unsigned, on the bill and on its toast', async () => {
+        await test.step('T9: a buy is a Cost, unsigned, on the basket and on its toast', async () => {
           bought = (await face.locator('[data-testid="trade-good"][data-buy]').first().getAttribute('data-good'))!
-          await openGood(face, bought, 'buy')
-          const total = panel.getByTestId('good-detail-total')
-          await expect(total).toContainText(/\d/, { timeout: 60_000 })
+          // (2026-12-08, owner row 408: buying where she lies is the basket's) the good's Add press, the basket's Cost and its one press
+          const add = face.locator(`[data-testid="basket-add"][data-good="${bought}"]`)
+          await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+          await add.click()
+          const total = page.getByTestId('basket-cost')
+          await expect(total.locator('[data-figure]')).toHaveText(/\d/, { timeout: 60_000 })
           const words = oneLine(await total.innerText())
           expect(words, `${where}: a buy's money is not named a cost`).toContain(W.cost)
           expect(words, `${where}: a buy's money is drawn with a minus`).not.toMatch(/[−-]/)
-          const here = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : act
-          await expect(here).toHaveAttribute('data-act', 'buy')
+          const here = page.getByTestId('basket-go')
           await expect(here).toBeEnabled({ timeout: 60_000 })
           await here.click()
           const toast = page.getByTestId('trade-toast')

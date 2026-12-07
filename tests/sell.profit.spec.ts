@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
 import { openMyMoney } from './desk.fixture'
-import { openGood, toFace } from './deskMap.fixture'
+import { toFace } from './deskMap.fixture'
 import { formatPriceDelta } from '../src/lib/format'
 import { translate } from '../src/lib/i18n'
 import { LOCALES } from './korean.paused'
@@ -42,29 +42,27 @@ async function reportToday(page: Page): Promise<number> {
   return signed(await total.innerText())
 }
 
-/** The units on the sheet's stepper (after its clamp). */
-async function unitsOn(page: Page): Promise<number> {
-  const n = Number((await page.getByTestId('good-detail').getByTestId('stepper-figure').inputValue()).replace(/\D/g, ''))
-  expect(n, 'no units on the stepper').toBeGreaterThan(0)
-  return n
-}
-
 /** The bill's own figure for a sum: signed, bare (2026-12-03, the port renewal: the coin is the purse's mark, not every figure's). */
 const bare = (n: number) => formatPriceDelta(n).split(' ')[0]
 
-/** BUY `n` of the good where she lies: its bill, the plain Buy (a trip's brass outline, else the bill's one button). Returns the units. */
+/** BUY `n` of the good where she lies: its Add press, its count in the basket (the served ceiling may cut it), the basket's one press
+ *  (owner row 408: buying where she lies is the basket's). Returns the units. */
 async function buyHereUnits(page: Page, n: number): Promise<number> {
   const face = page.getByTestId('desk-trade')
-  await openGood(face, GOOD, 'buy')
-  const panel = page.getByTestId('good-detail')
-  await expect(panel).toHaveAttribute('data-side', 'buy')
-  const act = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-  await expect(act).toHaveAttribute('data-act', 'buy')
-  await expect(panel.getByTestId('stepper-figure')).toBeVisible({ timeout: 60_000 })
-  await panel.getByTestId('stepper-figure').fill(String(n))
-  await panel.getByTestId('stepper-figure').press('Enter')
+  await toFace(face, 'buy')
+  const add = face.locator(`[data-testid="basket-add"][data-good="${GOOD}"]`)
+  await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  if ((await add.getAttribute('data-on')) === null) await add.click()
+  const line = page.locator(`[data-testid="basket-line"][data-good="${GOOD}"]`)
+  const figure = line.getByTestId('stepper-figure')
+  await expect(figure).toBeVisible({ timeout: 60_000 })
+  await figure.click()
+  await figure.fill(String(n))
+  await figure.press('Enter')
+  const units = Number((await figure.inputValue()).replace(/\D/g, ''))
+  expect(units, 'no units on the stepper').toBeGreaterThan(0)
+  const act = page.getByTestId('basket-go')
   await expect(act).toBeEnabled({ timeout: 60_000 })
-  const units = await unitsOn(page)
   const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
   await act.click()
   await toast

@@ -34,7 +34,6 @@ import { PortFlag } from '../../../live/PortFlag'
 import { usePriceWhy } from '../../../live/useDesk'
 import { usePriceSeries } from '../../../live/usePriceSeries'
 import { useTrade } from '../../../live/useTrade'
-import { HOLD_BOUND, boundWhy } from '../../../live/useBuyCapacity'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { firstAtMs, useChartNews } from '../../../live/useChartNews'
 import { useShellState } from '../../../app/shellState'
@@ -72,12 +71,14 @@ import type { TradeDone } from './tradeDone'
 //   the small chart (where she is → where it is sold) beside the places to sell it (the trip's three best, the open one lit)
 //   the amount (the stepper and Max) beside her hold after it
 //   four figures: Cost · Sells · Profit · Time (each act fills the four it has)
-//   ONE brass button: Buy & sell / Buy now / Sell / Sail & buy / Sail & sell; a docked trip has a second, the brass outline "Buy now" (buy
-//   here only, the same units)
+//   ONE brass button: Buy & sell / Sell / Sail & buy / Sail & sell
+//   (2026-12-08, owner row 408 "Buy paths = basket only": the bill has no press that buys one good where she lies. That is the
+//   basket's: BuyBasket.tsx on Trade's Buy face and on HQ's sheet. A good bought where she lies with no trip to sell it is a bill of
+//   its facts alone: the price, its day, and the details.)
 //   More (a fold): the sale line by line, the price's past, why the price, who bought it, the voyage's reach, the insurance
 //
-// Two acts under one paper, as before: DOCKED (useTrade → cmd.issue: the trade where she lies) and THE TRIP (the plan → useTripGo →
-// cmd.issue_lines). EVERY FIGURE IS SERVED; nothing is priced here.
+// Two acts under one paper: THE SALE WHERE SHE LIES, of one good (useTrade → cmd.issue; HQ's sheet and a wreck's cargo: Trade sells her
+// hold from its Sell face) and THE TRIP (the plan → useTripGo → cmd.issue_lines). EVERY FIGURE IS SERVED; nothing is priced here.
 
 type Trip = ReturnType<typeof useTripBoard>
 
@@ -119,8 +120,6 @@ export interface BillProps {
   head?: boolean
   /** The desk's column: the figures two by two at the figure's size. */
   wide?: boolean
-  /** Top of the Details fold: the switch between the good's trip and its plain buy where she lies (the bargain and the tax are the plain buy's). */
-  modes?: ReactNode
   onDone: (done: TradeDone) => void
 }
 
@@ -128,7 +127,10 @@ export function Bill(props: BillProps) {
   const portByCode = useWorld((s) => s.portByCode)
   const port = portByCode[props.city] ?? null
   if (!port) return null
-  if (props.docked) return props.market ? <QuayAct {...props} market={props.market} portId={port.id} /> : null
+  if (props.docked) {
+    if (!props.market) return null
+    return props.side === 'buy' ? <GoodFacts {...props} market={props.market} portId={port.id} /> : <QuayAct {...props} market={props.market} portId={port.id} />
+  }
   return <TripAct {...props} portId={port.id} sellAt={props.side === 'buy' ? (props.sellAt ?? null) : null} />
 }
 
@@ -165,8 +167,8 @@ function BillPaper({
   city,
   good,
   head,
+  facts = false,
   wide,
-  modes,
   warn,
   sellAt = null,
   choices = null,
@@ -179,7 +181,6 @@ function BillPaper({
   refusal,
   deal,
   button,
-  second,
   more,
 }: {
   side: 'buy' | 'sell'
@@ -188,8 +189,9 @@ function BillPaper({
   city: string
   good: PanelGood
   head: boolean
+  /** A bill of the good's facts alone (GoodFacts): its price line always stands; no amount, no figures. */
+  facts?: boolean
   wide: boolean
-  modes?: ReactNode
   warn: boolean
   sellAt?: string | null
   choices?: BoardSellRow[] | null
@@ -207,8 +209,6 @@ function BillPaper({
   /** The bargain's press (docked). */
   deal?: ReactNode
   button: ReactNode
-  /** The brass outline under the button (a docked trip's "Buy here"). */
-  second?: ReactNode
   /** The More fold's content. */
   more: ReactNode
 }) {
@@ -270,7 +270,8 @@ function BillPaper({
     </div>
   )
 
-  const [open, setOpen] = useState(false)
+  // a bill of facts opens on its details (they are all it has); a bill with an act keeps them folded under its press
+  const [open, setOpen] = useState(facts)
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="good-detail" data-good={good.code} data-side={side} data-city={city} data-sell-at={sellAt ?? undefined}>
       <Paper label={good.name} className="p-3!">
@@ -279,7 +280,7 @@ function BillPaper({
         <div className={`${WRAP_ROW_CLASS} gap-y-0.5 text-t-caption empty:hidden`}>
           {head && <Crate code={good.code} category={good.category} />}
           {/* a phone's row names the BUY price; a Sell bill names its bid here (the quay's, or world.price_why's for a good it does not list) */}
-          {(head || side === 'sell') && (
+          {(head || facts || side === 'sell') && (
             <span className={`flex min-w-0 flex-col ${head ? 'flex-1' : ''}`}>
               {head && <h2 className={`font-name text-t-heading font-bold text-ink ${KEEP_WORDS_CLASS}`} data-name="">{good.name}</h2>}
               <span className="inline-flex items-baseline gap-1.5" data-testid="good-detail-price">
@@ -312,7 +313,7 @@ function BillPaper({
             took them (the read after a send lands before the bill moves on; it flashed "336 / 180") and is drawn full, not overshot. */}
         {/* the hold on its own line under the amount (CI 2026-12-06, command.design @1280/1440: side by side in the bill's column the
             stepper's Max stood on "42 of 180 tons") */}
-        <div className="flex flex-col gap-2">
+        {!facts && <div className="flex flex-col gap-2">
           <div className="min-w-0">{units}</div>
           {hold && (
             <div className="flex min-w-0 flex-col gap-1" data-testid="bill-hold">
@@ -322,9 +323,9 @@ function BillPaper({
               <Bar pct={hold.total > 0 ? (holdAfter / hold.total) * 100 : 0} label={t('desk.holdRoom')} />
             </div>
           )}
-        </div>
+        </div>}
         {/* THE FOUR FIGURES */}
-        <div
+        {!facts && <div
           className={
             wide
               ? 'grid grid-cols-2 gap-x-4 gap-y-2 border-t border-paper-ink/25 pt-2 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-paper-ink/25 [&>*:nth-child(n+3)]:pt-2'
@@ -348,7 +349,7 @@ function BillPaper({
               </span>
             </span>
           ))}
-        </div>
+        </div>}
         {refusal && (
           <Note tone="danger" code={refusal.code} figures={refusal.figures} sea={seaWallOf(refusal)} data-testid="trade-tray-refusal">
             {refusal.sentence}
@@ -357,7 +358,6 @@ function BillPaper({
       </Paper>
       {deal}
       {button}
-      {second}
       {!wide && route && (
         <Paper label={t('desk.sellWhere')} className="p-3!" data-testid="bill-route">
           {route}
@@ -375,7 +375,6 @@ function BillPaper({
       </button>
       {open && (
         <div className="flex min-w-0 flex-col gap-1 border-l-2 border-accent pl-3" data-testid="bill-more-fold">
-          {modes}
           <Row label={t('ui.kind')} value={<GoodKind category={good.category} rarity={good.rarity} goodClass={good.class} />} data-testid="bill-kind" />
           {more}
           <PastPrices name={good.name} portId={portId} goodId={good.good_id} />
@@ -456,112 +455,108 @@ function useBulk(code: string): number {
   return useWorld((s) => s.goodByCode[code]?.bulk ?? 1)
 }
 
-/** DOCKED AT THIS CITY: the trade itself, now (useTrade → cmd.issue). */
-function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head = false, wide = false, modes, onDone }: BillProps & { market: MarketGood; portId: string }) {
-  const t = useT()
-  // THE COUNT: hers once she sets it (`qty`); until then the bill's own (`auto`: her last choice against what may be taken now, read
-  // again whenever that moves), kept in state only because the dry run below is asked before the ceiling it is sized by is known
-  const [qty, setQty] = useState<number | null>(null)
-  const [auto, setAuto] = useState<number | null>(null)
-  const count = qty ?? auto
-  const sent = useRef<{ units: number; total: number | null } | null>(null)
-  const aboard = fleetCargoByCode(fleet)[good.code] ?? 0
-  // 0497: selling all she carries is the grammar's ALL
-  const trade = useTrade(
-    fleet,
-    side,
-    good,
-    count,
-    () => {
-      const s = sent.current
-      // the count is hers to choose again: the next one starts from her last choice, against what is left
-      setQty(null)
-      onDone({ side, units: s?.units ?? count ?? 0, good: good.name, total: s?.total ?? null, sailTo: null })
-    },
-    side === 'sell' && count !== null && count > 0 && count === aboard,
-  )
-  const { capacity, step, act } = trade
-  const lot = Math.max(1, Math.round(step))
-  const ceiling = side === 'buy' ? (capacity.bound?.max ?? 0) : aboard
-  const ducats = useWorld((s) => s.ducats)
-  // HER LAST CHOICE SIZES A BUY (owner row 406, Leg 0: the count went back to Max after every buy): the chip or the count she set last
-  // (quantityMode.ts), against what may be bought now; with none made yet, the first count of 2026-11-22. A sale opens on all of it.
-  const remembered = useRememberedQuantity(side === 'buy' ? BUY_COUNT : null, 1, ceiling)
-  const chosen = Math.min(qty ?? (side === 'sell' ? ceiling : (remembered ?? firstBuy(ceiling, ducats, good.buy))), ceiling)
-  // the default and the clamp when the ceiling moves, written back in place so the quantity previewed is the one on the button
-  if (ceiling > 0 && count !== chosen) (qty === null ? setAuto : setQty)(chosen)
-  const refused = side === 'buy' && (good.available === false || good.offered === false)
-  const live = !act.sending && chosen > 0 && act.ready && !refused
-  const waiting = useFirstAnswer(side === 'buy' && capacity.loading && capacity.bound === null)
-  const sale = side === 'sell' && chosen > 0 ? act.preview : null
-  const bulk = useBulk(good.code)
-  const used = fleetHoldUsed(fleet)
-  const total = fleetHoldTotal(fleet)
-  const cost = chosen > 0 && act.total !== null ? act.total : null
-  const profit = side === 'sell' && !act.previewLoading ? (sale?.trip_net ?? null) : null
-  const figures: BillFigure[] =
-    side === 'buy'
-      ? [
-          { key: 'cost', label: t('desk.cost'), value: cost === null ? null : money(cost), testid: 'good-detail-total' },
-          { key: 'each', label: t('desk.buy'), value: formatPriceFigure(good.buy) },
-          ...(act.preview?.tax_total ? [{ key: 'tax', label: t('desk.tax'), value: money(act.preview.tax_total), testid: 'buy-tax' }] : []),
-        ]
-      : [
-          // goods that cost her nothing (a Land haul, spoils: the served cost is 0) were not bought: no "Bought 0" (owner row 399)
-          ...(sale?.cost === 0 || (sale == null && paidPerTun(fleet, good.code) === 0)
-            ? []
-            : [{ key: 'bought', label: t('trade.bought'), value: sale?.cost == null ? null : money(sale.cost), testid: 'sale-pair-bought' }]),
-          { key: 'sells', label: t('desk.sells'), value: sale?.total == null ? null : money(sale.total), testid: 'sale-pair-sells' },
-          { key: 'profit', label: t(profit !== null && profit < 0 ? 'ui.loss' : 'desk.profit'), value: profit === null ? null : signed(profit), tone: profit !== null && profit < 0 ? 'danger' : 'success', testid: 'trade-profit' },
-        ]
+/** A GOOD THIS CITY SELLS, WHERE SHE LIES, WITH NO TRIP IN HAND: its facts (the price and its day, what she carries of it, the details:
+ *  its kind, its past prices, why the price, who bought it). No count and no press: buying where she lies is the basket's (owner row
+ *  408, "Buy paths = basket only"). */
+function GoodFacts({ fleet, portId, city, market: good, noGain = false, head = false, wide = false }: BillProps & { market: MarketGood; portId: string }) {
   return (
     <BillPaper
-      side={side}
+      side="buy"
       fleet={fleet}
       portId={portId}
       city={city}
-      good={{ good_id: good.good_id, code: good.code, name: good.name, category: good.category, rarity: good.rarity, class: good.class, price: side === 'buy' ? good.buy : good.sell }}
+      good={{ good_id: good.good_id, code: good.code, name: good.name, category: good.category, rarity: good.rarity, class: good.class, price: good.buy }}
+      // the price line always stands here (a phone's row above names the price too, but this paper has nothing else on it)
+      head={head}
+      facts
+      wide={wide}
+      warn={noGain}
+      units={null}
+      hold={null}
+      figures={[]}
+      refusal={null}
+      button={null}
+      more={null}
+    />
+  )
+}
+
+/** SOLD WHERE SHE LIES, ONE GOOD: the sale itself, now (useTrade → cmd.issue). HQ's sheet and a wreck's cargo; Trade's own Sell face sells
+ *  her whole hold (SellFace.tsx). */
+function QuayAct({ fleet, portId, city, market: good, head = false, wide = false, onDone }: BillProps & { market: MarketGood; portId: string }) {
+  const t = useT()
+  // THE COUNT: hers once she sets it (`qty`); until then all she carries of it
+  const [qty, setQty] = useState<number | null>(null)
+  const sent = useRef<{ units: number; total: number | null } | null>(null)
+  const aboard = fleetCargoByCode(fleet)[good.code] ?? 0
+  const chosen = Math.min(qty ?? aboard, aboard)
+  // 0497: selling all she carries is the grammar's ALL
+  const trade = useTrade(
+    fleet,
+    'sell',
+    good,
+    chosen > 0 ? chosen : null,
+    () => {
+      const s = sent.current
+      // the count is hers to choose again: the next one starts from what is left
+      setQty(null)
+      onDone({ side: 'sell', units: s?.units ?? chosen, good: good.name, total: s?.total ?? null, sailTo: null })
+    },
+    chosen > 0 && chosen === aboard,
+  )
+  const { step, act } = trade
+  const lot = Math.max(1, Math.round(step))
+  const live = !act.sending && chosen > 0 && act.ready
+  const sale = chosen > 0 ? act.preview : null
+  const bulk = useBulk(good.code)
+  const used = fleetHoldUsed(fleet)
+  const total = fleetHoldTotal(fleet)
+  const profit = !act.previewLoading ? (sale?.trip_net ?? null) : null
+  const figures: BillFigure[] = [
+    // goods that cost her nothing (a Land haul, spoils: the served cost is 0) were not bought: no "Bought 0" (owner row 399)
+    ...(sale?.cost === 0 || (sale == null && paidPerTun(fleet, good.code) === 0)
+      ? []
+      : [{ key: 'bought', label: t('trade.bought'), value: sale?.cost == null ? null : money(sale.cost), testid: 'sale-pair-bought' }]),
+    { key: 'sells', label: t('desk.sells'), value: sale?.total == null ? null : money(sale.total), testid: 'sale-pair-sells' },
+    { key: 'profit', label: t(profit !== null && profit < 0 ? 'ui.loss' : 'desk.profit'), value: profit === null ? null : signed(profit), tone: profit !== null && profit < 0 ? 'danger' : 'success', testid: 'trade-profit' },
+  ]
+  return (
+    <BillPaper
+      side="sell"
+      fleet={fleet}
+      portId={portId}
+      city={city}
+      good={{ good_id: good.good_id, code: good.code, name: good.name, category: good.category, rarity: good.rarity, class: good.class, price: good.sell }}
       head={head}
       wide={wide}
-      modes={modes}
-      warn={side === 'buy' && noGain}
-      hold={{ after: Math.max(0, used + (side === 'buy' ? chosen : -chosen) * bulk), total }}
+      warn={false}
+      hold={{ after: Math.max(0, used - chosen * bulk), total }}
       figures={figures}
       refusal={act.refusal}
       units={
-        ceiling > 0 ? (
+        aboard > 0 ? (
           <Stepper
             value={chosen}
             onChange={setQty}
-            max={side === 'buy' ? Math.max(ceiling, Math.floor(good.stock)) : aboard}
-            cap={ceiling}
+            max={aboard}
             min={1}
             step={1}
             lot={lot}
-            most={side === 'sell' ? 'all' : 'max'}
-            why={side === 'buy' ? whyOf(t, boundWhy(capacity.bound?.binding)) : undefined}
-            remember={side === 'buy' ? BUY_COUNT : undefined}
+            most="all"
             label={t('ui.unitsOf', { good: good.name })}
             unit={t('desk.unitWord', { count: chosen })}
             data-testid="trade-tray-qty"
           />
         ) : (
-          <Row
-            label={t('desk.units')}
-            tone="muted"
-            value={side === 'sell' ? t('desk.holdEmpty') : capacity.loading ? t('ui.checkingMax') : capacity.bound?.binding === HOLD_BOUND ? t('desk.holdFull') : t('ui.maxUnknown')}
-            hairline={false}
-            data-testid="trade-units-none"
-          />
+          <Row label={t('desk.units')} tone="muted" value={t('desk.holdEmpty')} hairline={false} data-testid="trade-units-none" />
         )
       }
-      deal={chosen > 0 ? <BargainPress key={`${good.code}:${side}`} fleet={fleet.id} goodId={good.good_id} code={good.code} side={side} /> : undefined}
+      deal={chosen > 0 ? <BargainPress key={`${good.code}:sell`} fleet={fleet.id} goodId={good.good_id} code={good.code} side="sell" /> : undefined}
       button={
         <Brass
-          act={side}
-          label={t(side === 'buy' ? 'desk.buyNow' : 'desk.sell')}
+          act="sell"
+          label={t('desk.sell')}
           disabled={!live}
-          waiting={waiting}
           busy={act.sending}
           onClick={() => {
             sent.current = { units: chosen, total: act.total ?? (act.preview?.qty === chosen ? act.preview.total : null) }
@@ -570,7 +565,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
         />
       }
       more={
-        side === 'sell' && chosen > 0 ? (
+        chosen > 0 ? (
           <SaleLines
             boughtEach={sale?.basis ?? null}
             cost={sale?.cost ?? null}
@@ -594,7 +589,6 @@ function TripAct({
   portId,
   city,
   good,
-  market,
   sellAt,
   most = null,
   noGain = false,
@@ -603,7 +597,6 @@ function TripAct({
   trip,
   head = false,
   wide = false,
-  modes,
   onDone,
 }: BillProps & { portId: string; sellAt: string | null }) {
   const t = useT()
@@ -659,18 +652,10 @@ function TripAct({
   const label = go.stop ?? t(sellAt !== null ? 'desk.buySell' : side === 'buy' ? 'desk.sailBuy' : 'desk.sailSell')
   const unfit = sailFix(fleet)
 
-  // A TRIP FROM WHERE SHE LIES has a second press: buy here only, the same units (useTrade → cmd.issue, the docked act's door)
-  const here = side === 'buy' && sellAt !== null && cargoPort(fleet) === city && market !== null
-  const sentHere = useRef<number | null>(null)
-  const quay = useTrade(fleet, 'buy', here ? market : null, units ?? null, () =>
-    onDone({ side: 'buy', units: units ?? 0, good: good.name, total: sentHere.current, sailTo: null }),
-  )
-
-  // WHY THE COUNT STOPS THERE: her coin (served), what her quay's own ceiling says when it is the tighter one, else her hold beside the
-  // trip's supplies; a buy she sails to is sized by her free hold
-  const quayBound = here ? quay.capacity.bound : null
-  const capWhy: TKey | null =
-    side !== 'buy' || cap === null ? null : most?.purse ? 'ui.capPurse' : quayBound && quayBound.max <= cap ? boundWhy(quayBound.binding) : here ? 'ui.capTrip' : 'ui.capHold'
+  // WHY THE COUNT STOPS THERE: her coin (served); else her hold beside the trip's supplies when the trip is bought where she lies; a buy
+  // she sails to is sized by her free hold
+  const lies = side === 'buy' && sellAt !== null && cargoPort(fleet) === city
+  const capWhy: TKey | null = side !== 'buy' || cap === null ? null : most?.purse ? 'ui.capPurse' : lies ? 'ui.capTrip' : 'ui.capHold'
 
   const bulk = useBulk(good.code)
   const used = fleetHoldUsed(fleet)
@@ -712,7 +697,6 @@ function TripAct({
       good={good}
       head={head}
       wide={wide}
-      modes={modes}
       warn={side === 'buy' && noGain}
       sellAt={sellAt}
       course={course}
@@ -721,7 +705,7 @@ function TripAct({
       onChoose={onChoose}
       hold={units !== null ? { after: Math.max(0, used + (side === 'buy' ? units : -units) * bulk), total: hold } : null}
       figures={figures}
-      refusal={go.refusal ?? quay.act.refusal}
+      refusal={go.refusal}
       units={
         units !== null && units > 0 ? (
           <Stepper
@@ -774,25 +758,6 @@ function TripAct({
           )}
         </>
         )
-      }
-      second={
-        here ? (
-          <Button
-            size="lg"
-            className="w-full"
-            onClick={() => {
-              sentHere.current = quay.act.total
-              quay.act.send()
-            }}
-            disabled={!quay.act.ready || quay.act.sending}
-            busy={quay.act.sending}
-            busyLabel={t('ui.sending')}
-            data-testid="trade-act-here"
-            data-act="buy"
-          >
-            {t('desk.buyNow')}
-          </Button>
-        ) : undefined
       }
       more={
         <div data-testid="plan-estimate">

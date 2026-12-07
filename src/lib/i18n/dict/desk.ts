@@ -204,8 +204,6 @@ export const deskDict = defineDict({
     marketOf: '{city} market',
     // TRADE IN ONE VISIT (owner row 406, Leg 1; 2026-12-07): the two faces, the basket, the hold on one bill, the price against its usual
     faces: 'Buy or sell',
-    // the bill's own press for one good where she lies: its own words, beside the face's "Buy" (one label, one control)
-    buyNow: 'Buy now',
     ofUsual: '{pct} of usual',
     goodBuys: 'Good buys',
     otherGoods: 'Other goods',
@@ -233,8 +231,6 @@ export const deskDict = defineDict({
     fleetsHere: 'Your fleets',
     side: 'Trade side',
     details: 'Details',
-    buyHere: 'Buy here',
-    trip: 'Trip',
     here: 'Here',
     noPlace: 'Nowhere to sell',
     viaCity: '{words} · via {city}',

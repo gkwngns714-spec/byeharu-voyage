@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { buyHere } from './deskMap.fixture'
 import { ready, reachable } from './appReady.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -87,15 +88,9 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     await expect(layer).toHaveCount(0)
     expect(await box(page, 'trade-act'), 'closing More moved the button').toEqual(before.act)
 
-    // 3. …and a buy completes through the bill (its plain Buy: a trip's bill carries it as the brass outline)
+    // 3. …and a buy of the same good completes beside it, through the basket (owner row 408: buying where she lies is the basket's)
     const purse = (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' ')
-    await bill.getByTestId('stepper-figure').fill('1')
-    await bill.getByTestId('stepper-figure').press('Enter')
-    const buy = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-    await expect(buy).toHaveAttribute('data-act', 'buy')
-    await expect(buy).toBeEnabled({ timeout: 60_000 })
-    await buy.click()
-    await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
+    await buyHere(page, (await bill.getAttribute('data-good'))!, 1)
     await expect.poll(async () => (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' '), { timeout: 30_000 }).not.toBe(purse)
   })
 }

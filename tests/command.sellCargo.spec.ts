@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openGood, sellHere, toFace } from './deskMap.fixture'
+import { buyHere, openGood, sellHere, toFace } from './deskMap.fixture'
 
 // 2026-12-03 (the port renewal): HER CARGO IS THE "SELL" ROW / CRATE (her hold, and where each good sells best, CargoBest.tsx). A place
 // pressed there is that city in hand and that good's sale; every near city bids for what she carries; selling where she lies is one press.
@@ -38,13 +38,8 @@ for (const size of SIZES) {
       const good = face.locator('[data-testid="trade-good"][data-buy]').first()
       await expect(good).toBeVisible({ timeout: 120_000 })
       const code = (await good.getAttribute('data-good'))!
-      await openGood(face, code, 'buy')
       const bill = page.getByTestId('good-detail')
-      await bill.getByTestId('stepper-figure').fill('1')
-      await bill.getByTestId('stepper-figure').press('Enter')
-      const here = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-      await expect(here).toBeEnabled({ timeout: 60_000 })
-      await here.click()
+      await buyHere(page, code, 1)
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
 
       // HER HOLD: the Sell face lists the good (its own line where she lies), with where it sells in the other cities

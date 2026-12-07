@@ -178,15 +178,12 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (first) pickGood(first.code)
   }, [ready, fleet.id, city, rows, picked, side, pickGood, wide, here, sellHere])
 
-  // THE PLAIN BUY WHERE SHE LIES, chosen over a good's paying trip (Details' first line): the quay's own bill, with the bargain and the tax
-  const [plain, setPlain] = useState<string | null>(null)
   // THE SALE CHOSEN for a trip (P1, saleChoice.ts): the card's best sale unless another place was pressed
   const [tripTo, setTripTo] = useState<{ good: string; buyAt: string; sellAt: string; units: number } | null>(null)
   const row = picked && !sellHere ? (rows.find((r) => r.code === picked) ?? null) : null
   const sale = row ? sales?.get(row.code) : undefined
-  const isPlain = here && plain !== null && picked !== null && plain === `${city}:${picked}`
   const pays = side === 'buy' && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board' && city
-  const tripSale = pays && !isPlain ? sale : null
+  const tripSale = pays ? sale : null
   const tripNow = useMemo(
     () =>
       tripSale && row && city
@@ -255,7 +252,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     hold(r.code)
     if (!wide && picked === r.code) return back()
     setTripTo(null)
-    setPlain(null)
     pickGood(r.code)
   }
   // A CARGO PLACE PRESSED (another city): that city and that good on the Sell face, its trip ready (Sail & sell)
@@ -334,21 +330,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (d.sailTo !== null && !d.refused && !wide && good(openBill.current) === good(from)) back()
   }
 
-  // Details' first line, where she lies and a good's best sale pays: the trip, or the plain buy (the bargain, the tax)
-  const trips = here && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board'
-  const modes =
-    trips && city && row ? (
-      <div data-testid="bill-mode">
-        <button
-          type="button"
-          onClick={() => setPlain(isPlain ? null : `${city}:${row.code}`)}
-          className="flex min-h-11 w-full items-center text-left text-t-label font-semibold text-accent"
-          data-side={isPlain ? 'trip' : 'plain'}
-        >
-          {t(isPlain ? 'desk.trip' : 'desk.buyHere')}
-        </button>
-      </div>
-    ) : undefined
   // the most a trip bought here may load, as served for the sale in hand (the best sale's own count, or the far sale's)
   const tripMost =
     tripNow && tripSale
@@ -388,7 +369,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         onChoose={chooseSale}
         head={wide}
         wide={wide}
-        modes={modes}
         onDone={(d) => done(d, billKey)}
       />
     ) : null

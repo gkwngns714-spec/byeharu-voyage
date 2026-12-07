@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { buyHere } from './deskMap.fixture'
 import { RAIL_REM } from '../src/components/ui/screenLayout'
 import { ready } from './appReady.fixture'
 
@@ -46,12 +47,7 @@ for (const glass of GLASSES) {
       if ((await card.getAttribute('data-on')) === null) await card.click()
       const panel = page.getByTestId('good-detail')
       await expect(panel).toHaveAttribute('data-good', code, { timeout: 60_000 })
-      await expect(panel.getByRole('button', { name: 'Max', exact: true })).toBeVisible({ timeout: 60_000 })
-      await panel.getByTestId('stepper-figure').fill('1')
-      await panel.getByTestId('stepper-figure').press('Enter')
-      const act = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-      await expect(act).toBeEnabled({ timeout: 60_000 })
-      await act.click()
+      await buyHere(page, code, 1)
 
       const toast = page.getByTestId('trade-toast')
       await expect(toast).toContainText(/^Bought 1 /, { timeout: 60_000 })

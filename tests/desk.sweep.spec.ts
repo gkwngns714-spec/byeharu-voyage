@@ -117,7 +117,9 @@ for (const size of SIZES) {
       const bill = page.getByTestId('good-detail')
       await expect(bill).toHaveAttribute('data-good', code, { timeout: 60_000 })
       await expect(bill).toHaveAttribute('data-side', 'buy')
-      await expect(page.locator('[data-testid="trade-act"][data-act="buy"], [data-testid="trade-act-here"][data-act="buy"]')).toHaveCount(1, { timeout: 30_000 })
+      // buying where she lies is the basket's (owner row 408): its Add press on the good, and the basket's one press
+      await expect(tradeFace.locator(`[data-testid="basket-add"][data-good="${code}"]`)).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByTestId('basket-go')).toHaveCount(size.width < 1024 ? 1 : 0)
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
       await page.screenshot({ path: test.info().outputPath(`sweep-${size.width}.png`) })

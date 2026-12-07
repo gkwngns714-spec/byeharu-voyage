@@ -28,6 +28,8 @@ import { Queue } from '../features/command/Queue'
 import { RouteFold } from '../features/command/RouteFold'
 import { CargoBest } from '../features/command/buysell/CargoBest'
 import { TradePanel } from '../features/command/buysell/TradePanel'
+import { BasketSheet } from '../features/command/buysell/BuyBasket'
+import { sheetWords, type SheetDone } from '../features/command/buysell/useSellSheet'
 import { saleChoices } from '../features/command/buysell/saleChoice'
 import { doneWords, type TradeDone } from '../features/command/buysell/tradeDone'
 import { TradeToast } from '../features/command/buysell/TradeToast'
@@ -104,6 +106,8 @@ export function HqSheet() {
   useEffect(() => () => useHqPlace.getState().clear(), [])
 
   const done = (d: TradeDone) => setToast(doneWords(t, d, (c) => portNameOf(portByCode, c)))
+  // the basket's press (a buy where she lies: owner row 408, one way to buy), said as Trade says it
+  const bought = (d: SheetDone) => setToast(sheetWords(t, d))
 
   return (
     <>
@@ -112,14 +116,14 @@ export function HqSheet() {
           One keyed list, so the door's fold is the same fold before the trade, under it, and after it closes. The door's own arrow
           closes the door, the trade in it with it. */}
       {[...(ask?.sheet === 'trade' && back ? [back] : []), ...(ask ? [ask] : [])].map((a) => (
-        <AskSheet key={askKey(a)} ask={a} onClose={a === ask ? close : clear} onDone={done} />
+        <AskSheet key={askKey(a)} ask={a} onClose={a === ask ? close : clear} onDone={done} onBought={bought} />
       ))}
       <TradeToast text={toast} onGone={clearToast} />
     </>
   )
 }
 
-function AskSheet({ ask, onClose, onDone }: { ask: HqAsk; onClose: () => void; onDone: (d: TradeDone) => void }) {
+function AskSheet({ ask, onClose, onDone, onBought }: { ask: HqAsk; onClose: () => void; onDone: (d: TradeDone) => void; onBought: (d: SheetDone) => void }) {
   const t = useT()
   const fleets = useWorld((s) => s.fleets)
   const portByCode = useWorld((s) => s.portByCode)
@@ -192,7 +196,7 @@ function AskSheet({ ask, onClose, onDone }: { ask: HqAsk; onClose: () => void; o
     case 'requests':
       return port ? <RequestsSheet port={port} fleet={fleet} onClose={onClose} /> : null
     case 'trade':
-      return port && named ? <TradeSheet ask={ask} fleet={named} onClose={onClose} onDone={onDone} /> : null
+      return port && named ? <TradeSheet ask={ask} fleet={named} onClose={onClose} onDone={onDone} onBought={onBought} /> : null
     case 'fleet':
       return named ? <FleetSheet fleet={named} route={ask.route ?? false} onClose={onClose} /> : null
     case 'assign':
@@ -299,11 +303,13 @@ function TradeSheet({
   fleet,
   onClose,
   onDone,
+  onBought,
 }: {
   ask: Extract<HqAsk, { sheet: 'trade' }>
   fleet: FleetView
   onClose: () => void
   onDone: (d: TradeDone) => void
+  onBought: (d: SheetDone) => void
 }) {
   // the tray's ✕ is the sheet's own back (useBackLayer.ts): the close comes on the step back, never beside it
   const back = useBackLayer(onClose)
@@ -358,7 +364,13 @@ function TradeSheet({
 
   // ON HQ THE TRADE UNFOLDS IN PLACE (owner 2026-12-01, components/ui/foldPlace.ts): the tray in flow under the price pressed
   const slot = useFoldSlot()
+  // what the market last read as: a price step asks the basket's bill again (live/useTradeEach.ts)
+  const stamp = useMemo(() => String((quay.market?.goods ?? []).reduce((n, g) => n + g.mid, 0)), [quay.market])
   if (!row || !row.goodId || price === null) return null
+  // A BUY WHERE SHE LIES IS THE BASKET'S (owner row 408, 2026-12-08: "Buy paths = basket only"): the good pressed is put in her basket
+  // for this port, and the basket stands over the good's bill with its one press. The same basket Trade's Buy face fills.
+  const basket =
+    side === 'buy' && here && !sellAt ? <BasketSheet fleet={fleet} port={city} rows={rows} good={row.code} stamp={stamp} onDone={onBought} /> : undefined
   const panel = (
     <PanelBox folded={slot !== null}>
       <TradePanel
@@ -381,6 +393,7 @@ function TradeSheet({
         noGain={side === 'buy' && pickedSale !== undefined && !pickedSale.pays && !pickedSale.short}
         trip={trip}
         mode={slot ? 'inline' : 'docked'}
+        basket={basket}
         choices={choices}
         onChoose={choose}
         onClose={back}
