@@ -1,7 +1,7 @@
 import { Button, Figure, Icon, Note, Row } from '../../components/ui'
 import { boundForLabel, fixOf, fleetNewRefusal, voyageEtaMs, whereabouts } from '../../domain/fleet'
 import { queuedOrderWords, refusalOfOrder } from '../../domain/order'
-import { formatCountdown, formatMiles, formatRelative, instantMs } from '../../lib/format'
+import { formatArrivalIn, formatMiles, formatRelative, instantMs } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
 import { WorkerFixButton } from '../../live/FixButton'
 import { litAway, useAwayReport } from '../../live/useAwayReport'
@@ -49,6 +49,8 @@ import { seaWallOf } from '../../lib/rpc'
 // re-render it") and is drawn with `formatCountdown` — `0:48`, ticking every second — which is what
 // MAP's voyage tray has always drawn. Past the instant the word is "due", never "arrived": the next
 // read is what lands her, and the client never decides an arrival on its own.
+// 2026-12-07 (owner row 406, Leg 0): it is the game's ONE time-to-arrive text now (lib/format/time.ts `formatArrivalIn`: "in 11m",
+// seconds inside the last minute, "now" once her hour has come), the same on the Fleets card, the Map's tray, Trade's head and HQ's row.
 //
 // A REFUSED ORDER NO LONGER STOPS HER (0186; the owner, 2026-10-18: "stopped at order 29 and will not skip
 // it"). The server cancels what depended on it — the rest of its plan, whatever stood behind a refused SAIL —
@@ -97,7 +99,7 @@ export function Queue({
   const eta = voyageEtaMs(fleet)
   // Null when nothing is counting; "due" once the instant has passed and the read that lands her
   // has not come back yet — the same wording `fleetLine.ts`'s `fleetDue` uses, for the same reason.
-  const due = eta === null ? null : nowMs >= eta ? tNow('domain.due') : formatCountdown(eta - nowMs)
+  const due = eta === null ? null : formatArrivalIn(eta, nowMs)
 
   return (
     <>
@@ -185,7 +187,7 @@ export function Queue({
                 </span>
               )}
               {order.status === 'active' && due !== null && (
-                <span className="block text-t-caption text-accent">{t('command.arrivesIn', { t: due })}</span>
+                <span className="block text-t-caption text-accent">{t('format.arrives', { t: due })}</span>
               )}
             </Row>
           )

@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { Bar, Button, Countdown, DetailPage, FOLD, FoldMark, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, Segmented, Skeleton, Stepper, Tray, goodIcon, type TrayDetent } from '../../../components/ui'
+import { Bar, Button, DetailPage, FOLD, showFoldHead, FoldMark, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, Segmented, Skeleton, Stepper, Tray, goodIcon, type TrayDetent } from '../../../components/ui'
 import { fleetCargo, fleetCrew } from '../../../domain/fleet'
 import { openHq, type HqAsk } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
-import { formatDucats, formatDucatsDelta, formatInt, formatRealShort, formatRelative, instantMs, formatMiles } from '../../../lib/format'
+import { formatArrival, formatDucats, formatDucatsDelta, formatInt, formatRealShort, formatRelative, instantMs, formatMiles } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { cmdLandHome, cmdLandSend, sentenceCase, type FleetJobParams, type FleetView, type Refusal, type WorkerAction as ServedAction } from '../../../lib/rpc'
 import { clearFleetJob, setFleetJob, useJobEdits } from '../../../live/useAwayReport'
@@ -15,6 +15,7 @@ import { useWorld } from '../../../live/worldStore'
 import { RoleControl } from '../board/RoleControl'
 import { WorkerFixButton } from '../../../live/FixButton'
 import { JobSettings } from './JobSettings'
+import { showWorkerRow, useJobSaid } from './jobSaid'
 import { draftOf, settingsOf, type JobSettingsDraft } from './settingsDraft'
 import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
 import { RoundAssign } from './RoundAssign'
@@ -239,7 +240,13 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
       const counted = times === null ? {} : end === 'store' ? { times } : { end, times }
       ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted, ...settings }, key, { changed, perHour: rate })
     }
-    if (ok) return stepBack()
+    if (ok) {
+      // said in one line, and her row is where the view lands (jobSaid.ts). The line does not name her: her own row, brought onto the
+      // glass under it, does, and HQ says a fleet's name once (tests/hq.join.spec.ts)
+      useJobSaid.getState().say(t('corp.jobSet'))
+      stepBack()
+      return showWorkerRow(fleet.id)
+    }
     // the door says counts are not open: they leave the sheet, and its sentence stands over the plain choice
     if (useJobEdits.getState().refused[key]?.code === 'E_NOT_IN_USE' && times !== null) {
       useHomeDoor.getState().close()
@@ -532,7 +539,9 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
       if (r.ok) {
         useWorkEdits.getState().touch()
         await refresh()
+        useJobSaid.getState().say(t('corp.jobSet'))
         stepBack()
+        showWorkerRow(PARTY)
       } else setRefusal(r.refusal)
       setBusy(false)
     })()
@@ -690,7 +699,7 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
         <div className="mx-auto w-full max-w-2xl" data-worker={row.id} data-state={row.state}>
           {fleetOf && <FleetMap fleet={fleetOf} action={row.action} />}
           <Row label={<span data-testid="corp-sheet-action">{actionWord(row.action, t, names)}</span>} hairline={false}>
-            <Bar pct={fill} tone={row.state === 'stopped' ? 'danger' : 'accent'} label={t('corp.trip')} className="mt-1" figure={row.bar ? <Countdown untilMs={row.bar.toMs} nowMs={nowMs} className="text-t-caption tabular-nums text-ink-muted" /> : undefined} />
+            <Bar pct={fill} tone={row.state === 'stopped' ? 'danger' : 'accent'} label={t('corp.trip')} className="mt-1" figure={row.bar ? <span className="text-t-caption tabular-nums text-ink-muted">{formatArrival(row.bar.toMs, nowMs)}</span> : undefined} />
           </Row>
           {/* WHERE SHE IS AND WHAT SHE CARRIES (owner row 404): the harbour she lies in, or the two she sails between and when she arrives;
               then one bill a good aboard: its units, what she paid, and what it sells for where it is bound (HoldBills.tsx) */}
@@ -772,7 +781,11 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
             )}
           </div>
           <div className={`mt-2 grid gap-2 ${row.kind === 'fleet' ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            <Button variant="primary" disabled={!row.assignable || (worker === PARTY && row.state !== 'idle')} onClick={() => openHq({ sheet: 'assign', worker })} {...FOLD} data-testid="corp-sheet-change">
+            <Button variant="primary" disabled={!row.assignable || (worker === PARTY && row.state !== 'idle')} onClick={() => {
+              openHq({ sheet: 'assign', worker })
+              // Assign takes this sheet's place: it is read from its head (foldPlace.ts showFoldHead)
+              showFoldHead('[data-testid="hq-sheet-assign"]')
+            }} {...FOLD} data-testid="corp-sheet-change">
               {row.state === 'idle' || (row.kind === 'fleet' && !job) ? t('corp.assign') : t('corp.change')}
               <FoldMark />
             </Button>

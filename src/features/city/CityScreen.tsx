@@ -4,6 +4,7 @@ import { JobLine } from '../../app/JobLine'
 import { NeedsWatch } from '../../app/NeedsWatch'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useKeptScroll } from '../../app/keptScroll'
 import { BarPlace, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, useWide, type IconName, type LoadStep } from '../../components/ui'
 import { ShellStateContext, useShellState } from '../../app/shellState'
 import { ShellFrame } from '../../app/ShellFrame'
@@ -248,6 +249,10 @@ function CityFrame({ port }: { port: SnapshotPort }) {
   const money = useMoney(board)
   const wide = useWide()
   const [hqList, setHqList] = useState(false)
+  // HQ keeps its place while she is on another tab (app/keptScroll.ts; HQ stands in its own shell, so it asks for itself)
+  const [main, setMain] = useState<HTMLElement | null>(null)
+  const [asked] = useSearchParams()
+  useKeptScroll(main, '/city', asked.toString() !== '')
 
   return (
     <>
@@ -259,7 +264,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
           <HqCityName port={port} onOpen={() => setHqList(true)} />
         </span>
       </BarPlace>
-      <main className="min-h-0 flex-1">
+      <main ref={setMain} className="min-h-0 flex-1">
         {/* NO SCROLL ANCHORING (2026-12-04): the browser moved HQ's scroll by itself when a fold went in or out under her (16 px at 390,
             hq.inplace on CI); HQ's page stands where she put it, and a fold's close gives back the pixel of the press (Fold.tsx) */}
         <div className="bv-scroll h-full overflow-y-auto [overflow-anchor:none]" data-sheet="" data-sheet-layout="page" data-testid="city-page">

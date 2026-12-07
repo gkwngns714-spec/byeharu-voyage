@@ -351,17 +351,14 @@ export function PortGallery() {
                 ]}
               />
             </Block>
-            <Block name="Stepper on the desk: Max, and a caller's own presses">
+            <Block name="Stepper on the desk: Max, and All">
               <Stepper label="tuns" value={qty} onChange={setQty} max={180} cap={120} unit="t" data-testid="gallery-stepper" />
               <Stepper
                 label="tuns, kept"
                 value={qty}
                 onChange={setQty}
                 max={180}
-                presets={[
-                  { label: 'Half', value: 90 },
-                  { label: 'All', value: 180 },
-                ]}
+                most="all"
               />
             </Block>
             <Block name="Small paper chart, a voyage under way, and one with no course">
