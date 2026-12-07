@@ -169,6 +169,34 @@ permissions:
 # A run now asks for up to 9 runners at once (plain 6 + db + npc-on-world + select); the
 # concurrency group above is what keeps a branch from holding two runs' worth.
 #
+# ── THE SLOWEST SHARD WAS THE RUN: 77 MINUTES (2026-12-07, the owner: "make the CI shorter time") ─
+# Measured on main runs 47704656080, 47710447079 and 47721513014: the six plain shards took 34 to
+# 77 minutes each, and the run is its slowest shard. Three causes, each measured, each fixed:
+#   * THE WEIGHTS WERE STALE. tests/shard-weights.json still held the 2026-11-13 measurement (223
+#     summed test-minutes for the plain pool); the runs measured 575. The "even" 40-minute shards
+#     really held 59 to 138 minutes of tests. The file is now re-measured from real runs by
+#     scripts/ci/shard-weights.mjs (the median of the runs given) — run it again when the planned
+#     and the measured minutes drift apart; every shard's plan step prints the planned figure.
+#   * A TRACE AND A VIDEO OF EVERY TEST. On experiment run 47736004565 (the same plan, eight
+#     runners, one setting each) a shard's tests summed to 86-102 minutes with both recorded and
+#     40-66 without. No test reads either one, so the suite now runs without them (PW_DIAGNOSTICS,
+#     playwright.config.ts) and a shard that goes red runs its FAILED tests once more with both,
+#     for the report only (the action says how the verdict is kept apart from that second run).
+#   * TWO WORKERS ON FOUR CORES. Three workers (same run): the clock is the summed minutes over
+#     ~2.8 instead of ~1.9, each test about a quarter slower — and still faster than it was with
+#     two workers and a trace. Four bought nothing over three (17.6 against 17.5 minutes on the
+#     same CPU model) and with a trace was the slowest of all, so it is three. The db and npc
+#     pools keep Playwright's default (two): they take 3-10 minutes and are not what the run waits for.
+# And the plain pool is cut over EIGHT runners, not six. A run asks for 10 runners at its start
+# (plain 8 + db + npc-on-world), then the npc pool's 2 — under the ~12 that lets two runs overlap
+# on a free public repo's 20 — and for about half the runner-minutes it did, which is what a
+# queue of pull requests waits on.
+# Nothing else moved: the same action runs every shard with the same floors, and the verdict now
+# requires ELEVEN shards' stats (db 1, plain 8, npc 2) to arrive and sum to `playwright test --list`.
+# One test was amended, with the reason in it: tests/arrival.card.spec.ts read the Report once,
+# straight after the sale, and without a trace slowing each step it read it before the sale was
+# in it. It asks for the same equality until it holds (30 s at most).
+#
 # THE GROWTH TEST (stated, not hidden): db.chain's "the world grows under a live house" applies the
 # whole growth (0041 → the head) under a live house and proves the house survives it. Applied from
 # scratch it was 32-78 min — 95 % of the db shard (measured: runs 39092641268, 39095043069) — so since
@@ -419,7 +447,7 @@ jobs:
           name: spec-selection
           path: spec-selection
 
-      - name: All nine shards ran, and together they ran EVERY selected test
+      - name: All eleven shards ran, and together they ran EVERY selected test
         env:
           SELECT_RESULT: ${{ needs.select.result }}
           NPC_WORLD_RESULT: ${{ needs.npc-on-world.result }}
@@ -482,7 +510,7 @@ jobs:
           fi
           echo "$what: ${listed:-?}   planned across the shards: $total_planned   passed across the shards: $total_expected"
           if [ "$total_expected" -ne "$listed" ]; then
-            echo "::error title=Tests unaccounted for::$listed test(s) to run but $total_expected passed across the nine shards"; fail=1
+            echo "::error title=Tests unaccounted for::$listed test(s) to run but $total_expected passed across the eleven shards"; fail=1
           fi
           for r in "select:$SELECT_RESULT" "npc-on-world:$NPC_WORLD_RESULT" "the shard matrix:$SHARDS_RESULT" "the npc pool:$NPC_RESULT" "the db pool:$DB_RESULT"; do
             if [ "${r##*:}" != "success" ]; then
@@ -493,5 +521,5 @@ jobs:
           if [ "$mode" = "scoped" ] && [ "$listed" -eq 0 ]; then
             echo "OK: no affected specs — this PR changes nothing a spec can reach (the select job says why); every shard reported, none ran a test. Main's full run checks that claim."
           else
-            echo "OK: $total_expected of $listed test(s) passed across the db, plain and npc pools (9 shards), none skipped ($mode)."
+            echo "OK: $total_expected of $listed test(s) passed across the db, plain and npc pools (11 shards), none skipped ($mode)."
           fi
