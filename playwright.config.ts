@@ -11,6 +11,12 @@ import { defineConfig, devices } from '@playwright/test'
 // shrunken denominator, which is worse than a red. Cost three agents a wasted run on 2026-08-25.
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:4173/byeharu-voyage/'
 
+// CI's shards set PW_DIAGNOSTICS=off: no trace and no video while the suite runs. Measured on run
+// 47736004565 (2026-12-07): recording both was about half of every browser test's time on a
+// 4-core runner. No test reads either. A shard that goes red runs its failed tests a second time
+// WITH both, for the report (.github/actions/acceptance-pool). A developer's run is unchanged.
+const LEAN = process.env.PW_DIAGNOSTICS === 'off'
+
 export default defineConfig({
   testDir: './tests',
   timeout: 120_000,
@@ -27,8 +33,8 @@ export default defineConfig({
     // the card over the Trade desk. tests/welcome.card.spec.ts starts without the mark.
     storageState: { cookies: [], origins: [{ origin: new URL(BASE).origin, localStorage: [{ name: 'bv:welcome-seen', value: '1' }] }] },
     screenshot: 'on',
-    trace: 'on',
-    video: 'retain-on-failure',
+    trace: LEAN ? 'off' : 'on',
+    video: LEAN ? 'off' : 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 })

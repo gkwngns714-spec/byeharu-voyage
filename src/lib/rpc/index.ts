@@ -129,7 +129,12 @@ import type {
   SeaZoneMap,
   GoodBoard,
   BestSales,
+  FleetHold,
   Watchlist,
+  GoodPrices,
+  GoodPricesSort,
+  PinsView,
+  PinSet,
   PlanLine,
   Holdings,
   CargoMove,
@@ -138,6 +143,7 @@ import type {
   HistoryPeriod,
   HistoryWhat,
   Report,
+  ReportLog,
   ReportSpan,
   StatsOverview,
   StatsMarkets,
@@ -1121,6 +1127,11 @@ export function worldSeaZoneMap(): Promise<RpcResult<SeaZoneMap>> {
   return call<SeaZoneMap>('worldSeaZoneMap', [])
 }
 
+/** What her hold sells for (0560): every good aboard her own fleet with what she paid and what it fetches now where it is bound. */
+export function worldFleetHold(fleetId: string): Promise<RpcResult<FleetHold>> {
+  return call<FleetHold>('worldFleetHold', [fleetId])
+}
+
 /** The best sale of every good a city sells, for your fleet (0348): the city and the served profit. */
 export function worldBestSales(fleetId: string, portId: string): Promise<RpcResult<BestSales>> {
   return call<BestSales>('worldBestSales', [fleetId, portId])
@@ -1162,6 +1173,11 @@ export function worldTripCost(fleetId: string, legs: readonly RouteLegAsk[]): Pr
 /** What your company holds in every city (0176): the register's rows, a share's price now, the dividends. */
 export function worldHoldings(): Promise<RpcResult<Holdings>> {
   return call<Holdings>('worldHoldings')
+}
+
+/** 0561: the voyage log, the Report's one read: her fleets' last stops, newest first, bundled by stop. `before` is a page's `next_before`. */
+export function worldReportLog(before: string | null = null, limit = 50): Promise<RpcResult<ReportLog>> {
+  return call<ReportLog>('worldReportLog', [before, limit])
 }
 
 /** The report (0286): the company's ledger by the design's sections and by point, over day / week / all. */
@@ -1240,6 +1256,25 @@ export function worldMoneyFeed(after: string | null, limit = 50): Promise<RpcRes
 /** Every good once (0171): its cheapest seller, the record's line, what your fleet carries. */
 export function worldWatchlist(fleetId: string | null): Promise<RpcResult<Watchlist>> {
   return call<Watchlist>('worldWatchlist', [fleetId])
+}
+
+/** 0563 (owner row 406, Leg 3): ONE GOOD ACROSS THE CITIES SHE KNOWS A PRICE OF. Live where a fleet of hers or her HQ gives light, else
+ *  the last price a fleet of hers saw, with its age. `fleetId` null: a row names the fleet of hers soonest there (of those carrying the
+ *  good, when one does). `sort`: profit, near or price; every row carries every figure, so a face may sort again without asking.
+ *  Dark `{on: false}`. */
+export function worldGoodPrices(goodId: string, fleetId: string | null = null, sort: GoodPricesSort = 'profit'): Promise<RpcResult<GoodPrices>> {
+  return call<GoodPrices>('worldGoodPrices', [goodId, fleetId, sort])
+}
+
+/** 0563: her pinned goods and the cap. Dark `{on: false}`. */
+export function worldPins(): Promise<RpcResult<PinsView>> {
+  return call<PinsView>('worldPins', [])
+}
+
+/** 0563: pin a good (`on` true) or take its pin off. Her fleets note a pinned good's price wherever they call. The server judges
+ *  (E_PIN_FULL at the cap, E_NOT_IN_USE dark). */
+export function cmdPinGood(goodId: string, on: boolean): Promise<RpcResult<PinSet>> {
+  return call<PinSet>('cmdPinGood', [goodId, on])
 }
 
 /** 0325: the Levels page's one read: tracks, title, room, hulls, and regard while it is lit. */

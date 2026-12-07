@@ -27,6 +27,8 @@ export const statsDict = defineDict({
     moneyHistory: 'Money record',
     marketHistory: 'Market record',
     yourHistory: 'Money record',
+    // 0561 (owner row 405): the Report's statistics, kept on Me
+    myMoney: 'My money',
     cityHistory: 'City record',
     histPrice: 'Price',
     histOpen: 'Open',

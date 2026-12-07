@@ -288,13 +288,35 @@ test('Assign: every run the server offers is within her purse, in the order of t
     if (m.type() === 'debug' && m.text().includes('world.actions(')) actionAsks++
   })
   await open(page, SIZES[0], false)
+  // A READ THE SERVER CUT SHORT is noted (2026-12-07). world.actions answers `closed` E_SLOW past its own 5 s guard, and the sheet then asks
+  // again (useActionsRead: by itself three times, then on Try again). On a busy runner the first answer was that one, and this drive
+  // waited three minutes for a run beside a standing "Try again". The sheet says on the glass that it is asking again
+  // (corp-assign-waiting, corp-assign-slow), so the page writes down whether it ever did.
+  await page.evaluate(() => {
+    const w = window as unknown as { __assignSlow: boolean }
+    w.__assignSlow = false
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="corp-assign-waiting"], [data-testid="corp-assign-slow"]')) w.__assignSlow = true
+    }).observe(document.body, { childList: true, subtree: true })
+  })
   const purse = Number((await page.getByTestId('purse').innerText()).replace(/[^0-9]/g, ''))
   expect(purse, 'no purse on the top bar').toBeGreaterThan(0)
   // from her row: the sheet draws what world.actions served, and asks nothing else of the market
   await fleetRow(page).click()
   const sheet = page.getByTestId('hq-sheet-assign')
   const runs = sheet.getByTestId('corp-assign-run')
-  await expect(runs.first()).toBeVisible({ timeout: 180_000 })
+  // a run, or the fold of the runs that lose (opened), or Try again on a slow read (pressed): assignRunsShown
+  const presses = await assignRunsShown(sheet, 'a run on Assign')
+  // ONE REQUEST: the list is one answer of world.actions. Only an answer the server itself cut short is asked again, once each: by
+  // itself up to three times, then once a press of Try again.
+  const slow = await page.evaluate(() => (window as unknown as { __assignSlow: boolean }).__assignSlow)
+  const asked = actionAsks
+  if (!slow) expect(asked, 'the sheet asked world.actions more than once').toBe(1)
+  else if (presses > 0) expect(asked, `a slow read: asked once, three times by itself, and once a press of Try again (${presses})`).toBe(4 + presses)
+  else {
+    expect(asked, 'a slow read is asked again by itself').toBeGreaterThanOrEqual(2)
+    expect(asked, 'a slow read is asked again by itself three times at most').toBeLessThanOrEqual(4)
+  }
   const n = await runs.count()
   const rates: number[] = []
   for (let g = 0; g < n; g++) {
@@ -313,7 +335,7 @@ test('Assign: every run the server offers is within her purse, in the order of t
   expect(n, 'no run was offered').toBeGreaterThan(0)
   expect(rates, 'the runs are not in the order of the served coin an hour').toEqual([...rates].sort((x, y) => y - x))
   await expect(sheet.locator('[data-over]'), 'an over-purse mark is drawn').toHaveCount(0)
-  expect(actionAsks, 'the sheet asked world.actions more than once').toBe(1)
+  expect(actionAsks, 'a press on a run asked world.actions again').toBe(asked)
   await page.screenshot({ path: `${OUT}/assign-runs-${SIZES[0].width}.png` })
 })
 

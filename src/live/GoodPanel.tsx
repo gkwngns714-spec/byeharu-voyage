@@ -70,7 +70,15 @@ function sourceOf(cargo: CargoRead, at: GoodAt): Source | null {
   return storage ? { kind: 'storage', storage } : null
 }
 
-export function GoodPanel({ ask, onClose }: { ask: GoodAsk; onClose: () => void }) {
+/** A STORE or TAKE between a fleet and this city's Storage that landed: the good, which way, the count, and the fleet. */
+export interface GoodMoved {
+  code: string
+  move: 'put' | 'take'
+  qty: number
+  fleetId: string
+}
+
+export function GoodPanel({ ask, onMoved, onClose }: { ask: GoodAsk; onMoved?: (moved: GoodMoved) => void; onClose: () => void }) {
   const t = useT()
   const [detent, setDetent] = useState<TrayDetent>('half')
   const [action, setAction] = useState<GoodAction>(ask.action ?? 'move')
@@ -135,7 +143,7 @@ export function GoodPanel({ ask, onClose }: { ask: GoodAsk; onClose: () => void 
   if (source === null || line === null) return frame(sold ? null : <Note tone="neutral" data-testid="good-panel-gone">{t('cargo.gone')}</Note>)
   const key = `${ask.code}:${ask.at.kind === 'fleet' ? ask.at.fleetId : ask.at.portId}`
   if (action === 'sell') return <SellGood key={key} source={source} line={line} name={name} frame={frame} onSold={setSold} />
-  if (action === 'move') return <MoveGood key={key} cargo={read.view} source={source} line={line} name={name} to={ask.to} frame={frame} onClose={onClose} />
+  if (action === 'move') return <MoveGood key={key} cargo={read.view} source={source} line={line} name={name} to={ask.to} frame={frame} onMoved={onMoved} onClose={onClose} />
   if (action === 'prices') return frame(<GoodPrices source={source} line={line} />)
   return frame(<GoodInfo line={line} />)
 }
@@ -412,6 +420,7 @@ function MoveGood({
   name,
   to,
   frame,
+  onMoved,
   onClose,
 }: {
   cargo: CargoRead
@@ -420,6 +429,7 @@ function MoveGood({
   name: string
   to?: string
   frame: Frame
+  onMoved?: (moved: GoodMoved) => void
   onClose: () => void
 }) {
   const t = useT()
@@ -479,6 +489,7 @@ function MoveGood({
       setSending(false)
       if (refused === null) {
         cargoMoved()
+        if ((way === 'put' || way === 'take') && orderFleet !== undefined) onMoved?.({ code: line.good, move: way, qty: chosen, fleetId: orderFleet })
         onClose()
       } else setRefusal(refused)
     })()

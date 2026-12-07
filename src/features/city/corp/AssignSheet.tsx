@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { create } from 'zustand'
-import { Bar, Button, DetailPage, FOLD, FoldMark, Figure, Icon, Note, Row, Segmented, Skeleton, Stepper, Tile, TileField, goodIcon } from '../../../components/ui'
-import { fleetCrew } from '../../../domain/fleet'
+import { Bar, Button, DetailPage, FOLD, showFoldHead, FoldMark, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, Segmented, Skeleton, Stepper, Tray, goodIcon, type TrayDetent } from '../../../components/ui'
+import { fleetCargo, fleetCrew } from '../../../domain/fleet'
 import { openHq, type HqAsk } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
 import { formatArrival, formatDucats, formatDucatsDelta, formatInt, formatRealShort, formatRelative, instantMs, formatMiles } from '../../../lib/format'
@@ -15,6 +15,7 @@ import { useWorld } from '../../../live/worldStore'
 import { RoleControl } from '../board/RoleControl'
 import { WorkerFixButton } from '../../../live/FixButton'
 import { JobSettings } from './JobSettings'
+import { showWorkerRow, useJobSaid } from './jobSaid'
 import { draftOf, settingsOf, type JobSettingsDraft } from './settingsDraft'
 import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
 import { RoundAssign } from './RoundAssign'
@@ -22,7 +23,8 @@ import { RoundCard } from './RoundCard'
 import { FleetMap } from './FleetMap'
 import { RunMap } from './RunMap'
 import { RunBill } from './RunBill'
-import { billOfOption, billOfRun } from './billOf'
+import { billOfOption } from './billOf'
+import { FleetWhere, HoldBills } from './HoldBills'
 import { PARTY, actionWord, figureWord, rateWords, servedId, stateWord, useWorkers, type ActionNames, type WorkerRow } from './workerRows'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -69,7 +71,7 @@ export function AssignSheet({ ask, onClose }: { ask: AssignAsk; onClose: () => v
   const t = useT()
   const fleet = useWorld((s) => s.fleets.find((f) => f.id === ask.worker) ?? null)
   const landLit = useWorld((s) => s.snapshot?.config.land_enabled === true)
-  const { names } = useWorkers()
+  const { names, rows } = useWorkers()
   // THE ONE READ OF THE SHEET, asked once when it opens
   const read = useActionsRead(servedId(ask.worker))
   const view = litActions(read.view)
@@ -79,8 +81,17 @@ export function AssignSheet({ ask, onClose }: { ask: AssignAsk; onClose: () => v
   const [asked, setAct] = useState<'trading' | 'combat' | 'sea'>('trading')
   const act = fleet !== null && asked !== 'trading' && kinds.includes(asked) ? asked : 'trading'
   const title = ask.worker === PARTY ? t('corp.party') : (fleet?.name ?? '')
+  // AN IDLE FLEET'S PRESS OPENS THIS SHEET (workerRows `workerAsk`): with goods aboard it says where she is and what she carries (owner row 404)
+  const laden = fleet !== null && fleetCargo(fleet).length > 0
+  const hers = fleet ? (rows.find((r) => r.id === fleet.id) ?? null) : null
   return (
     <DetailPage title={t('corp.assign')} word={title} onClose={onClose} data-testid="hq-sheet-assign">
+      {fleet !== null && laden && (
+        <div className="mb-4">
+          <FleetWhere fleet={fleet} from={hers?.from ?? null} etaMs={hers?.bar?.toMs ?? null} />
+          <HoldBills fleet={fleet} />
+        </div>
+      )}
       {fleet !== null && kinds.length > 0 && (
         <Step word={t('corp.action')}>
           <Segmented<'trading' | 'combat' | 'sea'>
@@ -227,7 +238,13 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
       const counted = times === null ? {} : end === 'store' ? { times } : { end, times }
       ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted, ...settings }, key)
     }
-    if (ok) return stepBack()
+    if (ok) {
+      // said in one line, and her row is where the view lands (jobSaid.ts). The line does not name her: her own row, brought onto the
+      // glass under it, does, and HQ says a fleet's name once (tests/hq.join.spec.ts)
+      useJobSaid.getState().say(t('corp.jobSet'))
+      stepBack()
+      return showWorkerRow(fleet.id)
+    }
     // the door says counts are not open: they leave the sheet, and its sentence stands over the plain choice
     if (useJobEdits.getState().refused[key]?.code === 'E_NOT_IN_USE' && times !== null) {
       useHomeDoor.getState().close()
@@ -449,16 +466,59 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
   )
 }
 
+/** How many jobs the party's sheet lists itself: the best by the served XP an hour. The rest are one press away (All jobs). */
+const LAND_SHORT = 4
+
+/** The served jobs in the order of the served XP an hour, the best first (one without a rate last); ties keep the served order. */
+function byXpHour(options: readonly ServedAction[]): ServedAction[] {
+  return options
+    .map((o, i) => ({ o, i }))
+    .sort((a, b) => (b.o.xp_per_hour ?? -Infinity) - (a.o.xp_per_hour ?? -Infinity) || a.i - b.i)
+    .map((x) => x.o)
+}
+
+/** One job of the Land, a row: its mark, its name whole over its land, and its served XP an hour, which turns onto a line of its
+ *  own where the name leaves it no room. Every word stays inside the row. */
+function LandJobRow({ job, on, names, onPick }: { job: ServedAction; on: boolean; names: ActionNames; onPick: (id: string) => void }) {
+  const t = useT()
+  const category = useWorld((s) => s.goodByCode[job.good ?? '']?.category ?? '')
+  return (
+    <ChoiceRow on={on} turn onClick={() => onPick(job.id)} data-testid="corp-assign-job" data-job={job.action} data-xp-hour={job.xp_per_hour ?? undefined}>
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <Icon name={goodIcon(job.good ?? '', category)} size={20} aria-hidden className="shrink-0 text-accent" />
+        <span className="min-w-min flex-1">
+          <span className={`block ${KEEP_WORDS_CLASS} text-t-body text-ink`}>{names.good(job.good ?? '')}</span>
+          <span className="block break-words text-t-caption text-ink-faint">{names.region(job.home ? null : (job.region ?? null))}</span>
+        </span>
+      </span>
+      {job.xp_per_hour !== null && <span className="ml-auto shrink-0 whitespace-nowrap text-t-label tabular-nums text-ink">{t('corp.xpHour', { n: formatInt(job.xp_per_hour) })}</span>}
+    </ChoiceRow>
+  )
+}
+
+// THE PARTY'S JOBS, SHORT (owner row 407, 2026-12-07: *"there comes a list words that are outside boxes and again, a long list that goes
+// too far"*). The sheet drew EVERY job the server offers as a tile in a field: a company of high levels is offered the whole catalogue,
+// so the field ran thousands of pixels down HQ, and in a phone's half-width tile a long name pushed its figure out of the tile. Now:
+//   * the sheet lists the best few by the served XP an hour (LAND_SHORT), one row each, a fixed height whatever she presses;
+//   * the rest are one press away: "All jobs · n" opens the panel at the window's right edge (Tray `side`), every job in the same
+//     order; a press there picks the job and the panel slides back, and the foot says its terms over Assign;
+//   * the foot stands in the sheet under the list (assignParts.tsx `short`), never over a row;
+//   * a job picked from the panel is not moved into the short list (nothing above the press re-flows): All jobs wears the ring.
 function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
   const t = useT()
   const refresh = useWorld((s) => s.refresh)
-  const goods = useWorld((s) => s.goodByCode)
   const [picked, setPicked] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
-  // only what the server would take now, in the served order
-  const jobs = view.options.filter((o) => o.action !== undefined)
+  const [all, setAll] = useState<TrayDetent>('closed')
+  // only what the server would take now, the best served XP an hour first
+  const jobs = useMemo(() => byXpHour(view.options.filter((o) => o.action !== undefined)), [view.options])
+  const short = jobs.slice(0, LAND_SHORT)
   const job = jobs.find((o) => o.id === picked) ?? null
+  const pick = (id: string) => {
+    setPicked(id)
+    setRefusal(null)
+  }
   const send = () => {
     if (busy || !job?.action) return
     setBusy(true)
@@ -468,12 +528,15 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
       if (r.ok) {
         useWorkEdits.getState().touch()
         await refresh()
+        useJobSaid.getState().say(t('corp.jobSet'))
         stepBack()
+        showWorkerRow(PARTY)
       } else setRefusal(r.refusal)
       setBusy(false)
     })()
   }
   const rate = job ? rateWords({ perHour: job.per_hour, xpPerHour: job.xp_per_hour, itemsPerHour: job.items_per_hour, basis: job.basis }, t) : null
+  const allWord = t('corp.allJobs', { n: formatInt(jobs.length) })
   return (
     <div data-testid="corp-assign-land" data-options={jobs.length}>
       {view.closed ? (
@@ -487,32 +550,38 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
               {t('corp.noRun')}
             </Note>
           ) : (
-            <TileField>
-              {jobs.map((o) => (
-                <Tile
-                  key={o.id}
-                  tap="whole"
-                  state="rest"
-                  aria-pressed={o.id === picked}
-                  className={o.id === picked ? 'ring-1 ring-inset ring-accent' : ''}
-                  mark={<Icon name={goodIcon(o.good ?? '', goods[o.good ?? '']?.category ?? '')} size={22} className="text-accent" />}
-                  name={names.good(o.good ?? '')}
-                  meta={names.region(o.home ? null : (o.region ?? null))}
-                  figure={o.xp_per_hour !== null ? <span className="text-t-label tabular-nums text-ink">{t('corp.xpHour', { n: formatInt(o.xp_per_hour) })}</span> : undefined}
-                  onClick={() => {
-                    setPicked(o.id)
-                    setRefusal(null)
-                  }}
-                  data-testid="corp-assign-job"
-                  data-job={o.action}
-                  data-xp-hour={o.xp_per_hour ?? undefined}
-                />
+            <div className="flex flex-col gap-1" data-testid="corp-assign-jobs">
+              {short.map((o) => (
+                <LandJobRow key={o.id} job={o} on={o.id === picked} names={names} onPick={pick} />
               ))}
-            </TileField>
+              {jobs.length > short.length && (
+                <ChoiceRow on={job !== null && !short.includes(job)} onClick={() => setAll('full')} aria-haspopup="dialog" data-testid="corp-assign-all">
+                  <span className="min-w-0 break-words text-t-body text-ink-muted">{allWord}</span>
+                  <Icon name="chevron" size={18} aria-hidden className="shrink-0 text-ink-muted" />
+                </ChoiceRow>
+              )}
+            </div>
           )}
         </Step>
       )}
+      <Tray detent={all} onDetentChange={setAll} title={allWord} mode="side" data-testid="corp-assign-all-tray">
+        <div className="flex flex-col gap-1 pb-4" data-testid="corp-assign-all-jobs">
+          {jobs.map((o) => (
+            <LandJobRow
+              key={o.id}
+              job={o}
+              on={o.id === picked}
+              names={names}
+              onPick={(id) => {
+                pick(id)
+                setAll('closed')
+              }}
+            />
+          ))}
+        </div>
+      </Tray>
       <Foot
+        short
         refusal={refusal}
         figures={
           job && (
@@ -575,7 +644,7 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
   const last = job?.last ?? null
   const lastAt = last ? instantMs(last.at) : null
   // a DOCKED fleet on a run that sells: its bill (bought, sold, the upkeep, the profit), read of the SAME option Assign draws (world.actions: asked once, when her
-  // sheet opens). Under way she has no quote (the server prices a run from the harbour she lies in): nothing is asked and nothing is drawn.
+  // sheet opens). Under way she has no quote of a run (the server prices a run from the harbour she lies in): none is asked.
   const docked = useWorld((s) => s.fleets.find((f) => f.id === worker)?.status === 'DOCKED')
   const runId = row?.kind === 'fleet' && docked ? runOptionId(row.action) : null
   const runRead = useActionsRead(runId === null ? null : servedId(worker))
@@ -609,8 +678,7 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
   // one run's coin and time, as world.workers() serves them (a Best run serves its last sale and no rate; none: the row is not drawn)
   const runNet = row?.run?.net ?? null
   const runTime = row?.run?.intervalS ?? null
-  const runOf = row?.action.kind === 'fixed' && row.action.end === 'sell' ? row.action : null
-  const sheetBill = runOption ? billOfOption(runOption) : runOf && fleetOf ? billOfRun(runOf, fleetOf, runNet, row?.rates?.basis === 'none' ? null : (row?.rates?.perHour ?? null)) : null
+  const sheetBill = runOption ? billOfOption(runOption) : null
 
   return (
     <DetailPage title={row?.name ?? t('corp.party')} word={row ? t(stateWord(row)) : undefined} onClose={onClose} data-testid="hq-sheet-worker">
@@ -622,6 +690,10 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
           <Row label={<span data-testid="corp-sheet-action">{actionWord(row.action, t, names)}</span>} hairline={false}>
             <Bar pct={fill} tone={row.state === 'stopped' ? 'danger' : 'accent'} label={t('corp.trip')} className="mt-1" figure={row.bar ? <span className="text-t-caption tabular-nums text-ink-muted">{formatArrival(row.bar.toMs, nowMs)}</span> : undefined} />
           </Row>
+          {/* WHERE SHE IS AND WHAT SHE CARRIES (owner row 404): the harbour she lies in, or the two she sails between and when she arrives;
+              then one bill a good aboard: its units, what she paid, and what it sells for where it is bound (HoldBills.tsx) */}
+          {fleetOf && <FleetWhere fleet={fleetOf} from={row.from} etaMs={row.bar?.toMs ?? null} />}
+          {fleetOf && <HoldBills fleet={fleetOf} />}
           {row.captain && <Row mark={<Icon name="captain" size={20} className="text-accent" />} label={row.captain.name} value={<span className="text-t-caption text-ink-muted">{row.captain.grade}</span>} />}
           {(rate.coin !== null || rate.goods !== null || rate.xp !== null) && (
             <Row
@@ -646,9 +718,9 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
               }
             />
           )}
-          {/* HER RUN'S BILL (owner 2026-12-07): in port, the quote of her run as Assign draws it (bought where at what price, sold where
-              at what price, the upkeep, the profit); under way, what is served of it: the units aboard and what she paid a tun, and
-              what one run of hers leaves once her own runs say. No sale is served under way, and none is drawn. */}
+          {/* HER RUN'S BILL (owner 2026-12-07): in port, the quote of her next run as Assign draws it (bought where at what price, sold
+              where at what price, the upkeep, the profit). Under way no run is quoted: her cargo's bills above say what is aboard, what
+              she paid and what it sells for, and the rows above say what one run of hers leaves. */}
           {sheetBill && <RunBill bill={sheetBill} className="border-b border-hairline py-2" testid="corp-sheet-bill" />}
           {fleetOf?.totals && (
             <Row label={t('corp.wagesDay')} value={<span className="tabular-nums" data-testid="corp-sheet-wages" data-wages={fleetOf.totals.wages_day}>{t('corp.aDay', { n: formatDucats(Math.round(fleetOf.totals.wages_day)) })}</span>} />
@@ -698,7 +770,11 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
             )}
           </div>
           <div className={`mt-2 grid gap-2 ${row.kind === 'fleet' ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            <Button variant="primary" disabled={!row.assignable || (worker === PARTY && row.state !== 'idle')} onClick={() => openHq({ sheet: 'assign', worker })} {...FOLD} data-testid="corp-sheet-change">
+            <Button variant="primary" disabled={!row.assignable || (worker === PARTY && row.state !== 'idle')} onClick={() => {
+              openHq({ sheet: 'assign', worker })
+              // Assign takes this sheet's place: it is read from its head (foldPlace.ts showFoldHead)
+              showFoldHead('[data-testid="hq-sheet-assign"]')
+            }} {...FOLD} data-testid="corp-sheet-change">
               {row.state === 'idle' || (row.kind === 'fleet' && !job) ? t('corp.assign') : t('corp.change')}
               <FoldMark />
             </Button>

@@ -5107,6 +5107,33 @@ export interface FarSale {
   seconds: number | null
 }
 
+/** One good aboard, as 0560 `world.fleet_hold` serves it. A key the server does not know is ABSENT (never a zero, never a dash). */
+export interface FleetHoldRow {
+  good: string
+  units: number
+  /** What she paid a unit (the same average `FleetView.cargo_basis` serves); 0: not bought (a Land haul, spoils); absent: unknown. */
+  paid_each?: number
+  /** That times the units, whole: the cost `cmd.do_sell` counts for a sale of all of it. */
+  paid?: number
+  /** The harbour it is sold at (port CODE), and how that is known: her queued SELL, her fixed job, her destination, or where she lies.
+   *  Both absent when no harbour is known or that harbour does not trade the good; then no sale is served either. */
+  sell_at?: string
+  by?: 'order' | 'job' | 'bound' | 'here'
+  /** `world.quote` there for all her units, at the harbour's stock and price now: the average a unit, and the total. */
+  sale_each?: number
+  sale?: number
+  /** The profit tax on sale less paid, at her rate there; and sale less paid less tax (no wages, no dock fee). Absent when her cost is unknown. */
+  tax?: number
+  profit?: number
+}
+
+/** 0560 `world.fleet_hold(fleet)`: her own fleet's hold. `fleet` null: signed out, or not her fleet. */
+export interface FleetHold {
+  fleet: string | null
+  now?: string
+  cargo: FleetHoldRow[]
+}
+
 /** 0348 `world.best_sales(fleet, port)` — one good's best sale from the city in hand. Every figure is a
  *  world.good_board row's: a good NOT aboard is bought at the city for `units` and sold at `port`; a good aboard
  *  (`basis` on_board) is her cargo sold there.
@@ -5182,6 +5209,74 @@ export interface Watchlist {
   window_slots: number
   goods: WatchGood[]
   clock: { now: string; next_change_at: string }
+}
+
+/** How `world.good_prices` orders its rows (0563). */
+export type GoodPricesSort = 'profit' | 'near' | 'price'
+
+/** One harbour of `world.good_prices` (0563). */
+export interface GoodPriceRow {
+  /** The harbour's code, id and name. */
+  port: string
+  port_id: string
+  name: string
+  /** What the city asks a unit; null where it does not sell the good. */
+  buy: number | null
+  /** What the city pays a unit. */
+  sell: number | null
+  /** true: in her light now, the market's price now. false: the last price a fleet of hers saw. */
+  live: boolean
+  /** When it was seen (null when live) and how many real seconds ago (0 when live). */
+  seen_at: string | null
+  age_s: number
+  /** The fleet the next figures are for; null when none of hers can name a time. */
+  fleet: string | null
+  /** The stored sailed miles and the least real seconds to be there (no resupply call, no shut sea, no stay in port). Null: no time. */
+  nm: number | null
+  seconds: number | null
+  /** What that fleet carries of the good and its cost a unit (null: no cost on record). */
+  units: number
+  paid: number | null
+  /** units x (sell - paid) at the LISTED price: not the sale's bill. Null with nothing aboard, no cost or no sell price. */
+  profit: number | null
+  best_buy: boolean
+  best_sell: boolean
+}
+
+/** `world.good_prices(good, fleet, sort)` (0563): one good across the cities she knows a price of. Dark: `{on: false}`. */
+export type GoodPrices =
+  | { on: false }
+  | {
+      on: true
+      good: { id: string; code: string; name: string }
+      pinned: boolean
+      /** The fleet asked for, or null. */
+      fleet: string | null
+      /** The units of the good aboard the fleet asked for (all her fleets when none was). */
+      held: number
+      sort: GoodPricesSort
+      /** What the rows are ordered by: `price` is `sell` (highest first) when she carries the good, else `buy` (lowest first). */
+      sorted_by: 'profit' | 'near' | 'sell' | 'buy'
+      /** false: the fog is dark, so every harbour is live. */
+      fog: boolean
+      /** How many real days a seen price is kept. */
+      keep_days: number
+      rows: GoodPriceRow[]
+      clock: { now: string }
+    }
+
+/** `world.pins()` (0563): her pinned goods, the newest first. Dark: `{on: false}`. */
+export type PinsView =
+  | { on: false }
+  | { on: true; company: false }
+  | { on: true; company: true; cap: number; goods: { good_id: string; code: string; name: string; pinned_at: string }[] }
+
+/** `cmd.pin_good` committed (0563): `pins` is how many she holds now. */
+export interface PinSet {
+  ok: true
+  good: string
+  pinned: boolean
+  pins: number
 }
 
 /** One line of a plan (0175): a line of the grammar, and a SAIL's proposed course. */
@@ -5403,6 +5498,53 @@ export interface History<P> {
   subject: string | null
   period: HistoryPeriod
   points: P[]
+}
+
+/** 0561 `world.report_log(before, limit)`: one trade line of a stop, a line a good. `good` is the served NAME (as a ledger event's). */
+export interface ReportLogTrade {
+  good: string
+  qty: number
+  /** total / qty, to the hundredth. */
+  each: number
+  total: number
+  /** A sale's profit (sale less cost) as its own event said it; null when the event said none. Absent on a buy. */
+  profit?: number | null
+}
+
+/** Other money of a stop, summed by ledger kind (TAX, PORT_FEE, WAGES, PROVISION, ...); `word` is the server's own word for the kind. */
+export interface ReportLogMoney {
+  kind: string
+  word: string
+  ducats: number
+}
+
+/** One stop of the voyage log: a fleet's arrival at a harbour (or where she started, before her first voyage), and what was done there. */
+export interface ReportLogStop {
+  kind: 'arrival' | 'start'
+  /** The voyage that brought her; null for a start. */
+  voyage: string | null
+  fleet_id: string
+  fleet: string
+  /** Null for an arrival at a point of open sea. */
+  port: { code: string; name: string } | null
+  from: { code: string; name: string } | null
+  departed_at: string | null
+  /** When she arrived (a start: when the fleet was made). ISO. */
+  at: string
+  nm: number | null
+  /** The leg's days that were not quiet, by kind (STORM, PIRATES, ...), in the order met. */
+  sea: string[]
+  bought: ReportLogTrade[]
+  sold: ReportLogTrade[]
+  money: ReportLogMoney[]
+}
+
+/** 0561 `world.report_log(before, limit)`: her fleets' last stops, newest first. `next_before` asks the older page; null when none. */
+export interface ReportLog {
+  now: string
+  limit: number
+  stops: ReportLogStop[]
+  next_before: string | null
 }
 
 /** The report's three spans, in real UTC days (0317). */
