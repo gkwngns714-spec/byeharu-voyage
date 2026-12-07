@@ -72,12 +72,15 @@ export function FootLine({ word, figure }: { word: ReactNode; figure: ReactNode 
   )
 }
 
-/** The foot: the figures, the refusal's place and the press, standing under the choices on every glass. */
-export function Foot({ figures, refusal, press }: { figures: ReactNode; refusal: Refusal | null; press: ReactNode }) {
+/** The foot: the figures, the refusal's place and the press, standing under the choices on every glass.
+ *  `short`: the foot of a list that is short by itself (the party's jobs, owner row 407): it stands IN the sheet under the list, the
+ *  room of its two lines, and never over a choice. The standing foot of a long list covered the rows under it: their words were cut
+ *  by it, and it reached past the sheet's own box on both sides. */
+export function Foot({ figures, refusal, press, short = false }: { figures: ReactNode; refusal: Refusal | null; press: ReactNode; short?: boolean }) {
   return (
-    <div className="sticky -bottom-6 -mx-gutter bg-bg px-gutter pb-6 pt-3" data-testid="corp-assign-foot">
-      {/* the room of the tallest it holds: a sale's bill (RunBill.tsx, five lines) and one line under it */}
-      <div className="flex min-h-[7.75rem] flex-col justify-center gap-1" data-testid="corp-assign-figures">
+    <div className={short ? 'pt-1' : 'sticky -bottom-6 -mx-gutter bg-bg px-gutter pb-6 pt-3'} data-testid="corp-assign-foot">
+      {/* the room of the tallest it holds: a sale's bill (RunBill.tsx, five lines) and one line under it; short: a name of two lines and one line under it */}
+      <div className={`flex ${short ? 'min-h-[4.75rem]' : 'min-h-[7.75rem]'} flex-col justify-center gap-1`} data-testid="corp-assign-figures">
         {figures}
       </div>
       <div className="min-h-6">
