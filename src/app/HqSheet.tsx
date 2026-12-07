@@ -89,7 +89,7 @@ export function HqSheet() {
   const portByCode = useWorld((s) => s.portByCode)
   const [params, setParams] = useSearchParams()
   const [toast, setToast] = useState<string | null>(null)
-  const clearToast = useCallback(() => setToast(null), [])
+  const clearToast = useCallback((was: string) => setToast((now) => (now === was ? null : now)), [])
 
   // A LINK'S SHEET (hqPlace.ts `hqHref`): opened once, and its fields leave the URL, so the URL stays HQ's own
   useEffect(() => {

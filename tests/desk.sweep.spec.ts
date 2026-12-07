@@ -116,7 +116,7 @@ for (const size of SIZES) {
       if ((await good.getAttribute('data-on')) === null) await good.click()
       const bill = page.getByTestId('good-detail')
       await expect(bill).toHaveAttribute('data-good', code, { timeout: 60_000 })
-      if ((await bill.getAttribute('data-side')) !== 'buy') await page.locator('[data-testid="bill-side"] [data-side="buy"]').click()
+      await expect(bill).toHaveAttribute('data-side', 'buy')
       await expect(page.locator('[data-testid="trade-act"][data-act="buy"], [data-testid="trade-act-here"][data-act="buy"]')).toHaveCount(1, { timeout: 30_000 })
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)

@@ -16,7 +16,7 @@ import { formatArrival, formatArrivalIn, formatTripTime, formatRealShort, voyage
 //   Q4  THE LAST CHOICE IS KEPT: after a buy the count is hers again, not Max.
 //   F1  ANOTHER FLEET CHOSEN, THE BOARD IS HERS: a city pressed for one fleet does not stay in hand for the next.
 //   P1  (phone) THE AMOUNT AND THE BUTTON STAND UNDER THE GOOD'S NAME, the chart below them, and the button is on the glass.
-//   P2  (phone) "HERE" IN THE HOLD LANDS ON THE GOOD: its row, its amount and Sell on the glass.
+//   P2  (phone) SELL OPENS ON HER HOLD, its one press on the glass (Leg 1: the hold's "Here" row became the Sell face).
 //   P3  (phone) NO DEAD END AFTER A SALE: no "No cargo" bill with a dead Sell.
 // Nothing here compares a price with a number: only words, boxes, order, and a figure with itself.
 
@@ -149,7 +149,7 @@ for (const size of SIZES) {
     })
 
     if (phone) {
-      test('phone: amount and button under the name; Here lands on the good; no dead end after a sale', async ({ page, request, baseURL }) => {
+      test('phone: amount and button under the name; Sell opens on her hold; no dead end after a sale', async ({ page, request, baseURL }) => {
         test.setTimeout(300_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
@@ -181,30 +181,24 @@ for (const size of SIZES) {
         await expect(buy).toBeEnabled({ timeout: 60_000 })
         await buy.click()
         await expect(bill.getByTestId('good-detail-aboard')).toHaveText(/2$/, { timeout: 60_000 })
-        await page.getByTestId('trade-hold').evaluate((e) => e.scrollIntoView({ block: 'center' }))
-        await page.getByTestId('trade-hold').click()
-        const place = page.locator('[data-testid="cargo-place"]').first()
-        await expect(place).toBeVisible({ timeout: 60_000 })
-        await expect(place, 'the first place of her cargo is not where she lies').toHaveText(/Here/)
-        await place.click()
-
-        // P2: the good's row, its amount and Sell are on the glass
-        await expect(page.getByTestId('good-detail')).toHaveAttribute('data-side', 'sell', { timeout: 30_000 })
-        const page0 = (await face.boundingBox())!
-        await expect.poll(async () => (await row.boundingBox())?.y ?? -1, { message: 'the good pressed is not at the head of the glass' }).toBeGreaterThanOrEqual(page0.y)
-        const sell = page.getByTestId('trade-act')
+        // P2 (2026-12-07, Leg 1: the hold's "Here" row became the Sell face): Sell opens on her hold, its one press on the glass
+        await page.getByTestId('trade-face').evaluate((e) => e.scrollIntoView({ block: 'start' }))
+        await page.getByTestId('trade-face').getByRole('tab', { name: 'Sell', exact: true }).click()
+        const line = page.locator(`[data-testid="sell-line"][data-good="${code}"]`)
+        await expect(line).toHaveAttribute('data-qty', '2', { timeout: 60_000 })
+        const sell = page.getByTestId('sell-go')
         const sellBox = await top(sell)
-        expect((await top(row)).y).toBeLessThan(page0.y + 80)
         expect(sellBox.y + sellBox.height, 'Sell is under the tab bar').toBeLessThanOrEqual(nav.y)
+        expect(sellBox.y, 'Sell is not above the lines of her hold').toBeLessThan((await top(line)).y)
 
-        // P3: sell it all; the bill is not left on "No cargo" with a dead Sell
-        await expect(sell).toHaveAttribute('data-act', 'sell')
+        // P3: sell it all; she is not left on "No cargo" with a dead Sell: the hold empty, the face turns to Buy
+        await expect(sell).toHaveText('Sell all')
         await expect(sell).toBeEnabled({ timeout: 60_000 })
         await sell.click()
+        await expect(page.getByTestId('trade-face'), 'the face stayed on an empty Sell').toHaveAttribute('data-face', 'buy', { timeout: 60_000 })
         await expect(row, 'the sale did not land').toHaveAttribute('data-units', '0', { timeout: 60_000 })
         await expect(page.getByTestId('trade-units-none')).toHaveCount(0)
-        await expect(page.getByTestId('good-detail'), 'the bill did not turn to Buy').toHaveAttribute('data-side', 'buy', { timeout: 30_000 })
-        await expect(page.getByTestId('trade-act')).toBeEnabled({ timeout: 60_000 })
+        await expect(page.getByTestId('sell-empty')).toHaveCount(0)
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page scrolls sideways').toBe(true)
       })
     }

@@ -12,7 +12,6 @@ import { useRequests } from './useRequests'
 import { fold, foldedMatch } from '../lib/text'
 import { formatVoyageDays } from '../lib/format'
 import type { FleetView, MarketGood, SnapshotPort, TradeRequest } from '../lib/rpc'
-import { useManifest } from '../store/manifest'
 import { useT } from '../lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -70,7 +69,7 @@ import { useT } from '../lib/i18n'
 // ── WHAT IT DOES NOT OWN ───────────────────────────────────────────────────────────────────────
 // No price arithmetic, no legality check, no grammar, no quantity rule, no ledger order.
 // `fleetCargoByCode` is the one fold of a cargo list; `useTrade` owns the capacity read, the dry
-// run and the one door (`cmd.issue`); `issueManifest` is the basket's. A port with nobody of yours
+// run and the one door (`cmd.issue`); `tradeEach` is the basket's (Trade's two faces). A port with nobody of yours
 // docked is not this file's at all — PortScreen mounts the read-only ledger (PortPrices.tsx).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -118,7 +117,6 @@ export function PortTrade({
   )
   // THE OPEN REQUEST, as the board now serves it: its price and its budget move while the tray stands. One gone from the board keeps its last row; the tray's dry run says why.
   const openRequest = slot.kind === 'request' ? (board.view?.contracts.find((r) => r.id === slot.request.id) ?? slot.request) : null
-  const settleReceipt = useManifest((s) => s.settle)
   const shut = () => setSlot(NONE)
   const provision = useStepOrder(fleet, 'PROVISION', slot.kind === 'supplies', shut)
 
@@ -176,10 +174,7 @@ export function PortTrade({
           request={openRequest}
           aboard={aboard[openRequest.good] ?? 0}
           onClose={shut}
-          onSettled={(receipt) => {
-            settleReceipt(fleet.id, port.code, receipt)
-            shut()
-          }}
+          onSettled={shut}
         />
       )}
 

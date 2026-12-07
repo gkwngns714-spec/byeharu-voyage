@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Bar,
   Button,
@@ -6,6 +6,8 @@ import {
   FOLD,
   Figure,
   FoldMark,
+  GroupHeading,
+  Hint,
   KEEP_WORDS_CLASS,
   MarketScene,
   masteredTone,
@@ -17,7 +19,7 @@ import {
   useWide,
 } from '../../../components/ui'
 import { fleetCargoByCode, fleetCrew, fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, whereabouts } from '../../../domain/fleet'
-import { tradeRows, type TradeGoodRow } from '../../../domain/market'
+import { goodBuy, tradeRows, usualShare, type TradeGoodRow } from '../../../domain/market'
 import type { PlanDraft } from '../../../domain/plan'
 import { useBestSales, usePriceWhy } from '../../../live/useDesk'
 import { usePortMarket } from '../../../live/usePortMarket'
@@ -49,6 +51,12 @@ import { CityChips } from './CityChips'
 import { ShipInfo } from './ShipInfo'
 import { saleChoices } from './saleChoice'
 import { doneWords, type TradeDone } from './tradeDone'
+import { AddPress, BasketHead, BasketLine } from './BuyBasket'
+import { useBasket, type Basket } from './useBasket'
+import { FaceTabs, type TradeFace } from './faceParts'
+import { SellBill, SellLines } from './SellFace'
+import { sheetWords, useSellSheet, type SheetDone } from './useSellSheet'
+import { UsualPct } from './UsualPct'
 import { useTradeCity } from './tradeCity'
 import { TradeStatus } from './TradeStatus'
 import { TradeToast } from './TradeToast'
@@ -68,14 +76,18 @@ import { TradeToast } from './TradeToast'
 //            bill names.
 //
 // What a row opens: the good's BEST SALE from here (world.best_sales) as a trip, Buy & sell, when one pays; else a plain Buy where she
-// lies, or Sail & buy. A good she carries is sold from SELL (her hold, CargoBest.tsx): a place pressed there opens that sale. The
-// standing route, her orders and the ship stand under the goods, each a fold.
+// lies, or Sail & buy. The standing route, her orders and the ship stand under the goods, each a fold.
+//
+// TWO FACES, BUY AND SELL (2026-12-07, owner row 406, Leg 1 "Trade in one visit"; docs/design/ux-convenience-2026-12-07/PLAN.md):
+//   BUY   the goods the city sells, each with its price as a share of its usual price, the cheap ones first under "Good buys". Where she
+//         lies every good has an Add press: the basket (BuyBasket.tsx), her hold after it, one bill, one Buy.
+//   SELL  her hold. Where she lies: every good ticked at all of it, one bill, "Sell all" (SellFace.tsx). At a city she does not lie in a
+//         good pressed is its trip (Sail & sell); under both, where each good sells in the other cities (CargoBest.tsx). At sea nothing
+//         is sold (owner row 401).
+// The face is the desk's `side` (store/deskGood.ts): a hand-over from HQ that names Sell opens on Sell.
 
 /** The orders' map takes no harbour press (it draws a pressed order). */
 const NO_CITY = () => {}
-
-/** The hold's place in the pick: the Sell crate / row (her cargo and where it sells best). */
-const HOLD = '__hold'
 
 export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]; fleet: FleetView; onFleet: (id: string) => void }) {
   const t = useT()
@@ -84,7 +96,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const goodByCode = useWorld((s) => s.goodByCode)
   const picked = useDeskGood((s) => s.code)
   const side = useDeskGood((s) => s.side)
-  const pickGood = useCallback((code: string | null, s: 'buy' | 'sell' = 'buy') => useDeskGood.setState({ code, side: s }), [])
+  // A GOOD IN HAND (its bill) never changes the face; a face pressed lets the good go (it belongs to the face it was pressed on)
+  const pickGood = useCallback((code: string | null) => useDeskGood.setState({ code }), [])
+  const setFace = useCallback((f: TradeFace) => useDeskGood.setState((s) => (s.side === f ? s : { side: f, code: null })), [])
   const setFocus = useDeskGood((s) => s.setFocus)
   const focus = useDeskGood((s) => s.focus)
 
@@ -108,29 +122,36 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     () => (best.view && best.view.port === city ? new Map(best.view.goods.map((g) => [g.good, g])) : null),
     [best.view, city],
   )
-  // THE GOODS, the best paying sale first (the mock's order): what pays, by its profit; then the rest as the market lists them.
-  // THE ORDER IS TAKEN ONCE PER CITY, when its sales first land, and kept while she stays on it: a sale re-read (a trade, a new price)
-  // changes the figures on the rows, never where the rows stand (b-port.md law 1: nothing moves by itself).
+  // THE GOODS OF THE BUY FACE, THE CHEAP ONES FIRST (owner row 406, Leg 1): by the price's share of its usual price (domain/market
+  // `usualShare`, two served figures), the lowest first; a good with no usual figure after them, as the market lists it. The first
+  // `good` of them are the "Good buys" (`goodBuy`).
+  // THE ORDER IS TAKEN ONCE PER CITY, when its market first lands, and kept while she stays on it: a market re-read (a trade, a new
+  // price) changes the figures on the rows, never where the rows stand nor which group they stand in (b-port.md law 1: nothing moves by
+  // itself).
   const listed = useMemo(() => tradeRows(quay.market?.goods ?? [], aboard, goodByCode), [quay.market, aboard, goodByCode])
-  const [order, setOrder] = useState<{ key: string; codes: readonly string[] } | null>(null)
+  const [order, setOrder] = useState<{ key: string; codes: readonly string[]; good: number } | null>(null)
   const orderKey = `${fleet.id}:${city ?? ''}`
-  if (sales !== null && listed.length > 0 && order?.key !== orderKey) {
-    const pay = (r: TradeGoodRow) => {
-      const s = sales.get(r.code)
-      return r.buy !== null && s && s.pays && s.profit !== null ? s.profit : null
-    }
-    const codes = listed
-      .map((r, i) => ({ r, i, p: pay(r) }))
-      .sort((a, b) => (a.p === null ? (b.p === null ? a.i - b.i : 1) : b.p === null ? -1 : b.p - a.p || a.i - b.i))
-      .map((x) => x.r.code)
-    setOrder({ key: orderKey, codes })
+  if (listed.some((r) => r.buy !== null) && order?.key !== orderKey) {
+    const sold = listed
+      .filter((r) => r.buy !== null)
+      .map((r, i) => ({ r, i, share: usualShare(r.row) }))
+      .sort((a, b) => (a.share === null ? (b.share === null ? a.i - b.i : 1) : b.share === null ? -1 : a.share - b.share || a.i - b.i))
+    setOrder({ key: orderKey, codes: sold.map((x) => x.r.code), good: sold.filter((x) => goodBuy(x.r.row)).length })
   }
-  const rows = useMemo<TradeGoodRow[]>(() => {
-    if (!order || order.key !== orderKey) return listed
+  const buyRows = useMemo<TradeGoodRow[]>(() => {
+    const sold = listed.filter((r) => r.buy !== null)
+    if (!order || order.key !== orderKey) return sold
     const at = new Map(order.codes.map((c, i) => [c, i]))
     // a good the market lists later than the order stands after the ordered ones, in the market's own order
-    return listed.map((r, i) => ({ r, k: at.get(r.code) ?? order.codes.length + i })).sort((a, b) => a.k - b.k).map((x) => x.r)
+    return sold.map((r, i) => ({ r, k: at.get(r.code) ?? order.codes.length + i })).sort((a, b) => a.k - b.k).map((x) => x.r)
   }, [listed, order, orderKey])
+  const goodBuys = order && order.key === orderKey ? order.good : 0
+  // HER HOLD, the Sell face's rows: what she carries, priced at the city in hand
+  const holdRows = useMemo(() => listed.filter((r) => r.units > 0), [listed])
+  // WHERE SHE LIES the Sell face is the hold's own bill (SellFace.tsx) and the Buy face has the basket (BuyBasket.tsx)
+  const sellHere = side === 'sell' && here
+  const buyHere = side === 'buy' && here
+  const rows = side === 'buy' ? buyRows : holdRows
 
   // THE BEST GOOD ON ARRIVAL: once per fleet and city, when the market and its sales have landed and nothing is in hand there.
   // ON A WIDE GLASS THE BILL IS NEVER BLANK (b-port.md law 1; review 2026-12-06: after a trip the bill column stood empty until a
@@ -139,27 +160,29 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const arrived = useRef<string | null>(null)
   const ready = quay.market !== undefined && !best.loading
   useEffect(() => {
-    const key = `${fleet.id}:${city ?? ''}`
+    // a wide glass takes each face of a city once (its bill is never blank); a phone takes the city once
+    const key = wide ? `${fleet.id}:${city ?? ''}:${side}` : `${fleet.id}:${city ?? ''}`
     // ON A PHONE ONLY WHERE SHE LIES (CI 2026-12-06, desk.plan @390: a trip sent, its bill closed, then her next stop's market landed
     // and the city's "first" pick opened a bill again over the page): at sea nothing opens by itself; she is greeted when she docks.
-    if (!ready || (!wide && !here)) return
-    const inHand = picked !== null && picked !== HOLD ? rows.find((r) => r.code === picked) : undefined
-    // a bill that can stand: the hold, or a good this market lists on the side it can be traded (a sale only of what she carries)
-    // (on a phone, as before: any good this market lists stands)
-    const valid = picked === HOLD || (inHand !== undefined && (!wide || (side === 'sell' ? inHand.units > 0 : inHand.buy !== null)))
+    // THE HOLD'S OWN BILL NEEDS NO GOOD IN HAND (the Sell face where she lies).
+    if (!ready || (!wide && !here) || sellHere) return
+    // a bill that can stand: a good this face lists (Buy: a good the city sells; Sell: a good she carries)
+    const valid = picked !== null && rows.some((r) => r.code === picked)
     // a phone takes the city once, as it always did (even with no goods listed yet); a wide glass comes back while its bill is blank
     if (arrived.current === key && (!wide || valid || rows.length === 0)) return
     arrived.current = key
     if (valid) return
-    const first = rows.find((r) => r.buy !== null) ?? rows[0]
-    if (first) pickGood(first.code, sideOf(first))
-  }, [ready, fleet.id, city, rows, picked, side, pickGood, wide, here])
+    // a phone is greeted with a good to buy; on Sell it opens nothing by itself
+    if (!wide && side !== 'buy') return
+    const first = rows[0]
+    if (first) pickGood(first.code)
+  }, [ready, fleet.id, city, rows, picked, side, pickGood, wide, here, sellHere])
 
   // THE PLAIN BUY WHERE SHE LIES, chosen over a good's paying trip (Details' first line): the quay's own bill, with the bargain and the tax
   const [plain, setPlain] = useState<string | null>(null)
   // THE SALE CHOSEN for a trip (P1, saleChoice.ts): the card's best sale unless another place was pressed
   const [tripTo, setTripTo] = useState<{ good: string; buyAt: string; sellAt: string; units: number } | null>(null)
-  const row = picked && picked !== HOLD ? (rows.find((r) => r.code === picked) ?? null) : null
+  const row = picked && !sellHere ? (rows.find((r) => r.code === picked) ?? null) : null
   const sale = row ? sales?.get(row.code) : undefined
   const isPlain = here && plain !== null && picked !== null && plain === `${city}:${picked}`
   const pays = side === 'buy' && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board' && city
@@ -214,7 +237,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // then scrolled by exactly what the pressed row rose, so it stands where it was pressed (and its bill opens under it).
   const page = useRef<HTMLDivElement>(null)
   const anchor = useRef<{ key: string; top: number } | null>(null)
-  const rowOf = (key: string) => page.current?.querySelector<HTMLElement>(key === HOLD ? '[data-testid="trade-hold"]' : `[data-testid="trade-good"][data-good="${CSS.escape(key)}"]`) ?? null
+  const rowOf = (key: string) => page.current?.querySelector<HTMLElement>(`[data-testid="trade-good"][data-good="${CSS.escape(key)}"]`) ?? null
   const hold = (key: string) => {
     const el = rowOf(key)
     anchor.current = el ? { key, top: el.getBoundingClientRect().top } : null
@@ -233,21 +256,16 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (!wide && picked === r.code) return back()
     setTripTo(null)
     setPlain(null)
-    pickGood(r.code, sideOf(r))
+    pickGood(r.code)
   }
-  const pressHold = () => {
-    hold(HOLD)
-    if (!wide && picked === HOLD) return back()
-    pickGood(HOLD)
-  }
-  // A CARGO PLACE PRESSED: that city and that good, ready to sell
+  // A CARGO PLACE PRESSED (another city): that city and that good on the Sell face, its trip ready (Sail & sell)
   const pressCargo = (code: string, good: string) => {
-    // ON A PHONE the good's own row opens far up the list and the hold's fold closes: the row is brought to the head of the glass, its
-    // amount and Sell under it (owner row 406, Leg 0: pressing "Here" left the view on other rows, the bill 600 px above it)
+    // ON A PHONE the good's own row is brought to the head of the glass, its bill under it (owner row 406, Leg 0: a place pressed left
+    // the view on other rows, the bill 600 px above it)
     if (!wide && page.current) anchor.current = { key: good, top: page.current.getBoundingClientRect().top + 8 }
     setTripTo(null)
     pressCity(code)
-    pickGood(good, 'sell')
+    useDeskGood.setState({ code: good, side: 'sell' })
   }
 
   // A BEST SALE HANDED OVER FROM HQ (store/deskHandoff.ts): once that fleet is in hand at the city it was priced from, it is pressed here
@@ -255,7 +273,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (!city || s.port === null) return
     if (s.basis === 'on_board') return pressCargo(s.port, s.good)
     setTripTo({ good: s.good, buyAt: city, sellAt: s.port, units: s.units ?? 0 })
-    pickGood(s.good, 'buy')
+    useDeskGood.setState({ code: s.good, side: 'buy' })
   }
   useEffect(() => {
     let live = true
@@ -284,33 +302,30 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
 
   // THE TOAST after a trade or a trip queued. A trip sent: she has left, the bill goes; a trade where she lies keeps it, for the next lot.
   const [toast, setToast] = useState<string | null>(null)
-  // NO DEAD END AFTER A SALE (owner row 406, Leg 0: on a phone the bill was left on "No cargo" with a dead Sell). Once the hold no longer
-  // carries the good just sold where she lies, its bill turns to Buy where the city sells it, and folds away where it does not. The desk
-  // moves on by its own rule (the effect above: a pick that is no longer valid is replaced).
-  const sold = useRef<string | null>(null)
+  // AFTER A SALE FROM THE HOLD (owner row 406, Leg 1): she stays on Sell while cargo is left, and is turned to Buy once the hold is
+  // empty, so the face never stands on "No cargo". The press's answer comes before the world is read back, so the turn waits for the
+  // read that shows her fleet after the sale (its version has moved).
+  const soldFrom = useRef<number | null>(null)
+  const [sales1, setSales1] = useState(0)
   useEffect(() => {
-    if (sold.current === null) return
-    if (picked !== sold.current || side !== 'sell') {
-      sold.current = null
-      return
+    if (soldFrom.current === null || fleet.version === soldFrom.current) return
+    soldFrom.current = null
+    if (side === 'sell' && here && holdRows.length === 0) setFace('buy')
+  }, [sales1, fleet.version, side, here, holdRows.length, setFace])
+  const sheetDone = (d: SheetDone) => {
+    setToast(sheetWords(t, d))
+    if (d.side === 'sell' && d.lines.length > 0) {
+      soldFrom.current = d.from
+      setSales1((n) => n + 1)
     }
-    // the board is being read again, or she still carries some: nothing to do yet
-    if (quay.market === undefined || (row !== null && row.units > 0)) return
-    sold.current = null
-    if (wide) return
-    if (row !== null && row.buy !== null) pickGood(row.code, 'buy')
-    else back()
-    // `back` is the layer's own press
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picked, side, row, wide, pickGood, quay.market])
-  const clearToast = useCallback(() => setToast(null), [])
+  }
+  const clearToast = useCallback((was: string) => setToast((now) => (now === was ? null : now)), [])
   // ONLY ITS OWN BILL GOES (PR #907, tests/map.shipFullPath.spec.ts at 390): a trip is queued after its press, on the wire; by the time it
   // lands the player may have opened another city's good, and the fold that `back` closes is THAT bill. So a trip that lands folds the
   // row only while the bill that sent it is still the one open (its key, the one Trade gives the Bill below); its toast is said either way.
   const openBill = useRef<string | null>(null)
   const done = (d: TradeDone, from: string) => {
     setToast(doneWords(t, d, (c) => portNameOf(portByCode, c)))
-    if (d.side === 'sell' && d.sailTo === null && picked !== null) sold.current = picked
     // a refused trip did not leave: its bill stays, with the server's reason on it
     // THE SAME GOOD'S BILL, wherever it now stands (CI 2026-12-06, desk.plan @390): the bill's key names her city, and the trip sent moves
     // the city in hand (she is bound for the next stop) before this lands, so the key changed under the same bill and it stayed open over
@@ -319,9 +334,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (d.sailTo !== null && !d.refused && !wide && good(openBill.current) === good(from)) back()
   }
 
-  // THE OTHER SIDE of a good she carries that is also sold here (a press only changes what the bill names): under the buttons, one outline
-  // press (Buy from a sale, Sell from a purchase). A good's trip and its plain buy are the bill's own two presses (Bill.tsx).
-  const carried = row !== null && row.units > 0 && row.buy !== null
   // Details' first line, where she lies and a good's best sale pays: the trip, or the plain buy (the bargain, the tax)
   const trips = here && row !== null && row.buy !== null && sale !== undefined && sale.pays && sale.port !== null && sale.basis !== 'on_board'
   const modes =
@@ -335,14 +347,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         >
           {t(isPlain ? 'desk.trip' : 'desk.buyHere')}
         </button>
-      </div>
-    ) : undefined
-  const flip =
-    row !== null && carried ? (
-      <div data-testid="bill-side">
-        <Button size="lg" className="w-full" onClick={() => pickGood(row.code, side === 'sell' ? 'buy' : 'sell')} data-side={side === 'sell' ? 'buy' : 'sell'}>
-          {t(side === 'sell' ? 'desk.buy' : 'desk.sell')}
-        </Button>
       </div>
     ) : undefined
   // the most a trip bought here may load, as served for the sale in hand (the best sale's own count, or the far sale's)
@@ -384,15 +388,24 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         onChoose={chooseSale}
         head={wide}
         wide={wide}
-        flip={flip}
         modes={modes}
         onDone={(d) => done(d, billKey)}
       />
     ) : null
-  const cargo = <CargoBest fleet={fleet} city={city} picked={side === 'sell' && row ? row.code : null} onPress={pressCargo} />
-  const used = fleetHoldUsed(fleet)
-  const holdTotal = fleetHoldTotal(fleet)
-  const holdFigure = formatOfTotal(used, holdTotal)
+  // THE TWO SHEETS, where she lies: the basket (Buy) and the hold's bill (Sell). Each asks its dry run only while its face is open.
+  // `stamp`: what the market last read as, so a price step asks the bill again (useTradeEach.ts); the prices' sum is enough to tell.
+  const stamp = useMemo(() => String((quay.market?.goods ?? []).reduce((n, g) => n + g.mid, 0)), [quay.market])
+  const basket = useBasket(fleet, here ? city : null, buyHere, stamp, sheetDone)
+  const sheet = useSellSheet(fleet, here ? holdRows : NO_ROWS, sellHere, stamp, sheetDone)
+  // the goods in the basket, in the order they were added (the desk's column lists them by name)
+  const basketRows = basket.goods.map((c) => buyRows.find((r) => r.code === c)).filter((r): r is TradeGoodRow => r !== undefined)
+  // WHERE HER CARGO SELLS IN THE OTHER CITIES, under the Sell face (where she lies, the lines above it are "here")
+  const cargo = holdRows.length > 0 && (
+    <div className="flex min-w-0 flex-col gap-2 pt-2" data-testid="trade-elsewhere">
+      <GroupHeading>{t('desk.otherCities')}</GroupHeading>
+      <CargoBest fleet={fleet} city={city} picked={side === 'sell' && row ? row.code : null} onPress={pressCargo} here={false} />
+    </div>
+  )
 
   // ── THE PICTURE ──────────────────────────────────────────────────────────────────────────────
   const { nowMs } = useShellState()
@@ -432,8 +445,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   )
 
   // ── THE GOODS ────────────────────────────────────────────────────────────────────────────────
-  // the goods stand once their best sales have landed too: they are ordered by them, so a list drawn before would re-order under the eye
-  const goodsState =
+  // the goods stand once their best sales have landed too: a row's sale is part of it, so a list drawn before would fill in under the eye
+  const boardState =
     !city ? (
       <Note tone="neutral">{t('desk.pickCity')}</Note>
     ) : quay.market === undefined || (sales === null && best.loading) ? (
@@ -446,14 +459,34 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           ))}
         </div>
       )
-    ) : rows.length === 0 ? (
+    ) : null
+  const goodsState =
+    boardState ??
+    (side === 'buy' && rows.length === 0 ? (
       <Note tone="neutral" data-testid="trade-board-empty">
         {t('desk.noBuy')}
       </Note>
-    ) : null
+    ) : null)
 
   const saleOf = (r: TradeGoodRow) => sales?.get(r.code)
-  const holdOpen = picked === HOLD
+  const faces = <FaceTabs face={side} onFace={setFace} />
+  // THE BUY FACE'S TWO GROUPS: the good buys, then the rest (the order's own count, taken with it)
+  const groups: { key: string; word: string | null; rows: TradeGoodRow[] }[] =
+    side !== 'buy'
+      ? [{ key: 'hold', word: null, rows }]
+      : goodBuys > 0
+        ? [
+            { key: 'good', word: t('desk.goodBuys'), rows: rows.slice(0, goodBuys) },
+            { key: 'other', word: t('desk.otherGoods'), rows: rows.slice(goodBuys) },
+          ].filter((g) => g.rows.length > 0)
+        : [{ key: 'all', word: null, rows }]
+  // AT SEA NOTHING IS SOLD (owner row 401): said at the head of the Sell face; the rows still say what each good would fetch
+  const atSea = side === 'sell' && docked === null && holdRows.length > 0 && (
+    <Note tone="neutral" data-testid="sell-at-sea">
+      {t('trade.sellInPort')}
+    </Note>
+  )
+  const noCargo = side === 'sell' && !sellHere && rows.length === 0 && <Hint data-testid="sell-empty">{t('desk.holdEmpty')}</Hint>
 
   // her standing route: only once the routes are open (a door that says "Not open yet" is a dead end, the review's flows finding)
   const routesOpen = useWorld((s) => s.routes?.enabled === true)
@@ -503,44 +536,54 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
             <PricesClock className="min-h-6" />
             {foot}
           </section>
-          {/* THE STALLS: a crate pressed only selects; the bill on the right is always there */}
-          <section className="min-w-0" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'}>
-            {goodsState ?? (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3" data-testid="trade-goods">
-                {rows.map((r) => (
-                  <GoodTile key={r.code} r={r} sale={saleOf(r)} bidAt={bidAt} on={picked === r.code} onPress={() => pressGood(r)} />
-                ))}
-                <button
-                  type="button"
-                  aria-pressed={holdOpen}
-                  onClick={pressHold}
-                  className={`col-span-2 flex min-h-52 flex-col items-center justify-center gap-1 rounded-plate border border-dashed p-3 text-center transition hover:bg-desk-raised ${
-                    holdOpen ? 'border-brass shadow-halo ring-1 ring-brass' : 'border-edge'
-                  }`}
-                  data-testid="trade-hold"
-                >
-                  <span className="text-ink-muted">
-                    <CrateMark />
-                  </span>
-                  <b className="text-t-body text-ink">{t('desk.sell')}</b>
-                  <span className="text-t-caption text-ink-muted">
-                    {t('desk.holdRoom')} <b className="tabular-nums text-ink">{holdFigure}</b>
-                  </span>
-                </button>
-              </div>
-            )}
+          {/* THE STALLS (Buy: a crate pressed only selects, the bill on the right is always there) or HER HOLD (Sell) */}
+          <section className="flex min-w-0 flex-col gap-3" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
+            {faces}
+            {goodsState ??
+              (sellHere ? (
+                <SellLines fleet={fleet} sheet={sheet} />
+              ) : (
+                <>
+                  {atSea}
+                  {noCargo}
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3" data-testid="trade-goods">
+                    {groups.map((g) => (
+                      <Fragment key={g.key}>
+                        {g.word && <GroupHeading className="col-span-full mb-0!">{g.word}</GroupHeading>}
+                        {g.rows.map((r) => (
+                          <GoodTile key={r.code} r={r} side={side} sale={saleOf(r)} bidAt={bidAt} on={picked === r.code} onPress={() => pressGood(r)} basket={buyHere ? basket : null} />
+                        ))}
+                      </Fragment>
+                    ))}
+                  </div>
+                </>
+              ))}
           </section>
-          {/* THE BILL: always there, always full */}
+          {/* THE BILL: always there, always full, its one press on the glass on arrival (tests/trade.port.spec.ts). Buy where she lies: once
+              a good is added, the basket stands over it (its head and a line per good; an empty basket draws nothing here: the crates'
+              Add presses are its door). Sell where she lies: the hold's own bill. */}
           <section className="flex min-w-0 flex-col gap-3" data-testid="desk-pane-ticket">
-            {holdOpen ? (
-              <div className="bv-paper flex flex-col gap-2 p-3" data-testid="trade-hold-bill">
-                <h2 className="font-name text-t-heading font-bold">{t('desk.cargo')}</h2>
+            {sellHere ? (
+              <div className="flex min-w-0 flex-col gap-3" data-testid="trade-hold-bill">
+                <SellBill fleet={fleet} sheet={sheet} />
+                {toastLine}
                 {cargo}
               </div>
             ) : (
-              (bill ?? (city && quay.market !== undefined && rows.length > 0 ? <Skeleton className="h-[32rem] w-full" /> : null))
+              <>
+                {buyHere && boardState === null && basket.goods.length > 0 && (
+                  <div className="flex min-w-0 flex-col gap-2" data-testid="trade-basket">
+                    <BasketHead fleet={fleet} basket={basket} />
+                    {basketRows.map((r) => (
+                      <BasketLine key={r.code} fleet={fleet} r={r} basket={basket} named />
+                    ))}
+                  </div>
+                )}
+                {bill ?? (city && quay.market !== undefined && rows.length > 0 ? <Skeleton className="h-[32rem] w-full" /> : null)}
+                {toastLine}
+                {side === 'sell' && boardState === null && <div data-testid="trade-hold-bill">{cargo}</div>}
+              </>
             )}
-            {toastLine}
           </section>
         </div>
       </div>
@@ -561,44 +604,66 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         )}
         <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
         <PricesClock />
-        <section className="flex min-w-0 flex-col" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'}>
-          {goodsState ?? (
-            <div className="flex min-w-0 flex-col" data-testid="trade-goods">
-              {rows.map((r) => (
-                <Unfold key={r.code} open={picked === r.code} head={<GoodRow r={r} sale={saleOf(r)} bidAt={bidAt} open={picked === r.code} onPress={() => pressGood(r)} />}>
-                  {bill}
-                </Unfold>
-              ))}
-              <Unfold
-                open={holdOpen}
-                head={
-                  <button type="button" aria-expanded={holdOpen} onClick={pressHold} className="flex min-h-15 w-full items-center gap-3 border-b border-edge py-2 text-left" data-testid="trade-hold">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-plate border border-dashed border-edge text-ink-muted">
-                      <CrateMark />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <b className="text-t-body text-ink">{t('desk.sell')}</b>
-                      <span className="text-t-caption text-ink-muted">
-                        {t('desk.holdRoom')} <b className="tabular-nums text-ink">{holdFigure}</b>
-                      </span>
-                    </span>
-                    <FoldMark className={holdOpen ? 'rotate-90' : ''} />
-                  </button>
-                }
-              >
-                <div className="pt-2" data-testid="trade-hold-bill">
-                  {cargo}
+        {faces}
+        <section className="flex min-w-0 flex-col gap-3" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
+          {goodsState ??
+            (sellHere ? (
+              // THE HOLD ON ONE BILL: the bill and its one press at the head, the lines under it, then the other cities
+              <div className="flex min-w-0 flex-col gap-3" data-testid="trade-hold-bill">
+                <SellBill fleet={fleet} sheet={sheet} />
+                {toastLine}
+                <SellLines fleet={fleet} sheet={sheet} />
+                {cargo}
+              </div>
+            ) : (
+              <>
+                {/* THE BASKET'S HEAD, over the goods: her hold after, the cost, the one Buy (the press is on the glass with no scroll) */}
+                {buyHere && (
+                  <div data-testid="trade-basket">
+                    <BasketHead fleet={fleet} basket={basket} />
+                  </div>
+                )}
+                {atSea}
+                {noCargo}
+                <div className="flex min-w-0 flex-col" data-testid="trade-goods">
+                  {groups.map((g) => (
+                    <Fragment key={g.key}>
+                      {g.word && <GroupHeading className="mt-2 mb-0!">{g.word}</GroupHeading>}
+                      {g.rows.map((r) => (
+                        <Unfold
+                          key={r.code}
+                          open={picked === r.code}
+                          head={
+                            <>
+                              <GoodRow r={r} side={side} sale={saleOf(r)} bidAt={bidAt} open={picked === r.code} onPress={() => pressGood(r)} basket={buyHere ? basket : null} />
+                              {/* A GOOD IN THE BASKET: its count under its name (the rows under it move down; the row pressed does not) */}
+                              {buyHere && basket.has(r.code) && (
+                                <div className="border-b border-edge pt-2">
+                                  <BasketLine fleet={fleet} r={r} basket={basket} />
+                                </div>
+                              )}
+                            </>
+                          }
+                        >
+                          {bill}
+                        </Unfold>
+                      ))}
+                    </Fragment>
+                  ))}
                 </div>
-              </Unfold>
-            </div>
-          )}
+                {side === 'sell' && <div data-testid="trade-hold-bill">{cargo}</div>}
+              </>
+            ))}
         </section>
-        {toastLine}
+        {!sellHere && toastLine}
         <div className="pt-2 pb-4">{foot}</div>
       </div>
     </div>
   )
 }
+
+/** No rows: one list for every render, so a sheet with nothing to show is not handed a new one each time. */
+const NO_ROWS: readonly TradeGoodRow[] = []
 
 /** A row and, while it is open, what it unfolds into: one frame round both, so the bill reads as the row's. */
 function Unfold({ open, head, children }: { open: boolean; head: ReactNode; children: ReactNode }) {
@@ -611,14 +676,6 @@ function Unfold({ open, head, children }: { open: boolean; head: ReactNode; chil
   ) : (
     <>{head}</>
   )
-}
-
-/** A good opens on Sell when she carries it (a city that does not list it still bids: world.price_why); else on Buy. */
-// WHICH SIDE A GOOD OPENS ON. A good this city does not sell opens on Sell (her cargo at its market). A good it DOES sell opens on Buy,
-// carried or not (review 2026-12-06: a good just bought opened on Sell, at Max, under the brass button, and one press sold it back at a
-// loss); her Sell is one press away on the bill's switch.
-function sideOf(r: TradeGoodRow): 'buy' | 'sell' {
-  return r.buy === null ? 'sell' : 'buy'
 }
 
 /** Her state as the port draws it: Idle (in port, nothing to do), Loading (orders waiting), At sea. */
@@ -638,58 +695,64 @@ function saleWords(sale: BestSale | undefined, nameOf: (c: string) => string): {
   }
 }
 
-/** THE PHONE'S ROW: the crate, the name and its price; the best sale's profit, city and time at the right. */
-function GoodRow({ r, sale, bidAt, open, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; bidAt: string | null; open: boolean; onPress: () => void }) {
+/** THE PHONE'S ROW: the crate, the name, its price and that price's share of the usual; on Buy the best sale's profit, city and time at
+ *  the right, and the basket's Add press where she lies. */
+function GoodRow({ r, side, sale, bidAt, open, onPress, basket }: { r: TradeGoodRow; side: TradeFace; sale: BestSale | undefined; bidAt: string | null; open: boolean; onPress: () => void; basket: Basket | null }) {
   const t = useT()
   const sell = useShownSell(r, bidAt)
   const portByCode = useWorld((s) => s.portByCode)
   const w = saleWords(sale, (c) => portNameOf(portByCode, c))
   const pays = sale?.pays === true
   const mastered = useMasteryLevels().mastered(r.code)
+  const buys = side === 'buy' && r.buy !== null
   return (
-    <button
-      type="button"
-      aria-expanded={open}
-      onClick={onPress}
-      className={`flex min-h-15 w-full items-start gap-3 py-2 text-left ${open ? '' : 'border-b border-edge'}`}
-      data-testid="trade-good"
-      data-good={r.code}
-      data-buy={r.buy !== null || undefined}
-      data-sell={r.sell !== null || undefined}
-      data-units={r.units}
-      data-on={open || undefined}
-    >
-      {/* ONE LINE PER ROW (tests/align.spec.ts): every cell's first line sits on the crate's middle, however many lines a cell runs to */}
-      <Crate code={r.code} category={r.category} />
-      <span className="flex min-w-0 flex-1 flex-col pt-2.75">
-        <b className={`text-t-body ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
-        <span className="text-t-caption text-ink-muted">
-          {/* the price is one unit: its word and its figure never part */}
-          <span className="whitespace-nowrap">
-            {r.buy !== null ? (
-              <>
-                {t('desk.buy')} <b className="tabular-nums text-ink">{formatPriceFigure(r.buy)}</b>
-              </>
-            ) : (
-              <>
-                {t('desk.sell')} <b className="tabular-nums text-ink" data-testid="trade-good-sell">{sell === null ? '—' : formatPriceFigure(sell)}</b>
-              </>
-            )}
-          </span>
-          {r.units > 0 && <span className="tabular-nums"> · {t('desk.aboardN', { n: formatInt(r.units) })}</span>}
-        </span>
-      </span>
-      {r.buy !== null && w.profit !== null && (
-        <span className="flex shrink-0 flex-col items-end pt-2.75 text-right" data-testid="trade-good-sale">
-          <b className={`text-t-body tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
-          <span className={`max-w-28 text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>
-            {w.where}
-            {w.time && ` · ${w.time}`}
+    <div className={`flex min-w-0 items-start gap-2 ${open ? '' : 'border-b border-edge'}`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={onPress}
+        className="flex min-h-15 min-w-0 flex-1 items-start gap-3 py-2 text-left"
+        data-testid="trade-good"
+        data-good={r.code}
+        data-buy={r.buy !== null || undefined}
+        data-sell={r.sell !== null || undefined}
+        data-units={r.units}
+        data-on={open || undefined}
+      >
+        {/* ONE LINE PER ROW (tests/align.spec.ts): every cell's first line sits on the crate's middle, however many lines a cell runs to */}
+        <Crate code={r.code} category={r.category} />
+        <span className="flex min-w-0 flex-1 flex-col pt-2.75">
+          <b className={`text-t-body ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
+          <span className="text-t-caption text-ink-muted">
+            {/* the price is one unit: its word and its figure never part */}
+            <span className="whitespace-nowrap">
+              {buys ? (
+                <>
+                  {t('desk.buy')} <b className="tabular-nums text-ink">{formatPriceFigure(r.buy as number)}</b>
+                </>
+              ) : (
+                <>
+                  {t('desk.sell')} <SellPrice sell={sell} />
+                </>
+              )}
+            </span>{' '}
+            <UsualPct share={usualShare(r.row)} side={side} />
+            {r.units > 0 && <span className="tabular-nums"> · {t('desk.aboardN', { n: formatInt(r.units) })}</span>}
           </span>
         </span>
-      )}
-      <FoldMark className={`mt-3.5 text-ink-muted ${open ? 'rotate-90' : ''}`} />
-    </button>
+        {buys && w.profit !== null && (
+          <span className="flex shrink-0 flex-col items-end pt-2.75 text-right" data-testid="trade-good-sale">
+            <b className={`text-t-body tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
+            <span className={`max-w-28 text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>
+              {w.where}
+              {w.time && ` · ${w.time}`}
+            </span>
+          </span>
+        )}
+        {!basket && <FoldMark className={`mt-3.5 text-ink-muted ${open ? 'rotate-90' : ''}`} />}
+      </button>
+      {basket && r.buy !== null && <AddPress r={r} basket={basket} className="mt-2" />}
+    </div>
   )
 }
 
@@ -697,71 +760,83 @@ function GoodRow({ r, sale, bidAt, open, onPress }: { r: TradeGoodRow; sale: Bes
  *  the very port she sails to sell it in, while its bill said "Sell 101"). A city that does not list a good she carries still bids for it
  *  (world.price_why, owner row 231): the bill reads that bid (`sellUnlisted` above), and the crate reads the same read, the same question,
  *  so the two print one figure. `bidAt`: the city in hand's port id when she does not lie there (the bill asks only then), else null. */
-function useShownSell(r: TradeGoodRow, bidAt: string | null): number | null {
+function useShownSell(r: TradeGoodRow, bidAt: string | null): number | null | undefined {
   const unlisted = bidAt !== null && r.sell === null && r.units > 0 && r.buy === null
   const bid = usePriceWhy(unlisted ? bidAt : null, unlisted ? r.goodId : null)
-  return r.sell ?? (unlisted ? (bid.view?.bid ?? null) : null)
+  if (r.sell !== null) return r.sell
+  if (!unlisted) return null
+  // the bid is on the wire: not known yet (undefined), which is not "no buyer" (null)
+  return bid.view ? (bid.view.bid ?? null) : bid.loading ? undefined : null
 }
 
-/** THE DESK'S CRATE: the good's crate, name, price, and its best sale (profit, city, time). Lit when it is the bill's. */
-function GoodTile({ r, sale, bidAt, on, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; bidAt: string | null; on: boolean; onPress: () => void }) {
+/** A good's Sell price on its row or crate: the figure; a pulse while the city's bid is asked; "No buyer" where the city bids nothing.
+ *  Never a dash. */
+function SellPrice({ sell }: { sell: number | null | undefined }) {
+  const t = useT()
+  if (sell === undefined) return <Skeleton className="inline-block h-3.5 w-9 align-middle" />
+  if (sell === null) return <span className="text-ink-faint" data-testid="trade-good-sell">{t('desk.noBuyer')}</span>
+  return <b className="tabular-nums text-ink" data-testid="trade-good-sell">{formatPriceFigure(sell)}</b>
+}
+
+/** THE DESK'S CRATE: the good's crate, name, price and that price's share of the usual; on Buy its best sale (profit, city, time) and,
+ *  where she lies, the basket's Add press under it. Lit when it is the bill's. */
+function GoodTile({ r, side, sale, bidAt, on, onPress, basket }: { r: TradeGoodRow; side: TradeFace; sale: BestSale | undefined; bidAt: string | null; on: boolean; onPress: () => void; basket: Basket | null }) {
   const t = useT()
   const sell = useShownSell(r, bidAt)
   const portByCode = useWorld((s) => s.portByCode)
   const w = saleWords(sale, (c) => portNameOf(portByCode, c))
   const pays = sale?.pays === true
   const mastered = useMasteryLevels().mastered(r.code)
+  const buys = side === 'buy' && r.buy !== null
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onPress}
-      className={`flex min-h-52 min-w-0 flex-col items-center gap-0.5 rounded-plate border bg-desk p-3 text-center transition hover:bg-desk-raised ${
-        on ? 'border-brass shadow-halo ring-1 ring-brass' : 'border-edge'
-      }`}
-      data-testid="trade-good"
-      data-good={r.code}
-      data-buy={r.buy !== null || undefined}
-      data-sell={r.sell !== null || undefined}
-      data-units={r.units}
-      data-on={on || undefined}
-    >
-      {/* the crate, with her count aboard on its corner (a number: no line of its own, so a carried good's tile stands level with the rest) */}
-      <span className="relative mb-2">
-        <Crate code={r.code} category={r.category} size="lg" />
-        {r.units > 0 && (
-          <span
-            className="absolute -top-1.5 -right-3 rounded-chip bg-accent px-1.5 text-t-caption font-bold tabular-nums text-night-deep"
-            aria-label={t('desk.aboardN', { n: formatInt(r.units) })}
-            data-testid="trade-good-aboard"
-          >
-            {formatInt(r.units)}
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={onPress}
+        className={`flex min-h-52 min-w-0 flex-1 flex-col items-center gap-0.5 rounded-plate border bg-desk p-3 text-center transition hover:bg-desk-raised ${
+          on ? 'border-brass shadow-halo ring-1 ring-brass' : 'border-edge'
+        }`}
+        data-testid="trade-good"
+        data-good={r.code}
+        data-buy={r.buy !== null || undefined}
+        data-sell={r.sell !== null || undefined}
+        data-units={r.units}
+        data-on={on || undefined}
+      >
+        {/* the crate, with her count aboard on its corner (a number: no line of its own, so a carried good's tile stands level with the rest) */}
+        <span className="relative mb-2">
+          <Crate code={r.code} category={r.category} size="lg" />
+          {r.units > 0 && (
+            <span
+              className="absolute -top-1.5 -right-3 rounded-chip bg-accent px-1.5 text-t-caption font-bold tabular-nums text-night-deep"
+              aria-label={t('desk.aboardN', { n: formatInt(r.units) })}
+              data-testid="trade-good-aboard"
+            >
+              {formatInt(r.units)}
+            </span>
+          )}
+        </span>
+        {/* EVERY TILE HOLDS THE SAME LINES (two for the name, one for the price, one for its share of the usual, two for the city, one for
+            the time), so Buy, profit, city and time stand on one line across a row, whether a name or a city runs to one line or two */}
+        <b className={`flex min-h-10 items-center justify-center text-t-label ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
+        <span className="text-t-caption text-ink-muted">
+          {buys ? t('desk.buy') : t('desk.sell')}{' '}
+          {buys ? <b className="tabular-nums text-ink">{formatPriceFigure(r.buy as number)}</b> : <SellPrice sell={sell} />}
+        </span>{' '}
+        <span className="min-h-[1lh] text-t-caption">
+          <UsualPct share={usualShare(r.row)} side={side} />
+        </span>
+        {buys && w.profit !== null && (
+          <span className="mt-auto flex flex-col items-center pt-2" data-testid="trade-good-sale">
+            <b className={`text-t-heading tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
+            <span className={`flex min-h-9 items-start justify-center text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>{w.where}</span>
+            <span className="text-t-caption tabular-nums text-ink-muted">{w.time ?? ' '}</span>
           </span>
         )}
-      </span>
-      {/* EVERY TILE HOLDS THE SAME LINES (two for the name, one for the price, two for the city, one for the time), so Buy, profit, city and
-          time stand on one line across a row, whether a name or a city runs to one line or two */}
-      <b className={`flex min-h-10 items-center justify-center text-t-label ${masteredTone(mastered, 'text-ink')} ${KEEP_WORDS_CLASS}`} data-name="" data-testid="trade-good-name" data-mastered={mastered ? 'true' : undefined}>{r.name}</b>
-      <span className="text-t-caption text-ink-muted">
-        {r.buy !== null ? t('desk.buy') : t('desk.sell')}{' '}
-        <b className="tabular-nums text-ink" data-testid={r.buy !== null ? undefined : 'trade-good-sell'}>{r.buy !== null ? formatPriceFigure(r.buy) : sell === null ? '—' : formatPriceFigure(sell)}</b>
-      </span>
-      {r.buy !== null && w.profit !== null && (
-        <span className="mt-auto flex flex-col items-center pt-2" data-testid="trade-good-sale">
-          <b className={`text-t-heading tabular-nums ${pays ? 'text-success' : 'text-ink-faint'}`}>{w.profit}</b>
-          <span className={`flex min-h-9 items-start justify-center text-t-caption text-ink-muted ${KEEP_WORDS_CLASS}`}>{w.where}</span>
-          <span className="text-t-caption tabular-nums text-ink-muted">{w.time ?? ' '}</span>
-        </span>
-      )}
-    </button>
-  )
-}
-
-function CrateMark() {
-  return (
-    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 8l8-4 8 4v8l-8 4-8-4V8zM4 8l8 4 8-4M12 12v8" />
-    </svg>
+      </button>
+      {basket && r.buy !== null && <AddPress r={r} basket={basket} className="w-full" />}
+    </div>
   )
 }
 

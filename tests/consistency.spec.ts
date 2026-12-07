@@ -535,9 +535,12 @@ test('one home per fact: the captains board is Rank’s, the desk’s cargo door
   // THE TRADE DESK — her hold's figure stands where she sells from it (2026-12-03, the port renewal, b-port.md's Sell crate: "Hold
   // 0 / 180"); the old cargo door is gone, and no second door to her cargo stands beside it
   await screen(page, 'command')
-  await page.getByTestId('trade-hold').waitFor({ timeout: 60_000 })
+  // (2026-12-07, owner row 406 Leg 1: the Sell crate became the Sell face; her hold's figure stands at the head of a phone's face, "Hold
+  // after", and on the desk's own Hold bar)
+  const holdFigure = page.getByTestId('trade-hold').or(page.getByTestId('trade-meter-hold')).first()
+  await holdFigure.waitFor({ timeout: 60_000 })
   if ((await page.getByTestId('cargo-open').count()) !== 0) failures.push('desk/Trade: a second door to her cargo stands beside her Sell')
-  const hold = (await page.getByTestId('trade-hold').innerText()).trim()
+  const hold = (await holdFigure.innerText()).trim()
   if (!/\d/.test(hold)) failures.push(`desk/Trade: her Sell lost the hold's figure ("${hold}")`)
 
   // THE HALL'S FIVE FIGURES — the City screen only

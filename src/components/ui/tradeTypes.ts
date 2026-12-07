@@ -15,12 +15,6 @@ export interface TradePick {
  *  `src/live/useTrade.ts` is the one spelling of this shape; it imports the type from here. */
 export interface TradeAct {
   send: () => void
-  /** Put this line on the BASKET instead of trading it now (docs/QUAY_LEDGER.md §3 B, slice 2):
-   *  the caller stages `{side, good, qty}` for the quantity chosen and the pick closes; nothing is
-   *  bought until the basket's own button. Absent where there is no basket to stage into (the
-   *  read-only face never mounts this tray). Beside `send` so the one condition that gates a
-   *  trade gates a stage too (PR #59 review SHOULD 6). */
-  stage?: () => void
   sending: boolean
   ready: boolean
   /** What the chosen quantity comes to, when the server has priced exactly that quantity. */

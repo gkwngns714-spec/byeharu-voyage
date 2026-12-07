@@ -4,7 +4,7 @@ import { boundFor } from '../src/domain/order'
 import { MINUS, formatTripTime, formatRealShort, moneyFigure, moneyWord, voyageDaysToRealMs } from '../src/lib/format'
 import type { FleetView, QueuedOrder } from '../src/lib/rpc'
 import { ready } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
+import { openGood, toFace } from './deskMap.fixture'
 // HOW LONG A NEAR TRIP MAY TAKE TO LAND: the fixture's ten voyage-days (a calm or a storm costs one or more, 450 real seconds
 // each since 0413). CI met a delay on 2026-11-12 (run 43137152187, a 300-second wait) and a 480-second wait ran out
 // on 2026-11-15.
@@ -165,10 +165,9 @@ const boxOf = (page: Page, testid: string) =>
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-/** Her hold (the Sell row on a phone, the Sell crate on the desk), opened. */
+/** Her hold: the Sell face (owner row 406, Leg 1), with where each good sells in the other cities under it. */
 async function openHold(page: Page) {
-  const hold = page.getByTestId('trade-hold')
-  if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
+  await toFace(page.getByTestId('desk-trade'), 'sell')
   await expect(page.getByTestId('trade-hold-bill')).toBeVisible()
 }
 

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
+import { openGood, toFace } from './deskMap.fixture'
 
 // FRIENDLIER PLAY, SLICE 2 (the owner, 2026-12-06, row 395: "the playful experience is somewhat unfriendly"; the two play reviews in
 // docs/design/review-2026-12-06/). Driven on the served build, at the desk's narrowest glass (1280) and on a phone:
@@ -111,9 +111,10 @@ for (const glass of GLASSES) {
         expect(await line.innerText(), 'the line prints a wall-clock time').not.toMatch(/\d\d:\d\d/)
       }
 
-      // HER CARGO'S CRATE at the city she sails to: the bid the bill uses, never "Sell —"
+      // HER CARGO'S CRATE at the city she sails to (her hold, on the Sell face): the bid the bill uses, never "Sell —"
       const board = face.getByTestId('trade-board')
       await expect(board).toHaveAttribute('data-city', to, { timeout: 60_000 })
+      await toFace(face, 'sell')
       const carried = board.locator(`[data-testid="trade-good"][data-good="${code}"]`)
       await expect(carried).toHaveAttribute('data-units', /^[1-9]/, { timeout: 60_000 })
       if ((await carried.getAttribute('data-buy')) === null) {
@@ -121,6 +122,7 @@ for (const glass of GLASSES) {
         await expect(carried.getByTestId('trade-good-sell')).toHaveText(/^\d/)
       }
       await page.screenshot({ path: `test-results/friendly-2/${glass.width}-sailing.png` })
+      await toFace(face, 'buy')
 
       // A PRICE CHIP PRESSED: its prices on the board; the top bar still names where she is
       const other = await page.getByTestId('city-chip').evaluateAll((es, t) => es.map((e) => e.getAttribute('data-port') ?? '').find((p) => p !== t) ?? null, to)

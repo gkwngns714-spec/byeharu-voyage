@@ -14,7 +14,7 @@ import { useWorld } from '../../../live/worldStore'
 /** The next chance in whole per cent; null under one (the server serves 0.05 for a tenth try: never "0%"). */
 const oddsWord = (n: number): string | null => (n < 1 ? null : formatPctPoints(n, 0))
 
-export function BargainPress({ fleet, goodId, code, side }: { fleet: string; goodId: string; code: string; side: 'buy' | 'sell' }) {
+export function BargainPress({ fleet, goodId, code, side, onTried }: { fleet: string; goodId: string; code: string; side: 'buy' | 'sell'; /** A try was answered (won or lost): a bill of several lines asks its figures again (SellFace.tsx, BuyBasket.tsx). */ onTried?: () => void }) {
   const t = useT()
   const haggle = useWorld((s) => s.haggle)
   const read = useHaggleState(fleet, code)
@@ -29,6 +29,7 @@ export function BargainPress({ fleet, goodId, code, side }: { fleet: string; goo
     void haggle(fleet, goodId, side).then((r) => {
       setBusy(false)
       if (r) setSaid({ words: r.message, tone: r.won ? 'won' : 'lost' })
+      if (r) onTried?.()
       else setSaid({ words: useWorld.getState().refusal?.sentence ?? '', tone: 'refused', code: useWorld.getState().refusal?.code })
     })
   }

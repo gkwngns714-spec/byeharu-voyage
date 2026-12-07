@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
-import { buyHere, findCarry } from './deskMap.fixture'
+import { buyHere, findCarry, toFace } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE TRIP'S ROUTE IS ON A SMALL MAP WHERE IT IS CHOSEN (2026-12-03, the port renewal, the owner's law 4: "a route is shown on a small map
@@ -33,8 +33,7 @@ for (const size of SIZES) {
       await buyHere(page, code)
 
       const openHold = async () => {
-        const hold = face.getByTestId('trade-hold')
-        if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
+        await toFace(face, 'sell')
         await expect(page.getByTestId('trade-hold-bill')).toBeVisible()
       }
       const places = () =>

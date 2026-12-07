@@ -392,7 +392,7 @@ for (const locale of LOCALES) {
         await expect(page.getByTestId('trade-toast')).toBeVisible({ timeout: 60_000 })
         await open('command')
         await look('Trade')
-        await page.getByTestId('trade-hold').click()
+        await page.getByTestId('trade-face').getByRole('tab', { name: 'Sell', exact: true }).click()
         const cargo = page.getByTestId('trade-hold-bill')
         await expect(cargo.getByTestId('cargo-place').first()).toBeVisible({ timeout: 120_000 })
         await settled(cargo)

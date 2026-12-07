@@ -37,12 +37,16 @@ export function CargoBest({
   city,
   picked,
   onPress,
+  here = true,
 }: {
   fleet: FleetView
   /** The city in hand and the good pressed (the row that matches is lit). */
   city: string | null
   picked: string | null
   onPress: (city: string, good: string) => void
+  /** The row of where she lies ("Here"). False on Trade's Sell face: there her hold's own lines are "here" (SellFace.tsx), and this
+   *  block is the other cities. */
+  here?: boolean
 }) {
   const t = useT()
   const aboard = Object.entries(fleetCargoByCode(fleet))
@@ -57,7 +61,7 @@ export function CargoBest({
       ) : (
         <div className="flex flex-col gap-2">
           {aboard.map(([code, units]) => (
-            <CargoGood key={code} fleet={fleet} code={code} units={units} city={city} picked={picked} onPress={onPress} />
+            <CargoGood key={code} fleet={fleet} code={code} units={units} city={city} picked={picked} onPress={onPress} withHere={here} />
           ))}
         </div>
       )}
@@ -72,6 +76,7 @@ function CargoGood({
   city,
   picked,
   onPress,
+  withHere,
 }: {
   fleet: FleetView
   code: string
@@ -79,16 +84,19 @@ function CargoGood({
   city: string | null
   picked: string | null
   onPress: (city: string, good: string) => void
+  withHere: boolean
 }) {
   const t = useT()
   const good = useWorld((s) => s.goodByCode[code] ?? null)
   const portByCode = useWorld((s) => s.portByCode)
-  const docked = cargoPort(fleet)   // 0497: or the port a wreck lies in
+  const lies = cargoPort(fleet)   // 0497: or the port a wreck lies in
+  // where she lies is a row of this block only where the caller wants it (Trade's Sell face lists her hold itself)
+  const docked = withHere ? lies : null
   const board = useGoodBoard(good?.id ?? null, fleet.id, fleet.version, null, null)
   const b = board.view
   // where she lies, when that city trades it: its bid now, the served price. Asked of the city itself, never of the board (the header)
   const hereBid = usePriceWhy(docked ? (portByCode[docked]?.id ?? null) : null, docked ? (good?.id ?? null) : null)
-  const priced: BoardSellRow[] = (b?.sell ?? []).filter((r) => r.port !== docked && r.price_each != null && r.sailable === true)
+  const priced: BoardSellRow[] = (b?.sell ?? []).filter((r) => r.port !== lies && r.price_each != null && r.sailable === true)
   // the served profit first; where none is served (her cost unknown), the served price
   const top = [...priced]
     .sort((x, y) => (y.profit ?? -Infinity) - (x.profit ?? -Infinity) || (y.price_each ?? 0) - (x.price_each ?? 0))

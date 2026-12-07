@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
 import { openHqSheet } from './desk.fixture'
-import { openGood } from './deskMap.fixture'
+import { openGood, toFace } from './deskMap.fixture'
 import { formatPriceDelta } from '../src/lib/format'
 import { translate } from '../src/lib/i18n'
 import { LOCALES } from './korean.paused'
@@ -99,29 +99,23 @@ for (const { locale, lang } of LANGS) {
         await expect(card).toBeVisible({ timeout: 120_000 })
         const units = await buyHereUnits(page, UNITS)
 
-        // THE SALE: the same good's Sell side; its lines stand under More
-        await openGood(page.getByTestId('desk-trade'), GOOD, 'sell')
-        const panel = page.getByTestId('good-detail')
-        const act = page.getByTestId('trade-act')
-        await expect(panel).toHaveAttribute('data-side', 'sell')
-        await expect(panel.getByTestId('stepper-figure')).toHaveValue(units.toLocaleString('en-US'))
-        await panel.getByTestId('bill-more').click()
-        const lines = panel.getByTestId('sale-lines')
-        await expect(lines).toHaveAttribute('data-profit', /^-?\d+$/, { timeout: 120_000 })
+        // THE SALE: the Sell face, her hold on one bill (owner row 406, Leg 1): the good ticked at all of it, what she paid a unit on
+        // its line, and the bill's Profit (or Loss), Tax and what she gets, before the press
+        await toFace(page.getByTestId('desk-trade'), 'sell')
+        const line = page.locator(`[data-testid="sell-line"][data-good="${GOOD}"]`)
+        await expect(line).toHaveAttribute('data-qty', String(units), { timeout: 60_000 })
+        const bill = page.getByTestId('sell-bill')
+        const act = page.getByTestId('sell-go')
+        await expect(bill).toHaveAttribute('data-profit', /^-?\d+$/, { timeout: 120_000 })
         await expect(act).toBeEnabled({ timeout: 60_000 })
-        const shown = Number(await lines.getAttribute('data-profit'))
-        const bought = lines.getByTestId('sale-bought')
-        await expect(bought).toContainText(translate(lang, 'trade.boughtEach'))
-        // one Bought: the sum, pinned by the button; here the unit price (2026-11-25)
-        await expect(panel.getByTestId('sale-pair-bought')).toContainText(translate(lang, 'trade.bought'))
-        await expect(lines.getByTestId('sale-sells')).toContainText(translate(lang, 'trade.sellsEach'))
-        await expect(lines.getByTestId('sale-profit')).toContainText(translate(lang, 'desk.profit'))
-        await expect(lines.getByTestId('sale-profit')).toContainText(formatPriceDelta(shown))
-        // the pinned line by the button carries the same profit
-        await expect(panel.getByTestId('trade-profit')).toContainText(bare(shown))
-        // Bought is the cargo's served basis (FleetView.cargo_basis): Your cargo prints the same figure a unit
-        const each = Number(await bought.getAttribute('data-each'))
-        expect(each, 'Bought a unit is not a price').toBeGreaterThan(0)
+        const shown = Number(await bill.getAttribute('data-profit'))
+        await expect(page.getByTestId('sell-bill-profit')).toContainText(translate(lang, shown < 0 ? 'ui.loss' : 'desk.profit'))
+        await expect(page.getByTestId('sell-bill-profit')).toContainText(bare(shown).replace(/^\+/, ''))
+        // the one line's own gain or loss is the bill's
+        await expect(line.getByTestId('sell-line-profit')).toHaveAttribute('data-profit', String(shown))
+        // Paid is the cargo's served basis (FleetView.cargo_basis): Your cargo prints the same figure a unit
+        const each = Number(await line.getByTestId('sell-line-paid').getAttribute('data-each'))
+        expect(each, 'Paid a unit is not a price').toBeGreaterThan(0)
         // nothing scrolls sideways
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
@@ -139,9 +133,9 @@ for (const { locale, lang } of LANGS) {
   }
 }
 
-test.describe('Your cargo prints Bought and Here\'s served profit', () => {
+test.describe('Your cargo prints Bought beside the good', () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
-  test('a good aboard: Bought a unit beside it, and Here\'s profit is the sell face\'s', async ({ page }) => {
+  test("a good aboard: what she paid a unit is one figure on her hold's line and in the other cities' list", async ({ page }) => {
     test.setTimeout(900_000)
     await page.goto('command')
     await ready(page)
@@ -150,24 +144,17 @@ test.describe('Your cargo prints Bought and Here\'s served profit', () => {
     await expect(card).toBeVisible({ timeout: 120_000 })
     await buyHereUnits(page, UNITS)
 
-    await openGood(page.getByTestId('desk-trade'), GOOD, 'sell')
-    const panel = page.getByTestId('good-detail')
-    await panel.getByTestId('bill-more').click()
-    const lines = panel.getByTestId('sale-lines')
-    await expect(lines).toHaveAttribute('data-profit', /^-?\d+$/, { timeout: 120_000 })
-    const shown = Number(await lines.getAttribute('data-profit'))
-    const each = await lines.getByTestId('sale-bought').getAttribute('data-each')
-
-    // HER HOLD (the Sell row / crate): Bought a unit beside the good, and Here's profit is the sale's
-    const hold = page.getByTestId('trade-hold')
-    if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
+    // HER HOLD (the Sell face): what she paid a unit on the good's line, and the same figure beside the good in the other cities' list
+    await toFace(page.getByTestId('desk-trade'), 'sell')
+    const line = page.locator(`[data-testid="sell-line"][data-good="${GOOD}"]`)
+    await expect(line.getByTestId('sell-line-paid')).toHaveAttribute('data-each', /\d/, { timeout: 120_000 })
+    const each = Number(await line.getByTestId('sell-line-paid').getAttribute('data-each'))
     const block = page.getByTestId('trade-hold-bill').getByTestId('cargo-best').locator(`[data-testid="cargo-good"][data-good="${GOOD}"]`)
     await expect(block.getByTestId('cargo-good-bought')).toHaveAttribute('data-each', /\d/, { timeout: 120_000 })
     const drawn = Number(await block.getByTestId('cargo-good-bought').getAttribute('data-each'))
-    expect(Math.abs(drawn - Number(each)), `${drawn} is not ${each} to the hundredth`).toBeLessThanOrEqual(0.005 + 1e-9)
+    expect(Math.abs(drawn - each), `${drawn} is not ${each} to the hundredth`).toBeLessThanOrEqual(0.005 + 1e-9)
+    // where she lies is her hold's own line: the list under it is the other cities
     const home = (await board.getAttribute('data-city'))!
-    await expect(block.locator(`[data-testid="cargo-place"][data-port="${home}"]`).getByTestId('cargo-place-profit')).toHaveText(formatPriceDelta(shown), {
-      timeout: 120_000,
-    })
+    await expect(block.locator(`[data-testid="cargo-place"][data-port="${home}"]`)).toHaveCount(0)
   })
 })

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
+import { openGood, sellHere } from './deskMap.fixture'
 import { SECOND_FLEET, serveTwoFleets } from './twoFleets.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -170,11 +170,7 @@ for (const size of [
       await page.locator(`[data-testid="city-chip"][data-port="${home}"]`).click()
       await expect(board).toHaveAttribute('data-city', home)
       await expect(board).toHaveAttribute('data-docked', 'true')
-      await openGood(face, code, 'sell')
-      const act = page.getByTestId('trade-act')
-      await expect(act).toHaveAttribute('data-act', 'sell')
-      await expect(act).toBeEnabled({ timeout: 60_000 })
-      await act.click()
+      await sellHere(page, code)
       await expect(page.getByTestId('trade-toast')).toContainText(/^Sold 1 /, { timeout: 60_000 })
       await expect(mine).toHaveAttribute('data-units', '0', { timeout: 60_000 })
 

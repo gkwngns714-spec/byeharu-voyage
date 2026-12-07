@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
+import { openGood, toFace } from './deskMap.fixture'
 
 // 2026-12-03 (the port renewal, b-port.md): the goods are rows (phone) or crates (desk), and a good pressed opens its BILL — on paper, in
 // the page. A trip's bill has two presses: the brass "Buy & sell" and the brass outline "Buy" (here only); a good she carries and this
@@ -50,7 +50,7 @@ for (const size of SIZES) {
       const bill = page.getByTestId('good-detail')
       await expect(bill).toHaveAttribute('data-side', 'buy')
       const act = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-      await expect(act).toHaveText('Buy')
+      await expect(act).toHaveText('Buy now')
       await expect(act).toHaveAttribute('data-act', 'buy')
       await expect(bill.getByRole('button', { name: 'Max', exact: true })).toBeVisible({ timeout: 60_000 })
       await bill.getByTestId('stepper-figure').fill('1')
@@ -67,19 +67,20 @@ for (const size of SIZES) {
       const row = board.locator(`[data-testid="trade-good"][data-good="${code}"]`)
       await expect(row).toHaveAttribute('data-units', '1', { timeout: 60_000 })
 
-      // SELL: the same good, its Sell side; selling leaves none of it aboard
-      await openGood(face, code, 'sell')
-      const sell = page.getByTestId('good-detail')
-      await expect(sell).toHaveAttribute('data-side', 'sell')
-      await expect(sell.getByTestId('stepper-figure')).toHaveValue('1')
-      const sellAct = page.getByTestId('trade-act')
-      await expect(sellAct).toHaveText('Sell')
+      // SELL: the Sell face opens on her hold, the good ticked at all of it; one press sells it and leaves none aboard
+      await toFace(face, 'sell')
+      const line = page.locator(`[data-testid="sell-line"][data-good="${code}"]`)
+      await expect(line).toHaveAttribute('data-qty', '1', { timeout: 60_000 })
+      const sellAct = page.getByTestId('sell-go')
+      await expect(sellAct).toHaveText('Sell all')
       await expect(sellAct).toBeEnabled({ timeout: 60_000 })
       await sellAct.click()
-      // a refused sale is named by the bill (trade-tray-refusal) and never toasts: when it is, the failure says the server's words
-      const refusal = page.getByTestId('trade-tray-refusal')
-      await expect(page.getByTestId('trade-toast').filter({ hasText: /^Sold 1 / }).or(refusal)).toBeVisible({ timeout: 60_000 })
+      // a refused sale is named on its line (sell-line-refusal) or under the press (sell-refusal) and never toasts
+      const refusal = page.getByTestId('sell-line-refusal').or(page.getByTestId('sell-refusal'))
+      await expect(page.getByTestId('trade-toast').filter({ hasText: /^Sold 1 / }).or(refusal).first()).toBeVisible({ timeout: 60_000 })
       if ((await refusal.count()) > 0) throw new Error(`the sale was refused: ${await refusal.first().innerText()}`)
+      // the hold is empty: she is back on Buy, and the good's row carries none
+      await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', 'buy', { timeout: 60_000 })
       await expect(row).toHaveAttribute('data-units', '0', { timeout: 60_000 })
 
       // no sideways scroll

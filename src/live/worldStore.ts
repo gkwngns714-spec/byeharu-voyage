@@ -69,7 +69,7 @@ import {
   cmdSkillEnroll,
   cmdSkillQueueSet,
   cmdSellStored,
-  cmdTradeBasket,
+  cmdTradeEach,
   initRpc,
   worldFleets,
   worldArmadas,
@@ -107,6 +107,7 @@ import type {
   ManifestLine,
   PlanLine,
   ManifestReceipt,
+  TradeEach,
   MarketView,
   OfficerRoster,
   PlayerHouse,
@@ -319,11 +320,11 @@ export interface LiveWorld {
    *  (naming its line) lands in `refusal` as every verb's does; the world is read back as after `issue`. False too when a line
    *  that ran at once was refused (the lines before it stand): true only when nothing was refused. */
   issueLines: (fleetId: string, lines: readonly PlanLine[]) => Promise<boolean>
-  /** THE MANIFEST (0083): several buy and sell lines at the quay she lies at, landing together or
-   *  not at all. Returns the served receipt, or null when the quay refused — the refusal (with
-   *  `line`, the input index that refused) lands in `refusal` as every verb's does. Re-reads the
-   *  world and the market on success exactly as `issue` does: one post-trade read, not two. */
-  issueManifest: (fleetId: string, lines: readonly ManifestLine[]) => Promise<ManifestReceipt | null>
+  /** THE BASKET WHOSE EVERY LINE ANSWERS ON ITS OWN (0564, `cmd.trade_each`; owner row 406, Leg 1): several buy or sell lines at the
+   *  quay she lies at, in one press. A line the server refuses stays out with its reason (`refused`) and the rest go through
+   *  (`receipt`). Null when the server refused the whole basket (not hers, stale, busy): that refusal lands in `refusal` as every
+   *  verb's does. Reads the world and the market back as `issue` does: one read after the trade. */
+  tradeEach: (fleetId: string, lines: readonly ManifestLine[]) => Promise<TradeEach | null>
   /** A DELIVERY (0087): the whole lot a request asks for, sold at this port's bid with the premium
    *  paid beside it, together or not at all. Returns the served receipt (0083's, with the premium
    *  on it), or null when the server refused — the refusal lands in `refusal` as every verb's
@@ -502,7 +503,7 @@ async function loadCoastMask(): Promise<CoastMaskPayload | null> {
 export const useWorld = create<LiveWorld>((set, get) => {
   /**
    * WHAT IS READ BACK AFTER A TRADE — the one spelling, for the two verbs that trade (`issue` and
-   * `issueManifest`, 0083). The order may have executed already (a docked fleet acts at once), so
+   * `tradeEach`, 0564). The order may have executed already (a docked fleet acts at once), so
    * the world is read back rather than a local copy patched — the server's answer is the only
    * true one. `refresh()` re-reads the fleets (hold, cargo, version), the ledger (the purse) and
    * the house; then the market she lies at, because the trade moved the book — the stock fell,
@@ -1180,17 +1181,17 @@ export const useWorld = create<LiveWorld>((set, get) => {
     return refused === null
   },
 
-  issueManifest: async (fleetId, lines) => {
+  tradeEach: async (fleetId, lines) => {
     await settled
     const fleet = get().fleets.find((f) => f.id === fleetId)
-    const done = await verb(cmdTradeBasket(fleetId, lines, fleet?.version ?? null), () => afterTrade(fleet), {
+    const done = await verb(cmdTradeEach(fleetId, lines, fleet?.version ?? null), () => afterTrade(fleet), {
       refreshOnStale: true,
       soon: true,
     })
     return done?.value ?? null
   },
 
-  // The same door-shape as issueManifest: version from the fleet in hand, E_STALE read back now.
+  // The same door-shape as tradeEach: version from the fleet in hand, E_STALE read back now.
   fulfil: async (fleetId, contractId) => {
     await settled
     const fleet = get().fleets.find((f) => f.id === fleetId)

@@ -46,7 +46,6 @@ import {
   formatPriceFigure,
   formatTons,
   instantMs,
-  MINUS,
 } from '../../../lib/format'
 import type { BoardSellRow, FleetView, MarketGood, PriceSeries, Refusal } from '../../../lib/rpc'
 import { seaWallOf } from '../../../lib/rpc'
@@ -57,6 +56,7 @@ import { PlanVoyage } from '../plans/PlanVoyage'
 import { useTripGo } from '../plans/useTripGo'
 import type { useTripBoard } from '../plans/useTripBoard'
 import { BargainPress } from './BargainPress'
+import { BUY_COUNT, billMoney as money, billSigned as signed, firstBuy, whyOf } from './billRules'
 import { passageTime } from './passageTime'
 import type { TradeDone } from './tradeDone'
 
@@ -72,7 +72,7 @@ import type { TradeDone } from './tradeDone'
 //   the small chart (where she is → where it is sold) beside the places to sell it (the trip's three best, the open one lit)
 //   the amount (the stepper and Max) beside her hold after it
 //   four figures: Cost · Sells · Profit · Time (each act fills the four it has)
-//   ONE brass button: Buy & sell / Buy / Sell / Sail & buy / Sail & sell; a docked trip has a second, the brass outline "Buy" (buy
+//   ONE brass button: Buy & sell / Buy now / Sell / Sail & buy / Sail & sell; a docked trip has a second, the brass outline "Buy now" (buy
 //   here only, the same units)
 //   More (a fold): the sale line by line, the price's past, why the price, who bought it, the voyage's reach, the insurance
 //
@@ -119,8 +119,6 @@ export interface BillProps {
   head?: boolean
   /** The desk's column: the figures two by two at the figure's size. */
   wide?: boolean
-  /** Under the buttons: the outline press to the good's other side, when she carries it and it is also sold here (Trade.tsx). */
-  flip?: ReactNode
   /** Top of the Details fold: the switch between the good's trip and its plain buy where she lies (the bargain and the tax are the plain buy's). */
   modes?: ReactNode
   onDone: (done: TradeDone) => void
@@ -148,9 +146,6 @@ export function DayChange({ change, side = 'sell', className = '' }: { change: n
   )
 }
 
-/** THE BILL'S FIGURES ARE BARE (the mock: "38,976", "+5,564"): the coin is the purse's mark in the bar, not every figure's. */
-const money = (n: number) => formatPriceFigure(n)
-const signed = (n: number) => (n > 0 ? '+' : n < 0 ? MINUS : '') + formatPriceFigure(Math.abs(n))
 const realTime = passageTime
 
 /** One figure of the bill: its word over it. */
@@ -171,7 +166,6 @@ function BillPaper({
   good,
   head,
   wide,
-  flip,
   modes,
   warn,
   sellAt = null,
@@ -195,7 +189,6 @@ function BillPaper({
   good: PanelGood
   head: boolean
   wide: boolean
-  flip?: ReactNode
   modes?: ReactNode
   warn: boolean
   sellAt?: string | null
@@ -365,7 +358,6 @@ function BillPaper({
       {deal}
       {button}
       {second}
-      {flip}
       {!wide && route && (
         <Paper label={t('desk.sellWhere')} className="p-3!" data-testid="bill-route">
           {route}
@@ -465,7 +457,7 @@ function useBulk(code: string): number {
 }
 
 /** DOCKED AT THIS CITY: the trade itself, now (useTrade → cmd.issue). */
-function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head = false, wide = false, flip, modes, onDone }: BillProps & { market: MarketGood; portId: string }) {
+function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head = false, wide = false, modes, onDone }: BillProps & { market: MarketGood; portId: string }) {
   const t = useT()
   // THE COUNT: hers once she sets it (`qty`); until then the bill's own (`auto`: her last choice against what may be taken now, read
   // again whenever that moves), kept in state only because the dry run below is asked before the ceiling it is sized by is known
@@ -486,7 +478,6 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
       setQty(null)
       onDone({ side, units: s?.units ?? count ?? 0, good: good.name, total: s?.total ?? null, sailTo: null })
     },
-    undefined,
     side === 'sell' && count !== null && count > 0 && count === aboard,
   )
   const { capacity, step, act } = trade
@@ -532,7 +523,6 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
       good={{ good_id: good.good_id, code: good.code, name: good.name, category: good.category, rarity: good.rarity, class: good.class, price: side === 'buy' ? good.buy : good.sell }}
       head={head}
       wide={wide}
-      flip={flip}
       modes={modes}
       warn={side === 'buy' && noGain}
       hold={{ after: Math.max(0, used + (side === 'buy' ? chosen : -chosen) * bulk), total }}
@@ -569,7 +559,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
       button={
         <Brass
           act={side}
-          label={t(side === 'buy' ? 'desk.buy' : 'desk.sell')}
+          label={t(side === 'buy' ? 'desk.buyNow' : 'desk.sell')}
           disabled={!live}
           waiting={waiting}
           busy={act.sending}
@@ -613,7 +603,6 @@ function TripAct({
   trip,
   head = false,
   wide = false,
-  flip,
   modes,
   onDone,
 }: BillProps & { portId: string; sellAt: string | null }) {
@@ -723,7 +712,6 @@ function TripAct({
       good={good}
       head={head}
       wide={wide}
-      flip={flip}
       modes={modes}
       warn={side === 'buy' && noGain}
       sellAt={sellAt}
@@ -802,7 +790,7 @@ function TripAct({
             data-testid="trade-act-here"
             data-act="buy"
           >
-            {t('desk.buy')}
+            {t('desk.buyNow')}
           </Button>
         ) : undefined
       }
@@ -841,19 +829,6 @@ function TripAct({
       }
     />
   )
-}
-
-/** The name the buy bill's count is remembered under (quantityMode.ts): one for the plain buy and the trip, so the choice follows her. */
-const BUY_COUNT = 'trade.buy'
-
-/** A ceiling's reason in words, for the quantity control; null: none to say. */
-const whyOf = (t: ReturnType<typeof useT>, key: TKey | null): string | null => (key ? t(key) : null)
-
-/** THE FIRST COUNT (2026-11-22, P0; decided by default): the most she can take or what HALF her coin buys at this price, whichever is
- *  smaller, and at least one. Max still asks for all. Coin or price unknown: `most`. */
-function firstBuy(most: number, ducats: number | null, price: number | null | undefined): number {
-  if (ducats === null || price == null || !(price > 0)) return most
-  return Math.max(1, Math.min(most, Math.floor(ducats / 2 / price)))
 }
 
 /** 0475: THE SECOND GOOD'S LINE: a tick and the good, its units and the served profit. */

@@ -67,9 +67,6 @@ export function useTrade(
   qty: number | null,
   /** Called once the order is issued: the tray closes, the pick is cleared. */
   onDone: () => void,
-  /** THE BASKET'S DOOR (slice 2): stage this line for the chosen quantity instead of issuing it.
-   *  Given by a quay with a basket; absent, the tray draws no `Add to basket`. */
-  onStage?: (qty: number) => void,
   /** 0497: the quantity is everything she carries of it: asked and sent as ALL (useSaleEstimate.ts says why). */
   all = false,
 ): SaleControls {
@@ -126,9 +123,7 @@ export function useTrade(
 
   const paid = good ? paidPerTun(fleet, good.code) : null
 
-  // The same quantity `send` would issue, staged instead. The tray gates both on one condition.
-  const stage = onStage ? () => onStage(n) : undefined
 
-  return { capacity, step, act: { send, stage, sending, ready, total, refusal, paid, preview, previewLoading } }
+  return { capacity, step, act: { send, sending, ready, total, refusal, paid, preview, previewLoading } }
 }
 
