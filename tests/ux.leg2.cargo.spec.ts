@@ -106,7 +106,8 @@ for (const size of SIZES) {
       await buyAtHq(page, 5)
 
       // C1: the bar, and the screen's word
-      const labels = (await page.getByTestId('nav-bar').locator('a, button').allInnerTexts()).map((l) => l.trim())
+      // a cell's word, without the count a "needs you" badge draws on its glyph (0567, app/NavBar.tsx): '2 Fleets' reads Fleets
+      const labels = (await page.getByTestId('nav-bar').locator('a, button').allInnerTexts()).map((l) => l.trim().replace(/^\d+\+?\s*/, ''))
       expect(labels).toEqual(phone ? ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'] : ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'You', 'Stats', 'Menu'])
       await page.getByTestId('nav-cell-/cargo').click()
       const tab = page.getByTestId('cargo')
@@ -250,7 +251,7 @@ for (const size of SIZES) {
           if (waits) await expect(bar.getByTestId('nav-cell-cabin').locator('[data-nav-badge]')).toHaveCount(1, { timeout: 60_000 })
           await bar.getByTestId('nav-cell-cabin').click()
           const tile = page.getByTestId('nav-group-panel').locator('a[href$="/land"]')
-          await expect(tile).toHaveText('Land')
+          await expect(tile).toHaveText(/^(\d+\+?)?\s*Land$/) // its word, after the badge's count when one waits
           if (waits) {
             // the Land's dot is the one "needs you" badge (world.needs_me's `collect`, 0567; app/NavBar.tsx), said with its count
             await expect(tile.locator('[data-nav-badge]')).toHaveAttribute('aria-label', /needs? you/, { timeout: 60_000 })

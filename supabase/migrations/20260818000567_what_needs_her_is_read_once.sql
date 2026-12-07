@@ -192,7 +192,8 @@ begin
            case when fw.has_job and fw.paused_reason is not null then 'stopped'
                 when fw.has_job and fw.last->>'wait' like 'E\_%' and fw.next_at > now() then 'waiting'
                 when fw.wait_since <= now() - v_stale then 'stale'
-                when fw.state = 'wrecked' and fw.port is not null and fw.hulled then 'wrecked'
+                -- the need is named by her state's own word, read from public.fleet_state (no second rule: proof 150 ONE_RULE)
+                when fw.state = 'wrecked' and fw.port is not null and fw.hulled then fw.state
                 when fw.routed and fw.route_paused in ('reserve', 'losing', 'off_route', 'error') then 'route'
                 when not fw.has_job and not fw.routed and fw.state = 'port' and fw.status = 'DOCKED' and fw.hulled and not fw.queued then
                   case when fw.goods = 0 then 'idle' when fw.last_verb = 'SAIL' then 'cargo' end
