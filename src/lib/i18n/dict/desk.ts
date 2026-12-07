@@ -41,7 +41,7 @@ export const deskDict = defineDict({
     sea_SHOAL_WATER: 'Aground',
     sea_FOUL_WATER: 'Bad water',
     sea_DERELICT: 'Wreck',
-    sea_SHORT_RATIONS: 'Low stores',
+    sea_SHORT_RATIONS: 'Low supplies',
     sea_FORCED_HOME: 'Turned back',
     sea_RIOT: 'Riot',
     sea_RIOT_HOME: 'Riot',
