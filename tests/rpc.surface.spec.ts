@@ -1832,6 +1832,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // world.best_sales(fleet, port) — a READ built from world.good_board's own sell rows; no player id (a fleet that is not
       // yours: E_NOT_YOURS). Landed WITH the line that prints it (features/command/buysell/TradeBoard.tsx).
       'worldBestSales',
+      // Pin moved deliberately 2026-12-07 with migration 0560 (owner row 404: her fleet's sheet says what her hold sells for):
+      // world.fleet_hold(fleet) - her own fleet, no player id; a fleet not hers answers {fleet: null, cargo: []}. A read built from world.quote.
+      // Landed WITH the face (src/features/city/corp/HoldBills.tsx on her sheet).
+      'worldFleetHold',
       // Pin moved deliberately 2026-10-18 with migration 0175 (docs/COMMAND_DESK.md D4): a PLAN's lines,
       // queued together or not at all — every line parsed by the one grammar and queued by the one
       // enqueuer. No player id; the fleet must be yours (E_NO_SUCH_FLEET), as cmd.issue's. Landed WITH
