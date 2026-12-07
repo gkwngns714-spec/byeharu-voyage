@@ -117,6 +117,8 @@ for (const { locale, lang } of LANGS) {
         await expect(lines.getByTestId('sale-sells')).toContainText(translate(lang, 'trade.sellsEach'))
         await expect(lines.getByTestId('sale-profit')).toContainText(translate(lang, 'desk.profit'))
         await expect(lines.getByTestId('sale-profit')).toContainText(formatPriceDelta(shown))
+        // 0557: a tax on the sale says its share of the profit before the press, "Tax 12%"
+        if (await lines.getByTestId('sale-tax').count()) await expect(lines.getByTestId('sale-tax')).toContainText(/[\d.]+%/)
         // the pinned line by the button carries the same profit
         await expect(panel.getByTestId('trade-profit')).toContainText(bare(shown))
         // Bought is the cargo's served basis (FleetView.cargo_basis): Your cargo prints the same figure a unit

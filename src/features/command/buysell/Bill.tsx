@@ -22,6 +22,7 @@ import {
 import { SmallPaperChart, type ChartPlace } from '../../../chart'
 import type { LatLon } from '../../../lib/geo'
 import { cargoPort, fleetCargoByCode, fleetHoldTotal, fleetHoldUsed, paidPerTun } from '../../../domain/fleet'
+import { taxShareWords } from '../../../domain/order'
 import { taxFactorWords } from '../../../domain/port'
 import { dayLine } from '../../../domain/market'
 import type { PlanDraft } from '../../../domain/plan'
@@ -559,6 +560,7 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
             cost={sale?.cost ?? null}
             sellEach={sale?.avg_price ?? null}
             tax={sale?.tax ?? null}
+            taxOf={sale?.profit ?? null}
             wages={sale?.wages ?? null}
             dockFee={sale?.dock_fee ?? null}
             profit={sale?.trip_net ?? null}
@@ -750,6 +752,7 @@ function TripAct({
               cost={go.sellRow?.cost ?? null}
               sellEach={go.sellRow?.price_each ?? null}
               tax={go.sellRow?.profit_tax ?? null}
+              taxOf={go.sellRow && go.sellRow.proceeds !== null && go.sellRow.cost !== null ? go.sellRow.proceeds - go.sellRow.cost : null}
               wages={go.sellRow?.wages ?? null}
               dockFee={go.sellRow ? dockFeeOf(go.sellRow) : null}
               dockNote={go.sellRow?.dues ? taxFactorWords(go.sellRow.dues) : null}
@@ -816,6 +819,7 @@ function SaleLines({
   cost,
   sellEach,
   tax,
+  taxOf = null,
   wages,
   dockFee,
   dockNote = null,
@@ -826,6 +830,8 @@ function SaleLines({
   cost: number | null
   sellEach: number | null
   tax: number | null
+  /** 0557: the profit the tax is charged on (served), so the line says its share: "Tax 12%". */
+  taxOf?: number | null
   wages: number | null
   dockFee: number | null
   dockNote?: string | null
@@ -833,6 +839,7 @@ function SaleLines({
   dim?: boolean
 }) {
   const t = useT()
+  const taxPct = taxShareWords(tax, taxOf)
   const unit = (n: number | null) => <Figure value={n === null ? '—' : formatPriceFigure(n)} />
   const cut = (n: number | null, label: string, testid: string, note: string | null = null) =>
     n !== null && n !== 0 ? <Row label={label} value={<Figure value={note ? `${formatPriceDelta(-n)} · ${note}` : formatPriceDelta(-n)} />} data-testid={testid} /> : null
@@ -841,7 +848,7 @@ function SaleLines({
       {/* goods that cost her nothing were not bought: no "Paid each 0" (owner row 399) */}
       {boughtEach !== 0 && <Row label={t('trade.boughtEach')} value={unit(boughtEach)} data-testid="sale-bought" data-each={boughtEach ?? undefined} />}
       <Row label={t('trade.sellsEach')} value={unit(sellEach)} data-testid="sale-sells" data-each={sellEach ?? undefined} />
-      {cut(tax, t('desk.tax'), 'sale-tax')}
+      {cut(tax, taxPct ? `${t('desk.tax')} ${taxPct}` : t('desk.tax'), 'sale-tax')}
       {cut(wages, t('desk.wages'), 'sale-wages')}
       {cut(dockFee, t('desk.dockFee'), 'sale-dock', dockNote)}
       <Row
