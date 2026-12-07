@@ -29,6 +29,7 @@ import { mapDict } from './map'
 import { marketsDict } from './markets'
 import { newsDict } from './news'
 import { portDict } from './port'
+import { pricesDict } from './prices'
 import { profileDict } from './profile'
 import { rankDict } from './rank'
 import { routesDict } from './routes'
@@ -73,6 +74,7 @@ export const DICT = {
   markets: marketsDict,
   news: newsDict,
   port: portDict,
+  prices: pricesDict,
   profile: profileDict,
   rank: rankDict,
   routes: routesDict,

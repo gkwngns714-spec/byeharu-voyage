@@ -8,6 +8,7 @@ import { LevelUpCard } from './LevelUpCard'
 import { MasteryToast } from '../live/MasteryUp'
 import { WelcomeCard } from './WelcomeCard'
 import { RouteSheet } from './RouteSheet'
+import { PricesPanel } from '../live/prices/PricesPanel'
 import { AwayCard } from './AwayCard'
 import { LaunchOffer } from './LaunchOffer'
 import { SignTheBook } from '../features/found/SignTheBook'
@@ -125,6 +126,8 @@ export function AppShell() {
             <WelcomeCard />
             {/* a trip planned off the map, drawn on a small map where it was chosen (RouteSheet.tsx; owner 2026-12-01: no tab change) */}
             <RouteSheet />
+            {/* "Prices" pressed on a good: the one Prices table, in from the right (live/prices/PricesPanel.tsx; owner row 406, Leg 3) */}
+            <PricesPanel />
           </>
         }
       >

@@ -17,6 +17,7 @@
 // rows that must carry their full text when the glass cuts them (U5).
 
 import type { Page } from '@playwright/test'
+import { SEEN_PRICES_SQL } from './seenPrices.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 /** How many hulls the veteran owns — the throwaway image raises `fleet_max` to this. */
@@ -103,8 +104,10 @@ function captainsRead() {
 }
 
 /** The veteran's image: eight hulls (the founding flagship and seven formed at its commissioning) and six captains. */
-export function veteranWorld(): Promise<Buffer> {
-  return patchedWorldImage('veteran', async (pg) => {
+/** `prices`: with the Prices table lit (0563, `seen_prices_enabled`), for the walk of its rows. */
+export function veteranWorld(prices = false): Promise<Buffer> {
+  return patchedWorldImage(prices ? 'veteran-prices' : 'veteran', async (pg) => {
+    if (prices) await pg.exec(SEEN_PRICES_SQL)
     // `fleet_hard_max` too: since 0370 fleet room is lit in the shipped world, and lit that knob is the top of the fleets (6). This world is a LAYOUT world of eight rows, not a rule.
     const raised = await pg.query(`update public.world_config set value = '${VETERAN_HULLS}'::jsonb where key in ('fleet_max', 'fleet_hard_max') returning key`)
     if (raised.rows.length !== 2) throw new Error('world_config has no fleet_max or no fleet_hard_max row')
@@ -136,6 +139,6 @@ export function veteranWorld(): Promise<Buffer> {
 }
 
 /** Serve the veteran's world to `page` in place of the shipped image. Call it before `page.goto`. */
-export async function serveVeteranWorld(page: Page): Promise<void> {
-  await serveWorldImage(page, await veteranWorld())
+export async function serveVeteranWorld(page: Page, { prices = false }: { prices?: boolean } = {}): Promise<void> {
+  await serveWorldImage(page, await veteranWorld(prices))
 }

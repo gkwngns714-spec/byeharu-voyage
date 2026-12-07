@@ -944,7 +944,6 @@ const TABLE = {
       { name: 'p_port', type: 'uuid' },
     ],
   },
-  worldWatchlist: { schema: 'world', fn: 'watchlist', args: [{ name: 'p_fleet', type: 'uuid' }] },
   // 0563 (owner row 406, Leg 3) — PRICES ARE WHAT HER FLEETS SAW (dark: the reads {on: false}, the door E_NOT_IN_USE): one good across the
   // cities she knows a price of (live in her light, else the last a fleet of hers saw, with its age), her pinned goods, and the pin.
   worldGoodPrices: {

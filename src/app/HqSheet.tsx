@@ -26,7 +26,7 @@ import { Report } from '../features/command/report/Report'
 import { AllMoves } from '../features/city/board/HqBoard'
 import { Queue } from '../features/command/Queue'
 import { RouteFold } from '../features/command/RouteFold'
-import { CargoBest } from '../features/command/buysell/CargoBest'
+import { HoldGoods } from '../features/command/buysell/HoldGoods'
 import { TradePanel } from '../features/command/buysell/TradePanel'
 import { saleChoices } from '../features/command/buysell/saleChoice'
 import { doneWords, type TradeDone } from '../features/command/buysell/tradeDone'
@@ -56,7 +56,7 @@ import { askKey, askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } fr
 //   requests          the city's market on its Requests face (PortTrade), where a request is fulfilled;
 //   trade             THE trade sheet (TradePanel), composed by its props: Buy / Sell where she lies, Sail & buy / Sail & sell
 //                     elsewhere, and a best sale's trip (bought here, sold there) at the units the card was priced for;
-//   fleet             her cargo and where it sells (CargoBest), her route (RouteFold), her orders (Queue).
+//   fleet             her cargo and where it sells (HoldGoods), her route (RouteFold), her orders (Queue).
 //   assign / worker   H1 (docs/design/hq-corp-2026-11-24.md C3): the one Assign sheet for a worker, and a worker's own sheet
 //                     (features/city/corp/AssignSheet.tsx).
 // Each is a layer (useBackLayer): its back arrow, Escape and the browser's back close it, and HQ under it is as it was.
@@ -277,7 +277,13 @@ function FleetSheet({ fleet, route, onClose }: { fleet: FleetView; route: boolea
         {(!idle || laden) && (
           <>
             <h2 className="pb-1 text-t-caption text-ink-faint">{t('hq.cargo')}</h2>
-            <CargoBest fleet={fleet} city={null} picked={null} onPress={(city, good) => openHq({ sheet: 'trade', port: city, fleet: fleet.id, good, side: 'sell' })} />
+            <HoldGoods
+              fleet={fleet}
+              city={null}
+              picked={null}
+              onSell={(city, good) => openHq({ sheet: 'trade', port: city, fleet: fleet.id, good, side: 'sell' })}
+              onTrade={(city, good, side) => openHq({ sheet: 'trade', port: city, fleet: fleet.id, good, side })}
+            />
           </>
         )}
         {!route && !idle && <div className="mt-4">{routeRow}</div>}
