@@ -28,6 +28,7 @@ import { useBuildingYard } from './useBuildingYard'
 import { useServedRead } from './useServedRead'
 import { useYardSources } from './useYardSources'
 import { WrecksLine } from './WrecksLine'
+import { StarterFleet } from './StarterFleet'
 import { useWorld } from './worldStore'
 import { planStops, yardPlan, type PlanGood, type PlanPart } from './yardPlan'
 import { fleetCargoByCode, fleetCrew } from '../domain/fleet/derive'
@@ -401,6 +402,8 @@ export function PortYard({
   return (
     <div data-testid="port-yard">
       <WrecksLine />
+      {/* 0556: the starter fleet, while the server offers it to her here (dark or shut: nothing) */}
+      <StarterFleet portId={portId} className="mb-3" />
       {launched && (
         <Note tone="accent" data-testid="yard-launched" className="mb-3">
           {t('yard.launched', { name: launched })}
