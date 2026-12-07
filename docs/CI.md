@@ -213,6 +213,22 @@ changed is reachable by a spec.
 - These gaps close on main's full run. A red there after a green PR means a rule is missing. Add the
   rule, plus a positive control for it, to `select-specs.mjs`.
 
+## Keeping the run short (2026-12-07)
+
+A run takes as long as its slowest job, so the jobs must stay even.
+
+- **The plain pool** is cut over eight runners by `scripts/ci/shard-plan.mjs`, using the seconds
+  `tests/shard-weights.json` gives each spec file. Those weights go stale as the suite grows: each
+  shard's "Plan this shard" step prints the planned minutes, and when the shards' real times drift
+  apart, re-measure: `node scripts/ci/shard-weights.mjs <run> <run> <run>` on three recent green
+  runs of main, and commit the file.
+- **Each plain shard runs three workers, with no trace and no video.** A shard that goes red runs
+  its failed tests a second time with both, for the uploaded report (`playwright-report-with-trace/`).
+  That second run never changes the verdict.
+- **`pglite-gate (the rest)` is three jobs.** `scripts/db/proof.mjs --part=i/3` deals the proofs by
+  `scripts/ci/proof-weights.json`; every part checks that the three parts hold every proof exactly
+  once. Re-measure with `node scripts/ci/proof-weights.mjs <run> <run> <run>`.
+
 ## The non-vacuity floors
 
 None of these were loosened:
@@ -220,7 +236,7 @@ None of these were loosened:
 - Every shard fails on any failed, skipped or flaky test. A shard that passed nothing is green only
   if its plan was empty, and only a PR's scoped selection can produce an empty plan.
   `shard-plan.mjs` refuses an empty plan on main.
-- The verdict requires all nine shards (db 1, plain 6, npc 2) to report. It also requires the passes to sum to a
+- The verdict requires all eleven shards (db 1, plain 8, npc 2) to report. It also requires the passes to sum to a
   denominator counted from `playwright test --list`, never from the shard plan.
 - `select` first runs the selector's positive controls against real commits with known answers:
   docs-only selects nothing, 0136 selects the `trade_routes`/`port_offers` specs, #141 selects its

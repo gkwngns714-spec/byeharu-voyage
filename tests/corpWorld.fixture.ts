@@ -48,8 +48,11 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
 
     // (0500: her job then WAITS for her repair. A tab has no cron, so the yard's work done is followed by the jobs' tick, as the next
     // two minutes would: the trigger at the foot of this world.)
-    // `wreck`: the FIRST SAIL order ever queued finds its flagship a wreck (her hull put at nought as the order is written, once), so
-    // the server refuses it E_FLAGSHIP_DISABLED and her job stops on it: prod's case of 24 Nov, without a fight.
+    // `wreck`: her flagship is a wreck by the time her FIRST JOB is planned (her hull put at nought as the job's row is written, once, in the
+    // assign's own call, so it stands): the plan finds her not fit to sail and her job waits on E_FLAGSHIP_DISABLED (0500): prod's case of
+    // 24 Nov, without a fight. (Until 0555 the wreck was made as the run's first SAIL order was written. A run that bought and whose SAIL is
+    // refused is now taken back whole by the door, cmd.issue_lines, and a wreck made inside that run was taken back with it: no wreck at all.
+    // A flagship lost between a plan and its open is proofs 242 LD_WHOLE and 268.)
     if (wreck)
       await pg.exec(`
         create sequence public.spec_wrecks;
@@ -60,15 +63,7 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
           end if;
           return null;
         end $f$;
-        -- the run's cargo may have taken all her coin (its good is the day's market's): when the sail is refused she has the yard's price
-        create function public.spec_wreck_coin() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
-        begin
-          perform public.credit(new.player_id, 'PROOF', 20000, null);
-          return null;
-        end $f$;
-        create trigger spec_wreck_coin after update of status on public.orders for each row
-          when (new.status = 'failed' and new.error_code = 'E_FLAGSHIP_DISABLED' and old.status <> 'failed') execute function public.spec_wreck_coin();
-        create trigger spec_wreck_once after insert on public.orders for each row when (new.verb = 'SAIL') execute function public.spec_wreck_once();`)
+        create trigger spec_wreck_once after insert on public.fleet_jobs for each row execute function public.spec_wreck_once();`)
     // `slow`: world.actions' first `slow` answers are its last resort, closed E_SLOW (the read took too long), and every later one is the
     // real read: the real function is kept under another name and a spec's own door counts its calls.
     if (slow)
