@@ -27,6 +27,7 @@ import { dayLine } from '../../../domain/market'
 import type { PlanDraft } from '../../../domain/plan'
 import { CityGoodTrades } from '../../../live/CityGoodTrades'
 import { IfAttacked } from '../../../live/IfAttacked'
+import { SeaOrders } from '../../../live/SeaOrders'
 import { PortFlag } from '../../../live/PortFlag'
 import { usePriceWhy } from '../../../live/useDesk'
 import { usePriceSeries } from '../../../live/usePriceSeries'
@@ -769,6 +770,8 @@ function TripAct({
           </div>
           {/* 0477: her standing order when raiders close (drawn only while the early sighting is lit) */}
           <IfAttacked fleetId={fleet.id} />
+          {/* 0554: her standing answers at sea (a storm, a wreck, a strange sail), with their coin at this plan's stake. Dark: nothing. */}
+          {sells && <SeaOrders fleetId={fleet.id} cargo={side === 'buy' && total !== null ? -total : 0} />}
           {fleet.ready_at && !fleet.voyage && <ReadyIn at={fleet.ready_at} />}
           {mine && <PlanVoyage fleet={fleet} board={b} buyRow={go.buyRow} sellRow={go.sellRow} />}
         </div>

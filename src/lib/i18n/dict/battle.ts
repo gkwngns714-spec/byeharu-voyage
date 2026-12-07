@@ -46,6 +46,10 @@ export const battleDict = defineDict({
     sightTitle: 'Pirates',
     sighted: '{pirate} · {end}',
     sightLost: 'Lost',
+    // 0554: a raid on the arrival card, in one line
+    raidPaid: 'Pirates: paid {n}',
+    raidTook: 'Pirates: took {n}',
+    raidEnd: 'Pirates: {end}',
     insPaid: 'Insurance +{n}',
     insWould: 'Insured: +{n}',
     gunsWould: 'With guns: {end}',

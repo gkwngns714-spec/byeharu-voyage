@@ -39,7 +39,8 @@ export interface SeaEnd {
   good: boolean
   /** The coin that moved (a loss negative), cut to the purse that paid it. */
   amount: number
-  by: 'you' | 'default'
+  /** 0554: `order` is her fleet's standing answer, given at her departure. */
+  by: 'you' | 'default' | 'order'
 }
 
 /** A SEA_CHOICE event's line; null for any other event. */
@@ -54,6 +55,6 @@ export function seaChoiceOf(e: LedgerEvent): SeaEnd | null {
     option: str(p, 'option') ?? '',
     good: p?.good === true,
     amount: num(p, 'amount') ?? 0,
-    by: str(p, 'by') === 'default' ? 'default' : 'you',
+    by: str(p, 'by') === 'default' ? 'default' : str(p, 'by') === 'order' ? 'order' : 'you',
   }
 }

@@ -443,6 +443,26 @@ const TABLE = {
       { name: 'p_option', type: 'text' },
     ],
   },
+  // 0554 — THE SEA IS ANSWERED BEFORE SHE SAILS (dark: the door E_NOT_IN_USE, the read {on: false}): her fleet's standing answers at sea.
+  worldSeaOrders: {
+    schema: 'world',
+    fn: 'sea_orders',
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_cargo', type: 'bigint' },
+      { name: 'p_danger', type: 'numeric' },
+    ],
+  },
+  cmdSeaOrder: {
+    schema: 'cmd',
+    fn: 'sea_order',
+    mutates: true,
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_kind', type: 'text' },
+      { name: 'p_option', type: 'text' },
+    ],
+  },
   cmdSetShipRole: {
     schema: 'cmd',
     fn: 'set_ship_role',
