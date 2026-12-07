@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { goTo, useGoTo } from '../chart'
 import { Crate, DetailPage, Field, Icon, KEEP_WORDS_CLASS, categoryLabel, type IconName } from '../components/ui'
@@ -34,6 +34,10 @@ function FindPage() {
   const t = useT()
   const navigate = useNavigate()
   const hide = useFind((s) => s.hide)
+  // IT GOES WITH THE FRAME IT WAS OPENED IN: HQ and the tabs stand in two frames (ShellFrame.tsx), and a route change between them
+  // takes the old frame down a moment after the address moved. A search left open in it would come up again, empty, in the new
+  // frame, with its Back step gone. Taken down for any reason, the search is shut.
+  useEffect(() => hide, [hide])
   const { nowMs } = useShellState()
   const [query, setQuery] = useState('')
   const ports = useWorld((s) => s.snapshot?.ports)

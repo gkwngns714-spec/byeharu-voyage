@@ -315,6 +315,9 @@ for (const size of SIZES) {
       await expect(page.getByTestId('find-open')).toBeVisible({ timeout: 120_000 })
       await page.keyboard.press('2')
       await expect(page).toHaveURL(/\/command$/)
+      // the tabs' own frame is up (HQ's is taken down a moment after the address moves)
+      await expect(page.getByTestId('desk-trade')).toBeVisible({ timeout: 120_000 })
+      await expect(page.getByTestId('city-screen')).toHaveCount(0)
       // the Menu is a cell too: its key opens it, Escape closes it
       const menu = cells.indexOf('cabin')
       expect(menu).toBeGreaterThan(3)
