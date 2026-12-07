@@ -1,22 +1,24 @@
 import { useMemo } from 'react'
 import { SmallPaperChart } from '../../../chart'
-import { Button, Crate, DEAD_INK_CLASS, FOLD, FoldMark, FigurePair, Icon, Paper, Skeleton, useWide, type IconName } from '../../../components/ui'
+import { Button, Crate, DEAD_INK_CLASS, FOLD, FoldMark, FigurePair, Icon, Note, Paper, Skeleton, useWide, type IconName } from '../../../components/ui'
 import { planLines } from '../../../domain/plan'
 import { formatInt, formatRealShort } from '../../../lib/format'
 import { signed } from './rateLines'
 import type { LatLon } from '../../../lib/geo'
 import { properName, useT } from '../../../lib/i18n'
-import type { FleetView, HqMove } from '../../../lib/rpc'
+import type { FleetView, HqMove, HqUnfit } from '../../../lib/rpc'
 import { useFleetNav } from '../../../live/useFleetNav'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { toggleHq } from '../../../app/hqPlace'
+import { RunBill } from '../corp/RunBill'
+import { billOfMove, billOfSale, type Bill } from '../corp/billOf'
 import { useWorkers } from '../corp/workerRows'
 import { useBestSend, useSendPress, type BestSend } from './bestSend'
 import { KIND_ICON } from './jobMarks'
 import { useMoveTitle } from './moveTitle'
 import { courseOf } from './harbourMarks'
 import { useServedPress } from './servedPress'
-import type { Board, MoveData } from './useBoard'
+import { mendFirst, type Board, type MoveData } from './useBoard'
 import { useMovePress } from './useMovePress'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -31,10 +33,17 @@ import { useMovePress } from './useMovePress'
 //   no move served           (the board dark, or none today) her first idle fleet's best paying sale from where she lies (bestSend.ts:
 //                            the Trade desk's own served read); the button sends her (the trade sheet on that trip, in place)
 //   nothing to send          what to do next, in figures: her purse and her idle fleet's free hold, and the button opens the Market
+// COIN A REAL HOUR, WHAT IT LOCKS, AND NEVER A TRIP SHE CANNOT SAIL (owner row 402, 2026-12-07; the server's rule is 0552):
+//   the hour      the board's first move is the one that pays most a real hour (its `score`: the trip's profit over the trip's whole real
+//                 time); a trade says it in its bill's Profit line, any other move beside its time
+//   the lock      a contract to take says the collateral it holds until delivered, over her purse
+//   cannot sail   a fleet the server calls unfit (`unfit`: the sail's own refusal, her crew or her flagship's hull) is offered no trip: the
+//                 board serves her none. While it serves no trip to anyone (useBoard.ts `mendFirst`), the paper says that fleet, the
+//                 refusal and its one press (Hire crew, Repair) before any other move, and the second source is not asked
 // A NEW COMPANY NEVER OPENS ON EMPTY BOXES (docs/design/ui-review-2026-12-03.md: "HQ opens on empty boxes for a new company, with the
 // developer word Board off"): one of the three always stands, and none says why another does not.
-// The paper is one fixed shape at each width whichever it holds (its least height holds the tallest it draws), so a read landing late
-// moves nothing under it.
+// The paper is one fixed shape at each width whichever it holds (its least height holds the tallest it draws: a trade with its bill
+// under the chart, corp/RunBill.tsx), so a read landing late moves nothing under it.
 // Its route is the served course (a move's own SAIL lines, 0482), or the one course author's for a sale (domain/plan `planLines`);
 // with none, the two harbours are marked and no line is drawn (never a straight line over the land).
 
@@ -50,6 +59,12 @@ interface Deal {
   profit: number | null
   seconds: number | null
   cost: number | null
+  /** Coin a real hour, as served (the board's `score`); null where none is served. Said beside the time where the deal has no bill. */
+  perHour: number | null
+  /** A contract to take: the collateral it holds until delivered; null for any other move. */
+  locks: number | null
+  /** A trade's bill (corp/RunBill.tsx): bought where at what price, sold where at what price, what it leaves. Null for any other move. */
+  bill: Bill | null
   course: readonly LatLon[] | undefined
   go: { word: string; icon: IconName; press: () => void; busy?: boolean; folds: boolean }
   attrs: Record<string, string | number | undefined>
@@ -105,6 +120,9 @@ function useServedDeal(m: HqMove | null, data: MoveData | null): Deal | null {
     profit: m.kind === 'yard' ? null : m.profit,
     seconds: m.seconds,
     cost: m.needs.cost ?? null,
+    perHour: m.score,
+    locks: m.act.rpc === 'cmd.take_contract' ? (m.needs.collateral ?? null) : null,
+    bill: billOfMove(m),
     course: course.length > 1 ? course : undefined,
     go: { word: word[m.kind], icon: m.kind === 'trade' || m.kind === 'contract' ? 'sailing' : KIND_ICON[m.kind], press: () => press(data), busy: pending, folds: true },
     attrs: { 'data-act': m.act.rpc, 'data-fleet': m.fleet ?? undefined, 'data-profit': m.profit ?? undefined },
@@ -117,12 +135,14 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
   const ducats = useWorld((s) => s.player?.ducats ?? null)
-  const first = board.moves[0]
+  // 0552: no trip is served and a fleet of hers cannot sail now: she is mended first (the paper says why, its button is the fix)
+  const mend = mendFirst(board)
+  const first = mend ? undefined : board.moves[0]
   const served = first && first.data.kind === 'served' ? first.data.move : null
   const servedDeal = useServedDeal(served, first?.data ?? null)
   const idle = useIdleFleet()
   // the sale is asked only while the board offers no move (it is the paper's second source, never a second ranking beside the board's)
-  const sendRead = useBestSend(servedDeal || board.asking ? null : idle)
+  const sendRead = useBestSend(servedDeal || board.asking || mend ? null : idle)
   const send = useSendPress()
   const saleCourse = useSaleCourse(sendRead)
 
@@ -143,6 +163,9 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
             profit: sendRead.sale.profit,
             seconds: sendRead.sale.seconds ?? null,
             cost: sendRead.sale.cost ?? null,
+            perHour: null,
+            locks: null,
+            bill: billOfSale(sendRead.sale, sendRead.at),
             course: saleCourse,
             go: { word: t('hq.sendShip', { name: sendRead.fleet.name }), icon: 'sailing', press: () => send(sendRead), folds: true },
             attrs: { 'data-fleet': sendRead.fleet.id, 'data-profit': sendRead.sale.profit ?? undefined },
@@ -171,7 +194,9 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-3 lg:gap-2" data-testid="hq-board" data-source={board.source ?? undefined} data-paper-source={deal?.source ?? (deal === null ? 'next' : 'asking')}>
-      <Paper className="min-h-[14.5rem] lg:min-h-[14rem]" data-testid="hq-best" label={t('hq.bestMove')}>
+      {/* its least height: what it held before the bill (14.5 rem; 14 on a desk) and the bill's own room under it with its gap
+          (corp/RunBill.tsx BILL_ROOM_CLASS: 101 px, 152 px under 360 px, and 12 px) */}
+      <Paper className="min-h-[21.625rem] max-[359px]:min-h-[24.75rem] lg:min-h-[21.125rem]" data-testid="hq-best" label={t('hq.bestMove')}>
         {deal === undefined ? (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-4" aria-busy>
             <Skeleton className="aspect-[150/190] w-full rounded-paper lg:aspect-[30/19]" />
@@ -182,9 +207,10 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
             </div>
           </div>
         ) : deal === null ? (
-          <NextStep head={head} ducats={ducats} idle={idle} port={port} />
+          <NextStep head={head} ducats={ducats} idle={idle} port={port} unfit={mend} />
         ) : (
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-4" data-kind={deal.kind} data-good={deal.good ?? undefined} data-port={deal.to ?? undefined} {...deal.attrs}>
+          <div className="flex flex-col gap-3" data-kind={deal.kind} data-good={deal.good ?? undefined} data-port={deal.to ?? undefined} {...deal.attrs}>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-4">
             <DealChart deal={deal} portByCode={portByCode} />
             <div className="flex min-w-0 flex-col gap-1.5">
               {head}
@@ -209,10 +235,29 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
                 )}
                 <span className="flex flex-wrap gap-x-5 gap-y-2">
                   {deal.seconds !== null && <FigurePair label={t('hq.time')} value={formatRealShort(deal.seconds * 1000)} size={wide ? 'figure' : 'body'} />}
-                  {deal.cost !== null && <FigurePair label={t('corp.cost')} value={formatInt(deal.cost)} size={wide ? 'figure' : 'body'} />}
+                  {/* a trade says what it is bought for in its bill, under; any other move's cost stands here */}
+                  {deal.cost !== null && !deal.bill && <FigurePair label={t('corp.cost')} value={formatInt(deal.cost)} size={wide ? 'figure' : 'body'} />}
+                  {/* coin a real hour, as served (a trade's bill says it in its Profit line) */}
+                  {deal.perHour !== null && !deal.bill && (
+                    <FigurePair label={t('hq.hourWord')} value={signed(Math.round(deal.perHour))} size={wide ? 'figure' : 'body'} data-testid="hq-best-rate" />
+                  )}
+                  {/* what a contract locks until it is delivered, over her purse */}
+                  {deal.locks !== null && deal.locks > 0 && (
+                    <FigurePair
+                      label={t('hq.locks')}
+                      value={ducats === null ? formatInt(deal.locks) : `${formatInt(deal.locks)} / ${formatInt(ducats)}`}
+                      tone="warning"
+                      size={wide ? 'figure' : 'body'}
+                      data-testid="hq-best-locks"
+                    />
+                  )}
                 </span>
               </div>
             </div>
+          </div>
+          {/* THE DEAL'S BILL (owner 2026-12-07), across the paper under its chart: what she buys, where and at what price, what it
+              sells for and where, the upkeep and the profit, as served. The paper's least height holds it, so it moves nothing. */}
+          {deal.bill && <RunBill bill={deal.bill} steady testid="hq-best-bill" />}
           </div>
         )}
       </Paper>
@@ -230,6 +275,21 @@ export function BestMovePaper({ board, port }: { board: Board; port: string }) {
           <Icon name={deal.go.icon} size={20} />
           {deal.go.word}
           {deal.go.folds && <FoldMark size={16} />}
+        </Button>
+      ) : deal === null && mend ? (
+        // she cannot sail: the one press is the fix where she lies (crew at the Inn, a hull at the yard)
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => toggleHq(mend.code === 'E_CREW_SHORT' ? { sheet: 'inn', port: mend.at, fleet: mend.fleet } : { sheet: 'yard', port: mend.at })}
+          {...FOLD}
+          className="w-full"
+          data-testid="hq-best-go"
+          data-fix={mend.code === 'E_CREW_SHORT' ? 'hire' : 'repair'}
+        >
+          <Icon name={mend.code === 'E_CREW_SHORT' ? 'crew' : 'anchor'} size={20} />
+          {t(mend.code === 'E_CREW_SHORT' ? 'corp.hire' : 'corp.repair')}
+          <FoldMark size={16} />
         </Button>
       ) : deal === null ? (
         <Button variant="primary" size="lg" onClick={() => toggleHq({ sheet: 'place', place: 'market', port })} {...FOLD} className="w-full" data-testid="hq-best-go">
@@ -267,7 +327,7 @@ function DealChart({ deal, portByCode }: { deal: Deal; portByCode: ReturnType<ty
 }
 
 /** NOTHING TO SEND YET: what she has to go on, as figures (her purse, her idle fleet's free hold), and the button opens the Market. */
-function NextStep({ head, ducats, idle, port }: { head: React.ReactNode; ducats: number | null; idle: FleetView | null; port: string }) {
+function NextStep({ head, ducats, idle, port, unfit }: { head: React.ReactNode; ducats: number | null; idle: FleetView | null; port: string; unfit: HqUnfit | null }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const here = portByCode[port]
@@ -282,6 +342,15 @@ function NextStep({ head, ducats, idle, port }: { head: React.ReactNode; ducats:
         {head}
         <FigurePair label={t('hq.purse')} value={ducats === null ? '—' : formatInt(ducats)} size="figure" />
         {idle && <FigurePair label={t('hq.hold')} value={`${Math.round(idle.free_hold)}`} unit={t('ui.unitTons')} size="figure" />}
+        {/* 0552: why no trip is offered her: the sail's own refusal, as the server serves it (her crew aboard over what they need) */}
+        {unfit && (
+          <span className="flex min-w-0 flex-col" data-testid="hq-best-unfit" data-code={unfit.code} data-fleet={unfit.fleet}>
+            <span className="break-words font-name text-t-body font-bold text-ink">{unfit.fleet_name}</span>
+            <Note tone="danger" code={unfit.code} figures={unfit.figures} data-testid="hq-best-unfit-why">
+              {unfit.sentence}
+            </Note>
+          </span>
+        )}
       </div>
     </div>
   )
@@ -307,7 +376,9 @@ export function MoreMoves({ board }: { board: Board }) {
   const press = useMovePress()
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
-  const next = board.moves.slice(1, 1 + NEXT_MOVES)
+  // the paper holds the first move, unless it holds a fleet to mend (0552, `mendFirst`): then the board's moves start here
+  const from = mendFirst(board) ? 0 : 1
+  const next = board.moves.slice(from, from + NEXT_MOVES)
   if (next.length === 0) return null
   return (
     <section aria-label={t('hq.more')} data-testid="hq-moves-next">

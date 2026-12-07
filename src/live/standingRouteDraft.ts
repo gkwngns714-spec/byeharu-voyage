@@ -118,7 +118,7 @@ function buying(port: string, codes: readonly string[]): RouteStopDraft {
 /** A good's SERVED name → its code, for the names that belong to exactly one good. The goods must be the served ones
  *  (worldStore `servedGoods`): the store's `goodByCode` carries names in the viewer's language, and a ledger event the
  *  server's. */
-function goodCodesByName(servedGoods: readonly SnapshotGood[]): Map<string, string> {
+export function goodCodesByName(servedGoods: readonly SnapshotGood[]): Map<string, string> {
   const map = new Map<string, string>()
   const twice = new Set<string>()
   for (const g of servedGoods) {
