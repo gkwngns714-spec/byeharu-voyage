@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, FLOAT_CARD_CLASS, glassBesideRailClass } from '../components/ui'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Button, Dot, FLOAT_CARD_CLASS, glassBesideRailClass } from '../components/ui'
+import { needFix, needKey } from '../domain/needs'
 import { AWAY_MS, awayLand, awayReport, parseSeenMark, routeCaption, routeTitle, seenMark, type AwayReport } from '../domain/route'
-import { formatDucatsDelta, formatInt } from '../lib/format'
-import { properName, useLocale, useT } from '../lib/i18n'
-import { worldLand } from '../lib/rpc'
+import { formatDucatsDelta, formatInt, formatRealShort } from '../lib/format'
+import { properName, translateMaybe, useLocale, useT } from '../lib/i18n'
+import { worldLand, type NeedItem } from '../lib/rpc'
+import { WorkerFixButton } from '../live/FixButton'
 import { levelName } from '../live/levelWords'
-import { useWorld } from '../live/worldStore'
+import { litAway, useAwayReport } from '../live/useAwayReport'
+import { useNeeds } from '../live/useNeeds'
+import { portNameOf, useWorld } from '../live/worldStore'
 import { ShipPicture } from '../live/ShipPicture'
+import { hqHref, openHq } from './hqPlace'
+import { goOf, takeGo } from './needGo'
 
 // WHILE YOU WERE AWAY (2026-11-16, the content plan's slice B; docs/design/content-plan-2026-11.md §5.3 no. 2). The route
 // trades by itself, and when she came back nothing said what it did. One card says it, once, on her return.
@@ -26,7 +33,27 @@ import { ShipPicture } from '../live/ShipPicture'
 // An overlay at the TOP of the glass (the arrival card stands at its foot, so the two never cover each other): fixed,
 // out of the flow, nothing under it moves; it stays until Close (a report she came back to waits for her).
 
+// ── 2026-12-07, NEEDS YOU (owner row 406, Leg 5; docs/design/ux-convenience-2026-12-07/PLAN.md) ──────────────────────────────────
+// · ON ANY TAB: HQ stands outside the shell, so its frame draws this card too (features/city/CityScreen.tsx).
+// · KEPT THROUGH A RELOAD UNTIL CLOSED: the report found on a return is kept on this device (one per backend and company) beside
+//   the mark, and drawn again by the next load; Close removes it. It was a state of the component, gone with the page.
+// · NEEDS YOU, A GO PER LINE: under the title, one line for each thing that needs her NOW. The lines are the server's one read
+//   (world.needs_me, 0567; live/useNeeds.ts), the same the tab badges count, so a thing mended leaves the card and the badge
+//   together. A line's press lands on the thing (needGo.ts); a job stopped for her crew or her hull is mended in place, at the
+//   server's price (live/FixButton.tsx, HQ's own button).
+// · DONE: what each standing job did since she last pressed OK on HQ (world.away_report, asked only while the card is drawn).
+// · A GO FOLDS THE CARD to its title line, so the thing it landed on is not under it; Open unfolds it. Close is the only end.
+// A return with nothing to report but something that needs her still draws the card (its Needs you lines alone).
+
 const markKey = (mode: string, player: string) => `bv:last-seen:${mode}:${player}`
+const cardKey = (mode: string, player: string) => `bv:away-card:${mode}:${player}`
+
+/** The card as it is kept: the report, when it was found, and whether a Go folded it. */
+interface KeptCard {
+  report: AwayReport
+  foundAt: number
+  folded: boolean
+}
 
 function readMark(key: string) {
   try {
@@ -44,20 +71,61 @@ function writeMark(key: string, s: ReturnType<typeof useWorld.getState>) {
   }
 }
 
+function readCard(key: string): KeptCard | null {
+  try {
+    const j = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<KeptCard> | null
+    if (!j || typeof j.foundAt !== 'number' || !j.report || typeof j.report.since !== 'number' || !Array.isArray(j.report.routes)) return null
+    return { report: j.report, foundAt: j.foundAt, folded: j.folded === true }
+  } catch {
+    return null
+  }
+}
+
+function writeCard(key: string, card: KeptCard | null) {
+  try {
+    if (card === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(card))
+  } catch {
+    // a blocked or full storage: the card lives for this page only, as it did before
+  }
+}
+
+/** The most lines of each kind the card draws (a card is a notice, not a page: the tabs' badges count them all). */
+const MOST = 6
+
 export function AwayCard() {
   const t = useT()
   const locale = useLocale()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
   const fleets = useWorld((s) => s.fleets)
+  const cardAt = useWorld((s) => (s.mode && s.player ? cardKey(s.mode, s.player.id) : null))
+  const needs = useNeeds((s) => s.items)
+  const needsReady = useNeeds((s) => s.ready)
   // her flagship's class, for the fleet's picture (a fleet no longer served draws the smallest)
   const fleetClass = (id: string | undefined) => fleets.find((f) => f.id === id)?.ships[0]?.class_code ?? null
-  const [report, setReport] = useState<AwayReport | null>(null)
+  // the card kept for this company; read again when the company is known (a reload) or changes
+  const [kept, setKept] = useState<{ key: string | null; card: KeptCard | null }>({ key: null, card: null })
+  if (kept.key !== cardAt) setKept({ key: cardAt, card: cardAt ? readCard(cardAt) : null })
+  const card = kept.key === cardAt ? kept.card : null
+  const keep = (next: KeptCard | null) => {
+    if (cardAt) writeCard(cardAt, next)
+    setKept({ key: cardAt, card: next })
+  }
   // whether this visit (a load, or a return to view) has been compared against the mark yet
   const compared = useRef(false)
 
   useEffect(() => {
     const keyOf = (s: ReturnType<typeof useWorld.getState>) => (s.mode && s.player ? markKey(s.mode, s.player.id) : null)
+    const found = (s: ReturnType<typeof useWorld.getState>, report: AwayReport, now: number) => {
+      if (!s.mode || !s.player) return
+      const key = cardKey(s.mode, s.player.id)
+      const next: KeptCard = { report, foundAt: now, folded: false }
+      writeCard(key, next)
+      setKept({ key, card: next })
+    }
     const read = (s: ReturnType<typeof useWorld.getState>) => {
       if (s.phase !== 'ready' || s.routes === null || s.ducats === null) return
       const key = keyOf(s)
@@ -67,15 +135,13 @@ export function AwayCard() {
         const then = readMark(key)
         const now = Date.now()
         const { ducats, routes } = s
+        // a return with nothing to report still stands as a card while something needs her (its lines are the needs read's)
+        const bare = (): AwayReport => ({ since: then?.at ?? now, routes: [], land: null, money: null })
         if (then && now - then.at >= AWAY_MS && s.snapshot?.config.land_enabled === true) {
           // the land is lit: its line comes from the Land tab's read, asked once for this return
-          void worldLand('mining').then((r) => {
-            const found = awayReport(then, now, ducats, routes, r.ok ? awayLand(r.value) : null)
-            if (found) setReport(found)
-          })
-        } else {
-          const found = then ? awayReport(then, now, ducats, routes) : null
-          if (found) setReport(found)
+          void worldLand('mining').then((r) => found(s, awayReport(then, now, ducats, routes, r.ok ? awayLand(r.value) : null) ?? bare(), now))
+        } else if (then && now - then.at >= AWAY_MS) {
+          found(s, awayReport(then, now, ducats, routes) ?? bare(), now)
         }
       }
       writeMark(key, s)
@@ -99,7 +165,43 @@ export function AwayCard() {
     }
   }, [])
 
-  if (report === null) return null
+  // nothing happened and nothing needs her: no card, and once the needs read has answered, none kept
+  const said = card !== null && (card.report.routes.length > 0 || card.report.land !== null || card.report.money !== null)
+  const empty = card !== null && !said && needs.length === 0
+  if (empty && needsReady) {
+    // forgotten in the render that finds it empty (removing a kept record twice is the same as once)
+    if (cardAt) writeCard(cardAt, null)
+    setKept({ key: cardAt, card: null })
+  }
+
+  if (card === null || empty) return null
+  const report = card.report
+  const title = t('needs.awayFor', { time: formatRealShort(card.foundAt - report.since) })
+  const go = (item: NeedItem) => {
+    keep({ ...card, folded: true })
+    takeGo(goOf(item, true), pathname, navigate)
+  }
+  const records = () => {
+    keep({ ...card, folded: true })
+    if (pathname === '/city') openHq({ sheet: 'away' })
+    else navigate(hqHref({ ask: { sheet: 'away' } }))
+  }
+
+  if (card.folded)
+    return (
+      <div className={`pointer-events-none ${glassBesideRailClass()} top-10 z-60 flex justify-center px-4`} data-testid="away-card-wrap">
+        <div role="status" data-testid="away-card" data-folded="true" data-needs={needs.length} className={`${FLOAT_CARD_CLASS} flex items-center gap-2 py-2!`}>
+          <p className="mr-auto min-w-0 break-words text-t-label font-semibold">{title}</p>
+          <Button variant="secondary" size="sm" data-testid="away-open" onClick={() => keep({ ...card, folded: false })}>
+            {t('needs.goOpen')}
+          </Button>
+          <Button variant="secondary" size="sm" data-testid="away-close" onClick={() => keep(null)}>
+            {t('feed.close')}
+          </Button>
+        </div>
+      </div>
+    )
+
   return (
     <div className={`pointer-events-none ${glassBesideRailClass()} top-10 z-60 flex justify-center px-4`} data-testid="away-card-wrap">
       <div
@@ -107,9 +209,76 @@ export function AwayCard() {
         aria-live="polite"
         data-testid="away-card"
         data-money={report.money ?? undefined}
+        data-needs={needs.length}
         className={FLOAT_CARD_CLASS}
       >
-        <p className="text-t-label font-semibold">{t('feed.awayTitle')}</p>
+        <p className="text-t-label font-semibold" data-testid="away-title">{title}</p>
+        {report.money !== null && (
+          <p className="mt-1 flex justify-between gap-3 text-t-body" data-testid="away-money">
+            <span>{t('feed.awayMoney')}</span>
+            <span className={`shrink-0 font-semibold tabular-nums ${report.money < 0 ? 'text-danger' : 'text-success'}`}>{formatDucatsDelta(report.money)}</span>
+          </p>
+        )}
+        {needs.length > 0 && (
+          <>
+            <p className="mt-3 text-t-caption font-semibold text-ink-muted">{t('needs.title')}</p>
+            <ul className="mt-1 flex flex-col gap-2" data-testid="away-needs">
+              {needs.slice(0, MOST).map((it) => {
+                const fix = needFix(it)
+                const fleet = it.fleet ? fleets.find((f) => f.id === it.fleet) : undefined
+                // a paid mend (her crew, her hull) is pressed here at the server's price while she lies docked; a wreck's next step too
+                const mendHere = it.fleet && fleet && ((fix === 'repair' || fix === 'hire') ? fleet.status === 'DOCKED' : fix === 'wreck')
+                const where = it.port ? portNameOf(portByCode, it.port) : null
+                const why =
+                  it.kind === 'stopped' || it.kind === 'waiting' || it.kind === 'shed'
+                    ? ((it.code ? (translateMaybe(locale, 'codes', it.code) ?? translateMaybe('en', 'codes', it.code)) : null) ?? it.sentence ?? null)
+                    : it.kind === 'idle'
+                      ? t('needs.holdEmpty')
+                      : it.kind === 'cargo'
+                        ? t('needs.goods', { n: formatInt(it.n ?? 0), count: it.n ?? 0 })
+                        : it.kind === 'collect'
+                          ? t(it.code === 'cap' ? 'needs.capReached' : 'needs.lastHome')
+                          : it.kind === 'storage' && it.n !== undefined && it.cap !== undefined
+                            ? `${formatInt(Math.round(it.n))} / ${formatInt(Math.round(it.cap))}`
+                            : null
+                const head = it.name ?? (it.kind === 'storage' ? where : null)
+                return (
+                  <li key={needKey(it)} className="flex items-center gap-3" data-testid="away-need" data-kind={it.kind} data-fleet={it.fleet ?? undefined} data-code={it.code ?? undefined}>
+                    <Dot tone="danger" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-t-body font-semibold" data-testid="away-need-what">
+                        {head ? `${head} · ${t(`needs.${it.kind}`)}` : t(`needs.${it.kind}`)}
+                      </span>
+                      <span className="block break-words text-t-caption text-ink-muted" data-testid="away-need-why">
+                        {[it.kind === 'storage' ? null : where, why].filter(Boolean).join(' · ')}
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end gap-1" data-testid="away-need-go">
+                      {mendHere ? (
+                        <WorkerFixButton fix={fix} worker={it.fleet!} />
+                      ) : (
+                        <Button variant="secondary" size="sm" data-testid="away-go" onClick={() => go(it)}>
+                          {t(
+                            it.kind === 'idle' || fix === 'assign'
+                              ? 'needs.goAssign'
+                              : it.kind === 'cargo'
+                                ? 'needs.goSell'
+                                : it.kind === 'choice'
+                                  ? 'needs.goChoose'
+                                  : it.kind === 'collect'
+                                    ? 'needs.goCollect'
+                                    : 'needs.goOpen',
+                          )}
+                        </Button>
+                      )}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
+        <AwayDone />
         {report.routes.map((r) => (
           <div key={r.id} className="mt-1" data-testid="away-route" data-laps={r.laps} data-net={r.net} data-stuck={r.stuck ? 'true' : 'false'}>
             {/* EACH FLEET'S ROUTE EARNINGS (2026-11-23, the roadmap's slice 6): the fleet that ran it, with her picture, and the route
@@ -145,18 +314,41 @@ export function AwayCard() {
             </span>
           </p>
         )}
-        {report.money !== null && (
-          <p className="mt-1 flex justify-between gap-3 text-t-body" data-testid="away-money">
-            <span>{t('feed.awayMoney')}</span>
-            <span className={`shrink-0 font-semibold tabular-nums ${report.money < 0 ? 'text-danger' : 'text-success'}`}>{formatDucatsDelta(report.money)}</span>
-          </p>
-        )}
         <div className="mt-3 flex gap-2">
-          <Button variant="secondary" size="sm" className="flex-1" data-testid="away-close" onClick={() => setReport(null)}>
+          <Button variant="secondary" size="sm" className="flex-1" data-testid="away-records" onClick={records}>
+            {t('needs.records')}
+          </Button>
+          <Button variant="secondary" size="sm" className="flex-1" data-testid="away-close" onClick={() => keep(null)}>
             {t('feed.close')}
           </Button>
         </div>
       </div>
     </div>
+  )
+}
+
+/** DONE: what each standing job did since she last pressed OK on HQ: her whole name, its runs, and the coin her fleet made. The
+ *  away report's own figures (world.away_report: HQ's While away block draws the same), asked only while this card is drawn. Dark,
+ *  or with nothing run, nothing is drawn. */
+function AwayDone() {
+  const t = useT()
+  const report = litAway(useAwayReport().view)
+  const done = (report?.jobs ?? []).filter((j) => j.runs > 0 || j.earned !== 0).slice(0, MOST)
+  if (done.length === 0) return null
+  return (
+    <>
+      <p className="mt-3 text-t-caption font-semibold text-ink-muted">{t('needs.done')}</p>
+      <ul className="mt-1 flex flex-col gap-1" data-testid="away-done">
+        {done.map((j) => (
+          <li key={j.fleet} className="flex items-baseline justify-between gap-3 text-t-body" data-testid="away-done-job" data-runs={j.runs} data-earned={j.earned}>
+            <span className="min-w-0 break-words">
+              {j.fleet_name}
+              <span className="text-t-caption text-ink-muted">{` · ${t('needs.runs', { n: formatInt(j.runs), count: j.runs })}`}</span>
+            </span>
+            <span className={`shrink-0 font-semibold tabular-nums ${j.earned < 0 ? 'text-danger' : j.earned > 0 ? 'text-success' : ''}`}>{formatDucatsDelta(j.earned)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

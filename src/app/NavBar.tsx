@@ -4,6 +4,9 @@ import { MenuTile, NAV_TRAY_CEILING, Nav, TapAway, Tray, navTrayAnchorClass, use
 import { litRoute, navCells, navWord, routeOfHref, tabHref, type LitSwitches, type ServedSwitch } from './navTabs'
 import { useT, useLocale } from '../lib/i18n'
 import { useWorld } from '../live/worldStore'
+import { useNeeds } from '../live/useNeeds'
+import { needCounts, type NeedTab } from '../domain/needs'
+import { CARGO_TAB, landOnTab, takeGo } from './needGo'
 
 // THE ONE navigation. Extracted from AppShell so it can be RENDERED AND MEASURED on its own at a
 // phone viewport without booting the shell — a number in a comment is not a measurement, and
@@ -115,6 +118,16 @@ export function NavBar() {
   const lit = useMemo<LitSwitches>(() => new Set<ServedSwitch>(landLit ? ['land_enabled'] : []), [landLit])
   const cells = navCells(useWide(), lit)
 
+  // WHAT NEEDS HER, ON THE TABS (owner row 406, Leg 5: "badges on tabs: only what can be acted on now, cleared when done, the press
+  // lands on the thing"). THE ONE READ (world.needs_me, 0567; live/useNeeds.ts asks it, never on the beat), counted a tab by the one
+  // table (domain/needs): a figure on the tab's glyph, out of the flow, so a badge that comes or goes moves no cell. A tab inside the
+  // Menu badges its tile and the Menu cell (the sum of its members). This is also the Land's dot (a collect waiting), wherever the
+  // Land stands: its own cell, or a tile of the Menu.
+  const needs = useNeeds((s) => s.items)
+  const waiting = useMemo(() => needCounts(needs, CARGO_TAB), [needs])
+  const countOf = (to: string) => waiting[to as NeedTab] ?? 0
+  const badgeOf = (n: number) => (n > 0 ? { badge: t('needs.badge', { n, count: n }), count: n } : {})
+
   const cell = cells.find((c) => c.kind === 'group' && c.id === openGroup)
   const openMembers = cell?.kind === 'group' ? cell : null
 
@@ -134,8 +147,8 @@ export function NavBar() {
   const word = (label: string) => navWord(locale, label)
   const items: NavItem[] = cells.map((c) =>
     c.kind === 'tab'
-      ? { id: c.to, label: word(c.label), icon: c.icon, href: tabHref(c.to) }
-      : { id: c.id, label: word(c.label), icon: c.icon },
+      ? { id: c.to, label: word(c.label), icon: c.icon, href: tabHref(c.to), ...badgeOf(countOf(c.to)) }
+      : { id: c.id, label: word(c.label), icon: c.icon, ...badgeOf(c.members.reduce((n, m) => n + countOf(m.to), 0)) },
   )
 
   /** One spelling of "go there, and shut the tray on the way out" — for the cells and the Menu's
@@ -147,7 +160,10 @@ export function NavBar() {
       return
     }
     closeGroup()
-    navigate(to)
+    // A BADGED TAB LANDS ON THE THING: the first thing waiting behind it is taken in hand or brought onto the glass (needGo.ts)
+    const land = landOnTab(needs, to)
+    if (land) takeGo(land, pathname, navigate)
+    else navigate(to)
   }
 
   return (
@@ -182,6 +198,7 @@ export function NavBar() {
                       icon={m.icon}
                       label={word(m.label)}
                       here={here}
+                      {...badgeOf(countOf(m.to))}
                       onClick={(e) => {
                         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
                         e.preventDefault()

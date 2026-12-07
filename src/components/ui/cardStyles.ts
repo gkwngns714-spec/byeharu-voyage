@@ -41,6 +41,10 @@ export const SUMMARY_STACK_CLASS = '[[data-summary-row]+&]:mt-2 narrow:[[data-su
  *  where it stands; this says how it looks — it was written out in both cards (tests/duplication.spec.ts, 2026-11-16). */
 export const FLOAT_CARD_CLASS = 'bv-fade-in pointer-events-auto w-full max-w-sm rounded-sheet border border-plate-edge bg-surface-2 p-4 text-ink shadow-float'
 
+/** A LINE FLOATING OVER THE PAGE, said once and gone by itself (the trade's toast, a job's line): one short line on the raised
+ *  surface, fading in, never wider than the glass. The wrap says where it stands; this says how it looks. */
+export const FLOAT_LINE_CLASS = 'bv-fade-in max-w-full break-words rounded-control bg-surface-2 px-4 py-2 text-t-label font-semibold text-ink shadow-float'
+
 /** A JETTY CARD (renewal 2026-12-03, b-port.md "Fleets"): a fleet's card and the Room card beside it, one plate each, raised off
  *  the jetty by the plate's ring and one faint raise, its folds clipped to its corner. Both cards wear THIS; they had a copy each
  *  (tests/duplication.spec.ts, 2026-12-04). */

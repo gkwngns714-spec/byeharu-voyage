@@ -27,6 +27,7 @@ import { logbookDict } from './logbook'
 import { masteryDict } from './mastery'
 import { mapDict } from './map'
 import { marketsDict } from './markets'
+import { needsDict } from './needs'
 import { newsDict } from './news'
 import { portDict } from './port'
 import { profileDict } from './profile'
@@ -71,6 +72,7 @@ export const DICT = {
   mastery: masteryDict,
   map: mapDict,
   markets: marketsDict,
+  needs: needsDict,
   news: newsDict,
   port: portDict,
   profile: profileDict,

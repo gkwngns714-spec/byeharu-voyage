@@ -107,6 +107,7 @@ import type {
   ShipRoleSet,
   ShipRole,
   FleetJobsReport,
+  NeedsView,
   WorkerActionsView,
   WorkersView,
   CourierContractsView,
@@ -918,6 +919,13 @@ export function cmdSeaOrder(fleetId: string, kind: SeaChoiceKind, option: string
 /** 0481: her fleets' standing jobs and what each did since she last read this. Dark: `{on: false}`. */
 export function worldAwayReport(): Promise<RpcResult<FleetJobsReport>> {
   return call<FleetJobsReport>('worldAwayReport', [])
+}
+
+/** 0567 (owner row 406, Leg 5): what needs her now, one item each: a job stopped or waiting on a fault of her fleet, a wreck in port, a
+ *  route the game paused, cargo landed and not sold, an idle fleet, an open choice at sea, the land party to collect, a full Storage.
+ *  ONE read for the tab badges and the While away card (live/useNeeds.ts asks it; no screen works it out for itself). */
+export function worldNeedsMe(): Promise<RpcResult<NeedsView>> {
+  return call<NeedsView>('worldNeedsMe', [])
 }
 
 /** 0496: HQ's worker list: each of her fleets and her land party, her action in the one shape, her state, the served stamps of her
