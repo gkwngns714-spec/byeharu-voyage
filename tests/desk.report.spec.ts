@@ -8,9 +8,9 @@ import { openHqSheet, openMyMoney } from './desk.fixture'
 //   · HQ's Report opens from its sheet and is the voyage log: a new company has sailed nowhere, so it says so, and it holds no
 //     statistics (no spans, no total, no sections, no places). tests/report.log.spec.ts plays a trip into it.
 //   · THE STATISTICS ARE KEPT, on Stats > Me's "My money" card (0286; owner rows 192, 244): Day / Week / All are ONE ordered grid of
-//     three cells, every cell at the 44-px reach floor; the total has its figure; the EIGHT design sections are summary rows, and a
-//     press opens the section's own page with a back press; a new company's report is the empty shape and says so; a span press
-//     changes the read in place.
+//     three cells, every cell at the 44-px reach floor; the total has its figure; the EIGHT design sections each stand with their
+//     figure and their lines under them (nothing is behind a press on Stats, owner row 260); a new company's report is the empty
+//     shape and says so; a span press changes the read in place.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 const SIZES = [
@@ -45,7 +45,7 @@ for (const size of SIZES) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
 
-    test('the statistics stand on Stats > Me: spans, total, eight section rows (a page each), places', async ({ page, request, baseURL }) => {
+    test('the statistics stand on Stats > Me: spans, total, eight sections, places', async ({ page, request, baseURL }) => {
       await openGame(page, request, baseURL)
       await openMyMoney(page)
       const card = page.getByTestId('stats-money')
@@ -67,20 +67,15 @@ for (const size of SIZES) {
       expect(Math.abs(boxes[0].t - boxes[1].t)).toBeLessThanOrEqual(1)
       expect(Math.abs(boxes[0].w - boxes[1].w)).toBeLessThanOrEqual(1)
 
-      // THE TOTAL AND THE EIGHT SECTIONS, each a summary row.
+      // THE TOTAL AND THE EIGHT SECTIONS, each with its figure. NOTHING IS BEHIND A PRESS ON STATS (owner row 260): a section is not a
+      // summary row with a page behind it, as it was on HQ; its lines stand under it (a new company has none).
       await expect(card.getByTestId('report-total')).toBeVisible()
       for (const id of SECTIONS) {
-        await expect(card.getByTestId(`report-section-${id}`), `section ${id} is not a summary row`).toHaveAttribute('data-summary-row', '')
+        const row = card.getByTestId(`report-section-${id}`)
+        await expect(row, `section ${id} has no figure`).toContainText(/\d/)
+        expect(await row.getAttribute('data-summary-row'), `section ${id} is behind a press`).toBeNull()
       }
-
-      // A PRESS OPENS THE SECTION'S OWN PAGE, with a back press.
-      await card.getByTestId('report-section-trade').scrollIntoViewIfNeeded()
-      await card.getByTestId('report-section-trade').click()
-      const pageEl = page.getByTestId('report-section-trade-page')
-      await expect(pageEl).toBeVisible()
-      await expect(pageEl.locator('[data-detail-back]')).toBeVisible()
-      await pageEl.locator('[data-detail-back]').click()
-      await expect(pageEl).toHaveCount(0)
+      await expect(card.locator('[data-summary-row]')).toHaveCount(0)
 
       // THE EMPTY SHAPE SAYS SO: a new company has made nothing; the places pane says it.
       await expect(card.getByTestId('report-places')).toContainText('Nothing in or out', { timeout: 30_000 })
@@ -88,10 +83,20 @@ for (const size of SIZES) {
       // A SPAN PRESS CHANGES THE READ IN PLACE: Week → All, the grid does not move in the page.
       const laid = () =>
         card.getByTestId('report-spans').evaluate((e) => {
-          const r = e.getBoundingClientRect()
-          return { top: Math.round(r.top + scrollY), left: Math.round(r.left + scrollX), w: Math.round(r.width), h: Math.round(r.height) }
+          // its place IN THE PAGE (the Sheet may scroll a pressed tab onto the glass): the offsets up the tree, not the glass's box
+          const el = e as HTMLElement
+          let top = 0
+          let left = 0
+          for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) {
+            top += n.offsetTop
+            left += n.offsetLeft
+          }
+          return { top, left, w: el.offsetWidth, h: el.offsetHeight }
         })
       const spanTabs = card.getByTestId('report-spans').getByRole('tab')
+      // the cards above it (the live band, the money record) have landed: what is measured is the press, not their first read
+      await expect(page.getByTestId('history-me')).toBeVisible({ timeout: 120_000 })
+      await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
       const gridBefore = await laid()
       await spanTabs.nth(2).click()
       await expect(spanTabs.nth(2)).toHaveAttribute('aria-selected', 'true')

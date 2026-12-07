@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bar, Card, DetailPage, Empty, Figure, GroupHeading, type IconName, Note, Row, Segmented, SignedBars, Skeleton, SummaryRow } from '../../components/ui'
+import { Bar, Card, Empty, Figure, GroupHeading, Icon, type IconName, Note, Row, Segmented, SignedBars, Skeleton } from '../../components/ui'
 import { useServedRead } from '../../live/useServedRead'
 import { formatDucatsDelta, formatRealDay } from '../../lib/format'
 import { worldReport, type Report as ReportView, type ReportLine, type ReportPlace, type ReportSection } from '../../lib/rpc'
@@ -17,12 +17,12 @@ import { portNameOf, useWorld } from '../../live/worldStore'
 // (Trade · Crew · Supplies · Repairs · Insurance · Invest · Ships · Other) and by point (port, else voyage, else Earlier last), over
 // real days. Nothing here computes money: the figures are the served sums, and the bars are the served days.
 //
-// A CARD OF THE PAGE: the span chips, the total and the bars stand; every section and every place is ONE summary row with its figure,
-// and a press opens its own page with its lines whole (SummaryRow → DetailPage). The page scrolls (Stats' own law), so no list here
-// scrolls inside itself. The record by day, week and month is the card above this one on Me (HistoryChart), not a door here.
+// A CARD OF THE PAGE, NOTHING BEHIND A PRESS (Stats' law, owner row 260): the span chips, the total and the bars stand; every section
+// and every place is a block with its figure, its share as a bar and its lines under it. On HQ each block was a summary row with a
+// page behind it, to keep that face one glass tall; this page scrolls, so the lines stand. The record by day, week and month is the
+// card above this one on Me (HistoryChart), not a door here.
 
 type Span = ReportView['span']
-type Open = { kind: 'section'; id: ReportSection['id'] } | { kind: 'place'; index: number } | null
 
 const SPANS = [
   { id: 'day' as const, get label() { return tNow('desk.spanDay') } },
@@ -59,7 +59,6 @@ export function MyMoney() {
   const t = useT()
   const locale = useLocale()
   const [span, setSpan] = useState<Span>('week')
-  const [open, setOpen] = useState<Open>(null)
   const read = useServedRead<ReportView>(`report:${span}`, () => worldReport(span))
   const r = read.view
   const portByCode = useWorld((s) => s.portByCode)
@@ -85,17 +84,19 @@ export function MyMoney() {
   const bars = reportBars(r.days)
   // a known kind is the one money word list's (live/moneyWords.ts); an unlisted one keeps the server's own word.
   const lineWord = (l: ReportLine) => moneyKindWord(locale, l.kind, l.word)
-  const lines = (list: ReportLine[]) =>
-    list.length === 0 ? (
-      <Note tone="neutral">{t('desk.reportNothing')}</Note>
-    ) : (
-      list.map((l) => (
-        <Row
-          key={l.kind}
-          label={<span className="text-t-body text-ink">{lineWord(l)}</span>}
-          value={<Figure value={formatDucatsDelta(l.ducats)} tone={tone(l.ducats)} />}
-        />
-      ))
+  // A BLOCK'S LINES STAND UNDER IT (Stats' law, owner row 260: nothing is behind a press). A block with no line has none.
+  const lines = (list: ReportLine[], testid: string) =>
+    list.length === 0 ? null : (
+      <div className="pl-7" data-testid={testid}>
+        {list.map((l) => (
+          <Row
+            key={l.kind}
+            hairline={false}
+            label={<span className="text-t-label text-ink-muted">{lineWord(l)}</span>}
+            value={<Figure value={formatDucatsDelta(l.ducats)} tone={tone(l.ducats)} />}
+          />
+        ))}
+      </div>
     )
   // A PLACE BY ITS NAME IN HER LANGUAGE (2026-11-22 play-test: "Lisbon", "Setubal" on a Korean Report): the store's named port by its
   // served CODE (portNameOf, the one reading of a port's name), else the served English name, else the code.
@@ -113,31 +114,22 @@ export function MyMoney() {
     const most = Math.max(0, ...all.map((x) => Math.abs(x.ducats)))
     return <Bar pct={most > 0 ? (Math.abs(d) / most) * 100 : 0} tone={d > 0 ? 'success' : d < 0 ? 'danger' : 'neutral'} />
   }
-  const section = (s: ReportSection) => (
-    <SummaryRow
-      key={s.id}
-      title={t(SECTION_KEYS[s.id])}
-      icon={SECTION_ICONS[s.id]}
-      figure={<Figure value={formatDucatsDelta(s.ducats)} tone={tone(s.ducats)} />}
-      meter={share(s.ducats, r.sections)}
-      onClick={() => setOpen({ kind: 'section', id: s.id })}
-      data-testid={`report-section-${s.id}`}
-    />
+  /** One block: its mark and word, its figure, its share as a bar, and its lines under it. */
+  const block = (key: string, testid: string, title: string, icon: IconName | undefined, ducats: number, all: readonly { ducats: number }[], list: ReportLine[]) => (
+    <div key={key} className="min-w-0 border-t border-hairline pt-2 first:border-t-0 first:pt-0">
+      <div className="flex min-h-8 min-w-0 items-center gap-2" data-testid={testid}>
+        {icon && <Icon name={icon} size={18} className="shrink-0 text-accent" />}
+        <span className="min-w-0 flex-1 break-words text-t-body text-ink">{title}</span>
+        <span className="shrink-0">
+          <Figure value={formatDucatsDelta(ducats)} tone={tone(ducats)} />
+        </span>
+      </div>
+      {share(ducats, all)}
+      {lines(list, `${testid}-lines`)}
+    </div>
   )
-  const place = (p: ReportPlace, i: number) => (
-    <SummaryRow
-      key={`${p.kind}-${i}`}
-      title={placeTitle(p)}
-      figure={<Figure value={formatDucatsDelta(p.ducats)} tone={tone(p.ducats)} />}
-      meter={share(p.ducats, r.places)}
-      onClick={() => setOpen({ kind: 'place', index: i })}
-      data-testid={`report-place-${p.kind}-${i}`}
-    />
-  )
-
-  const openSection = open?.kind === 'section' ? (r.sections.find((s) => s.id === open.id) ?? null) : null
-  const openPlaceIndex = open?.kind === 'place' ? open.index : -1
-  const openPlace = openPlaceIndex >= 0 ? (r.places[openPlaceIndex] ?? null) : null
+  const section = (s: ReportSection) => block(s.id, `report-section-${s.id}`, t(SECTION_KEYS[s.id]), SECTION_ICONS[s.id], s.ducats, r.sections, s.lines)
+  const place = (p: ReportPlace, i: number) => block(`${p.kind}-${i}`, `report-place-${p.kind}-${i}`, placeTitle(p), undefined, p.ducats, r.places, p.lines)
 
   return (
     <Card title={t('stats.myMoney')} icon="coin" data-testid="stats-money">
@@ -153,38 +145,18 @@ export function MyMoney() {
       <div className="mt-3 grid min-w-0 gap-x-8 gap-y-3 lg:grid-cols-2">
         <div className="min-w-0">
           <GroupHeading>{t('desk.bySection')}</GroupHeading>
-          <div className="flex flex-col gap-1.5" data-testid="report-sections">
+          <div className="flex flex-col gap-2" data-testid="report-sections">
             {r.sections.map(section)}
           </div>
         </div>
         <div className="min-w-0">
           <GroupHeading>{t('desk.byPlace')}</GroupHeading>
           <div data-testid="report-places">
-            {nothing ? <Empty>{t('desk.reportNothing')}</Empty> : <div className="flex flex-col gap-1.5">{r.places.map(place)}</div>}
+            {nothing ? <Empty>{t('desk.reportNothing')}</Empty> : <div className="flex flex-col gap-2">{r.places.map(place)}</div>}
           </div>
           {bars.length > 0 && <SignedBars bars={bars} label={t('desk.reportByDay')} className="mt-3" data-testid="report-bars" />}
         </div>
       </div>
-      {openSection !== null && (
-        <DetailPage
-          title={t(SECTION_KEYS[openSection.id])}
-          figure={<Figure value={formatDucatsDelta(openSection.ducats)} tone={tone(openSection.ducats)} />}
-          onClose={() => setOpen(null)}
-          data-testid={`report-section-${openSection.id}-page`}
-        >
-          {lines(openSection.lines)}
-        </DetailPage>
-      )}
-      {openPlace !== null && (
-        <DetailPage
-          title={placeTitle(openPlace)}
-          figure={<Figure value={formatDucatsDelta(openPlace.ducats)} tone={tone(openPlace.ducats)} />}
-          onClose={() => setOpen(null)}
-          data-testid={`report-place-${openPlace.kind}-${openPlaceIndex}-page`}
-        >
-          {lines(openPlace.lines)}
-        </DetailPage>
-      )}
     </Card>
   )
 }
