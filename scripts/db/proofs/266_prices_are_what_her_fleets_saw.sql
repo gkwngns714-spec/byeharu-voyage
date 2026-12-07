@@ -43,6 +43,8 @@ declare
   v_ports int;
 begin
   update public.world_config set value = 'false'::jsonb where key in ('economy_closed', 'city_treasury_enabled');
+  -- THE SEA IS CALMED (hazard_p_max 0, as proofs 200, 201, 210, 254): a hazard's delay day moves her ETA, and the scene settles her once at it
+  update public.world_config set value = to_jsonb(0) where key = 'hazard_p_max';
   v_a := public.new_house(c_a, 'Casa dos Precos 266', 'PRT');
   select f.id into v_fa from public.fleets f where f.player_id = v_a;
   update public.world_config set value = 'true'::jsonb where key = 'chart_fog_enabled';
