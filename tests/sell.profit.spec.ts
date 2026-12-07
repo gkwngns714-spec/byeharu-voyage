@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
-import { openHqSheet } from './desk.fixture'
+import { openMyMoney } from './desk.fixture'
 import { openGood, toFace } from './deskMap.fixture'
 import { formatPriceDelta } from '../src/lib/format'
 import { translate } from '../src/lib/i18n'
@@ -36,8 +36,8 @@ function signed(text: string): number {
 }
 
 async function reportToday(page: Page): Promise<number> {
-  await openHqSheet(page, 'report')
-  const total = page.getByTestId('desk-report').getByTestId('report-total')
+  await openMyMoney(page)
+  const total = page.getByTestId('stats-money').getByTestId('report-total')
   await expect(total).toContainText(/\d/, { timeout: 120_000 })
   return signed(await total.innerText())
 }

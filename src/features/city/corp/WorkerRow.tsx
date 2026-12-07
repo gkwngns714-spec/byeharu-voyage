@@ -90,7 +90,9 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
           <span className="min-w-0 flex-1" data-testid="corp-worker-bar" data-on={row.bar !== null} data-fill={fillOf(row.bar, nowMs).toFixed(2)}>
             <Bar pct={fillOf(row.bar, nowMs)} tone={row.state === 'stopped' ? 'danger' : row.berth === 'sea' ? 'info' : 'accent'} label={name} />
           </span>
-          <span className="h-[1.125rem] w-12 shrink-0 text-right text-t-caption tabular-nums text-ink-muted" data-testid="corp-worker-clock">
+          {/* owner row 407: a trip of hours ("7:40:22", the party on a far job) is wider than the 48 px a clock of minutes takes; it
+              stood out of its box over the bar. The box is at least that, and as wide as its clock. */}
+          <span className="h-[1.125rem] min-w-12 shrink-0 whitespace-nowrap text-right text-t-caption tabular-nums text-ink-muted" data-testid="corp-worker-clock">
             {/* under way: the clock to her arrival; waiting for a price (0497): the clock to the server's next ask, as served */}
             {row.bar ? <span data-testid="corp-worker-due">{formatArrival(row.bar.toMs, nowMs)}</span> : row.wait && row.wait.retryMs > nowMs ? <span data-testid="corp-worker-retry"><Countdown untilMs={row.wait.retryMs} nowMs={nowMs} /></span> : null}
           </span>

@@ -1,222 +1,222 @@
-import { useState } from 'react'
-import { Bar, DetailPage, Empty, Figure, GroupHeading, type IconName, Note, Row, ScrollPane, Segmented, SignedBars, Skeleton, SummaryRow } from '../../../components/ui'
-import { useServedRead } from '../../../live/useServedRead'
-import { formatDucatsDelta, formatRealDay } from '../../../lib/format'
-import { worldReport, type Report as ReportView, type ReportLine, type ReportPlace, type ReportSection } from '../../../lib/rpc'
-import { t as tNow, useLocale, useT, type TKey } from '../../../lib/i18n'
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Button, DeskBlock, Empty, GroupHeading, Note, Skeleton } from '../../../components/ui'
+import { useShellState } from '../../../app/shellState'
+import { formatClock, formatDate, formatDucats, formatDucatsDelta, formatInt, formatRelative, formatUnitPrice } from '../../../lib/format'
+import { translateMaybe, useLocale, useT } from '../../../lib/i18n'
+import { worldReportLog, type Refusal, type ReportLog, type ReportLogMoney, type ReportLogStop, type ReportLogTrade } from '../../../lib/rpc'
 import { moneyKindWord } from '../../../live/moneyWords'
+import { goodWordOf, portNameOf, useWorld } from '../../../live/worldStore'
 import type { DeskLayout } from '../DeskFrame'
-import { HistoryChart } from '../../../live/HistoryChart'
-import { companyLines } from '../../../live/historyLines'
-import { reportBars } from '../../../live/reportBars'
-import { portNameOf, useWorld } from '../../../live/worldStore'
 
-// REPORT — every earning and loss by SECTION and by POINT (0286, docs/COMMAND_REDESIGN.md §4–5;
-// owner rows 192, 244: *"the profit tab on command, change it to report, saving all the earnings and
-// losses by sections, points"* / *"do 2, the report"*).
+// REPORT — THE VOYAGE LOG (0561; owner row 405, 2026-12-07: *"also for report, i don't want statistics, save it for statistics. I want
+// report - like a log, where it went, when it arrived, what bought, what sold in bundle."*).
 //
-// ONE READ: world.report(span). The ledger is the record every coin moves through; the server cuts it
-// by the design's fixed sections (Trade · Crew · Supplies · Repairs · Insurance · Invest · Ships ·
-// Other) and by point (port, else voyage, else Earlier last), over game days. Nothing here computes
-// money: the figures are the served sums, and the bars are the served days. The client never works
-// out a span or a day — Day is [today], Week is the served seven, All is every day the server kept.
+// ONE ENTRY A STOP, NEWEST FIRST, UNDER ITS DAY: the fleet, the harbour, when she arrived (her own clock, and how long ago), and bundled
+// beneath it everything done there: what was sold (units, price each, total, profit), what was bought (units, price each, total), the
+// other money of the stop in one line (tax, port fee, wages, supplies, repairs, ...), and what the sea did on the way in one line.
 //
-// THE COMPACT SCREEN (owner, 2026-10-31): the span chips, the total and the bars stand; every section
-// and every place is ONE summary row with its figure, and a press opens its own full-screen page
-// with its lines whole (SummaryRow → DetailPage, the one mechanism). Nothing unfolds in place.
+// ONE READ: world.report_log(before, limit). The server names every stop and bundles its rows by the ledger's own points; nothing here
+// adds up, sorts or decides which row is whose. The day headings and the clock are the viewer's spelling of the served instants.
+//
+// NOTHING MOVES BY ITSELF: the log is asked once when the Report opens. Older and Newer swap the page in place (the list never grows
+// under a press) and stand at the list's head, where they do not move. A new arrival is in the log the next time it opens.
+//
+// THE STATISTICS THIS FACE SHOWED (profit by section, by place, by day) are Stats > Me's "My money" card (features/stats/MyMoney.tsx).
 
-type Span = ReportView['span']
-type Open = { kind: 'section'; id: ReportSection['id'] } | { kind: 'place'; index: number } | { kind: 'history' } | null
+/** How many stops a page holds: the read's own default. */
+const PAGE = 50
 
-const SPANS = [
-  { id: 'day' as const, get label() { return tNow('desk.spanDay') } },
-  { id: 'week' as const, get label() { return tNow('desk.spanWeek') } },
-  { id: 'all' as const, get label() { return tNow('desk.spanAll') } },
-]
-
-const SECTION_KEYS: Record<ReportSection['id'], TKey> = {
-  trade: 'desk.secTrade',
-  crew: 'desk.secCrew',
-  supplies: 'desk.secSupplies',
-  repairs: 'desk.secRepairs',
-  insurance: 'desk.secInsurance',
-  invest: 'desk.secInvest',
-  ships: 'desk.secShips',
-  other: 'desk.secOther',
+/** A sea day's kind as one short word (`desk.sea_<KIND>`); a kind with no word is said as the server names it, in plain letters. */
+function seaWord(locale: ReturnType<typeof useLocale>, kind: string): string {
+  return translateMaybe(locale, 'desk', `sea_${kind}`) ?? kind.charAt(0) + kind.slice(1).toLowerCase().replace(/_/g, ' ')
 }
-
-/** Each section's glyph (visual pass 2, 2026-11-23): the list is found by its marks, the same ones those facts wear elsewhere. */
-const SECTION_ICONS: Record<ReportSection['id'], IconName> = {
-  trade: 'scales',
-  crew: 'crew',
-  supplies: 'cask',
-  repairs: 'wrench',
-  insurance: 'shield',
-  invest: 'invest',
-  ships: 'ship',
-  other: 'coin',
-}
-
-const hint = () => tNow('desk.reportHint')
-
-const tone = (n: number): 'success' | 'danger' | 'muted' => (n > 0 ? 'success' : n < 0 ? 'danger' : 'muted')
 
 export function Report({ layout }: { layout: DeskLayout }) {
   const t = useT()
   const locale = useLocale()
-  const [span, setSpan] = useState<Span>('week')
-  const [open, setOpen] = useState<Open>(null)
-  const read = useServedRead<ReportView>(`report:${span}`, () => worldReport(span))
-  const r = read.view
+  const { nowMs } = useShellState()
   const portByCode = useWorld((s) => s.portByCode)
 
-  if (read.loading && !r) {
+  const [pages, setPages] = useState<ReportLog[]>([])
+  const [at, setAt] = useState(0)
+  const [asking, setAsking] = useState(true)
+  const [refused, setRefused] = useState<Refusal | null>(null)
+
+  /** A page's answer, taken one way (the first when the Report opens, the one before on Older). */
+  const taken = useCallback((r: Awaited<ReturnType<typeof worldReportLog>>) => {
+    setAsking(false)
+    setRefused(r.ok ? null : r.refusal)
+    return r.ok ? r.value : null
+  }, [])
+
+  useEffect(() => {
+    let live = true
+    void worldReportLog(null, PAGE).then((r) => {
+      if (!live) return
+      const first = taken(r)
+      if (first) setPages([first])
+    })
+    return () => {
+      live = false
+    }
+  }, [taken])
+
+  const page = pages[at] ?? null
+  const hasOlder = page !== null && page.next_before !== null
+  const hasNewer = at > 0
+  const older = async () => {
+    if (!page || asking || page.next_before === null) return
+    if (pages[at + 1]) return setAt(at + 1)
+    setAsking(true)
+    const next = taken(await worldReportLog(page.next_before, PAGE))
+    if (next) {
+      setPages([...pages.slice(0, at + 1), next])
+      setAt(at + 1)
+    }
+  }
+  const newer = () => {
+    if (!asking && at > 0) setAt(at - 1)
+  }
+
+  if (page === null) {
     return layout({
       testid: 'desk-report',
-      sideHint: hint(),
-      list: (
+      list: refused ? (
+        <Note tone="danger" code={refused.code} figures={refused.figures}>
+          {t('desk.logFailed')}
+        </Note>
+      ) : (
         <>
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="mt-3 h-[72px] w-full" />
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="mt-3 h-[120px] w-full" />
           <Skeleton className="mt-3 h-[120px] w-full" />
         </>
       ),
-      main: <Skeleton className="h-[160px] w-full" />,
+      main: null,
     })
   }
-  if (!r) {
-    return layout({ testid: 'desk-report', sideHint: hint(), list: <Note tone="danger">{t('desk.reportFailed')}</Note>, main: null })
+
+  // A PLACE BY ITS NAME IN HER LANGUAGE: the store's named port by its served code (portNameOf), else the served name.
+  const place = (p: { code: string; name: string } | null) => (p === null ? t('desk.logOpenSea') : portByCode[p.code] ? portNameOf(portByCode, p.code) : p.name)
+  const dayOf = (iso: string) => {
+    const ms = Date.parse(iso)
+    return Number.isFinite(ms) ? formatDate(ms, { year: 'numeric', month: 'short', day: 'numeric' }) : ''
   }
 
-  const nothing = r.sections.every((s) => s.lines.length === 0) && r.places.length === 0
-  // the bars are the days that are over; today stands in the total (reportBars: owner, 2026-11-07, no right edge that goes down)
-  const bars = reportBars(r.days)
-  // a known kind is the one money word list's (live/moneyWords.ts); an unlisted one keeps the server's own word.
-  const lineWord = (l: ReportLine) => moneyKindWord(locale, l.kind, l.word)
-  const lines = (list: ReportLine[]) =>
-    list.length === 0 ? (
-      <Note tone="neutral">{t('desk.reportNothing')}</Note>
-    ) : (
-      list.map((l) => (
-        <Row
-          key={l.kind}
-          label={<span className="text-t-body text-ink">{lineWord(l)}</span>}
-          value={<Figure value={formatDucatsDelta(l.ducats)} tone={tone(l.ducats)} />}
-        />
-      ))
+  const trade = (side: 'BUY' | 'SELL', l: ReportLogTrade, i: number) => (
+    <li key={`${side}-${i}`} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5" data-testid={side === 'BUY' ? 'log-bought' : 'log-sold'}>
+      <span className="w-14 shrink-0 text-t-caption text-ink-muted">{moneyKindWord(locale, side, side === 'BUY' ? 'Bought' : 'Sold')}</span>
+      <span className="min-w-0 flex-1 basis-32 break-words text-t-label text-ink">{goodWordOf(l.good)}</span>
+      <span className="ml-auto flex shrink-0 flex-wrap items-baseline justify-end gap-x-3 text-t-caption tabular-nums text-ink-muted">
+        <span className="whitespace-nowrap">{t('desk.logEach', { n: formatInt(l.qty), price: formatUnitPrice(l.each) })}</span>
+        <span className="whitespace-nowrap text-ink" data-log-total="">
+          {formatDucats(l.total)}
+        </span>
+        {side === 'SELL' && l.profit !== null && l.profit !== undefined && (
+          <span className="whitespace-nowrap" data-log-profit="">
+            {t('desk.profit')} <span className={l.profit > 0 ? 'text-success' : l.profit < 0 ? 'text-danger' : 'text-ink'}>{formatDucatsDelta(l.profit)}</span>
+          </span>
+        )}
+      </span>
+    </li>
+  )
+  const money = (list: ReportLogMoney[]) => (
+    <p className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 text-t-caption tabular-nums text-ink-muted" data-testid="log-money">
+      {list.map((m) => (
+        <span key={m.kind} className="whitespace-nowrap">
+          {moneyKindWord(locale, m.kind, m.word)} <span className={m.ducats > 0 ? 'text-success' : 'text-ink'}>{formatDucatsDelta(m.ducats)}</span>
+        </span>
+      ))}
+    </p>
+  )
+  const stop = (s: ReportLogStop, i: number) => {
+    const atMs = Date.parse(s.at)
+    const quiet = s.sold.length === 0 && s.bought.length === 0 && s.money.length === 0
+    return (
+      <DeskBlock
+        key={`${s.voyage ?? s.fleet_id}-${i}`}
+        icon={s.kind === 'start' ? 'anchor' : 'ship'}
+        title={<span className="text-ink">{s.fleet}</span>}
+        aside={
+          Number.isFinite(atMs) ? (
+            <span className="flex items-baseline gap-2 text-t-caption tabular-nums text-ink-muted" data-testid="log-when">
+              <span className="text-ink">{formatClock(atMs)}</span>
+              <span>{formatRelative(atMs, nowMs)}</span>
+            </span>
+          ) : undefined
+        }
+        data-testid="log-stop"
+      >
+        <div className="flex min-w-0 flex-col gap-1.5" data-kind={s.kind}>
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="min-w-0 break-words text-t-body text-ink" data-testid="log-port">
+              {place(s.port)}
+            </span>
+            <span className="min-w-0 break-words text-t-caption text-ink-muted">
+              {s.kind === 'start' ? t('desk.logStart') : s.from ? t('desk.logFrom', { port: place(s.from) }) : ''}
+            </span>
+          </p>
+          {s.sea.length > 0 && (
+            <p className="min-w-0 break-words text-t-caption text-ink-muted" data-testid="log-sea">
+              {t('desk.logWay')}: {s.sea.map((k) => seaWord(locale, k)).join(', ')}
+            </p>
+          )}
+          {(s.sold.length > 0 || s.bought.length > 0) && (
+            <ul className="flex min-w-0 flex-col gap-1">
+              {s.sold.map((l, k) => trade('SELL', l, k))}
+              {s.bought.map((l, k) => trade('BUY', l, k))}
+            </ul>
+          )}
+          {s.money.length > 0 && money(s.money)}
+          {quiet && <p className="text-t-caption text-ink-muted">{t('desk.logQuiet')}</p>}
+        </div>
+      </DeskBlock>
     )
-  // A PLACE BY ITS NAME IN HER LANGUAGE (2026-11-22 play-test: "Lisbon", "Setubal" on a Korean Report): the store's named port by its
-  // served CODE (portNameOf, the one reading of a port's name), else the served English name, else the code.
-  const placeName = (code: string | null, served: string | null) => (code && portByCode[code] ? portNameOf(portByCode, code) : (served ?? code))
-  const placeTitle = (p: ReportPlace) =>
-    p.kind === 'port'
-      ? (placeName(p.code, p.name) ?? t('desk.byPlace'))
-      : p.kind === 'voyage'
-        ? `${t('desk.voyageWord')} ${placeName(p.from, p.from_name) ?? '—'}→${placeName(p.to, p.to_name) ?? '—'}${p.day === null ? '' : ` ${formatRealDay(p.day)}`}`
-        : t('desk.earlier')
-
-  // EACH ROW'S SHARE AS A BAR (2026-11-23, slice 7): a section's or a place's served sum against the largest of its list, green in and red out,
-  // so the list is read by its bars before its figures. Drawn from the served sums; nothing is added up here.
-  const share = (d: number, all: readonly { ducats: number }[]) => {
-    const most = Math.max(0, ...all.map((x) => Math.abs(x.ducats)))
-    return <Bar pct={most > 0 ? (Math.abs(d) / most) * 100 : 0} tone={d > 0 ? 'success' : d < 0 ? 'danger' : 'neutral'} />
   }
-  const section = (s: ReportSection) => (
-    <SummaryRow
-      key={s.id}
-      title={t(SECTION_KEYS[s.id])}
-      icon={SECTION_ICONS[s.id]}
-      figure={<Figure value={formatDucatsDelta(s.ducats)} tone={tone(s.ducats)} />}
-      meter={share(s.ducats, r.sections)}
-      onClick={() => setOpen({ kind: 'section', id: s.id })}
-      data-testid={`report-section-${s.id}`}
-    />
-  )
-  const place = (p: ReportPlace, i: number) => (
-    <SummaryRow
-      key={`${p.kind}-${i}`}
-      title={placeTitle(p)}
-      figure={<Figure value={formatDucatsDelta(p.ducats)} tone={tone(p.ducats)} />}
-      meter={share(p.ducats, r.places)}
-      onClick={() => setOpen({ kind: 'place', index: i })}
-      data-testid={`report-place-${p.kind}-${i}`}
-    />
-  )
 
-  const openSection = open?.kind === 'section' ? (r.sections.find((s) => s.id === open.id) ?? null) : null
-  const openPlaceIndex = open?.kind === 'place' ? open.index : -1
-  const openPlace = openPlaceIndex >= 0 ? (r.places[openPlaceIndex] ?? null) : null
+  // the stops under the day each happened on, in the served order (newest first): one date stands once per group
+  const days: { day: string; stops: ReportLogStop[] }[] = []
+  for (const s of page.stops) {
+    const day = dayOf(s.at)
+    const last = days[days.length - 1]
+    if (last && last.day === day) last.stops.push(s)
+    else days.push({ day, stops: [s] })
+  }
 
   return layout({
     testid: 'desk-report',
-    sideHint: hint(),
     list: (
-      <>
-        <div data-testid="report-spans">
-          <Segmented<Span> segments={SPANS} value={span} onChange={setSpan} label={t('desk.reportSpans')} fill />
-        </div>
-        <div className="mt-3 flex min-w-0 items-baseline justify-between gap-3">
-          <span className="text-t-caption text-ink-faint">{t('desk.profit')}</span>
-          <span data-testid="report-total">
-            <Figure value={formatDucatsDelta(r.total)} tone={tone(r.total)} size="hero" />
-          </span>
-        </div>
-        <GroupHeading className="mt-3">{t('desk.bySection')}</GroupHeading>
-        <ScrollPane className="max-h-[13rem] lg:max-h-none" data-testid="report-sections">
-          <div className="flex flex-col gap-1.5">
-            {r.sections.map(section)}
-            {/* a door, not a card: the record by day, week and month is a page of its own, and sits in this scrolling list so the face stays one glass tall at 390 px (tests/onepage.spec.ts) */}
-            <SummaryRow title={t('stats.yourHistory')} onClick={() => setOpen({ kind: 'history' })} data-testid="report-history" />
+      <div className="flex min-w-0 flex-col gap-3" data-testid="report-log" data-page={at}>
+        {(hasOlder || hasNewer) && (
+          <div className="flex items-center gap-2" data-testid="log-pager">
+            <Button variant="secondary" size="sm" onClick={newer} disabled={!hasNewer || asking} data-testid="log-newer">
+              {t('history.newer')}
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => void older()} disabled={!hasOlder || asking} data-testid="log-older">
+              {t('history.older')}
+            </Button>
           </div>
-        </ScrollPane>
-      </>
+        )}
+        {page.stops.length === 0 ? (
+          <Empty>{t('desk.logNone')}</Empty>
+        ) : (
+          days.map((d) => (
+            <Fragment key={d.day}>
+              <GroupHeading>
+                <span data-testid="log-day">{d.day}</span>
+              </GroupHeading>
+              {d.stops.map(stop)}
+            </Fragment>
+          ))
+        )}
+        {/* a refused older page says so UNDER the list: the pager at the list's head does not move under the press */}
+        {refused && (
+          <Note tone="danger" code={refused.code} figures={refused.figures}>
+            {t('desk.logFailed')}
+          </Note>
+        )}
+      </div>
     ),
-    main: (
-      <>
-        <GroupHeading>{t('desk.byPlace')}</GroupHeading>
-        <ScrollPane className="max-h-[10rem] lg:max-h-none" data-testid="report-places">
-          {nothing ? (
-            // no place has moved money yet: the well's one line. Not the drawn anchor of visual pass 2: its disc made the face 738 px in a
-            // 715-px Sheet at 390, and this face stays one glass tall (tests/onepage.spec.ts, tests/consistency.spec.ts)
-            <Empty>{t('desk.reportNothing')}</Empty>
-          ) : (
-            <div className="flex flex-col gap-1.5">{r.places.map(place)}</div>
-          )}
-        </ScrollPane>
-        {bars.length > 0 && (
-          <SignedBars
-            bars={bars}
-            label={t('desk.reportByDay')}
-            className="mt-3"
-            data-testid="report-bars"
-          />
-        )}
-        {open?.kind === 'history' && (
-          <DetailPage title={t('stats.yourHistory')} onClose={() => setOpen(null)} data-testid="report-history-page">
-            <HistoryChart what="me" title={t('stats.yourHistory')} lines={companyLines(t)} data-testid="history-me" />
-          </DetailPage>
-        )}
-        {openSection !== null && (
-          <DetailPage
-            title={t(SECTION_KEYS[openSection.id])}
-            figure={<Figure value={formatDucatsDelta(openSection.ducats)} tone={tone(openSection.ducats)} />}
-            onClose={() => setOpen(null)}
-            data-testid={`report-section-${openSection.id}-page`}
-          >
-            {lines(openSection.lines)}
-          </DetailPage>
-        )}
-        {openPlace !== null && (
-          <DetailPage
-            title={placeTitle(openPlace)}
-            figure={<Figure value={formatDucatsDelta(openPlace.ducats)} tone={tone(openPlace.ducats)} />}
-            onClose={() => setOpen(null)}
-            data-testid={`report-place-${openPlace.kind}-${openPlaceIndex}-page`}
-          >
-            {lines(openPlace.lines)}
-          </DetailPage>
-        )}
-      </>
-    ),
+    main: null,
   })
 }
