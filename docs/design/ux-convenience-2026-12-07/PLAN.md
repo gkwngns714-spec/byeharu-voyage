@@ -75,4 +75,4 @@ Drag and drop, floating windows, right-click menus; forced middle steps before s
 
 ## Two computers
 
-The home PC's lead is building rows 402-405 the same day. Row 406 is built from PC 디폴리스 unless the queue says otherwise. Both touch Trade (`command/buysell/*`) and HQ: small PRs, rebase on origin/main before every push, the later PR adapts. State of each leg: the row-406 line at the top of `docs/WORK_QUEUE.md`.
+Owner, 2026-12-07: the HOME PC builds row 406 ("don't start here, i will tell the pc on other side to start"); PC 디폴리스 wrote the plan and built nothing. Rows 402-405 are built there the same day. Both touch Trade (`command/buysell/*`) and HQ: small PRs, rebase on origin/main before every push, the later PR adapts. State of each leg: the row-406 line at the top of `docs/WORK_QUEUE.md`.
