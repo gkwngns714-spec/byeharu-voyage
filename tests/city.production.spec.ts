@@ -54,7 +54,7 @@ async function move(page: Page, cell: string, qty: number, word: RegExp) {
   await page.waitForTimeout(250)
   const before = await list.boundingBox()
   await page.getByTestId(cell).click()
-  const tray = page.getByTestId('storage-tray')
+  const tray = page.getByTestId('good-panel')
   await expect(tray).toBeVisible()
   await page.waitForTimeout(400)
   expect(await list.boundingBox(), `opening ${cell} moved the columns`).toEqual(before)

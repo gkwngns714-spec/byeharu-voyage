@@ -24,7 +24,7 @@ import path from 'node:path'
 const ROOT = path.resolve(process.cwd())
 const SRC = path.join(ROOT, 'src')
 // lib/i18n/dict holds nearly all player text since the i18n move, and was not swept until 2026-11-03 ("water {water} t" shipped in two dicts).
-const SWEPT = ['features', 'app', 'components/ui', 'domain', 'lib/format', 'lib/i18n/dict', 'live', 'store'].map((d) =>
+const SWEPT = ['features', 'app', 'components/ui', 'components/goods', 'domain', 'lib/format', 'lib/i18n/dict', 'live', 'store'].map((d) =>
   path.join(SRC, d),
 )
 

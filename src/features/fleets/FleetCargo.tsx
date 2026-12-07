@@ -1,4 +1,4 @@
-import { CargoRows } from '../../components/ui'
+import { CargoRows } from '../../components/goods'
 import { useWorld } from '../../live/worldStore'
 import { fleetCargo, type Hulls } from '../../domain/fleet'
 import { FleetHold } from './FleetHold'
