@@ -130,6 +130,8 @@ import type {
   Watchlist,
   PlanLine,
   Holdings,
+  CargoMove,
+  CargoRead,
   History,
   HistoryPeriod,
   HistoryWhat,
@@ -971,6 +973,19 @@ export function cmdSellStored(portId: string, goodId: string, qty: number | null
 /** 0548: the same sale run and rolled back by the server: its figures before the press (`estimate`). Nothing moves. */
 export function cmdPreviewSellStored(portId: string, goodId: string, qty: number | null): Promise<RpcResult<StoredSale>> {
   return call<StoredSale>('cmdPreviewSellStored', [portId, goodId, qty, true])
+}
+
+/** 0562 (owner row 406, Leg 2): everything her company holds and what it is worth: her purse, each fleet's hold, each city's Storage,
+ *  her ships, and Worth. ONE read when the Cargo tab opens (values at each city's bid now; no quote is walked). */
+export function worldCargo(): Promise<RpcResult<CargoRead>> {
+  return call<CargoRead>('worldCargo')
+}
+
+/** 0562: move cargo from one of her fleets to another lying in the same port. Free, at once; the cost goes with the units. `qty` null:
+ *  all she carries of it. The taker takes what fits. Refused in the move's own words (E_SAME_FLEET, E_NO_SUCH_FLEET, E_NOT_DOCKED,
+ *  E_NOT_SAME_PORT, E_NO_SUCH_GOOD, E_NO_QTY, E_NO_CARGO, E_HOLD_FULL). */
+export function cmdMoveCargo(fromFleetId: string, toFleetId: string, goodId: string, qty: number | null): Promise<RpcResult<CargoMove>> {
+  return call<CargoMove>('cmdMoveCargo', [fromFleetId, toFleetId, goodId, qty])
 }
 
 /** 0481: she has read the away report: each job's tallies start again. */
