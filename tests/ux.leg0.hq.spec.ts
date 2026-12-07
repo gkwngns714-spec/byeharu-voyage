@@ -9,7 +9,7 @@ import { SECOND_FLEET_SQL } from './twoFleets.fixture'
 // The faults seen in the running game, held on the world they were seen on (the lit HQ world with a second fleet), on a phone
 // (390×844) and a desk (1440×900):
 //   H1  ASSIGN'S FOOT COVERS NOTHING: it stands at the sheet's end; Repeat / Once / Runs take a press.
-//   H2  ASSIGN IS SAID, AND THE VIEW IS HER ROW: one line names the fleet; her row is on the glass.
+//   H2  ASSIGN IS SAID, AND THE VIEW IS HER ROW: one line ("Job set"), and her row, which names her, is on the glass.
 //   H3  HER SHEET'S BILL DRAWS NO EMPTY TABLE: "Each / Total" stand only over a figure.
 //   H4  CHANGE OPENS ASSIGN AT ITS HEAD, under her own row.
 //   F1  (phone) A FLEET PRESSED SHOWS IT WHERE SHE PRESSED: her picture's mark turns; the page is not moved (fleets.design law h).
@@ -84,7 +84,7 @@ for (const size of SIZES) {
       await go.evaluate((e) => e.scrollIntoView({ block: 'center' }))
       await expect(go).toBeEnabled()
       await go.click()
-      await expect(page.getByTestId('trade-toast'), 'the job set was not said').toHaveText('Gaivota: job set', { timeout: 60_000 })
+      await expect(page.getByTestId('trade-toast'), 'the job set was not said').toHaveText('Job set', { timeout: 60_000 })
       await expect(page.getByTestId('hq-sheet-assign')).toHaveCount(0)
       const glass = await glassOf(page)
       await expect.poll(async () => { const b = await hers.boundingBox(); return b !== null && b.y >= glass.top && b.y + b.height <= glass.bottom }, { message: 'her row is not on the glass after Assign' }).toBe(true)

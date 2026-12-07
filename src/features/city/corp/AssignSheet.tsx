@@ -229,8 +229,9 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
       ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted, ...settings }, key)
     }
     if (ok) {
-      // said in one line, and her row is where the view lands (jobSaid.ts)
-      useJobSaid.getState().say(t('corp.jobSet', { name: fleet.name }))
+      // said in one line, and her row is where the view lands (jobSaid.ts). The line does not name her: her own row, brought onto the
+      // glass under it, does, and HQ says a fleet's name once (tests/hq.join.spec.ts)
+      useJobSaid.getState().say(t('corp.jobSet'))
       stepBack()
       return showWorkerRow(fleet.id)
     }
@@ -474,7 +475,7 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
       if (r.ok) {
         useWorkEdits.getState().touch()
         await refresh()
-        useJobSaid.getState().say(t('corp.jobSet', { name: t('corp.party') }))
+        useJobSaid.getState().say(t('corp.jobSet'))
         stepBack()
         showWorkerRow(PARTY)
       } else setRefusal(r.refusal)
