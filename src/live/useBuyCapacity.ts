@@ -27,6 +27,7 @@ import { ok, worldBuyCapacity } from '../lib/rpc'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
 import type { BuyCapacityState, QtyBound } from '../lib/trade'
+import type { TKey } from '../lib/i18n'
 
 export type { BuyCapacityState }
 
@@ -46,6 +47,19 @@ function captionFor(boundBy: string): string {
     case 'purse': return 'your money'
     case 'at sea': return 'being at sea'
     default: return boundBy
+  }
+}
+
+/** WHY THE COUNT STOPS THERE, as the quantity control says it under its chips ("Max 34: the hold is full.", Stepper.tsx `why`): the
+ *  dictionary word of a served caption above; null for a caption with no word (the control then says "Max 34" alone). */
+export function boundWhy(binding: string | null | undefined): TKey | null {
+  switch (binding) {
+    case HOLD_BOUND: return 'ui.capHold'
+    case 'stock here': return 'ui.capStock'
+    case "today's trading limit": return 'ui.capDay'
+    case 'your money': return 'ui.capPurse'
+    case 'being at sea': return 'ui.capSea'
+    default: return null
   }
 }
 

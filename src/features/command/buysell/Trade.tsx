@@ -51,7 +51,7 @@ import { saleChoices } from './saleChoice'
 import { doneWords, type TradeDone } from './tradeDone'
 import { useTradeCity } from './tradeCity'
 import { TradeStatus } from './TradeStatus'
-import { TradeToast } from './TradeToast'
+import { TradeToast } from '../../../live/TradeToast'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE — THE MARKET IS A PLACE (2026-12-03, the port renewal; docs/design/renewal-2026-12-03/b-port.md, b-port.mock.html "Trade")
@@ -221,11 +221,13 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   }
   useLayoutEffect(() => {
     const a = anchor.current
-    anchor.current = null
-    const el = a ? rowOf(a.key) : null
-    if (!a || !el || !page.current) return
+    if (!a) return
+    // a row of another city's board is not drawn until that board is read: the place is held until it is, or another row is pressed
+    const el = a.key === picked ? rowOf(a.key) : null
+    if (a.key !== picked || el) anchor.current = null
+    if (!el || !page.current) return
     page.current.scrollTop += el.getBoundingClientRect().top - a.top
-  }, [picked])
+  }, [picked, rows])
   const pressGood = (r: TradeGoodRow) => {
     hold(r.code)
     if (!wide && picked === r.code) return back()
@@ -240,6 +242,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   }
   // A CARGO PLACE PRESSED: that city and that good, ready to sell
   const pressCargo = (code: string, good: string) => {
+    // ON A PHONE the good's own row opens far up the list and the hold's fold closes: the row is brought to the head of the glass, its
+    // amount and Sell under it (owner row 406, Leg 0: pressing "Here" left the view on other rows, the bill 600 px above it)
+    if (!wide && page.current) anchor.current = { key: good, top: page.current.getBoundingClientRect().top + 8 }
     setTripTo(null)
     pressCity(code)
     pickGood(good, 'sell')
@@ -279,6 +284,25 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
 
   // THE TOAST after a trade or a trip queued. A trip sent: she has left, the bill goes; a trade where she lies keeps it, for the next lot.
   const [toast, setToast] = useState<string | null>(null)
+  // NO DEAD END AFTER A SALE (owner row 406, Leg 0: on a phone the bill was left on "No cargo" with a dead Sell). Once the hold no longer
+  // carries the good just sold where she lies, its bill turns to Buy where the city sells it, and folds away where it does not. The desk
+  // moves on by its own rule (the effect above: a pick that is no longer valid is replaced).
+  const sold = useRef<string | null>(null)
+  useEffect(() => {
+    if (sold.current === null) return
+    if (picked !== sold.current || side !== 'sell') {
+      sold.current = null
+      return
+    }
+    // the board is being read again, or she still carries some: nothing to do yet
+    if (quay.market === undefined || (row !== null && row.units > 0)) return
+    sold.current = null
+    if (wide) return
+    if (row !== null && row.buy !== null) pickGood(row.code, 'buy')
+    else back()
+    // `back` is the layer's own press
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, side, row, wide, pickGood, quay.market])
   const clearToast = useCallback(() => setToast(null), [])
   // ONLY ITS OWN BILL GOES (PR #907, tests/map.shipFullPath.spec.ts at 390): a trip is queued after its press, on the wire; by the time it
   // lands the player may have opened another city's good, and the fold that `back` closes is THAT bill. So a trip that lands folds the
@@ -286,6 +310,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const openBill = useRef<string | null>(null)
   const done = (d: TradeDone, from: string) => {
     setToast(doneWords(t, d, (c) => portNameOf(portByCode, c)))
+    if (d.side === 'sell' && d.sailTo === null && picked !== null) sold.current = picked
     // a refused trip did not leave: its bill stays, with the server's reason on it
     // THE SAME GOOD'S BILL, wherever it now stands (CI 2026-12-06, desk.plan @390): the bill's key names her city, and the trip sent moves
     // the city in hand (she is bound for the next stop) before this lands, so the key changed under the same bill and it stayed open over
@@ -320,6 +345,15 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         </Button>
       </div>
     ) : undefined
+  // the most a trip bought here may load, as served for the sale in hand (the best sale's own count, or the far sale's)
+  const tripMost =
+    tripNow && tripSale
+      ? tripNow.sellAt === tripSale.port && tripSale.units != null
+        ? { units: tripSale.units, purse: tripSale.need != null }
+        : tripSale.far && tripNow.sellAt === tripSale.far.port && tripSale.far.units != null
+          ? { units: tripSale.far.units, purse: false }
+          : null
+      : null
   const billKey = billRow && city ? `${city}:${billRow.code}:${side}:${here && !tripNow ? 'here' : 'trip'}:${tripNow?.sellAt ?? ''}` : null
   useLayoutEffect(() => {
     openBill.current = billKey
@@ -343,6 +377,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         market={billRow.row}
         docked={here && !tripNow}
         sellAt={tripNow?.sellAt ?? null}
+        most={tripMost}
         noGain={side === 'buy' && sale !== undefined && !sale.pays && !sale.short}
         trip={trip}
         choices={choices}
@@ -375,11 +410,17 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   )
 
   // ── THE FLEET IN HAND (TradeFleet.tsx): one chip or strip however many fleets; with more than one it opens her fleets in place ──
+  // ANOTHER FLEET CHOSEN: the market is hers, where she lies (owner row 406, Leg 0: a city pressed for one fleet stayed in hand for
+  // the next, so a fleet lying in Lisbon read Setubal's board and was offered Buy & sell there). The good in hand is let go with it.
+  const chooseFleet = (id: string) => {
+    if (id !== fleet.id) setFocus(null)
+    onFleet(id)
+  }
   const fold = useFleetFold()
   const many = fleets.length > 1
   const head = <FleetHead fleet={fleet} state={stateOf(fleet)} many={many} open={fold.open} onPress={fold.press} wide={wide} />
   const fleetList =
-    many && fold.open ? <FleetList fleets={fleets} fleet={fleet} stateOf={stateOf} onChoose={(id) => fold.choose(() => onFleet(id))} /> : null
+    many && fold.open ? <FleetList fleets={fleets} fleet={fleet} stateOf={stateOf} onChoose={(id) => fold.choose(() => chooseFleet(id))} /> : null
   // PHONE: the picture with her chip at its foot
   const picture = wide ? (
     scene

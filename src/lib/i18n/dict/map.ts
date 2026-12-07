@@ -128,7 +128,7 @@ export const mapDict = defineDict({
     thisLap: 'This lap',
     anchored: 'Anchored',
     boundFor: 'Bound for',
-    arrivesIn: 'Arrives in',
+    arrivesIn: 'Arrives',
     sailed: 'Sailed',
     atSea: 'At sea',
     supplies: 'Supplies',
