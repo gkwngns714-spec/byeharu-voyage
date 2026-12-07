@@ -686,12 +686,14 @@ function GoodRow({ r, side, sale, bidAt, open, onPress, basket }: { r: TradeGood
   const mastered = useMasteryLevels().mastered(r.code)
   const buys = side === 'buy' && r.buy !== null
   return (
-    <div className={`flex min-w-0 items-start gap-2 ${open ? '' : 'border-b border-edge'}`}>
+    // UNDER 360 PX THE ADD PRESS TAKES ITS OWN LINE under the row, at the right (small.screens @320: beside the sale it left the name and
+    // price 45 px, and "Buy 48.5 98%" broke over two lines)
+    <div className={`flex min-w-0 items-start gap-2 max-[359px]:flex-wrap ${open ? '' : 'border-b border-edge'}`}>
       <button
         type="button"
         aria-expanded={open}
         onClick={onPress}
-        className="flex min-h-15 min-w-0 flex-1 items-start gap-3 py-2 text-left"
+        className="flex min-h-15 min-w-0 flex-1 items-start gap-3 py-2 text-left max-[359px]:basis-full"
         data-testid="trade-good"
         data-good={r.code}
         data-buy={r.buy !== null || undefined}
@@ -731,7 +733,7 @@ function GoodRow({ r, side, sale, bidAt, open, onPress, basket }: { r: TradeGood
         )}
         {!basket && <FoldMark className={`mt-3.5 text-ink-muted ${open ? 'rotate-90' : ''}`} />}
       </button>
-      {basket && r.buy !== null && <AddPress r={r} basket={basket} className="mt-2" />}
+      {basket && r.buy !== null && <AddPress r={r} basket={basket} className="mt-2 max-[359px]:mt-0 max-[359px]:mb-2 max-[359px]:ml-auto" />}
     </div>
   )
 }

@@ -5,7 +5,8 @@ import { openGood } from './deskMap.fixture'
 // THE BEST SALE FROM HERE, ON EACH GOOD (2026-12-03, the port renewal) AND THE ROUTES TAB FOLDED IN (X3).
 //
 //   1. The "From here" line of three harbour tiles is gone with the old desk: each good's row (phone) or crate (desk) names its own best
-//      sale from the city in hand (world.best_sales: the profit, the harbour, the time), and the goods stand best sale first. Pressed, the
+//      sale from the city in hand (world.best_sales: the profit, the harbour, the time); since Leg 1 (owner row 406) the Buy face stands
+//      the cheap goods first, not the best sale first (ux.leg1.trade holds that order). Pressed, the
 //      good's bill opens THAT trip: sold at that harbour (its sell-at choice lit) at the same profit, to the coin.
 //   2. X3: the Menu has no Routes; an old /routes link opens the Trade desk; the world's lanes stand at /lanes, behind a row on
 //      Stats > Markets, with the Stats cell lit there.
@@ -17,7 +18,7 @@ test.beforeEach(async ({ request, baseURL }) => {
 })
 
 for (const size of [PHONE, { width: 1280, height: 800 }]) {
-  test(`the best sale from here at ${size.width}: named on each good, best first, pressed opens that trip at its profit`, async ({ page }) => {
+  test(`the best sale from here at ${size.width}: named on each good, pressed opens that trip at its profit`, async ({ page }) => {
     test.setTimeout(420_000)
     await page.setViewportSize(size)
     await page.goto('command')
@@ -26,13 +27,12 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     const paying = face.locator('[data-testid="trade-good"][data-buy]:has([data-testid="trade-good-sale"] .text-success)')
     await expect(paying.first()).toBeVisible({ timeout: 90_000 })
 
-    // BEST FIRST: the paying goods stand in falling profit, before any good whose sale does not pay
+    // EACH PAYING GOOD NAMES ITS BEST SALE (its profit). (The goods no longer stand best sale first: owner row 406, Leg 1 orders the Buy
+    // face by the price against its usual, the cheap ones first under "Good buys"; tests/ux.leg1.trade.spec.ts holds that order.)
     const figure = (t: string) => Number(t.replace(/[^0-9.−-]/g, '').replace('−', '-'))
     const profits = (await paying.locator('[data-testid="trade-good-sale"] .text-success').allInnerTexts()).map(figure)
     expect(profits.length).toBeGreaterThan(0)
-    for (let i = 1; i < profits.length; i++) expect(profits[i], 'the goods are not best sale first').toBeLessThanOrEqual(profits[i - 1])
-    const order = await face.locator('[data-testid="trade-good"][data-buy]').evaluateAll((els) => els.map((e) => !!e.querySelector('[data-testid="trade-good-sale"] .text-success')))
-    expect(order.indexOf(false) === -1 || order.lastIndexOf(true) < order.indexOf(false), 'a good that pays stands after one that does not').toBe(true)
+    for (const p of profits) expect(p, 'a paying good names no profit').toBeGreaterThan(0)
 
     // PRESSED: that trip, sold at the named harbour, at the same profit
     const good = paying.nth(Math.min(1, profits.length - 1))
