@@ -1,0 +1,16 @@
+-- ROLLBACK DRAFT for 0559 (HQ is read with less work). NOT a migration and NOT run by anything: the owner's, forward only.
+-- 0559 changes no answer, no row, no knob and no grant: there is nothing to undo in the data, and no client reads anything new.
+-- If it must go (a read answers differently, or slower), the NEXT migration (prod head + 1) is a file that
+--   1. reverses the six hunks, each found once in the live body (0559's own `new` text back to its `old`; the texts are in
+--      supabase/migrations/20260818000559_hq_is_read_with_less_work.sql, the rows of hunks_0559):
+--        public.hq_board_for(uuid)       1: the line "from (select case when public.sea_courses_on() then public.sale_lines(...) end as x offset 0) l"
+--                                           and its comment line above it, back to the line without "offset 0"
+--        public.sea_judge(integer,numeric,text[],integer,integer,integer,integer)
+--                                        1-3: each "(select public.sea_refusal(..., l.z, null, ...) from (select (<the lot's seas>) as z offset 0) l
+--                                           where l.z is not null)" back to "public.sea_refusal(..., (<the lot's seas>), null, ...)"
+--                                        4: ") as x offset 0) r" and its comment line back to ") as x) r"
+--        public.player_progress(uuid)    1: the two reads (her ledger joined to its events once; her events once) back to the five
+--   2. asserts: no hunk left, each body equal to its pre-0559 text (after 0553: public.sea_judge is plpgsql, its body the same words), no other
+--      function or knob moved, and the same probe as 0559's (six answers the same before and after).
+-- A PART MAY BE TAKEN BACK ALONE: the three bodies do not depend on one another.
+-- CHECK FIRST, read only: scripts/ops/harness/hq-fast/after-check-0559.sql (`live`, the calls, the time).

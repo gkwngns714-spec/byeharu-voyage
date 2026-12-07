@@ -117,6 +117,8 @@ export const deskDict = defineDict({
     /** the ship panel's crew: aboard, and the room for more (finding 15) */
     crewRoom: '{n} · room {max}',
     crewShort: 'Hire {n} more',
+    /** Trade, where the trip's press was: a docked fleet short of crew cannot sail (the server's own "Crew 7 / 8") */
+    cantSailCrew: 'Crew {have} / {need}',
     yourShips: 'Ships',
     waveResistance: 'Wave resistance',
     reachOk: '{port} · in reach',

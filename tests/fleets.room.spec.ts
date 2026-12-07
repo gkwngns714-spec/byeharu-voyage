@@ -37,7 +37,7 @@ test('dark: the room says it is not open and offers no press; the fleet shows he
   // 2026-11-22 second play-test: the next place only, by level or by price, not the whole ladder
   // slice 5 (2026-11-23): the room is two bars; the next step is its marks, the level and the price ("Next:", "or", "Price" and "max 6" left the glass)
   await expect(room.getByTestId('fleet-room-fleet').getByTestId('fleet-room-next')).toContainText('Trading level 1 / 3')
-  await expect(room.getByTestId('fleet-room-fleet').getByTestId('fleet-room-next')).toContainText('60,000')
+  await expect(room.getByTestId('fleet-room-fleet').getByTestId('fleet-room-next')).toContainText('20,000')
   await expect(room.getByTestId('fleet-room-fleet').getByTestId('fleet-room-have')).toContainText('1 / 2')
   // the most there is is the bar's length: one segment a place, six of them, two lit (the bar's name still says "max 6")
   const fleetBar = room.getByTestId('fleet-room-fleet').getByRole('meter')
@@ -77,7 +77,7 @@ test('dark: the room says it is not open and offers no press; the fleet shows he
   await expect(page.getByTestId('fleet-row').first()).toContainText('Armada de Sao Vicente')
 })
 
-test('lit: one Buy stands on the price she can pay, and a press opens room for a third ship', async ({ page, request, baseURL }) => {
+test('lit: a Buy stands on each price she can pay, and two presses open room for a third ship', async ({ page, request, baseURL }) => {
   test.setTimeout(480_000)
   test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
   await serveWorldImage(page, await lit())
@@ -87,8 +87,8 @@ test('lit: one Buy stands on the price she can pay, and a press opens room for a
   await expect(room.getByTestId('fleet-room-dark')).toHaveCount(0)
   const ships = room.getByTestId('fleet-room-ship')
   await expect(ships.getByTestId('fleet-room-have')).toContainText('1 / 2')
-  // a founding purse covers the first ship step (10,000) and not the first fleet step (60,000): one Buy, on the ships
-  await expect(room.getByTestId('fleet-room-buy')).toHaveCount(1)
+  // a founding purse (40,000) covers the first ship step (10,000) and, since 0556, the first fleet step (20,000; it was 60,000): two Buys
+  await expect(room.getByTestId('fleet-room-buy')).toHaveCount(2)
   // TWO PRESSES (review 2026-12-06): the first arms it ("Confirm") and spends nothing; the second buys and says so
   await ships.getByTestId('fleet-room-buy').click()
   await expect(ships.getByTestId('fleet-room-buy')).toHaveAttribute('data-armed', 'true')
@@ -101,13 +101,13 @@ test('lit: one Buy stands on the price she can pay, and a press opens room for a
 })
 
 // THE ROOM CARD, LIT, AS SHIPPED (0370: fleet_room_bite true, fleet_hard_max 6), ON A PHONE AND ON A WIDE SCREEN, IN ENGLISH AND IN KOREAN. No patch: this is the world a player
-// gets. The fleet ladder is the way to SIX fleets (the free two, Trading 3, Trading 6, 60,000 and 1,000,000); since the 2026-11-22 second play-test the card says what she
+// gets. The fleet ladder is the way to SIX fleets (the free two, Trading 3, Trading 6, then 20,000, 150,000 and 600,000: 0556, owner row 403; 60,000 and 1,000,000 before); since the 2026-11-22 second play-test the card says what she
 // has, the most there is, and the NEXT place only: the level or the price that opens it. A locked level step reads HAVE / NEED (2026-11-15, owner: requirements as
 // have / need): a new company's Trading is 1, so "Trading level 1 / 3".
 const ROOM_WORDS = {
   // slice 5 (2026-11-23): the have is the bar's figure and the most is the bar's length (its name says it); the next step is a level and a price as marks
-  en: { have: '1 / 2', top: 'max 6', next: 'Trading level 1 / 3', price: '60,000', notOpen: 'Not open yet', buy: 'Buy' },
-  ko: { have: '1 / 2', top: '최대 6', next: '교역 레벨 1 / 3', price: '60,000', notOpen: '아직 안 열림', buy: '구매' },
+  en: { have: '1 / 2', top: 'max 6', next: 'Trading level 1 / 3', price: '20,000', notOpen: 'Not open yet', buy: 'Buy' },
+  ko: { have: '1 / 2', top: '최대 6', next: '교역 레벨 1 / 3', price: '20,000', notOpen: '아직 안 열림', buy: '구매' },
 } as const
 
 for (const glass of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
@@ -115,7 +115,7 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1280, height: 800 }])
     test.describe(`the room card as shipped, ${glass.width}px ${lang}`, () => {
       test.use({ viewport: glass, locale: lang === 'ko' ? 'ko-KR' : 'en-US' })
 
-      test('lit: the fleet room says what she has, the most, and the next place by level or price; one Buy, nothing cut', async ({ page, request, baseURL }) => {
+      test('lit: the fleet room says what she has, the most, and the next place by level or price; a Buy on each price she can pay, nothing cut', async ({ page, request, baseURL }) => {
         test.setTimeout(480_000)
         test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
         await openFleets(page)
@@ -129,11 +129,13 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1280, height: 800 }])
         await expect(room.getByTestId('fleet-room-fleet').getByTestId('fleet-room-have')).toContainText(w.have)
         await expect(room.getByTestId('fleet-room-fleet').getByRole('meter')).toHaveAttribute('aria-label', new RegExp(w.top))
         await expect(room.getByTestId('fleet-room-fleet').getByRole('meter')).toHaveAttribute('aria-valuemax', '6')
-        // a founding purse pays the first ship step only: one Buy on the card, in her language
-        await expect(room.getByTestId('fleet-room-buy')).toHaveCount(1)
+        // a founding purse (40,000) pays the first ship step (10,000) and, since 0556, the first fleet step (20,000): two Buys, in her language
+        await expect(room.getByTestId('fleet-room-buy')).toHaveCount(2)
+        const shipBuy = room.getByTestId('fleet-room-ship').getByTestId('fleet-room-buy')
+        await expect(room.getByTestId('fleet-room-fleet').getByTestId('fleet-room-buy')).toContainText('20,000')
         // the price is the press (renewal 2026-12-03, b-port.mock.html "+ Ship 10,000"): it names the place and its price, and is read as Buy
-        await expect(room.getByTestId('fleet-room-buy')).toHaveAccessibleName(new RegExp(`^${w.buy} `))
-        await expect(room.getByTestId('fleet-room-buy')).toContainText('10,000')
+        await expect(shipBuy).toHaveAccessibleName(new RegExp(`^${w.buy} `))
+        await expect(shipBuy).toContainText('10,000')
         // nothing in the card is clipped, cut with dots, or pushed off the glass
         const cut = await room.evaluate((el) => [...el.querySelectorAll('span, li')].filter((n) => n.scrollWidth > n.clientWidth + 1 || (n.textContent ?? '').includes('…')).length)
         expect(cut, 'a step of the room card is cut').toBe(0)

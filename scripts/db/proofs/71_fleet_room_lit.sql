@@ -32,6 +32,11 @@ declare
   v_src   text;
   i       int;
 begin
+  -- 0556 moved fleet_room_prices to [20000, 150000, 600000] (proof 259 holds those). This proof was written for TWO prices, and what it
+  -- proves is the ladder's rule, not its figures: it sets the two it was written for, for this transaction.
+  update public.world_config set value = '[60000, 1000000]'::jsonb where key = 'fleet_room_prices';
+  v_p1 := (public.wc('fleet_room_prices') ->> 0)::bigint;
+  v_p2 := (public.wc('fleet_room_prices') ->> 1)::bigint;
   -- AS THE CHAIN LEFT IT
   if not public.fleet_room_on() or (select c.value from public.world_config c where c.key = 'fleet_room_bite') is distinct from 'true'::jsonb
      or public.wc_int('fleet_hard_max') <> 6 or exists (select 1 from public.house_room)

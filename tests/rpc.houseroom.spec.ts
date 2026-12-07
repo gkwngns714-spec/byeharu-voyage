@@ -60,9 +60,9 @@ test('dark: the room read says so, and the buying door refuses and takes nothing
     select count(*)::int as result from dark`)
   const before = await room()
   expect(before.on).toBe(false)
-  expect(before.fleets).toMatchObject({ used: 1, top: 6, free: 2, bought: 0, full: false, price: 60000 })
+  expect(before.fleets).toMatchObject({ used: 1, top: 6, free: 2, bought: 0, full: false, price: 20000 })
   expect(before.ships).toMatchObject({ used: 1, top: 7, free: 2, bought: 0, full: false, price: 10000 })
-  expect(before.fleets.steps.map((s) => (s.how === 'level' ? `${s.tracks.join('+')} ${s.level}` : s.price))).toEqual(['trading 3', 'trading 6', 60000, 1000000])
+  expect(before.fleets.steps.map((s) => (s.how === 'level' ? `${s.tracks.join('+')} ${s.level}` : s.price))).toEqual(['trading 3', 'trading 6', 20000, 150000, 600000])
   expect(before.ships.steps.filter((s) => s.how === 'level')).toHaveLength(5)
   expect(before.ships.steps.filter((s) => s.how === 'gold').map((s) => s.how === 'gold' && s.price)).toEqual([10000, 20000, 40000, 80000, 160000])
   for (const kind of ['FLEET', 'SHIP'] as const) {
@@ -89,7 +89,7 @@ test('a fleet takes a new name whatever the switch says; a bad or taken name is 
   expect(headline({ kind: 'ROOM_OPENED', payload: { kind: 'SHIP', step: 1, price: 10000, room: 3 } } as never, (code) => code)).toContain('10,000')
 })
 
-test('lit: a ship step is bought at the knob price, and a fleet step she cannot pay is refused with both figures', async () => {
+test('lit: a ship step and the first fleet step are bought at the knob prices, and a fleet step she cannot pay is refused with both figures', async () => {
   await db.callAs(`
     with lit as (update public.world_config set value = 'true'::jsonb where key = 'fleet_room_bite' returning 1)
     select count(*)::int as result from lit`)
@@ -106,12 +106,16 @@ test('lit: a ship step is bought at the knob price, and a fleet step she cannot 
   expect(after.ships).toMatchObject({ have: 3, ladder: 3, bought: 1, price: 20000 })
   expect(after.hulls.have).toBe(after.fleets.have * after.ships.have)
 
-  // the purse a company is founded with does not cover a fleet step
-  expect(after.purse).toBeLessThan(60000)
+  // 0556 (owner row 403): the first fleet step is 20,000 and a founding purse covers it; the second is 150,000 and it does not
+  expect(after.fleets.price).toBe(20000)
+  const fleetStep = await cmdBuyRoom('FLEET')
+  expect(fleetStep.ok && fleetStep.value).toMatchObject({ kind: 'FLEET', step: 1, price: 20000, purse: after.purse - 20000, fleet_max: 3 })
+  const left = after.purse - 20000
+  expect(left).toBeLessThan(150000)
   const short = await cmdBuyRoom('FLEET')
   expect(!short.ok && short.refusal.code).toBe('E_INSUFFICIENT_FUNDS')
-  if (!short.ok) expect(short.refusal.figures).toMatchObject({ have: after.purse, need: 60000, unit: 'ducats' })
-  expect((await room()).purse).toBe(after.purse)
+  if (!short.ok) expect(short.refusal.figures).toMatchObject({ have: left, need: 150000, unit: 'ducats' })
+  expect((await room()).purse).toBe(left)
 
   // the book carries the buy
   const ledger = await worldLedger(null, 50)
