@@ -88,7 +88,12 @@ export function PortProduction({
   const selectFleet = useCommandDraft((s) => s.selectFleet)
   const fleet = docked.find((f) => f.id === draftFleetId) ?? docked[0] ?? null
 
-  const read = useStorage(port.id, fleet?.id ?? null)
+  // A MOVE JUST SENT (owner row 406, Leg 0): the read is asked again at once (`moves`), and until its answer lands the two lists
+  // already show the move (`moved`: the count she confirmed, off one side and onto the other), so a good put into storage is not
+  // still listed in Cargo
+  const [moves, setMoves] = useState(0)
+  const [moved, setMoved] = useState<{ code: string; move: 'put' | 'take'; qty: number; from: unknown } | null>(null)
+  const read = useStorage(port.id, fleet?.id ?? null, moves)
   const forge = useForge(port.id)
   // STORAGE STAYS ON SCREEN WHILE ANOTHER FLEET'S CARGO IS ASKED FOR (header). React's own "previous answer" pattern.
   const [kept, setKept] = useState(read.view)
@@ -98,8 +103,18 @@ export function PortProduction({
   const [column, setColumn] = useState<Column>('storage')
   const [open, setOpen] = useState<Open | null>(null)
 
-  const stored = shed?.stored ?? []
-  const aboard = read.view?.aboard ?? []
+  const pendingMove = moved !== null && moved.from === read.view ? moved : null
+  const after = (list: readonly StoredGood[], side: 'put' | 'take'): StoredGood[] =>
+    pendingMove === null
+      ? [...list]
+      : list.flatMap((g) => {
+          if (g.good !== pendingMove.code) return [g]
+          const qty = g.qty + (pendingMove.move === side ? -pendingMove.qty : pendingMove.qty)
+          return qty > 0 ? [{ ...g, qty, tuns: g.tuns === undefined ? undefined : qty * g.bulk }] : []
+        })
+  // a stored line is taken from by a TAKE; a hold line by a PUT
+  const stored = after(shed?.stored ?? [], 'take')
+  const aboard = after(read.view?.aboard ?? [], 'put')
   // THE SUPPLIES ARE IN THE SAME HOLD (DESIGN C.3) and the bar counts them (`fleetHoldUsed`: goods and supplies), so the list says them too:
   // a goods-only list read "Cargo empty." under "4 / 180 tons" (the drive audit's D4, 2026-11-08). The same fold the Fleets page draws.
   const supplies = fleet ? fleetHoldBreakdown(fleet).provisionsT : 0
@@ -292,6 +307,10 @@ export function PortProduction({
           move={held.move}
           fleet={fleet}
           sides={held.move === 'take' ? <Sides move="take" onChange={(m) => pickMove(held.code, m)} /> : null}
+          onMoved={(qty) => {
+            setMoved({ code: held.code, move: held.move === 'put' ? 'put' : 'take', qty, from: read.view })
+            setMoves((n) => n + 1)
+          }}
           onClose={() => setOpen(null)}
         />
       )}
@@ -373,6 +392,7 @@ function MoveTray({
   move,
   fleet,
   sides,
+  onMoved,
   onClose,
 }: {
   code: string
@@ -382,6 +402,8 @@ function MoveTray({
   onBoard: number
   move: Exclude<Move, 'sell'>
   fleet: FleetView
+  /** The move landed: the count that went across. */
+  onMoved: (qty: number) => void
   /** A stored line's two sides (Take on board, Sell), over the count; null for a cargo line. */
   sides: ReactNode
   onClose: () => void
@@ -413,8 +435,10 @@ function MoveTray({
     void (async () => {
       const okay = await issue(fleet.id, text, null)
       setSending(false)
-      if (okay) onClose()
-      else setRefusal(useWorld.getState().refusal)
+      if (okay) {
+        onMoved(chosen)
+        onClose()
+      } else setRefusal(useWorld.getState().refusal)
     })()
   }
 
@@ -442,6 +466,10 @@ function MoveTray({
       }
     >
       {sides}
+      {/* WHOSE HOLD: the fleet this move loads or unloads, by name (owner row 406, Leg 0: the tray did not say) */}
+      <p className="text-t-label font-semibold text-ink" data-name="" data-testid="storage-tray-fleet">
+        {fleet.name}
+      </p>
       <Row label={t('inn.inStorage')} value={<Figure value={formatUnits(inStorage)} size="figure" />} />
       <Row label={t('inn.onBoard')} value={<Figure value={formatUnits(onBoard)} size="figure" />} />
 
@@ -454,7 +482,7 @@ function MoveTray({
           step={1}
           unit={t('trade.unitsUnit')}
           label={t('inn.unitsOf', { name })}
-          presets={there > 0 ? [{ label: t('inn.all'), value: there }] : undefined}
+          most="all"
           data-testid="storage-qty"
         />
       </div>
@@ -591,7 +619,7 @@ function SellTray({
           step={1}
           unit={t('trade.unitsUnit')}
           label={t('inn.unitsOf', { name })}
-          presets={inStorage > 0 ? [{ label: t('inn.all'), value: inStorage }] : undefined}
+          most="all"
           data-testid="storage-qty"
         />
       </div>

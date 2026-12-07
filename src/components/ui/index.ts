@@ -24,7 +24,7 @@ export { SectionColumns, Sheet, SheetSection } from './Sheet'
 //    opens — a back press, its own bounded scroll, the tab untouched behind. SectionFold is retired.
 export { DetailPage, SummaryRow } from './Detail'
 export { DetailFolds, FoldArea, FoldMark, InFold, Unfolded } from './Fold'
-export { FOLD, useFolds, useFoldSlot } from './foldPlace'
+export { FOLD, showFoldHead, useFolds, useFoldSlot } from './foldPlace'
 export { FLOAT_CARD_CLASS, JETTY_CARD_CLASS, SUMMARY_STACK_CLASS } from './cardStyles'
 export { TRAIL_FIGURE_CLASS } from './typography'
 export { useBackLayer } from './useBackLayer'
@@ -149,6 +149,7 @@ export { Button, type ButtonTone } from './Button'
 //     owner's gauge: the slider spans the STOCK and the server's ceiling is a tick on it.
 export { Field, FieldButton } from './Field'
 export { Stepper } from './Stepper'
+export { quantityOf, useQuantityMode, useRememberedQuantity, type QuantityMode } from './quantityMode'
 
 // 11. NOTE — one line, a tone, at most one action. The code goes to console.debug, never on screen.
 export { Note, type NoteTone } from './Note'

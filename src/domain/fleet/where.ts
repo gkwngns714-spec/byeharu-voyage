@@ -38,7 +38,7 @@
 // Pure: no React, no store, no clock (an instant is passed in).
 
 import type { LatLon } from '../../lib/geo'
-import { formatRealShort, instantMs, pointLabel } from '../../lib/format'
+import { formatArrival, instantMs, pointLabel } from '../../lib/format'
 import { getLocale, t } from '../../lib/i18n'
 
 /** What the rule reads — structural, so `FleetView`, a merchant's `TrafficFleet` and a harbour's
@@ -150,7 +150,7 @@ export function whereParts(w: Whereabouts, portName: (code: string) => string, n
       const place = boundForPiece(w, portName)
       const to: WherePiece[] = getLocale() === 'en' ? [t('domain.to'), place] : [place, t('domain.toSuffix')]
       if (nowMs === undefined) return to
-      return [...to, ` · ${w.etaMs !== null ? formatRealShort(w.etaMs - nowMs) : '—'}`]
+      return [...to, ` · ${formatArrival(w.etaMs, nowMs)}`]
     }
     case 'unplaced':
       return [w.status.toLowerCase()]

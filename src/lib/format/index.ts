@@ -46,6 +46,8 @@ export {
   formatRealDuration,
   formatRealShort,
   formatCountdown,
+  formatArrival,
+  formatArrivalIn,
   formatTimeLeft,
   formatTwoClocks,
   formatTripTime,
