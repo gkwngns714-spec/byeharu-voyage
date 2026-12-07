@@ -101,6 +101,9 @@ import type {
   ShipRolesView,
   SeaChoicesView,
   SeaChosen,
+  SeaChoiceKind,
+  SeaOrderSet,
+  SeaOrdersView,
   ShipRoleSet,
   ShipRole,
   FleetJobsReport,
@@ -898,6 +901,17 @@ export function worldSeaChoices(): Promise<RpcResult<SeaChoicesView>> {
 /** 0486: her pick of a choice's options, until her arrival. Dark E_NOT_IN_USE; closed E_TOO_LATE; not hers or not shown E_NO_CHOICE. */
 export function cmdSeaChoose(choiceId: string, option: string): Promise<RpcResult<SeaChosen>> {
   return call<SeaChosen>('cmdSeaChoose', [choiceId, option])
+}
+
+/** 0554: her fleet's standing answers at sea, at the stake this trip would set (`cargo`: what the plan buys, at cost; `danger`: the
+ *  course's worst water when the sheet knows it). Dark, or not her fleet: `{on: false}`. */
+export function worldSeaOrders(fleetId: string, cargo: number, danger: number | null): Promise<RpcResult<SeaOrdersView>> {
+  return call<SeaOrdersView>('worldSeaOrders', [fleetId, Math.max(0, Math.round(cargo)), danger])
+}
+
+/** 0554: keep her fleet's standing answer to one kind of sea choice. Dark E_NOT_IN_USE; a wrong answer E_BAD_ORDER. */
+export function cmdSeaOrder(fleetId: string, kind: SeaChoiceKind, option: string): Promise<RpcResult<SeaOrderSet>> {
+  return call<SeaOrderSet>('cmdSeaOrder', [fleetId, kind, option])
 }
 
 /** 0481: her fleets' standing jobs and what each did since she last read this. Dark: `{on: false}`. */

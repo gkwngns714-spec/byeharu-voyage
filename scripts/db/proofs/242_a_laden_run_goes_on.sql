@@ -1,5 +1,6 @@
 -- PROOF 242 - A LADEN RUN GOES ON  (migration 0504; docs/dev-log/2026-11-25-assign-fast.md)
--- @pass LD_FULL    a fixed run bought a full hold and lost her flagship before the sail; mended, the next tick sails her with that load, nothing bought, no refusal
+-- @pass LD_WHOLE   0555: a run that bought and whose SAIL was then refused (her flagship lost as the sail was written) is taken back whole: nothing bought, the job stopped on the sail's code
+-- @pass LD_FULL    a full hold bought by the run's own lines, her flagship lost before the sail; mended, the next tick sails her with that load, nothing bought, no refusal
 -- @pass LD_QUOTE   the same with jobs_wait_enabled and run_guard_enabled lit: not "nothing to buy" for ever
 -- @pass LD_PARTLY  room, coin and quay left: the plan buys as before
 -- @pass LD_PURSE   an empty purse and a part load: she goes on with what she has
@@ -34,26 +35,45 @@ begin
   update public.port_goods pg set stock_target = 1000000, stock = 1000000000, affinity = 0.25, demand = 1, drift = 0, season_mod = 0, glut = 0.5, glut_at = now(), haul = 1
    where pg.port_id = v_lis and pg.good_id = v_g;
   update public.port_goods pg set stock_target = 1000000 where pg.good_id = v_g and pg.port_id = (select h.id from public.ports h where h.code = 'SET');
-  -- the first sail order finds her flagship a wreck, as it is written
-  create function pg_temp.wreck_242() returns trigger language plpgsql as $f$
-  begin
-    update public.ships set durability = 0 where fleet_id = new.fleet_id and is_flagship;
-    return null;
-  end $f$;
-  create trigger wreck_242 after insert on public.orders for each row when (new.verb = 'SAIL') execute function pg_temp.wreck_242();
   if (cmd.set_fleet_job(v_f, 'fixed', jsonb_build_object('good', v_c, 'buy', 'LIS', 'sell', 'SET'))->>'ok')::boolean is not true then
     raise exception 'LD_FULL: the door refused the job';
   end if;
 
-  -- LD_FULL
-  call public.tick_fleet_jobs(false);
+  -- LD_WHOLE (0555): the first sail order finds her flagship a wreck, as it is written. The run bought and its SAIL was refused: the door takes
+  -- the whole run back (cmd.issue_lines), so nothing is bought and the job stops at once on the sail's code. Before 0555 the cargo stood
+  -- (LD_FULL's old scene was this run). Taken back by its own sub-transaction.
+  begin
+    create function pg_temp.wreck_242() returns trigger language plpgsql as $f$
+    begin
+      update public.ships set durability = 0 where fleet_id = new.fleet_id and is_flagship;
+      return null;
+    end $f$;
+    create trigger wreck_242 after insert on public.orders for each row when (new.verb = 'SAIL') execute function pg_temp.wreck_242();
+    call public.tick_fleet_jobs(false);
+    select * into v_j from public.fleet_jobs j where j.fleet_id = v_f;
+    if coalesce(public.fleet_cargo_qty(v_f, v_c), 0) <> 0 or (select p.ducats from public.players p where p.id = v_a) <> 5000000
+       or exists (select 1 from public.orders o where o.fleet_id = v_f) or v_j.paused_reason is distinct from 'E_FLAGSHIP_DISABLED'
+       or (select f.status from public.fleets f where f.id = v_f) <> 'DOCKED' then
+      raise exception 'LD_WHOLE: a run that bought and could not sail was not taken back whole: % aboard, job %, orders %', public.fleet_cargo_qty(v_f, v_c), to_jsonb(v_j),
+        (select jsonb_agg(jsonb_build_array(o.raw_text, o.status, o.error_code) order by o.seq) from public.orders o where o.fleet_id = v_f);
+    end if;
+    raise notice 'PASS: LD_WHOLE - nothing aboard, the purse whole, no order left; the job stopped on %', v_j.paused_reason;
+    raise exception using errcode = 'ZP242', message = 'undo';
+  exception when sqlstate 'ZP242' then null;
+  end;
+
+  -- LD_FULL: her hold filled by the run's own lines before its SAIL (the plan's, through the door, as her), then her flagship lost before the
+  -- sail. (Until 0555 the scene was one run whose SAIL was refused with the cargo aboard; the door now takes such a run back, LD_WHOLE.)
+  v_p := public.fleet_job_plan(v_f);
+  v_p := cmd.issue_lines(v_f, (select jsonb_agg(l.v order by l.i) from jsonb_array_elements(v_p->'lines') with ordinality l(v, i)
+                                where l.i < (select min(x.i) from jsonb_array_elements(v_p->'lines') with ordinality x(v, i) where x.v->>'text' like 'SAIL %')), null);
+  update public.ships set durability = 0 where fleet_id = v_f and is_flagship;
   v_q := public.fleet_cargo_qty(v_f, v_c);
-  if v_q < 1 or not exists (select 1 from public.orders o where o.fleet_id = v_f and o.verb = 'SAIL' and o.error_code = 'E_FLAGSHIP_DISABLED')
+  if v_q < 1 or public.fleet_unfit(v_f)->>'code' is distinct from 'E_FLAGSHIP_DISABLED'
      or (public.fleet_buy_capacity(v_f, v_g)->>'max_qty')::numeric >= 1 then
-    raise exception 'LD_FULL: the scene is not a full hold and a refused sail (% aboard, %)', v_q, public.fleet_buy_capacity(v_f, v_g);
+    raise exception 'LD_FULL: the scene is not a full hold and a flagship lost before the sail (% aboard, %, %)', v_q, public.fleet_buy_capacity(v_f, v_g), left(v_p::text, 300);
   end if;
   call public.tick_fleet_jobs(false);   -- she waits for her repair (0500)
-  drop trigger wreck_242 on public.orders;
   update public.ships s set durability = (select b.durability from public.ship_base(s.id) b) where s.fleet_id = v_f;
   begin
     call public.tick_fleet_jobs(false);

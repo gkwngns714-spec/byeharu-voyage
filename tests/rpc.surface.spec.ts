@@ -1681,6 +1681,11 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // {on: false}; lit her open and lately settled choices. A read. And its door, no player id: cmd.sea_choose(choice, option); a choice
       // not hers refused; dark E_NOT_IN_USE. Landed WITH the faces (HQ's decision card, While away's lines, the arrival card's line).
       'worldSeaChoices', 'cmdSeaChoose',
+      // Pin moved deliberately 2026-12-07 with migration 0554 (owner row 402: sea choices answered before she sails): world.sea_orders(fleet,
+      // cargo, danger) - her own fleet, no player id; dark {on: false}; lit her standing answer to each kind with the options' coin. A read.
+      // And its door, no player id: cmd.sea_order(fleet, kind, option); a fleet not hers refused; dark E_NOT_IN_USE. Landed WITH the face
+      // (src/live/SeaOrders.tsx on the Buy & sell sheet and the map's Send tray).
+      'worldSeaOrders', 'cmdSeaOrder',
       // Pin moved deliberately with migration 0327 (docs/WORLD_POWERS.md §4.2): A FLEET ATTACKS A CARGO SHIP, and its dry run. No player id; dark (E_NOT_IN_USE) until
       // attack_enabled. Landed WITH the face (src/live/AttackSection.tsx).
       'cmdAttack', 'cmdPreviewAttack',
