@@ -4,6 +4,8 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**2026-12-07 ~13:00 KST, ROW 406 THE CONVENIENCE PLAN, BUILT FROM PC 디폴리스 (owner: "go, build all of it until everything is live"; "i want this info to be transfered to my pc at home"):** the game was played on a local world and compared with EVE Online and Uncharted Waters Origin; the plan is `docs/design/ux-convenience-2026-12-07/PLAN.md` (the page the owner saw: `index.html` beside it). Seven legs, each live on its own, in order: 0 repair the loop (faults seen while playing + one quantity control + one time format), 1 Trade in one visit (Sell all, basket, % price), 2 Cargo (one inventory, Move, fleet to fleet), 3 Prices (one good across known cities), 4 one Send + Make ready, 5 Needs you (badges, While away on return), 6 find / sort / remember. STATE: Leg 0 building in three client-only slices (Trade; HQ + Fleets; shell). THE HOME PC keeps rows 402-405; both touch `src/features/command/buysell/*` and HQ: rebase on origin/main before every push, small PRs. Row 404's fleet sheet and Leg 2 share one good row. Owner decisions pending (defaults in PLAN.md).
+
 
 **WORK ORDER FROM THE OWNER, 2026-11-25 (*"make the other pc have this info, then make it do the proper work"*). The lead builds this, in order; reread rule: `git pull` before each slice.**
 0. Read `docs/design/owner-spec-red-2026-11-25.md` in full. Stop any agent building passive slots by Trading level, `expeditions` or `hunt` as the old plan has them; keep their branches, do not delete work.
