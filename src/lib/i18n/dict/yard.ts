@@ -101,6 +101,12 @@ export const yardDict = defineDict({
     launch: 'Launch',
     launching: 'Launching…',
     launched: '{name} launched',
+    /** 0556 (owner row 403) — the starter fleet: a crewed hull in a fleet of her own, for coin alone. Two presses spend the money. */
+    starter: 'Second fleet',
+    starterHull: '{hull} · {n} crew',
+    starterBuy: 'Buy',
+    starterConfirm: 'Confirm',
+    starterBought: '{name} ready',
   },
   ko: {
     loading: '불러오는 중…',

@@ -18,7 +18,11 @@
 -- 0413 (a game day lasts one hour): this proof's instants and amounts are written on the clock as it was before 0413 (the length of a market day, a drift
 -- slot and a population step; the drift job's spread; the rates per real day). So the rate is moved back through its one door, public.clock_set, and the
 -- anchors are emptied, inside this proof's own rolled-back transaction. What 0413 itself does is proof 110's.
-do $c$ begin perform public.clock_set(960, now()); update public.world_config set value = '{}'::jsonb where key in ('clock_anchor', 'market_clock_anchor'); end $c$;
+-- 0556 halved works_coupon_day (0.018 -> 0.009; owner row 403, Growth = Fast start; proof 259 holds the new rate). This proof's figures
+-- (90,000 due a day on 1,000,000 paid: "exactly 9 %") were written for 0.018 at the prod clock, which the clock below makes 0.09. It
+-- proves the coupon's RULE, not the owner's rate, so it sets the rate it was written for BEFORE the clock scales it, in its own
+-- rolled-back transaction (as proofs 57 and 71 set the room prices). Set after the clock, 0.018 would be read as 1.8 %.
+do $c$ begin update public.world_config set value = to_jsonb(0.018) where key = 'works_coupon_day'; perform public.clock_set(960, now()); update public.world_config set value = '{}'::jsonb where key in ('clock_anchor', 'market_clock_anchor'); end $c$;
 do $$
 declare
   c_day  constant int := 86400;
