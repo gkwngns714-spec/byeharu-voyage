@@ -119,6 +119,7 @@ export function MoveCard({
         data-served="true"
         data-act={s.act.rpc}
         data-per-hour={move.perHour === null ? '' : String(Math.round(move.perHour))}
+        data-seconds={move.seconds ?? undefined}
         data-fleet={move.fleet ?? undefined}
         data-good={good}
         data-units={s.kind === 'trade' ? (s.needs.units ?? undefined) : undefined}
