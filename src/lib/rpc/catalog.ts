@@ -517,6 +517,22 @@ const TABLE = {
       { name: 'p_dry', type: 'boolean' },
     ],
   },
+  // 0562 (owner row 406, Leg 2 "Cargo"): everything her company holds, with its worth. ONE read when the Cargo tab opens: her purse, each
+  // fleet (where she is, her hold, each good aboard), each city's Storage, her ships' worth, and Worth. No argument, no player id.
+  worldCargo: { schema: 'world', fn: 'cargo', args: [] },
+  // 0562: cargo from one of her fleets to another lying in the same port. Free, at once; what the units cost goes with them. `p_qty`
+  // null: all she carries of it. The taker takes what fits. Between a fleet and a Storage the doors stay STORE and TAKE (cmd.issue).
+  cmdMoveCargo: {
+    schema: 'cmd',
+    fn: 'move_cargo',
+    mutates: true,
+    args: [
+      { name: 'p_from', type: 'uuid' },
+      { name: 'p_to', type: 'uuid' },
+      { name: 'p_good', type: 'uuid' },
+      { name: 'p_qty', type: 'numeric' },
+    ],
+  },
   // 0496 (docs/design/hq-corp-2026-11-24.md A2.1, B3): HQ's worker list and one worker's options, each action in one served shape.
   // Reads; no switch of their own. world.actions prices (the server's quotes): asked when the Assign sheet opens, never on a timer.
   worldWorkers: { schema: 'world', fn: 'workers', args: [] },
@@ -1010,6 +1026,16 @@ const TABLE = {
   },
   // 0235 — EVERY COIN THAT MOVES IS TOLD (owner row 219; docs/dev-log/2026-10-26-money-feed.md): both money books'
   // moves after `p_after` (null = no bound), newest first, at most `p_limit` (1…200). Asked every second beside World money.
+  // 0561 — THE REPORT IS A VOYAGE LOG (owner row 405): her fleets' last stops, newest first, each with what was bought and sold there
+  // and the other money of that stop. A READ, no player id (the company is the caller's); `p_before` is the older page's cursor.
+  worldReportLog: {
+    schema: 'world',
+    fn: 'report_log',
+    args: [
+      { name: 'p_before', type: 'timestamptz' },
+      { name: 'p_limit', type: 'int' },
+    ],
+  },
   worldMoneyFeed: {
     schema: 'world',
     fn: 'money_feed',
