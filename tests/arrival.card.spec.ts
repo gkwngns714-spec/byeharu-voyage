@@ -72,10 +72,16 @@ for (const size of SIZES) {
       await openHqSheet(page, 'report')
       await expect(page.getByTestId('report-total')).toBeVisible()
       const amount = (s: string) => Number(s.replace(/[^\d−+-]/g, '').replace(/[−-]/, '-').replace('+', ''))
-      const sections = (await page.getByTestId('report-sections').innerText()).replace(/\s+/g, ' ')
-      const trade = amount(await page.getByTestId('report-section-trade').innerText())
-      const crew = (await page.getByTestId('report-section-crew').count()) ? amount(await page.getByTestId('report-section-crew').innerText()) : 0
-      expect(trade + crew, `card ${figures} vs the Report's Trade and Crew (${sections})`).toBe(net)
+      // The Report is a read that follows the sale by a moment. Read once, straight after Next, it
+      // can still show the purchase alone (run 47736004565: card −573, Trade −4,130 — the buy without
+      // the sale; the suite then ran without a trace slowing each step). So the same equality is
+      // asked until it holds, for 30 s at most — it must still hold, to the ducat.
+      await expect(async () => {
+        const sections = (await page.getByTestId('report-sections').innerText()).replace(/\s+/g, ' ')
+        const trade = amount(await page.getByTestId('report-section-trade').innerText())
+        const crew = (await page.getByTestId('report-section-crew').count()) ? amount(await page.getByTestId('report-section-crew').innerText()) : 0
+        expect(trade + crew, `card ${figures} vs the Report's Trade and Crew (${sections})`).toBe(net)
+      }).toPass({ timeout: 30_000 })
     })
   })
 }

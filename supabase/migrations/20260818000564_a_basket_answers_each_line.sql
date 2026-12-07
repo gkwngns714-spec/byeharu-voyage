@@ -37,32 +37,40 @@
 --   world.market      one hunk: each goods row gains `usual` (world.usual_mid of the row's own terms, the knobs read once a quay as
 --                     range_lo / range_hi's are). `mid` against `usual` is how dear or cheap the good is here NOW. A fact about this good
 --                     at this quay, as the range is (0071); it names no other city.
--- NOT CHANGED: cmd.trade_basket, cmd.preview_basket, cmd.run_manifest, cmd.do_sell, cmd.do_buy, cmd.issue_lines (0555 stands: a
---   BUY ... SAIL plan that cannot sail is refused whole); any price, tax, knob, grant or other function; every other key of world.market.
+--   cmd.run_manifest  one hunk: a line of its receipt forwards four more keys of what the verb itself answered: `net` (the coin after
+--                     tax and wages), `dock_fee` (this call's), `trip_net` (THE ONE PROFIT of the trip, 0490: profit - tax - wages -
+--                     dock fee; what the arrival card and the Report print) and `debt_paid`. It forwarded tax and wages already
+--                     (0315). Nothing is worked out here: they are cmd.do_sell's own figures; null on a bought line. So the Sell
+--                     face's bill (cmd.trade_each, dry or pressed) and every other receipt of the runner (cmd.trade_basket,
+--                     cmd.preview_basket, cmd.fulfil) say the same profit the SOLD event says. No total, no rule and no row moved.
+-- NOT CHANGED: cmd.trade_basket, cmd.preview_basket, cmd.do_sell, cmd.do_buy, cmd.issue_lines (0555 stands: a BUY ... SAIL plan that
+--   cannot sail is refused whole); cmd.run_manifest but for those four keys; any price, tax, knob, grant or other function; every
+--   other key of world.market.
 -- LOAD: cmd.trade_each is a press of hers (and its dry run, when the Sell face or the basket opens or changes). With no line refused it
 --   costs what cmd.trade_basket costs: one pass of the runner. Each refused line costs one more pass (the runner reads her progress
 --   once a pass, public.player_progress, and runs the verbs up to the refused line); 40 lines at most. world.market: one immutable
 --   arithmetic call more a row (a quay shows a handful to a dozen rows); no read, no table.
--- THE HUNKS (2, each once in its live body, each reverses): public.client_rpc_entry_points (the door's row), world.market (`usual`).
+-- THE HUNKS (3, each once in its live body, each reverses): public.client_rpc_entry_points (the door's row), world.market (`usual`),
+--   cmd.run_manifest (a line of the receipt forwards the sale's own net, dock_fee, trip_net and debt_paid).
 -- ROWS: none new. A basket writes what its lines write (the BOUGHT / SOLD events and ledger rows of cmd.do_buy / cmd.do_sell).
 -- budget: no table, no cron job, no autovacuum or fillfactor change. -- retention: none.
--- LOCKS: CREATE FUNCTION x2, CREATE OR REPLACE x2 by one hunk each. TIME: a second or two (the probe). BUDGET: statement_timeout 60 s,
+-- LOCKS: CREATE FUNCTION x2, CREATE OR REPLACE x3 by one hunk each. TIME: a second or two (the probe). BUDGET: statement_timeout 60 s,
 --   lock_timeout 5 s; fails above 45 s.
 -- THIS NEEDS A db push BEFORE ITS CLIENT IS MERGED (the wrappers ship here; no screen calls them yet).
--- ROLLBACK (forward): scripts/ops/harness/ux-trade/rollback-0564.md (the two hunks reversed, the two functions dropped).
--- SELF-ASSERT: each hunk once and reversing; no other function or knob moved; the cut bodies' grants, volatility, definer, search path and
+-- ROLLBACK (forward): scripts/ops/harness/ux-trade/rollback-0564.md (the three hunks reversed, the two functions dropped).
+-- SELF-ASSERT: each of the three hunks once and reversing; no other function or knob moved; the cut bodies' grants, volatility, definer, search path and
 --   owner kept; the door authenticated alone and among the client's entry points, world.usual_mid server only; THE PROBE (its own
 --   company where a new house founds; rolled back): a dry basket of two buys, an unknown good and a second line for one good answers two
 --   lines and two refusals and moves nothing; pressed, the two are bought to the coin of the dry run, the two refused with their own
 --   codes, the version moved; the same version again is E_STALE; a Sell all with one line that cannot sell (a good not aboard) sells the rest and keeps that
---   line with its reason; a basket none of whose lines can go leaves everything as it was, the version too; one good line answers
+--   line with its reason, and the sold line says its SOLD event's own trip_net, dock fee, tax and profit; a basket none of whose lines can go leaves everything as it was, the version too; one good line answers
 --   cmd.preview_basket's own receipt; a stranger's fleet, no lines and 41 lines are refused whole; every row of the quay carries `usual`,
 --   equal to the one expression at rest, and a row put at rest is priced at its `usual`.
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $m$
 declare
-  c_hunked constant text[] := array['public.client_rpc_entry_points()', 'world.market(uuid)'];
+  c_hunked constant text[] := array['public.client_rpc_entry_points()', 'world.market(uuid)', 'cmd.run_manifest(uuid,jsonb)'];
   c_new    constant text[] := array['cmd.trade_each(uuid,jsonb,integer,boolean)',
                                     'world.usual_mid(numeric,numeric,numeric,numeric,numeric,integer,numeric,numeric,numeric,numeric)'];
   c_door   constant text := 'cmd.trade_each(uuid,jsonb,integer,boolean)';
@@ -285,7 +293,14 @@ $h$        -- 0564 USUAL: what this good usually costs at this quay: the ONE exp
         'usual', world.usual_mid(g.base_value * case when g.premium_port_id is null then 1 else public.premium_lift() end,   -- world.mid_terms' own base
                    pg.affinity, pg.demand, pg.haul, pg.stock_target, pr.dev_commerce, k.e, k.dd, k.blo, k.bhi),
         'stock', pg.stock, 'stock_target', pg.stock_target,
-        'stock_band', round(least(1.0, pg.stock / pg.stock_target) * 6),$h$);
+        'stock_band', round(least(1.0, pg.stock / pg.stock_target) * 6),$h$),
+  ('cmd.run_manifest(uuid,jsonb)', 1,
+$h$        'tax', v_r->'tax', 'wages', v_r->'wages');   -- 0315: a merchant's lap books them$h$,
+$h$        'tax', v_r->'tax', 'wages', v_r->'wages',   -- 0315: a merchant's lap books them
+        -- 0564: the rest of what the sale itself answered (cmd.do_sell: the coin after tax and wages, the dock fee of this call, THE ONE
+        -- PROFIT of the trip, 0490's trip_net, and a debt it paid), forwarded as said, so a bill of several lines reads the figures
+        -- the arrival card and the Report read. Null on a bought line, as tax and wages are.
+        'net', v_r->'net', 'dock_fee', v_r->'dock_fee', 'trip_net', v_r->'trip_net', 'debt_paid', v_r->'debt_paid');$h$);
 
   for x in select distinct h.fn from hunks_0564 h loop
     v_pre := (select p.def from pre_0564 p where p.fn = x.fn);
@@ -352,6 +367,7 @@ $h$        -- 0564 USUAL: what this good usually costs at this quay: the ONE exp
        or (v_d #>> '{refused,1,index}')::int <> 3 or v_d #>> '{refused,1,error_code}' <> 'E_MANIFEST_DUPLICATE'
        or v_d #>> '{refused,1,good}' <> v_g1 or v_d #>> '{refused,1,side}' <> 'buy' or (v_d #>> '{refused,1,qty}')::numeric <> 1
        or coalesce(v_d #>> '{refused,0,error_message}', '') = '' or jsonb_typeof(v_d #> '{refused,0,fixes}') <> 'array'
+       or jsonb_typeof(v_d #> '{receipt,lines,0,trip_net}') <> 'null' or jsonb_typeof(v_d #> '{receipt,lines,0,dock_fee}') <> 'null'
        or (v_d #>> '{receipt,totals,bought}')::numeric <= 0 then
       raise exception '0564 self-assert FAIL: a dry basket did not answer each line: %', left(v_d::text, 900);
     end if;
@@ -397,6 +413,20 @@ $h$        -- 0564 USUAL: what this good usually costs at this quay: the ONE exp
        or (v_r #>> '{receipt,purse,after}')::bigint <> (select p.ducats from public.players p where p.id = v_p)
        or (select count(*) from public.events e where e.player_id = v_p and e.kind = 'SOLD') <> 1 then
       raise exception '0564 self-assert FAIL: a Sell all with one line that cannot sell did not sell the rest: %', left(v_r::text, 900);
+    end if;
+    -- the sold line says the sale's own figures: the trip's one profit, the wages, the dock fee and the tax of its SOLD event
+    select e.payload into v_b from public.events e where e.player_id = v_p and e.kind = 'SOLD';
+    if jsonb_typeof(v_r #> '{receipt,lines,0,trip_net}') <> 'number'
+       or (v_r #>> '{receipt,lines,0,trip_net}')::numeric is distinct from (v_b->>'trip_net')::numeric
+       or (v_r #>> '{receipt,lines,0,dock_fee}')::numeric is distinct from (v_b->>'dock_fee')::numeric
+       or (v_r #>> '{receipt,lines,0,tax}')::numeric is distinct from (v_b->>'tax')::numeric
+       or (v_r #>> '{receipt,lines,0,profit}')::numeric is distinct from (v_b->>'profit')::numeric
+       or (v_r #>> '{receipt,lines,0,trip_net}')::numeric is distinct from
+          (v_r #>> '{receipt,lines,0,profit}')::numeric - (v_r #>> '{receipt,lines,0,tax}')::numeric
+          - (v_b->>'wages')::numeric - (v_r #>> '{receipt,lines,0,dock_fee}')::numeric
+       or jsonb_typeof(v_r #> '{receipt,lines,0,net}') <> 'number' or jsonb_typeof(v_r #> '{receipt,lines,0,wages}') <> 'number' then
+      raise exception '0564 self-assert FAIL: a sold line does not say its SOLD event''s own trip_net, dock fee, tax and profit: % / event %',
+        v_r #> '{receipt,lines,0}', v_b;
     end if;
     v_note := format('buy %s 3 + %s 3 with an unknown good and a second line: 2 bought for %s, 2 refused (E_NO_SUCH_GOOD, E_MANIFEST_DUPLICATE), dry = pressed; the same version again E_STALE; Sell all: %s sold, %s not aboard stays with its reason (%s)',
                      v_g1, v_g2, v_d #>> '{receipt,totals,bought}', v_g1, v_g3, v_r #>> '{refused,0,error_code}');
@@ -498,7 +528,7 @@ $h$        -- 0564 USUAL: what this good usually costs at this quay: the ONE exp
   if clock_timestamp() - v_t0 > interval '45 seconds' then
     raise exception '0564 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0564 self-assert ok: A BASKET ANSWERS EACH LINE, AND A PRICE SAYS WHAT IS USUAL. Two hunks, each once and reversing (public.client_rpc_entry_points, world.market); two functions new (cmd.trade_each, world.usual_mid); no other function, grant or knob moved. Probe: %. % ms.',
+  raise notice '0564 self-assert ok: A BASKET ANSWERS EACH LINE, AND A PRICE SAYS WHAT IS USUAL. Three hunks, each once and reversing (public.client_rpc_entry_points, world.market, cmd.run_manifest); two functions new (cmd.trade_each, world.usual_mid); no other function, grant or knob moved. Probe: %. % ms.',
     v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0564;
   drop table pre_0564;
