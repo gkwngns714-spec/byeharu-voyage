@@ -17,6 +17,7 @@ import {
   Skeleton,
   SpanPicker,
   Stepper,
+  useRememberedQuantity,
   WRAP_ROW_CLASS,
 } from '../../../components/ui'
 import { SmallPaperChart, type ChartPlace } from '../../../chart'
@@ -33,7 +34,7 @@ import { PortFlag } from '../../../live/PortFlag'
 import { usePriceWhy } from '../../../live/useDesk'
 import { usePriceSeries } from '../../../live/usePriceSeries'
 import { useTrade } from '../../../live/useTrade'
-import { HOLD_BOUND } from '../../../live/useBuyCapacity'
+import { HOLD_BOUND, boundWhy } from '../../../live/useBuyCapacity'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { firstAtMs, useChartNews } from '../../../live/useChartNews'
 import { useShellState } from '../../../app/shellState'
@@ -49,7 +50,7 @@ import {
 } from '../../../lib/format'
 import type { BoardSellRow, FleetView, MarketGood, PriceSeries, Refusal } from '../../../lib/rpc'
 import { seaWallOf } from '../../../lib/rpc'
-import { properName, useT } from '../../../lib/i18n'
+import { properName, useT, type TKey } from '../../../lib/i18n'
 import { WhyThisPrice } from '../markets/WhyThisPrice'
 import { useDeskPlan } from '../plans/planDraft'
 import { PlanVoyage } from '../plans/PlanVoyage'
@@ -104,6 +105,9 @@ export interface BillProps {
   docked: boolean
   /** A trip: the city the buy is sold at; null for a one-ended trade. */
   sellAt?: string | null
+  /** A trip bought where she lies: the most of it this trip may load, as served (world.best_sales `units`; `purse`: her coin sets it,
+   *  its `have` / `need`); null where none is served for the sale in hand. */
+  most?: { units: number; purse: boolean } | null
   /** Buy only: no city she can sail to pays more than this costs (world.best_sales `pays`). */
   noGain?: boolean
   /** The places a trip may sell at (saleChoice.ts), and the press that picks one. */
@@ -259,6 +263,20 @@ function BillPaper({
     />
   )
 
+  // THE ROUTE AND WHERE IT SELLS, side by side (a route is shown where it is chosen). On the desk it heads the paper. ON A PHONE IT
+  // STANDS UNDER THE BUTTON (owner row 406, Leg 0: the amount and Buy stood under the chart, below the glass's foot at y 794): the
+  // amount and the button come directly under the good's name, the chart and the choice of city below them, on a paper of their own.
+  const route = (chart || sell) && (
+    <div className={chart && sell ? (wide ? 'grid grid-cols-[minmax(0,180fr)_minmax(0,158fr)] items-start gap-3' : 'grid grid-cols-[minmax(0,146fr)_minmax(0,180fr)] items-start gap-3') : ''}>
+      {chart && (
+        <div className="overflow-hidden rounded-paper ring-1 ring-paper-ink/60" data-testid="bill-map" data-legs={legs}>
+          {chart}
+        </div>
+      )}
+      {sell}
+    </div>
+  )
+
   const [open, setOpen] = useState(false)
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="good-detail" data-good={good.code} data-side={side} data-city={city} data-sell-at={sellAt ?? undefined}>
@@ -289,16 +307,7 @@ function BillPaper({
             </span>
           )}
         </div>
-        {(chart || sell) && (
-          <div className={chart && sell ? (wide ? 'grid grid-cols-[minmax(0,180fr)_minmax(0,158fr)] items-start gap-3' : 'grid grid-cols-[minmax(0,146fr)_minmax(0,180fr)] items-start gap-3') : ''}>
-            {chart && (
-              <div className="overflow-hidden rounded-paper ring-1 ring-paper-ink/60" data-testid="bill-map" data-legs={legs}>
-                {chart}
-              </div>
-            )}
-            {sell}
-          </div>
-        )}
+        {wide && route}
         {warn && (
           <Note tone="warning" data-testid="trade-no-gain">
             {t('desk.noGainWarn')}
@@ -357,6 +366,11 @@ function BillPaper({
       {button}
       {second}
       {flip}
+      {!wide && route && (
+        <Paper label={t('desk.sellWhere')} className="p-3!" data-testid="bill-route">
+          {route}
+        </Paper>
+      )}
       <button
         type="button"
         aria-expanded={open}
@@ -453,7 +467,11 @@ function useBulk(code: string): number {
 /** DOCKED AT THIS CITY: the trade itself, now (useTrade → cmd.issue). */
 function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head = false, wide = false, flip, modes, onDone }: BillProps & { market: MarketGood; portId: string }) {
   const t = useT()
+  // THE COUNT: hers once she sets it (`qty`); until then the bill's own (`auto`: her last choice against what may be taken now, read
+  // again whenever that moves), kept in state only because the dry run below is asked before the ceiling it is sized by is known
   const [qty, setQty] = useState<number | null>(null)
+  const [auto, setAuto] = useState<number | null>(null)
+  const count = qty ?? auto
   const sent = useRef<{ units: number; total: number | null } | null>(null)
   const aboard = fleetCargoByCode(fleet)[good.code] ?? 0
   // 0497: selling all she carries is the grammar's ALL
@@ -461,21 +479,26 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
     fleet,
     side,
     good,
-    qty,
+    count,
     () => {
       const s = sent.current
-      onDone({ side, units: s?.units ?? qty ?? 0, good: good.name, total: s?.total ?? null, sailTo: null })
+      // the count is hers to choose again: the next one starts from her last choice, against what is left
+      setQty(null)
+      onDone({ side, units: s?.units ?? count ?? 0, good: good.name, total: s?.total ?? null, sailTo: null })
     },
     undefined,
-    side === 'sell' && qty !== null && qty > 0 && qty === aboard,
+    side === 'sell' && count !== null && count > 0 && count === aboard,
   )
   const { capacity, step, act } = trade
   const lot = Math.max(1, Math.round(step))
   const ceiling = side === 'buy' ? (capacity.bound?.max ?? 0) : aboard
   const ducats = useWorld((s) => s.ducats)
-  const chosen = Math.min(qty ?? (side === 'sell' ? ceiling : firstBuy(ceiling, ducats, good.buy)), ceiling)
+  // HER LAST CHOICE SIZES A BUY (owner row 406, Leg 0: the count went back to Max after every buy): the chip or the count she set last
+  // (quantityMode.ts), against what may be bought now; with none made yet, the first count of 2026-11-22. A sale opens on all of it.
+  const remembered = useRememberedQuantity(side === 'buy' ? BUY_COUNT : null, 1, ceiling)
+  const chosen = Math.min(qty ?? (side === 'sell' ? ceiling : (remembered ?? firstBuy(ceiling, ducats, good.buy))), ceiling)
   // the default and the clamp when the ceiling moves, written back in place so the quantity previewed is the one on the button
-  if (ceiling > 0 && qty !== chosen) setQty(chosen)
+  if (ceiling > 0 && count !== chosen) (qty === null ? setAuto : setQty)(chosen)
   const refused = side === 'buy' && (good.available === false || good.offered === false)
   const live = !act.sending && chosen > 0 && act.ready && !refused
   const waiting = useFirstAnswer(side === 'buy' && capacity.loading && capacity.bound === null)
@@ -525,9 +548,11 @@ function QuayAct({ side, fleet, portId, city, market: good, noGain = false, head
             min={1}
             step={1}
             lot={lot}
+            most={side === 'sell' ? 'all' : 'max'}
+            why={side === 'buy' ? whyOf(t, boundWhy(capacity.bound?.binding)) : undefined}
+            remember={side === 'buy' ? BUY_COUNT : undefined}
             label={t('ui.unitsOf', { good: good.name })}
             unit={t('desk.unitWord', { count: chosen })}
-            className="flex-nowrap!"
             data-testid="trade-tray-qty"
           />
         ) : (
@@ -581,6 +606,7 @@ function TripAct({
   good,
   market,
   sellAt,
+  most = null,
   noGain = false,
   choices = null,
   onChoose,
@@ -600,10 +626,13 @@ function TripAct({
   const mine =
     plan && plan.good === good.code && (side === 'buy' ? plan.buyAt === city && plan.sellAt === sellAt : plan.sellAt === city && plan.buyAt === null) ? plan : null
   const sells = side === 'sell' || sellAt !== null
-  // THE MOST SHE CAN TAKE THERE: the board sized by her free hold (asked for no units), kept while units are asked
+  // THE MOST SHE CAN TAKE: the served count of this trip (`most`: a trip bought where she lies), else the board sized by her free hold
+  // (asked for no units); kept while units are asked. NEVER THE COUNT IN HAND (owner row 406, Leg 0): a trip opens on its served count,
+  // and with no ceiling of its own the stepper took that count for its ceiling, so once 5 was typed "+" and Max were dead at 5.
   const capNow = b && (b.qty.basis === 'capacity' || b.qty.basis === 'step') ? b.qty.units : null
+  const servedCap = most?.units ?? capNow
   const [cap, setCap] = useState<number | null>(null)
-  if (capNow !== null && capNow !== cap) setCap(capNow)
+  if (servedCap !== null && servedCap !== cap) setCap(servedCap)
   // the plan for this bill is opened by useTripPlan's effect (a render or two), then its board is read: the button waits for that first answer
   const waiting = useFirstAnswer(!mine || trip.loading)
   const go = useTripGo({
@@ -618,12 +647,24 @@ function TripAct({
   const step = useWorld((st) => st.snapshot?.config.trade_step_tuns ?? 1)
   const lot = Math.max(1, Math.round(step))
   const ducats = useWorld((st) => st.ducats)
-  const firstCount = side === 'buy' && mine !== null && mine.units === null && cap !== null && cap > 0 ? firstBuy(cap, ducats, good.price) : null
+  // HER LAST CHOICE SIZES THE BUY (owner row 406, Leg 0: the count went back to Max after every buy): once when the bill opens, and again
+  // each time the most she can take moves (a buy just landed). With no choice made yet a trip keeps its served count, and a plan opened
+  // for no units takes the first count of 2026-11-22 (`firstBuy`).
+  const remembered = useRememberedQuantity(side === 'buy' ? BUY_COUNT : null, 1, cap ?? 0)
+  const planned = mine !== null
+  const plannedUnits = mine?.units ?? null
+  const sizedFor = useRef<number | null>(null)
   useEffect(() => {
-    if (firstCount !== null) set({ units: firstCount })
-  }, [firstCount, set])
+    if (side !== 'buy' || !planned || cap === null || cap <= 0 || sizedFor.current === cap) return
+    sizedFor.current = cap
+    const n = remembered ?? (plannedUnits === null ? firstBuy(cap, ducats, good.price) : null)
+    if (n !== null && n !== plannedUnits) set({ units: n })
+  }, [side, planned, plannedUnits, cap, remembered, ducats, good.price, set])
 
   const units = side === 'buy' ? (mine?.units ?? cap) : aboard
+  // with no served ceiling (a sale she chose herself), the largest count this bill has held: a count typed down can be raised again
+  const [seen, setSeen] = useState(0)
+  if (units !== null && units > seen) setSeen(units)
   const total = side === 'buy' ? (go.buyRow && b?.qty.basis !== 'on_board' ? -go.buyRow.cost : null) : (go.sellRow?.proceeds ?? null)
   const profit = sells ? (go.sellRow?.profit ?? null) : null
   const label = go.stop ?? t(sellAt !== null ? 'desk.buySell' : side === 'buy' ? 'desk.sailBuy' : 'desk.sailSell')
@@ -635,6 +676,12 @@ function TripAct({
   const quay = useTrade(fleet, 'buy', here ? market : null, units ?? null, () =>
     onDone({ side: 'buy', units: units ?? 0, good: good.name, total: sentHere.current, sailTo: null }),
   )
+
+  // WHY THE COUNT STOPS THERE: her coin (served), what her quay's own ceiling says when it is the tighter one, else her hold beside the
+  // trip's supplies; a buy she sails to is sized by her free hold
+  const quayBound = here ? quay.capacity.bound : null
+  const capWhy: TKey | null =
+    side !== 'buy' || cap === null ? null : most?.purse ? 'ui.capPurse' : quayBound && quayBound.max <= cap ? boundWhy(quayBound.binding) : here ? 'ui.capTrip' : 'ui.capHold'
 
   const bulk = useBulk(good.code)
   const used = fleetHoldUsed(fleet)
@@ -692,13 +739,15 @@ function TripAct({
           <Stepper
             value={units}
             onChange={(n) => (side === 'buy' ? set({ units: n }) : undefined)}
-            max={side === 'buy' ? (cap ?? units) : aboard}
+            max={side === 'buy' ? (cap ?? Math.max(seen, units)) : aboard}
             min={side === 'buy' ? 1 : aboard}
             step={1}
             lot={side === 'buy' ? lot : undefined}
+            most={side === 'sell' ? 'all' : 'max'}
+            why={side === 'buy' ? whyOf(t, capWhy) : undefined}
+            remember={side === 'buy' ? BUY_COUNT : undefined}
             label={t('ui.unitsOf', { good: good.name })}
             unit={t('desk.unitWord', { count: units })}
-            className="flex-nowrap!"
             data-testid="trade-tray-qty"
           />
         ) : (
@@ -793,6 +842,12 @@ function TripAct({
     />
   )
 }
+
+/** The name the buy bill's count is remembered under (quantityMode.ts): one for the plain buy and the trip, so the choice follows her. */
+const BUY_COUNT = 'trade.buy'
+
+/** A ceiling's reason in words, for the quantity control; null: none to say. */
+const whyOf = (t: ReturnType<typeof useT>, key: TKey | null): string | null => (key ? t(key) : null)
 
 /** THE FIRST COUNT (2026-11-22, P0; decided by default): the most she can take or what HALF her coin buys at this price, whichever is
  *  smaller, and at least one. Max still asks for all. Coin or price unknown: `most`. */

@@ -48,6 +48,8 @@ export interface NavItem {
   icon: IconName
   /** A destination. Omit for a group, which opens a tray instead of going anywhere. */
   href?: string
+  /** Something behind this cell waits for her (a collect on the Land): a dot on its glyph, said to assistive tech in `badge`'s words. */
+  badge?: string
 }
 
 /** A left-click with no modifier — the one a single-page router should answer instead of the
@@ -112,7 +114,10 @@ export function Nav({
             data-nav-mark=""
             className="flex h-7 w-full max-w-12 items-center justify-center"
           >
-            <Icon name={item.icon} size={22} strokeWidth={on ? 2 : 1.75} />
+            <span className="relative flex">
+              <Icon name={item.icon} size={22} strokeWidth={on ? 2 : 1.75} />
+              {item.badge !== undefined && <NavDot says={item.badge} />}
+            </span>
           </span>
         )
         const label = (
@@ -161,6 +166,14 @@ export function Nav({
   )
 }
 
+/** THE DOT a cell or a Menu tile wears while something behind it waits for her (owner row 406: "Land moves into Menu, badged when a
+ *  collect waits"). It marks only what can be acted on now, and goes when that is done. */
+function NavDot({ says }: { says: string }) {
+  return (
+    <span data-nav-badge="" role="img" aria-label={says} className="absolute -right-1.5 -top-1 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-night" />
+  )
+}
+
 /**
  * A PLACE IN THE MENU: its glyph on a disc over its one-word name, as a tile (2026-11-23, docs/design/visual-overhaul-2026-11-23.md,
  * slice 1). The Menu was a list of rows, each a small line glyph and a word beside a chevron, which read as a settings page; the tiles
@@ -172,12 +185,15 @@ export function MenuTile({
   icon,
   label,
   here,
+  badge,
   onClick,
 }: {
   href: string
   icon: IconName
   label: ReactNode
   here: boolean
+  /** Something here waits for her: a dot on the glyph, said in these words. */
+  badge?: string
   onClick: (e: ReactMouseEvent<HTMLAnchorElement>) => void
 }) {
   return (
@@ -190,8 +206,9 @@ export function MenuTile({
         here ? 'border-accent bg-accent-soft text-accent shadow-halo' : 'border-edge bg-surface-2 text-ink hover:border-plate-edge'
       }`}
     >
-      <span className={`flex h-10 w-10 items-center justify-center rounded-chip ${here ? 'bg-accent-soft' : 'bg-surface text-accent'}`}>
+      <span className={`relative flex h-10 w-10 items-center justify-center rounded-chip ${here ? 'bg-accent-soft' : 'bg-surface text-accent'}`}>
         <Icon name={icon} size={22} strokeWidth={1.75} />
+        {badge !== undefined && <NavDot says={badge} />}
       </span>
       <span className="max-w-full text-center text-t-caption font-medium">{label}</span>
     </a>

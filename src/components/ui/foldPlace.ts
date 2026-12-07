@@ -23,6 +23,10 @@ export function useFolds(): boolean {
 
 /** The element pressed last under the provider (set by its capture listener; read when a page mounts). */
 let lastPress: Element | null = null
+/** The fold control that held that press, kept by itself: what was pressed INSIDE it may be drawn anew by the press's own answer (a
+ *  fleet card's picture), and a press that is no longer in the page named no control, so its fold was never brought onto the glass
+ *  (owner row 406, Leg 0: a fleet's fold opened 260 px under the glass's foot). */
+let lastTrigger: HTMLElement | null = null
 /** Where the page that holds the press stood AT the press (its scroller, its scrollTop): what a fold opened by it gives back. */
 let pressScroll: { scroller: HTMLElement; top: number } | null = null
 /** A pointer or key went down and its click has not come yet: the click is the same press, and reads no second scroll. */
@@ -54,6 +58,7 @@ export function notePress(e: Event): void {
   const target = e.target
   if (!(target instanceof Element)) return
   lastPress = target
+  lastTrigger = target.closest<HTMLElement>('[data-fold-trigger]')
   if (e.type === 'click' && downPending) {
     downPending = false
     return
@@ -75,10 +80,29 @@ export function ownScrollCount(): number {
   return ownScrolls
 }
 
+/** A FOLD THAT TOOK THE PLACE OF THE ONE IT WAS OPENED FROM IS READ FROM ITS HEAD (her sheet's Change opens Assign and her sheet goes;
+ *  owner row 406, Leg 0: the view was left on a blank part of the new sheet's middle, where Change had stood). Once it is laid out, a
+ *  head that stands above the glass, or under its foot, is brought to the glass's top. Only for that press: any other fold keeps the
+ *  law (opened where she can see it, nothing moves). */
+export function showFoldHead(selector: string): void {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(selector)
+      if (!el) return
+      const scroller = scrollerOf(el)
+      const glass = glassOf(scroller)
+      const top = el.getBoundingClientRect().top
+      if (top >= glass.top && top + HEAD_PX <= glass.bottom) return
+      scroller.scrollTo({ top: scroller.scrollTop + Math.round(top - glass.top - EDGE_PX), behavior: 'auto' })
+    }),
+  )
+}
+
 /** THE CONTROL THAT OPENED A FOLD (the one the player pressed last, or what holds it): the one that wears the fold mark (`FOLD`,
  *  Fold.tsx), or null when the press was no marked control (a link's sheet, an arrival). */
 export function pressedTrigger(): HTMLElement | null {
-  return lastPress?.isConnected ? lastPress.closest<HTMLElement>('[data-fold-trigger]') : null
+  if (lastPress?.isConnected) return lastPress.closest<HTMLElement>('[data-fold-trigger]')
+  return lastTrigger?.isConnected ? lastTrigger : null
 }
 
 /** THE FOLD MARK'S ONE SET OF PROPS: spread on every control that opens a fold. `aria-expanded` is false here and is flipped to true
@@ -94,6 +118,16 @@ function findSlot(): HTMLElement | null {
   return own ?? document.querySelector<HTMLElement>(TOP)
 }
 
+/** The name of the nearest NAMED slot round `slot` (the area a nameless fold's own slot stands in), or ''. */
+function outerName(slot: HTMLElement): string {
+  for (let area = slot.parentElement?.closest('[data-fold-area]')?.parentElement?.closest('[data-fold-area]'); area; area = area.parentElement?.closest('[data-fold-area]')) {
+    const own = Array.from(area.children).find((c) => c.hasAttribute('data-fold-slot'))
+    const name = own?.getAttribute('data-fold-slot')
+    if (name && name !== 'top') return name
+  }
+  return ''
+}
+
 /** Where this page unfolds: a slot on HQ, or null (a pop-up page, as everywhere else). ONCE FOLDED IT STAYS A FOLD: a named area that
  *  is drawn again (its row re-drawn by a read) is found again by its name, else HQ's top slot. It never turns into a page mid-way (the
  *  CI run of 2026-12-02: the worker list re-drew under an open Assign and the fold flashed up as a full page). */
@@ -101,11 +135,15 @@ export function useFoldSlot(): HTMLElement | null {
   const folding = useContext(DetailFoldContext)
   const [first] = useState(() => {
     const el = folding ? findSlot() : null
-    return el ? { el, name: el.getAttribute('data-fold-slot') ?? '' } : null
+    return el ? { el, name: el.getAttribute('data-fold-slot') ?? '', outer: outerName(el) } : null
   })
   if (!first) return null
   if (first.el.isConnected) return first.el
-  const again = first.name ? document.querySelector<HTMLElement>(`[data-fold-slot="${CSS.escape(first.name)}"]`) : null
+  // A PAGE THAT TAKES THE PLACE OF THE FOLD IT WAS OPENED FROM (her sheet's Change opens Assign, and her sheet goes): the slot it
+  // was given went with that fold. It stands where that fold stood, in the named area round it (her own row's), not at HQ's head
+  // (owner row 406, Leg 0: Change landed on a blank part of a sheet that had opened over the desk).
+  const named = first.name || first.outer
+  const again = named ? document.querySelector<HTMLElement>(`[data-fold-slot="${CSS.escape(named)}"]`) : null
   return again ?? document.querySelector<HTMLElement>(TOP) ?? first.el
 }
 
@@ -134,6 +172,10 @@ function glassOf(scroller: HTMLElement): { top: number; bottom: number } {
  *  Returns the pixels it scrolled (0: nothing). */
 export function revealOpened(el: HTMLElement, trigger: HTMLElement | null): number {
   if (!trigger?.isConnected || !el.isConnected) return 0
+  // A CONTROL THAT MUST STAND STILL (`data-fold-still`: a fleet's picture on Fleets, tests/fleets.design.spec.ts law h: a press on her
+  // picture moves nothing at or above it). Its fold opens under her card and the page is not scrolled for it; the control itself
+  // shows that it is open (its mark turns), and the page is hers to scroll.
+  if (trigger.hasAttribute('data-fold-still')) return 0
   const scroller = scrollerOf(el)
   const glass = glassOf(scroller)
   const box = el.getBoundingClientRect()

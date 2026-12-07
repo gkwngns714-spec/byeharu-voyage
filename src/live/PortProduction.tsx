@@ -1,34 +1,17 @@
-import { useState, type ReactNode } from 'react'
-import {
-  ActCell,
-  Bar,
-  Button,
-  Card,
-  CargoBar,
-  Clip,
-  Empty,
-  Figure,
-  GoodKind,
-  Note,
-  PageThree,
-  Row,
-  Segmented,
-  Skeleton,
-  Stepper,
-  Tray,
-  goodClassRow,
-  type TrayDetent,
-} from '../components/ui'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Bar, Card, CargoBar, Empty, Figure, Note, PageThree, Row, Segmented, Skeleton } from '../components/ui'
+import { GoodRow } from '../components/goods'
+import { GoodPanel, type GoodAsk } from './GoodPanel'
+import { tabHref } from '../app/navTabs'
 import { fleetHoldBreakdown, fleetHoldTotal, fleetHoldUsed } from '../domain/fleet'
-import { findVerb, moveEstimate, orderText, useCommandDraft } from '../domain/order'
+import { useCommandDraft } from '../domain/order'
 import { hasBuilding } from '../domain/port'
-import { formatFixed, formatOfTotal, formatPriceDelta, formatPriceFigure, formatTons, formatUnits, tonsWord } from '../lib/format'
-import type { FleetView, Refusal, SnapshotPort, StoredGood } from '../lib/rpc'
+import { formatFixed, formatOfTotal, formatTons, tonsWord } from '../lib/format'
+import type { FleetView, SnapshotPort, StoredGood } from '../lib/rpc'
 import { PortForge } from './PortForge'
 import { useForge } from './useForge'
-import { useOrderPreview } from './useOrderPreview'
 import { useStorage } from './useStorage'
-import { useStoredSale } from './useStoredSale'
 import { useWorld } from './worldStore'
 import { useT } from '../lib/i18n'
 
@@ -58,17 +41,17 @@ import { useT } from '../lib/i18n'
 // From 1,024 px three across (`PageThree`). Below it one at a time under a fixed segmented control; the others are hidden by CSS, so
 // the width is read once, by the stylesheet. The tray is `fixed`, so a press moves nothing in the lists.
 //
-// ── A STORED GOOD IS ALSO SOLD HERE (0548; owner, 2026-12-07: "if it is in storage, i should be able to sell this") ───────────────
-// `cmd.sell_stored` sells what she keeps in this city's Storage to this city's market, no ship asked. A stored line's tray has two
-// sides, Take on board and Sell; with no ship here it has Sell alone (the line was dead, "no ship here"). The figures before the press
-// are the sale's own dry run (useStoredSale). Goods on board are not sold from this page: a ship sells on Trade, in port.
+// ── A GOOD'S PRESS OPENS THE ONE GOOD PANEL (owner row 406, Leg 2, 2026-12-07) ───────────────────────────────────────────────────
+// This page kept its own good row and two trays (move, sell). They are deleted: a line here is the one good row and its press opens
+// the one good panel (live/GoodPanel.tsx: Sell, Move, Prices, Info), the same panel the Cargo tab opens, on the action and the place
+// the pressed cell names (Put in storage: Move to this city's Storage; Take on board: Move to the fleet in hand; with no ship here a
+// stored line opens on Sell, 0548). The Storage and Cargo columns each carry the door to the Cargo tab ("See all"): everything she
+// holds, in every fleet and city, is that tab's; these two columns are this city's part of it, kept beside the recipes that use it.
 //
 // ── WHAT THIS FILE DOES NOT KNOW ───────────────────────────────────────────────────────────────
 // How big the storage is, whether a cargo fits, what a recipe needs. All are the verbs' rules and arrive answered or refused.
 
-type Move = 'put' | 'take' | 'sell'
 type Column = 'storage' | 'cargo' | 'recipes'
-type Open = { kind: 'move'; code: string; move: Move } | { kind: 'recipe'; product: string }
 
 /** Tons a served line takes: the server's own `tuns` for a stored line; a hold line carries `bulk` and no `tuns` (0070). */
 function tonsOf(g: StoredGood): number {
@@ -88,7 +71,12 @@ export function PortProduction({
   const selectFleet = useCommandDraft((s) => s.selectFleet)
   const fleet = docked.find((f) => f.id === draftFleetId) ?? docked[0] ?? null
 
-  const read = useStorage(port.id, fleet?.id ?? null)
+  // A MOVE JUST SENT (owner row 406, Leg 0): the read is asked again at once (`moves`), and until its answer lands the two lists
+  // already show the move (`moved`: the count she confirmed, off one side and onto the other), so a good put into storage is not
+  // still listed in Cargo
+  const [moves, setMoves] = useState(0)
+  const [moved, setMoved] = useState<{ code: string; move: 'put' | 'take'; qty: number; fleetId: string; from: unknown } | null>(null)
+  const read = useStorage(port.id, fleet?.id ?? null, moves)
   const forge = useForge(port.id)
   // STORAGE STAYS ON SCREEN WHILE ANOTHER FLEET'S CARGO IS ASKED FOR (header). React's own "previous answer" pattern.
   const [kept, setKept] = useState(read.view)
@@ -96,24 +84,38 @@ export function PortProduction({
   const shed = read.view ?? (read.loading ? kept : null)
 
   const [column, setColumn] = useState<Column>('storage')
-  const [open, setOpen] = useState<Open | null>(null)
+  /** The good whose panel is open, or the recipe whose tray is: one thing open at a time. */
+  const [ask, setAsk] = useState<GoodAsk | null>(null)
+  const [recipe, setRecipe] = useState<string | null>(null)
+  const openGood = (next: GoodAsk) => {
+    setRecipe(null)
+    setAsk(next)
+  }
 
-  const stored = shed?.stored ?? []
-  const aboard = read.view?.aboard ?? []
+  const pendingMove = moved !== null && moved.from === read.view && moved.fleetId === fleet?.id ? moved : null
+  const after = (list: readonly StoredGood[], side: 'put' | 'take'): StoredGood[] =>
+    pendingMove === null
+      ? [...list]
+      : list.flatMap((g) => {
+          if (g.good !== pendingMove.code) return [g]
+          const qty = g.qty + (pendingMove.move === side ? -pendingMove.qty : pendingMove.qty)
+          return qty > 0 ? [{ ...g, qty, tuns: g.tuns === undefined ? undefined : qty * g.bulk }] : []
+        })
+  // a stored line is taken from by a TAKE; a hold line by a PUT
+  const stored = after(shed?.stored ?? [], 'take')
+  const aboard = after(read.view?.aboard ?? [], 'put')
   // THE SUPPLIES ARE IN THE SAME HOLD (DESIGN C.3) and the bar counts them (`fleetHoldUsed`: goods and supplies), so the list says them too:
   // a goods-only list read "Cargo empty." under "4 / 180 tons" (the drive audit's D4, 2026-11-08). The same fold the Fleets page draws.
   const supplies = fleet ? fleetHoldBreakdown(fleet).provisionsT : 0
   const free = shed ? Math.max(0, shed.cap - shed.used) : 0
   const products = new Set((forge.view?.recipes ?? []).map((r) => r.product))
   const finished = stored.filter((g) => products.has(g.good))
-  const held = open?.kind === 'move' ? open : null
-  const pickMove = (code: string, move: Move) => setOpen({ kind: 'move', code, move })
   const shown = (id: Column) => (column === id ? 'min-w-0' : 'hidden min-w-0 lg:block')
 
-  // The world is re-read every few seconds; a line the re-read emptied on both sides takes its tray with it.
-  const heldStored = held ? stored.find((g) => g.good === held.code) : undefined
-  const heldAboard = held ? aboard.find((g) => g.good === held.code) : undefined
-  const heldLine = heldStored ?? heldAboard
+  /** A stored line's press: Move to the fleet in hand (Take on board); with no ship here, Sell (0548). */
+  const openStored = (code: string) => openGood({ at: { kind: 'storage', portId: port.id }, code, action: fleet ? 'move' : 'sell', to: fleet?.id })
+  const onStored = (code: string) => ask !== null && ask.at.kind === 'storage' && ask.code === code
+  const onAboard = (code: string) => ask !== null && ask.at.kind === 'fleet' && ask.code === code
 
   return (
     // Below lg one column stands at a time and HQ is taller than the glass: the face holds a glass of height, or a shorter column would
@@ -134,7 +136,7 @@ export function PortProduction({
 
       <PageThree data-testid="production-columns">
         <div className={shown('storage')}>
-          <Card icon="crate" title={t('city.storage')} data-testid="production-storage">
+          <Card icon="crate" title={t('city.storage')} aside={<CargoDoor of={t('city.storage')} />} data-testid="production-storage">
             <div className="@container min-w-0">
               {!hasBuilding(port, 'warehouse') ? (
                 <Note tone="neutral">{t('inn.noStorage')}</Note>
@@ -154,20 +156,18 @@ export function PortProduction({
                     label={t('inn.howFull')}
                   />
                   {stored.length === 0 ? (
-                    // an empty store is a drawn crate over its one word (visual pass 2): it was a grey "Empty" under the bar
                     <Empty icon="crate" className="mt-3">
                       {t('inn.nothing')}
                     </Empty>
                   ) : (
                     stored.map((g, i) => (
-                      // 0548: with a ship here the line opens on Take (its tray has Sell beside it); with none it is sold
-                      <GoodRow
+                      <Line
                         key={g.good}
                         good={g}
                         act={fleet ? t('inn.take') : t('inn.sell')}
                         dead={null}
-                        selected={held?.code === g.good && held.move !== 'put'}
-                        onPress={() => pickMove(g.good, fleet ? 'take' : 'sell')}
+                        selected={onStored(g.good)}
+                        onPress={() => openStored(g.good)}
                         hairline={i < stored.length - 1}
                         testid="storage-row"
                         cellTestid={`storage-take-${g.good}`}
@@ -181,14 +181,13 @@ export function PortProduction({
         </div>
 
         <div className={shown('cargo')}>
-          <Card icon="hold" title={t('city.cargo')} data-testid="production-cargo">
+          <Card icon="hold" title={t('city.cargo')} aside={<CargoDoor of={t('city.cargo')} />} data-testid="production-cargo">
             <div className="@container min-w-0">
               {fleet === null ? (
                 <Note tone="neutral">{t('inn.noShip')}</Note>
               ) : (
                 <>
                   {docked.length > 1 ? (
-                    // FLEETS' NAMES, WHOLE (2026-11-14): eight fleets stood in four 76-px columns, "Nossa Senhora da Estrela" on four lines. Two to a line, so a two-word name is one line.
                     <Segmented<string>
                       fill
                       words={2}
@@ -210,13 +209,13 @@ export function PortProduction({
                   ) : (
                     <>
                       {aboard.map((g, i) => (
-                        <GoodRow
+                        <Line
                           key={g.good}
                           good={g}
                           act={t('inn.put')}
                           dead={null}
-                          selected={held?.code === g.good && held.move === 'put'}
-                          onPress={() => pickMove(g.good, 'put')}
+                          selected={onAboard(g.good)}
+                          onPress={() => openGood({ at: { kind: 'fleet', fleetId: fleet.id }, code: g.good, action: 'move', to: 'storage' })}
                           hairline={i < aboard.length - 1 || supplies > 0}
                           testid="cargo-row"
                           cellTestid={`storage-put-${g.good}`}
@@ -247,13 +246,13 @@ export function PortProduction({
                 <Row label={t('city.noneFinished')} tone="muted" hairline={false} />
               ) : (
                 finished.map((g, i) => (
-                  <GoodRow
+                  <Line
                     key={g.good}
                     good={g}
                     act={t('inn.take')}
                     dead={fleet ? null : t('inn.noShip')}
-                    selected={held?.code === g.good && held.move === 'take'}
-                    onPress={() => pickMove(g.good, 'take')}
+                    selected={onStored(g.good)}
+                    onPress={() => openStored(g.good)}
                     hairline={i < finished.length - 1}
                     testid="finished-row"
                     cellTestid={`finished-take-${g.good}`}
@@ -266,9 +265,12 @@ export function PortProduction({
                     portId={port.id}
                     fleet={fleet}
                     view={forge.view}
-                    open={open?.kind === 'recipe' ? open.product : null}
-                    onOpen={(product) => setOpen({ kind: 'recipe', product })}
-                    onClose={() => setOpen(null)}
+                    open={recipe}
+                    onOpen={(product) => {
+                      setAsk(null)
+                      setRecipe(product)
+                    }}
+                    onClose={() => setRecipe(null)}
                   />
                 ) : forge.loading ? (
                   <Note tone="neutral">{t('city.forgeLoading')}</Note>
@@ -281,37 +283,44 @@ export function PortProduction({
         </div>
       </PageThree>
 
-      {held && heldLine && fleet && held.move !== 'sell' && (
-        <MoveTray
-          key={`${fleet.id}:${held.code}:${held.move}`}
-          code={held.code}
-          name={heldLine.name}
-          bulk={heldLine.bulk}
-          inStorage={heldStored ? Math.floor(heldStored.qty) : 0}
-          onBoard={heldAboard ? Math.floor(heldAboard.qty) : 0}
-          move={held.move}
-          fleet={fleet}
-          sides={held.move === 'take' ? <Sides move="take" onChange={(m) => pickMove(held.code, m)} /> : null}
-          onClose={() => setOpen(null)}
-        />
-      )}
-      {held && held.move === 'sell' && heldStored && (
-        <SellTray
-          key={`sell:${held.code}`}
-          portId={port.id}
-          code={held.code}
-          name={heldStored.name}
-          inStorage={Math.floor(heldStored.qty)}
-          sides={fleet ? <Sides move="sell" onChange={(m) => pickMove(held.code, m)} /> : null}
-          onClose={() => setOpen(null)}
+      {ask && (
+        <GoodPanel
+          key={`${ask.at.kind}:${ask.code}:${ask.to ?? ''}`}
+          ask={ask}
+          onMoved={(m) => {
+            setMoved({ ...m, from: read.view })
+            setMoves((n) => n + 1)
+          }}
+          onClose={() => setAsk(null)}
         />
       )}
     </div>
   )
 }
 
-/** One good in a column: its name, the tons it takes, and the one act that moves it to the other side. */
-function GoodRow({
+/** THE DOOR TO THE CARGO TAB on a column's head: a real link, answered by the router on a plain click. */
+function CargoDoor({ of }: { of: string }) {
+  const t = useT()
+  const navigate = useNavigate()
+  return (
+    <a
+      href={tabHref('/cargo')}
+      aria-label={`${of}: ${t('city.seeAll')}`}
+      onClick={(e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        e.preventDefault()
+        navigate('/cargo')
+      }}
+      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control px-2 text-t-label text-accent hover:text-ink"
+      data-testid="production-cargo-door"
+    >
+      {t('city.seeAll')}
+    </a>
+  )
+}
+
+/** One good in a column: the one good row (components/goods), its second line the tons it takes, its cell the act that opens its panel. */
+function Line({
   good,
   act,
   dead,
@@ -330,323 +339,17 @@ function GoodRow({
   testid: string
   cellTestid: string
 }) {
-  // the premium class (0294), off the served catalogue by the line's code, as the name's own lookup is
-  const goodClass = useWorld((s) => s.goodByCode[good.good]?.class)
+  const look = useWorld((s) => s.goodByCode[good.good])
   return (
-    <Row
-      {...goodClassRow(goodClass)}
-      label={
-        <span className="flex min-w-0 items-center gap-x-1.5">
-          <Clip className="text-t-body">{good.name}</Clip>
-          <GoodKind compact goodClass={goodClass} />
-        </span>
-      }
-      value={
-        <ActCell
-          label={act}
-          figure={<Figure value={formatUnits(Math.floor(good.qty))} />}
-          onPress={onPress}
-          dead={dead}
-          selected={selected}
-          data-testid={cellTestid}
-        />
-      }
+    <GoodRow
+      good={{ code: good.good, name: good.name, category: look?.category ?? '', goodClass: look?.class }}
+      mark={false}
+      sub={<span className="block text-t-caption text-ink-faint">{formatTons(tonsOf(good), 1)}</span>}
+      act={{ label: act, units: good.qty, dead, testid: cellTestid }}
+      onPress={onPress}
+      selected={selected}
       hairline={hairline}
-      under="label"
-      end
       data-testid={testid}
-    >
-      <span className="block text-t-caption text-ink-faint">{formatTons(tonsOf(good), 1)}</span>
-    </Row>
-  )
-}
-
-/** The pressed cell, unfolded: the count, the ship's cargo, the server's answer, one button. Split so its hooks run only while a cell
- *  is open. NOTHING serves "tons on board after" for a STORE or a TAKE, so the `CargoBar` carries no `after` and the `Cargo space` row
- *  is the trade tray's own line, for reading a count against the bar. */
-function MoveTray({
-  code,
-  name,
-  bulk,
-  inStorage,
-  onBoard,
-  move,
-  fleet,
-  sides,
-  onClose,
-}: {
-  code: string
-  name: string
-  bulk: number
-  inStorage: number
-  onBoard: number
-  move: Exclude<Move, 'sell'>
-  fleet: FleetView
-  /** A stored line's two sides (Take on board, Sell), over the count; null for a cargo line. */
-  sides: ReactNode
-  onClose: () => void
-}) {
-  const t = useT()
-  const [detent, setDetent] = useState<TrayDetent>('half')
-  const [qty, setQty] = useState<number | null>(null)
-  const [sending, setSending] = useState(false)
-  const [refusal, setRefusal] = useState<Refusal | null>(null)
-  const issue = useWorld((s) => s.issue)
-  // A SELECTOR RETURNS A SERVED REFERENCE, never a fresh literal (worldStore rule; React #185).
-  const verbs = useWorld((s) => s.snapshot?.verbs)
-  const spec = findVerb(verbs ?? [], move === 'put' ? 'STORE' : 'TAKE')
-
-  const there = move === 'put' ? onBoard : inStorage
-  const chosen = Math.max(0, Math.min(qty ?? there, there))
-
-  // THE LINE, composed once and previewed and issued as the same string. No fleet name on it: STORE and TAKE parse exactly as BUY and
-  // SELL do (0070 §5), a good, then a count, and a leading name would be read as the good.
-  const text = spec !== undefined && chosen > 0 ? orderText(spec, { good: code, qty: String(chosen) }, null) : null
-  const preview = useOrderPreview(fleet.id, text)
-  const est = preview.estimate ? moveEstimate(preview.estimate) : null
-  const live = text !== null && !sending && preview.refusal === null
-
-  const send = () => {
-    if (text === null || !live) return
-    setSending(true)
-    setRefusal(null)
-    void (async () => {
-      const okay = await issue(fleet.id, text, null)
-      setSending(false)
-      if (okay) onClose()
-      else setRefusal(useWorld.getState().refusal)
-    })()
-  }
-
-  return (
-    <Tray
-      detent={detent}
-      onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
-      title={`${name} · ${t(move === 'put' ? 'inn.put' : 'inn.take')}`}
-      // SLIDES OPEN TO THE RIGHT at every width (owner, 2026-12-06: "press storage and make it slide open to right"): it rose from the
-      // bottom on a phone; the side tray is the panel at the window's right edge, as on a wide glass
-      mode="side"
-      data-testid="storage-tray"
-      action={
-        <Button
-          variant="primary"
-          className="w-full"
-          busy={sending}
-          busyLabel={t('inn.sending')}
-          disabled={!live}
-          onClick={send}
-          data-testid="storage-act"
-        >
-          {move === 'put' ? t('inn.putN', { units: formatUnits(chosen) }) : t('inn.takeN', { units: formatUnits(chosen) })}
-        </Button>
-      }
-    >
-      {sides}
-      <Row label={t('inn.inStorage')} value={<Figure value={formatUnits(inStorage)} size="figure" />} />
-      <Row label={t('inn.onBoard')} value={<Figure value={formatUnits(onBoard)} size="figure" />} />
-
-      <div className="py-3">
-        <Stepper
-          value={chosen}
-          onChange={setQty}
-          max={there}
-          min={there > 0 ? 1 : 0}
-          step={1}
-          unit={t('trade.unitsUnit')}
-          label={t('inn.unitsOf', { name })}
-          presets={there > 0 ? [{ label: t('inn.all'), value: there }] : undefined}
-          data-testid="storage-qty"
-        />
-      </div>
-
-      {chosen > 0 && (
-        <Row
-          label={t('inn.cargoSpace')}
-          tone="muted"
-          value={<Figure value={formatTons(chosen * bulk, 1)} />}
-          hairline={false}
-          data-testid="storage-space-needed"
-        />
-      )}
-      <CargoBar used={fleetHoldUsed(fleet)} total={fleetHoldTotal(fleet)} free={fleet.free_hold} className="py-2" />
-
-      {/* THE SERVER'S OWN ANSWER for this count, before the press. A TAKE moves what fits and leaves the rest in storage (0070:
-          `fleet_load` returns what fitted), said in units. */}
-      {move === 'take' && est !== null && est.qty !== null && est.qty < chosen && (
-        <Note tone="warning" data-testid="storage-fits">
-          {t('inn.onlyFit', { units: formatUnits(est.qty) })}
-        </Note>
-      )}
-      {preview.refusal && (
-        <Note tone="warning" code={preview.refusal.code} figures={preview.refusal.figures} data-testid="storage-preview-refusal">
-          {preview.refusal.sentence}
-        </Note>
-      )}
-
-      {/* The one rule a player must know about storage, said where it applies and nowhere else. */}
-      <Row label={t('inn.pickupHere')} tone="muted" hairline={false} />
-      {refusal && (
-        <Note tone="danger" code={refusal.code} figures={refusal.figures}>
-          {refusal.sentence}
-        </Note>
-      )}
-    </Tray>
-  )
-}
-
-/** A STORED LINE'S TWO SIDES (0548): Take on board, or Sell at this city's market. Drawn only where a ship of hers lies here. */
-function Sides({ move, onChange }: { move: 'take' | 'sell'; onChange: (move: 'take' | 'sell') => void }) {
-  const t = useT()
-  return (
-    <div className="mb-2" data-testid="storage-sides">
-      <Segmented<'take' | 'sell'>
-        fill
-        label={t('city.storage')}
-        segments={[
-          { id: 'take', label: t('inn.take') },
-          { id: 'sell', label: t('inn.sell') },
-        ]}
-        value={move}
-        onChange={onChange}
-      />
-    </div>
-  )
-}
-
-/** A STORED GOOD, SOLD AT THIS CITY'S MARKET (0548; owner row 401). The count, the sale's own dry run (what it sells for, the tax, what
- *  she gets; what it cost and the profit only where it was bought: goods from the Land cost nothing and no "Bought" says they did, owner
- *  row 399), and one button. No ship is asked. All she keeps is asked as "all": the server sells what the day's allowance takes. */
-function SellTray({
-  portId,
-  code,
-  name,
-  inStorage,
-  sides,
-  onClose,
-}: {
-  portId: string
-  code: string
-  name: string
-  inStorage: number
-  sides: ReactNode
-  onClose: () => void
-}) {
-  const t = useT()
-  const [detent, setDetent] = useState<TrayDetent>('half')
-  const [qty, setQty] = useState<number | null>(null)
-  const [sending, setSending] = useState(false)
-  const [refusal, setRefusal] = useState<Refusal | null>(null)
-  const [sold, setSold] = useState<{ units: number; total: number | null } | null>(null)
-  const sellStored = useWorld((s) => s.sellStored)
-  const goodId = useWorld((s) => s.goodByCode[code]?.id ?? null)
-
-  const chosen = Math.max(0, Math.min(qty ?? inStorage, inStorage))
-  const all = chosen > 0 && chosen === inStorage
-  const dry = useStoredSale(portId, goodId, chosen, all)
-  const est = dry.estimate
-  // a rule's refusal of the dry run is the press's too (the day's allowance, a city that does not trade it); a fault is not: the press may still land
-  const refused = dry.refusal !== null && dry.refusal.source !== 'fault'
-  const live = goodId !== null && chosen > 0 && !sending && !refused
-  const units = est?.qty ?? chosen
-  const bought = est !== null && est.cost !== null && est.cost > 0
-  const net = est !== null && est.total !== null ? est.total - (est.tax ?? 0) : null
-
-  const send = () => {
-    if (goodId === null || !live) return
-    setSending(true)
-    setRefusal(null)
-    setSold(null)
-    void (async () => {
-      const done = await sellStored(portId, goodId, all ? null : chosen)
-      setSending(false)
-      if (done) {
-        setSold(done)
-        setQty(null)
-      } else setRefusal(useWorld.getState().refusal)
-    })()
-  }
-
-  return (
-    <Tray
-      detent={detent}
-      onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
-      title={`${name} · ${t('inn.sell')}`}
-      mode="side"
-      data-testid="storage-tray"
-      action={
-        <Button variant="primary" className="w-full" busy={sending} busyLabel={t('inn.sending')} disabled={!live} onClick={send} data-testid="storage-sell-act">
-          {t('inn.sellN', { units: formatUnits(units) })}
-        </Button>
-      }
-    >
-      {sides}
-      <Row label={t('inn.inStorage')} value={<Figure value={formatUnits(inStorage)} size="figure" />} data-testid="storage-sell-kept" />
-
-      <div className="py-3">
-        <Stepper
-          value={chosen}
-          onChange={setQty}
-          max={inStorage}
-          min={inStorage > 0 ? 1 : 0}
-          step={1}
-          unit={t('trade.unitsUnit')}
-          label={t('inn.unitsOf', { name })}
-          presets={inStorage > 0 ? [{ label: t('inn.all'), value: inStorage }] : undefined}
-          data-testid="storage-qty"
-        />
-      </div>
-
-      <div className={`transition-opacity ${dry.loading ? 'opacity-60' : ''}`} data-testid="storage-sell-lines">
-        <Row
-          label={t('inn.sells')}
-          value={<Figure value={est?.total == null ? '—' : formatPriceFigure(est.total)} />}
-          data-testid="storage-sell-total"
-          data-total={est?.total ?? undefined}
-        />
-        {/* what it cost her, only where it was bought (owner row 399): a Land haul is kept at 0 and shows no "Bought" */}
-        {bought && <Row label={t('trade.bought')} value={<Figure value={formatPriceFigure(est.cost as number)} />} data-testid="storage-sell-bought" />}
-        {est !== null && est.tax !== null && est.tax > 0 && (
-          <Row label={t('inn.tax')} value={<Figure value={formatPriceDelta(-est.tax)} />} data-testid="storage-sell-tax" />
-        )}
-        {bought && est.trip_net !== null ? (
-          <Row
-            label={t('inn.profit')}
-            value={<Figure value={formatPriceDelta(est.trip_net)} tone={est.trip_net >= 0 ? 'success' : 'danger'} />}
-            hairline={false}
-            data-testid="storage-sell-profit"
-          />
-        ) : (
-          <Row
-            label={t('inn.youGet')}
-            value={<Figure value={net === null ? '—' : formatPriceDelta(net)} tone={net === null ? 'faint' : 'success'} />}
-            hairline={false}
-            data-testid="storage-sell-net"
-          />
-        )}
-      </div>
-
-      {/* the day's allowance took fewer than she asked: said in units, as a Take that does not fit is */}
-      {est !== null && est.qty !== null && est.qty < chosen && !dry.loading && (
-        <Note tone="warning" data-testid="storage-sell-fits">
-          {t('inn.sellN', { units: formatUnits(est.qty) })}
-        </Note>
-      )}
-      {dry.refusal && (
-        <Note tone="warning" code={dry.refusal.code} figures={dry.refusal.figures} data-testid="storage-preview-refusal">
-          {dry.refusal.sentence}
-        </Note>
-      )}
-      {sold && (
-        <Note tone="success" data-testid="storage-sold" data-units={sold.units}>
-          {t('inn.sold', { units: formatUnits(sold.units), name })}
-          {sold.total !== null ? ` · ${formatPriceDelta(sold.total)}` : ''}
-        </Note>
-      )}
-      {refusal && (
-        <Note tone="danger" code={refusal.code} figures={refusal.figures} data-testid="storage-sell-refusal">
-          {refusal.sentence}
-        </Note>
-      )}
-    </Tray>
+    />
   )
 }

@@ -247,6 +247,30 @@ const TABLE = {
       { name: 'p_expected_version', type: 'int' },
     ],
   },
+  // 0564 (owner row 406, Leg 1) — THE BASKET WHOSE EVERY LINE ANSWERS ON ITS OWN: the same lines through the same runner
+  // (cmd.run_manifest), a refused line set aside with its reason and the rest gone through. `p_dry` true runs it and rolls it back
+  // (the bill before the press): a read of the same door, as cmdPreviewSellStored is of cmd.sell_stored.
+  cmdTradeEach: {
+    schema: 'cmd',
+    fn: 'trade_each',
+    mutates: true,
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_lines', type: 'jsonb' },
+      { name: 'p_expected_version', type: 'int' },
+      { name: 'p_dry', type: 'boolean' },
+    ],
+  },
+  cmdPreviewTradeEach: {
+    schema: 'cmd',
+    fn: 'trade_each',
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_lines', type: 'jsonb' },
+      { name: 'p_expected_version', type: 'int' },
+      { name: 'p_dry', type: 'boolean' },
+    ],
+  },
   // 0087 — THE REQUEST BOARD. `world.contracts(p_port)` is a READ with no fleet and no player id:
   // a request is a fact about a port, and reading it is what winds the board there (the read is
   // the catch-up). `cmd.preview_fulfil` runs the delivery and rolls it back; `cmd.fulfil` commits
@@ -975,6 +999,27 @@ const TABLE = {
   // it is bound for. One read when her sheet opens on HQ, never on the beat. Before 0560 lands the read is refused and the sheet says no sale.
   worldFleetHold: { schema: 'world', fn: 'fleet_hold', args: [{ name: 'p_fleet', type: 'uuid' }] },
   worldWatchlist: { schema: 'world', fn: 'watchlist', args: [{ name: 'p_fleet', type: 'uuid' }] },
+  // 0563 (owner row 406, Leg 3) — PRICES ARE WHAT HER FLEETS SAW (dark: the reads {on: false}, the door E_NOT_IN_USE): one good across the
+  // cities she knows a price of (live in her light, else the last a fleet of hers saw, with its age), her pinned goods, and the pin.
+  worldGoodPrices: {
+    schema: 'world',
+    fn: 'good_prices',
+    args: [
+      { name: 'p_good', type: 'uuid' },
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_sort', type: 'text' },
+    ],
+  },
+  worldPins: { schema: 'world', fn: 'pins', args: [] },
+  cmdPinGood: {
+    schema: 'cmd',
+    fn: 'pin_good',
+    mutates: true,
+    args: [
+      { name: 'p_good', type: 'uuid' },
+      { name: 'p_on', type: 'boolean' },
+    ],
+  },
   // 0176 — WHAT YOU HOLD, in every city: the share register's rows, a share's price there now, the dividends
   // collected (docs/COMMAND_DESK.md §3.7). No arguments: the company is the caller's.
   worldHoldings: { schema: 'world', fn: 'holdings', args: [] },

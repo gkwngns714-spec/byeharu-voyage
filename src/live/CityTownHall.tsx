@@ -315,7 +315,6 @@ function InvestTray({
           step={1}
           unit={t('trade.sharesUnit')}
           label={t('town.sharesToBuy')}
-          presets={[{ label: t('town.max'), value: work.offered }]}
           data-testid="townhall-invest-stepper"
         />
       </div>

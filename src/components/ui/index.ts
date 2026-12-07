@@ -24,7 +24,7 @@ export { SectionColumns, Sheet, SheetSection } from './Sheet'
 //    opens — a back press, its own bounded scroll, the tab untouched behind. SectionFold is retired.
 export { DetailPage, SummaryRow } from './Detail'
 export { DetailFolds, FoldArea, FoldMark, InFold, Unfolded } from './Fold'
-export { FOLD, useFolds, useFoldSlot } from './foldPlace'
+export { FOLD, showFoldHead, useFolds, useFoldSlot } from './foldPlace'
 export { FLOAT_CARD_CLASS, JETTY_CARD_CLASS, SUMMARY_STACK_CLASS } from './cardStyles'
 export { TRAIL_FIGURE_CLASS } from './typography'
 export { useBackLayer } from './useBackLayer'
@@ -84,7 +84,6 @@ export { Tile, TileField, type TileState } from './Tile'
 //    rows, an officer, a skill — moved out of FLEETS, the Codex and the Academy so a merchant's
 //    sheet prints the SAME shapes. Pure props: the callers derive, these print.
 export { ShipPowerLine, ShipTile } from './ShipTile'
-export { CargoRows } from './CargoRows'
 export { OfficerTile } from './OfficerTile'
 export { SkillTile } from './SkillTile'
 //    A CAPTAIN'S PORTRAIT PLATE and THE RING a level fills around its mark (the visual overhaul's slice 6): pure props, drawn inline.
@@ -149,6 +148,7 @@ export { Button, type ButtonTone } from './Button'
 //     owner's gauge: the slider spans the STOCK and the server's ceiling is a tick on it.
 export { Field, FieldButton } from './Field'
 export { Stepper } from './Stepper'
+export { quantityOf, useQuantityMode, useRememberedQuantity, type QuantityMode } from './quantityMode'
 
 // 11. NOTE — one line, a tone, at most one action. The code goes to console.debug, never on screen.
 export { Note, type NoteTone } from './Note'

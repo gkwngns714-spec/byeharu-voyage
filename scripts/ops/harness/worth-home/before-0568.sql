@@ -2,7 +2,7 @@
 -- there, and what the file's probe leans on is so (the probe founds two companies of PRT, keeps goods in a Storage in her home's nearest
 -- remembered harbour with a warehouse, lights fleet_jobs_enabled and bring_home_enabled inside itself, sends her fleet, and is rolled back).
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/worth-home/before-0568.sql
--- Expected: head = 20260818000562 (or a later one of 0563-0567 if those landed first; re-run then); every hunk 1; here false;
+-- Expected: head = 20260818000567 (0567, the migration before 0568 in the deploy order); every hunk 1; here false;
 -- names_free true; kinds = best, fixed, land, round; home_warehouse > 0; near_warehouses >= 1; goods >= 2; leans true.
 begin transaction read only;
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(

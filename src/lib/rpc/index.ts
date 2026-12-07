@@ -24,7 +24,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 import { call } from './backend'
-import { readManifestReceipt } from './manifest'
+import { readManifestReceipt, readTradeEach } from './manifest'
 import { ok, type RpcResult } from './result'
 import type {
   InnView,
@@ -56,6 +56,7 @@ import type {
   ManifestLine,
   ManifestPreview,
   ManifestReceipt,
+  TradeEach,
   MarketView,
   OfficerRoster,
   PlayerView,
@@ -131,6 +132,10 @@ import type {
   BestSales,
   FleetHold,
   Watchlist,
+  GoodPrices,
+  GoodPricesSort,
+  PinsView,
+  PinSet,
   PlanLine,
   Holdings,
   BringHome,
@@ -491,6 +496,29 @@ export async function cmdTradeBasket(
 }
 
 /**
+ * THE BASKET WHOSE EVERY LINE ANSWERS ON ITS OWN (0564, owner row 406 Leg 1: "Sell all" of a hold, a Buy basket, in one press). The
+ * same lines as `cmdTradeBasket` through the same runner, but a line the server refuses is set aside with its reason (`refused`) and
+ * the rest go through (`receipt`; null when none did). Sells run before buys. Takes the fleet's `version` as `cmdTradeBasket` does:
+ * a stale one is `E_STALE`, so a double tap trades once. Refused WHOLE only for what no line caused (not your fleet, no lines, over
+ * 40 lines, `E_STALE`, `E_BUSY`). A sell line may ask more than she carries: the server sells what she has.
+ */
+export async function cmdTradeEach(
+  fleetId: string,
+  lines: readonly ManifestLine[],
+  expectedVersion: number | null = null,
+): Promise<RpcResult<TradeEach>> {
+  const r = await call<unknown>('cmdTradeEach', [fleetId, lines, expectedVersion, false])
+  return r.ok ? ok(readTradeEach(r.value)) : r
+}
+
+/** 0564: the same basket run and rolled back by the server: the bill before the press, each line's figures or its reason. Nothing
+ *  moves and no version is asked. */
+export async function cmdPreviewTradeEach(fleetId: string, lines: readonly ManifestLine[]): Promise<RpcResult<TradeEach>> {
+  const r = await call<unknown>('cmdPreviewTradeEach', [fleetId, lines, null, true])
+  return r.ok ? ok(readTradeEach(r.value)) : r
+}
+
+/**
  * THE REQUEST BOARD of one harbour (0087): its open requests — the good, the whole lot, the
  * premium per unit and for the lot, when it closes. Reading it WINDS the board there (the read is
  * the catch-up), so a face that shows requests is also what makes them exist on that port.
@@ -600,7 +628,7 @@ export { createCloudBackend } from './cloudBackend'
 export { RPCS, rpcLabel, localSql, namedArgs } from './catalog'
 export type { RpcName, RpcSpec } from './catalog'
 export { expectOk, fromError, fromPayload, ok, refused, sentenceCase } from './result'
-export { lineDelta, readManifestReceipt } from './manifest'
+export { lineDelta, readManifestReceipt, readTradeEach } from './manifest'
 export type { Refusal, RefusalFigures, RpcResult } from './result'
 export { SEA_CLOSED, readSeaWall, seaWallOf, type SeaWall } from './seaWall'
 export type * from './types'
@@ -1261,6 +1289,25 @@ export function worldMoneyFeed(after: string | null, limit = 50): Promise<RpcRes
 /** Every good once (0171): its cheapest seller, the record's line, what your fleet carries. */
 export function worldWatchlist(fleetId: string | null): Promise<RpcResult<Watchlist>> {
   return call<Watchlist>('worldWatchlist', [fleetId])
+}
+
+/** 0563 (owner row 406, Leg 3): ONE GOOD ACROSS THE CITIES SHE KNOWS A PRICE OF. Live where a fleet of hers or her HQ gives light, else
+ *  the last price a fleet of hers saw, with its age. `fleetId` null: a row names the fleet of hers soonest there (of those carrying the
+ *  good, when one does). `sort`: profit, near or price; every row carries every figure, so a face may sort again without asking.
+ *  Dark `{on: false}`. */
+export function worldGoodPrices(goodId: string, fleetId: string | null = null, sort: GoodPricesSort = 'profit'): Promise<RpcResult<GoodPrices>> {
+  return call<GoodPrices>('worldGoodPrices', [goodId, fleetId, sort])
+}
+
+/** 0563: her pinned goods and the cap. Dark `{on: false}`. */
+export function worldPins(): Promise<RpcResult<PinsView>> {
+  return call<PinsView>('worldPins', [])
+}
+
+/** 0563: pin a good (`on` true) or take its pin off. Her fleets note a pinned good's price wherever they call. The server judges
+ *  (E_PIN_FULL at the cap, E_NOT_IN_USE dark). */
+export function cmdPinGood(goodId: string, on: boolean): Promise<RpcResult<PinSet>> {
+  return call<PinSet>('cmdPinGood', [goodId, on])
 }
 
 /** 0325: the Levels page's one read: tracks, title, room, hulls, and regard while it is lit. */

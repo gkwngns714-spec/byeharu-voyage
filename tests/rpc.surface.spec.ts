@@ -1653,6 +1653,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // Leg 2): world.cargo() - no argument, no player id; her holds and Storages with their worth. A read. cmd.move_cargo(from, to, good,
       // qty) - no player id; both fleets hers, alongside in one port. The server lands first: the Cargo tab hooks them up after Leg 0.
       'worldCargo', 'cmdMoveCargo',
+      // 0564 (owner row 406, Leg 1): the basket whose every line answers on its own, and its dry run (the same door, p_dry).
+      // A quay verb like the basket's: no player id, a fleet that is not yours refused E_NO_SUCH_FLEET. The server half lands first;
+      // Trade's two faces (Sell on the hold, the Buy basket) read them next.
+      'cmdTradeEach', 'cmdPreviewTradeEach',
       // Pin moved deliberately 2026-12-08 with migration 0568 (a city's Storage comes home at one press; owner row 408): cmd.bring_home(port,
       // fleet) - no player id; fleet null = her nearest free fleet. Dark behind bring_home_enabled. The Cargo tab's press is its own PR.
       'cmdBringHome',
@@ -1839,6 +1843,12 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // every good once. All READS, no player id (the board refuses a fleet that is not yours
       // E_NOT_YOURS). Landed WITH the face that reads them (features/command/markets).
       'worldPriceOutlook', 'worldGoodBoard', 'worldWatchlist',
+      // Pin moved deliberately 2026-12-07 with migration 0563 (owner row 406, the convenience plan's Leg 3 "Prices"): world.good_prices(good,
+      // fleet, sort) - her own fleet or none, no player id; dark {on: false}; lit one good across the cities she knows a price of (live in
+      // her light, else the last a fleet of hers saw). A read. world.pins() - no argument; her pinned goods. And the pin's door, no player
+      // id: cmd.pin_good(good, on); dark E_NOT_IN_USE. Landed BEFORE the faces (the server part of Leg 3; the Prices table, the pin on Trade
+      // and the Map's colours are the next PR of the same leg).
+      'worldGoodPrices', 'worldPins', 'cmdPinGood',
       // Pin moved deliberately 2026-11-11 with migration 0348 (owner row 307): THE BEST SALE OF EVERY GOOD A CITY SELLS,
       // world.best_sales(fleet, port) — a READ built from world.good_board's own sell rows; no player id (a fleet that is not
       // yours: E_NOT_YOURS). Landed WITH the line that prints it (features/command/buysell/TradeBoard.tsx).

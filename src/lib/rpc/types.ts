@@ -23,7 +23,7 @@
 
 // The refusal's two numbers are declared where a refusal is declared (result.ts), not a second
 // time here — an order row carries the same shape the envelope does, because it is the same thing.
-import type { RefusalFigures } from './result'
+import type { Refusal, RefusalFigures } from './result'
 
 // ── world.snapshot() ───────────────────────────────────────────────────────────────────────────
 
@@ -809,6 +809,10 @@ export interface MarketGood {
    */
   range_lo: number
   range_hi: number
+  /** 0564 — WHAT THIS GOOD USUALLY COSTS AT THIS QUAY: the one price expression with the market's own swing at rest (the stock at its
+   *  normal level, no drift, no season, no glut; `world.usual_mid`). `mid / usual` is how dear or cheap it is here NOW; the client
+   *  divides and computes nothing else. Optional for the serve-order reason `rarity` is (a server before 0564 sends none). */
+  usual?: number
   stock: number
   stock_target: number
   /** 0..6 — the six-block stock meter. */
@@ -1826,6 +1830,31 @@ export interface PreviewResult {
 // as numbers or as strings by transport (lib/json.ts), so `readManifestReceipt` (./manifest.ts)
 // normalises them ONCE at the boundary and every caller reads numbers.
 
+/** 0564 — one line of a basket that did NOT go through (`cmd.trade_each`): its place in what was sent, what it asked, and the
+ *  server's own refusal (code, sentence, figures, fixes). */
+export interface TradeEachRefused {
+  /** The line's 0-based place in the lines sent. */
+  index: number
+  side: 'buy' | 'sell' | null
+  /** The good's code as sent ('' when the line named none). */
+  good: string
+  /** The good's name; null when the code is no good of this world. */
+  name: string | null
+  qty: number | null
+  refusal: Refusal
+}
+
+/** 0564 — what `cmd.trade_each` answers: the receipt of the lines that went through (null when none did; each line's `index` is
+ *  its place in what was sent), and the lines that did not, each with its reason. `dry`: run and rolled back, nothing moved. */
+export interface TradeEach {
+  ok: true
+  dry: boolean
+  receipt: ManifestReceipt | null
+  refused: TradeEachRefused[]
+  /** The fleet's version after the call (unchanged by a dry run, or when no line went through). */
+  version: number | null
+}
+
 /** One line of a manifest as the CLIENT stages it: an exact `goods.code`, whole tuns. */
 export interface ManifestLine {
   side: 'buy' | 'sell'
@@ -1855,6 +1884,15 @@ export interface ManifestReceiptLine {
   basis: number | null
   cost: number | null
   profit: number | null
+  /** 0564 — the rest of what the sale itself answered (`cmd.do_sell`), forwarded by the runner as said: the profit tax, the wages
+   *  this sale paid, the dock fee of this call, the coin after tax and wages (`net`), and `trip_net`, THE ONE PROFIT of the trip
+   *  (0490: profit - tax - wages - dock fee), the figure the arrival card and the Report print. A bill shows `trip_net`, never its
+   *  own subtraction. Null on a bought line, where a sale had no known cost, and from a server before 0564. */
+  tax: number | null
+  wages: number | null
+  dock_fee: number | null
+  net: number | null
+  trip_net: number | null
 }
 
 /**
@@ -5212,6 +5250,74 @@ export interface Watchlist {
   window_slots: number
   goods: WatchGood[]
   clock: { now: string; next_change_at: string }
+}
+
+/** How `world.good_prices` orders its rows (0563). */
+export type GoodPricesSort = 'profit' | 'near' | 'price'
+
+/** One harbour of `world.good_prices` (0563). */
+export interface GoodPriceRow {
+  /** The harbour's code, id and name. */
+  port: string
+  port_id: string
+  name: string
+  /** What the city asks a unit; null where it does not sell the good. */
+  buy: number | null
+  /** What the city pays a unit. */
+  sell: number | null
+  /** true: in her light now, the market's price now. false: the last price a fleet of hers saw. */
+  live: boolean
+  /** When it was seen (null when live) and how many real seconds ago (0 when live). */
+  seen_at: string | null
+  age_s: number
+  /** The fleet the next figures are for; null when none of hers can name a time. */
+  fleet: string | null
+  /** The stored sailed miles and the least real seconds to be there (no resupply call, no shut sea, no stay in port). Null: no time. */
+  nm: number | null
+  seconds: number | null
+  /** What that fleet carries of the good and its cost a unit (null: no cost on record). */
+  units: number
+  paid: number | null
+  /** units x (sell - paid) at the LISTED price: not the sale's bill. Null with nothing aboard, no cost or no sell price. */
+  profit: number | null
+  best_buy: boolean
+  best_sell: boolean
+}
+
+/** `world.good_prices(good, fleet, sort)` (0563): one good across the cities she knows a price of. Dark: `{on: false}`. */
+export type GoodPrices =
+  | { on: false }
+  | {
+      on: true
+      good: { id: string; code: string; name: string }
+      pinned: boolean
+      /** The fleet asked for, or null. */
+      fleet: string | null
+      /** The units of the good aboard the fleet asked for (all her fleets when none was). */
+      held: number
+      sort: GoodPricesSort
+      /** What the rows are ordered by: `price` is `sell` (highest first) when she carries the good, else `buy` (lowest first). */
+      sorted_by: 'profit' | 'near' | 'sell' | 'buy'
+      /** false: the fog is dark, so every harbour is live. */
+      fog: boolean
+      /** How many real days a seen price is kept. */
+      keep_days: number
+      rows: GoodPriceRow[]
+      clock: { now: string }
+    }
+
+/** `world.pins()` (0563): her pinned goods, the newest first. Dark: `{on: false}`. */
+export type PinsView =
+  | { on: false }
+  | { on: true; company: false }
+  | { on: true; company: true; cap: number; goods: { good_id: string; code: string; name: string; pinned_at: string }[] }
+
+/** `cmd.pin_good` committed (0563): `pins` is how many she holds now. */
+export interface PinSet {
+  ok: true
+  good: string
+  pinned: boolean
+  pins: number
 }
 
 /** One line of a plan (0175): a line of the grammar, and a SAIL's proposed course. */

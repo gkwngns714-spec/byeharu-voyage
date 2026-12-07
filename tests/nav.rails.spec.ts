@@ -15,7 +15,7 @@ import { ready, reachable } from './appReady.fixture'
 test.use({ viewport: { width: 390, height: 844 } })
 
 // 2026-11-23 (the visual overhaul's slice 2, X2): the Office cell is off; its faces are HQ's doors. Land is dark in this world.
-const EXPECTED = ['HQ', 'Trade', 'Fleets', 'Map', 'Menu']
+const EXPECTED = ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu']
 
 async function labels(page: Page, rail: string): Promise<string[]> {
   return page.getByTestId(rail).locator('[data-testid^="nav-label-"]').allInnerTexts()

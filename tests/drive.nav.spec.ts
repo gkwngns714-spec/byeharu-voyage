@@ -202,7 +202,7 @@ for (const size of [PHONE, LAPTOP]) {
     console.log(`@${size.width} rail: ${labels.join(' · ')}`)
     // the phone's bar keeps five; the wide rail carries You and Stats as their own cells (owner, 2026-11-14); the Office is HQ's door (2026-11-23, X2)
     const onRail = size.width >= 1024
-    expect(labels).toEqual(onRail ? ['HQ', 'Trade', 'Fleets', 'Map', 'You', 'Stats', 'Menu'] : ['HQ', 'Trade', 'Fleets', 'Map', 'Menu'])
+    expect(labels).toEqual(onRail ? ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'You', 'Stats', 'Menu'] : ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'])
     const scrolls: Record<string, string> = {}
     const read = async (name: string) => {
       scrolls[name] = await page.evaluate(() => {

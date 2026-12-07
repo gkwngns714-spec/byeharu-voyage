@@ -41,6 +41,7 @@ export function RunBill({ bill, steady = false, className = '', testid = 'run-bi
   const good = bill.good
   const port = (code: string | null) => (code ? portNameOf(portByCode, code) : NONE)
   const parts = [bill.tax !== null ? `${t('hq.rateTax')} ${formatInt(bill.tax)}` : null, bill.fees !== null ? `${t('corp.fees')} ${formatInt(bill.fees)}` : null].filter(Boolean).join(' · ')
+  const priced = [bill.buyEach, bill.buy, bill.saleEach, bill.sale].some((n) => n !== null)
   const word = 'text-ink-muted'
   const place = `min-w-0 break-words text-ink ${steady ? TWO_LINES : ''}`
   const figure = 'whitespace-nowrap text-right text-ink'
@@ -63,8 +64,10 @@ export function RunBill({ bill, steady = false, className = '', testid = 'run-bi
         <span className="min-w-0 break-words font-semibold text-ink">{good ? properName('good', good, goodByCode[good]?.name ?? good) : NONE}</span>
         {bill.units !== null && <span className={`whitespace-nowrap text-ink-muted ${steady ? 'max-[359px]:basis-full' : ''}`} data-testid="run-bill-units">{`${formatInt(bill.units)} ${t('trade.units')}`}</span>}
       </span>
-      <span className="text-right text-ink-faint">{t('corp.each')}</span>
-      <span className="text-right text-ink-faint">{t('corp.total')}</span>
+      {/* the two column words stand only over a figure (owner row 406, Leg 0: a fleet under way serves no quote of her run, and her
+          sheet drew "Each / Total" over an empty table) */}
+      <span className="text-right text-ink-faint">{priced ? t('corp.each') : NONE}</span>
+      <span className="text-right text-ink-faint">{priced ? t('corp.total') : NONE}</span>
 
       {/* goods aboard that cost her nothing were not bought, and say so: no zero (owner row 399) */}
       {bill.free && <span className={`col-span-4 ${word}`} data-testid="run-bill-free">{t('trade.notBought')}</span>}
