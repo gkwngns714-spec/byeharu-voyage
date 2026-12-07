@@ -14,6 +14,10 @@
 --   io_waiting     > 5       sessions waiting on the disk right now (wait_event_type IO). On 2026-11-14 every session did.
 -- PRINTED, NOT REFUSED ON: beat p95, the oldest open transaction, invalid indexes, the five biggest tables' dead-row share,
 -- tables autovacuumed / autoanalyzed in the last hour (a table counts once however many passes it had) and passes running now.
+-- public.port_goods IN biggest5 ALWAYS SHOWS A HIGH dead_pct AND last_autovacuum 2026-11-01: THAT IS 0297's SETTING, NOT A VACUUM BEHIND.
+-- Its trigger is 1,000,000 dead versions on purpose (its updates are in-page, pruned at the next touch of the page; daily.sql leaves
+-- it out for the same reason). What to read instead: scripts/ops/harness/port-goods-vacuum/state.sql (heap pages, HOT share, blockers);
+-- docs/dev-log/2026-12-07-port-goods-vacuum.md has the healthy figures.
 begin transaction read only;
 with beat as (
   select count(*) as beats, round(avg(b.ms)) as mean_ms,
