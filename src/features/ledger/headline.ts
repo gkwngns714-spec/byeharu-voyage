@@ -209,6 +209,9 @@ export function headline(
       const dest = str(p, 'dest')
       return t('history.armadaSailed', { armada: str(p, 'armada') ?? '', bound: dest ? t('history.boundFor', { dest: portName(dest) }) : '' })
     }
+    // 0556: the starter fleet (payload {fleet, ship, class, port, ducats, crew})
+    case 'FLEET_BOUGHT':
+      return t('history.fleetBought', { fleet, amount: formatDucats(num(p, 'ducats') ?? 0) })
     case 'ROOM_OPENED':
       return t(str(p, 'kind') === 'SHIP' ? 'history.roomShip' : 'history.roomFleet', { amount: formatDucats(num(p, 'price') ?? 0) })
     // 0323: a timed battle is over. The sentence and the rounds open under it, as a voyage's report does.

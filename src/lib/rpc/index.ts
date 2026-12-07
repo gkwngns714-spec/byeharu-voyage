@@ -31,6 +31,8 @@ import type {
   BuildingYardView,
   YardSources,
   HullQuote,
+  StarterFleet,
+  StarterFleetBought,
   HullOrdered,
   HullLaunched,
   WarehouseView,
@@ -280,6 +282,18 @@ export function cmdOrderHull(portId: string, classCode: string): Promise<RpcResu
 /** LAUNCH THE ORDERED HULL (0465) into this fleet, docked at the yard, once she is ready; named as a built hull is. */
 export function cmdLaunchHull(fleetId: string, name: string): Promise<RpcResult<HullLaunched>> {
   return call<HullLaunched>('cmdLaunchHull', [fleetId, name])
+}
+
+/** THE STARTER FLEET'S OFFER (0556) to this company at this harbour: its price, hull and crew, and whether she may buy it here.
+ *  `{on: false}` while it is not sold. */
+export function worldStarterFleet(portId: string): Promise<RpcResult<StarterFleet>> {
+  return call<StarterFleet>('worldStarterFleet', [portId])
+}
+
+/** BUY THE STARTER FLEET (0556): a crewed hull in a new fleet docked at this harbour, paid whole to this city. Once a company; the
+ *  server judges every gate and names the fleet. */
+export function cmdBuyStarterFleet(portId: string): Promise<RpcResult<StarterFleetBought>> {
+  return call<StarterFleetBought>('cmdBuyStarterFleet', [portId])
 }
 
 /**
