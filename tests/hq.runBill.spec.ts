@@ -14,7 +14,7 @@ import { serveWorldImage } from './worldImage.fixture'
 //   * the Best move's paper, when its move is a trade;
 //   * each trade card of Best moves (More);
 //   * Assign's foot for the run picked (Sea trade), and for the sale the Best run would take now;
-//   * a fleet's own sheet once she is on the run.
+//   * a fleet's own sheet once she is on the run (in port: her run's quote; under way: her cargo's bill, tests/hq.fleetSheet.spec.ts).
 // THE LAW: every figure drawn is the served one (the block's own data, which is the read's); the price each is the total over the
 // units; where all are served, sale less buy less upkeep is the profit; a figure not served is a dash, never a zero; no word of the
 // block stands outside it, and the block stands inside what holds it; nothing scrolls sideways.
@@ -181,27 +181,35 @@ for (const size of SIZES)
     await expect.poll(async () => (await sheet.count()) === 0 || (await sheet.getByTestId('corp-assign-refusal').count()) > 0, { timeout: 120_000 }).toBe(true)
     expect(await sheet.count(), 'the run could not be assigned').toBe(0)
 
-    // HER SHEET, ON THE RUN: the good, where it is bought and sold; the quote's figures while she lies in port, and under way what is
-    // served of it (the units aboard and what she paid each); what is not (no sale is served under way) is left out
+    // HER SHEET, ON THE RUN: while she lies in port, the quote of her run (the good, where it is bought and sold, every figure). Under way no
+    // run is quoted (owner row 404): her cargo's own bill says the run's good, what she paid and what it sells for where it is bound
+    // (tests/hq.fleetSheet.spec.ts holds that block's law)
     const hers = page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first()
     await expect(hers).toHaveAttribute('data-state', 'working', { timeout: 180_000 })
     await hers.click()
     const own = page.getByTestId('hq-sheet-worker')
     await expect(own).toBeVisible({ timeout: 60_000 })
-    const onSheet = await read(own.getByTestId('corp-sheet-bill'))
+    await expect(own.getByTestId('corp-sheet-where')).toBeVisible({ timeout: 60_000 })
+    const ofRun = own.getByTestId('corp-sheet-bill')
+    const ofHold = own.locator(`[data-testid="corp-sheet-hold"][data-good="${inFoot.served.good}"]`)
+    await expect(ofRun.or(ofHold).first(), 'her sheet says neither her run nor her cargo').toBeVisible({ timeout: 120_000 })
+    const said = (await ofRun.count()) ? ofRun : ofHold
+    const onSheet = await read(said)
     expect(onSheet.out, 'her sheet: words outside their boxes').toEqual([])
     expect(onSheet.served.good, "her sheet's bill is not her run's good").toBe(inFoot.served.good)
-    expect([onSheet.served.buyAt, onSheet.served.sellAt]).toEqual([inFoot.served.buyAt, inFoot.served.sellAt])
-    expect(onSheet.said.buyAt).toBe(inFoot.said.buyAt)
-    expect(onSheet.said.sellAt).toBe(inFoot.said.sellAt)
-    if (onSheet.served.sale === null) {
-      await expect(own.getByTestId('run-bill-sale'), 'a sale is drawn where none is served').toHaveText('')
-      await expect(own.getByTestId('run-bill-sell-each')).toHaveText('')
-      await expect(own.getByTestId('run-bill-upkeep'), 'an upkeep line is drawn where none is served').toHaveCount(0)
-    } else whole(onSheet, 'her sheet')
+    if ((await said.getAttribute('data-testid')) === 'corp-sheet-bill') {
+      expect([onSheet.served.buyAt, onSheet.served.sellAt]).toEqual([inFoot.served.buyAt, inFoot.served.sellAt])
+      expect(onSheet.said.buyAt).toBe(inFoot.said.buyAt)
+      expect(onSheet.said.sellAt).toBe(inFoot.said.sellAt)
+      whole(onSheet, 'her sheet')
+    } else if (onSheet.served.sellAt !== null) {
+      // her cargo is bound for her run's sale
+      expect(onSheet.served.sellAt, "her cargo's sale is not at her run's harbour").toBe(inFoot.served.sellAt)
+      expect(onSheet.said.sale, 'the sale drawn is not the served one').toBe(onSheet.served.sale)
+    }
     // NO DASH WHERE A FIGURE IS OWED, AND NO ZERO (tests/consistency.spec.ts holds the first on every screen)
-    await expect(own.getByTestId('corp-sheet-bill')).not.toContainText(/[—–]|(^|\s)0(\s|$)/)
+    await expect(said).not.toContainText(/[—–]|(^|\s)0(\s|$)/)
     expect(await sideways(page), 'her sheet scrolls sideways').toBe(false)
-    await own.getByTestId('corp-sheet-bill').scrollIntoViewIfNeeded()
+    await said.scrollIntoViewIfNeeded()
     await page.screenshot({ path: `${OUT}/sheet-${size.width}.png` })
   })

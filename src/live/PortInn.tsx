@@ -208,26 +208,9 @@ function Supplies({ port, fleet, trayMode }: { port: SnapshotPort; fleet: FleetV
   )
 }
 
-/**
- * THE JUMPS THE OWNER ASKED FOR BY NAME — row 16: *"how many crew to hire, have it + 10, +100, max,
- * make it more friendly"*, and row 29: *"what is max 12 in hire? just max is enough"*, which is why
- * the last chip reads `Max` and not `Max 12`. The figure is already on the rail beside it.
- *
- * A JUMP IS RELATIVE AND THE CEILING IS ABSOLUTE, so `+10` is computed from where the stepper is
- * now and `Max` is not. Jumps that would land at or past the end are dropped rather than shown as
- * three chips that all mean the same thing, and `Stepper` clamps every one of them anyway.
- *
- * WHAT THIS DELIBERATELY DOES NOT DO: row 16 also says MAX must be the smallest of the crew slots
- * free, the port's idle crew, and what the purse can pay. That is a SERVED ceiling — `Stepper`'s
- * `cap`, whose own contract says it "is never recomputed here". No such figure is served for HIRE
- * today, so this passes none and the server's dry run keeps refusing an over-large hire, as it
- * does now. The served ceiling is owed.
- */
-function presets(value: number, max: number) {
-  if (max <= 0) return undefined
-  const jumps = [10, 100].filter((n) => value + n < max).map((n) => ({ label: `+${n}`, value: value + n }))
-  return [...jumps, { label: tNow('inn.max'), value: max }]
-}
+// THE JUMPS (rows 16 and 29: "+10, +100, max", "just max is enough") are the one quantity control's own chips now (Stepper.tsx: a quarter,
+// a half, Max): the Inn's own +10 / +100 presses are deleted (owner row 406, Leg 0). The served ceiling row 16 asks for is still owed: no
+// such figure is served for HIRE, so the stepper's ceiling is her crew slots and the server's dry run refuses an over-large hire.
 
 /** The crew, as Trade draws a good: the figure and its bar, the stepper, the served cost of the
  *  count chosen, the dry run of the line the button sends, and the ONE button. */
@@ -262,6 +245,10 @@ function CrewFace({ port, fleet }: { port: SnapshotPort; fleet: FleetView }) {
 
   return (
     <div data-testid="inn-crew-face">
+      {/* WHOSE CREW: the fleet these hands sign on to, by name (owner row 406, Leg 0: the fold did not say) */}
+      <p className="text-t-label font-semibold text-ink" data-name="" data-testid="inn-crew-fleet">
+        {fleet.name}
+      </p>
       <Row
         label={t('inn.crew')}
         value={<Figure value={formatOfTotal(crew.aboard, crew.max)} size="figure" />}
@@ -293,7 +280,6 @@ function CrewFace({ port, fleet }: { port: SnapshotPort; fleet: FleetView }) {
             step={1}
             unit={t('inn.crewUnit')}
             label={t('inn.crewOnBoard')}
-            presets={presets(chosen, crew.max)}
             data-testid="inn-crew-stepper"
           />
         </div>

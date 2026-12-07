@@ -289,7 +289,6 @@ function DonateTray({
           step={100}
           unit={t('books.coin')}
           label={t('books.coinToGive')}
-          presets={[{ label: t('books.max'), value: room }]}
           data-testid="townhall-donate-stepper"
         />
       </div>

@@ -1,5 +1,5 @@
 import { busyUntilMs, inBattle, voyageEtaMs } from '../../domain/fleet'
-import { formatCountdown, formatRealShort, instantMs } from '../../lib/format'
+import { formatArrival, formatCountdown, instantMs } from '../../lib/format'
 import type { FleetView } from '../../lib/rpc'
 import { t } from '../../lib/i18n'
 
@@ -31,6 +31,7 @@ export function fleetDue(fleet: FleetView, nowMs: number): string | null {
   const peace = instantMs(fleet.peace_until)
   const calm = peace !== null && peace > nowMs ? t('domain.peace', { t: formatCountdown(peace - nowMs) }) : null
   if (at === null) return calm
-  const due = nowMs >= at ? t('domain.due') : formatRealShort(at - nowMs)
+  // the one time-to-arrive text (lib/format/time.ts): the wait, or "due" once her hour has come
+  const due = formatArrival(at, nowMs)
   return calm ? `${due} · ${calm}` : due
 }

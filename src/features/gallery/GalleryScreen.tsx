@@ -320,11 +320,6 @@ export function GalleryScreen() {
               max={120}
               cap={40}
               unit="t"
-              presets={[
-                { label: 'Max', value: 40 },
-                { label: '10', value: 10 },
-                { label: 'None', value: 0 },
-              ]}
             />
           </div>
         </SheetSection>

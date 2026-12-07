@@ -24,7 +24,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 import { call } from './backend'
-import { readManifestReceipt } from './manifest'
+import { readManifestReceipt, readTradeEach } from './manifest'
 import { ok, type RpcResult } from './result'
 import type {
   InnView,
@@ -56,6 +56,7 @@ import type {
   ManifestLine,
   ManifestPreview,
   ManifestReceipt,
+  TradeEach,
   MarketView,
   OfficerRoster,
   PlayerView,
@@ -129,13 +130,21 @@ import type {
   SeaZoneMap,
   GoodBoard,
   BestSales,
+  FleetHold,
   Watchlist,
+  GoodPrices,
+  GoodPricesSort,
+  PinsView,
+  PinSet,
   PlanLine,
   Holdings,
+  CargoMove,
+  CargoRead,
   History,
   HistoryPeriod,
   HistoryWhat,
   Report,
+  ReportLog,
   ReportSpan,
   StatsOverview,
   StatsMarkets,
@@ -486,6 +495,29 @@ export async function cmdTradeBasket(
 }
 
 /**
+ * THE BASKET WHOSE EVERY LINE ANSWERS ON ITS OWN (0564, owner row 406 Leg 1: "Sell all" of a hold, a Buy basket, in one press). The
+ * same lines as `cmdTradeBasket` through the same runner, but a line the server refuses is set aside with its reason (`refused`) and
+ * the rest go through (`receipt`; null when none did). Sells run before buys. Takes the fleet's `version` as `cmdTradeBasket` does:
+ * a stale one is `E_STALE`, so a double tap trades once. Refused WHOLE only for what no line caused (not your fleet, no lines, over
+ * 40 lines, `E_STALE`, `E_BUSY`). A sell line may ask more than she carries: the server sells what she has.
+ */
+export async function cmdTradeEach(
+  fleetId: string,
+  lines: readonly ManifestLine[],
+  expectedVersion: number | null = null,
+): Promise<RpcResult<TradeEach>> {
+  const r = await call<unknown>('cmdTradeEach', [fleetId, lines, expectedVersion, false])
+  return r.ok ? ok(readTradeEach(r.value)) : r
+}
+
+/** 0564: the same basket run and rolled back by the server: the bill before the press, each line's figures or its reason. Nothing
+ *  moves and no version is asked. */
+export async function cmdPreviewTradeEach(fleetId: string, lines: readonly ManifestLine[]): Promise<RpcResult<TradeEach>> {
+  const r = await call<unknown>('cmdPreviewTradeEach', [fleetId, lines, null, true])
+  return r.ok ? ok(readTradeEach(r.value)) : r
+}
+
+/**
  * THE REQUEST BOARD of one harbour (0087): its open requests — the good, the whole lot, the
  * premium per unit and for the lot, when it closes. Reading it WINDS the board there (the read is
  * the catch-up), so a face that shows requests is also what makes them exist on that port.
@@ -595,7 +627,7 @@ export { createCloudBackend } from './cloudBackend'
 export { RPCS, rpcLabel, localSql, namedArgs } from './catalog'
 export type { RpcName, RpcSpec } from './catalog'
 export { expectOk, fromError, fromPayload, ok, refused, sentenceCase } from './result'
-export { lineDelta, readManifestReceipt } from './manifest'
+export { lineDelta, readManifestReceipt, readTradeEach } from './manifest'
 export type { Refusal, RefusalFigures, RpcResult } from './result'
 export { SEA_CLOSED, readSeaWall, seaWallOf, type SeaWall } from './seaWall'
 export type * from './types'
@@ -987,6 +1019,19 @@ export function cmdPreviewSellStored(portId: string, goodId: string, qty: number
   return call<StoredSale>('cmdPreviewSellStored', [portId, goodId, qty, true])
 }
 
+/** 0562 (owner row 406, Leg 2): everything her company holds and what it is worth: her purse, each fleet's hold, each city's Storage,
+ *  her ships, and Worth. ONE read when the Cargo tab opens (values at each city's bid now; no quote is walked). */
+export function worldCargo(): Promise<RpcResult<CargoRead>> {
+  return call<CargoRead>('worldCargo')
+}
+
+/** 0562: move cargo from one of her fleets to another lying in the same port. Free, at once; the cost goes with the units. `qty` null:
+ *  all she carries of it. The taker takes what fits. Refused in the move's own words (E_SAME_FLEET, E_NO_SUCH_FLEET, E_NOT_DOCKED,
+ *  E_NOT_SAME_PORT, E_NO_SUCH_GOOD, E_NO_QTY, E_NO_CARGO, E_HOLD_FULL). */
+export function cmdMoveCargo(fromFleetId: string, toFleetId: string, goodId: string, qty: number | null): Promise<RpcResult<CargoMove>> {
+  return call<CargoMove>('cmdMoveCargo', [fromFleetId, toFleetId, goodId, qty])
+}
+
 /** 0481: she has read the away report: each job's tallies start again. */
 export function cmdFleetJobsSeen(): Promise<RpcResult<{ ok: true; seen_at: string }>> {
   return call<{ ok: true; seen_at: string }>('cmdFleetJobsSeen', [])
@@ -1106,6 +1151,11 @@ export function worldSeaZoneMap(): Promise<RpcResult<SeaZoneMap>> {
   return call<SeaZoneMap>('worldSeaZoneMap', [])
 }
 
+/** What her hold sells for (0560): every good aboard her own fleet with what she paid and what it fetches now where it is bound. */
+export function worldFleetHold(fleetId: string): Promise<RpcResult<FleetHold>> {
+  return call<FleetHold>('worldFleetHold', [fleetId])
+}
+
 /** The best sale of every good a city sells, for your fleet (0348): the city and the served profit. */
 export function worldBestSales(fleetId: string, portId: string): Promise<RpcResult<BestSales>> {
   return call<BestSales>('worldBestSales', [fleetId, portId])
@@ -1147,6 +1197,11 @@ export function worldTripCost(fleetId: string, legs: readonly RouteLegAsk[]): Pr
 /** What your company holds in every city (0176): the register's rows, a share's price now, the dividends. */
 export function worldHoldings(): Promise<RpcResult<Holdings>> {
   return call<Holdings>('worldHoldings')
+}
+
+/** 0561: the voyage log, the Report's one read: her fleets' last stops, newest first, bundled by stop. `before` is a page's `next_before`. */
+export function worldReportLog(before: string | null = null, limit = 50): Promise<RpcResult<ReportLog>> {
+  return call<ReportLog>('worldReportLog', [before, limit])
 }
 
 /** The report (0286): the company's ledger by the design's sections and by point, over day / week / all. */
@@ -1225,6 +1280,25 @@ export function worldMoneyFeed(after: string | null, limit = 50): Promise<RpcRes
 /** Every good once (0171): its cheapest seller, the record's line, what your fleet carries. */
 export function worldWatchlist(fleetId: string | null): Promise<RpcResult<Watchlist>> {
   return call<Watchlist>('worldWatchlist', [fleetId])
+}
+
+/** 0563 (owner row 406, Leg 3): ONE GOOD ACROSS THE CITIES SHE KNOWS A PRICE OF. Live where a fleet of hers or her HQ gives light, else
+ *  the last price a fleet of hers saw, with its age. `fleetId` null: a row names the fleet of hers soonest there (of those carrying the
+ *  good, when one does). `sort`: profit, near or price; every row carries every figure, so a face may sort again without asking.
+ *  Dark `{on: false}`. */
+export function worldGoodPrices(goodId: string, fleetId: string | null = null, sort: GoodPricesSort = 'profit'): Promise<RpcResult<GoodPrices>> {
+  return call<GoodPrices>('worldGoodPrices', [goodId, fleetId, sort])
+}
+
+/** 0563: her pinned goods and the cap. Dark `{on: false}`. */
+export function worldPins(): Promise<RpcResult<PinsView>> {
+  return call<PinsView>('worldPins', [])
+}
+
+/** 0563: pin a good (`on` true) or take its pin off. Her fleets note a pinned good's price wherever they call. The server judges
+ *  (E_PIN_FULL at the cap, E_NOT_IN_USE dark). */
+export function cmdPinGood(goodId: string, on: boolean): Promise<RpcResult<PinSet>> {
+  return call<PinSet>('cmdPinGood', [goodId, on])
 }
 
 /** 0325: the Levels page's one read: tracks, title, room, hulls, and regard while it is lit. */

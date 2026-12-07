@@ -64,8 +64,13 @@ for (const size of SIZES) {
       await expect(voyage.getByTestId('plan-restrictions')).toBeAttached()
 
       // A PRESS MOVES NOTHING: the amount stepped down, the brass button stands where it stood
+      // the press's own scroll into view is not a re-flow (owner row 406, Leg 0: on a phone the amount stands under the good's name, above
+      // the chart and More, so it is off the glass once More was pressed): the button is brought onto the glass before anything is measured
+      const less = card.getByRole('button', { name: 'Less', exact: true })
+      await less.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(300)
       const before = await top(page, 'trade-act')
-      await card.getByRole('button', { name: 'Less', exact: true }).click()
+      await less.click()
       await page.waitForTimeout(800)
       expect(await top(page, 'trade-act'), 'a press moved the trade').toEqual(before)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)

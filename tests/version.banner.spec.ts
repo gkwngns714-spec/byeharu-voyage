@@ -44,24 +44,71 @@ const WORDS = 'New version — tap to refresh'
 /** `<7-char commit>+<ISO time>` — the shape vite.config.ts stamps. */
 const ID_SHAPE = /^[0-9a-f]{7}\+\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/
 
+type Checks = { __versionChecks: { asked: number; over: number } }
+
+/** THE PAGE COUNTS ITS OWN CHECKS. The toast asks one question at a time: a focus that comes while a check is still open is dropped
+ *  (NewVersionToast.tsx, `asking`), and the check stays open until the page has READ the answer's body, which is later than the
+ *  response Playwright sees. A fixed wait between two focuses raced that on a loaded runner: the second focus was dropped, and the
+ *  spec waited two minutes for a request that was never sent. So `fetch` is wrapped before the app loads: `asked` counts each
+ *  version.json fetch, `over` counts each whose answer the caller has taken (one task after the body was read, or the fetch failed,
+ *  or it answered not-ok: the caller's own continuation has run by then). The request itself is untouched. */
+async function countChecks(page: Page) {
+  await page.addInitScript(() => {
+    const c = ((window as unknown as Checks).__versionChecks = { asked: 0, over: 0 })
+    const real = window.fetch.bind(window)
+    const over = () => void setTimeout(() => c.over++, 0)
+    window.fetch = async (...args: Parameters<typeof fetch>) => {
+      const url = args[0] instanceof Request ? args[0].url : String(args[0])
+      if (!/\/version\.json\?/.test(url)) return real(...args)
+      c.asked++
+      let res: Response
+      try {
+        res = await real(...args)
+      } catch (e) {
+        over()
+        throw e
+      }
+      if (!res.ok) {
+        over()
+        return res
+      }
+      const json = res.json.bind(res)
+      res.json = () => json().finally(over)
+      return res
+    }
+  })
+}
+
+/** No check is open: every question asked has been answered and the answer taken. */
+const checksOver = (page: Page) =>
+  page.waitForFunction(() => {
+    const c = (window as unknown as Checks).__versionChecks
+    return c.asked === c.over
+  })
+
 async function openGallery(page: Page, request: Parameters<typeof reachable>[0], baseURL: string | undefined) {
   test.skip(
     !(await reachable(request, baseURL ?? '')),
     `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`,
   )
+  await countChecks(page)
   await page.goto('ui')
   await page.waitForSelector('[data-testid="gallery"]', { timeout: 30_000 })
 }
 
 /** The player comes back to the tab: one focus event, and the check it provokes has answered. */
 async function comeBack(page: Page) {
+  // no check is open, so this focus asks (an open one would swallow it)
+  await checksOver(page)
   // The REQUEST, then its outcome: `Request.response()` resolves to null when the request failed
   // (an aborted route has no response for `waitForResponse` to see — it would wait forever).
   const asked = page.waitForRequest((r) => /\/version\.json\?t=\d+$/.test(r.url()))
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await (await asked).response()
-  // One frame for React to draw what the answer decided.
-  await page.waitForTimeout(100)
+  // the page has read the answer and decided
+  await checksOver(page)
+  // Two frames for React to draw what the answer decided.
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
 }
 
 /** Serve `id` as the published build from here on. */
