@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { CargoRows } from '../components/goods'
 import {
-  CargoRows,
   Figure,
   Hint,
   IconDisc,

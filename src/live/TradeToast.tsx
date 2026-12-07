@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { glassBesideRailClass } from '../../../components/ui'
+import { glassBesideRailClass } from '../components/ui'
 
 // THE TRADE'S TOAST (owner row 229: "make it like a true game") — one short line after a trade or a trip queued
 // ("Bought 10 Pepper −1,230 🪙"), at the top of the glass, gone by itself. No sound. It says what the server already

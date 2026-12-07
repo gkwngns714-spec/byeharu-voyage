@@ -3,6 +3,7 @@
 import { battleDict } from './battle'
 import { booksDict } from './books'
 import { bountyDict } from './bounty'
+import { cargoDict } from './cargo'
 import { chartDict } from './chart'
 import { cityDict } from './city'
 import { codesDict } from './codes'
@@ -47,6 +48,7 @@ export const DICT = {
   battle: battleDict,
   books: booksDict,
   bounty: bountyDict,
+  cargo: cargoDict,
   chart: chartDict,
   city: cityDict,
   codes: codesDict,

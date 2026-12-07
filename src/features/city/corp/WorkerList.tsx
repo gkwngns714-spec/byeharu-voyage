@@ -6,7 +6,9 @@ import { useCommandDraft } from '../../../domain/order'
 import { formatInt } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
+import { TradeToast } from '../../../live/TradeToast'
 import { FixableRow } from './WorkerFix'
+import { useJobSaid } from './jobSaid'
 import { sortWorkers, useWorkers, workerAsk, type WorkerRow as Row } from './workerRows'
 
 // THE ONE WORKER LIST (docs/design/hq-corp-2026-11-24.md A2, C1; slice H1; the owner, 2026-11-24: *"it is like madevor's rs3 jagex game
@@ -45,6 +47,9 @@ export function WorkerList({ bare = false }: { bare?: boolean } = {}) {
     toggleHq(workerAsk(r))
   }
 
+  const said = useJobSaid((s) => s.text)
+  const clearSaid = useJobSaid((s) => s.clear)
+
   if (ready && rows.length === 0) return null
   return (
     <SheetSection
@@ -53,6 +58,7 @@ export function WorkerList({ bare = false }: { bare?: boolean } = {}) {
       className={bare ? 'mt-0! border-t border-hairline' : ''}
       data-testid="corp-workers"
     >
+      <TradeToast text={said} onGone={clearSaid} />
       {!ready ? (
         <ul className="flex flex-col" aria-hidden="true" data-testid="corp-worker-wait">
           {Array.from({ length: Math.max(1, expected) }, (_, i) => (

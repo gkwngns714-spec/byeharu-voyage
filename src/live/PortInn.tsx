@@ -245,6 +245,10 @@ function CrewFace({ port, fleet }: { port: SnapshotPort; fleet: FleetView }) {
 
   return (
     <div data-testid="inn-crew-face">
+      {/* WHOSE CREW: the fleet these hands sign on to, by name (owner row 406, Leg 0: the fold did not say) */}
+      <p className="text-t-label font-semibold text-ink" data-name="" data-testid="inn-crew-fleet">
+        {fleet.name}
+      </p>
       <Row
         label={t('inn.crew')}
         value={<Figure value={formatOfTotal(crew.aboard, crew.max)} size="figure" />}

@@ -164,8 +164,10 @@ test(`nav: one row, every cell reachable, no label shaved at ${PHONE.width}px`, 
   //     And 2026-11-23 (the visual overhaul's slice 2, roadmap X2): the Office cell is switched off in the tab table and its faces are
   //     HQ's doors. FIVE while Land is dark (this world) — HQ · Trade · Fleets · Map · Menu; lit, Land stands before the Menu.
   expect(report.cells.map((c) => c.label), "an Office cell is back on the bar; its faces are HQ's doors (X2)").not.toContain('Office')
-  expect(report.cells.map((c) => c.label)).toEqual(['HQ', 'Trade', 'Fleets', 'Map', 'Menu'])
-  expect(report.cells.length, `the bar draws ${report.cells.length} cells; five — HQ · Trade · Fleets · Map · Menu (slice 2, 2026-11-23)`).toBe(5)
+  //     And 2026-12-07 (owner row 406, Leg 2; his decision 1): Cargo is its OWN TAB, after Trade; Land (lit) went into the Menu to make its
+  //     room. SIX: HQ · Trade · Cargo · Fleets · Map · Menu. 390 / 6 = 65 px and 320 / 6 = 53 px, both over the 44-px reach floor.
+  expect(report.cells.map((c) => c.label)).toEqual(['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'])
+  expect(report.cells.length, `the bar draws ${report.cells.length} cells; six: HQ · Trade · Cargo · Fleets · Map · Menu (owner row 406, 2026-12-07)`).toBe(6)
 
   // 1. ONE ROW. The decision this file pins: at nine tabs the bar wrapped to 3×3 and ate 168px of
   //    an 844px screen. The cure was grouping, not a second row, so a second row is a failure.
@@ -395,7 +397,7 @@ test('nav: HQ leads, Trade follows; the City rail is the shell rail (HQ · Trade
         return { label: (e.textContent ?? '').trim(), w: Math.round(r.width), h: Math.round(r.height) }
       }),
     )
-  expect(railCells.length, `the City rail draws ${railCells.length} cells; HQ · Trade · Fleets · Map · Menu`).toBe(5)
+  expect(railCells.length, `the City rail draws ${railCells.length} cells; HQ · Trade · Cargo · Fleets · Map · Menu`).toBe(6)
   for (const c of railCells) {
     expect(
       c.w,

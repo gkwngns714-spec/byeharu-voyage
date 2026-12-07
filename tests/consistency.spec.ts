@@ -59,10 +59,11 @@ const SIZES = [
 /** Every route this pass walks. `command` is the Trade desk; `city` is
  *  the HQ page with its own rail. The City's BUILDING faces are owned by the city slice and are
  *  measured only by its own spec today (the audit's evidence is in the dev-log). */
-const ROUTES = ['command', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'you', 'city'] as const
+const ROUTES = ['command', 'cargo', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'you', 'city'] as const
 
 /** The tab screens that print a Sheet title, and the route each one's rail word belongs to. */
 const TITLED = [
+  ['cargo', '/cargo'],
   ['fleets', '/fleets'],
   ['stats', '/stats'],
   ['ledger', '/ledger'],
@@ -76,8 +77,8 @@ const TITLED = [
 
 // THE FIVE UP FRONT, THEN THE FIVE UNDER "More" (2026-11-23, the visual overhaul's slice 2, X5: statsFaces.ts). A folded face is
 // pressed after "More" has opened its strip; every one of the ten is still walked.
-const STATS_FACES = ['News', 'Markets', 'Cities', 'Pirates', 'Me', 'Overview', 'Merchants', 'Navy', 'Cargo', 'Ships'] as const
-const STATS_MORE = new Set<string>(['Overview', 'Merchants', 'Navy', 'Cargo', 'Ships'])
+const STATS_FACES = ['News', 'Markets', 'Cities', 'Pirates', 'Me', 'Overview', 'Merchants', 'Navy', 'Cargo ships', 'Ships'] as const
+const STATS_MORE = new Set<string>(['Overview', 'Merchants', 'Navy', 'Cargo ships', 'Ships'])
 
 /** THE ONE DECLARED PLACE FOR A SUB-44 CONTROL — NOW EMPTY (consistency row 33 fixed: the Command
  *  desk City face's `City view` is the md 44-px size, and #426 removed the city faces' Back).

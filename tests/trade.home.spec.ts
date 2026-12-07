@@ -19,7 +19,7 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     const onRail = size.width >= 1024
     const labels = (await bar.locator('[data-testid^="nav-label-"]').allInnerTexts()).map((s) => s.trim())
     // (2026-11-23, the visual overhaul's slice 2: the Office's faces are HQ's doors, X2; the Account is You's foot, X4)
-    expect(labels).toEqual(onRail ? ['HQ', 'Trade', 'Fleets', 'Map', 'You', 'Stats', 'Menu'] : ['HQ', 'Trade', 'Fleets', 'Map', 'Menu'])
+    expect(labels).toEqual(onRail ? ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'You', 'Stats', 'Menu'] : ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'])
     await expect(page.locator('[data-testid="trade-good"][data-buy]').first(), 'no good to buy on the landing screen').toBeVisible({ timeout: 120_000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sideways scroll').toBe(true)
 

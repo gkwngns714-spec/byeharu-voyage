@@ -59,7 +59,7 @@ import { sheetWords, useSellSheet, type SheetDone } from './useSellSheet'
 import { UsualPct } from './UsualPct'
 import { useTradeCity } from './tradeCity'
 import { TradeStatus } from './TradeStatus'
-import { TradeToast } from './TradeToast'
+import { TradeToast } from '../../../live/TradeToast'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE — THE MARKET IS A PLACE (2026-12-03, the port renewal; docs/design/renewal-2026-12-03/b-port.md, b-port.mock.html "Trade")
