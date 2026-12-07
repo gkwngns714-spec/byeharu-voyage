@@ -14,6 +14,7 @@ export const fleetsDict = defineDict({
     cargo: 'Cargo',
     supplies: 'Supplies',
     noShips: 'No ships',
+    moreBelow: '{n} more below',
     move: 'Move',
     moveTo: 'Move {name}',
     moveNew: 'New fleet',

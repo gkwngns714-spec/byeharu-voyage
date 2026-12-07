@@ -24,7 +24,8 @@ import { LOCALES } from './korean.paused'
 //   (f) NO SCROLL TRAP: nothing but the sheet scrolls, however many fleets.
 //   (g) THE FLEETS COME FIRST ON A PHONE: the first card begins on the first glass.
 //   (h) A PRESS ON HER PICTURE unfolds her ships UNDER her card: nothing at or above the card moves, the tab bar is not covered, and
-//       Back closes it with the page as it was.
+//       Back closes it with the page as it was. Since owner row 408 (2026-12-08) her first ships (up to three) also stand right under her
+//       picture INSIDE her card, a short head, so the card's own foot and the cards under it go down by the head; her picture does not move.
 
 const SHEET = '[data-testid="fleets"]'
 const ROWS = ['fleet-card'] as const
@@ -138,10 +139,16 @@ for (const glass of [DESIGN_GLASSES[0], DESIGN_GLASSES[3]]) {
     const f = await fold.boundingBox()
     expect(f && c && f.y >= c.y + c.height - 1, 'the fold stands under her card').toBe(true)
     expect(await second.boundingBox(), 'the pressed picture moved').toEqual(pressed)
+    // owner row 408 (2026-12-08): her first ships stand right under her picture, INSIDE her card (a short head: something opened is
+    // always where she pressed); her whole list is the fold under the card, as above
+    const head = card.getByTestId('fleet-head-ships')
+    const h = await head.boundingBox()
+    expect(h && pressed && c && Math.abs(h.y - (pressed.y + pressed.height)) <= 1 && h.y + h.height <= c.y + c.height + 1, 'her short head is not right under her picture, in her card').toBe(true)
     expect((await tops()).slice(0, 2), 'a card at or above the press moved').toEqual(before.slice(0, 2))
     // Back closes the fold, and the page is as it was
     await page.goBack()
     await expect(fold).toHaveCount(0)
+    await expect(head, 'the short head stayed after her ships closed').toHaveCount(0)
     expect(await tops(), 'closing her ships moved the page').toEqual(before)
   })
 }
