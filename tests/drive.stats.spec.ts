@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openHqSheet } from './desk.fixture'
+import { openMyMoney } from './desk.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -284,7 +284,7 @@ test('Stats: a city row opens its page with its kind in the title and the People
 // ── ROW 296: THE REPORT'S DAY AND WEEK ───────────────────────────────────────────────────────────
 test('Report: its spans and its bars are real days (row 296)', async ({ page, request, baseURL }) => {
   await open(page, request, baseURL, 'command')
-  await openHqSheet(page, 'report')
+  await openMyMoney(page) // Stats > Me's My money card since 2026-12-07 (owner row 405: HQ's Report is the voyage log)
   await expect(page.getByTestId('report-spans')).toBeVisible({ timeout: 60_000 })
   await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 60_000 })
   const spans = (await page.getByTestId('report-spans').getByRole('tab').allInnerTexts()).map((s) => s.trim())

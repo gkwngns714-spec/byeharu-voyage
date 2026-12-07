@@ -1,17 +1,16 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openHqSheet } from './desk.fixture'
+import { openHqSheet, openMyMoney } from './desk.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE REPORT FACE (0286, docs/COMMAND_REDESIGN.md §4–5; owner rows 192, 244) — the phone (390×844)
-// and the wide desk (1280×800), on a local build, on the 2026-10-31 compact/pop-up mechanism:
-//   · the face opens from its tab (Report) and stands in the desk's frame;
-//   · Day / Week / All are ONE ordered grid of three cells, every cell at the 44-px reach floor;
-//   · the total has its figure; the EIGHT design sections are summary rows with their figures, and
-//     a press opens the section's own full-screen page with its lines and a back press;
-//   · a new company's report is the empty shape — its starting money is capital — so the places
-//     pane says so instead of inventing figures;
-//   · no page or Sheet scroll (the one-page law), and a span press changes the read in place.
+// THE REPORT FACE, AND WHERE ITS STATISTICS WENT (0561; owner row 405, 2026-12-07: "for report, i don't want statistics, save it for
+// statistics. I want report - like a log") — the phone (390×844) and the wide desk (1280×800), on a local build:
+//   · HQ's Report opens from its sheet and is the voyage log: a new company has sailed nowhere, so it says so, and it holds no
+//     statistics (no spans, no total, no sections, no places). tests/report.log.spec.ts plays a trip into it.
+//   · THE STATISTICS ARE KEPT, on Stats > Me's "My money" card (0286; owner rows 192, 244): Day / Week / All are ONE ordered grid of
+//     three cells, every cell at the 44-px reach floor; the total has its figure; the EIGHT design sections each stand with their
+//     figure and their lines under them (nothing is behind a press on Stats, owner row 260); a new company's report is the empty
+//     shape and says so; a span press changes the read in place.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 const SIZES = [
@@ -20,8 +19,9 @@ const SIZES = [
 ] as const
 
 const SECTIONS = ['trade', 'crew', 'supplies', 'repairs', 'insurance', 'invest', 'ships', 'other'] as const
+const STATISTICS = ['report-spans', 'report-total', 'report-sections', 'report-places', 'report-bars'] as const
 
-async function openReport(page: Page, request: Parameters<typeof reachable>[0], baseURL: string | undefined) {
+async function openGame(page: Page, request: Parameters<typeof reachable>[0], baseURL: string | undefined) {
   test.setTimeout(420_000)
   test.skip(
     !(await reachable(request, baseURL ?? '')),
@@ -29,20 +29,30 @@ async function openReport(page: Page, request: Parameters<typeof reachable>[0], 
   )
   await page.goto('command')
   await ready(page)
-  await openHqSheet(page, 'report')
-  await expect(page.getByTestId('desk-report')).toBeVisible()
-  await expect(page.getByTestId('report-spans')).toBeVisible()
 }
 
 for (const size of SIZES) {
   test.describe(`the Report face at ${size.width}×${size.height}`, () => {
-    test.use({ viewport: size })
+    test.use({ viewport: size, locale: 'en-US' })
 
-    test('spans, total, eight section rows (a page each), places; nothing scrolls', async ({ page, request, baseURL }) => {
-      await openReport(page, request, baseURL)
+    test('the Report is the log: a new company has no stops, and no statistics stand on it', async ({ page, request, baseURL }) => {
+      await openGame(page, request, baseURL)
+      await openHqSheet(page, 'report')
+      await expect(page.getByTestId('desk-report')).toBeVisible()
+      await expect(page.getByTestId('report-log')).toContainText('No stops yet.', { timeout: 60_000 })
+      await expect(page.getByTestId('log-stop')).toHaveCount(0)
+      for (const id of STATISTICS) await expect(page.getByTestId(id), `${id} is still on the Report`).toHaveCount(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+    })
+
+    test('the statistics stand on Stats > Me: spans, total, eight sections, places', async ({ page, request, baseURL }) => {
+      await openGame(page, request, baseURL)
+      await openMyMoney(page)
+      const card = page.getByTestId('stats-money')
+      await expect(card.getByTestId('report-spans')).toBeVisible({ timeout: 60_000 })
 
       // THE SPANS: one grid, three equal cells, each at the reach floor.
-      const spans = page.getByTestId('report-spans').locator('[data-choice-grid] > button')
+      const spans = card.getByTestId('report-spans').locator('[data-choice-grid] > button')
       await expect(spans).toHaveCount(3)
       const boxes = await spans.evaluateAll((els) =>
         els.map((e) => {
@@ -57,17 +67,23 @@ for (const size of SIZES) {
       expect(Math.abs(boxes[0].t - boxes[1].t)).toBeLessThanOrEqual(1)
       expect(Math.abs(boxes[0].w - boxes[1].w)).toBeLessThanOrEqual(1)
 
-      // THE TOTAL AND THE EIGHT SECTIONS, each a summary row (the compact screen's one mechanism).
-      await expect(page.getByTestId('report-total')).toBeVisible()
+      // THE TOTAL AND THE EIGHT SECTIONS, each with its figure. NOTHING IS BEHIND A PRESS ON STATS (owner row 260): a section is not a
+      // summary row with a page behind it, as it was on HQ; its lines stand under it (a new company has none).
+      await expect(card.getByTestId('report-total')).toBeVisible()
       for (const id of SECTIONS) {
-        const row = page.getByTestId(`report-section-${id}`)
-        await expect(row, `section ${id} is not a summary row`).toHaveAttribute('data-summary-row', '')
+        const row = card.getByTestId(`report-section-${id}`)
+        await expect(row, `section ${id} has no figure`).toContainText(/\d/)
+        expect(await row.getAttribute('data-summary-row'), `section ${id} is behind a press`).toBeNull()
       }
+      await expect(card.locator('[data-summary-row]')).toHaveCount(0)
 
-      // A PRESS OPENS THE SECTION'S OWN PAGE, with its lines and a back press; the spans do not re-flow. (Since 2026-12-06, owner row
-      // 395, a fold opened below the glass is scrolled onto it, so the glass may scroll: the spans' place IN THE PAGE is what holds.)
+      // THE EMPTY SHAPE SAYS SO: a new company has made nothing; the places pane says it.
+      await expect(card.getByTestId('report-places')).toContainText('Nothing in or out', { timeout: 30_000 })
+
+      // A SPAN PRESS CHANGES THE READ IN PLACE: Week → All, the grid does not move in the page.
       const laid = () =>
-        page.getByTestId('report-spans').evaluate((e) => {
+        card.getByTestId('report-spans').evaluate((e) => {
+          // its place IN THE PAGE (the Sheet may scroll a pressed tab onto the glass): the offsets up the tree, not the glass's box
           const el = e as HTMLElement
           let top = 0
           let left = 0
@@ -77,42 +93,17 @@ for (const size of SIZES) {
           }
           return { top, left, w: el.offsetWidth, h: el.offsetHeight }
         })
-      const before = await laid()
-      await page.getByTestId('report-section-trade').click()
-      const pageEl = page.getByTestId('report-section-trade-page')
-      await expect(pageEl).toBeVisible()
-      await expect(pageEl.locator('[data-detail-back]')).toBeVisible()
-      expect(await laid()).toEqual(before)
-      await pageEl.locator('[data-detail-back]').click()
-      await expect(pageEl).toHaveCount(0)
-
-      // THE EMPTY SHAPE SAYS SO: a new company has made nothing; the places pane says it.
-      await expect(page.getByTestId('report-places')).toContainText(/Nothing in or out|수입|지출/, { timeout: 30_000 })
-
-      // A SPAN PRESS CHANGES THE READ IN PLACE: Week → All, the grid does not move.
-      const spanTabs = page.getByTestId('report-spans').getByRole('tab')
-      const gridBefore = await page.getByTestId('report-spans').boundingBox()
+      const spanTabs = card.getByTestId('report-spans').getByRole('tab')
+      // the cards above it (the live band, the money record) have landed: what is measured is the press, not their first read
+      await expect(page.getByTestId('history-me')).toBeVisible({ timeout: 120_000 })
+      await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
+      const gridBefore = await laid()
       await spanTabs.nth(2).click()
       await expect(spanTabs.nth(2)).toHaveAttribute('aria-selected', 'true')
-      expect(await page.getByTestId('report-spans').boundingBox()).toEqual(gridBefore)
+      expect(await laid()).toEqual(gridBefore)
       await spanTabs.nth(0).click()
       await expect(spanTabs.nth(0)).toHaveAttribute('aria-selected', 'true')
-
-      // THE ONE-PAGE LAW: the document and the face's own Sheet do not travel.
-      const m = await page.evaluate(() => {
-        const sheet = document.querySelector('[data-testid="desk-scroll"]') as HTMLElement | null
-        return {
-          dh: document.documentElement.scrollHeight,
-          ch: document.documentElement.clientHeight,
-          dw: document.documentElement.scrollWidth,
-          cw: document.documentElement.clientWidth,
-          sh: sheet?.scrollHeight ?? 0,
-          sch: sheet?.clientHeight ?? 0,
-        }
-      })
-      expect(m.dh, 'the Report face scrolls the page down').toBeLessThanOrEqual(m.ch + 1)
-      expect(m.dw, 'the Report face scrolls the page sideways').toBeLessThanOrEqual(m.cw + 1)
-      if (m.sch > 0) expect(m.sh, 'the Report face scrolls its own Sheet').toBeLessThanOrEqual(m.sch + 1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })
   })
 }

@@ -87,6 +87,8 @@ export interface WorkerRow {
   /** A standing job that has nothing to do right now (her action stands, no bar). */
   waiting: boolean
   action: WorkerAction
+  /** Under way: the harbour she left (a CODE, world.workers' `from_port`); null in port, and for the party. */
+  from: string | null
   /** The two served stamps the progress bar is drawn between, or null (nothing under way). */
   bar: { fromMs: number; toMs: number } | null
   /** Her action's rates as served; null while she has no action. */
@@ -174,6 +176,7 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
     state,
     waiting: w.state === 'waiting',
     action: actionOf(a, w),
+    from: w.kind === 'fleet' && w.worker_state === 'sea' ? (w.progress?.from_port ?? null) : null,
     bar: from !== null && to !== null && to > from ? { fromMs: from, toMs: to } : null,
     rates: a ? { perHour: a.per_hour, xpPerHour: a.xp_per_hour, itemsPerHour: a.items_per_hour, basis: a.basis } : null,
     run: a ? { net: a.net, intervalS: a.interval_s } : null,

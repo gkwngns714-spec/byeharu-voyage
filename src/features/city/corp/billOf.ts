@@ -1,5 +1,4 @@
-import { paidPerTun, fleetCargoByCode } from '../../../domain/fleet'
-import type { BestSale, FleetView, HqMove, WorkerAction as ServedAction } from '../../../lib/rpc'
+import type { BestSale, FleetHoldRow, HqMove, WorkerAction as ServedAction } from '../../../lib/rpc'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A RUN'S BILL, AS DATA (owner, 2026-12-07: "when best run, or sea trade, i need to see what i buy, what i sell, how much price,
@@ -14,8 +13,9 @@ import type { BestSale, FleetView, HqMove, WorkerAction as ServedAction } from '
 //   world.hq_board (the paper, Best moves' cards)    units, the buy (`needs.cost`), the sale, the tax, the fees and the upkeep (`costs`,
 //                                                    0539), the profit, the coin an hour (`score`)
 //   world.best_sales (the paper, the board dark)     units, the buy (`cost`), the profit; NO sale and NO upkeep are served
-//   world.workers + world.fleets (a fleet under way) the units aboard and what she paid a tun (`cargo_basis`), her run's net and coin
-//                                                    an hour once her own runs give them; NO sale is served under way
+//   world.fleet_hold (her cargo, on her sheet; 0560) each good aboard: its units, what she paid a unit and in all, the harbour it is
+//                                                    bound for, the sale there at that harbour's price now, the tax on it, the profit
+//   world.fleets (her cargo, a server before 0560)   the units aboard and what she paid a unit (`cargo_basis`); no sale
 // THE PRICE EACH is the one figure made here: no read serves a run's price a unit, so it is the served total over the served units
 // (`eachOf`), which is what a unit of that load costs or fetches (the quote's own average; a load moves the price as it trades).
 // Where the server serves a price each (what she paid a tun, `cargo_basis`), that one is drawn and nothing is divided.
@@ -41,6 +41,10 @@ export interface Bill {
   /** What the run leaves after every cost. */
   profit: number | null
   perHour: number | null
+  /** CARGO ALREADY ABOARD (her sheet): the buy is said as Bought, with no harbour, and the upkeep is her tax alone. */
+  aboard?: boolean
+  /** Goods aboard that cost her nothing (a Land haul, spoils): said as Not bought, never as a zero. */
+  free?: boolean
 }
 
 /** A served total over its served units: the price a unit of that load. Null when either is not served, or there are no units. */
@@ -116,23 +120,46 @@ export function billOfSale(sale: BestSale, at: string): Bill {
   }
 }
 
-/** A fleet on a run, under way or between two runs, where no quote of the run is served: the run's good and harbours (world.workers),
- *  the units of it aboard and what she paid a tun (world.fleets), and what one run of hers leaves once her own runs say. */
-export function billOfRun(run: { good: string; buy: string | null; sell: string | null }, fleet: FleetView, net: number | null, perHour: number | null): Bill {
-  const aboard = fleetCargoByCode(fleet)[run.good] ?? null
+/** One good aboard as world.fleet_hold serves it (0560): every figure is the served one; a key the server left out is null. */
+export function billOfHold(r: FleetHoldRow): Bill {
+  const free = r.paid_each === 0
   return {
-    good: run.good,
-    units: aboard,
-    buyAt: run.buy,
+    good: r.good,
+    units: r.units,
+    buyAt: null,
+    buy: free ? null : (r.paid ?? null),
+    buyEach: free ? null : (r.paid_each ?? null),
+    sellAt: r.sell_at ?? null,
+    sale: r.sale ?? null,
+    saleEach: r.sale_each ?? null,
+    // a tax of nought is no line
+    upkeep: r.tax ? r.tax : null,
+    tax: r.tax ? r.tax : null,
+    fees: null,
+    profit: r.profit ?? null,
+    perHour: null,
+    aboard: true,
+    free,
+  }
+}
+
+/** One good aboard where no world.fleet_hold answers (a server before 0560): its units and what she paid a unit (world.fleets), no sale. */
+export function billOfAboard(good: string, units: number, paidEach: number | null): Bill {
+  return {
+    good,
+    units,
+    buyAt: null,
     buy: null,
-    buyEach: aboard === null ? null : paidPerTun(fleet, run.good),
-    sellAt: run.sell,
+    buyEach: paidEach !== null && paidEach > 0 ? paidEach : null,
+    sellAt: null,
     sale: null,
     saleEach: null,
     upkeep: null,
     tax: null,
     fees: null,
-    profit: net,
-    perHour,
+    profit: null,
+    perHour: null,
+    aboard: true,
+    free: paidEach === 0,
   }
 }
