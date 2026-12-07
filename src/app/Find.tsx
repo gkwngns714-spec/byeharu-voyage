@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { goTo, useGoTo } from '../chart'
-import { Crate, DetailPage, Field, Icon, KEEP_WORDS_CLASS, categoryLabel, type IconName } from '../components/ui'
+import { Crate, DetailPage, Field, Icon, KEEP_WORDS_CLASS, MARK_PLATE_CLASS, PRESS_ROW_CLASS, SHEET_COLUMN_CLASS, categoryLabel, type IconName } from '../components/ui'
 import { fleetCargoByCode, whereabouts, whereLine } from '../domain/fleet'
-import { useCommandDraft } from '../domain/order/draft'
+import { useCommandDraft } from '../domain/order'
 import { useT } from '../lib/i18n'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { useDeskGood } from '../store/deskGood'
@@ -114,7 +114,7 @@ function FindPage() {
   const none = typed && foundCities.length + foundGoods.length + foundFleets.length === 0
   return (
     <DetailPage title={t('shell.search')} onClose={hide} slide data-testid="find">
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3" data-testid="find-body">
+      <div className={SHEET_COLUMN_CLASS} data-testid="find-body">
         <Field
           type="text"
           inputMode="search"
@@ -191,7 +191,7 @@ function Group({ word, kind, children }: { word: string; kind: string; children:
 
 function Mark({ icon }: { icon: IconName }) {
   return (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-plate border border-edge text-ink-muted">
+    <span className={MARK_PLATE_CLASS}>
       <Icon name={icon} size={20} />
     </span>
   )
@@ -221,7 +221,7 @@ function FindRow({
     <button
       type="button"
       onClick={onPress}
-      className="flex min-h-15 w-full items-center gap-3 border-b border-edge py-2 text-left transition hover:bg-desk-raised focus-visible:bg-desk-raised"
+      className={`${PRESS_ROW_CLASS} transition hover:bg-desk-raised focus-visible:bg-desk-raised`}
       data-find-row=""
       data-testid={`find-${kind}`}
       data-key={id}

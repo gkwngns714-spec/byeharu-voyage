@@ -5,6 +5,7 @@ import { detentHeight, nearestDetent, stepDetent, TRAY_PEEK, type TrayDetent } f
 import { scrollRegionClass, trayDockPageClass, traySideEdgeClass, traySideNextClass } from './screenLayout'
 import { InTray, useTraySlot } from './trayContext'
 import { useWide } from './useWide'
+import { ICON_BUTTON_CLASS } from './typography'
 import { useT } from '../../lib/i18n'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -251,7 +252,7 @@ export function Tray({
             aria-label={t('ui.close')}
             data-testid="tray-close"
             onClick={() => change('closed')}
-            className="flex h-11 w-11 items-center justify-center rounded-control text-ink-muted"
+            className={ICON_BUTTON_CLASS}
           >
             <Icon name="close" size={20} />
           </button>

@@ -26,7 +26,7 @@ export { DetailPage, SummaryRow } from './Detail'
 export { DetailFolds, FoldArea, FoldMark, InFold, Unfolded } from './Fold'
 export { FOLD, showFoldHead, useFolds, useFoldSlot } from './foldPlace'
 export { FLOAT_CARD_CLASS, JETTY_CARD_CLASS, SUMMARY_STACK_CLASS } from './cardStyles'
-export { TRAIL_FIGURE_CLASS } from './typography'
+export { TRAIL_FIGURE_CLASS, SHEET_COLUMN_CLASS, MARK_PLATE_CLASS, PRESS_ROW_CLASS, ICON_BUTTON_CLASS } from './typography'
 export { useBackLayer } from './useBackLayer'
 export { BackLayer } from './BackLayer'
 //    THE LOADING METER (owner, 2026-10-31): a screen's REAL progress as a percentage — steps in,

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { BAR_PLACE_CLASS, Figure, Icon, TOP_BAR_CLASS, Wait } from '../components/ui'
+import { BAR_PLACE_CLASS, Figure, ICON_BUTTON_CLASS, Icon, TOP_BAR_CLASS, Wait } from '../components/ui'
 import { useWorld } from '../live/worldStore'
 import { tabWord } from './navTabs'
 import { useShellState } from './shellState'
@@ -141,7 +141,7 @@ export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => voi
           onClick={showFind}
           aria-label={t('shell.search')}
           title={t('shell.search')}
-          className="-mx-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition hover:text-ink"
+          className={`-mx-2 ${ICON_BUTTON_CLASS} transition hover:text-ink`}
           data-testid="find-open"
         >
           <Icon name="search" size={20} />

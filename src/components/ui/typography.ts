@@ -45,3 +45,17 @@ export function fineClass(extra = ''): string {
  *  loading line), body size, semibold, tabular, never shrinking. Written out in four places before 2026-12-04
  *  (tests/duplication.spec.ts); this is the one spelling. */
 export const TRAIL_FIGURE_CLASS = 'shrink-0 text-t-body font-semibold tabular-nums text-ink'
+
+// FOUR RECIPES THAT WERE WRITTEN TWICE (tests/duplication.spec.ts, 2026-12-08, owner row 406 Leg 6): each has this one spelling.
+
+/** A sheet's body column: centred, at most 2xl wide, its parts stacked with one gap (the search, a fleet's route). */
+export const SHEET_COLUMN_CLASS = 'mx-auto flex w-full max-w-2xl flex-col gap-3'
+
+/** The 44-px plate a list row leads with, holding its mark (a search answer's icon, the hold's crate). */
+export const MARK_PLATE_CLASS = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-plate border border-edge text-ink-muted'
+
+/** A whole-width pressable list row: its mark, its words, a hairline under it (a search answer, Trade's hold). */
+export const PRESS_ROW_CLASS = 'flex min-h-15 w-full items-center gap-3 border-b border-edge py-2 text-left'
+
+/** A 44-px icon-only button: close, search (a tray's close, the bar's search, the new-version note's close). */
+export const ICON_BUTTON_CLASS = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted'

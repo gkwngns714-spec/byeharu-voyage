@@ -7,9 +7,11 @@ import {
   Figure,
   FoldMark,
   KEEP_WORDS_CLASS,
+  MARK_PLATE_CLASS,
   MarketScene,
   masteredTone,
   Note,
+  PRESS_ROW_CLASS,
   Skeleton,
   SortChips,
   scrollRegionClass,
@@ -606,8 +608,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
               <Unfold
                 open={holdOpen}
                 head={
-                  <button type="button" aria-expanded={holdOpen} onClick={pressHold} className="flex min-h-15 w-full items-center gap-3 border-b border-edge py-2 text-left" data-testid="trade-hold">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-plate border border-dashed border-edge text-ink-muted">
+                  <button type="button" aria-expanded={holdOpen} onClick={pressHold} className={PRESS_ROW_CLASS} data-testid="trade-hold">
+                    <span className={`${MARK_PLATE_CLASS} border-dashed`}>
                       <CrateMark />
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
