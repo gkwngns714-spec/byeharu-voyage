@@ -2,7 +2,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/costs-tax/before-0565.sql
 -- It reads the catalog, world_config, public.ports (254 harbours), public.port_mayor and public.players' human rows. No game table is
 -- scanned and the only functions called are stable (pg_get_functiondef, to_regprocedure, has_function_privilege).
--- EXPECTED: head 20260818000564 (0552 to 0556 hunk none of these eight bodies; if a file of 0557 to 0564 does, an h_* is not 1 and
+-- EXPECTED: head 20260818000564 (0557 to 0564 hunk none of these ten lines: 0563 hunks voyage.settle's arrival arm, not its ransoms; if a later file does, an h_* is not 1 and
 --   0565 must be rebased on the live body before the push);
 --   applied false; every h_* 1 (the ten hunks, each once in the live body); needs true; the knobs as the owner left them (the file
 --   leans on ransom_share above 0 and home_tax_cut); wage_client false (public.fleet_wage is not a client's to call, so the new
