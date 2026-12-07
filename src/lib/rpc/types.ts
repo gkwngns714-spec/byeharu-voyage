@@ -5242,6 +5242,95 @@ export interface Holding {
 }
 
 /** `world.holdings()` (0176) — what your company holds in every city. */
+/** 0562: a port as world.cargo names it. */
+export interface CargoPort {
+  id: string
+  code: string
+  name: string
+}
+
+/** 0562: ONE LINE OF GOODS in a hold or a Storage (world.cargo). `paid` is what a unit cost her (null: not known; 0: from the Land),
+ *  `cost` the line's (units x paid, null when not known). `bid` is the city's bid for a unit NOW (world.price's bid: the board's, not a
+ *  sale's; null where there is no such bid). `value` is units x bid when `value_by` is 'bid'; what the line cost when 'paid' (no port, or
+ *  the city does not trade the good); 0 when 'none' (no bid and no known cost). */
+export interface CargoLine {
+  good_id: string
+  good: string
+  name: string
+  category: string
+  bulk: number
+  qty: number
+  tuns: number
+  paid: number | null
+  cost: number | null
+  bid: number | null
+  value: number
+  value_by: 'bid' | 'paid' | 'none'
+}
+
+/** 0562: ONE FLEET in world.cargo. `state` is public.fleet_state's word (the one rule); `alongside` is whether cargo can be landed,
+ *  taken up or moved to another fleet now (public.fleet_alongside). `port`: where she lies (null at sea). `voyage`: the passage she is
+ *  on (null in port; `to` null when she sails for a point of water). `valued_at`: the port code her cargo is valued at (where she lies,
+ *  else where she sails for; null: no such port, lines valued at cost). `hold` in tons: cap, cargo aboard, stores that take cargo
+ *  room, free room (public.fleet_free_hold's figure). `ships_worth`: her hulls at their classes' build prices. */
+export interface CargoFleet {
+  id: string
+  name: string
+  status: FleetStatus
+  state: string | null
+  alongside: boolean
+  port: CargoPort | null
+  voyage: { from: CargoPort | null; to: CargoPort | null; departed_at: string; eta: string } | null
+  valued_at: string | null
+  hold: { cap: number; cargo: number; stores: number; free: number }
+  ships: number
+  ships_worth: number
+  cost: number
+  value: number
+  goods: CargoLine[]
+}
+
+/** 0562: ONE CITY'S STORAGE in world.cargo (only cities where she keeps something). `cap` and `used` in tons. */
+export interface CargoStorage {
+  port_id: string
+  port: string
+  name: string
+  cap: number
+  used: number
+  cost: number
+  value: number
+  goods: CargoLine[]
+}
+
+/** 0562 (owner row 406, Leg 2): EVERYTHING SHE HOLDS AND WHAT IT IS WORTH: world.cargo(), one read when the Cargo tab opens.
+ *  `worth.total` = coin + cargo + storage + ships. It settles no voyage: a fleet whose arrival is due reads at sea until world.fleets. */
+export interface CargoRead {
+  at: string
+  worth: { coin: number; cargo: number; storage: number; ships: number; total: number }
+  fleets: CargoFleet[]
+  storage: CargoStorage[]
+}
+
+/** 0562: what cmd.move_cargo answers. `asked`: the units asked (all she carried when none were named); `qty`: what the taker's hold
+ *  took (the rest stays); `basis`: what a unit cost, carried over; `left` / `aboard`: what the giver and the taker carry of it after;
+ *  `from_free` / `to_free`: their free room in tons after. */
+export interface CargoMove {
+  ok: true
+  result: {
+    good: string
+    from: string
+    to: string
+    port: string
+    asked: number
+    qty: number
+    basis: number | null
+    left: number
+    aboard: number
+    from_free: number
+    to_free: number
+  }
+}
+
 export interface Holdings {
   enabled: boolean
   rows: Holding[]
