@@ -59,7 +59,9 @@ for (const glass of GLASSES) {
       await page.goto('land')
       await ready(page)
       await expect(page.getByTestId('land-party')).toBeVisible({ timeout: 90_000 })
-      if (glass.width < 1024) await expect(page.getByTestId('nav-bar').getByTestId('nav-cell-/land')).toBeVisible()
+      // owner row 406 (2026-12-07): on a phone Land is in the Menu (the bar's sixth cell is Cargo's); the rail keeps its Land cell
+      if (glass.width >= 1024) await expect(page.getByTestId('nav-bar').getByTestId('nav-cell-/land')).toBeVisible()
+      else await expect(page.getByTestId('nav-bar').getByTestId('nav-cell-/land')).toHaveCount(0)
       await noSideways(page, 'the Party face')
 
       // 0461: Smithing is behind its own switch, dark here: no Smithing face
@@ -189,7 +191,7 @@ for (const glass of GLASSES) {
 
 test.describe('the bar, lit, on a phone', () => {
   for (const width of [320, 390]) {
-    // SIX since 2026-11-23 (the visual overhaul's slice 2, X2): HQ · Trade · Fleets · Map · Land · Menu, the Office's faces HQ's doors
+    // SIX: HQ · Trade · Cargo · Fleets · Map · Menu since 2026-12-07 (owner row 406: Cargo is its own tab, Land is in the Menu)
     test(`six cells at ${width} px, each a real tap target, no label cut`, async ({ browser, request, baseURL }) => {
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)

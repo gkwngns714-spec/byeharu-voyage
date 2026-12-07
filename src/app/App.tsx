@@ -29,6 +29,7 @@ const ON_DEMAND = {
   profile: () => import('../features/profile/ProfileScreen').then((m) => ({ default: m.ProfileScreen })),
   map: () => import('../features/map/MapScreen').then((m) => ({ default: m.MapScreen })),
   land: () => import('../features/land/LandScreen').then((m) => ({ default: m.LandScreen })),
+  cargo: () => import('../features/cargo/CargoScreen').then((m) => ({ default: m.CargoScreen })),
 }
 const StatsScreen = lazy(ON_DEMAND.stats)
 const LedgerScreen = lazy(ON_DEMAND.ledger)
@@ -40,6 +41,7 @@ const LevelsScreen = lazy(ON_DEMAND.levels)
 const LogbookScreen = lazy(ON_DEMAND.logbook)
 const ProfileScreen = lazy(ON_DEMAND.profile)
 const LandScreen = lazy(ON_DEMAND.land)
+const CargoScreen = lazy(ON_DEMAND.cargo)
 const MapScreen = lazy(ON_DEMAND.map)
 
 // THE DESIGN GALLERIES (/ui, /ui/page, /ui/battle, /ui/gates/:state) are test fixtures the specs measure against a served build, so
@@ -133,6 +135,8 @@ export function App() {
           }
         >
           <Route path="/command" element={<CommandScreen />} />
+          {/* Owner row 406, Leg 2: the Cargo tab (everything she holds, and what it is worth). */}
+          <Route path="/cargo" element={<OnDemand><CargoScreen /></OnDemand>} />
           <Route path="/fleets" element={<FleetsScreen />} />
           <Route path="/map" element={<OnDemand><MapScreen /></OnDemand>} />
           {/* 0455: the Land tab. Its cell is on the bar only while the world serves land_enabled; dark, this route prints "Not open yet." */}

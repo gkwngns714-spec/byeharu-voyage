@@ -254,7 +254,8 @@ export const statsDict = defineDict({
     shipsN: { one: '{n} ship', other: '{n} ships' },
     noShips: 'No ships yet.',
     // Navy, Pirates, Cargo (0431, owner 2026-11-15: "a separate tab for navy, pirates, and cargoships like merchants")
-    cargo: 'Cargo',
+    // 2026-12-07 (owner row 406): "Cargo ships", since the bar's new Cargo cell is her own cargo and two controls on one screen may not share a word
+    cargo: 'Cargo ships',
     fleetsFailed: 'Figures not loaded.',
     week7: '7 days',
     totals: 'Totals',
