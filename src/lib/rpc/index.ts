@@ -129,6 +129,7 @@ import type {
   SeaZoneMap,
   GoodBoard,
   BestSales,
+  FleetHold,
   Watchlist,
   PlanLine,
   Holdings,
@@ -1105,6 +1106,11 @@ export function worldSeaConditions(): Promise<RpcResult<SeaConditions>> {
  *  by row, and the zone code of each byte value. World data; the map's shading decodes it and decides nothing. */
 export function worldSeaZoneMap(): Promise<RpcResult<SeaZoneMap>> {
   return call<SeaZoneMap>('worldSeaZoneMap', [])
+}
+
+/** What her hold sells for (0560): every good aboard her own fleet with what she paid and what it fetches now where it is bound. */
+export function worldFleetHold(fleetId: string): Promise<RpcResult<FleetHold>> {
+  return call<FleetHold>('worldFleetHold', [fleetId])
 }
 
 /** The best sale of every good a city sells, for your fleet (0348): the city and the served profit. */
