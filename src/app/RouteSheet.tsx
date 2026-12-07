@@ -74,7 +74,7 @@ function RouteSheetBody({ fleetId, stops, onClose }: { fleetId: string; stops: r
     return {
       from: leg.from ?? (i === 0 ? route.start : null),
       to: leg.to,
-      days: s?.days != null ? formatVoyageDays(s.days) : '—',
+      days: s?.days != null ? formatVoyageDays(s.days) : null,
       tag: s?.shut ? shutWord(t, s) : null,
     }
   })
@@ -133,6 +133,7 @@ function RouteSheetBody({ fleetId, stops, onClose }: { fleetId: string; stops: r
                 disabled={route.kept.length === 0 || route.blocked || route.served === null}
                 busy={route.sending}
                 data-testid="route-sheet-sail"
+                data-confirm=""
               >
                 {t('map.routeSail')}
               </Button>

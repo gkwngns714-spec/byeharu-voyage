@@ -442,7 +442,7 @@ function Brass({ act, label, disabled, waiting = false, busy, onClick }: { act: 
   const t = useT()
   if (waiting) return <Skeleton className="h-12 w-full rounded-control" data-testid="trade-act-waiting" data-act={act} />
   return (
-    <Button variant="primary" size="lg" className="w-full" onClick={onClick} disabled={disabled} busy={busy} busyLabel={t('ui.sending')} data-testid="trade-act" data-act={act}>
+    <Button variant="primary" size="lg" className="w-full" onClick={onClick} disabled={disabled} busy={busy} busyLabel={t('ui.sending')} data-testid="trade-act" data-act={act} data-confirm="">
       {label}
     </Button>
   )

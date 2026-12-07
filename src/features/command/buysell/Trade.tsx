@@ -11,7 +11,9 @@ import {
   masteredTone,
   Note,
   Skeleton,
+  SortChips,
   scrollRegionClass,
+  useSortChoice,
   Unfolded,
   useBackLayer,
   useWide,
@@ -74,6 +76,9 @@ import { TradeToast } from '../../../live/TradeToast'
 /** The orders' map takes no harbour press (it draws a pressed order). */
 const NO_CITY = () => {}
 
+/** The goods' orders (SortChips): what pays first, the cheapest first, by name. */
+const TRADE_SORTS = ['pay', 'cheap', 'name'] as const
+
 /** The hold's place in the pick: the Sell crate / row (her cargo and where it sells best). */
 const HOLD = '__hold'
 
@@ -113,15 +118,31 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // changes the figures on the rows, never where the rows stand (b-port.md law 1: nothing moves by itself).
   const listed = useMemo(() => tradeRows(quay.market?.goods ?? [], aboard, goodByCode), [quay.market, aboard, goodByCode])
   const [order, setOrder] = useState<{ key: string; codes: readonly string[] } | null>(null)
-  const orderKey = `${fleet.id}:${city ?? ''}`
-  if (sales !== null && listed.length > 0 && order?.key !== orderKey) {
+  // THE ORDER SHE CHOSE (owner row 406, Leg 6: sort chips, kept across reloads): what pays first (as it always stood), the cheapest
+  // first, or by name. A chip pressed re-orders once; the order is then kept like any other.
+  const [goodsSort, setGoodsSort] = useSortChoice('trade.goods', TRADE_SORTS, 'pay')
+  const orderKey = `${fleet.id}:${city ?? ''}:${goodsSort}`
+  // by what pays, the order waits for the sales; by price or name it needs the market alone
+  if ((goodsSort !== 'pay' || sales !== null) && listed.length > 0 && order?.key !== orderKey) {
     const pay = (r: TradeGoodRow) => {
-      const s = sales.get(r.code)
+      const s = sales?.get(r.code)
       return r.buy !== null && s && s.pays && s.profit !== null ? s.profit : null
     }
+    // a good with no figure for the sort (it does not pay, the city does not sell it) stands after the ones that have one
+    const figure = (r: TradeGoodRow) => (goodsSort === 'pay' ? pay(r) : goodsSort === 'cheap' ? (r.buy === null ? null : -r.buy) : null)
     const codes = listed
-      .map((r, i) => ({ r, i, p: pay(r) }))
-      .sort((a, b) => (a.p === null ? (b.p === null ? a.i - b.i : 1) : b.p === null ? -1 : b.p - a.p || a.i - b.i))
+      .map((r, i) => ({ r, i, p: figure(r) }))
+      .sort((a, b) =>
+        goodsSort === 'name'
+          ? a.r.name.localeCompare(b.r.name) || a.i - b.i
+          : a.p === null
+            ? b.p === null
+              ? a.i - b.i
+              : 1
+            : b.p === null
+              ? -1
+              : b.p - a.p || a.i - b.i,
+      )
       .map((x) => x.r.code)
     setOrder({ key: orderKey, codes })
   }
@@ -483,6 +504,17 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     </div>
   )
   const toastLine = <TradeToast text={toast} onGone={clearToast} />
+  // the goods' order, as chips over them (SortChips: they wrap, never scroll sideways)
+  const sortChips = (
+    <SortChips
+      className="pb-2"
+      data-testid="trade-sort"
+      label={t('ui.sort')}
+      options={TRADE_SORTS.map((id) => ({ id, label: t(id === 'pay' ? 'ui.sortProfit' : id === 'cheap' ? 'ui.sortCheap' : 'ui.sortName') }))}
+      value={goodsSort}
+      onChange={setGoodsSort}
+    />
+  )
 
   if (wide) {
     return (
@@ -505,6 +537,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           </section>
           {/* THE STALLS: a crate pressed only selects; the bill on the right is always there */}
           <section className="min-w-0" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'}>
+            {goodsState === null && sortChips}
             {goodsState ?? (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3" data-testid="trade-goods">
                 {rows.map((r) => (
@@ -562,6 +595,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
         <PricesClock />
         <section className="flex min-w-0 flex-col" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'}>
+          {goodsState === null && sortChips}
           {goodsState ?? (
             <div className="flex min-w-0 flex-col" data-testid="trade-goods">
               {rows.map((r) => (
@@ -655,6 +689,7 @@ function GoodRow({ r, sale, bidAt, open, onPress }: { r: TradeGoodRow; sale: Bes
       data-testid="trade-good"
       data-good={r.code}
       data-buy={r.buy !== null || undefined}
+      data-price={r.buy ?? undefined}
       data-sell={r.sell !== null || undefined}
       data-units={r.units}
       data-on={open || undefined}
@@ -722,6 +757,7 @@ function GoodTile({ r, sale, bidAt, on, onPress }: { r: TradeGoodRow; sale: Best
       data-testid="trade-good"
       data-good={r.code}
       data-buy={r.buy !== null || undefined}
+      data-price={r.buy ?? undefined}
       data-sell={r.sell !== null || undefined}
       data-units={r.units}
       data-on={on || undefined}

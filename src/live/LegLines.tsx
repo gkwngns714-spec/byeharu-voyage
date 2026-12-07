@@ -1,3 +1,4 @@
+import { Wait } from '../components/ui'
 import { useT } from '../lib/i18n'
 
 // THE LEG LINES (owner row 191, docs/COMMAND_REDESIGN.md §3; row 209, docs/ROUTE_BUILDER.md §1) — one line per leg of a
@@ -10,8 +11,9 @@ export interface LegLine {
   /** Harbour CODES; from is null when the leg leaves from open sea. */
   from: string | null
   to: string
-  /** The days, already spelt ("1.2 d"), or "—". */
-  days: string
+  /** The days, already spelt ("1.2 d"); null while the leg's answer has not landed (a moving placeholder stands for it: owner row
+   *  406, Leg 6, a wait is not a dash). */
+  days: string | null
   /** One short word or two after the days (the sea's ask, a shut leg's reason); null for none. */
   tag?: string | null
   /** Row 209: the stop tapped but not yet kept — numbered "?" and muted. */
@@ -44,7 +46,9 @@ export function LegLines({
           data-to={leg.to}
           data-pending={leg.pending || undefined}
         >
-          {`${leg.pending ? '?' : i + 1} ${t('desk.legLine', { from: leg.from ? name(leg.from) : t('desk.atSea'), to: name(leg.to) })} · ${leg.days}${leg.tag ? ` · ${leg.tag}` : ''}`}
+          {`${leg.pending ? '?' : i + 1} ${t('desk.legLine', { from: leg.from ? name(leg.from) : t('desk.atSea'), to: name(leg.to) })} · `}
+          {leg.days ?? <Wait ch={4} label={t('ui.waiting')} />}
+          {leg.tag ? ` · ${leg.tag}` : ''}
         </li>
       ))}
     </ol>

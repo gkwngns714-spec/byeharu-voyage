@@ -86,7 +86,7 @@ export const uiDict = defineDict({
     ofSpaceLimited: '{tons} of space · limit: {by}',
     checkingMax: 'Checking max…',
     maxUnknown: 'Max unknown',
-    cargoSpace: 'Cargo space',
+    cargoSpace: 'Hold',
     forAboard: 'for {units} on board',
     flagship: 'flagship',
     hullOf: '{name} hull',
@@ -133,7 +133,16 @@ export const uiDict = defineDict({
     boundDaily: 'daily limit',
     boundPurse: 'money',
     boundSea: 'at sea',
-    boundSpace: 'cargo space',
+    boundSpace: 'hold',
+    // a list's order, as chips (SortChips; owner row 406, Leg 6)
+    sort: 'Sort',
+    sortProfit: 'Profit',
+    sortCheap: 'Cheap',
+    sortName: 'Name',
+    sortIdle: 'Idle first',
+    sortPlace: 'Place',
+    // a figure not landed yet (Wait): what a screen reader hears
+    waiting: 'Loading',
   },
   ko: {
     unitTons: '톤',

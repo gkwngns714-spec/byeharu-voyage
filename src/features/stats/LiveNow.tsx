@@ -33,7 +33,7 @@ export function LiveNow({ live, world }: { live: StatsNow | null; world: boolean
         label={t('stats.fleetsAtSea')}
         value={live?.at_sea ?? 0}
         format={formatInt}
-        text={live === null ? '—' : undefined}
+        waiting={live === null ? t('ui.waiting') : undefined}
         data-testid="stats-live-sea"
       />
       <StatCard
@@ -41,7 +41,7 @@ export function LiveNow({ live, world }: { live: StatsNow | null; world: boolean
         label={t('stats.tradesSince')}
         value={live?.since_count.trades ?? 0}
         format={formatInt}
-        text={live === null ? '—' : undefined}
+        waiting={live === null ? t('ui.waiting') : undefined}
         data-testid="stats-live-trades"
       />
       {world && (
@@ -50,7 +50,7 @@ export function LiveNow({ live, world }: { live: StatsNow | null; world: boolean
           label={t('stats.money')}
           value={live?.total ?? 0}
           format={formatDucats}
-          text={live === null ? '—' : undefined}
+          waiting={live === null ? t('ui.waiting') : undefined}
           data-testid="stats-live-world"
         />
       )}

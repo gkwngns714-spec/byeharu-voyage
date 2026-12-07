@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { BAR_PLACE_CLASS, Figure, TOP_BAR_CLASS } from '../components/ui'
+import { BAR_PLACE_CLASS, Figure, Icon, TOP_BAR_CLASS, Wait } from '../components/ui'
 import { useWorld } from '../live/worldStore'
 import { tabWord } from './navTabs'
 import { useShellState } from './shellState'
+import { useFind } from './findOpen'
 import { COIN, formatDucatsDelta, formatGameClock, formatGameToday, formatInt, gameClockDays, instantMs } from '../lib/format'
 import { useLocale, useT } from '../lib/i18n'
 
@@ -15,6 +16,8 @@ import { useLocale, useT } from '../lib/i18n'
 //                prints the tab's word, so the bar is never blank and never a different height.
 //   the DATE     the game's date and its hour: THE ONE CLOCK. Both are pure functions of the one served clock (lib/format/time.ts).
 //   the PURSE    right, the figure every screen is true of.
+//   the SEARCH   (owner row 406, Leg 6) at the right end, a 44-px button that opens the one search (Find.tsx). It is not drawn
+//                for a captain with no house.
 // Left of the date, only when they are true: what is owed, a gift just received, and (from `sm`) the reputation.
 //
 // WHAT WAS DELETED, and why (docs/design/ui-review-2026-12-03.md "one clock"; b-port.md "Deleted"):
@@ -52,6 +55,10 @@ export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => voi
   const { nowMs } = useShellState()
   const clockKnown = gameClockDays(nowMs) !== null
   const ducats = useWorld((s) => s.ducats)
+  // the search is for a house that has things to find (the register door draws none)
+  const canFind = useWorld((s) => s.phase === 'ready' && s.fleets.length > 0)
+  const showFind = useFind((s) => s.show)
+  const wait = t('ui.waiting')
   const owed = useWorld((s) => s.player?.owed ?? 0)
   const reputation = useWorld((s) => s.player?.reputation?.balance ?? null)
   // The newest capital gift in the feed, as ONE primitive (a selector must return a stable value): "at|ducats", or null.
@@ -109,18 +116,37 @@ export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => voi
       <div className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-3" data-testid="top-bar-right">
         {/* THE ONE CLOCK: the world's date and its hour, on one line. */}
         <span className="flex shrink-0 items-baseline gap-1 text-t-caption whitespace-nowrap text-ink-muted" aria-label={t('shell.gameDate')} data-testid="bar-date">
-          {/* until the world's clock has landed, a dash (review 2026-12-06: the old calendar's date showed first, then jumped) */}
-          <span data-testid="game-date">{clockKnown ? formatGameToday(nowMs) : '—'}</span>
+          {/* until the world's clock has landed, a moving placeholder as wide as a date (owner row 406, Leg 6: a wait is not a dash;
+              review 2026-12-06: the old calendar's date showed first, then jumped) */}
+          <span data-testid="game-date">{clockKnown ? formatGameToday(nowMs) : <Wait ch={10} label={wait} />}</span>
           <span aria-hidden>·</span>
           <span data-testid="game-clock" className="tabular-nums">
-            {clockKnown ? formatGameClock(nowMs) : '—'}
+            {clockKnown ? formatGameClock(nowMs) : <Wait ch={5} label={wait} />}
           </span>
         </span>
-        {/* The purse. NOT hidden while the world opens: a dash holds the column, so the bar does not jump when the first read lands. */}
+        {/* The purse. NOT hidden while the world opens: a moving placeholder holds the column, so the bar does not jump when the first read lands. */}
         <span data-testid="purse" className="shrink-0">
-          <Figure value={ducats === null ? '—' : formatInt(ducats)} unit={COIN} className="text-[1.0625rem] font-bold [&>span:first-child]:text-[1.0625rem]" />
+          {ducats === null ? (
+            <Wait ch={6} label={wait} className="text-[1.0625rem]" />
+          ) : (
+            <Figure value={formatInt(ducats)} unit={COIN} className="text-[1.0625rem] font-bold [&>span:first-child]:text-[1.0625rem]" />
+          )}
         </span>
       </div>
+      {/* THE SEARCH (owner row 406, Leg 6): the bar's fourth thing, at its right end on every screen, phone and desk: one 44-px
+          button that opens the one search (Find.tsx). It never moves the date or the purse: they end where it starts. */}
+      {canFind && (
+        <button
+          type="button"
+          onClick={showFind}
+          aria-label={t('shell.search')}
+          title={t('shell.search')}
+          className="-mx-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted transition hover:text-ink"
+          data-testid="find-open"
+        >
+          <Icon name="search" size={20} />
+        </button>
+      )}
     </header>
   )
 }

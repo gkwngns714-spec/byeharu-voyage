@@ -51,7 +51,7 @@ export function FleetCard({
 
   return (
     <FoldArea name={`fleet-${fleet.id}`} className={JETTY_CARD_CLASS}>
-      <article className="flex min-w-0 flex-col" data-testid="fleet-card" data-fleet-id={fleet.id} data-berth={berth}>
+      <article className="flex min-w-0 flex-col" data-testid="fleet-card" data-fleet-id={fleet.id} data-fleet-name={fleet.name} data-berth={berth}>
         {/* HER PICTURE IS THE PRESS that opens her ships (a press again closes them) */}
         <button
           type="button"
