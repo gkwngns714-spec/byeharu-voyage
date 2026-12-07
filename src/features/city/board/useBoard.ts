@@ -1,5 +1,5 @@
 import type { Move } from '../../../domain/hq'
-import type { BestSale, FleetView, HqBoardView, HqMove, HqRate, TradeRequest } from '../../../lib/rpc'
+import type { BestSale, FleetView, HqBoardView, HqMove, HqRate, HqUnfit, TradeRequest } from '../../../lib/rpc'
 import { useLevelGate } from '../../../live/levelGate'
 import { useHqBoard } from '../../../live/useHqBoard'
 import { useRoleEdits } from '../../../live/useShipRoles'
@@ -40,7 +40,11 @@ export interface Board {
   served: boolean
   /** The first answer is still on the wire: nothing is known yet, so a face says neither "off" nor "none" (HqBoard.tsx holds its line). */
   asking: boolean
+  /** 0552: her idle fleets the server says cannot sail now, each with the sail's own refusal (none before it is read, or from an older server). */
+  unfit: readonly HqUnfit[]
 }
+
+const NONE_UNFIT: readonly HqUnfit[] = []
 
 export function useBoard(): Board {
   const all = useWorld((s) => s.fleets)
@@ -59,7 +63,7 @@ export function useBoard(): Board {
   const hq = useHqBoard(company, `${all.map((f) => (f.status === 'DOCKED' ? `${f.id}.${f.version}` : f.id)).join(',')}:${roleEdits}:${kept}`)
   const lit = litBoard(hq.view)
 
-  if (!lit) return { moves: [], perHour: null, source: hq.view && !hq.view.on ? 'off' : null, rate: null, served: false, asking: hq.view === null && hq.loading }
+  if (!lit) return { moves: [], perHour: null, source: hq.view && !hq.view.on ? 'off' : null, rate: null, served: false, asking: hq.view === null && hq.loading, unfit: NONE_UNFIT }
 
   // the server's moves in the server's order (an invest card only where the one level gate opens Invest)
   const byId = new Map(all.map((f) => [f.id, f]))
@@ -74,7 +78,15 @@ export function useBoard(): Board {
       fleet: m.fleet,
       data: { kind: 'served', move: m, fleet: m.fleet ? (byId.get(m.fleet) ?? null) : null },
     }))
-  return { moves, perHour: lit.rate?.per_hour ?? null, source: 'served', rate: lit.rate, served: true, asking: false }
+  return { moves, perHour: lit.rate?.per_hour ?? null, source: 'served', rate: lit.rate, served: true, asking: false, unfit: lit.unfit ?? NONE_UNFIT }
+}
+
+/** 0552 (owner row 402): THE FLEET TO MEND FIRST. The board serves no trip to anyone (no trade, no contract, no request) and names a
+ *  fleet of hers that cannot sail now: that fleet (the server's first), with the sail's own refusal. HQ's paper says it before any other
+ *  move, and its button is the fix. Null while any trip is served, or no fleet is unfit. */
+export function mendFirst(board: { moves: readonly { kind: Move['kind'] }[]; unfit: readonly HqUnfit[] }): HqUnfit | null {
+  if (board.unfit.length === 0) return null
+  return board.moves.some((m) => m.kind === 'trade' || m.kind === 'contract' || m.kind === 'request') ? null : board.unfit[0]
 }
 
 /** The served board, when it is lit for her company; else null (dark, signed out, a merchant, unread). */

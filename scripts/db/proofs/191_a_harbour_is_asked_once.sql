@@ -372,6 +372,18 @@ declare
   v_def text := replace(pg_get_functiondef(p_fn::regprocedure), E'\r', '');
   x     record;
 begin
+  -- 0553's two hunks of world.board_sell_memo (the game day read once a call), cut after 0547, put back first
+  v_def := replace(v_def, $z$  v_lean    boolean := coalesce((p_ctx->>'lean')::boolean, false);
+  v_day     int := case when not v_lean then world.game_day() end;   -- 0553: the game day, read once a call (a row's open request; a lean read asks none)
+$z$, $z$  v_lean    boolean := coalesce((p_ctx->>'lean')::boolean, false);
+$z$);
+  v_def := replace(v_def, $z$                        (select jsonb_build_object('premium_pct', c.premium_pct, 'days_left', c.expires_day - v_day)   -- 0553: the game day, read once
+                           from public.trade_contracts c
+                          where c.port_id = r.id and c.good_id = p_good and c.status = 'open' and c.expires_day >= v_day
+$z$, $z$                        (select jsonb_build_object('premium_pct', c.premium_pct, 'days_left', c.expires_day - world.game_day())
+                           from public.trade_contracts c
+                          where c.port_id = r.id and c.good_id = p_good and c.status = 'open' and c.expires_day >= world.game_day()
+$z$);
   -- 0547's two hunks of world.board_sell_memo (her captains' share once a category), cut after 0543, put back first
   v_def := replace(v_def, $z$  -- 0547: HER CAPTAINS' SHARE ONCE A CATEGORY A READ. world.spread_purser reads the good only through its category (public.crew_pct's category_spread
   -- filter): a good of a category an earlier good of this read asked takes its answer from the memo ('p'); else it is asked here, and handed on

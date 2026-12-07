@@ -550,6 +550,26 @@ export interface HullLaunched {
   fleet: string
 }
 
+/** 0556 — world.starter_fleet(port): the starter fleet's offer to this company at this harbour; `{on: false}` dark. `open`: she may
+ *  buy it here now (her purse is the door's to judge); shut, `why` is the server's code (E_STARTER_TAKEN, E_NOT_FIRST, E_FLEET_MAX,
+ *  E_NO_BUILDING_YARD, E_NO_HOUSE). `name` is the hull's class name, `crew` the hands she comes with. */
+export type StarterFleet =
+  | { on: false }
+  | { on: true; open: boolean; why: string | null; price: number; class: string; name: string; crew: number }
+
+/** 0556 — cmd.buy_starter_fleet's answer: the new fleet (named by the server), her ship, what was paid and the purse after. */
+export interface StarterFleetBought {
+  ok: true
+  fleet_id: string
+  fleet: string
+  ship: string
+  class: string
+  port: string
+  price: number
+  crew: number
+  purse: number
+}
+
 // ── world.yard_sources(port, class) — where each material of a hull is had nearest (0349) ────────
 
 /** The nearest harbour that sells a material (a good) or makes it (a fitting), from THIS yard. `port`,
@@ -3586,7 +3606,8 @@ export interface HqMove {
   fleet_name: string | null
   /** The harbour it happens at (code). */
   at: string | null
-  /** Coin an hour, the ranking's figure; null for a move with no time. */
+  /** Coin a REAL hour, the ranking's figure; null for a move with no time. 0552: a trade card's is its own `profit` x 3600 over its own
+   *  `seconds` (the trip; she buys where she lies), a contract's its reward over the whole trip (the empty leg to its harbour counted). */
   score: number | null
   /** Coin gained (a trade's profit, a request's net, a day's coupon); null for none. */
   profit: number | null
@@ -3665,7 +3686,8 @@ export interface SeaOutcome {
   good: boolean
   amount: number
   full: number
-  by: 'you' | 'default'
+  /** 0554: `order` is her fleet's standing answer, given at her departure. */
+  by: 'you' | 'default' | 'order'
   kind: SeaChoiceKind
 }
 
@@ -3686,7 +3708,7 @@ export interface SeaChoice {
   best: string
   chosen: string | null
   state: 'open' | 'settled' | 'lapsed'
-  by: 'you' | 'default' | null
+  by: 'you' | 'default' | 'order' | null
   outcome: SeaOutcome | null
   settled_at: string | null
 }
@@ -3696,6 +3718,27 @@ export type SeaChoicesView =
   | { on: false }
   | { on: true; company: false }
   | { on: true; company: true; open: SeaChoice[]; recent: SeaChoice[] }
+
+/** 0554 `world.sea_orders(fleet, cargo, danger)`: her fleet's standing answer to each kind of sea choice, with the kind's options at the
+ *  stake this trip would set. Dark, or not her fleet: `{on: false}`. */
+export type SeaOrdersView =
+  | { on: false }
+  | {
+      on: true
+      /** What an event on this trip would be played for (her cargo at cost and the plan's, at the server's share). */
+      stake: number
+      /** The share of long trips that meet an event, and the shortest trip that can (real seconds). */
+      chance: number
+      min_s: number
+      kinds: { kind: SeaChoiceKind; order: string; options: SeaOption[] }[]
+    }
+
+/** `cmd.sea_order` committed. */
+export interface SeaOrderSet {
+  ok: true
+  kind: SeaChoiceKind
+  option: string
+}
 
 /** `cmd.sea_choose` committed. */
 export interface SeaChosen {
@@ -3791,6 +3834,18 @@ export interface HqRateCargo {
   exact: boolean
 }
 
+/** 0552: a fleet of hers the board prices no trip for, because the sail would be refused now: the sail's own refusal, and where she lies. */
+export interface HqUnfit {
+  fleet: string
+  fleet_name: string
+  /** The harbour she lies in (code). */
+  at: string
+  /** E_CREW_SHORT (with `figures`: the crew aboard the short ships and what they need) or E_FLAGSHIP_DISABLED. */
+  code: string
+  sentence: string
+  figures?: { have: number; need: number; unit: string }
+}
+
 /** `world.hq_board()` (0480). Dark `{on: false}`; lit with no company `{on, company: false}`; lit her board, ranked by the server. */
 export type HqBoardView =
   | { on: false }
@@ -3806,6 +3861,9 @@ export type HqBoardView =
       threats: number
       /** Idle fleets past the board's fleet count or budget: no trade run priced for them this read. */
       unpriced: string[]
+      /** 0552: her idle fleets in harbour that cannot sail now (public.fleet_unfit, the sail's own fitness: crew, then the flagship's hull):
+       *  each with the sail's own refusal. Such a fleet is offered no trip and no contract to take. Absent from a server before 0552. */
+      unfit?: HqUnfit[]
       clock: { now: string; next_change_at: string }
       ms: number
     }

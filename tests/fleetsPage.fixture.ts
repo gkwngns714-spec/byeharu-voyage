@@ -1,7 +1,7 @@
 // THE WORLDS THE FLEETS PAGE IS PROVEN ON (F5, 2026-11-11) — throwaway copies of this build's own image, never a real switch.
 //
 // The shipped world founds a company with ONE ship and fleet room dark. The Fleets page's flows need more: a fleet of two ships (a new fleet takes one of them), a purse
-// that covers the first fleet price (60,000; a founding purse is 40,000), and the room lit. Each is made the way tests/twoFleets.fixture.ts makes a second fleet: the patch
+// that covers the fleet prices (20,000 since 0556, 60,000 before; a founding purse is 40,000), and the room lit. Each is made the way tests/twoFleets.fixture.ts makes a second fleet: the patch
 // runs against a copy of the image in Node, the page is served the copy, and nothing is written to disk.
 //
 //   · `fleet_room_bite` is set true IN THE COPY ONLY (the same line tests/fleets.room.spec.ts and tests/fleets.move.spec.ts use);

@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voyage convenience plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* The game's own night-port tokens (src/index.css). One world, one theme, by choice.
+     Layout: a reading column of text, with phone mocks hung beside each leg of the plan. */
+  color-scheme: dark;
+  --night:#0a1220; --night-deep:#060b14; --desk:#101b2b; --raised:#17263a;
+  --brass:#e2b45c; --brass-light:#f6d990; --brass-ink:#1d1406;
+  --paper:#eddfc0; --paper-ink:#2b2015; --paper-muted:#5c4b35; --paper-edge:#b79f6e;
+  --gain:#5fd39a; --loss:#f0655a; --sea:#8cc0f7; --warn:#f2b84b;
+  --ink:#f4efe4; --muted:#c6beac; --faint:#9c9482;
+  --hair:rgb(226 180 92 / .26); --edge:rgb(255 255 255 / .08);
+  --sans:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --name:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;
+}
+*{box-sizing:border-box}
+html{background:var(--night-deep)}
+body{margin:0;background:var(--night);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 20px 96px}
+h1,h2,h3{font-family:var(--name);font-weight:700;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.01em}
+h2{font-size:28px;margin-top:72px;padding-top:28px;border-top:1px solid var(--hair)}
+h3{font-size:20px;color:var(--brass-light)}
+p{margin:12px 0;max-width:68ch}
+.lede{font-size:19px;color:var(--muted);max-width:62ch}
+.tag{font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+a{color:var(--brass-light)}
+ul{padding-left:20px;margin:10px 0;max-width:68ch}
+li{margin:6px 0}
+b,strong{font-weight:650;color:#fff}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.num{font-variant-numeric:tabular-nums}
+.gain{color:var(--gain)} .loss{color:var(--loss)}
+
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}
+nav.toc a{font:600 13px/1 var(--sans);text-decoration:none;color:var(--ink);padding:10px 14px;border:1px solid var(--hair);border-radius:999px;background:var(--desk)}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--brass);outline:none}
+
+.verdict{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.verdict div{background:var(--desk);border:1px solid var(--edge);border-left:3px solid var(--brass);border-radius:10px;padding:14px 16px}
+.verdict b{display:block;font-family:var(--name);font-size:18px;margin-bottom:4px}
+.verdict span{color:var(--muted);font-size:14.5px;line-height:1.5;display:block}
+
+.tbl{overflow-x:auto;margin:18px 0;border:1px solid var(--edge);border-radius:12px;background:var(--desk)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14.5px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--edge);vertical-align:top;line-height:1.45}
+th{font:600 12px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--brass);background:var(--raised)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;color:#fff}
+.pill{display:inline-block;font:700 11px/1 var(--sans);letter-spacing:.04em;padding:5px 8px;border-radius:999px;white-space:nowrap}
+.pill.no{background:rgb(240 101 90 / .16);color:var(--loss)}
+.pill.part{background:rgb(242 184 75 / .16);color:var(--warn)}
+.pill.yes{background:rgb(95 211 154 / .16);color:var(--gain)}
+
+.leg{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:36px;padding-top:28px;border-top:1px dashed var(--hair)}
+@media(min-width:900px){.leg{grid-template-columns:minmax(0,1fr) auto}}
+.leg .mocks{display:flex;flex-wrap:wrap;gap:18px;align-content:flex-start;justify-content:center}
+.legno{font:800 13px/1 var(--sans);color:var(--brass-ink);background:var(--brass);border-radius:6px;padding:5px 8px;margin-right:10px;vertical-align:3px;letter-spacing:.04em}
+.needs{margin-top:14px;font-size:14px;color:var(--muted);background:var(--desk);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;max-width:68ch}
+.needs b{color:var(--brass-light)}
+.from{font-size:13.5px;color:var(--faint);margin-top:8px}
+
+/* ---------- phone mocks ---------- */
+.phone{width:300px;flex:none;background:var(--night);border:1px solid #2a3a52;border-radius:26px;overflow:hidden;box-shadow:0 18px 50px rgb(0 0 0 / .5);font-size:12.5px;line-height:1.35}
+.phone figcaption{display:none}
+figure{margin:0}
+.cap{font:600 12.5px/1.4 var(--sans);color:var(--muted);text-align:center;margin-top:10px;width:300px}
+.pbar{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 10px;border-bottom:1px solid var(--hair);background:var(--night-deep)}
+.pbar .place{font:700 16px/1 var(--name)}
+.pbar .purse{font-weight:700;text-align:right}
+.pbar .purse small{display:block;font-weight:400;color:var(--faint);font-size:10px;margin-top:3px}
+.coin{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--brass);margin-left:3px;vertical-align:0}
+.pbody{padding:12px 12px 14px;display:flex;flex-direction:column;gap:9px;min-height:440px}
+.pnav{display:flex;border-top:1px solid var(--hair);background:var(--night-deep)}
+.pnav span{flex:1;text-align:center;padding:9px 0 10px;font:600 10px/1 var(--sans);color:var(--muted);position:relative}
+.pnav span.on{color:var(--brass);box-shadow:inset 0 2px 0 var(--brass)}
+.pnav i{position:absolute;top:4px;left:50%;margin-left:9px;min-width:14px;height:14px;border-radius:7px;background:var(--loss);color:#fff;font:700 9px/14px var(--sans);font-style:normal;padding:0 3px}
+.seg{display:flex;border:1px solid var(--hair);border-radius:9px;overflow:hidden}
+.seg span{flex:1;text-align:center;padding:8px 0;font-weight:600;color:var(--muted)}
+.seg span.on{background:var(--brass);color:var(--brass-ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--edge);background:var(--desk);border-radius:999px;padding:6px 10px;font-weight:600;color:var(--muted);white-space:nowrap}
+.chip.on{border-color:var(--brass);color:var(--brass-light)}
+.card{background:var(--desk);border:1px solid var(--edge);border-radius:11px;padding:10px 11px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--edge)}
+.row:last-child{border-bottom:0;padding-bottom:0}.row:first-child{padding-top:0}
+.row .g{flex:1;min-width:0}
+.row .g b{display:block;font-size:13px}
+.row .g small,.sm{color:var(--faint);font-size:11px}
+.row .r{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.row .r small{display:block;font-weight:500;font-size:11px}
+.ico{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,#7a5a2a,#4a3415);border:1px solid var(--brass-dark,#a87a2c);flex:none}
+.ico.b{background:linear-gradient(135deg,#3b5878,#1f3148)} .ico.c{background:linear-gradient(135deg,#6a7d4a,#3a4a26)} .ico.d{background:linear-gradient(135deg,#8a4a3a,#4e241b)}
+.pct{font:700 10.5px/1 var(--sans);padding:4px 6px;border-radius:5px;white-space:nowrap}
+.pct.lo{background:rgb(95 211 154 / .16);color:var(--gain)} .pct.hi{background:rgb(240 101 90 / .16);color:var(--loss)} .pct.mid{background:rgb(255 255 255 / .07);color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:#22324a;overflow:hidden;display:flex}
+.bar u{display:block;height:100%;background:var(--brass)} .bar em{display:block;height:100%;background:var(--gain);opacity:.85} .bar em.out{background:var(--sea)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.kv span:first-child{color:var(--muted)}
+.btn{display:block;text-align:center;font:700 13.5px/1 var(--sans);padding:13px 10px;border-radius:10px;background:linear-gradient(#f6d990,#e2b45c);color:var(--brass-ink)}
+.btn.ghost{background:none;border:1px solid var(--hair);color:var(--brass-light)}
+.btn.sm{padding:9px 10px;font-size:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qty{display:flex;gap:5px;align-items:center}
+.qty span{border:1px solid var(--edge);background:var(--raised);border-radius:7px;padding:6px 0;font-weight:700;text-align:center;flex:1;color:var(--muted)}
+.qty span.n{flex:1.6;color:#fff;border-color:var(--hair)} .qty span.on{border-color:var(--brass);color:var(--brass-light)}
+.tick{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--brass);flex:none;background:var(--brass);position:relative}
+.tick:after{content:"";position:absolute;left:5px;top:1.5px;width:4px;height:9px;border:solid var(--brass-ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tick.off{background:none;border-color:var(--faint)} .tick.off:after{display:none}
+.paper{background:var(--paper);color:var(--paper-ink);border:1px solid var(--paper-edge);border-radius:10px;padding:10px 11px}
+.paper .kv span:first-child{color:var(--paper-muted)} .paper b{color:var(--paper-ink)}
+.paper .tot{border-top:1px solid var(--paper-edge);margin-top:6px;padding-top:6px;font-weight:700}
+.pg{color:#1c6a3f;font-weight:700} .pl{color:#a3271c;font-weight:700}
+.hd{font:700 11px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--brass);margin-top:2px}
+.search{border:1px solid var(--hair);border-radius:9px;padding:9px 11px;color:var(--faint);background:var(--night-deep)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--loss);margin-right:6px}
+.dot.w{background:var(--warn)} .dot.g{background:var(--gain)}
+.go{font:700 11px/1 var(--sans);border:1px solid var(--brass);color:var(--brass-light);border-radius:7px;padding:7px 9px;white-space:nowrap}
+.note{font-size:13px;color:var(--faint);margin-top:28px}
+
+.order{counter-reset:o;list-style:none;padding:0;max-width:none;display:grid;gap:10px;margin-top:18px}
+.order li{background:var(--desk);border:1px solid var(--edge);border-radius:10px;padding:14px 16px 14px 58px;position:relative;margin:0}
+.order li:before{counter-increment:o;content:counter(o,decimal);position:absolute;left:16px;top:14px;width:28px;height:28px;border-radius:7px;background:var(--brass);color:var(--brass-ink);font:800 14px/28px var(--sans);text-align:center}
+.order li.zero:before{content:"0"}
+.order b{font-family:var(--name);font-size:17px}
+.order span{display:block;color:var(--muted);font-size:14.5px;margin-top:2px}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:18px}
+.dec div{background:var(--desk);border:1px solid var(--edge);border-radius:10px;padding:14px 16px;font-size:14.5px;color:var(--muted)}
+.dec b{display:block;font-size:15.5px;margin-bottom:6px}
+.dec em{display:block;font-style:normal;color:var(--brass-light);margin-top:8px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="tag">byeharu-voyage · 7 December 2026 · plan, nothing built yet</div>
+<h1 style="margin-top:14px">Convenience plan: make the game easy to run</h1>
+<p class="lede">The gameplay and the look are in place. What is missing is the layer that EVE Online and Uncharted Waters Origin are loved for: you always know what you own, where it is, what it is worth, and you can act on it in one or two presses from wherever you are.</p>
+<p class="muted">Basis: the running game was played press by press on a local test world (99 screenshots, phone and desktop), the client code was mapped screen by screen, and both model games were researched from their own guides and patch notes. Figures inside the phone pictures are examples.</p>
+
+<nav class="toc" aria-label="Sections">
+  <a href="#verdict">Verdict</a><a href="#today">Presses today</a><a href="#compare">Compared</a><a href="#plan">The plan</a><a href="#not">What not to copy</a><a href="#order">Order</a><a href="#decide">Your decisions</a>
+</nav>
+
+<h2 id="verdict">Verdict</h2>
+<p>Our screens are organised by <b>place</b> (HQ, Trade, Fleets, Map). The model games add a second organisation by <b>thing</b>: every good, city and fleet behaves the same wherever it appears and carries the same few actions. That second layer is what we lack. It shows up as five gaps.</p>
+<div class="verdict">
+  <div><b>No inventory</b><span>No screen lists all your goods. Storage shows one city at a time, behind HQ, then Production. No cargo value, no company worth.</span></div>
+  <div><b>Trade is one good at a time</b><span>No sell all, no basket. Selling four goods takes 12 presses. On a phone every buy needs a scroll to reach the button.</span></div>
+  <div><b>No price comparison</b><span>You cannot see one good's price across cities before buying. It is the core decision of a trading game.</span></div>
+  <div><b>Nothing calls you</b><span>No tab badges, no alert when a fleet arrives or a job stops. After a reload the summary of what happened is gone.</span></div>
+  <div><b>The same thing, built several ways</b><span>Three send forms, four fleet lists, two ship sheets, seven quantity controls, three ETA formats, two automation systems.</span></div>
+</div>
+
+<h2 id="today">What the player presses today</h2>
+<p>Measured in the running game at 390 px. The right column is what this plan is designed to reach.</p>
+<div class="tbl"><table>
+<thead><tr><th>Task</th><th>Today</th><th>After the plan</th></tr></thead>
+<tbody>
+<tr><td>Sell everything in the hold (4 goods)</td><td>12 presses, 8 scrolls; the hold view closes after each sale</td><td>1 press: Sell all, on one bill</td></tr>
+<tr><td>Buy three goods, chosen amounts</td><td>7 presses and 3 typed numbers; three separate bills</td><td>About 7 presses, no typing, one bill, one Buy</td></tr>
+<tr><td>Compare one good across cities</td><td>Not possible before buying</td><td>1 press on the good: Prices</td></tr>
+<tr><td>Put cargo into storage</td><td>5 presses through HQ, Production; the fleet is not named</td><td>3 presses from the good itself: Move, Storage</td></tr>
+<tr><td>Move cargo between two fleets</td><td>Not possible; storage is the go-between</td><td>3 presses: Move, the other fleet</td></tr>
+<tr><td>Hire crew, fill supplies, repair</td><td>5 presses each, in three different folds, HQ only</td><td>1 press: Make ready, with its bill</td></tr>
+<tr><td>Send a fleet to a chosen city, not from the Map</td><td>Not possible; Fleets and HQ offer trade runs only</td><td>Press any city name, Sail here</td></tr>
+<tr><td>See everything I own and its worth</td><td>No such view; cargo is two levels under each fleet</td><td>The Cargo tab</td></tr>
+<tr><td>Come back after being away</td><td>Lands on Trade with no summary and no badges</td><td>A While away card with a Go button per item</td></tr>
+<tr><td>Find a city, good or fleet by name</td><td>Only the Codex filters goods</td><td>One search box for all three</td></tr>
+</tbody></table></div>
+
+<h2 id="compare">Compared with the two games you named</h2>
+<p>"Uncharted island mobile" is read here as Uncharted Waters Origin (대항해시대 오리진). No mobile game with that exact name was found.</p>
+<div class="tbl"><table>
+<thead><tr><th>What the player gets</th><th>EVE Online / Echoes</th><th>Uncharted Waters Origin</th><th>Our game today</th></tr></thead>
+<tbody>
+<tr><td>One inventory for every hold and store</td><td>One window, a tree of every ship bay and hangar; on the phone, a location switcher</td><td>Cargo hold with a load ratio for goods and supplies</td><td><span class="pill no">Absent</span> cargo is per ship, storage per city</td></tr>
+<tr><td>Everything owned, everywhere</td><td>Assets list across all stations, searchable, set destination from a row</td><td>Not found</td><td><span class="pill no">Absent</span></td></tr>
+<tr><td>Space bar that previews the move</td><td>Bar shows used, selected, and turns red when it will not fit</td><td>Total load and sailing days before leaving</td><td><span class="pill part">Partial</span> hold bar on the bill only</td></tr>
+<tr><td>Worth shown</td><td>Estimated value of the selection or the whole hold</td><td>Not found</td><td><span class="pill no">Absent</span></td></tr>
+<tr><td>Sell many at once</td><td>Multi-sell sheet: all selected, full amounts, total, one confirm; bad rows stay with a reason</td><td>Sell screen starts from what is in your hold</td><td><span class="pill no">Absent</span> one good per confirm</td></tr>
+<tr><td>Buy many at once</td><td>Multibuy with a times-N multiplier</td><td>Not found</td><td><span class="pill no">Absent</span> a basket exists in code, unused</td></tr>
+<tr><td>Is this price good?</td><td>Arrow per row against the regional average</td><td>Price as % of standard; under 90% listed as Recommended buy, over 110% as Recommended sell; 7-day graph</td><td><span class="pill part">Partial</span> day change % and a history chart</td></tr>
+<tr><td>Prices in other cities</td><td>Market list with distance on every row</td><td>Nearby city prices from a mate; map shows market events; "where to sell" guide announced</td><td><span class="pill part">Partial</span> only for goods already aboard, unsorted</td></tr>
+<tr><td>Move things</td><td>"Move to" on any item, pick the destination from a list</td><td>Set ratio, Discard excess</td><td><span class="pill part">Partial</span> ship to storage only, hidden</td></tr>
+<tr><td>Travel from any place name</td><td>Set destination on every station, mission and asset row</td><td>Tap a quest or facility and you go there</td><td><span class="pill part">Partial</span> destinations only on the Map</td></tr>
+<tr><td>One-press upkeep</td><td>n/a</td><td>Auto supply to a saved ratio</td><td><span class="pill part">Partial</span> per-fleet fix buttons, one at a time</td></tr>
+<tr><td>Something needs you</td><td>Menu icons blink; a "what can I do" finder</td><td>Dispatch results with Redispatch; sailing journal</td><td><span class="pill no">Absent</span> no badges, no live alert</td></tr>
+<tr><td>Search and favourites</td><td>Search in market and assets; quickbar of pinned goods</td><td>World map search by city or good; bookmarked cities</td><td><span class="pill no">Absent</span> outside the Codex</td></tr>
+<tr><td>Standing work while away</td><td>Autopilot keeps running</td><td>Dispatch, offline sailing</td><td><span class="pill yes">Strong</span> jobs, Repeat, Best moves, While away</td></tr>
+</tbody></table></div>
+<p class="muted">Our automation is already ahead of both. The gap is everything around it.</p>
+
+<h2 id="plan">The plan, in seven legs</h2>
+<p>Each leg stands on its own and can go live alone. Every leg keeps your UI laws: a press only selects, nothing scrolls sideways, labels of one or two words, HQ opens in place, nothing covers the tab bar, Back closes the last thing opened.</p>
+
+<!-- LEG 0 -->
+<section class="leg" id="leg0">
+<div>
+<h3><span class="legno">LEG 0</span>Repair the loop and build the shared parts</h3>
+<p>Bugs first. Playing the game turned up faults that make trading feel unreliable, and each one is fixed before anything new is added:</p>
+<ul>
+<li>A typed quantity does not reach the bill until Enter: typed 5, the bill still showed the cost of 40.</li>
+<li>The goods board stays on Setubal for a fleet lying in Lisbon, and offers Buy &amp; sell there.</li>
+<li>After a sale the phone is left on "No cargo" with a dead Sell button.</li>
+<li>A press throws the view somewhere else: Here, Change, and a fleet row that opens below the screen.</li>
+<li>The Cargo list still shows a good three seconds after it went into storage.</li>
+<li>The chosen fleet resets on reload; the head reads "arrives in 0s" for several seconds.</li>
+<li>History is stamped with the real date while the top bar shows the game date.</li>
+<li>Assigning a job gives no confirmation and lands the view on the Ledger.</li>
+</ul>
+<p>Then the shared parts every later leg uses, each built once and put everywhere, replacing the copies:</p>
+<ul>
+<li><b>One quantity control</b>: minus, plus, typed number, and chips Quarter, Half, Max. It says why Max stops where it does. It remembers your last choice instead of always starting at Max.</li>
+<li><b>One good row</b> with the same four actions wherever a good appears: Sell, Move, Prices, Info.</li>
+<li><b>One city name</b> that can be pressed anywhere: Sail here, Prices, Show on map.</li>
+<li><b>One fleet row</b> and <b>one time format</b> for arrivals, used by HQ, Fleets, Map and Trade.</li>
+</ul>
+<div class="needs"><b>Needs:</b> client only. This leg deletes more than it adds.</div>
+</div>
+<div class="mocks">
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Lisbon</span><span class="purse num">25,536<span class="coin"></span><small>27 Nov 1508 · 20:34</small></span></div>
+  <div class="pbody">
+    <div class="hd">One quantity control</div>
+    <div class="card">
+      <div class="row"><span class="ico"></span><span class="g"><b>Raw silk</b><small>Buy 490 each</small></span><span class="pct lo">82%</span></div>
+      <div style="height:8px"></div>
+      <div class="qty"><span>−</span><span class="n num">17</span><span>+</span><span>¼</span><span class="on">½</span><span>Max</span></div>
+      <div class="sm" style="margin-top:7px">Max 34: the hold is full at 34.</div>
+    </div>
+    <div class="hd">One good row, four actions</div>
+    <div class="card">
+      <div class="row"><span class="ico b"></span><span class="g"><b>Iron</b><small>226 aboard · paid 53.2</small></span><span class="r num">11,187<small class="faint">worth here</small></span></div>
+      <div class="chips" style="margin-top:9px"><span class="chip on">Sell</span><span class="chip on">Move</span><span class="chip on">Prices</span><span class="chip on">Info</span></div>
+    </div>
+    <div class="hd">One city name</div>
+    <div class="card">
+      <div class="kv"><b style="font-family:var(--name);font-size:15px">Porto</b><span class="faint">4m away</span></div>
+      <div class="chips" style="margin-top:9px"><span class="chip on">Sail here</span><span class="chip on">Prices</span><span class="chip on">Show on map</span></div>
+    </div>
+  </div>
+  <div class="pnav"><span>HQ</span><span class="on">Trade</span><span>Cargo</span><span>Fleets</span><span>Map</span><span>Menu</span></div>
+</div><div class="cap">The three parts every screen will share</div></figure>
+</div>
+</section>
+
+<!-- LEG 1 -->
+<section class="leg" id="leg1">
+<div>
+<h3><span class="legno">LEG 1</span>Trade in one visit</h3>
+<p>Trade gets two faces, <b>Buy</b> and <b>Sell</b>, and each works on many goods at once.</p>
+<ul>
+<li><b>Sell</b> opens on your hold. Every good is ticked with its full amount. One bill shows each line's gain or loss against what you paid, and the total. <b>Sell all</b> is one press, at the top, so no scrolling is needed.</li>
+<li>Untick a good or change its amount to keep some. A line that cannot sell stays on screen with its reason; the rest go through.</li>
+<li><b>Buy</b> is a basket. Tap goods to add them, set amounts with the chips, and the hold bar shows what this purchase adds before you commit. One Buy, one bill.</li>
+<li>Each good shows its price as <b>% of its usual price</b> with a colour, so you can tell cheap from dear without knowing the good. Cheap goods are listed first under Good buys.</li>
+<li>On a phone the amount and the button sit directly under the good's name. The chart and the details move below them.</li>
+<li>After a sale you stay on Sell if cargo is left, and return to Buy if the hold is empty. No dead end.</li>
+</ul>
+<p class="from">From: EVE's multi-sell and Multibuy sheets; Uncharted Waters Origin's % price, Recommended lists and hold-first sell screen.</p>
+<div class="needs"><b>Needs:</b> one server door that takes several lines and answers each line separately (to check: whether the existing order queue can already carry this). A usual-price figure per good and city for the %. Your row 401 stands: goods on a ship at sea cannot be sold.</div>
+</div>
+<div class="mocks">
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Lisbon</span><span class="purse num">25,536<span class="coin"></span><small>27 Nov 1508 · 20:34</small></span></div>
+  <div class="pbody">
+    <div class="seg"><span>Buy</span><span class="on">Sell</span></div>
+    <div class="kv sm"><span>Gaivota · Hold</span><span class="num">185 / 186</span></div>
+    <div class="bar"><u style="width:8%"></u><em class="out" style="width:91%"></em></div>
+    <div class="paper">
+      <div class="kv"><span>3 goods, profit</span><b class="num">+1,360</b></div>
+      <div class="kv"><span>Tax</span><span class="num">−84</span></div>
+      <div class="kv tot"><span>You get</span><span class="num">6,906</span></div>
+    </div>
+    <span class="btn">Sell 3 goods</span>
+    <div class="card">
+      <div class="row"><span class="tick"></span><span class="g"><b>Wine</b><small>60 · paid 41</small></span><span class="pct hi">124%</span><span class="r num">3,060<small class="gain">+600</small></span></div>
+      <div class="row"><span class="tick"></span><span class="g"><b>Cork</b><small>40 · paid 18</small></span><span class="pct hi">131%</span><span class="r num">1,040<small class="gain">+320</small></span></div>
+      <div class="row"><span class="tick"></span><span class="g"><b>Raw silk</b><small>5 · paid 490</small></span><span class="pct hi">118%</span><span class="r num">2,890<small class="gain">+440</small></span></div>
+      <div class="row"><span class="tick off"></span><span class="g"><b>Iron</b><small>80 · paid 53.2</small></span><span class="pct lo">88%</span><span class="r num">3,960<small class="loss">−296</small></span></div>
+    </div>
+    <div class="sm">Iron sells at a loss here. Best known: Famagusta.</div>
+  </div>
+  <div class="pnav"><span>HQ</span><span class="on">Trade</span><span>Cargo</span><span>Fleets</span><span>Map</span><span>Menu</span></div>
+</div><div class="cap">Sell: the whole hold on one bill. All ticked reads Sell all; here Iron is held back</div></figure>
+
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Lisbon</span><span class="purse num">40,000<span class="coin"></span><small>27 Nov 1508 · 20:00</small></span></div>
+  <div class="pbody">
+    <div class="seg"><span class="on">Buy</span><span>Sell</span></div>
+    <div class="kv sm"><span>Gaivota · Hold after</span><span class="num">120 / 186</span></div>
+    <div class="bar"><u style="width:0%"></u><em style="width:64%"></em></div>
+    <div class="hd">Good buys</div>
+    <div class="card">
+      <div class="row"><span class="ico"></span><span class="g"><b>Raw silk</b><small>490 · Porto +2,724</small></span><span class="pct lo">82%</span><span class="r num">×20</span></div>
+      <div class="qty" style="padding:2px 0 9px;border-bottom:1px solid var(--edge)"><span>−</span><span class="n num">20</span><span>+</span><span>¼</span><span>½</span><span>Max</span></div>
+      <div class="row" style="padding-top:8px"><span class="ico c"></span><span class="g"><b>Cork</b><small>18 · Setubal +310</small></span><span class="pct lo">86%</span><span class="r num">×100</span></div>
+      <div class="row"><span class="ico d"></span><span class="g"><b>Wine</b><small>41 · Porto +190</small></span><span class="pct mid">97%</span><span class="r faint">Add</span></div>
+      <div class="row"><span class="ico b"></span><span class="g"><b>Iron</b><small>53 · Setubal +92</small></span><span class="pct hi">109%</span><span class="r faint">Add</span></div>
+    </div>
+    <div class="paper">
+      <div class="kv"><span>Raw silk × 20</span><span class="num">9,800</span></div>
+      <div class="kv"><span>Cork × 100</span><span class="num">1,800</span></div>
+      <div class="kv tot"><span>Cost</span><span class="num">11,600</span></div>
+    </div>
+    <span class="btn">Buy 2 goods</span>
+  </div>
+  <div class="pnav"><span>HQ</span><span class="on">Trade</span><span>Cargo</span><span>Fleets</span><span>Map</span><span>Menu</span></div>
+</div><div class="cap">Buy: a basket, one bill, one press</div></figure>
+</div>
+</section>
+
+<!-- LEG 2 -->
+<section class="leg" id="leg2">
+<div>
+<h3><span class="legno">LEG 2</span>Cargo: one place for everything you hold</h3>
+<p>This is the inventory you asked about. A new <b>Cargo</b> tab lists every good you own, in every fleet and every city's storage.</p>
+<ul>
+<li>At the top, <b>Worth</b>: coin, cargo, storage and ships added up.</li>
+<li>Below, one block per place: each fleet with where she is and how full, each city's storage. Each good shows amount, what you paid, and what it is worth.</li>
+<li>Switch between <b>By place</b> and <b>By good</b> (all your iron, wherever it lies).</li>
+<li>Any good opens the same four actions. <b>Move</b> shows only the places it can go right now: storage in this city, another fleet in the same port. The space bar shows the result before you confirm. Nothing is dragged; it works with one thumb.</li>
+<li>A good lying in storage in another city shows <b>Bring home</b>, which starts the existing haul job, and <b>Sell</b>, which sells from storage as today.</li>
+<li>The read-only Storage bar on HQ and the Cargo and Storage columns behind Production become doors into this one screen.</li>
+</ul>
+<p class="from">From: EVE's unified inventory and Assets list, and EVE Echoes' "Move to" sheet, which replaced drag on the phone.</p>
+<div class="needs"><b>Needs:</b> one server read of all holds and all storages with their worth. A new door for fleet to fleet in one port (today storage is the only go-between). A sixth tab on the phone: see Your decisions.</div>
+</div>
+<div class="mocks">
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Cargo</span><span class="purse num">25,536<span class="coin"></span><small>27 Nov 1508 · 20:34</small></span></div>
+  <div class="pbody">
+    <div class="paper">
+      <div class="kv"><span>Coin</span><span class="num">25,536</span></div>
+      <div class="kv"><span>Cargo</span><span class="num">14,640</span></div>
+      <div class="kv"><span>Storage</span><span class="num">6,210</span></div>
+      <div class="kv"><span>Ships</span><span class="num">31,000</span></div>
+      <div class="kv tot"><span>Worth</span><span class="num">77,386</span></div>
+    </div>
+    <div class="seg"><span class="on">By place</span><span>By good</span></div>
+    <div class="card">
+      <div class="kv"><b>Gaivota</b><span class="faint">Lisbon · 185 / 186</span></div>
+      <div class="bar" style="margin:7px 0 4px"><u style="width:99%"></u></div>
+      <div class="row"><span class="ico b"></span><span class="g"><b>Iron</b><small>80 · paid 53.2</small></span><span class="r num">3,960</span></div>
+      <div class="row"><span class="ico d"></span><span class="g"><b>Wine</b><small>60 · paid 41</small></span><span class="r num">3,060</span></div>
+      <div class="row"><span class="g faint">2 more</span></div>
+    </div>
+    <div class="card">
+      <div class="kv"><b>Segunda</b><span style="color:var(--sea)">At sea → Porto · 3m</span></div>
+      <div class="bar" style="margin:7px 0 4px"><u style="width:42%"></u></div>
+      <div class="row"><span class="ico"></span><span class="g"><b>Raw silk</b><small>12 · paid 490</small></span><span class="r num">6,720</span></div>
+    </div>
+    <div class="card">
+      <div class="kv"><b>Lisbon storage</b><span class="faint">310 / 500</span></div>
+      <div class="bar" style="margin:7px 0 4px"><u style="width:62%"></u></div>
+      <div class="row"><span class="ico c"></span><span class="g"><b>Cork</b><small>310 · paid 18</small></span><span class="r num">6,210</span></div>
+    </div>
+  </div>
+  <div class="pnav"><span>HQ</span><span>Trade</span><span class="on">Cargo</span><span>Fleets</span><span>Map</span><span>Menu</span></div>
+</div><div class="cap">Cargo: every hold and store, with its worth</div></figure>
+
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Cargo</span><span class="purse num">25,536<span class="coin"></span><small>27 Nov 1508 · 20:34</small></span></div>
+  <div class="pbody">
+    <div class="card">
+      <div class="row"><span class="ico b"></span><span class="g"><b>Iron</b><small>80 aboard Gaivota · Lisbon</small></span><span class="r num">3,960</span></div>
+      <div class="chips" style="margin-top:9px"><span class="chip">Sell</span><span class="chip on">Move</span><span class="chip">Prices</span><span class="chip">Info</span></div>
+    </div>
+    <div class="hd">Move to</div>
+    <div class="card">
+      <div class="row"><span class="tick"></span><span class="g"><b>Lisbon storage</b><small>310 / 500</small></span><span class="r num faint">190 free</span></div>
+      <div class="row"><span class="tick off"></span><span class="g"><b>Nau Dourada</b><small>In port · 20 / 240</small></span><span class="r num faint">220 free</span></div>
+      <div class="row" style="opacity:.5"><span class="tick off"></span><span class="g"><b>Segunda</b><small>At sea: not in this port</small></span></div>
+    </div>
+    <div class="qty"><span>−</span><span class="n num">80</span><span>+</span><span>¼</span><span>½</span><span class="on">All</span></div>
+    <div class="kv sm"><span>Lisbon storage after</span><span class="num">390 / 500</span></div>
+    <div class="bar"><u style="width:62%"></u><em style="width:16%"></em></div>
+    <div class="kv sm"><span>Gaivota after</span><span class="num">105 / 186</span></div>
+    <div class="bar"><u style="width:56%"></u><em class="out" style="width:43%;opacity:.35"></em></div>
+    <span class="btn">Move 80</span>
+  </div>
+  <div class="pnav"><span>HQ</span><span>Trade</span><span class="on">Cargo</span><span>Fleets</span><span>Map</span><span>Menu</span></div>
+</div><div class="cap">Move: pick where, see the space, confirm</div></figure>
+</div>
+</section>
+
+<!-- LEG 3 -->
+<section class="leg" id="leg3">
+<div>
+<h3><span class="legno">LEG 3</span>Prices: compare before you buy</h3>
+<p><b>Prices</b> on any good opens one table: every city you know, what the good costs there, what it sells for, how far it is, and the profit on your hold.</p>
+<ul>
+<li>Sort by Profit, Near or Price. The best row is marked.</li>
+<li>Each row is a city name, so <b>Sail here</b> is one press away.</li>
+<li>A price you have not seen lately shows its age ("2 days ago"). That is honest, and it suits the fog: your knowledge is what your fleets and HQ have seen.</li>
+<li><b>Pin</b> a good to keep it at the top of Trade and to colour the Map by its price.</li>
+<li>The hold view in Trade, which today lists seven cities per good unsorted in 30 px rows, becomes this same table.</li>
+</ul>
+<p class="from">From: EVE's market list with distance on every row and its quickbar; Uncharted Waters Origin's nearby prices, map price layer and "where to sell" guide; Sailwind's remembered prices with age.</p>
+<div class="needs"><b>Needs:</b> one server read of a good across known cities. Which cities count as known is your call: see Your decisions. A watchlist door already exists in the code, unused.</div>
+</div>
+<div class="mocks">
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Lisbon</span><span class="purse num">25,536<span class="coin"></span><small>27 Nov 1508 · 20:34</small></span></div>
+  <div class="pbody">
+    <div class="card">
+      <div class="row"><span class="ico b"></span><span class="g"><b>Iron</b><small>80 aboard · paid 53.2</small></span><span class="chip on">Pin</span></div>
+    </div>
+    <div class="chips"><span class="chip on">Profit</span><span class="chip">Near</span><span class="chip">Price</span></div>
+    <div class="card">
+      <div class="row sm"><span class="g">City</span><span class="r" style="width:44px">Buy</span><span class="r" style="width:44px">Sell</span><span class="r" style="width:54px">Profit</span></div>
+      <div class="row"><span class="g"><b>Famagusta <span class="pct lo">Best</span></b><small>1h04m · 2 days ago</small></span><span class="r num" style="width:44px">74</span><span class="r num" style="width:44px">70.5</span><span class="r num gain" style="width:54px">+1,384</span></div>
+      <div class="row"><span class="g"><b>Tripoli</b><small>1h05m · 2 days ago</small></span><span class="r num" style="width:44px">73</span><span class="r num" style="width:44px">70</span><span class="r num gain" style="width:54px">+1,344</span></div>
+      <div class="row"><span class="g"><b>Setubal</b><small>1m · now</small></span><span class="r num" style="width:44px">62</span><span class="r num" style="width:44px">59.4</span><span class="r num gain" style="width:54px">+496</span></div>
+      <div class="row"><span class="g"><b>Porto</b><small>4m · now</small></span><span class="r num" style="width:44px">57</span><span class="r num" style="width:44px">54.6</span><span class="r num gain" style="width:54px">+112</span></div>
+      <div class="row"><span class="g"><b>Lisbon</b><small>Here · now</small></span><span class="r num" style="width:44px">53</span><span class="r num" style="width:44px">49.5</span><span class="r num loss" style="width:54px">−296</span></div>
+    </div>
+    <div class="card">
+      <div class="kv"><b style="font-family:var(--name);font-size:15px">Famagusta</b><span class="faint">1h04m away</span></div>
+      <div class="chips" style="margin-top:9px"><span class="chip on">Sail here</span><span class="chip on">Sail &amp; sell</span><span class="chip">Show on map</span></div>
+    </div>
+  </div>
+  <div class="pnav"><span>HQ</span><span class="on">Trade</span><span>Cargo</span><span>Fleets</span><span>Map</span><span>Menu</span></div>
+</div><div class="cap">Prices: one good across every known city</div></figure>
+</div>
+</section>
+
+<!-- LEG 4 -->
+<section class="leg" id="leg4">
+<div>
+<h3><span class="legno">LEG 4</span>One way to send a fleet</h3>
+<p>Today the Map, Fleets and HQ each send with a different form, and only the Map lets you choose a city. They become <b>one Send sheet</b>, opened from any city name, any fleet row, and the Map.</p>
+<ul>
+<li>It names the fleet and the city, and shows the route on a small map where you chose it, as you asked on 1 December.</li>
+<li>Before she sails you see what matters: time, cost, supplies in days against days needed, hold, danger. A shortfall shows its one-press fix beside it.</li>
+<li>The same sheet offers <b>Sail</b>, <b>Sail &amp; sell</b>, and <b>Repeat</b> as a job.</li>
+<li><b>Make ready</b>: crew, supplies and repair for one fleet, or all fleets in port, in one press with one bill. Today that is five presses each, in three folds, at HQ only.</li>
+<li>Later, as its own decision: fold standing routes and standing jobs into one idea with one word. They are two systems for the same thing today.</li>
+</ul>
+<p class="from">From: EVE's "set destination" on every place name; Uncharted Waters Origin's pre-departure summary and Auto supply.</p>
+<div class="needs"><b>Needs:</b> mostly client; the leg judge and trip cost already exist on the server. Make ready needs one door that does the three existing fixes together.</div>
+</div>
+<div class="mocks">
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Lisbon</span><span class="purse num">25,536<span class="coin"></span><small>27 Nov 1508 · 20:34</small></span></div>
+  <div class="pbody">
+    <div class="hd">Send</div>
+    <div class="card">
+      <div class="kv"><b>Gaivota</b><span class="faint">Lisbon · 3 ships</span></div>
+      <div class="kv" style="margin-top:6px"><span>To</span><b style="font-family:var(--name);font-size:15px">Famagusta</b></div>
+    </div>
+    <div class="paper" style="height:96px;position:relative;overflow:hidden">
+      <svg viewBox="0 0 276 96" width="100%" height="96" style="position:absolute;inset:0" aria-hidden="true">
+        <path d="M0 62 Q40 50 70 60 T150 52 T276 40 V96 H0Z" fill="#d8bb7e" opacity=".55"/>
+        <path d="M34 44 C90 20 170 70 240 30" fill="none" stroke="#a3271c" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <circle cx="34" cy="44" r="4.5" fill="none" stroke="#2b2015" stroke-width="2"/><circle cx="240" cy="30" r="5" fill="#a3271c"/>
+        <text x="20" y="62" font-size="9" font-family="Georgia,serif" fill="#2b2015">Lisbon</text><text x="206" y="22" font-size="9" font-family="Georgia,serif" fill="#2b2015">Famagusta</text>
+      </svg>
+    </div>
+    <div class="card">
+      <div class="kv"><span>Time</span><span class="num">1h04m</span></div>
+      <div class="kv"><span>Cost</span><span class="num">1,240</span></div>
+      <div class="kv"><span>Hold</span><span class="num">185 / 186</span></div>
+      <div class="kv"><span>Danger</span><span style="color:var(--warn)">Pirates</span></div>
+      <div class="kv" style="align-items:center;margin-top:4px"><span><span class="dot w"></span>Supplies 9 of 14 days</span><span class="go">Fill 310</span></div>
+    </div>
+    <div class="two"><span class="btn ghost">Sail</span><span class="btn">Sail &amp; sell</span></div>
+    <div class="kv sm"><span>Sells for</span><span class="num gain">+1,384 after costs</span></div>
+  </div>
+  <div class="pnav"><span>HQ</span><span>Trade</span><span>Cargo</span><span class="on">Fleets</span><span>Map</span><span>Menu</span></div>
+</div><div class="cap">Send: the same sheet from every screen</div></figure>
+</div>
+</section>
+
+<!-- LEG 5 -->
+<section class="leg" id="leg5">
+<div>
+<h3><span class="legno">LEG 5</span>The game tells you what needs you</h3>
+<ul>
+<li><b>Badges on tabs</b>, under a strict rule: a badge means something you can act on now, it clears when that is done, and pressing it lands on the exact thing. Fleets counts idle and stopped fleets. Cargo marks a full storage. HQ marks a waiting collect or an unread report.</li>
+<li><b>While away</b> shows when you return, on whichever tab you land, and it survives a reload until you close it. Each line has a <b>Go</b> button to the place that fixes it.</li>
+<li>A standing job that stops says why and offers the fix. Starting or changing a job confirms with a line that names the fleet, the run and its coin per hour.</li>
+<li>Before a job spends a large sum on its own (a Best run spent 16,947 without asking in the test), the Assign bill states the first purchase.</li>
+<li>Optional, your choice: a browser notification when a fleet arrives or a job stops while the tab is in the background.</li>
+</ul>
+<p class="from">From: EVE's blinking menu icons and its Agency finder; idle-game welcome-back cards; Uncharted Waters Origin's Redispatch. Both games are criticised where alerts are missing or where dots never clear.</p>
+<div class="needs"><b>Needs:</b> one server read, "what needs me", as the single source for badges and the card. The parts exist today in While away, the Away card and the HQ rows.</div>
+</div>
+<div class="mocks">
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Lisbon</span><span class="purse num">31,870<span class="coin"></span><small>29 Nov 1508 · 08:10</small></span></div>
+  <div class="pbody">
+    <div class="hd">While away · 6h</div>
+    <div class="paper">
+      <div class="kv"><span>Sales</span><span class="num pg">+8,920</span></div>
+      <div class="kv"><span>Costs</span><span class="num pl">−2,586</span></div>
+      <div class="kv tot"><span>Earned</span><span class="num">+6,334</span></div>
+    </div>
+    <div class="hd">Needs you</div>
+    <div class="card">
+      <div class="row"><span class="g"><b><span class="dot"></span>Segunda stopped</b><small>Porto · no crew for the run</small></span><span class="go">Hire 12</span></div>
+      <div class="row"><span class="g"><b><span class="dot w"></span>Gaivota idle</b><small>Lisbon · hold empty</small></span><span class="go">Assign</span></div>
+      <div class="row"><span class="g"><b><span class="dot w"></span>Lisbon storage full</b><small>500 / 500</small></span><span class="go">Open</span></div>
+    </div>
+    <div class="hd">Done</div>
+    <div class="card">
+      <div class="row"><span class="g"><b><span class="dot g"></span>Nau Dourada</b><small>4 runs, Lisbon to Setubal</small></span><span class="r num gain">+5,110</span></div>
+      <div class="row"><span class="g"><b><span class="dot g"></span>Segunda</b><small>1 run before she stopped</small></span><span class="r num gain">+1,224</span></div>
+    </div>
+    <div class="two"><span class="btn ghost sm">Records</span><span class="btn sm">Close</span></div>
+  </div>
+  <div class="pnav"><span>HQ<i>1</i></span><span class="on">Trade</span><span>Cargo<i>1</i></span><span>Fleets<i>2</i></span><span>Map</span><span>Menu</span></div>
+</div><div class="cap">While away, with a Go button per item, and badges</div></figure>
+</div>
+</section>
+
+<!-- LEG 6 -->
+<section class="leg" id="leg6">
+<div>
+<h3><span class="legno">LEG 6</span>Find, sort, remember</h3>
+<ul>
+<li><b>One search box</b> for cities, goods and fleets. A result opens the same card as anywhere else, with its actions.</li>
+<li><b>Sort chips</b> where lists are long: Trade goods (Profit, Cheap, Name, Pinned), Fleets (Idle first, Name, Place), Cargo, Markets. Chips wrap; nothing scrolls sideways.</li>
+<li><b>Remembered</b> across reloads: the fleet in hand, each tab's scroll, each list's sort, your quantity choice. Today the fleet resets and Trade jumps to the top.</li>
+<li><b>Desktop keys</b>: 1 to 6 for tabs, / for search, Enter confirms the bill, Escape closes, arrows move in lists. Hover shows a good's or city's card.</li>
+<li>Waits show a moving figure placeholder, not dashes, so a 2 to 5 second read does not look broken.</li>
+<li><b>One word per thing</b>, through the dictionary: Job (not Run, Round, Trip, Plan, Route), Hold, Storage, History.</li>
+</ul>
+<div class="needs"><b>Needs:</b> client only.</div>
+</div>
+<div class="mocks">
+<figure><div class="phone">
+  <div class="pbar"><span class="place">Search</span><span class="purse num">25,536<span class="coin"></span><small>27 Nov 1508 · 20:34</small></span></div>
+  <div class="pbody">
+    <div class="search">por</div>
+    <div class="hd">Cities</div>
+    <div class="card">
+      <div class="row"><span class="g"><b style="font-family:var(--name);font-size:14px">Porto</b><small>4m away · Portugal</small></span><span class="go">Sail here</span></div>
+      <div class="row"><span class="g"><b style="font-family:var(--name);font-size:14px">Portsmouth</b><small>52m away · England</small></span><span class="go">Sail here</span></div>
+    </div>
+    <div class="hd">Goods</div>
+    <div class="card">
+      <div class="row"><span class="ico d"></span><span class="g"><b>Port wine</b><small>Not aboard · cheapest Porto</small></span><span class="go">Prices</span></div>
+      <div class="row"><span class="ico c"></span><span class="g"><b>Porcelain</b><small>Not seen yet</small></span><span class="go">Info</span></div>
+    </div>
+    <div class="hd">Fleets</div>
+    <div class="card">
+      <div class="row"><span class="g"><b>Segunda</b><small style="color:var(--sea)">At sea → Porto · 3m</small></span><span class="go">Open</span></div>
+    </div>
+  </div>
+  <div class="pnav"><span>HQ</span><span>Trade</span><span>Cargo</span><span>Fleets</span><span>Map</span><span class="on">Menu</span></div>
+</div><div class="cap">Search: cities, goods and fleets in one box</div></figure>
+</div>
+</section>
+
+<h2 id="not">What we do not copy</h2>
+<ul>
+<li><b>Drag and drop, floating windows, right-click menus.</b> EVE needs a mouse and a large screen for them; its own phone version dropped all three for a short action list.</li>
+<li><b>Forced middle steps.</b> EVE makes you move goods to the hangar before selling. We sell straight from the hold.</li>
+<li><b>Red dots everywhere.</b> A dot that never clears, or that advertises something, trains the player to ignore all of them.</li>
+<li><b>Hidden conveniences.</b> Uncharted Waters Origin's Auto supply is behind an arrow and players miss it. Ours go on the face.</li>
+<li><b>Automation that takes the decision away.</b> Their players complain that auto-play removes the game. We automate the chore and keep the choice: where to trade stays yours.</li>
+<li><b>Convenience for sale.</b> Both mobile models sell preset slots or overview pages. Ours are part of the game.</li>
+<li><b>A confirm box on every press.</b> One bill before the press is enough; a second dialog is only for what cannot be taken back.</li>
+</ul>
+
+<h2 id="order">Order of work</h2>
+<p>Each step ships live on its own, in this order. Leg 0 comes first because every other leg stands on its shared parts.</p>
+<ol class="order">
+<li class="zero"><b>Repair the loop, build the shared parts</b><span>The eight faults; one quantity control, good row, city name, fleet row, time format. Client only.</span></li>
+<li><b>Trade in one visit</b><span>Sell all, the basket, % price, button without scrolling. The largest daily saving.</span></li>
+<li><b>Cargo</b><span>The inventory tab, worth, Move, fleet to fleet.</span></li>
+<li><b>Prices</b><span>One good across known cities, pins, the map price colour.</span></li>
+<li><b>One Send, Make ready</b><span>One sheet from everywhere; crew, supplies and repair in one press.</span></li>
+<li><b>Needs you</b><span>Badges, While away on return, job confirmations, optional notifications.</span></li>
+<li><b>Find, sort, remember</b><span>Search, sort chips, remembered choices, desktop keys, one word per thing.</span></li>
+</ol>
+
+<h2 id="decide">Your decisions</h2>
+<p>None of these blocks the start. Each has a default that will be built as data so it can be changed.</p>
+<div class="dec">
+<div><b>Where does Cargo live?</b>A sixth tab on the phone, with Land moved into Menu (badged when a collect waits). The other choice is a face inside Fleets.<em>Default: its own tab.</em></div>
+<div><b>Which prices do you know?</b>Live prices for cities in your fleets' light and round your HQ; elsewhere the last price a fleet of yours saw, with its age. The other choice is every city live.<em>Default: seen prices with age.</em></div>
+<div><b>Fleet to fleet cargo</b>Allowed between two fleets lying in the same port, free and instant.<em>Default: yes.</em></div>
+<div><b>Routes and jobs as one</b>Standing routes (Trade, Map) and standing jobs (HQ) do the same thing two ways. Folding them into one touches gameplay.<em>Default: leave for now, decide after Leg 4.</em></div>
+<div><b>Browser notifications</b>Ask once, off by default, only for arrivals and stopped jobs.<em>Default: build it, off until you turn it on.</em></div>
+<div><b>The model game</b>This plan reads "uncharted island mobile" as Uncharted Waters Origin. Its guides show no port warehouse; if you meant a different game or a specific screen, say which.<em>Default: as read.</em></div>
+</div>
+
+<p class="note">Sources: the game at origin/main 52a4fef0, played on a local test world, never production; EVE Online developer blogs and the EVE University wiki; Uncharted Waters Origin official guides and director's letters; Port Royale 4, Anno 1800, Black Desert, OGame and Sailwind for single patterns. Press counts are from the phone at 390 px; desktop was walked for part of the tasks. Local waits are not production waits.</p>
+</div>
+</body>
+</html>

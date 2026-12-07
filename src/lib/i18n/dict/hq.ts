@@ -125,6 +125,9 @@ export const hqDict = defineDict({
     deliver: 'Deliver {good}',
     collateral: 'Collateral {n}',
     loadAt: 'Load at {port}',
+    // 0552 (owner row 402): HQ's paper: coin a real hour beside a move's time, and what a contract to take locks, over her purse
+    hourWord: 'Per hour',
+    locks: 'Locks',
     // 0484: the country race
     race: 'Country race',
     influence: 'Influence',
