@@ -940,6 +940,9 @@ const TABLE = {
       { name: 'p_port', type: 'uuid' },
     ],
   },
+  // 0560 (owner row 404) — WHAT HER HOLD SELLS FOR: every good aboard her fleet with what she paid and what it fetches now at the harbour
+  // it is bound for. One read when her sheet opens on HQ, never on the beat. Before 0560 lands the read is refused and the sheet says no sale.
+  worldFleetHold: { schema: 'world', fn: 'fleet_hold', args: [{ name: 'p_fleet', type: 'uuid' }] },
   worldWatchlist: { schema: 'world', fn: 'watchlist', args: [{ name: 'p_fleet', type: 'uuid' }] },
   // 0176 — WHAT YOU HOLD, in every city: the share register's rows, a share's price there now, the dividends
   // collected (docs/COMMAND_DESK.md §3.7). No arguments: the company is the caller's.

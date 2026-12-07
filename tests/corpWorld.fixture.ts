@@ -29,9 +29,23 @@ const LIT = [
  *  voyage sailed before it, and a board card's run can be assigned as it stands).
  *  `home`: 0492's switch lit too (assign_home_enabled: Bring home and the run count).
  *  `sellAt`: every fixed job set is sent to sell its good (`sellGood`) at this harbour, whatever run was pressed (a spec's own trigger on
- *  her job's row): a run Assign's market of the day may not offer (tests/jobs.closedSea.spec.ts: Torshavn, whose course crosses Iceland). */
-export const corpWorld = ({ courses = false, home = false, near = false, nearLow = false, slow = 0, wreck = false, settings = false, rounds = false, clear = false, sellAt = '', sellGood = 'silk-cloth' }: { courses?: boolean; home?: boolean; near?: boolean; nearLow?: boolean; slow?: number; wreck?: boolean; settings?: boolean; rounds?: boolean; clear?: boolean; sellAt?: string; sellGood?: string } = {}) =>
-  patchedWorldImage(`hq-corp${courses ? '-courses' : ''}${home ? '-home' : ''}${near ? '-near' : ''}${nearLow ? '-low' : ''}${slow ? `-slow${slow}` : ''}${wreck ? '-wreck' : ''}${settings ? '-settings' : ''}${rounds ? '-rounds' : ''}${clear ? '-clear' : ''}${sellAt ? `-sell-${sellGood}-${sellAt}` : ''}`, async (pg) => {
+ *  her job's row): a run Assign's market of the day may not offer (tests/jobs.closedSea.spec.ts: Torshavn, whose course crosses Iceland).
+ *  `hold`: every company's ship is founded LADEN (tests/hq.fleetSheet.spec.ts): 20 baltic-amber bought at 500, 10 black-coral that cost
+ *  nothing (not bought) and 10 burma-rubies of unknown cost: three goods Lisbon trades, little of her hold. */
+export const corpWorld = ({ courses = false, home = false, near = false, nearLow = false, slow = 0, wreck = false, settings = false, rounds = false, clear = false, sellAt = '', sellGood = 'silk-cloth', hold = false }: { hold?: boolean; courses?: boolean; home?: boolean; near?: boolean; nearLow?: boolean; slow?: number; wreck?: boolean; settings?: boolean; rounds?: boolean; clear?: boolean; sellAt?: string; sellGood?: string } = {}) =>
+  patchedWorldImage(`hq-corp${courses ? '-courses' : ''}${home ? '-home' : ''}${near ? '-near' : ''}${nearLow ? '-low' : ''}${slow ? `-slow${slow}` : ''}${wreck ? '-wreck' : ''}${settings ? '-settings' : ''}${rounds ? '-rounds' : ''}${clear ? '-clear' : ''}${sellAt ? `-sell-${sellGood}-${sellAt}` : ''}${hold ? '-hold' : ''}`, async (pg) => {
+    if (hold)
+      await pg.exec(`
+        create function public.spec_laden() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
+        begin
+          if exists (select 1 from public.players p where p.id = new.player_id and not p.is_npc) then
+            new.cargo := '{"baltic-amber": 20, "black-coral": 10, "burma-rubies": 10}'::jsonb;
+            new.cargo_basis := '{"baltic-amber": 500, "black-coral": 0}'::jsonb;
+          end if;
+          return new;
+        end $f$;
+        create trigger spec_laden before insert on public.ships for each row execute function public.spec_laden();`)
+
     // (0500: her job then WAITS for her repair. A tab has no cron, so the yard's work done is followed by the jobs' tick, as the next
     // two minutes would: the trigger at the foot of this world.)
     // `wreck`: the FIRST SAIL order ever queued finds its flagship a wreck (her hull put at nought as the order is written, once), so

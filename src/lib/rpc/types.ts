@@ -5087,6 +5087,33 @@ export interface FarSale {
   seconds: number | null
 }
 
+/** One good aboard, as 0560 `world.fleet_hold` serves it. A key the server does not know is ABSENT (never a zero, never a dash). */
+export interface FleetHoldRow {
+  good: string
+  units: number
+  /** What she paid a unit (the same average `FleetView.cargo_basis` serves); 0: not bought (a Land haul, spoils); absent: unknown. */
+  paid_each?: number
+  /** That times the units, whole: the cost `cmd.do_sell` counts for a sale of all of it. */
+  paid?: number
+  /** The harbour it is sold at (port CODE), and how that is known: her queued SELL, her fixed job, her destination, or where she lies.
+   *  Both absent when no harbour is known or that harbour does not trade the good; then no sale is served either. */
+  sell_at?: string
+  by?: 'order' | 'job' | 'bound' | 'here'
+  /** `world.quote` there for all her units, at the harbour's stock and price now: the average a unit, and the total. */
+  sale_each?: number
+  sale?: number
+  /** The profit tax on sale less paid, at her rate there; and sale less paid less tax (no wages, no dock fee). Absent when her cost is unknown. */
+  tax?: number
+  profit?: number
+}
+
+/** 0560 `world.fleet_hold(fleet)`: her own fleet's hold. `fleet` null: signed out, or not her fleet. */
+export interface FleetHold {
+  fleet: string | null
+  now?: string
+  cargo: FleetHoldRow[]
+}
+
 /** 0348 `world.best_sales(fleet, port)` — one good's best sale from the city in hand. Every figure is a
  *  world.good_board row's: a good NOT aboard is bought at the city for `units` and sold at `port`; a good aboard
  *  (`basis` on_board) is her cargo sold there.
