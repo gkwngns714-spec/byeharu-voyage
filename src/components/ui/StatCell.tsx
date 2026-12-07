@@ -111,7 +111,9 @@ export function StatCell({
   // beside the value it would otherwise have counted to.
   const figure =
     waiting !== undefined ? (
-      <Wait ch={5} label={waiting} className={size === 'figure' ? 'text-t-figure' : ''} />
+      // THE PLACEHOLDER STANDS IN THE FIGURE'S OWN LINE (same size, same unit): the figure that lands takes exactly its box, so nothing
+      // under the cell moves (tests/stats.watchHold.spec.ts: a bare placeholder was a shorter line, and the chart under it moved 20 px)
+      <Figure value={<Wait ch={5} label={waiting} />} unit={unit} size={size} tone={tone} />
     ) : text === undefined && value !== undefined && format !== undefined ? (
       <Counter value={value} format={format} unit={unit} size={size} tone={tone} />
     ) : (
