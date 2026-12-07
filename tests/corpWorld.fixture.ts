@@ -183,22 +183,27 @@ export const corpWorld = ({ courses = false, home = false, near = false, nearLow
 /**
  * ASSIGN'S RUNS, SHOWN (#875 folds a run that loses under "Show losses · n"; on a world's clock where no run pays the sheet lists none
  * and says "No run pays now"). Waits for a run or the fold, opens the fold when no run is listed, then holds a run visible. One helper
- * for every drive that presses a run (main's reds of 2026-11-30: hq.corp, passive.settings, hq.join).
+ * for every drive that presses a run (main's reds of 2026-11-30: hq.corp, passive.settings, hq.join). Returns how many times it pressed
+ * Try again.
  */
-export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000, runsOf?: Locator, retrySlow = true): Promise<void> {
+export async function assignRunsShown(sheet: Locator, message = 'a run on Assign', timeout = 180_000, runsOf?: Locator, retrySlow = true): Promise<number> {
   const runs = runsOf ?? sheet.getByTestId('corp-assign-run')
   const losses = sheet.getByTestId('corp-assign-losses')
   // A SLOW READ (E_SLOW) says so and offers Try again: a busy runner's quote can take that long (#883's run, 2026-11-30). `retrySlow` false:
   // a drive that counts its own presses of Try again (hq.join's slow read) presses it itself, so the helper never does.
-  const retry = sheet.getByTestId('corp-assign-retry')
+  // ONLY A TRY AGAIN THAT CAN BE PRESSED COUNTS (2026-12-07): once pressed it stands disabled until its answer lands, and when that answer
+  // is the list the button is gone; a wait for "the button, then enabled" sat out its whole minute on a list that already stood.
+  const retry = sheet.locator('[data-testid="corp-assign-retry"]:enabled')
   const shown = retrySlow ? runs.first().or(losses).first().or(retry).first() : runs.first().or(losses).first()
-  for (let tries = 0; ; tries++) {
+  let presses = 0
+  for (;;) {
     await expect(shown, message).toBeVisible({ timeout })
     if (!retrySlow || (await runs.count()) > 0 || (await losses.count()) > 0) break
-    if (tries >= 3) throw new Error(`${message}: the read stayed slow after ${tries} presses of Try again`)
-    await expect(retry, message).toBeEnabled({ timeout: 60_000 })
-    await retry.click()
+    if (presses >= 3) throw new Error(`${message}: the read stayed slow after ${presses} presses of Try again`)
+    // (the list may land between the read above and this press: the press then finds no button, and the next turn finds the list)
+    if (await retry.click({ timeout: 5_000 }).then(() => true, () => false)) presses++
   }
   if ((await runs.count()) === 0) await losses.click()
   await expect(runs.first(), message).toBeVisible({ timeout: 60_000 })
+  return presses
 }
