@@ -275,13 +275,13 @@ const MEASURE = ({ kindOf, stress, scope }: { kindOf: Record<string, string>; st
   return { faults: [...new Set(faults)], names: names.length, stressed, boxes }
 }
 
-/** "Your cargo": in each city's row the price, the days and the profit stand together, on the line of the city's first line (or, where
+/** The Prices table (her cargo's cities; until 2026-12-07 the hold's own rows): in each city's row the prices and the profit stand together, on the line of the city's first line (or, where
  *  the city's longest word leaves them no room, on the next line), and the flag stands with the name's first word. */
 const CARGO_ROWS = (name: string | null) => {
   const faults: string[] = []
-  const rows = [...document.querySelectorAll('[data-testid="cargo-place"]')] as HTMLElement[]
+  const rows = [...document.querySelectorAll('[data-testid="price-row"]')] as HTMLElement[]
   for (const row of rows) {
-    const cell = row.querySelector('[data-testid="cargo-place-name"]') as HTMLElement
+    const cell = row.querySelector('[data-testid="price-row-name"]') as HTMLElement
     const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
     let node: Text | null = null
     for (let n = walk.nextNode(); n; n = walk.nextNode()) if ((n.textContent ?? '').trim() !== '') node = n as Text
@@ -294,10 +294,10 @@ const CARGO_ROWS = (name: string | null) => {
     const r = row.getBoundingClientRect()
     const n = cell.getBoundingClientRect()
     const bottoms: number[] = []
-    for (const id of ['cargo-place-price', 'cargo-place-days', 'cargo-place-profit']) {
+    for (const id of ['price-row-buy', 'price-row-sell', 'price-row-profit']) {
       const c = row.querySelector(`[data-testid="${id}"]`) as HTMLElement
       const q = c.getBoundingClientRect()
-      if (q.width === 0) continue
+      if (q.width === 0 || (c.textContent ?? '').trim() === '') continue
       bottoms.push(q.bottom)
       // beside the name, on its first line; or, where the name's longest word leaves them no room, on a line of their own under it
       const beside = Math.abs(q.bottom - first.bottom) <= 2 && q.left >= n.right - 0.5
@@ -372,7 +372,8 @@ for (const locale of LOCALES) {
           await page.goto(route)
           await ready(page)
         }
-        await serveVeteranWorld(page)
+        // the Prices table lit (0563): its rows are the cities of "Your cargo"
+        await serveVeteranWorld(page, { prices: true })
 
         // TRADE, AND "YOUR CARGO" (the page the owner saw the cut on): buy one unit so the hold has a good and its cities
         // (2026-12-03, the port renewal: a good's bill opens on a press; a trip's bill has the plain Buy as its outline; her cargo is the
@@ -387,15 +388,24 @@ for (const locale of LOCALES) {
         await look('Trade')
         await page.getByTestId('trade-face').getByRole('tab', { name: 'Sell', exact: true }).click()
         const cargo = page.getByTestId('trade-hold-bill')
-        await expect(cargo.getByTestId('cargo-place').first()).toBeVisible({ timeout: 120_000 })
+        await expect(cargo.getByTestId('cargo-good').first()).toBeVisible({ timeout: 120_000 })
         await settled(cargo)
+        // the good's name (and its best city)
+        await look('Trade › Your cargo', '[data-testid="trade-hold-bill"]', 1)
+        // ITS PRICES (2026-12-07, owner row 406 Leg 3: the hold's cities are the rows of the one Prices table, in from the right)
+        await cargo.getByTestId('cargo-prices').first().click()
+        const prices = page.getByTestId('prices-panel')
+        await expect(prices.getByTestId('price-row').first()).toBeVisible({ timeout: 120_000 })
+        await settled(prices)
         // the good's name, and a city in every row
-        await look('Trade › Your cargo', '[data-testid="trade-hold-bill"]', 3)
+        await look('Trade › Prices', '[data-testid="prices-panel"]', 3)
         for (const name of [null, ...cat.stress.port]) {
           const rows = await page.evaluate(CARGO_ROWS, name)
           expect(rows.rows, 'Your cargo has no city row').toBeGreaterThan(0)
-          for (const f of rows.faults) faults.push(`Trade › Your cargo, the row's line: ${f}`)
+          for (const f of rows.faults) faults.push(`Trade › Prices, the row's line: ${f}`)
         }
+        await prices.getByTestId('tray-close').click()
+        await expect(prices).toHaveCount(0)
 
         // THE CITY PAGE (its market chart names the good in hand) AND THE HQ's PRODUCTION
         await open('city')

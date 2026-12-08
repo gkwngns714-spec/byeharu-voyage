@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { buyHere, openGood, sellHere, toFace } from './deskMap.fixture'
+import { buyHere, openGood, sellHere } from './deskMap.fixture'
+import { awayPorts, closePrices, holdGood, holdPrices, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
 
-// 2026-12-03 (the port renewal): HER CARGO IS THE "SELL" ROW / CRATE (her hold, and where each good sells best, CargoBest.tsx). A place
-// pressed there is that city in hand and that good's sale; every near city bids for what she carries; selling where she lies is one press.
+// 2026-12-03 (the port renewal): HER CARGO IS THE "SELL" ROW / CRATE (her hold). 2026-12-07 (owner row 406, the convenience plan's Leg 3):
+// a good in her hold has Sell (where she lies) and Prices, the ONE Prices table (live/prices/PriceTable.tsx; it replaced the hold's
+// own list of places). A city pressed there is that city in hand and that good's sale; every near city bids for what she carries;
+// selling where she lies is one press. The table is lit here (`seen_prices_enabled`, tests/seenPrices.fixture.ts).
 // The map left Trade (a route is drawn on the bill's small chart), so the map's glide is no longer pinned here.
 
 test.use({ locale: 'en-US' })
@@ -27,6 +30,7 @@ for (const size of SIZES) {
         !(await reachable(request, baseURL ?? '')),
         `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`,
       )
+      await serveSeenPrices(page)
       await page.goto('command')
       await ready(page)
       const face = page.getByTestId('desk-trade')
@@ -42,26 +46,20 @@ for (const size of SIZES) {
       await buyHere(page, code, 1)
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
 
-      // HER HOLD: the Sell face lists the good (its own line where she lies), with where it sells in the other cities
-      const openHold = async () => {
-        await toFace(face, 'sell')
-        await expect(page.getByTestId('trade-hold-bill')).toBeVisible()
-      }
-      await openHold()
-      await expect(page.locator(`[data-testid="sell-line"][data-good="${code}"]`)).toHaveAttribute('data-units', '1')
-      const block = page.getByTestId('trade-hold-bill').locator(`[data-testid="cargo-good"][data-good="${code}"]`)
-      await expect(block).toBeVisible()
-      const places = block.getByTestId('cargo-place')
-      await expect(places.first()).toBeVisible({ timeout: 120_000 })
-      // where she lies is her hold's own line above, never a place of this list
-      await expect(block.locator('[data-testid="cargo-place"][data-port="LIS"]')).toHaveCount(0)
-      for (const p of await places.all()) await expect(p.getByTestId('cargo-place-price')).toHaveText(/\d/)
+      // HER HOLD: the Sell face lists the good (its own line where she lies); opened, its Prices: every known city, each with what it pays
+      const block = await holdGood(page, code)
+      await expect(block).toHaveAttribute('data-units', '1')
+      const table = await holdPrices(page, code)
+      await expect(table.locator('[data-testid="price-row"][data-port="LIS"]').getByTestId('price-row-away')).toContainText('Here')
+      const prices = await table.getByTestId('price-row-sell').allInnerTexts()
+      expect(prices.length).toBeGreaterThan(1)
+      for (const p of prices) expect(p).toMatch(/\d/)
+      const others = await awayPorts(table)
+      await closePrices(page)
 
       // A PLACE PRESSED: that city in hand, that good's sale (Sail & sell, or the word that says why not)
-      const away = block.locator('[data-testid="cargo-place"]:not([data-port="LIS"])').first()
-      if ((await away.count()) > 0) {
-        const to = (await away.getAttribute('data-port'))!
-        await away.click()
+      if (others.length > 0) {
+        const to = await sellFromHold(page, code, others[0])
         await expect(board).toHaveAttribute('data-city', to)
         await expect(bill).toHaveAttribute('data-city', to)
         await expect(bill).toHaveAttribute('data-good', code)

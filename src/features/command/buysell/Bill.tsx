@@ -120,6 +120,8 @@ export interface BillProps {
   head?: boolean
   /** The desk's column: the figures two by two at the figure's size. */
   wide?: boolean
+  /** Under the press: the good's Prices press (owner row 406, Leg 3; live/prices/PricesPress.tsx), every city she knows a price of. */
+  prices?: ReactNode
   onDone: (done: TradeDone) => void
 }
 
@@ -182,6 +184,7 @@ function BillPaper({
   deal,
   button,
   more,
+  prices,
 }: {
   side: 'buy' | 'sell'
   fleet: FleetView
@@ -209,6 +212,8 @@ function BillPaper({
   /** The bargain's press (docked). */
   deal?: ReactNode
   button: ReactNode
+  /** The good's Prices press, under the button. */
+  prices?: ReactNode
   /** The More fold's content. */
   more: ReactNode
 }) {
@@ -358,6 +363,7 @@ function BillPaper({
       </Paper>
       {deal}
       {button}
+      {prices}
       {!wide && route && (
         <Paper label={t('desk.sellWhere')} className="p-3!" data-testid="bill-route">
           {route}
@@ -458,9 +464,10 @@ function useBulk(code: string): number {
 /** A GOOD THIS CITY SELLS, WHERE SHE LIES, WITH NO TRIP IN HAND: its facts (the price and its day, what she carries of it, the details:
  *  its kind, its past prices, why the price, who bought it). No count and no press: buying where she lies is the basket's (owner row
  *  408, "Buy paths = basket only"). */
-function GoodFacts({ fleet, portId, city, market: good, noGain = false, head = false, wide = false }: BillProps & { market: MarketGood; portId: string }) {
+function GoodFacts({ fleet, portId, city, market: good, noGain = false, head = false, wide = false, prices }: BillProps & { market: MarketGood; portId: string }) {
   return (
     <BillPaper
+      prices={prices}
       side="buy"
       fleet={fleet}
       portId={portId}
@@ -483,7 +490,7 @@ function GoodFacts({ fleet, portId, city, market: good, noGain = false, head = f
 
 /** SOLD WHERE SHE LIES, ONE GOOD: the sale itself, now (useTrade → cmd.issue). HQ's sheet and a wreck's cargo; Trade's own Sell face sells
  *  her whole hold (SellFace.tsx). */
-function QuayAct({ fleet, portId, city, market: good, head = false, wide = false, onDone }: BillProps & { market: MarketGood; portId: string }) {
+function QuayAct({ fleet, portId, city, market: good, head = false, wide = false, prices, onDone }: BillProps & { market: MarketGood; portId: string }) {
   const t = useT()
   // THE COUNT: hers once she sets it (`qty`); until then all she carries of it
   const [qty, setQty] = useState<number | null>(null)
@@ -522,6 +529,7 @@ function QuayAct({ fleet, portId, city, market: good, head = false, wide = false
   ]
   return (
     <BillPaper
+      prices={prices}
       side="sell"
       fleet={fleet}
       portId={portId}
@@ -597,6 +605,7 @@ function TripAct({
   trip,
   head = false,
   wide = false,
+  prices,
   onDone,
 }: BillProps & { portId: string; sellAt: string | null }) {
   const t = useT()
@@ -690,6 +699,7 @@ function TripAct({
   const atSea = side === 'sell' && cargoPort(fleet) === null
   return (
     <BillPaper
+      prices={prices}
       side={side}
       fleet={fleet}
       portId={portId}

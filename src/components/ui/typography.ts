@@ -45,3 +45,7 @@ export function fineClass(extra = ''): string {
  *  loading line), body size, semibold, tabular, never shrinking. Written out in four places before 2026-12-04
  *  (tests/duplication.spec.ts); this is the one spelling. */
 export const TRAIL_FIGURE_CLASS = 'shrink-0 text-t-body font-semibold tabular-nums text-ink'
+
+/** THE TRAILING FIGURES of a line: the small, muted, tabular figures a line ends on, pushed to its right end (her hold's good: what
+ *  she paid and how many aboard; a report's trade: each, total, profit). Written out twice before 2026-12-08 (tests/duplication.spec.ts). */
+export const TRAIL_FIGURES_CLASS = 'ml-auto flex shrink-0 items-baseline gap-x-3 text-t-caption tabular-nums text-ink-muted'

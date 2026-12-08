@@ -133,7 +133,7 @@ for (const { locale, lang } of LANGS) {
 
 test.describe('Your cargo prints Bought beside the good', () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
-  test("a good aboard: what she paid a unit is one figure on her hold's line and in the other cities' list", async ({ page }) => {
+  test("a good aboard: what she paid a unit is on her hold's one line", async ({ page }) => {
     test.setTimeout(900_000)
     await page.goto('command')
     await ready(page)
@@ -147,12 +147,10 @@ test.describe('Your cargo prints Bought beside the good', () => {
     const line = page.locator(`[data-testid="sell-line"][data-good="${GOOD}"]`)
     await expect(line.getByTestId('sell-line-paid')).toHaveAttribute('data-each', /\d/, { timeout: 120_000 })
     const each = Number(await line.getByTestId('sell-line-paid').getAttribute('data-each'))
-    const block = page.getByTestId('trade-hold-bill').getByTestId('cargo-best').locator(`[data-testid="cargo-good"][data-good="${GOOD}"]`)
-    await expect(block.getByTestId('cargo-good-bought')).toHaveAttribute('data-each', /\d/, { timeout: 120_000 })
-    const drawn = Number(await block.getByTestId('cargo-good-bought').getAttribute('data-each'))
-    expect(Math.abs(drawn - each), `${drawn} is not ${each} to the hundredth`).toBeLessThanOrEqual(0.005 + 1e-9)
-    // where she lies is her hold's own line: the list under it is the other cities
-    const home = (await board.getAttribute('data-city'))!
-    await expect(block.locator(`[data-testid="cargo-place"][data-port="${home}"]`)).toHaveCount(0)
+    expect(each, 'Paid a unit is not a price').toBeGreaterThan(0)
+    // ONE HOLD LIST (owner row 406, Legs 1 and 3): her hold's lines are the Sell face's own; no second list of her cargo stands under them
+    // (where else it sells is the good's Prices table, opened from its line)
+    await expect(page.getByTestId('desk-trade').getByTestId('cargo-best')).toHaveCount(0)
+    await expect(page.getByTestId('desk-trade').getByTestId('cargo-good')).toHaveCount(0)
   })
 })

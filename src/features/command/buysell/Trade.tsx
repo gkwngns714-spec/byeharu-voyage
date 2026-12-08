@@ -6,6 +6,7 @@ import {
   FOLD,
   Figure,
   FoldMark,
+  Icon,
   GroupHeading,
   Hint,
   KEEP_WORDS_CLASS,
@@ -46,7 +47,8 @@ import { FleetHead, FleetList, MeterMark } from './TradeFleet'
 import { useFleetFold } from './useFleetFold'
 import { passageTime } from './passageTime'
 import { useMasteryLevels } from '../../../live/goodsMastery'
-import { CargoBest } from './CargoBest'
+import { usePins } from '../../../live/pins'
+import { PricesPress } from '../../../live/prices/PricesPress'
 import { CityChips } from './CityChips'
 import { ShipInfo } from './ShipInfo'
 import { saleChoices } from './saleChoice'
@@ -82,8 +84,8 @@ import { TradeToast } from '../../../live/TradeToast'
 //   BUY   the goods the city sells, each with its price as a share of its usual price, the cheap ones first under "Good buys". Where she
 //         lies every good has an Add press: the basket (BuyBasket.tsx), her hold after it, one bill, one Buy.
 //   SELL  her hold. Where she lies: every good ticked at all of it, one bill, "Sell all" (SellFace.tsx). At a city she does not lie in a
-//         good pressed is its trip (Sail & sell); under both, where each good sells in the other cities (CargoBest.tsx). At sea nothing
-//         is sold (owner row 401).
+//         good pressed is its trip (Sail & sell). Each good has its Prices press (owner row 406, Leg 3: every city she knows a price of,
+//         live/prices): on the hold's lines where she lies, on the good's bill elsewhere. At sea nothing is sold (owner row 401).
 // The face is the desk's `side` (store/deskGood.ts): a hand-over from HQ that names Sell opens on Sell.
 
 /** The orders' map takes no harbour press (it draws a pressed order). */
@@ -129,14 +131,21 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // price) changes the figures on the rows, never where the rows stand nor which group they stand in (b-port.md law 1: nothing moves by
   // itself).
   const listed = useMemo(() => tradeRows(quay.market?.goods ?? [], aboard, goodByCode), [quay.market, aboard, goodByCode])
-  const [order, setOrder] = useState<{ key: string; codes: readonly string[]; good: number } | null>(null)
-  const orderKey = `${fleet.id}:${city ?? ''}`
+  const [order, setOrder] = useState<{ key: string; codes: readonly string[]; pinned: number; good: number } | null>(null)
+  // HER PINNED GOODS STAND FIRST (owner row 406, Leg 3), then the cheap ones. The order is taken again when she pins or unpins one: her
+  // own press, never a price moving.
+  const pins = usePins().goods
+  const pinKey = useMemo(() => pins.map((g) => g.code).sort().join(' '), [pins])
+  const pinnedCodes = useMemo(() => new Set(pinKey.split(' ').filter(Boolean)), [pinKey])
+  const orderKey = `${fleet.id}:${city ?? ''}:${pinKey}`
   if (listed.some((r) => r.buy !== null) && order?.key !== orderKey) {
+    const pin = (r: TradeGoodRow) => (pinnedCodes.has(r.code) ? 0 : 1)
     const sold = listed
       .filter((r) => r.buy !== null)
       .map((r, i) => ({ r, i, share: usualShare(r.row) }))
-      .sort((a, b) => (a.share === null ? (b.share === null ? a.i - b.i : 1) : b.share === null ? -1 : a.share - b.share || a.i - b.i))
-    setOrder({ key: orderKey, codes: sold.map((x) => x.r.code), good: sold.filter((x) => goodBuy(x.r.row)).length })
+      .sort((a, b) => pin(a.r) - pin(b.r) || (a.share === null ? (b.share === null ? a.i - b.i : 1) : b.share === null ? -1 : a.share - b.share || a.i - b.i))
+    const pinned = sold.filter((x) => pin(x.r) === 0).length
+    setOrder({ key: orderKey, codes: sold.map((x) => x.r.code), pinned, good: sold.filter((x) => pin(x.r) === 1 && goodBuy(x.r.row)).length })
   }
   const buyRows = useMemo<TradeGoodRow[]>(() => {
     const sold = listed.filter((r) => r.buy !== null)
@@ -146,6 +155,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     return sold.map((r, i) => ({ r, k: at.get(r.code) ?? order.codes.length + i })).sort((a, b) => a.k - b.k).map((x) => x.r)
   }, [listed, order, orderKey])
   const goodBuys = order && order.key === orderKey ? order.good : 0
+  const pinnedFirst = order && order.key === orderKey ? order.pinned : 0
   // HER HOLD, the Sell face's rows: what she carries, priced at the city in hand
   const holdRows = useMemo(() => listed.filter((r) => r.units > 0), [listed])
   // WHERE SHE LIES the Sell face is the hold's own bill (SellFace.tsx) and the Buy face has the basket (BuyBasket.tsx)
@@ -254,20 +264,20 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     setTripTo(null)
     pickGood(r.code)
   }
-  // A CARGO PLACE PRESSED (another city): that city and that good on the Sell face, its trip ready (Sail & sell)
-  const pressCargo = (code: string, good: string) => {
+  // A PLACE CHOSEN FOR A GOOD (a best sale of her cargo, a city of the Prices table): that city and that good in hand, on that side
+  const pressPlace = (code: string, good: string, s: TradeFace) => {
     // ON A PHONE the good's own row is brought to the head of the glass, its bill under it (owner row 406, Leg 0: a place pressed left
     // the view on other rows, the bill 600 px above it)
     if (!wide && page.current) anchor.current = { key: good, top: page.current.getBoundingClientRect().top + 8 }
     setTripTo(null)
     pressCity(code)
-    useDeskGood.setState({ code: good, side: 'sell' })
+    useDeskGood.setState({ code: good, side: s })
   }
 
   // A BEST SALE HANDED OVER FROM HQ (store/deskHandoff.ts): once that fleet is in hand at the city it was priced from, it is pressed here
   const pressBest = (s: BestSale) => {
     if (!city || s.port === null) return
-    if (s.basis === 'on_board') return pressCargo(s.port, s.good)
+    if (s.basis === 'on_board') return pressPlace(s.port, s.good, 'sell')
     setTripTo({ good: s.good, buyAt: city, sellAt: s.port, units: s.units ?? 0 })
     useDeskGood.setState({ code: s.good, side: 'buy' })
   }
@@ -369,6 +379,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         onChoose={chooseSale}
         head={wide}
         wide={wide}
+        prices={billRow.goodId ? <PricesPress good={billRow.goodId} fleet={fleet.id} onTrade={pressPlace} className="w-full" data-testid="bill-prices" /> : null}
         onDone={(d) => done(d, billKey)}
       />
     ) : null
@@ -379,13 +390,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const sheet = useSellSheet(fleet, here ? holdRows : NO_ROWS, sellHere, stamp, sheetDone)
   // the goods in the basket, in the order they were added (the desk's column lists them by name)
   const basketRows = basket.goods.map((c) => buyRows.find((r) => r.code === c)).filter((r): r is TradeGoodRow => r !== undefined)
-  // WHERE HER CARGO SELLS IN THE OTHER CITIES, under the Sell face (where she lies, the lines above it are "here")
-  const cargo = holdRows.length > 0 && (
-    <div className="flex min-w-0 flex-col gap-2 pt-2" data-testid="trade-elsewhere">
-      <GroupHeading>{t('desk.otherCities')}</GroupHeading>
-      <CargoBest fleet={fleet} city={city} picked={side === 'sell' && row ? row.code : null} onPress={pressCargo} here={false} />
-    </div>
-  )
 
   // ── THE PICTURE ──────────────────────────────────────────────────────────────────────────────
   const { nowMs } = useShellState()
@@ -454,10 +458,12 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const groups: { key: string; word: string | null; rows: TradeGoodRow[] }[] =
     side !== 'buy'
       ? [{ key: 'hold', word: null, rows }]
-      : goodBuys > 0
+      : goodBuys > 0 || pinnedFirst > 0
         ? [
-            { key: 'good', word: t('desk.goodBuys'), rows: rows.slice(0, goodBuys) },
-            { key: 'other', word: t('desk.otherGoods'), rows: rows.slice(goodBuys) },
+            // her pinned goods first (owner row 406, Leg 3), then the good buys, then the rest
+            { key: 'pinned', word: t('prices.pinned'), rows: rows.slice(0, pinnedFirst) },
+            { key: 'good', word: t('desk.goodBuys'), rows: rows.slice(pinnedFirst, pinnedFirst + goodBuys) },
+            { key: 'other', word: t('desk.otherGoods'), rows: rows.slice(pinnedFirst + goodBuys) },
           ].filter((g) => g.rows.length > 0)
         : [{ key: 'all', word: null, rows }]
   // AT SEA NOTHING IS SOLD (owner row 401): said at the head of the Sell face; the rows still say what each good would fetch
@@ -521,7 +527,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
             {faces}
             {goodsState ??
               (sellHere ? (
-                <SellLines fleet={fleet} sheet={sheet} />
+                <SellLines fleet={fleet} sheet={sheet} onTrade={pressPlace} />
               ) : (
                 <>
                   {atSea}
@@ -531,7 +537,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                       <Fragment key={g.key}>
                         {g.word && <GroupHeading className="col-span-full mb-0!">{g.word}</GroupHeading>}
                         {g.rows.map((r) => (
-                          <GoodTile key={r.code} r={r} side={side} sale={saleOf(r)} bidAt={bidAt} on={picked === r.code} onPress={() => pressGood(r)} basket={buyHere ? basket : null} />
+                          <GoodTile key={r.code} r={r} side={side} pinned={pinnedCodes.has(r.code)} sale={saleOf(r)} bidAt={bidAt} on={picked === r.code} onPress={() => pressGood(r)} basket={buyHere ? basket : null} />
                         ))}
                       </Fragment>
                     ))}
@@ -547,7 +553,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
               <div className="flex min-w-0 flex-col gap-3" data-testid="trade-hold-bill">
                 <SellBill fleet={fleet} sheet={sheet} />
                 {toastLine}
-                {cargo}
               </div>
             ) : (
               <>
@@ -561,7 +566,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                 )}
                 {bill ?? (city && quay.market !== undefined && rows.length > 0 ? <Skeleton className="h-[32rem] w-full" /> : null)}
                 {toastLine}
-                {side === 'sell' && boardState === null && <div data-testid="trade-hold-bill">{cargo}</div>}
               </>
             )}
           </section>
@@ -588,12 +592,11 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         <section className="flex min-w-0 flex-col gap-3" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
           {goodsState ??
             (sellHere ? (
-              // THE HOLD ON ONE BILL: the bill and its one press at the head, the lines under it, then the other cities
+              // THE HOLD ON ONE BILL: the bill and its one press at the head, the lines under it (each with its Prices press)
               <div className="flex min-w-0 flex-col gap-3" data-testid="trade-hold-bill">
                 <SellBill fleet={fleet} sheet={sheet} />
                 {toastLine}
-                <SellLines fleet={fleet} sheet={sheet} />
-                {cargo}
+                <SellLines fleet={fleet} sheet={sheet} onTrade={pressPlace} />
               </div>
             ) : (
               <>
@@ -615,7 +618,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                           open={picked === r.code}
                           head={
                             <>
-                              <GoodRow r={r} side={side} sale={saleOf(r)} bidAt={bidAt} open={picked === r.code} onPress={() => pressGood(r)} basket={buyHere ? basket : null} />
+                              <GoodRow r={r} side={side} pinned={pinnedCodes.has(r.code)} sale={saleOf(r)} bidAt={bidAt} open={picked === r.code} onPress={() => pressGood(r)} basket={buyHere ? basket : null} />
                               {/* A GOOD IN THE BASKET: its count under its name (the rows under it move down; the row pressed does not) */}
                               {buyHere && basket.has(r.code) && (
                                 <div className="border-b border-edge pt-2">
@@ -631,7 +634,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                     </Fragment>
                   ))}
                 </div>
-                {side === 'sell' && <div data-testid="trade-hold-bill">{cargo}</div>}
               </>
             ))}
         </section>
@@ -677,7 +679,7 @@ function saleWords(sale: BestSale | undefined, nameOf: (c: string) => string): {
 
 /** THE PHONE'S ROW: the crate, the name, its price and that price's share of the usual; on Buy the best sale's profit, city and time at
  *  the right, and the basket's Add press where she lies. */
-function GoodRow({ r, side, sale, bidAt, open, onPress, basket }: { r: TradeGoodRow; side: TradeFace; sale: BestSale | undefined; bidAt: string | null; open: boolean; onPress: () => void; basket: Basket | null }) {
+function GoodRow({ r, side, pinned, sale, bidAt, open, onPress, basket }: { r: TradeGoodRow; side: TradeFace; pinned: boolean; sale: BestSale | undefined; bidAt: string | null; open: boolean; onPress: () => void; basket: Basket | null }) {
   const t = useT()
   const sell = useShownSell(r, bidAt)
   const portByCode = useWorld((s) => s.portByCode)
@@ -700,6 +702,7 @@ function GoodRow({ r, side, sale, bidAt, open, onPress, basket }: { r: TradeGood
         data-sell={r.sell !== null || undefined}
         data-units={r.units}
         data-on={open || undefined}
+        data-pinned={pinned || undefined}
       >
         {/* ONE LINE PER ROW (tests/align.spec.ts): every cell's first line sits on the crate's middle, however many lines a cell runs to */}
         <Crate code={r.code} category={r.category} />
@@ -720,6 +723,7 @@ function GoodRow({ r, side, sale, bidAt, open, onPress, basket }: { r: TradeGood
             </span>{' '}
             <UsualPct share={usualShare(r.row)} side={side} />
             {r.units > 0 && <span className="tabular-nums"> · {t('desk.aboardN', { n: formatInt(r.units) })}</span>}
+            {pinned && <span className="text-accent" data-testid="trade-good-pinned"> · {t('prices.pinned')}</span>}
           </span>
         </span>
         {buys && w.profit !== null && (
@@ -762,7 +766,7 @@ function SellPrice({ sell }: { sell: number | null | undefined }) {
 
 /** THE DESK'S CRATE: the good's crate, name, price and that price's share of the usual; on Buy its best sale (profit, city, time) and,
  *  where she lies, the basket's Add press under it. Lit when it is the bill's. */
-function GoodTile({ r, side, sale, bidAt, on, onPress, basket }: { r: TradeGoodRow; side: TradeFace; sale: BestSale | undefined; bidAt: string | null; on: boolean; onPress: () => void; basket: Basket | null }) {
+function GoodTile({ r, side, pinned, sale, bidAt, on, onPress, basket }: { r: TradeGoodRow; side: TradeFace; pinned: boolean; sale: BestSale | undefined; bidAt: string | null; on: boolean; onPress: () => void; basket: Basket | null }) {
   const t = useT()
   const sell = useShownSell(r, bidAt)
   const portByCode = useWorld((s) => s.portByCode)
@@ -785,6 +789,7 @@ function GoodTile({ r, side, sale, bidAt, on, onPress, basket }: { r: TradeGoodR
         data-sell={r.sell !== null || undefined}
         data-units={r.units}
         data-on={on || undefined}
+        data-pinned={pinned || undefined}
       >
         {/* the crate, with her count aboard on its corner (a number: no line of its own, so a carried good's tile stands level with the rest) */}
         <span className="relative mb-2">
@@ -796,6 +801,12 @@ function GoodTile({ r, side, sale, bidAt, on, onPress, basket }: { r: TradeGoodR
               data-testid="trade-good-aboard"
             >
               {formatInt(r.units)}
+            </span>
+          )}
+          {/* her pin, on the crate's other corner (a mark: no line of its own) */}
+          {pinned && (
+            <span className="absolute -top-1.5 -left-3 flex h-5 w-5 items-center justify-center rounded-chip bg-surface text-accent ring-1 ring-accent" role="img" aria-label={t('prices.pinned')} data-testid="trade-good-pinned">
+              <Icon name="tag" size={12} />
             </span>
           )}
         </span>

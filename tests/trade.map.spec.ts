@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
 import { buyHere, findCarry, toFace } from './deskMap.fixture'
+import { awayPorts, closePrices, holdPrices, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE TRIP'S ROUTE IS ON A SMALL MAP WHERE IT IS CHOSEN (2026-12-03, the port renewal, the owner's law 4: "a route is shown on a small map
@@ -24,6 +25,7 @@ for (const size of SIZES) {
         !(await reachable(request, baseURL ?? '')),
         `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`,
       )
+      await serveSeenPrices(page)
       await page.goto('command')
       await ready(page)
       const face = page.getByTestId('desk-trade')
@@ -33,19 +35,20 @@ for (const size of SIZES) {
       await buyHere(page, code)
 
       const openHold = async () => {
+        // (where she lies the face is the hold's one bill; at another city, her hold's rows)
         await toFace(face, 'sell')
-        await expect(page.getByTestId('trade-hold-bill')).toBeVisible()
       }
-      const places = () =>
-        page.getByTestId('trade-hold-bill').locator(`[data-testid="cargo-good"][data-good="${code}"]`).locator(`[data-testid="cargo-place"]:not([data-port="${home}"])`)
       const bill = page.getByTestId('good-detail')
       const act = page.getByTestId('trade-act')
 
       // A PLACE IN HER HOLD: the bill names that sale, and its small chart draws the course there
+      // (2026-12-07, owner row 406 Leg 3: her hold's places are the Prices table's rows; tests/seenPrices.fixture.ts)
       await openHold()
-      await expect(places().first()).toBeVisible({ timeout: 120_000 })
-      const to0 = (await places().first().getAttribute('data-port'))!
-      await places().first().click()
+      const table = await holdPrices(page, code)
+      const near = (await awayPorts(table)).filter((p) => p !== home)
+      const [to0, to1] = near
+      await closePrices(page)
+      await sellFromHold(page, code, to0)
       await expect(bill).toHaveAttribute('data-city', to0)
       const map = bill.getByTestId('bill-map')
       await expect(map).toBeVisible()
@@ -55,9 +58,8 @@ for (const size of SIZES) {
 
       // A SECOND PLACE: the same bill, a new trip; the chart's frame keeps its size
       await openHold()
-      await expect(places().nth(1)).toBeVisible({ timeout: 60_000 })
-      const to1 = (await places().nth(1).getAttribute('data-port'))!
-      await places().nth(1).click()
+      expect(to1, 'her hold knows a price in a second city').toBeTruthy()
+      await sellFromHold(page, code, to1)
       await expect(bill).toHaveAttribute('data-city', to1)
       const box1 = await bill.getByTestId('bill-map').boundingBox()
       expect({ w: Math.round(box1!.width), h: Math.round(box1!.height) }, 'the small chart resized between two trips').toEqual({
@@ -69,8 +71,8 @@ for (const size of SIZES) {
       let ready_ = false
       for (let i = 0; i < 6 && !ready_; i++) {
         await openHold()
-        if ((await places().nth(i).count()) === 0) break
-        await places().nth(i).click()
+        if (near[i] === undefined) break
+        await sellFromHold(page, code, near[i])
         await expect(act).toHaveText(/Sail & sell|Too far|Cargo full|Shut|No money/, { timeout: 60_000 })
         ready_ = (await act.innerText()).trim() === 'Sail & sell' && (await act.isEnabled())
       }

@@ -184,7 +184,6 @@ export const deskDict = defineDict({
     // THE TRADE-FLOW SLICE (2026-11-11): the status strip, the board's own line, and the honest sell word
     docked: 'Docked',
     noneAboard: 'None on board',
-    avg: 'avg',
     nextStop: 'next stop {city}',
     /** review 2026-12-06 (one clock): the time left, never a wall-clock instant: "in 4m" */
     // WHY A BUTTON WILL NOT PRESS, AND THE CARGO LIST ON SELL (owner row 231)
@@ -222,7 +221,6 @@ export const deskDict = defineDict({
     sellOnly: 'Sell {n}',
     youGet: 'You get',
     paidN: 'paid {n}',
-    otherCities: 'Other cities',
     toastBoughtGoods: { one: 'Bought {n} good', other: 'Bought {n} goods' },
     toastSoldGoods: { one: 'Sold {n} good', other: 'Sold {n} goods' },
     toastNotSold: '{n} not sold',
@@ -232,7 +230,6 @@ export const deskDict = defineDict({
     side: 'Trade side',
     details: 'Details',
     here: 'Here',
-    noPlace: 'Nowhere to sell',
     viaCity: '{words} · via {city}',
     seaZone: '{zone} · {pairs}',
   },
@@ -359,7 +356,6 @@ export const deskDict = defineDict({
     toastEst: '{money} (예상)',
     docked: '정박 중',
     noneAboard: '적재 없음',
-    avg: '평균',
     nextStop: '다음 기항 {city}',
     whyNoBuyer: '{city}: {good} 안 삼 · 다른 도시를 고르세요',
     whyNoSeller: '{city}: {good} 안 팖 · 다른 도시를 고르세요',
@@ -367,7 +363,6 @@ export const deskDict = defineDict({
     whyNoMoney: '돈 {have} / {need}',
     cargo: '내 화물',
     here: '여기',
-    noPlace: '팔 곳 없음',
     viaCity: '{words} · {city} 경유',
     seaZone: '{zone} · {pairs}',
   },

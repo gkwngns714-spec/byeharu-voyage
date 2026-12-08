@@ -99,6 +99,8 @@ function FleetsBody({ title }: { title: string }) {
                 nowMs={nowMs}
                 shipsOpen={openFleetId === fleet.id}
                 onShips={() => toggleShips(fleet.id)}
+                onShip={setOpenShipId}
+                openShipId={openFleetId === fleet.id ? openShipId : null}
                 sendOpen={sendId === fleet.id}
                 onSend={(open) => setSendId(open ? fleet.id : null)}
                 jobs={jobs}

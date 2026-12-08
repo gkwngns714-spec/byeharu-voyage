@@ -11,6 +11,9 @@ import { billMoney as money, billSigned as signed, purseMove, soldSum } from './
 import { BillLine, HoldAfter } from './faceParts'
 import { UsualPct } from './UsualPct'
 import type { SellSheet } from './useSellSheet'
+import { HoldBest } from './HoldGoods'
+import { PricesPress } from '../../../live/prices/PricesPress'
+import type { PricesAsk } from '../../../live/prices/pricesAsk'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // SELL — THE WHOLE HOLD ON ONE BILL (owner row 406, Leg 1 "Trade in one visit"; docs/design/ux-convenience-2026-12-07/PLAN.md)
@@ -85,20 +88,20 @@ export function SellBill({ fleet, sheet }: { fleet: FleetView; sheet: SellSheet 
 /** HER HOLD, A LINE PER GOOD: the tick, the good, what she carries and what she paid, its price against the usual, and what the line
  *  comes to with its gain or loss. A line pressed opens its count under it (and the bargain); a line the city will not take keeps the
  *  server's reason under it. */
-export function SellLines({ fleet, sheet }: { fleet: FleetView; sheet: SellSheet }) {
+export function SellLines({ fleet, sheet, onTrade }: { fleet: FleetView; sheet: SellSheet; /** A city chosen in a good's Prices table. */ onTrade?: PricesAsk['onTrade'] }) {
   const t = useT()
   const [open, setOpen] = useState<string | null>(null)
   if (sheet.cargo.length === 0) return <Hint data-testid="sell-empty">{t('desk.holdEmpty')}</Hint>
   return (
     <ul className="flex min-w-0 flex-col" data-testid="sell-lines">
       {sheet.cargo.map((r) => (
-        <SellLine key={r.code} fleet={fleet} r={r} sheet={sheet} open={open === r.code} onOpen={() => setOpen(open === r.code ? null : r.code)} />
+        <SellLine key={r.code} fleet={fleet} r={r} sheet={sheet} onTrade={onTrade} open={open === r.code} onOpen={() => setOpen(open === r.code ? null : r.code)} />
       ))}
     </ul>
   )
 }
 
-function SellLine({ fleet, r, sheet, open, onOpen }: { fleet: FleetView; r: TradeGoodRow; sheet: SellSheet; open: boolean; onOpen: () => void }) {
+function SellLine({ fleet, r, sheet, onTrade, open, onOpen }: { fleet: FleetView; r: TradeGoodRow; sheet: SellSheet; onTrade?: PricesAsk['onTrade']; open: boolean; onOpen: () => void }) {
   const t = useT()
   const on = sheet.ticked(r.code)
   const qty = sheet.qtyOf(r.code)
@@ -202,6 +205,9 @@ function SellLine({ fleet, r, sheet, open, onOpen }: { fleet: FleetView; r: Trad
             data-testid="sell-line-qty"
           />
           {r.goodId && <BargainPress key={r.code} fleet={fleet.id} goodId={r.goodId} code={r.code} side="sell" onTried={sheet.again} />}
+          {/* WHERE ELSE IT SELLS (owner row 406, Leg 3): the best of the cities she knows, and the good's Prices table */}
+          <HoldBest fleet={fleet} goodId={r.goodId} className="" />
+          {r.goodId && <PricesPress good={r.goodId} fleet={fleet.id} onTrade={onTrade} className="self-start" data-testid="cargo-prices" />}
         </div>
       )}
     </li>
