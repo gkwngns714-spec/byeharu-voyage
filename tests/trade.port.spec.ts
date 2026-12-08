@@ -138,6 +138,9 @@ test.describe('Trade on the desk (1440 × 731)', () => {
     // A CRATE PRESSED: the bill names it; no column moves, and the crate stands where it was pressed
     const other = goods.locator(`[data-testid="trade-good"][data-buy]:not([data-good="${first}"])`).nth(2)
     const code = (await other.getAttribute('data-good'))!
+    // (2026-12-07, owner row 406 Leg 1: the crates stand in two groups, each with its Add press, so the third other crate may reach
+    // under the glass's foot; it is brought onto the glass first, so the press itself scrolls nothing)
+    await other.scrollIntoViewIfNeeded()
     const was = (await other.boundingBox())!
     const cols = await boxes()
     await other.click()

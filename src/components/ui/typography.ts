@@ -57,6 +57,10 @@ export const MARK_PLATE_CLASS = 'flex h-11 w-11 shrink-0 items-center justify-ce
 /** A whole-width pressable list row: its mark, its words, a hairline under it (a search answer, Trade's hold). */
 export const PRESS_ROW_CLASS = 'flex min-h-15 w-full items-center gap-3 border-b border-edge py-2 text-left'
 
+/** A 44-px row of a word (or two) at the left and its control at the right, wrapping under it when narrow (a land party's Repeat,
+ *  Trade's prices clock beside the sort chips). */
+export const SPLIT_ROW_CLASS = 'flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2'
+
 /** A 44-px icon-only button: close, search (a tray's close, the bar's search, the new-version note's close). */
 export const ICON_BUTTON_CLASS = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted'
 

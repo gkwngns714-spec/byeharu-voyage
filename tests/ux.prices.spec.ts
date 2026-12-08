@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { ready, reachable } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
+import { buyHere, openGood } from './deskMap.fixture'
+import { holdGood } from './seenPrices.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { firstSort, isBest, priceTiers, sortPriceRows } from '../src/live/prices/priceRows'
 import type { GoodPriceRow } from '../src/lib/rpc'
@@ -85,14 +86,8 @@ for (const size of SIZES) {
       await expect(buyable.first()).toBeVisible({ timeout: 120_000 })
       const code = (await buyable.last().getAttribute('data-good'))!
       expect(await buyable.count(), 'Lisbon sells more than one good').toBeGreaterThan(1)
-      await openGood(face, code, 'buy')
-      const bill = page.getByTestId('good-detail')
-      await bill.getByTestId('stepper-figure').fill('2')
-      await bill.getByTestId('stepper-figure').press('Enter')
-      const buyHere = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-      await expect(buyHere).toBeEnabled({ timeout: 60_000 })
-      await buyHere.click()
-      await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 2 /, { timeout: 60_000 })
+      // (owner row 408: buying where she lies is the basket's) its Add press, two, the basket's one press
+      await buyHere(page, code, 2)
 
       // ── T1: PRICES ON THE GOOD ────────────────────────────────────────────────────────────────
       await openGood(face, code)
@@ -249,12 +244,12 @@ for (const size of SIZES) {
       // ── H1: HER HOLD OPENS THE SAME TABLE ─────────────────────────────────────────────────────
       await page.goto('command')
       await ready(page)
-      const hold = face.getByTestId('trade-hold')
-      await expect(hold).toBeVisible({ timeout: 120_000 })
-      if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
-      const block = page.getByTestId('trade-hold-bill').locator(`[data-testid="cargo-good"][data-good="${code}"]`)
-      await expect(block).toBeVisible()
-      await expect(block.getByTestId('cargo-sell')).toHaveText('Sell')
+      // (owner row 406, Leg 1) her hold is the Sell face: the good's own line, ticked for the one Sell all; opened, where it sells best
+      // and its Prices press
+      await expect(face.getByTestId('trade-face')).toBeVisible({ timeout: 120_000 })
+      const block = await holdGood(page, code)
+      await expect(block).toHaveAttribute('data-on', 'true')
+      await expect(page.getByTestId('sell-go')).toBeVisible()
       await expect(block.getByTestId('cargo-good-best')).toContainText('Best', { timeout: 60_000 })
       await block.scrollIntoViewIfNeeded()
       await shot(page, `prices-${size.width}-hold`)
@@ -269,13 +264,14 @@ for (const size of SIZES) {
       await expect(table.getByTestId('place-sail'), 'no Sail here where she lies').toHaveCount(0)
       await sellHere.click()
       await expect(panel).toHaveCount(0)
-      await expect(bill).toHaveAttribute('data-city', 'LIS')
-      await expect(bill).toHaveAttribute('data-good', code)
-      await expect(bill).toHaveAttribute('data-side', 'sell')
-      await expect(page.getByTestId('trade-act')).toHaveAttribute('data-act', 'sell')
+      // where she lies a sale is the Sell face's (owner row 406, Leg 1): Lisbon in hand, on Sell, the good's line on it
+      await expect(face.getByTestId('trade-board')).toHaveAttribute('data-city', 'LIS')
+      await expect(face.getByTestId('trade-face')).toHaveAttribute('data-face', 'sell')
+      await expect(page.locator(`[data-testid="sell-line"][data-good="${code}"]`)).toBeVisible()
+      await expect(page.getByTestId('sell-go')).toBeVisible()
 
       // unpinned, the mark is gone
-      await page.getByTestId('bill-prices').click()
+      await (await holdGood(page, code)).getByTestId('cargo-prices').click()
       await expect(table).toHaveAttribute('data-ready', 'true', { timeout: 60_000 })
       await table.getByTestId('price-pin').click()
       await expect(table.getByTestId('price-pin')).toHaveText('Pin', { timeout: 60_000 })

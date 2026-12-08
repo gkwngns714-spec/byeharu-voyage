@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
 import { openMyMoney } from './desk.fixture'
-import { openGood } from './deskMap.fixture'
+import { toFace } from './deskMap.fixture'
 import { formatPriceDelta } from '../src/lib/format'
 import { translate } from '../src/lib/i18n'
 import { LOCALES } from './korean.paused'
@@ -42,29 +42,27 @@ async function reportToday(page: Page): Promise<number> {
   return signed(await total.innerText())
 }
 
-/** The units on the sheet's stepper (after its clamp). */
-async function unitsOn(page: Page): Promise<number> {
-  const n = Number((await page.getByTestId('good-detail').getByTestId('stepper-figure').inputValue()).replace(/\D/g, ''))
-  expect(n, 'no units on the stepper').toBeGreaterThan(0)
-  return n
-}
-
 /** The bill's own figure for a sum: signed, bare (2026-12-03, the port renewal: the coin is the purse's mark, not every figure's). */
 const bare = (n: number) => formatPriceDelta(n).split(' ')[0]
 
-/** BUY `n` of the good where she lies: its bill, the plain Buy (a trip's brass outline, else the bill's one button). Returns the units. */
+/** BUY `n` of the good where she lies: its Add press, its count in the basket (the served ceiling may cut it), the basket's one press
+ *  (owner row 408: buying where she lies is the basket's). Returns the units. */
 async function buyHereUnits(page: Page, n: number): Promise<number> {
   const face = page.getByTestId('desk-trade')
-  await openGood(face, GOOD, 'buy')
-  const panel = page.getByTestId('good-detail')
-  await expect(panel).toHaveAttribute('data-side', 'buy')
-  const act = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-  await expect(act).toHaveAttribute('data-act', 'buy')
-  await expect(panel.getByTestId('stepper-figure')).toBeVisible({ timeout: 60_000 })
-  await panel.getByTestId('stepper-figure').fill(String(n))
-  await panel.getByTestId('stepper-figure').press('Enter')
+  await toFace(face, 'buy')
+  const add = face.locator(`[data-testid="basket-add"][data-good="${GOOD}"]`)
+  await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  if ((await add.getAttribute('data-on')) === null) await add.click()
+  const line = page.locator(`[data-testid="basket-line"][data-good="${GOOD}"]`)
+  const figure = line.getByTestId('stepper-figure')
+  await expect(figure).toBeVisible({ timeout: 60_000 })
+  await figure.click()
+  await figure.fill(String(n))
+  await figure.press('Enter')
+  const units = Number((await figure.inputValue()).replace(/\D/g, ''))
+  expect(units, 'no units on the stepper').toBeGreaterThan(0)
+  const act = page.getByTestId('basket-go')
   await expect(act).toBeEnabled({ timeout: 60_000 })
-  const units = await unitsOn(page)
   const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
   await act.click()
   await toast
@@ -99,31 +97,25 @@ for (const { locale, lang } of LANGS) {
         await expect(card).toBeVisible({ timeout: 120_000 })
         const units = await buyHereUnits(page, UNITS)
 
-        // THE SALE: the same good's Sell side; its lines stand under More
-        await openGood(page.getByTestId('desk-trade'), GOOD, 'sell')
-        const panel = page.getByTestId('good-detail')
-        const act = page.getByTestId('trade-act')
-        await expect(panel).toHaveAttribute('data-side', 'sell')
-        await expect(panel.getByTestId('stepper-figure')).toHaveValue(units.toLocaleString('en-US'))
-        await panel.getByTestId('bill-more').click()
-        const lines = panel.getByTestId('sale-lines')
-        await expect(lines).toHaveAttribute('data-profit', /^-?\d+$/, { timeout: 120_000 })
+        // THE SALE: the Sell face, her hold on one bill (owner row 406, Leg 1): the good ticked at all of it, what she paid a unit on
+        // its line, and the bill's Profit (or Loss), Tax and what she gets, before the press
+        await toFace(page.getByTestId('desk-trade'), 'sell')
+        const line = page.locator(`[data-testid="sell-line"][data-good="${GOOD}"]`)
+        await expect(line).toHaveAttribute('data-qty', String(units), { timeout: 60_000 })
+        const bill = page.getByTestId('sell-bill')
+        const act = page.getByTestId('sell-go')
+        await expect(bill).toHaveAttribute('data-profit', /^-?\d+$/, { timeout: 120_000 })
         await expect(act).toBeEnabled({ timeout: 60_000 })
-        const shown = Number(await lines.getAttribute('data-profit'))
-        const bought = lines.getByTestId('sale-bought')
-        await expect(bought).toContainText(translate(lang, 'trade.boughtEach'))
-        // one Bought: the sum, pinned by the button; here the unit price (2026-11-25)
-        await expect(panel.getByTestId('sale-pair-bought')).toContainText(translate(lang, 'trade.bought'))
-        await expect(lines.getByTestId('sale-sells')).toContainText(translate(lang, 'trade.sellsEach'))
-        await expect(lines.getByTestId('sale-profit')).toContainText(translate(lang, 'desk.profit'))
-        await expect(lines.getByTestId('sale-profit')).toContainText(formatPriceDelta(shown))
+        const shown = Number(await bill.getAttribute('data-profit'))
+        await expect(page.getByTestId('sell-bill-profit')).toContainText(translate(lang, shown < 0 ? 'ui.loss' : 'desk.profit'))
+        await expect(page.getByTestId('sell-bill-profit')).toContainText(bare(shown).replace(/^\+/, ''))
+        // the one line's own gain or loss is the bill's
+        await expect(line.getByTestId('sell-line-profit')).toHaveAttribute('data-profit', String(shown))
+        // Paid is the cargo's served basis (FleetView.cargo_basis): Your cargo prints the same figure a unit
+        const each = Number(await line.getByTestId('sell-line-paid').getAttribute('data-each'))
+        expect(each, 'Paid a unit is not a price').toBeGreaterThan(0)
         // 0565: a tax on the sale says its share of the profit before the press, "Tax 12%"
-        if (await lines.getByTestId('sale-tax').count()) await expect(lines.getByTestId('sale-tax')).toContainText(/[\d.]+%/)
-        // the pinned line by the button carries the same profit
-        await expect(panel.getByTestId('trade-profit')).toContainText(bare(shown))
-        // Bought is the cargo's served basis (FleetView.cargo_basis): Your cargo prints the same figure a unit
-        const each = Number(await bought.getAttribute('data-each'))
-        expect(each, 'Bought a unit is not a price').toBeGreaterThan(0)
+        if (/[1-9]/.test(await page.getByTestId('sell-bill-tax').locator('[data-figure]').innerText())) await expect(page.getByTestId('sell-bill-tax')).toContainText(/[\d.]+%/)
         // nothing scrolls sideways
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
@@ -141,9 +133,9 @@ for (const { locale, lang } of LANGS) {
   }
 }
 
-test.describe('Your cargo prints Bought and Here\'s served profit', () => {
+test.describe('Your cargo prints Bought beside the good', () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
-  test('a good aboard: Bought a unit beside it, and Here\'s profit is the sell face\'s', async ({ page }) => {
+  test("a good aboard: what she paid a unit is on her hold's one line", async ({ page }) => {
     test.setTimeout(900_000)
     await page.goto('command')
     await ready(page)
@@ -152,29 +144,15 @@ test.describe('Your cargo prints Bought and Here\'s served profit', () => {
     await expect(card).toBeVisible({ timeout: 120_000 })
     await buyHereUnits(page, UNITS)
 
-    await openGood(page.getByTestId('desk-trade'), GOOD, 'sell')
-    const panel = page.getByTestId('good-detail')
-    await panel.getByTestId('bill-more').click()
-    const lines = panel.getByTestId('sale-lines')
-    await expect(lines).toHaveAttribute('data-profit', /^-?\d+$/, { timeout: 120_000 })
-    const shown = Number(await lines.getAttribute('data-profit'))
-    const each = await lines.getByTestId('sale-bought').getAttribute('data-each')
-
-    // HER HOLD (the Sell row / crate): Bought a unit beside the good, and Here's profit is the sale's
-    const hold = page.getByTestId('trade-hold')
-    if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
-    const block = page.getByTestId('trade-hold-bill').getByTestId('cargo-best').locator(`[data-testid="cargo-good"][data-good="${GOOD}"]`)
-    await expect(block.getByTestId('cargo-good-bought')).toHaveAttribute('data-each', /\d/, { timeout: 120_000 })
-    const drawn = Number(await block.getByTestId('cargo-good-bought').getAttribute('data-each'))
-    expect(Math.abs(drawn - Number(each)), `${drawn} is not ${each} to the hundredth`).toBeLessThanOrEqual(0.005 + 1e-9)
-    // 2026-12-07 (owner row 406, Leg 3): the hold's own "Here" line and its profit are gone with the hold's list of places. The good's
-    // Sell opens that sale where she lies, and the bill (above) is the one place the sale's own profit is said.
-    const home = (await board.getAttribute('data-city'))!
-    await expect(block.getByTestId('cargo-sell')).toHaveAttribute('data-port', home)
-    await block.getByTestId('cargo-sell').click()
-    await expect(panel).toHaveAttribute('data-side', 'sell')
-    await expect(panel).toHaveAttribute('data-city', home)
-    if ((await panel.getByTestId('sale-lines').count()) === 0) await panel.getByTestId('bill-more').click()
-    await expect(panel.getByTestId('sale-lines')).toHaveAttribute('data-profit', String(shown), { timeout: 120_000 })
+    // HER HOLD (the Sell face): what she paid a unit on the good's line, and the same figure beside the good in the other cities' list
+    await toFace(page.getByTestId('desk-trade'), 'sell')
+    const line = page.locator(`[data-testid="sell-line"][data-good="${GOOD}"]`)
+    await expect(line.getByTestId('sell-line-paid')).toHaveAttribute('data-each', /\d/, { timeout: 120_000 })
+    const each = Number(await line.getByTestId('sell-line-paid').getAttribute('data-each'))
+    expect(each, 'Paid a unit is not a price').toBeGreaterThan(0)
+    // ONE HOLD LIST (owner row 406, Legs 1 and 3): her hold's lines are the Sell face's own; no second list of her cargo stands under them
+    // (where else it sells is the good's Prices table, opened from its line)
+    await expect(page.getByTestId('desk-trade').getByTestId('cargo-best')).toHaveCount(0)
+    await expect(page.getByTestId('desk-trade').getByTestId('cargo-good')).toHaveCount(0)
   })
 })

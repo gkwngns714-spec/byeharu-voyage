@@ -70,9 +70,12 @@ test.describe('the terminal at 1440×731 (the owner\'s glass)', () => {
       }
       return prev
     }
+    // THE CRATE IS ON THE GLASS BEFORE IT IS MEASURED: since Leg 1 (owner row 406) the crates stand under "Good buys" with their Add
+    // presses, and at 731 px the second one reached under the foot, so the click's own scroll moved the page (CI, 47 px), not the press
+    const crate = page.locator('[data-testid="trade-good"][data-buy]:not([data-on])').nth(1)
+    await crate.scrollIntoViewIfNeeded()
     const rowsBefore = await settled()
     const before = await panes()
-    const crate = page.locator('[data-testid="trade-good"][data-buy]:not([data-on])').nth(1)
     const code = (await crate.getAttribute('data-good'))!
     await crate.click()
     // the crates in the centre, the bill on the right, naming the crate pressed; the price's past under its More

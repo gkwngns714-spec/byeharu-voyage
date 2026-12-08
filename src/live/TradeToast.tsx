@@ -12,12 +12,17 @@ import { FLOAT_LINE_CLASS, glassBesideRailClass } from '../components/ui'
 // AT THE TOP (2026-11-25): low on the glass it stood over the price rows of a place's sheet. On a phone it stands on the page's title
 // line, over the fleet's name; on a wide glass on the header line.
 
+// A TOAST'S HOUR ENDS ONLY THAT TOAST (2026-12-07, owner row 406 Leg 1; seen in a served build at 1440: a hold sold about three seconds
+// after a buy said nothing). The timer of the toast before can come due in the moment between the next toast being set and this
+// effect clearing it (the read-back after a trade keeps the tab busy just then); it then cleared the NEW words. So `onGone` is told
+// which words have had their time, and the caller clears only those (`setToast((now) => (now === was ? null : now))`).
+
 const SHOWN_MS = 3200
 
-export function TradeToast({ text, onGone }: { text: string | null; onGone: () => void }) {
+export function TradeToast({ text, onGone }: { text: string | null; /** These words have had their time: clear them, and only them. */ onGone: (was: string) => void }) {
   useEffect(() => {
     if (text === null) return
-    const id = window.setTimeout(onGone, SHOWN_MS)
+    const id = window.setTimeout(() => onGone(text), SHOWN_MS)
     return () => window.clearTimeout(id)
   }, [text, onGone])
   return (

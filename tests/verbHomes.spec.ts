@@ -65,7 +65,10 @@ test('COMMAND composes no verb — it keeps whose orders, and her queue', () => 
   // (features/command/buysell/TradePanel.tsx) — the same `useTrade` act, its own stepper; DeskTrade.tsx is gone.
   // 2026-12-03, THE PORT RENEWAL: the doorway is THE BILL (features/command/buysell/Bill.tsx), the one trade surface the panel and the
   // quay's tray (TradeTray, deleted) became; TradePanel.tsx is only HQ's name for it until HQ mounts the bill itself.
-  const DOORWAYS = new Set(['features/command/buysell/Bill.tsx'])
+  // 2026-12-07, OWNER ROW 406, LEG 1 ("Trade in one visit"): Trade has two faces beside the bill, each a trade of several lines through
+  // the one door that answers each line (cmd.trade_each): the basket (BuyBasket.tsx) and her hold (SellFace.tsx). Each line's count is
+  // the one quantity control.
+  const DOORWAYS = new Set(['features/command/buysell/Bill.tsx', 'features/command/buysell/BuyBasket.tsx', 'features/command/buysell/SellFace.tsx'])
   // 2026-10-25 — OWNER ROW 183: *"It should show map (without npcs or name of the cities that aren't
   // associated with the route/plan"*. The Plans face's chart is a PICTURE of the plan, not a doorway:
   // `SmallChart` takes no tap (its header, point 1), so it composes nothing; the plan's SAIL lines are still

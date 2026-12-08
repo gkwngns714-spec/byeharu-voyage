@@ -12,7 +12,7 @@ import { formatInt, formatPriceDelta, formatPriceFigure } from '../../../lib/for
 import type { FleetView } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 
-// HER HOLD — the Sell face of Trade, and her fleet's sheet on HQ (owner row 231: "make the sell tab more convenient"; owner row 406,
+// HER HOLD ON HQ'S FLEET SHEET (Trade's Sell face lists her hold itself, SellFace.tsx, with this file's `HoldBest` and the Prices press) (owner row 231: "make the sell tab more convenient"; owner row 406,
 // the convenience plan's Leg 3: the hold's own list of places is gone, the hold opens THE Prices table).
 //
 // One row per good aboard: its name, the units, what she paid a unit; where it sells best of the cities she knows (the table's own
@@ -83,10 +83,6 @@ function HoldGood({
   const t = useT()
   const good = useWorld((s) => s.goodByCode[code] ?? null)
   const paid = paidPerTun(fleet, code)
-  // the table's own best row for her hold (asked only while prices are lit; the panel then opens on the same answer)
-  const lit = usePins().on
-  const read = useGoodPrices(lit ? (good?.id ?? null) : null, fleet.id, fleet.version)
-  const best = read.view && read.view.on ? (read.view.rows.find((r) => isBest(r, true)) ?? null) : null
   return (
     <div className={`rounded-md p-2 ${on ? 'bg-accent-soft ring-1 ring-accent' : 'bg-surface-2'}`} data-testid="cargo-good" data-good={code}>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
@@ -108,13 +104,7 @@ function HoldGood({
           <span>{t('desk.aboardN', { n: formatInt(units) })}</span>
         </span>
       </div>
-      {best && (
-        <p className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 text-t-caption text-ink-muted" data-testid="cargo-good-best" data-port={best.port}>
-          <span>{t('prices.best')}</span>
-          <BestName code={best.port} />
-          {best.profit !== null && <span className={`tabular-nums ${best.profit >= 0 ? 'text-success' : 'text-danger'}`}>{formatPriceDelta(best.profit)}</span>}
-        </p>
-      )}
+      <HoldBest fleet={fleet} goodId={good?.id ?? null} />
       <div className="mt-2 flex min-w-0 flex-wrap gap-2">
         {at !== null && (
           <Button variant="primary" size="sm" onClick={() => onSell(at, code)} data-testid="cargo-sell" data-port={at}>
@@ -124,5 +114,22 @@ function HoldGood({
         {good && <PricesPress good={good.id} fleet={fleet.id} onTrade={onTrade} data-testid="cargo-prices" />}
       </div>
     </div>
+  )
+}
+
+/** WHERE A GOOD OF HER HOLD SELLS BEST of the cities she knows: the Prices table's own best row (`world.good_prices`, 0563), asked only
+ *  while prices are lit (the panel then opens on the same answer). HQ's fleet sheet (above) and Trade's Sell lines (SellFace.tsx). */
+export function HoldBest({ fleet, goodId, className = 'mt-1' }: { fleet: FleetView; goodId: string | null; className?: string }) {
+  const t = useT()
+  const lit = usePins().on
+  const read = useGoodPrices(lit ? goodId : null, fleet.id, fleet.version)
+  const best = read.view && read.view.on ? (read.view.rows.find((r) => isBest(r, true)) ?? null) : null
+  if (!best) return null
+  return (
+    <p className={`flex min-w-0 flex-wrap items-baseline gap-x-2 text-t-caption text-ink-muted ${className}`} data-testid="cargo-good-best" data-port={best.port}>
+      <span>{t('prices.best')}</span>
+      <BestName code={best.port} />
+      {best.profit !== null && <span className={`tabular-nums ${best.profit >= 0 ? 'text-success' : 'text-danger'}`}>{formatPriceDelta(best.profit)}</span>}
+    </p>
   )
 }

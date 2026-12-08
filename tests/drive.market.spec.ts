@@ -128,10 +128,13 @@ for (const size of [WIDE, PHONE])
         expect(page.url(), 'the Buy left HQ').toBe(url)
         // the trade sheet stands in the Market fold's place (hqPlace.ts: a trade pressed inside a fold returns to it on close)
         await expect(sheet.getByText(name).first()).toBeVisible({ timeout: 30_000 })
-        const act = page.getByTestId('trade-act')
-        await expect(act).toHaveAttribute('data-act', 'buy', { timeout: 60_000 })
+        // (owner row 408, 2026-12-08: "Buy paths = basket only") the good pressed stands in her basket over its bill; the basket's one press
+        // buys it, and the bill has no buy press of its own
+        await expect(page.locator('[data-testid="basket-line"]').first()).toBeVisible({ timeout: 60_000 })
+        await expect(page.locator('[data-testid="trade-act"][data-act="buy"]')).toHaveCount(0)
+        const act = page.getByTestId('basket-go')
         await expect(act).toBeEnabled({ timeout: 60_000 })
-        await expect(page.getByTestId('good-detail-total'), 'the sum never reached the sheet').toContainText(/\d/, { timeout: 60_000 })
+        await expect(page.getByTestId('basket-cost').locator('[data-figure]'), 'the sum never reached the sheet').toHaveText(/\d/, { timeout: 60_000 })
         const fit = await act.evaluate((el) => {
           const r = el.getBoundingClientRect()
           return { height: r.height, inside: r.left >= -1 && r.right <= window.innerWidth + 1, cut: el.scrollWidth > el.clientWidth + 1 }

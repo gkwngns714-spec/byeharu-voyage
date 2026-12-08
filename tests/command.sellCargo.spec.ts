@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
-import { awayPorts, closePrices, holdGood, holdPrices, openHold as openHoldOf, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
+import { buyHere, openGood, sellHere } from './deskMap.fixture'
+import { awayPorts, closePrices, holdGood, holdPrices, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
 
 // 2026-12-03 (the port renewal): HER CARGO IS THE "SELL" ROW / CRATE (her hold). 2026-12-07 (owner row 406, the convenience plan's Leg 3):
 // a good in her hold has Sell (where she lies) and Prices, the ONE Prices table (live/prices/PriceTable.tsx; it replaced the hold's
@@ -42,19 +42,13 @@ for (const size of SIZES) {
       const good = face.locator('[data-testid="trade-good"][data-buy]').first()
       await expect(good).toBeVisible({ timeout: 120_000 })
       const code = (await good.getAttribute('data-good'))!
-      await openGood(face, code, 'buy')
       const bill = page.getByTestId('good-detail')
-      await bill.getByTestId('stepper-figure').fill('1')
-      await bill.getByTestId('stepper-figure').press('Enter')
-      const here = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-      await expect(here).toBeEnabled({ timeout: 60_000 })
-      await here.click()
+      await buyHere(page, code, 1)
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
 
-      // HER HOLD: the Sell row / crate lists the good, with Sell where she lies and its Prices: every known city, each with what it pays
-      const openHold = () => openHoldOf(page)
+      // HER HOLD: the Sell face lists the good (its own line where she lies); opened, its Prices: every known city, each with what it pays
       const block = await holdGood(page, code)
-      await expect(block.getByTestId('cargo-sell')).toHaveAttribute('data-port', 'LIS')
+      await expect(block).toHaveAttribute('data-units', '1')
       const table = await holdPrices(page, code)
       await expect(table.locator('[data-testid="price-row"][data-port="LIS"]').getByTestId('price-row-away')).toContainText('Here')
       const prices = await table.getByTestId('price-row-sell').allInnerTexts()
@@ -89,20 +83,13 @@ for (const size of SIZES) {
         await expect(page.getByTestId('good-detail').getByTestId('good-detail-price'), `${c} bids for ${code}`).toContainText(/\d/, { timeout: 60_000 })
       }
 
-      // HERE: back at Lisbon, the hold's Here place sells it where she lies, in one press
+      // HERE: back at Lisbon, the Sell face sells it where she lies, in one press; the hold empty, she is turned to Buy
       await face.locator('[data-testid="city-chip"][data-port="LIS"]').click()
       await expect(board).toHaveAttribute('data-city', 'LIS')
-      await openHold()
-      await block.getByTestId('cargo-sell').click()
-      await expect(bill).toHaveAttribute('data-city', 'LIS')
-      const act = page.getByTestId('trade-act')
-      await expect(act).toHaveAttribute('data-act', 'sell')
-      await expect(bill.getByTestId('stepper-figure')).toHaveValue('1')
-      await expect(act).toBeEnabled({ timeout: 60_000 })
-      await act.click()
+      await sellHere(page, code)
       await expect(page.getByTestId('trade-toast')).toContainText(/^Sold 1 /, { timeout: 60_000 })
-      await openHold()
-      await expect(page.getByTestId('trade-hold-bill').getByTestId('cargo-best-empty')).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', 'buy', { timeout: 60_000 })
+      await expect(board.locator(`[data-testid="trade-good"][data-good="${code}"]`)).toHaveAttribute('data-units', '0', { timeout: 60_000 })
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     })

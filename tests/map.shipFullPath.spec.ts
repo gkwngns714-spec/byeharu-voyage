@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
-import { buyHere, findCarry, openGood, sailAndSell } from './deskMap.fixture'
+import { buyHere, findCarry, openGood, sailAndSell, toFace } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // PRESS MY SHIP, SEE HER WHOLE PATH (owner row 225, 2026-10-26: *"i want to see the full paths when i press my
@@ -43,6 +43,8 @@ for (const size of SIZES) {
         if (other === city || other === home) continue
         await face.locator(`[data-testid="city-chip"][data-port="${other}"]`).click()
         await expect(board).toHaveAttribute('data-city', other)
+        // (owner row 406, Leg 1) the board has two faces: the trip just sent left it on Sell, and the goods a city sells are its Buy face
+        await toFace(face, 'buy')
         // a good the city sells, opened as a trip there (Sail & buy, or Buy & sell when a sale pays: 2026-12-03, the port renewal)
         const buyable = face.locator('[data-testid="trade-good"][data-buy]')
         await expect(buyable.first().or(face.getByTestId('trade-board-empty'))).toBeVisible({ timeout: 60_000 })

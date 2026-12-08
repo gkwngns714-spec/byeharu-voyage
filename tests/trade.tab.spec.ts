@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
+import { buyHere, openGood, sellHere } from './deskMap.fixture'
 import { SECOND_FLEET, serveTwoFleets } from './twoFleets.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -108,14 +108,7 @@ for (const size of [
       // BUY 1 where she lies (the plain Buy)
       const code = (await board.locator('[data-testid="trade-good"][data-buy]').first().getAttribute('data-good'))!
       await openGood(face, code, 'buy')
-      const units = page.getByTestId('good-detail').getByTestId('stepper-figure')
-      await expect(units).toBeVisible({ timeout: 60_000 })
-      await units.fill('1')
-      await units.press('Enter')
-      const buy = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-      await expect(buy).toHaveAttribute('data-act', 'buy')
-      await expect(buy).toBeEnabled({ timeout: 60_000 })
-      await buy.click()
+      await buyHere(page, code, 1)
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
       expect((await rect(page.getByTestId('trade-toast'))).y, 'the toast is not at the top').toBeLessThan(100)
       const mine = board.locator(`[data-testid="trade-good"][data-good="${code}"]`)
@@ -170,11 +163,7 @@ for (const size of [
       await page.locator(`[data-testid="city-chip"][data-port="${home}"]`).click()
       await expect(board).toHaveAttribute('data-city', home)
       await expect(board).toHaveAttribute('data-docked', 'true')
-      await openGood(face, code, 'sell')
-      const act = page.getByTestId('trade-act')
-      await expect(act).toHaveAttribute('data-act', 'sell')
-      await expect(act).toBeEnabled({ timeout: 60_000 })
-      await act.click()
+      await sellHere(page, code)
       await expect(page.getByTestId('trade-toast')).toContainText(/^Sold 1 /, { timeout: 60_000 })
       await expect(mine).toHaveAttribute('data-units', '0', { timeout: 60_000 })
 

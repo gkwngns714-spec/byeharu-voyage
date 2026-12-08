@@ -53,3 +53,4 @@ export function listedHere(good: MarketGood, aboard: number): boolean {
 // The section's other files, through the one entrance (tests/sections.spec.ts).
 export { tradeRows, type TradeGoodRow } from './tradeRows'
 export { dayLine, type DayLine } from './dayLine'
+export { usualShare, shareTone, goodBuy } from './usual'
