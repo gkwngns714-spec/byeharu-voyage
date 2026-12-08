@@ -6,6 +6,7 @@ import {
   FOLD,
   Figure,
   FoldMark,
+  Icon,
   KEEP_WORDS_CLASS,
   MARK_PLATE_CLASS,
   MarketScene,
@@ -48,7 +49,9 @@ import { FleetHead, FleetList, MeterMark } from './TradeFleet'
 import { useFleetFold } from './useFleetFold'
 import { passageTime } from './passageTime'
 import { useMasteryLevels } from '../../../live/goodsMastery'
-import { CargoBest } from './CargoBest'
+import { usePins } from '../../../live/pins'
+import { PricesPress } from '../../../live/prices/PricesPress'
+import { HoldGoods } from './HoldGoods'
 import { CityChips } from './CityChips'
 import { ShipInfo } from './ShipInfo'
 import { saleChoices } from './saleChoice'
@@ -72,7 +75,7 @@ import { TradeToast } from '../../../live/TradeToast'
 //            bill names.
 //
 // What a row opens: the good's BEST SALE from here (world.best_sales) as a trip, Buy & sell, when one pays; else a plain Buy where she
-// lies, or Sail & buy. A good she carries is sold from SELL (her hold, CargoBest.tsx): a place pressed there opens that sale. The
+// lies, or Sail & buy. A good she carries is sold from SELL (her hold, HoldGoods.tsx): a place pressed there opens that sale. The
 // standing route, her orders and the ship stand under the goods, each a fold.
 
 /** The orders' map takes no harbour press (it draws a pressed order). */
@@ -119,31 +122,39 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // THE ORDER IS TAKEN ONCE PER CITY, when its sales first land, and kept while she stays on it: a sale re-read (a trade, a new price)
   // changes the figures on the rows, never where the rows stand (b-port.md law 1: nothing moves by itself).
   const listed = useMemo(() => tradeRows(quay.market?.goods ?? [], aboard, goodByCode), [quay.market, aboard, goodByCode])
+  // HER PINNED GOODS STAND FIRST (owner row 406, Leg 3). The order is taken again when she pins or unpins one: her own press, never
+  // a price moving.
+  const pins = usePins().goods
+  const pinKey = useMemo(() => pins.map((g) => g.code).sort().join(' '), [pins])
+  const pinnedCodes = useMemo(() => new Set(pinKey.split(' ').filter(Boolean)), [pinKey])
   const [order, setOrder] = useState<{ key: string; codes: readonly string[] } | null>(null)
   // THE ORDER SHE CHOSE (owner row 406, Leg 6: sort chips, kept across reloads): what pays first (as it always stood), the cheapest
-  // first, or by name. A chip pressed re-orders once; the order is then kept like any other.
+  // first, or by name; her pinned goods (Leg 3) stand first in every order. A chip pressed re-orders once; the order is then kept.
   const [goodsSort, setGoodsSort] = useSortChoice('trade.goods', TRADE_SORTS, 'pay')
-  const orderKey = `${fleet.id}:${city ?? ''}:${goodsSort}`
+  const orderKey = `${fleet.id}:${city ?? ''}:${goodsSort}:${pinKey}`
   // by what pays, the order waits for the sales; by price or name it needs the market alone
   if ((goodsSort !== 'pay' || sales !== null) && listed.length > 0 && order?.key !== orderKey) {
     const pay = (r: TradeGoodRow) => {
       const s = sales?.get(r.code)
       return r.buy !== null && s && s.pays && s.profit !== null ? s.profit : null
     }
+    const pin = (r: TradeGoodRow) => (pinnedCodes.has(r.code) ? 0 : 1)
     // a good with no figure for the sort (it does not pay, the city does not sell it) stands after the ones that have one
     const figure = (r: TradeGoodRow) => (goodsSort === 'pay' ? pay(r) : goodsSort === 'cheap' ? (r.buy === null ? null : -r.buy) : null)
     const codes = listed
       .map((r, i) => ({ r, i, p: figure(r) }))
-      .sort((a, b) =>
-        goodsSort === 'name'
-          ? a.r.name.localeCompare(b.r.name) || a.i - b.i
-          : a.p === null
-            ? b.p === null
-              ? a.i - b.i
-              : 1
-            : b.p === null
-              ? -1
-              : b.p - a.p || a.i - b.i,
+      .sort(
+        (a, b) =>
+          pin(a.r) - pin(b.r) ||
+          (goodsSort === 'name'
+            ? a.r.name.localeCompare(b.r.name) || a.i - b.i
+            : a.p === null
+              ? b.p === null
+                ? a.i - b.i
+                : 1
+              : b.p === null
+                ? -1
+                : b.p - a.p || a.i - b.i),
       )
       .map((x) => x.r.code)
     setOrder({ key: orderKey, codes })
@@ -263,15 +274,17 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     if (!wide && picked === HOLD) return back()
     pickGood(HOLD)
   }
-  // A CARGO PLACE PRESSED: that city and that good, ready to sell
-  const pressCargo = (code: string, good: string) => {
+  // A PLACE CHOSEN FOR A GOOD (her hold's Sell, a city of the Prices table): that city and that good in hand, on that side
+  const pressPlace = (code: string, good: string, s: 'buy' | 'sell') => {
     // ON A PHONE the good's own row opens far up the list and the hold's fold closes: the row is brought to the head of the glass, its
     // amount and Sell under it (owner row 406, Leg 0: pressing "Here" left the view on other rows, the bill 600 px above it)
     if (!wide && page.current) anchor.current = { key: good, top: page.current.getBoundingClientRect().top + 8 }
     setTripTo(null)
+    setPlain(null)
     pressCity(code)
-    pickGood(good, 'sell')
+    pickGood(good, s)
   }
+  const pressCargo = (code: string, good: string) => pressPlace(code, good, 'sell')
 
   // A BEST SALE HANDED OVER FROM HQ (store/deskHandoff.ts): once that fleet is in hand at the city it was priced from, it is pressed here
   const pressBest = (s: BestSale) => {
@@ -360,12 +373,19 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         </button>
       </div>
     ) : undefined
+  // and PRICES: the good across every city she knows a price of (owner row 406, Leg 3), for this fleet
+  const pricesPress = row !== null && row.goodId ? <PricesPress good={row.goodId} fleet={fleet.id} onTrade={pressPlace} className="w-full" data-testid="bill-prices" /> : null
   const flip =
-    row !== null && carried ? (
-      <div data-testid="bill-side">
-        <Button size="lg" className="w-full" onClick={() => pickGood(row.code, side === 'sell' ? 'buy' : 'sell')} data-side={side === 'sell' ? 'buy' : 'sell'}>
-          {t(side === 'sell' ? 'desk.buy' : 'desk.sell')}
-        </Button>
+    row !== null && (carried || pricesPress) ? (
+      <div className="flex flex-col gap-2">
+        {carried && (
+          <div data-testid="bill-side">
+            <Button size="lg" className="w-full" onClick={() => pickGood(row.code, side === 'sell' ? 'buy' : 'sell')} data-side={side === 'sell' ? 'buy' : 'sell'}>
+              {t(side === 'sell' ? 'desk.buy' : 'desk.sell')}
+            </Button>
+          </div>
+        )}
+        {pricesPress}
       </div>
     ) : undefined
   // the most a trip bought here may load, as served for the sale in hand (the best sale's own count, or the far sale's)
@@ -412,7 +432,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         onDone={(d) => done(d, billKey)}
       />
     ) : null
-  const cargo = <CargoBest fleet={fleet} city={city} picked={side === 'sell' && row ? row.code : null} onPress={pressCargo} />
+  const cargo = <HoldGoods fleet={fleet} city={city} picked={side === 'sell' && row ? row.code : null} onSell={pressCargo} onTrade={pressPlace} />
   const used = fleetHoldUsed(fleet)
   const holdTotal = fleetHoldTotal(fleet)
   const holdFigure = formatOfTotal(used, holdTotal)
@@ -543,7 +563,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
             {goodsState ?? (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))] gap-3" data-testid="trade-goods">
                 {rows.map((r) => (
-                  <GoodTile key={r.code} r={r} sale={saleOf(r)} bidAt={bidAt} on={picked === r.code} onPress={() => pressGood(r)} />
+                  <GoodTile key={r.code} r={r} sale={saleOf(r)} bidAt={bidAt} on={picked === r.code} pinned={pinnedCodes.has(r.code)} onPress={() => pressGood(r)} />
                 ))}
                 <button
                   type="button"
@@ -601,7 +621,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           {goodsState ?? (
             <div className="flex min-w-0 flex-col" data-testid="trade-goods">
               {rows.map((r) => (
-                <Unfold key={r.code} open={picked === r.code} head={<GoodRow r={r} sale={saleOf(r)} bidAt={bidAt} open={picked === r.code} onPress={() => pressGood(r)} />}>
+                <Unfold key={r.code} open={picked === r.code} head={<GoodRow r={r} sale={saleOf(r)} bidAt={bidAt} open={picked === r.code} pinned={pinnedCodes.has(r.code)} onPress={() => pressGood(r)} />}>
                   {bill}
                 </Unfold>
               ))}
@@ -675,7 +695,7 @@ function saleWords(sale: BestSale | undefined, nameOf: (c: string) => string): {
 }
 
 /** THE PHONE'S ROW: the crate, the name and its price; the best sale's profit, city and time at the right. */
-function GoodRow({ r, sale, bidAt, open, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; bidAt: string | null; open: boolean; onPress: () => void }) {
+function GoodRow({ r, sale, bidAt, open, pinned, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; bidAt: string | null; open: boolean; pinned: boolean; onPress: () => void }) {
   const t = useT()
   const sell = useShownSell(r, bidAt)
   const portByCode = useWorld((s) => s.portByCode)
@@ -695,6 +715,7 @@ function GoodRow({ r, sale, bidAt, open, onPress }: { r: TradeGoodRow; sale: Bes
       data-sell={r.sell !== null || undefined}
       data-units={r.units}
       data-on={open || undefined}
+      data-pinned={pinned || undefined}
     >
       {/* ONE LINE PER ROW (tests/align.spec.ts): every cell's first line sits on the crate's middle, however many lines a cell runs to */}
       <Crate code={r.code} category={r.category} />
@@ -714,6 +735,7 @@ function GoodRow({ r, sale, bidAt, open, onPress }: { r: TradeGoodRow; sale: Bes
             )}
           </span>
           {r.units > 0 && <span className="tabular-nums"> · {t('desk.aboardN', { n: formatInt(r.units) })}</span>}
+          {pinned && <span className="text-accent" data-testid="trade-good-pinned"> · {t('prices.pinned')}</span>}
         </span>
       </span>
       {r.buy !== null && w.profit !== null && (
@@ -741,7 +763,7 @@ function useShownSell(r: TradeGoodRow, bidAt: string | null): number | null {
 }
 
 /** THE DESK'S CRATE: the good's crate, name, price, and its best sale (profit, city, time). Lit when it is the bill's. */
-function GoodTile({ r, sale, bidAt, on, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; bidAt: string | null; on: boolean; onPress: () => void }) {
+function GoodTile({ r, sale, bidAt, on, pinned, onPress }: { r: TradeGoodRow; sale: BestSale | undefined; bidAt: string | null; on: boolean; pinned: boolean; onPress: () => void }) {
   const t = useT()
   const sell = useShownSell(r, bidAt)
   const portByCode = useWorld((s) => s.portByCode)
@@ -763,6 +785,7 @@ function GoodTile({ r, sale, bidAt, on, onPress }: { r: TradeGoodRow; sale: Best
       data-sell={r.sell !== null || undefined}
       data-units={r.units}
       data-on={on || undefined}
+      data-pinned={pinned || undefined}
     >
       {/* the crate, with her count aboard on its corner (a number: no line of its own, so a carried good's tile stands level with the rest) */}
       <span className="relative mb-2">
@@ -774,6 +797,12 @@ function GoodTile({ r, sale, bidAt, on, onPress }: { r: TradeGoodRow; sale: Best
             data-testid="trade-good-aboard"
           >
             {formatInt(r.units)}
+          </span>
+        )}
+        {/* her pin, on the crate's other corner (a mark: no line of its own) */}
+        {pinned && (
+          <span className="absolute -top-1.5 -left-3 flex h-5 w-5 items-center justify-center rounded-chip bg-surface text-accent ring-1 ring-accent" role="img" aria-label={t('prices.pinned')} data-testid="trade-good-pinned">
+            <Icon name="tag" size={12} />
           </span>
         )}
       </span>

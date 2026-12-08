@@ -9,6 +9,7 @@ import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import { berthOf, canSend, hullTone, workFraction } from './fleetBerth'
 import { fleetDue } from './fleetLine'
 import { SendFold } from './SendFold'
+import { FleetShips, HEAD_SHIPS } from './FleetShips'
 
 // ONE FLEET, ONE CARD (renewal 2026-12-03, b-port.md "Fleets"; the owner: "it is fleet - multiple ships").
 //
@@ -17,6 +18,9 @@ import { SendFold } from './SendFold'
 //   her TASK         idle: her harbour's flag and name, and Send · loading: the good and its bar · at sea: from, the voyage's bar, to, when
 //   her FIGURES      Hold (brass), Hull (green), Supplies (green): thick notched bars with their figures, no sentence
 //   her INCOME       her coin an hour as served (world.workers), and what she carries
+// HER SHIPS' SHORT HEAD (owner row 408, 2026-12-08: "short head in the card"): pressed, her first ships stand right under her picture,
+// INSIDE the card, so something opened is always where she pressed. Her whole list opens under the card as before, and the page is not
+// moved for it (tests/fleets.design.spec.ts law h: nothing at or above the press moves; what stands under her picture goes down by the head).
 // Send opens its fold under the card (SendFold.tsx): one history step, Back or a second press closes it, nothing above it moves.
 // Her ships' page, her ship's page and her whole fleet open as folds in the card's own slot (FleetsScreen mounts `DetailFolds`).
 
@@ -28,6 +32,8 @@ export function FleetCard({
   nowMs,
   shipsOpen,
   onShips,
+  onShip,
+  openShipId,
   sendOpen,
   onSend,
   jobs,
@@ -40,11 +46,16 @@ export function FleetCard({
   nowMs: number
   shipsOpen: boolean
   onShips: () => void
+  /** One of her ships pressed on the short head under her picture: her page opens (as from her row in the fold). */
+  onShip: (shipId: string) => void
+  /** Her ship whose page is up (its row reads `accent`, in the head as in the list). */
+  openShipId: string | null
   sendOpen: boolean
   onSend: (open: boolean) => void
   /** Standing jobs are lit on this server (world.away_report): only then is there a Send to offer. */
   jobs: boolean
 }) {
+  const t = useT()
   const berth = berthOf(worker)
   const closeSend = useBackLayer(() => onSend(false), sendOpen)
   const ships = fleet.ships.length > 0
@@ -63,12 +74,22 @@ export function FleetCard({
           data-testid="fleet-row"
         >
           <FleetPicture place="card" size={wide ? 'tall' : 'band'} hour={hour} name={fleet.name} ships={fleet.ships} state={berth} data-testid="fleet-picture" />
-          {/* THE FOLD MARK, on her picture (owner row 406, Leg 0): her ships open under her card, which may be under the glass's foot, and
-              the page is not moved for it (law h). The mark turns where she pressed, so the press is seen to have opened them. */}
+          {/* THE FOLD MARK, on her picture (owner row 406, Leg 0): it turns where she pressed, so the press is seen to have opened them */}
           <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-chip bg-night-deep/80 text-ink" data-testid="fleet-row-mark">
             <FoldMark />
           </span>
         </button>
+        {/* HER SHORT HEAD (owner row 408): her first ships, the rows of her list (FleetShips `head`), right under her picture */}
+        {shipsOpen && ships && (
+          <div className="border-b border-edge px-3 lg:px-4" data-testid="fleet-head">
+            <FleetShips fleet={fleet} openShipId={openShipId} onOpenShip={onShip} head />
+            {fleet.ships.length > HEAD_SHIPS && (
+              <p className="border-t border-edge py-1.5 text-t-caption tabular-nums text-ink-muted" data-testid="fleet-head-more">
+                {t('fleets.moreBelow', { n: formatInt(fleet.ships.length - HEAD_SHIPS) })}
+              </p>
+            )}
+          </div>
+        )}
         <div className="flex flex-col gap-3 px-3 pb-3 pt-2 lg:gap-4 lg:px-4 lg:pb-4">
           <Task fleet={fleet} worker={worker} nowMs={nowMs} send={jobs && canSend(fleet, worker)} sendOpen={sendOpen} onSend={() => (sendOpen ? closeSend() : onSend(true))} />
           {ships && <Meters fleet={fleet} wide={wide} />}
@@ -228,3 +249,4 @@ function Foot({ fleet, worker }: { fleet: FleetView; worker: WorkerRow | null })
     </div>
   )
 }
+

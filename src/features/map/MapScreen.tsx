@@ -28,6 +28,10 @@ import { useWorldEvents } from '../../live/useWorldEvents'
 import { useHqPorts } from '../../live/useHqPorts'
 import { useReachablePorts } from '../../live/useReachablePorts'
 import { litRace, useNationRace } from '../../live/useNationRace'
+import { useMapPin } from '../../live/pins'
+import { useGoodPrices } from '../../live/useGoodPrices'
+import { priceTiers } from '../../live/prices/priceRows'
+import { PricesKey } from './PricesKey'
 import type { MapEventMark } from '../../chart'
 import { FightSheet } from '../../live/FightSheet'
 import { BattleScreen } from '../../live/battle/BattleScreen'
@@ -479,6 +483,14 @@ function Chart({
   // week is ringed with the world events' rings (hers green, a rival's amber) and its name carries the leader's flag (portFlags below).
   const race = litRace(useNationRace().view)
   const raceOn = layer === 'race' && race !== null
+  // 0563 (owner row 406, Leg 3): A PINNED GOOD COLOURS THE MAP. With the map's Prices layer on, every city she knows a price of for the
+  // pinned good in hand is ringed with the same rings: cheap green, dear amber and doubled, the rest faint; a price a fleet of hers
+  // saw (not in her light now) dashed. The prices are `world.good_prices`'s, read once when the layer or the good is chosen; the
+  // thirds are priceRows.ts's.
+  const mapPin = useMapPin()
+  const pricesOn = layer === 'prices' && mapPin !== null
+  const pinPrices = useGoodPrices(pricesOn && mapPin ? mapPin.id : null, null)
+  const priceRows = pricesOn && pinPrices.view && pinPrices.view.on ? pinPrices.view.rows : null
   const eventMarks = useMemo<MapEventMark[]>(
     () => [
       ...worldEvents.flatMap((e) => {
@@ -492,8 +504,18 @@ function Chart({
             return port ? [{ id: `race:${c.port}`, code, portCode: c.port, live: true, lat: port.lat, lon: port.lon }] : []
           })
         : []),
+      ...(priceRows
+        ? ((tiers) =>
+            priceRows.flatMap((r) => {
+              const port = portsByCode.get(r.port)
+              const tier = tiers.get(r.port)
+              if (!port || !tier) return []
+              const code = tier === 'cheap' ? 'PRICE_CHEAP' : tier === 'dear' ? 'PRICE_DEAR' : 'PRICE_MID'
+              return [{ id: `price:${r.port}`, code, portCode: r.port, live: r.live, lat: port.lat, lon: port.lon }]
+            }))(priceTiers(priceRows))
+        : []),
     ],
-    [worldEvents, portsByCode, raceOn, race],
+    [worldEvents, portsByCode, raceOn, race, priceRows],
   )
   // EVERY FLEET OF A FIGHT STANDS AT THE FIGHT while it is fought (src/chart/fightPins.ts): the raider that struck from her
   // port, the ship the server holds, a ship the wide map would thin out. From the fight's own card; gone with the ring.
@@ -851,11 +873,13 @@ function Chart({
           testId="map-view-controls"
           seas
           race={race !== null}
+          prices={mapPin !== null}
         />
 
         {/* THE CORNER: where the mouse is (./PointerCoords.tsx), a missing coast, and the minimap. */}
         {(
           <div className="pointer-events-auto absolute bottom-3 left-3 flex flex-col items-start gap-1">
+            {pricesOn && mapPin && <PricesKey good={mapPin} known={priceRows ? priceRows.length : null} />}
             <PointerCoords chart={chartRef} box={box} />
             {backdrop.error && <p className="text-t-caption text-ink-faint">{t('map.noCoast')}</p>}
             {/* 0526: no overview under the fog: it would draw the whole world's coast */}

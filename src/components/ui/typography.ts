@@ -59,3 +59,7 @@ export const PRESS_ROW_CLASS = 'flex min-h-15 w-full items-center gap-3 border-b
 
 /** A 44-px icon-only button: close, search (a tray's close, the bar's search, the new-version note's close). */
 export const ICON_BUTTON_CLASS = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-ink-muted'
+
+/** THE TRAILING FIGURES of a line: the small, muted, tabular figures a line ends on, pushed to its right end (her hold's good: what
+ *  she paid and how many aboard; a report's trade: each, total, profit). Written out twice before 2026-12-08 (tests/duplication.spec.ts). */
+export const TRAIL_FIGURES_CLASS = 'ml-auto flex shrink-0 items-baseline gap-x-3 text-t-caption tabular-nums text-ink-muted'
