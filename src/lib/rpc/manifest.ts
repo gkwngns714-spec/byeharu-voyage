@@ -14,7 +14,7 @@
 
 import { num, str } from '../json'
 import { fromPayload } from './result'
-import type { ManifestReceipt, ManifestReceiptLine, ReceiptContract, TradeEach, TradeEachRefused } from './types'
+import type { MakeReady, ManifestReceipt, ManifestReceiptLine, ReadyFix, ReadyLine, ReceiptContract, TradeEach, TradeEachRefused } from './types'
 
 type Obj = Record<string, unknown>
 
@@ -109,6 +109,45 @@ export function readManifestReceipt(payload: unknown): ManifestReceipt {
       turnover_after: n0(trading, 'turnover_after'),
     },
     ...(version !== null ? { version } : {}),
+  }
+}
+
+/** 0566 — one line of `cmd.make_ready`: the verb's own figures when it went through, else its refusal read by the ONE refusal
+ *  reader (`fromPayload`), so a line's reason has the shape every other refusal has. A line with a fix word this client does not
+ *  know is dropped (a newer server). */
+function readReadyLine(raw: unknown): ReadyLine | null {
+  const l = obj(raw)
+  const fix = str(l, 'fix')
+  if (!l || (fix !== 'crew' && fix !== 'supplies' && fix !== 'repair')) return null
+  const went = l.ok === true
+  const r = went ? null : fromPayload<never>({ ...l, ok: false })
+  const hired = num(l, 'hired')
+  const days = num(l, 'endurance_days')
+  const hours = num(l, 'sim_hours')
+  return {
+    fleet_id: str(l, 'fleet_id') ?? '',
+    fleet: str(l, 'fleet') ?? '',
+    fix: fix satisfies ReadyFix,
+    ok: went,
+    cost: went ? num(l, 'cost') : null,
+    // fromPayload answers a refusal for `ok: false`, always; the other arm is unreachable and says so rather than throwing
+    refusal: r === null ? null : r.ok ? { code: 'E_REFUSED', sentence: 'The server refused, without a reason.', fixes: [], source: 'server' } : r.refusal,
+    ...(hired !== null ? { hired } : {}),
+    ...(days !== null ? { endurance_days: days } : {}),
+    ...(hours !== null ? { sim_hours: hours } : {}),
+  }
+}
+
+/** 0566 — `cmd.make_ready`'s answer (a whole refusal never reaches here: the backend reads `ok: false` as the call's refusal). */
+export function readMakeReady(payload: unknown): MakeReady {
+  const r = obj(payload)
+  const purse = obj(r?.purse)
+  return {
+    dry: r?.dry === true,
+    fleets: n0(r, 'fleets'),
+    lines: Array.isArray(r?.lines) ? r.lines.map(readReadyLine).filter((l): l is ReadyLine => l !== null) : [],
+    total: n0(r, 'total'),
+    purse: { before: n0(purse, 'before'), after: n0(purse, 'after') },
   }
 }
 

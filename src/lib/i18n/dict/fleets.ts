@@ -4,6 +4,10 @@ import { defineDict } from '../define'
 export const fleetsDict = defineDict({
   en: {
     noFleets: 'No fleets',
+    // owner row 406, Leg 4: crew, supplies and repair in one press (src/live/MakeReady.tsx)
+    ready: 'Make ready',
+    readyFor: 'Make ready {n}',
+    readyNone: 'All ready',
     // THE LIST PANEL'S TITLE (the sheets-grow slice, 2026-11-02): how many fleets the panel holds, the way RANK counts its captains.
     count: { one: '{n} fleet', other: '{n} fleets' },
     // THE TITLE'S FIGURES (slice 5, 2026-11-23; the side card "Your company" folded into them): the count of fleets under sail.

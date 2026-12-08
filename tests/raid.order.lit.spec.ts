@@ -102,6 +102,9 @@ for (const glass of GLASSES) {
             open = true
             break
           }
+          // the Send sheet stands over the panel (owner row 406, Leg 4): Back closes it first
+          await page.goBack()
+          await expect(page.getByTestId('send-sheet')).toHaveCount(0)
           await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
         }
         expect(open, `none of ${NEAR.join(' ')} gave the founding fleet a passage on the opening chart`).toBe(true)

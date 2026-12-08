@@ -40,6 +40,9 @@ async function openSend(page: Page) {
     await expect(page.getByTestId('map-send-row').first()).toBeVisible()
     await expect(page.locator('[data-testid="map-send-passage"], [data-testid="map-send-refusal"]').first()).toBeVisible({ timeout: 180_000 })
     if ((await page.getByTestId('map-send-passage').count()) > 0) return true
+    // the Send sheet stands over the panel (owner row 406, Leg 4): Back closes it first
+    await page.goBack()
+    await expect(page.getByTestId('send-sheet')).toHaveCount(0)
     await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
   }
   return false

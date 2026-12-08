@@ -90,8 +90,12 @@ for (const glass of [
         const row = page.getByTestId('map-send-row-head').first()
         await expect(row).toBeVisible()
         await expect(row).not.toContainText('checking…', { timeout: 120_000 })
-        const said = await page.getByTestId('map-send-fleets').innerText()
+        // the verdict is on the Send sheet (owner row 406, Leg 4): wait for it, read the whole sheet, then Back to the chart
+        await expect(page.getByTestId('map-send-checking')).toHaveCount(0, { timeout: 120_000 })
+        const said = await page.getByTestId('send-sheet').innerText()
         expect(said, 'a ringed city is never refused for the length of the leg').not.toMatch(/too far|carries you|navigation/i)
+        await page.goBack()
+        await expect(page.getByTestId('send-sheet')).toHaveCount(0)
       }
     })
   })

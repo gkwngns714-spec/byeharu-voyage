@@ -193,6 +193,9 @@ for (const glass of GLASSES) {
     await shot(page, `${glass.width}-5-sent`)
 
     // ── ON THE CHART: ONE mark for both fleets (how many of her hulls a mark draws is the chart's own rule by zoom, glyphs.ts hullGroup; the fold itself is proved below) ──
+    // the Send sheet stands over the panel (owner row 406, Leg 4): Back closes it first
+    await page.goBack()
+    await expect(page.getByTestId('send-sheet')).toHaveCount(0)
     await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
     await expect.poll(async () => page.locator('[data-testid="map-fleets"] [data-hulls]').count(), { timeout: 60_000 }).toBe(1)
     await shot(page, `${glass.width}-6-chart`)
