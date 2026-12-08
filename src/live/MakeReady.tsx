@@ -1,0 +1,124 @@
+import { useState } from 'react'
+import { Button, Figure, Note, Skeleton } from '../components/ui'
+import { formatDucats, formatInt } from '../lib/format'
+import { useT, type TKey } from '../lib/i18n'
+import { cmdMakeReady, cmdPreviewMakeReady, seaWallOf, type MakeReady as Bill, type ReadyFix, type ReadyLine } from '../lib/rpc'
+import { usePress } from './usePress'
+import { useServedRead } from './useServedRead'
+import { useWorld } from './worldStore'
+
+// MAKE READY — crew, supplies and repair in one press, with one bill (owner row 406, Leg 4; docs/design/ux-convenience-2026-12-07/
+// PLAN.md: "crew, supplies, repair for one fleet or all in port, one press, one bill").
+//
+// It was five presses each, in three folds (the Inn's Crew, the Inn's Supplies, the yard's Repair), on HQ only. THE SERVER HAS ONE DOOR
+// for it, cmd.make_ready (0566), over the three existing fixes (cmd.do_hire to the hands she is short, cmd.do_provision FULL,
+// cmd.do_repair to 100): nothing of the three is worked out here. This draws the door's own dry run (the same door, rolled back): one
+// line a fix that is due, its cost or the server's reason it cannot be done, the total, and the one press. A line has its own press too
+// (the same door, asked for that fix alone), so a purse that covers only the stores can still buy them.
+//   fleetId   one fleet (the Send sheet: her shortfalls before she sails), or null: every fleet of hers in port (the Fleets tab).
+// Nothing is drawn for one fleet with nothing due; for all in port that is one line, "All ready".
+
+const FIX_WORD: Record<ReadyFix, TKey> = { crew: 'fleets.crew', supplies: 'fleets.supplies', repair: 'corp.repair' }
+
+export function MakeReady({
+  fleetId,
+  onDone,
+  className = '',
+}: {
+  fleetId: string | null
+  /** After a press went through (the world is read again first): the caller's own re-ask. */
+  onDone?: () => void
+  className?: string
+}) {
+  const t = useT()
+  const company = useWorld((s) => s.player?.id ?? null)
+  // asked again when a fleet it is about moved on (a hire, a sale, an arrival), never on the world's beat
+  const stamp = useWorld((s) =>
+    s.fleets
+      .filter((f) => fleetId === null || f.id === fleetId)
+      .map((f) => `${f.id}.${f.version}.${f.status}`)
+      .join(','),
+  )
+  const [pressed, setPressed] = useState(0)
+  const [answer, setAnswer] = useState<Bill | null>(null)
+  const [refusal, setRefusal] = useState<{ code: string; sentence: string } | null>(null)
+  const press = usePress()
+  const subject = company === null ? null : (fleetId ?? 'all')
+  const read = useServedRead<Bill>(subject, () => cmdPreviewMakeReady(fleetId), {
+    question: `${stamp}:${pressed}`,
+    trigger: 0,
+    cache: false,
+  })
+  const bill = read.view
+  const due = bill?.lines ?? []
+  const many = fleetId === null
+  const go = (lineFleet: string | null, fixes: ReadyFix[] | null) =>
+    press.run(async () => {
+      setRefusal(null)
+      const done = await cmdMakeReady(lineFleet, fixes)
+      if (!done.ok) setRefusal({ code: done.refusal.code, sentence: done.refusal.sentence })
+      else setAnswer(done.value)
+      await useWorld.getState().refresh()
+      setPressed((n) => n + 1)
+      if (done.ok) onDone?.()
+    })
+
+  if (subject === null) return null
+  if (bill === null) return read.loading && many ? <Skeleton className={`h-24 w-full ${className}`} data-testid="make-ready-loading" /> : null
+  if (due.length === 0 && !many && refusal === null) return null
+  const payable = due.filter((l) => l.ok)
+  return (
+    <section className={`flex min-w-0 flex-col gap-2 ${className}`} data-testid="make-ready" data-fleets={bill.fleets} data-lines={due.length} data-total={bill.total}>
+      {due.length === 0 ? (
+        <p className="text-t-body text-ink-muted" data-testid="make-ready-none" data-done={answer !== null || undefined}>
+          {t('fleets.readyNone')}
+        </p>
+      ) : (
+        <ul className="flex min-w-0 flex-col">
+          {due.map((l) => (
+            <Line key={`${l.fleet_id}:${l.fix}`} line={l} named={many} busy={press.pending} onFix={() => void go(l.fleet_id, [l.fix])} />
+          ))}
+        </ul>
+      )}
+      {refusal && (
+        <Note tone="danger" code={refusal.code} data-testid="make-ready-refusal">
+          {refusal.sentence}
+        </Note>
+      )}
+      {payable.length > 0 && (
+        <Button variant="primary" className="w-full" busy={press.pending} onClick={() => void go(fleetId, null)} data-testid="make-ready-go" data-total={bill.total}>
+          {t('fleets.readyFor', { n: formatDucats(bill.total) })}
+        </Button>
+      )}
+    </section>
+  )
+}
+
+/** One fix that is due: what it is (and whose, when several fleets are on the bill), its cost and its own press, or why it cannot be done. */
+function Line({ line: l, named, busy, onFix }: { line: ReadyLine; named: boolean; busy: boolean; onFix: () => void }) {
+  const t = useT()
+  const word = t(FIX_WORD[l.fix])
+  const act = l.fix === 'crew' ? (l.hired != null ? t('inn.hire', { n: formatInt(l.hired) }) : t('corp.hire')) : l.fix === 'supplies' ? t('ship.fillUp') : t('corp.repair')
+  return (
+    <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-edge py-2 last:border-b-0" data-testid="make-ready-line" data-fix={l.fix} data-fleet-id={l.fleet_id} data-ok={l.ok} data-cost={l.cost ?? undefined}>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-t-body text-ink">{word}</span>
+        {named && <span className="break-words text-t-caption text-ink-muted">{l.fleet}</span>}
+      </span>
+      {l.ok ? (
+        <>
+          <Figure value={formatDucats(l.cost ?? 0)} />
+          <Button size="sm" variant="secondary" disabled={busy} onClick={onFix} data-testid="make-ready-fix">
+            {act}
+          </Button>
+        </>
+      ) : (
+        l.refusal && (
+          <Note tone="warning" code={l.refusal.code} figures={l.refusal.figures} sea={seaWallOf(l.refusal)} className="basis-full" data-testid="make-ready-line-refusal">
+            {l.refusal.sentence}
+          </Note>
+        )
+      )}
+    </li>
+  )
+}

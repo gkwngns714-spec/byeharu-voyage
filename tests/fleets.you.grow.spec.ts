@@ -131,7 +131,8 @@ async function sendToSea(page: Page): Promise<void> {
   await page.waitForTimeout(700)
   await page.locator('[data-testid="map-send-row-head"]').first().click({ timeout: 6000 })
   await page.waitForTimeout(1500)
-  await page.locator('[data-testid="map-send-ratio-send"]').click({ timeout: 6000 })
+  // the Sail press waits for the passage's verdict (the cold first dry run takes its seconds)
+  await page.locator('[data-testid="map-send-ratio-send"]').click({ timeout: 120_000 })
   await page.waitForTimeout(3500)
 }
 

@@ -145,6 +145,11 @@ async function askCity(page: Page, code: string): Promise<boolean> {
 }
 
 async function closeTray(page: Page) {
+  // the Send sheet stands over the panel (owner row 406, Leg 4): Back closes it first
+  if ((await page.getByTestId('send-sheet').count()) > 0) {
+    await page.goBack()
+    await expect(page.getByTestId('send-sheet')).toHaveCount(0)
+  }
   await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
   await expect(page.getByTestId('map-detail-tray')).toHaveCount(0)
 }
@@ -181,7 +186,7 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     expect(far, `none of ${FAR.join(' ')} is reached through harbours between — the far send is not planned`).not.toBeNull()
     const city = (await page.getByTestId('map-place-name').innerText()).split('\n')[0].trim()
 
-    const row = page.getByTestId('map-send-row').first()
+    const row = page.getByTestId('send-to')
     // NO REFUSAL: the leg her navigation cannot make in one go is not the row's answer any more
     await expect(row.getByTestId('map-send-refusal')).toHaveCount(0)
     await expect(row.getByTestId('map-send-no-way')).toHaveCount(0)
@@ -263,7 +268,7 @@ koreanDescribe('a far city and a city past every chain (320 px, Korean)', () => 
     await openWorldChart(page)
     const far = await findChain(page, FAR)
     expect(far, `none of ${FAR.join(' ')} is reached through harbours between`).not.toBeNull()
-    const row = page.getByTestId('map-send-row').first()
+    const row = page.getByTestId('send-to')
     await expect(row.getByTestId('map-send-via')).toHaveText(/\S 경유$/)
     await expect(row.getByTestId('map-send-costs').locator('> span > span:first-child')).toHaveText(['보급', '급여', '입항료', '합계'])
     // each figure on ONE line, whole: nothing wraps inside a word or a number, nothing overlaps

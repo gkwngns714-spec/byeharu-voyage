@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import type { PlaceFacts, PlaceNameFacts } from '../components/place'
-import { useRouteSheet } from '../features/map/routeSeed'
+import { openSend } from './openSend'
 import { useT } from '../lib/i18n'
 import { useDeskGood } from '../store/deskGood'
 import { PortFlag } from './PortFlag'
@@ -9,7 +9,7 @@ import { portNameOf, useWorld } from './worldStore'
 
 // WHAT A PLACE IS MADE OF (src/components/place/Place.tsx is the one look; this is the one filling): a city's name and flag from the
 // world, and what each of its presses opens. A screen writes `<Place {...usePlace(code, ...)} />`; none spells a press of its own.
-//   Sail here      `useRouteSheet.show`: the trip drawn where it was chosen (app/RouteSheet.tsx), for `fleet`. Left out with no fleet,
+//   Sail here      the ONE Send sheet (`openSend`, owner row 406 Leg 4; app/RouteSheet.tsx), her fleet and this city named. Left out with no fleet,
 //                  and where she already lies (`here`).
 //   Prices         that city's market: Trade, the city in hand. Left out where the caller's own press already is that (`prices: false`).
 //   Show on map    the Map, the city ringed, its tray up (live/showOnMap.ts).
@@ -36,7 +36,7 @@ export function usePlace(
       fleet && !here
         ? {
             word: t('prices.sail'),
-            press: () => via(() => useRouteSheet.getState().show(fleet, [code])),
+            press: () => via(() => openSend({ fleetId: fleet, port: code })),
           }
         : undefined,
     prices: prices

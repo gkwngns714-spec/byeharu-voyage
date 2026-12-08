@@ -198,11 +198,11 @@ for (const size of SIZES) {
       expect(await panel.evaluate((e) => [e, ...e.querySelectorAll('*')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== 'visible').length), 'nothing scrolls sideways in the panel').toBe(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
-      // SAIL HERE: the trip drawn where it was chosen (the route sheet), for that city; Back gives the page back
+      // SAIL HERE: the one Send sheet (owner row 406, Leg 4; live/openSend.ts), that city named; Back gives the page back
       await place.getByTestId('place-sail').click()
       const sheet = page.getByTestId('route-sheet')
       await expect(sheet).toBeVisible()
-      await expect(page.getByTestId('route-sheet-map')).toHaveAttribute('data-cities', new RegExp(`\\b${to}\\b`), { timeout: 60_000 })
+      await expect(page.getByTestId('send-sheet').getByTestId('send-to')).toHaveAttribute('data-dest', to, { timeout: 60_000 })
       await expect(panel).toHaveCount(0)
       await page.keyboard.press('Escape')
       await expect(sheet).toHaveCount(0)

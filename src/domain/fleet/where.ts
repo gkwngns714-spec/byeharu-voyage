@@ -6,7 +6,7 @@
 //   features/fleets/fleetLine.ts   port → bare point of water → `to X` (point-bound: the point, or "open water")
 //   features/map/fleetLine.ts      port → `anchored · point` → `to X · 4m` (point-bound with no point: "—")
 //   features/command/CommandScreen `whereOf`: port → `→ X` / `→ sea` → `anchored` (no spot) → status
-//   features/map/SendFleetRow      `whereOf`: port → `at sea` → `at anchor · point` → status
+//   app/SendBody (the Send sheet)   `whereOf`: port → `at sea` → `at anchor · point` → status
 //   features/command/Queue         `Sailing → X` / `Sailing → open sea`
 //   live/merchantLine.ts           voyage FIRST → `to X` / `to open sea` → port, else "at anchor"
 //   chart/liveWorld.ts             voyage FIRST → anchor → port (the chart's own classification)

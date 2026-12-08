@@ -812,10 +812,10 @@ async function closeTray(page: Page): Promise<void> {
 }
 
 /**
- * Tap ONE named harbour and stand its tray at half.
+ * Tap ONE named harbour and read its tray (a side panel, its whole height: no press stands it at half).
  *
- *   'listed'  the city's tray is at half with its merchant list on the glass
- *   'empty'   the city's tray is at half and no list came (nobody's loop calls here)
+ *   'listed'  the city's tray is open with its merchant list on the glass
+ *   'empty'   the city's tray is open and no list came (nobody's loop calls here)
  *   'taken'   the tap never opened the CITY: a merchant hull drifting over her mark, or one of your
  *             own fleets, won it by the chart's own tie rule (hitTest.ts) — three aims, a second
  *             apart, because a sailing hull moves on. Correct behaviour, not a defect, and it
@@ -894,8 +894,8 @@ async function openHarbour(
     const city = await send.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true, () => false)
     const hqHere = tray.getByTestId('map-hq-here')
     if (city && (await tray.isVisible()) && (await hqHere.isVisible())) {
-      await send.click()
-      await expect(tray).toHaveAttribute('data-tray-detent', 'half')
+      // THE PANEL IS A SIDE PANEL, its whole height at once (Tray `side`): the harbour's list is read without a press. `Send fleet`
+      // opens the one Send sheet now (owner row 406, Leg 4), no longer the panel's own fold, so it is not pressed here.
       // THE HARBOUR'S READ IS WAITED FOR UNTIL IT ANSWERS, not for a fixed 8 s (2026-10-16). Until
       // it lands the tray shows a placeholder (`map-harbour-loading`), and only an ANSWER prints the
       // list or "No ships in port or bound here." The fixed wait was the flake on PR #130 and #131:
@@ -1049,8 +1049,8 @@ test('Porto lists every merchant it concerns, grouped — the fixture\'s resting
   // world is at most ninety minutes old (NPC_ON_MAX_AGE_MS) — so at least 4 h 30 min remain.
   expect(resting?.rest, 'the time her rest ends').toMatch(/^\d+ h( \d+ min)?$/)
   expect(Number((resting?.rest ?? '0').split(' ')[0]), 'hours left on her rest').toBeGreaterThanOrEqual(4)
-  // YOUR FLEETS are still here, under the list, so the owner's send flow did not move.
-  await expect(page.getByTestId('map-send-fleets')).toBeVisible()
+  // THE SEND is still here: the panel's one press opens the Send sheet (owner row 406, Leg 4; its list of fleets is the sheet's).
+  await expect(page.getByTestId('map-send-fleet')).toBeVisible()
   await page.screenshot({ path: path.join(SHOTS, 'city-tray-half-390.png') })
 
   // HER ROW OPENS THE SAME READ-ONLY SHEET a hull on the water opens — and a resting merchant is

@@ -303,9 +303,11 @@ test.describe('the whole send, driven on a phone', () => {
     }).toPass()
 
     // ── DEFECT 2: the fold can WRITE a ratio, and writing it is not sailing ───────────────────
-    // Step one of the owner's flow: `Send fleet` stands the tray at half and unfolds her fleets.
+    // Step one of the owner's flow: `Send fleet` opens the one Send sheet over the chart, this city named, her fleets listed
+    // (owner row 406, Leg 4: the panel's own list is the sheet's now).
     await page.getByTestId('map-send-fleet').click()
-    await expect(tray).toHaveAttribute('data-tray-detent', 'half')
+    const sheet = page.getByTestId('send-sheet')
+    await expect(sheet.getByTestId('send-to')).toHaveAttribute('data-dest', 'CAD')
     const row = page.getByTestId('map-send-row-head').first()
     await expect(row).toBeVisible()
     // THE FIRST ROUTE CHECK IS COLD. Each row asks `cmd.preview` (the real SAIL, rolled back), and the
@@ -316,7 +318,7 @@ test.describe('the whole send, driven on a phone', () => {
     // failed with "checking the route…" still on the row (PR #137 shard 2/3; main's own passes of this
     // drive took 32.5 s to 1.1 min). Wait for the check itself, on the drive's long clock, then assert.
     // 2026-11-15 owner: shorter words ("checking the route…" is now "checking…")
-    await expect(row).not.toContainText('checking…', { timeout: 120_000 })
+    await expect(page.getByTestId('map-send-checking')).toHaveCount(0, { timeout: 120_000 })
     const her = (await row.innerText()).split('\n')[0]
     await row.click()
 
@@ -339,15 +341,14 @@ test.describe('the whole send, driven on a phone', () => {
     // NOTHING WAS COLLAPSED, REPLACED OR DESTROYED — the owner's standing rule. The tray still
     // stands at half; the list and the options that were open before are
     // open after it.
-    await expect(tray).toHaveAttribute('data-tray-detent', 'half')
     await expect(page.getByTestId('map-send-fleets')).toBeVisible()
     await expect(keep).toBeVisible()
     // And the one control that WILL sail her is present, PINNED to the tray's bottom edge (never
     // inside the scroll), separate from the steppers, and named for both halves of what it does.
     const sendPress = page.getByTestId('map-send-ratio-send')
     await expect(sendPress).toBeEnabled()
-    await expect(sendPress).toContainText(her)
-    await expect(sendPress).not.toContainText(/keep/)
+    await expect(sendPress).toHaveText('Sail')
+    await expect(sheet.locator('[data-testid="map-send-row"][data-on]')).toContainText(her)
 
     await page.screenshot({ path: 'map-fold-ratio-390.png' })
 
@@ -380,11 +381,14 @@ test.describe('the whole send, driven on a phone', () => {
     // stand for three days against a green suite. It fires now, and the WORLD is asked, twice.
     await sendPress.click()
 
-    // Reading 1: her row in the tray flips out of `pressable`, which happens only because the WORLD
+    // Reading 1: her row on the sheet flips out of `pressable`, which happens only because the WORLD
     // now says she has a voyage — the store is re-read from the server, never patched here.
     await expect(page.getByTestId('map-send-row-note').first()).toContainText('Under way', {
       timeout: 60_000,
     })
+    // the sheet is a layer: Back puts her on the chart again
+    await page.goBack()
+    await expect(sheet).toHaveCount(0)
     // Reading 2, independent of the tray entirely: the corner derives her line from the world
     // payload, and a fleet at sea reads "to <destination> · <clock>". The side panel is closed
     // first by its own ✕ (the ONE dismiss) — on a phone it stands over the corner (PR #113).
@@ -413,9 +417,10 @@ test.describe('the whole send, driven on a phone', () => {
     ).toBeVisible()
     // And it is the REAL dead end being named, not a line printed beside a working list.
     await expect(page.getByTestId('map-send-row-head')).toHaveCount(0)
-    await expect(page.getByTestId('map-send-row-note').first()).toHaveText(
-      /Under way|already heading here/,
-    )
+    await expect(page.getByTestId('map-send-row-note').first()).toHaveText(/Under way|already heading here/)
+    // the sheet is a layer: Back puts her on the chart again
+    await page.goBack()
+    await expect(sheet).toHaveCount(0)
 
     // POSITIVE CONTROL — the line must be ABSENT wherever a send IS possible, or it says nothing
     // at all. Any other harbour WEARING ITS MARK on the glass will do: she is at sea and may TURN
