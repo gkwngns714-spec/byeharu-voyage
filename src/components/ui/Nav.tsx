@@ -111,15 +111,18 @@ export function Nav({
         // the lit cell's whole signal on a phone (the gold wash under a gold mark, the way a game's bar marks where you are),
         // and the word under it is a caption. On the rail the cell's own plate is the signal, so the pill stays clear there.
         // The pill is at most 48 px and never wider than its cell (seven cells at 320 px are 45 px each).
+        // THE BADGE HANGS FROM THE PILL, NOT FROM THE GLYPH: on the glyph's own 22-px box it stood 12 px out of it, and that box then
+        // read wider than itself (a word or mark "cut", tests/land.party.spec.ts). From the pill it sits at the same place by the
+        // glyph's corner, inside the pill's own box.
         const mark = (
           <span
             data-nav-mark=""
-            className="flex h-7 w-full max-w-12 items-center justify-center"
+            className="relative flex h-7 w-full max-w-12 items-center justify-center"
           >
-            <span className="relative flex">
+            <span className="flex">
               <Icon name={item.icon} size={22} strokeWidth={on ? 2 : 1.75} />
-              {item.badge !== undefined && <NavDot says={item.badge} count={item.count} />}
             </span>
+            {item.badge !== undefined && <NavDot says={item.badge} count={item.count} on="bar" />}
           </span>
         )
         const label = (
@@ -172,7 +175,11 @@ export function Nav({
  *  collect waits"; Leg 5: "badges on tabs: only what can be acted on now, cleared when done"). It marks only what can be acted on
  *  now, and goes when that is done. With a `count` it is a small plate carrying the figure (13 px, the type floor). OUT OF THE FLOW,
  *  on the glyph's own corner: a badge that comes or goes moves nothing (tests/ux.leg5.needs.spec.ts compares every cell's box). */
-function NavDot({ says, count }: { says: string; count?: number }) {
+function NavDot({ says, count, on = 'glyph' }: { says: string; count?: number; on?: 'glyph' | 'bar' }) {
+  // on the bar it hangs from the pill (centred glyph, 22 px): its right edge where it stood on the glyph's corner (11 + 12 px right
+  // of the centre for the plate, 11 + 6 for the dot) and its top where it stood (the glyph's top is 3 px into the 28-px pill)
+  const plate = on === 'bar' ? 'right-[calc(50%-1.4375rem)] -top-0.5' : '-right-3 -top-1.5'
+  const dot = on === 'bar' ? 'right-[calc(50%-1.0625rem)] top-0.5' : '-right-1.5 -top-1'
   if (count !== undefined && count > 0)
     return (
       <span
@@ -180,13 +187,13 @@ function NavDot({ says, count }: { says: string; count?: number }) {
         data-count={count}
         role="img"
         aria-label={says}
-        className="absolute -right-3 -top-1.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-warning px-1 text-t-caption font-bold leading-none tabular-nums text-night ring-2 ring-night"
+        className={`absolute ${plate} flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-warning px-1 text-t-caption font-bold leading-none tabular-nums text-night ring-2 ring-night`}
       >
         {count > 9 ? '9+' : count}
       </span>
     )
   return (
-    <span data-nav-badge="" role="img" aria-label={says} className="absolute -right-1.5 -top-1 h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-night" />
+    <span data-nav-badge="" role="img" aria-label={says} className={`absolute ${dot} h-2.5 w-2.5 rounded-full bg-warning ring-2 ring-night`} />
   )
 }
 
