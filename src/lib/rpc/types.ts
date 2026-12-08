@@ -5266,26 +5266,6 @@ export interface BestSales {
   clock: { now: string; next_change_at: string }
 }
 
-/** One good on the watchlist (0171). The price is the record's newest (or live, `recorded: false`). */
-export interface WatchGood {
-  code: string
-  sellers: number
-  /** The cheapest seller; `stock` / `stock_target` its stock and normal level (0183). */
-  best: { port: string; mid: number; as_of: string | null; recorded: boolean; stock?: number; stock_target?: number } | null
-  change_pct: number | null
-  /** The cheapest seller's record, an hour apart, oldest first. */
-  spark: number[]
-  on_board: number
-  wanted_at: string[]
-}
-
-/** `world.watchlist(fleet)` (0171) — every good once. */
-export interface Watchlist {
-  window_slots: number
-  goods: WatchGood[]
-  clock: { now: string; next_change_at: string }
-}
-
 /** How `world.good_prices` orders its rows (0563). */
 export type GoodPricesSort = 'profit' | 'near' | 'price'
 

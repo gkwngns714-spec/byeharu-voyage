@@ -12,6 +12,7 @@ export const chartDict = defineDict({
     seas: 'Seas',
     // 0484: the country race on the map (each contested city ringed by who leads it this week)
     race: 'Race',
+    prices: 'Prices',
     opening: 'Opening…',
     findOrder: 'Show fleet and plan cities',
   },

@@ -5,6 +5,7 @@ import { MINUS, formatTripTime, formatRealShort, moneyFigure, moneyWord, voyageD
 import type { FleetView, QueuedOrder } from '../src/lib/rpc'
 import { ready } from './appReady.fixture'
 import { openGood } from './deskMap.fixture'
+import { awayPorts, closePrices, holdPrices, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
 // HOW LONG A NEAR TRIP MAY TAKE TO LAND: the fixture's ten voyage-days (a calm or a storm costs one or more, 450 real seconds
 // each since 0413). CI met a delay on 2026-11-12 (run 43137152187, a 300-second wait) and a 480-second wait ran out
 // on 2026-11-15.
@@ -104,7 +105,6 @@ const WORDS = {
     noBuyer: 'No buyer',
     time: /^\d+(s|m|h\d\dm)$/,
     noneAboard: 'None on board',
-    avg: 'avg',
     cost: 'Cost',
     days: /^\d+(s|m|h\d\dm)$/,
     bought: /^Bought \d[\d,]* .+ · Cost \d[\d,.]*/,
@@ -121,7 +121,6 @@ const WORDS = {
     noBuyer: '안 삼',
     time: /^\d+\S*$/,
     noneAboard: '적재 없음',
-    avg: '평균',
     cost: '비용',
     days: /^\d[\d.,]*일 · \d+\S*$/,
     bought: /^.+ \d[\d,]*개 구매 · 비용 \d[\d,.]*/,
@@ -180,6 +179,7 @@ for (const locale of LOCALES) {
       test.use({ locale, viewport: glass })
 
       test('in port: where she is, the honest sell word, no jumps, her hold and its sale both ways, the units; then a near trip and its arrival', async ({ page }) => {
+        await serveSeenPrices(page)
         await openTrade(page)
         const where = `${locale} @${glass.width}`
         const face = page.getByTestId('desk-trade')
@@ -264,29 +264,28 @@ for (const locale of LOCALES) {
           expect(await toast.innerText(), `${where}: the buy's toast is drawn with a minus`).not.toMatch(/[−-]/)
         })
 
-        const block = page.getByTestId('trade-hold-bill').locator(`[data-testid="cargo-good"][data-good="${bought}"]`)
-        const away = block.locator(`[data-testid="cargo-place"]:not([data-port="${home}"])`)
         let to = ''
-        await test.step('T9: her hold prints the real wait only (one unit), and "avg" on an averaged price', async () => {
+        // 2026-12-07 (owner row 406, Leg 3): her hold's places are the rows of the one Prices table (tests/seenPrices.fixture.ts). Its
+        // prices are the listed ones, so the hold's "avg" word went with the hold's own list.
+        await test.step('T9: the Prices table of a good in her hold prints the real wait only (one unit)', async () => {
           await openHold(page)
-          await expect(away.first()).toBeVisible({ timeout: 120_000 })
-          const rows = await block.getByTestId('cargo-place').evaluateAll((es) =>
+          const table = await holdPrices(page, bought)
+          const rows = await table.getByTestId('price-row').evaluateAll((es) =>
             es.map((e) => ({
               port: e.getAttribute('data-port') ?? '',
-              days: (e.querySelector('[data-testid="cargo-place-days"]')?.textContent ?? '').trim(),
-              avg: (e.querySelector('[data-testid="cargo-place-avg"]')?.textContent ?? '').trim(),
+              here: e.hasAttribute('data-here'),
+              away: (e.querySelector('[data-testid="price-row-away"]')?.textContent ?? '').replace(' · ', '').trim(),
             })),
           )
-          for (const r of rows.filter((x) => x.port !== home)) {
-            expect(r.days, `${where}: ${r.port}'s days carry no real time`).toMatch(W.days)
-            expect(r.avg, `${where}: ${r.port}'s averaged price does not say so`).toBe(W.avg)
-          }
-          for (const r of rows.filter((x) => x.port === home)) expect(r.avg + r.days).toBe('')
-          to = (await away.first().getAttribute('data-port'))!
+          // a city no fleet of hers has a stored distance to names no time; every time named is the real wait, one unit
+          for (const r of rows.filter((x) => !x.here && x.away !== '')) expect(r.away, `${where}: ${r.port}'s time is not the real wait`).toMatch(W.days)
+          expect(rows.filter((x) => x.here).map((x) => x.port)).toEqual([home])
+          to = (await awayPorts(table)).filter((p) => p !== home)[0]
+          await closePrices(page)
         })
 
         await test.step("T1: a place in her hold opens its sale's bill on the glass; on a phone Back folds it and the tab stays", async () => {
-          await away.first().click()
+          await sellFromHold(page, bought, to)
           await expect(panel).toBeVisible()
           await expect(panel).toHaveAttribute('data-city', to)
           await expect(panel).toHaveAttribute('data-good', bought)
@@ -311,7 +310,7 @@ for (const locale of LOCALES) {
         let sailing: string[] = []
         await test.step('T3 + T9: a near trip — its toast carries the amount, the desk says where and when, the board is her destination', async () => {
           await openHold(page)
-          await block.locator(`[data-testid="cargo-place"][data-port="${to}"]`).click()
+          await sellFromHold(page, bought, to)
           await expect(act).toBeEnabled({ timeout: 60_000 })
           await act.click()
           await expect(page.getByTestId('trade-toast')).toContainText(W.sailed, { timeout: 60_000 })

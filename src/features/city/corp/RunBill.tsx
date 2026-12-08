@@ -1,4 +1,5 @@
 import { Icon, goodIcon } from '../../../components/ui'
+import { taxShareWords } from '../../../domain/order'
 import { formatInt, formatPriceFigure } from '../../../lib/format'
 import { properName, useT } from '../../../lib/i18n'
 import { portNameOf, useWorld } from '../../../live/worldStore'
@@ -40,7 +41,9 @@ export function RunBill({ bill, steady = false, className = '', testid = 'run-bi
   const portByCode = useWorld((s) => s.portByCode)
   const good = bill.good
   const port = (code: string | null) => (code ? portNameOf(portByCode, code) : NONE)
-  const parts = [bill.tax !== null ? `${t('hq.rateTax')} ${formatInt(bill.tax)}` : null, bill.fees !== null ? `${t('corp.fees')} ${formatInt(bill.fees)}` : null].filter(Boolean).join(' · ')
+  // 0565: the tax's share of the run's profit before costs (the sale less the buy, both served): "Tax 12% 300"
+  const taxPct = taxShareWords(bill.tax, bill.sale !== null && bill.buy !== null ? bill.sale - bill.buy : null)
+  const parts = [bill.tax !== null ? `${t('hq.rateTax')}${taxPct ? ` ${taxPct}` : ''} ${formatInt(bill.tax)}` : null, bill.fees !== null ? `${t('corp.fees')} ${formatInt(bill.fees)}` : null].filter(Boolean).join(' · ')
   const priced = [bill.buyEach, bill.buy, bill.saleEach, bill.sale].some((n) => n !== null)
   const word = 'text-ink-muted'
   const place = `min-w-0 break-words text-ink ${steady ? TWO_LINES : ''}`

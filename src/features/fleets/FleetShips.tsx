@@ -19,8 +19,28 @@ import { useLevels } from '../../live/useLevels'
 // ── WHAT LEFT THE ROW, AND WHERE IT WENT ───────────────────────────────────────────────────────
 // Crew, speed, power and what is mounted: her sheet (Stats, on her page) prints all of them. Stats and Move: her page. The empty and
 // locked places: the fleet's More page (`FleetPlaces` below), with the rest of what belongs to the fleet as a whole.
-export function FleetShips({ fleet, openShipId, onOpenShip }: { fleet: FleetView; /** Her page is up: the row reads `accent`. */ openShipId: string | null; onOpenShip: (shipId: string) => void }) {
+//
+// ── HER SHORT HEAD (owner row 408, 2026-12-08: "short head in the card") ───────────────────────
+// `head`: the same rows, her first `HEAD_SHIPS` only, drawn by FleetCard right under her picture INSIDE her card while her ships are
+// open, so something opened always stands where she pressed even when the card is low on a phone. Her whole list is the fold under
+// the card, as before. One component draws both, so a ship's row reads alike wherever it stands.
+/** How many of her ships the short head under her picture shows. */
+export const HEAD_SHIPS = 3
+export function FleetShips({
+  fleet,
+  openShipId,
+  onOpenShip,
+  head = false,
+}: {
+  fleet: FleetView
+  /** Her page is up: the row reads `accent`. */
+  openShipId: string | null
+  onOpenShip: (shipId: string) => void
+  /** Her short head in her card: her first ships only, under their own test ids (`fleet-head-ships`, `fleet-head-ship`). */
+  head?: boolean
+}) {
   const t = useT()
+  const ships = head ? fleet.ships.slice(0, HEAD_SHIPS) : fleet.ships
   // HER LEVEL ON HER ROW (moved here 2026-11-24 from You's ship list, which is gone: a hull is listed once, on Fleets). The served level
   // (`world.levels().ships`, 0325), and the level it acts as while that is lower (levels not yet in force).
   const served = useLevels().view
@@ -31,8 +51,8 @@ export function FleetShips({ fleet, openShipId, onOpenShip }: { fleet: FleetView
     return l.in_force < l.level ? `${t('command.lvLevel', { n: l.level })} (${t('command.lvActsAs', { n: l.in_force })})` : t('command.lvLevel', { n: l.level })
   }
   return (
-    <div data-testid="fleet-ship-rows">
-      {fleet.ships.map((ship, i) => (
+    <div data-testid={head ? 'fleet-head-ships' : 'fleet-ship-rows'}>
+      {ships.map((ship, i) => (
         <Row
           key={ship.id}
           /* slice 5 (2026-11-23): her own picture (ShipPicture.tsx), outlined in the accent when she leads the fleet */
@@ -47,8 +67,9 @@ export function FleetShips({ fleet, openShipId, onOpenShip }: { fleet: FleetView
           chevron
           tone={openShipId === ship.id ? 'accent' : 'default'}
           onClick={() => onOpenShip(ship.id)}
-          hairline={i < fleet.ships.length - 1}
-          data-testid="fleet-ship-row"
+          hairline={i < ships.length - 1}
+          data-testid={head ? 'fleet-head-ship' : 'fleet-ship-row'}
+          data-ship={ship.id}
         >
           {/* the same line her fleet's row draws: the hull gauge, then the one cargo gauge of the game on its own line while her fold is narrow (it stands in her card) */}
           <FactsLine data-testid="fleet-ship-row-bars">

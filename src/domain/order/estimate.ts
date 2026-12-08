@@ -25,6 +25,7 @@
 // here — `avg_price` and `haggle_saved` (0083) — because the haggle thread stakes them on both
 // sides, and a thread that read them by hand would be the second reading this file exists to end.
 
+import { formatPct } from '../../lib/format'
 import { num } from '../../lib/json'
 
 export interface SaleEstimate {
@@ -116,4 +117,13 @@ export function sailEstimate(estimate: Record<string, unknown> | undefined): Sai
     insurance: ins && value !== null && price !== null && value > 0 ? { insured: ins['insured'] === true, value, price } : null,
     onCredit: num(estimate, 'on_credit'),
   }
+}
+
+/** 0565, "Tax 12%": THE SHARE OF A SALE'S PROFIT ITS TAX TAKES, in words. Both figures are the server's (the profit tax and the profit it
+ *  is charged on: `cmd.do_sell`'s `tax` and `profit`, a board row's `profit_tax` and `proceeds - cost`); the share is their quotient, to
+ *  one decimal at most ("7.5%", "15%"). Null where either is not served, or there is no profit or no tax to name a share of. */
+export function taxShareWords(tax: number | null | undefined, profit: number | null | undefined): string | null {
+  if (tax == null || profit == null || !(profit > 0) || !(tax > 0)) return null
+  const points = Math.round((tax / profit) * 1000) / 10
+  return Number.isInteger(points) ? formatPct(points / 100) : formatPct(points / 100, 1)
 }

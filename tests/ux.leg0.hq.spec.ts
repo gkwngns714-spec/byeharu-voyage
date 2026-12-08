@@ -13,7 +13,8 @@ import { SECOND_FLEET_SQL } from './twoFleets.fixture'
 //       is on the glass.
 //   H3  HER SHEET'S BILL DRAWS NO EMPTY TABLE: "Each / Total" stand only over a figure.
 //   H4  CHANGE OPENS ASSIGN AT ITS HEAD, under her own row.
-//   F1  (phone) A FLEET PRESSED SHOWS IT WHERE SHE PRESSED: her picture's mark turns; the page is not moved (fleets.design law h).
+//   F1  (phone) A FLEET PRESSED SHOWS IT WHERE SHE PRESSED: her picture's mark turns and her first ships stand right under it, in her
+//       card (owner row 408); the page is not moved (fleets.design law h).
 //   S1  A TAB KEEPS ITS PLACE: HQ scrolled, another tab, back: where she was.
 //   S2  HISTORY IS DATED BY THE GAME'S CLOCK, as the top bar is.
 //   N1  THE FLEET IS NAMED on the Inn's crew fold.
@@ -175,6 +176,19 @@ for (const size of SIZES) {
         const glass = await glassOf(page)
         const m = await boxOf(mark)
         expect(m.y >= glass.top && m.y + m.height <= glass.bottom, 'the turned mark is not on the glass').toBe(true)
+        // HER SHIPS' SHORT HEAD (owner row 408): her first ship stands right under her picture, inside her card, on the glass; it is the
+        // first of her list under the card, and a press on it opens her page
+        const head = card.getByTestId('fleet-head-ships')
+        await expect(head).toBeVisible()
+        const h = await boxOf(head)
+        expect(Math.abs(h.y - (at.y + at.height)), 'the short head is not right under her picture').toBeLessThanOrEqual(1)
+        const first = head.getByTestId('fleet-head-ship').first()
+        const f = await boxOf(first)
+        expect(f.y >= glass.top && f.y + f.height <= glass.bottom, 'her first ship is not on the glass').toBe(true)
+        expect(await head.getByTestId('fleet-head-ship').count()).toBeLessThanOrEqual(3)
+        await expect(first.getByTestId('fleet-ship-name')).toHaveText((await fold.getByTestId('fleet-ship-name').first().innerText()).trim())
+        await first.click()
+        await expect(page.getByTestId('fleet-ship-page')).toBeVisible({ timeout: 30_000 })
       })
     }
   })
