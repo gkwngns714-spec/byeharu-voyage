@@ -234,6 +234,9 @@ export interface SnapshotConfig {
   /** 0492's switch (world_config assign_home_enabled), for the day a snapshot serves it: NO READ SERVES IT TODAY, so it is absent,
    *  and the Assign sheet then learns the switch from the door itself (corp/AssignSheet.tsx `useHomeDoor`). */
   assign_home_enabled?: boolean
+  /** 0568's switch (world_config bring_home_enabled), for the day a snapshot serves it: NO READ SERVES IT TODAY, so it is absent, and
+   *  the Cargo tab asks the door itself once (live/useBringHome.ts `useBringHomeDoor`). */
+  bring_home_enabled?: boolean
 }
 
 export interface VerbArg {

@@ -1,10 +1,12 @@
 import { create } from 'zustand'
 import {
+  cmdBringHome,
   cmdClearFleetJob,
   cmdFleetJobsSeen,
   cmdSetFleetJob,
   cmdStartFleetJob,
   worldAwayReport,
+  type BringHome,
   type FleetJobsReport,
   type FleetJobKind,
   type FleetJobParams,
@@ -53,13 +55,28 @@ export const useJobEdits = create<JobEdits>()((set) => ({
 }))
 
 async function press<T>(key: string, r: () => Promise<RpcResult<T>>): Promise<boolean> {
+  return (await pressFor(key, r)) !== null
+}
+
+/** The one press: its refusal stands at `key`, a done press re-asks the report and the world. The server's answer, or null. */
+async function pressFor<T>(key: string, r: () => Promise<RpcResult<T>>): Promise<T | null> {
   const s = useJobEdits.getState()
-  if (s.pending !== null) return false
+  if (s.pending !== null) return null
   s.start(key)
   const done = await r()
   useJobEdits.getState().done(key, done.ok ? null : done.refusal)
-  if (done.ok) await useWorld.getState().refresh()
-  return done.ok
+  if (!done.ok) return null
+  await useWorld.getState().refresh()
+  return done.value
+}
+
+/** 0568 (owner row 408): BRING A CITY'S STORAGE HOME, at one press: the nearest free fleet is sent (a standing job of kind `fetch`, one
+ *  trip, started at once). Its refusal stands at `key`; set, it is said in one line as every job is (jobSaid.ts). The server's answer
+ *  (which fleet), or null. */
+export async function bringHome(portId: string, key: string): Promise<BringHome | null> {
+  const sent = await pressFor(key, () => cmdBringHome(portId))
+  if (sent) sayJobSet(sent.fleet, 'fetch', sent.params)
+  return sent
 }
 
 /** Give her fleet a standing job, and start its first run at once (0544). `key`: where its refusal stands (default her fleet's row; a card's Repeat names its own).
