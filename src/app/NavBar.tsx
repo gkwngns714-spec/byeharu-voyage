@@ -4,6 +4,7 @@ import { MenuTile, NAV_TRAY_CEILING, Nav, TapAway, Tray, navTrayAnchorClass, use
 import { litRoute, navCells, navWord, routeOfHref, tabHref, type LitSwitches, type ServedSwitch } from './navTabs'
 import { useT, useLocale } from '../lib/i18n'
 import { useWorld } from '../live/worldStore'
+import { useShellKeys } from './shellKeys'
 import { useServedRead } from '../live/useServedRead'
 import { worldLand, type LandView } from '../lib/rpc'
 
@@ -168,6 +169,22 @@ export function NavBar() {
     navigate(to)
   }
 
+  /** A group's cell pressed: its tray opens, or shuts when it is the one open. */
+  const pressGroup = (id: string) => {
+    if (openGroup === id) back()
+    else {
+      setOpened({ on: openedOn(), group: id, detent: CABIN_DETENT })
+      setMenuOpens((n) => n + 1)
+    }
+  }
+  // THE KEYS (shellKeys.ts): 1 to 6 press the first six cells as they stand here, a tab or the Menu alike
+  useShellKeys((i) => {
+    const c = cells[i]
+    if (c === undefined) return
+    if (c.kind === 'tab') go(c.to)
+    else pressGroup(c.id)
+  })
+
   return (
     <div data-testid="app-nav" className="relative shrink-0 lg:h-full">
       {openMembers && (
@@ -222,13 +239,7 @@ export function NavBar() {
         items={items}
         current={currentId}
         openGroup={openGroup ?? undefined}
-        onGroup={(id) => {
-          if (openGroup === id) back()
-          else {
-            setOpened({ on: openedOn(), group: id, detent: CABIN_DETENT })
-            setMenuOpens((n) => n + 1)
-          }
-        }}
+        onGroup={pressGroup}
         onNavigate={(item) => go(item.id)}
       />
     </div>

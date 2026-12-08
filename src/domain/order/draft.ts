@@ -91,6 +91,33 @@ export interface CommandDraftState {
 // though a hand-off had just happened. Persist the ORDER; never persist the reaction to it.
 const NOTHING_MADE = { fleetId: null, verb: null, args: {} as Record<string, string> }
 
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// THE FLEET IN HAND OUTLASTS THE TAB (owner row 406, Leg 6: "remembered: the fleet in hand").
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// The half-made ORDER dies with the tab (above). The SELECTION does not: a new tab, or tomorrow's visit, used to open on her first
+// docked fleet whatever she had been working with. The last fleet chosen is kept in LOCAL storage, on its own key, and a tab that
+// opens with no fleet of its own (no session draft) starts from it. Only the id is kept; a fleet that is gone is simply not found,
+// and the screens' own "first fleet" rule answers as before.
+const LAST_FLEET_KEY = 'byeharu-voyage.fleet.v1'
+
+function lastFleet(): string | null {
+  try {
+    const id = localStorage.getItem(LAST_FLEET_KEY)
+    return id !== null && id !== '' ? id : null
+  } catch {
+    return null
+  }
+}
+
+function keepLastFleet(id: string | null): void {
+  try {
+    if (id === null) localStorage.removeItem(LAST_FLEET_KEY)
+    else localStorage.setItem(LAST_FLEET_KEY, id)
+  } catch {
+    // storage refused (a private window): the selection holds for this tab only
+  }
+}
+
 export const useCommandDraft = create<CommandDraftState>()(
   persist(
     (set) => ({
@@ -134,7 +161,8 @@ export const useCommandDraft = create<CommandDraftState>()(
         const args = p.args && typeof p.args === 'object' && !Array.isArray(p.args) ? p.args : {}
         return {
           ...current,
-          fleetId: typeof p.fleetId === 'string' ? p.fleetId : NOTHING_MADE.fleetId,
+          // this tab's own selection, else the last fleet chosen in any tab (above)
+          fleetId: typeof p.fleetId === 'string' ? p.fleetId : (lastFleet() ?? NOTHING_MADE.fleetId),
           verb: typeof p.verb === 'string' ? p.verb : NOTHING_MADE.verb,
           args,
         }
@@ -142,3 +170,13 @@ export const useCommandDraft = create<CommandDraftState>()(
     },
   ),
 )
+
+// a tab with no session draft at all never runs `merge`: it starts from the last fleet chosen too
+if (useCommandDraft.getState().fleetId === null) {
+  const last = lastFleet()
+  if (last !== null) useCommandDraft.setState({ fleetId: last })
+}
+// every selection, whoever makes it (a strip, a hand-off, a map press), is the last one
+useCommandDraft.subscribe((s, was) => {
+  if (s.fleetId !== was.fleetId) keepLastFleet(s.fleetId)
+})

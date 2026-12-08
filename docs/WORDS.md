@@ -36,7 +36,9 @@ Never "PvP", "affinity", "regard", "raid target". The full list is `docs/WORLD_P
 |---|---|---|
 | food and water aboard | **supplies** (`54 days of supplies`) | stores, provisions, endurance |
 | the act of buying them | **Resupply** | provision, fill the barrels |
-| cargo space | **cargo** / **cargo space** (`51 / 60 tons`) | hold, tuns, room |
+| the room a ship or fleet has for goods | **Hold** (`51 / 60 tons`, `Free hold`); what is in it is **cargo** (owner row 406, Leg 6, 2026-12-07: one word per thing, Hold) | cargo space, tuns, room |
+| work a fleet or party does by itself, run after run | **Job** (one turn of it is a **run**) (row 406, Leg 6) | work, task |
+| the record of what happened (the tab, HQ's list, a job's past runs, a chart of past figures) | **History** (`Money history`) (row 406, Leg 6) | ledger, records, record, log (a fight's **Log** is the fight's own) |
 | cargo weight unit | **tons** (`1 ton`, `35 tons`) | t, tuns |
 | the player's company | **you** / **your company** | the house, your house |
 | creating it | **Start your company** | sign the book, found a house |

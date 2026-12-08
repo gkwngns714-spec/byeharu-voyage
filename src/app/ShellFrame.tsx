@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { BarPlaceContext, railSlotClass, shellColumnClass, shellFrameClass } from '../components/ui'
 import { useT } from '../lib/i18n'
 import { ErrorBoundary } from './ErrorBoundary'
+import { Find } from './Find'
 import { NavBar } from './NavBar'
 import { TopBar } from './TopBar'
 
@@ -71,6 +72,8 @@ export function ShellFrame({
         </div>
       )}
       {overlay}
+      {/* the one search, over any screen of the frame (Find.tsx): opened by the bar's button or `/` */}
+      {nav && <Find />}
     </div>
     </BarPlaceContext.Provider>
   )

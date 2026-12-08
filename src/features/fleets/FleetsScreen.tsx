@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Button, DetailFolds, FOLD, DetailPage, FoldArea, Sheet, useWide } from '../../components/ui'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Button, DetailFolds, DetailPage, FOLD, FoldArea, SHEET_COLUMN_CLASS, Sheet, SortChips, useSortChoice, useWide } from '../../components/ui'
 import { gameTimeOfDayMs } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
 import { useWorld } from '../../live/worldStore'
@@ -10,6 +11,10 @@ import { FleetShipSheet } from '../../live/FleetShipSheet'
 import { Armadas } from './Armadas'
 import { FleetCard } from './FleetCard'
 import { FleetFold } from './FleetFold'
+import { berthOf } from './fleetBerth'
+import { whereabouts } from '../../domain/fleet'
+import { useCommandDraft } from '../../domain/order'
+import { portNameOf } from '../../live/worldStore'
 import { FleetRoom } from './FleetRoom'
 import { FleetShipPage } from './FleetShipPage'
 import { NewFleet, NewFleetPage } from './NewFleet'
@@ -35,6 +40,9 @@ import { useLocale, useT } from '../../lib/i18n'
 //
 // ── THE CAPTAINS ARE ON THE YOU TAB (owner row 181) and the numbers are the server's: every figure on a card is served or a fold
 // of served figures in domain/fleet; her state is her served row of world.workers (fleetBerth.ts).
+
+/** The fleets' orders (SortChips). */
+const FLEET_SORTS = ['idle', 'name', 'place'] as const
 
 export function FleetsScreen() {
   // THE TITLE IS THE TAB'S OWN WORD (navTabs.tabWord) — one authority with the lit nav cell.
@@ -83,6 +91,61 @@ function FleetsBody({ title }: { title: string }) {
   // her picture opens her ships; a press again closes them (the fold's own back: one history step)
   const toggleShips = (id: string) => (openFleetId === id ? window.history.back() : setOpenFleetId(id))
 
+  // A FLEET ASKED FOR BY A LINK (`/fleets?fleet=<id>`: the search's landing, owner row 406 Leg 6): she is the fleet in hand and her
+  // page opens; the field is then taken off the address, so a reload or Back does not open her again.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('fleet')
+  const askedKnown = asked !== null && fleets.some((f) => f.id === asked)
+  const [askedSeen, setAskedSeen] = useState<string | null>(null)
+  if (asked !== askedSeen && (asked === null || askedKnown)) {
+    setAskedSeen(asked)
+    if (asked !== null) {
+      setOpenShipId(null)
+      setStatsOpen(false)
+      setOpenFleetId(asked)
+    }
+  }
+  useEffect(() => {
+    if (asked === null || !askedKnown) return
+    useCommandDraft.getState().selectFleet(asked)
+    setParams({}, { replace: true })
+  }, [asked, askedKnown, setParams])
+
+  // THE ORDER SHE CHOSE (SortChips, kept across reloads): idle first (as her card draws her: idle, loading, at sea), by name, or by
+  // place. THE ORDER IS TAKEN WHEN IT IS CHOSEN and kept while she stays on the tab: a fleet that docks or sails changes her card,
+  // never where her card stands (nothing moves by itself). A fleet made later stands after the ordered ones.
+  const [sort, setSort] = useSortChoice('fleets', FLEET_SORTS, 'idle')
+  const portByCode = useWorld((s) => s.portByCode)
+  const workersKnown = workers !== null
+  const [order, setOrder] = useState<{ key: string; ids: readonly string[] } | null>(null)
+  // "idle first" reads her jobs, so it waits for them (a read that never lands leaves the served order)
+  const orderKey = `${sort}:${sort === 'idle' && workersKnown}`
+  if (order?.key !== orderKey && fleets.length > 0) {
+    const rank = (id: string) => ({ idle: 0, loading: 1, sea: 2 })[berthOf(workerOf(id))]
+    // by place: the ones in port by their city's name, then the ones bound for a city by its name, then the rest
+    const place = (f: (typeof fleets)[number]): [number, string] => {
+      const w = whereabouts(f)
+      return w.kind === 'docked' ? [0, portNameOf(portByCode, w.port)] : w.kind === 'sailing' && w.to ? [1, portNameOf(portByCode, w.to)] : [2, '']
+    }
+    const byPlace = (a: [number, string], b: [number, string]) => a[0] - b[0] || a[1].localeCompare(b[1])
+    const ids = fleets
+      .map((f, i) => ({ f, i }))
+      .sort((a, b) =>
+        sort === 'name'
+          ? a.f.name.localeCompare(b.f.name) || a.i - b.i
+          : sort === 'place'
+            ? byPlace(place(a.f), place(b.f)) || a.i - b.i
+            : rank(a.f.id) - rank(b.f.id) || a.i - b.i,
+      )
+      .map((x) => x.f.id)
+    setOrder({ key: orderKey, ids })
+  }
+  const listed = useMemo(() => {
+    if (!order) return fleets
+    const at = new Map(order.ids.map((id, i) => [id, i]))
+    return fleets.map((f, i) => ({ f, k: at.get(f.id) ?? order.ids.length + i })).sort((a, b) => a.k - b.k).map((x) => x.f)
+  }, [fleets, order])
+
   return (
     <Sheet title={title} layout="page" data-testid="fleets">
       <DetailFolds>
@@ -94,9 +157,20 @@ function FleetsBody({ title }: { title: string }) {
               </Button>
             </FoldArea>
           )}
+          {/* the order, as chips: only where there is something to order */}
+          {fleets.length > 1 && (
+            <SortChips
+              className="pb-3"
+              data-testid="fleets-sort"
+              label={t('ui.sort')}
+              options={FLEET_SORTS.map((id) => ({ id, label: t(id === 'idle' ? 'ui.sortIdle' : id === 'name' ? 'ui.sortName' : 'ui.sortPlace') }))}
+              value={sort}
+              onChange={setSort}
+            />
+          )}
           <div className="grid grid-cols-1 items-start gap-3 md:max-lg:grid-cols-2 md:max-lg:gap-4 lg:max-[1400px]:grid-cols-3 lg:max-[1400px]:gap-5 min-[1400px]:grid-cols-4 min-[1400px]:gap-6" data-testid="fleets-list">
             {fleets.length === 0 && <p className="text-t-body text-ink-muted">{t('fleets.noFleets')}</p>}
-            {fleets.map((fleet) => (
+            {listed.map((fleet) => (
               <FleetCard
                 key={fleet.id}
                 fleet={fleet}
@@ -121,7 +195,7 @@ function FleetsBody({ title }: { title: string }) {
         {newOpen && <NewFleetPage onClose={() => setNewOpen(false)} />}
         {readyOpen && (
           <DetailPage title={t('fleets.ready')} onClose={() => setReadyOpen(false)} data-testid="fleets-ready">
-            <div className="mx-auto w-full max-w-2xl">
+            <div className={SHEET_COLUMN_CLASS}>
               <MakeReady fleetId={null} />
             </div>
           </DetailPage>

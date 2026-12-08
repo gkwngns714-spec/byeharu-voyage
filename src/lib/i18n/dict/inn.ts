@@ -57,7 +57,7 @@ export const innDict = defineDict({
     inStorage: 'In storage',
     onBoard: 'On board',
     unitsOf: 'units of {name}',
-    cargoSpace: 'Cargo space',
+    cargoSpace: 'Hold',
     onlyFit: 'Fits {units} · rest stays',
     pickupHere: 'Pick up here only',
   },

@@ -26,7 +26,7 @@ export { DetailPage, SummaryRow } from './Detail'
 export { DetailFolds, FoldArea, FoldMark, InFold, Unfolded } from './Fold'
 export { FOLD, showFoldHead, useFolds, useFoldSlot } from './foldPlace'
 export { FLOAT_CARD_CLASS, JETTY_CARD_CLASS, SUMMARY_STACK_CLASS } from './cardStyles'
-export { TRAIL_FIGURE_CLASS, TRAIL_FIGURES_CLASS } from './typography'
+export { TRAIL_FIGURE_CLASS, TRAIL_FIGURES_CLASS, SHEET_COLUMN_CLASS, MARK_PLATE_CLASS, PRESS_ROW_CLASS, ICON_BUTTON_CLASS } from './typography'
 export { useBackLayer } from './useBackLayer'
 export { BackLayer } from './BackLayer'
 //    THE LOADING METER (owner, 2026-10-31): a screen's REAL progress as a percentage — steps in,
@@ -234,7 +234,7 @@ export { ICON_NAMES, ICON_PATHS, type IconName } from './icons'
 // A mark for a trade good, and the human spelling of its category. Every good in data/goods.json
 // has its OWN drawn glyph — see goodIcons.ts for the table and for why seven was the wrong answer.
 export { goodIcon, categoryLabel } from './goodIcons'
-export { Skeleton } from './Skeleton'
+export { Skeleton, Wait } from './Skeleton'
 // The room a block had last time, held while its read is asked: the answer fills a place already there (HeldRoom.tsx).
 export { HeldRoom } from './HeldRoom'
 // The tap-away plane an inline tray stands on — ONE recipe for the NavBar and the City page's rail.
@@ -270,7 +270,8 @@ export { useReaskAtEdge } from './reaskAtEdge'
 export { Sparkline, type SparkTone } from './Sparkline'
 export { StockGauge } from './StockGauge'
 export { FilterBar, type FilterChips, type FilterOption, type FilterPick, type FilterToggle } from './FilterBar'
-export { ALL, filterStorageKey, oneOf, readFilterChoice, useFilterChoice, type FilterChoice } from './filterState'
+export { ALL, filterStorageKey, oneOf, readFilterChoice, useFilterChoice, useSortChoice, type FilterChoice } from './filterState'
+export { SortChips, type SortOption } from './SortChips'
 export { PAGE_GAP, PAGE_REM, SIDE_REM, pageBodyClass, pageColumnClass, pageSplitClass, pageVarsClass, scrollRegionClass, trayDockPageClass } from './screenLayout'
 // THE SHELL (screenLayout.ts): the bar on a phone, the rail from `lg` — the frame, the nav slot, the Menu tray's anchor.
 export { NAV_TRAY_CEILING, TOP_BAR_CLASS, glassBesideRailClass, navTapAwayClass, navTrayAnchorClass, railSlotClass, shellColumnClass, shellFrameClass } from './screenLayout'

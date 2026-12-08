@@ -20,6 +20,14 @@ export const shellDict = defineDict({
     tab_Levels: 'Levels',
     tab_Logbook: 'Logbook',
     closeGroup: 'Close {name}',
+    // the one search (Find.tsx): the bar's button, the box, the three groups, where a good lands when Trade cannot open it
+    search: 'Search',
+    searchHint: 'City, good or fleet',
+    findCities: 'Cities',
+    findGoods: 'Goods',
+    findFleets: 'Fleets',
+    findPrices: 'Prices',
+    findNone: 'Nothing found',
     collectWaits: 'Collect waits',
     // the skip link, and the refusal a broken screen draws (ErrorBoundary)
     now: 'now',
