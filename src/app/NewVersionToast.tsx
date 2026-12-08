@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Icon } from '../components/ui'
+import { ICON_BUTTON_CLASS, Icon } from '../components/ui'
 import { BUILD_ID, newestBuildId } from '../lib/version'
 import { useT } from '../lib/i18n'
 
@@ -106,7 +106,7 @@ export function NewVersionToast() {
           writeDismissed(newer)
           setDismissed(newer)
         }}
-        className="flex h-11 w-11 shrink-0 items-center justify-center text-ink-muted hover:text-ink"
+        className={`${ICON_BUTTON_CLASS} hover:text-ink`}
       >
         <Icon name="close" size={16} />
       </button>

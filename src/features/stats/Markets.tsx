@@ -7,6 +7,7 @@ import {
   Empty,
   FactsLine,
   FilterBar,
+  SortChips,
   Figure,
   GoodKind,
   Icon,
@@ -32,7 +33,7 @@ import {
 } from '../../components/ui'
 import { formatDucats, formatInt, formatPctChange, formatPriceFigure } from '../../lib/format'
 import { useLocale, useT } from '../../lib/i18n'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { tabHref, tabWord } from '../../app/navTabs'
 import { worldStatsMarkets, type StatsGood, type StatsMarkets } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
@@ -71,6 +72,10 @@ export function MarketsFace() {
   const [choice, choose] = useFilterChoice('stats.markets', { kind: ALL, rarity: ALL, sort: 'movers' })
   const goodByCode = useWorld((s) => s.goodByCode)
   const [win, setWin] = useState<Window>('1d')
+  // A GOOD ASKED FOR BY A LINK (`/stats?face=markets&good=<code>`: the search's "Prices", owner row 406 Leg 6): its tray opens over the
+  // face, whatever the list's filters show; closed, the field is taken off the address.
+  const [params, setParams] = useSearchParams()
+  const askedCode = params.get('good')
   const [all, setAll] = useState(false)
   const sort = oneOf(choice.sort, SORTS, 'movers')
   const kinds = useMemo(() => [...new Set((v?.goods ?? []).map((g) => g.category))].sort(), [v])
@@ -108,7 +113,23 @@ export function MarketsFace() {
   // the two cards are SUMS: they stop at the last whole period (owner, 2026-11-07: no right edge that goes down)
   const flows = world ? wholeRows(world, world.series) : []
 
+  const asked = askedCode === null ? undefined : v.goods.find((g) => g.code === askedCode)
+  const closeAsked = () => {
+    const next = new URLSearchParams(params)
+    next.delete('good')
+    setParams(next, { replace: true })
+  }
+
   return (
+    <>
+    {asked && (
+      <GoodTray
+        g={asked}
+        move={movePct(asked.mid, win === '1h' ? asked.mid_1h : win === '1d' ? asked.mid_1d : asked.mid_7d)}
+        goodClass={goodByCode[asked.code]?.class}
+        onClose={closeAsked}
+      />
+    )}
     <PageSplit
       data-testid="stats-markets"
       sideFirst
@@ -140,25 +161,22 @@ export function MarketsFace() {
             columns="fit"
             title={t('stats.everyGood')}
             count={formatInt(rows.length)}
-            trailing={
-              <FilterBar
-                compact
-                data-testid="stats-markets-sort"
-                sort={{
-                  id: 'sort',
-                  label: t('stats.sortLabel'),
-                  options: SORTS.map((id) => ({
+            controls={
+              <>
+                {/* THE SORT IS CHIPS (owner row 406, Leg 6): the order in sight, one press, wrapped; kept with the filters ('stats.markets') */}
+                <SortChips
+                  className="w-full"
+                  data-testid="stats-markets-sort"
+                  label={t('stats.sortLabel')}
+                  options={SORTS.map((id) => ({
                     id,
                     label: t(
                       id === 'movers' ? 'stats.movers' : id === 'rose' ? 'stats.roseMost' : id === 'fell' ? 'stats.fellMost' : id === 'traded' ? 'stats.mostTraded' : id === 'price' ? 'stats.dearest' : id === 'class' ? 'stats.topClass' : 'stats.name',
                     ),
-                  })),
-                  value: sort,
-                  onChange: (id) => choose({ sort: id }),
-                }}
-              />
-            }
-            controls={
+                  }))}
+                  value={sort}
+                  onChange={(id) => choose({ sort: id })}
+                />
               <FilterBar
                 compact
                 data-testid="stats-markets-filters"
@@ -179,6 +197,7 @@ export function MarketsFace() {
                   },
                 ]}
               />
+              </>
             }
             footer={
               !all && rows.length > FIRST ? (
@@ -252,6 +271,7 @@ export function MarketsFace() {
         </>
       }
     />
+    </>
   )
 }
 

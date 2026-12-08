@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { SmallChart, useGoTo, type PathStop } from '../chart'
-import { Button, DetailPage, KEEP_WORDS_CLASS, Note } from '../components/ui'
+import { Button, DetailPage, KEEP_WORDS_CLASS, Note, SHEET_COLUMN_CLASS } from '../components/ui'
 import { formatVoyageDays } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { LegLines, type LegLine } from '../live/LegLines'
@@ -74,7 +74,7 @@ function RouteSheetBody({ fleetId, stops, onClose }: { fleetId: string; stops: r
     return {
       from: leg.from ?? (i === 0 ? route.start : null),
       to: leg.to,
-      days: s?.days != null ? formatVoyageDays(s.days) : '—',
+      days: s?.days != null ? formatVoyageDays(s.days) : null,
       tag: s?.shut ? shutWord(t, s) : null,
     }
   })
@@ -94,7 +94,7 @@ function RouteSheetBody({ fleetId, stops, onClose }: { fleetId: string; stops: r
   return (
     <DetailPage title={t('map.routeTitle')} word={fleet?.name} onClose={onClose} data-testid="route-sheet">
       <div
-        className="mx-auto flex w-full max-w-2xl flex-col gap-3"
+        className={SHEET_COLUMN_CLASS}
         data-testid="route-sheet-body"
         data-kept={route.kept.length}
         data-judged={route.served !== null || undefined}
@@ -133,6 +133,7 @@ function RouteSheetBody({ fleetId, stops, onClose }: { fleetId: string; stops: r
                 disabled={route.kept.length === 0 || route.blocked || route.served === null}
                 busy={route.sending}
                 data-testid="route-sheet-sail"
+                data-confirm=""
               >
                 {t('map.routeSail')}
               </Button>

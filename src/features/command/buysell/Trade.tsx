@@ -14,7 +14,9 @@ import {
   masteredTone,
   Note,
   Skeleton,
+  SortChips,
   scrollRegionClass,
+  useSortChoice,
   Unfolded,
   useBackLayer,
   useWide,
@@ -91,6 +93,10 @@ import { TradeToast } from '../../../live/TradeToast'
 /** The orders' map takes no harbour press (it draws a pressed order). */
 const NO_CITY = () => {}
 
+/** The Buy face's orders (SortChips, owner row 406, Leg 6): the cheapest against its usual price first (Leg 1's order: "Good buys" over
+ *  the rest), what pays first, by name. */
+const TRADE_SORTS = ['cheap', 'pay', 'name'] as const
+
 export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]; fleet: FleetView; onFleet: (id: string) => void }) {
   const t = useT()
   const wide = useWide()
@@ -137,15 +143,33 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const pins = usePins().goods
   const pinKey = useMemo(() => pins.map((g) => g.code).sort().join(' '), [pins])
   const pinnedCodes = useMemo(() => new Set(pinKey.split(' ').filter(Boolean)), [pinKey])
-  const orderKey = `${fleet.id}:${city ?? ''}:${pinKey}`
-  if (listed.some((r) => r.buy !== null) && order?.key !== orderKey) {
+  // THE ORDER SHE CHOSE (owner row 406, Leg 6: sort chips, kept across reloads), her pinned goods first in every order (Leg 3):
+  //   cheap   the cheapest against its usual price first, the "Good buys" heading the rest (Leg 1's order, the face's own)
+  //   pay     what pays first (the best sale's profit from here); it waits for the sales
+  //   name    by name
+  // A chip pressed re-orders once; the order is then kept.
+  const [goodsSort, setGoodsSort] = useSortChoice('trade.goods', TRADE_SORTS, 'cheap')
+  const orderKey = `${fleet.id}:${city ?? ''}:${goodsSort}:${pinKey}`
+  if (listed.some((r) => r.buy !== null) && (goodsSort !== 'pay' || sales !== null) && order?.key !== orderKey) {
     const pin = (r: TradeGoodRow) => (pinnedCodes.has(r.code) ? 0 : 1)
+    const pay = (r: TradeGoodRow) => {
+      const g = sales?.get(r.code)
+      return g && g.pays && g.profit !== null ? g.profit : null
+    }
+    // lowest first; a good with no figure for the sort stands after the ones that have one, as the market lists it
+    const figure = (r: TradeGoodRow) => (goodsSort === 'cheap' ? usualShare(r.row) : goodsSort === 'pay' ? (pay(r) === null ? null : -(pay(r) as number)) : null)
     const sold = listed
       .filter((r) => r.buy !== null)
-      .map((r, i) => ({ r, i, share: usualShare(r.row) }))
-      .sort((a, b) => pin(a.r) - pin(b.r) || (a.share === null ? (b.share === null ? a.i - b.i : 1) : b.share === null ? -1 : a.share - b.share || a.i - b.i))
+      .map((r, i) => ({ r, i, f: figure(r) }))
+      .sort(
+        (a, b) =>
+          pin(a.r) - pin(b.r) ||
+          (goodsSort === 'name' ? a.r.name.localeCompare(b.r.name) || a.i - b.i : a.f === null ? (b.f === null ? a.i - b.i : 1) : b.f === null ? -1 : a.f - b.f || a.i - b.i),
+      )
     const pinned = sold.filter((x) => pin(x.r) === 0).length
-    setOrder({ key: orderKey, codes: sold.map((x) => x.r.code), pinned, good: sold.filter((x) => pin(x.r) === 1 && goodBuy(x.r.row)).length })
+    // the "Good buys" stand as a group only in the cheap order (where they are the head of the list)
+    const good = goodsSort === 'cheap' ? sold.filter((x) => pin(x.r) === 1 && goodBuy(x.r.row)).length : 0
+    setOrder({ key: orderKey, codes: sold.map((x) => x.r.code), pinned, good })
   }
   const buyRows = useMemo<TradeGoodRow[]>(() => {
     const sold = listed.filter((r) => r.buy !== null)
@@ -463,7 +487,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
             // her pinned goods first (owner row 406, Leg 3), then the good buys, then the rest
             { key: 'pinned', word: t('prices.pinned'), rows: rows.slice(0, pinnedFirst) },
             { key: 'good', word: t('desk.goodBuys'), rows: rows.slice(pinnedFirst, pinnedFirst + goodBuys) },
-            { key: 'other', word: t('desk.otherGoods'), rows: rows.slice(pinnedFirst + goodBuys) },
+            // after the good buys, "Other goods"; after her pins alone (another order), the rest under no word
+            { key: 'other', word: goodBuys > 0 ? t('desk.otherGoods') : null, rows: rows.slice(pinnedFirst + goodBuys) },
           ].filter((g) => g.rows.length > 0)
         : [{ key: 'all', word: null, rows }]
   // AT SEA NOTHING IS SOLD (owner row 401): said at the head of the Sell face; the rows still say what each good would fetch
@@ -501,6 +526,18 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
       <FirstVoyageLine />
     </div>
   )
+  // THE BUY FACE'S ORDER, as chips over the goods (SortChips: they wrap, never scroll sideways); the Sell face lists her hold
+  const sortChips =
+    side === 'buy' && goodsState === null ? (
+      <SortChips
+        className="pb-2"
+        data-testid="trade-sort"
+        label={t('ui.sort')}
+        options={TRADE_SORTS.map((id) => ({ id, label: t(id === 'pay' ? 'ui.sortProfit' : id === 'cheap' ? 'ui.sortCheap' : 'ui.sortName') }))}
+        value={goodsSort}
+        onChange={setGoodsSort}
+      />
+    ) : null
   const toastLine = <TradeToast text={toast} onGone={clearToast} />
 
   if (wide) {
@@ -525,6 +562,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           {/* THE STALLS (Buy: a crate pressed only selects, the bill on the right is always there) or HER HOLD (Sell) */}
           <section className="flex min-w-0 flex-col gap-3" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
             {faces}
+            {sortChips}
             {goodsState ??
               (sellHere ? (
                 <SellLines fleet={fleet} sheet={sheet} onTrade={pressPlace} />
@@ -608,6 +646,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                 )}
                 {atSea}
                 {noCargo}
+                {/* the goods' order, over the goods (under the basket's head: its press stays on the first screen) */}
+                {sortChips}
                 <div className="flex min-w-0 flex-col" data-testid="trade-goods">
                   {groups.map((g) => (
                     <Fragment key={g.key}>
@@ -699,6 +739,7 @@ function GoodRow({ r, side, pinned, sale, bidAt, open, onPress, basket }: { r: T
         data-testid="trade-good"
         data-good={r.code}
         data-buy={r.buy !== null || undefined}
+        data-price={r.buy ?? undefined}
         data-sell={r.sell !== null || undefined}
         data-units={r.units}
         data-on={open || undefined}
@@ -786,6 +827,7 @@ function GoodTile({ r, side, pinned, sale, bidAt, on, onPress, basket }: { r: Tr
         data-testid="trade-good"
         data-good={r.code}
         data-buy={r.buy !== null || undefined}
+        data-price={r.buy ?? undefined}
         data-sell={r.sell !== null || undefined}
         data-units={r.units}
         data-on={on || undefined}
