@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
+import { openGood, toFace } from './deskMap.fixture'
 
 // 2026-12-03 (the port renewal, b-port.md): the goods are rows (phone) or crates (desk), and a good pressed opens its BILL — on paper, in
 // the page. A trip's bill has two presses: the brass "Buy & sell" and the brass outline "Buy" (here only); a good she carries and this
@@ -44,42 +44,53 @@ for (const size of SIZES) {
       await expect(goods.first()).toContainText(/Buy \d/)
       await expect(page.getByTestId('trade-map')).toHaveCount(0)
 
-      // BUY: the good's bill — the amount with Max, the cost, and the plain Buy (a trip's outline, or the bill's one brass button)
+      // A GOOD PRESSED: its bill, with the price's past under Details. It has no press that buys the good where she lies (owner row 408,
+      // 2026-12-08, "Buy paths = basket only"): a trip's bill has its one press, Buy & sell; a good with no trip is its facts alone
       const code = (await goods.first().getAttribute('data-good'))!
       await openGood(face, code, 'buy')
       const bill = page.getByTestId('good-detail')
       await expect(bill).toHaveAttribute('data-side', 'buy')
-      const act = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-      await expect(act).toHaveText('Buy')
-      await expect(act).toHaveAttribute('data-act', 'buy')
-      await expect(bill.getByRole('button', { name: 'Max', exact: true })).toBeVisible({ timeout: 60_000 })
-      await bill.getByTestId('stepper-figure').fill('1')
-      await bill.getByTestId('stepper-figure').press('Enter')
-      await expect(bill.getByTestId('stepper-figure')).toHaveValue('1')
-      await expect(bill.getByTestId('good-detail-total')).toContainText(/\d/, { timeout: 60_000 })
-      // the price's past is under More
-      await bill.getByTestId('bill-more').click()
+      await expect(page.getByTestId('trade-act-here')).toHaveCount(0)
+      await expect(page.locator('[data-testid="trade-act"][data-act="buy"]')).toHaveCount(0)
+      if ((await bill.getByTestId('bill-more-fold').count()) === 0) await bill.getByTestId('bill-more').click()
       await expect(bill.getByTestId('span-picker')).toBeVisible()
       await expect(bill.getByTestId('price-chart').or(bill.getByTestId('trend-empty'))).toBeVisible({ timeout: 60_000 })
+
+      // BUY: the good's Add press, its count with Max in the basket, the cost, and the basket's one press
+      const add = face.locator(`[data-testid="basket-add"][data-good="${code}"]`)
+      await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+      await expect(add).toHaveText('Add')
+      await add.click()
+      const inBasket = page.locator(`[data-testid="basket-line"][data-good="${code}"]`)
+      await expect(inBasket.getByRole('button', { name: 'Max', exact: true })).toBeVisible({ timeout: 60_000 })
+      await inBasket.getByTestId('stepper-figure').click()
+      await inBasket.getByTestId('stepper-figure').fill('1')
+      await inBasket.getByTestId('stepper-figure').press('Enter')
+      await expect(inBasket.getByTestId('stepper-figure')).toHaveValue('1')
+      await expect(add).toHaveText('×1')
+      const act = page.getByTestId('basket-go')
+      await expect(act).toHaveText('Buy 1 good')
+      await expect(page.getByTestId('basket-cost').locator('[data-figure]')).toHaveText(/\d/, { timeout: 60_000 })
       await expect(act).toBeEnabled({ timeout: 60_000 })
       await act.click()
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
       const row = board.locator(`[data-testid="trade-good"][data-good="${code}"]`)
       await expect(row).toHaveAttribute('data-units', '1', { timeout: 60_000 })
 
-      // SELL: the same good, its Sell side; selling leaves none of it aboard
-      await openGood(face, code, 'sell')
-      const sell = page.getByTestId('good-detail')
-      await expect(sell).toHaveAttribute('data-side', 'sell')
-      await expect(sell.getByTestId('stepper-figure')).toHaveValue('1')
-      const sellAct = page.getByTestId('trade-act')
-      await expect(sellAct).toHaveText('Sell')
+      // SELL: the Sell face opens on her hold, the good ticked at all of it; one press sells it and leaves none aboard
+      await toFace(face, 'sell')
+      const line = page.locator(`[data-testid="sell-line"][data-good="${code}"]`)
+      await expect(line).toHaveAttribute('data-qty', '1', { timeout: 60_000 })
+      const sellAct = page.getByTestId('sell-go')
+      await expect(sellAct).toHaveText('Sell all')
       await expect(sellAct).toBeEnabled({ timeout: 60_000 })
       await sellAct.click()
-      // a refused sale is named by the bill (trade-tray-refusal) and never toasts: when it is, the failure says the server's words
-      const refusal = page.getByTestId('trade-tray-refusal')
-      await expect(page.getByTestId('trade-toast').filter({ hasText: /^Sold 1 / }).or(refusal)).toBeVisible({ timeout: 60_000 })
+      // a refused sale is named on its line (sell-line-refusal) or under the press (sell-refusal) and never toasts
+      const refusal = page.getByTestId('sell-line-refusal').or(page.getByTestId('sell-refusal'))
+      await expect(page.getByTestId('trade-toast').filter({ hasText: /^Sold 1 / }).or(refusal).first()).toBeVisible({ timeout: 60_000 })
       if ((await refusal.count()) > 0) throw new Error(`the sale was refused: ${await refusal.first().innerText()}`)
+      // the hold is empty: she is back on Buy, and the good's row carries none
+      await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', 'buy', { timeout: 60_000 })
       await expect(row).toHaveAttribute('data-units', '0', { timeout: 60_000 })
 
       // no sideways scroll

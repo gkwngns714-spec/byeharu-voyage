@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
-import { buyHere, findCarry } from './deskMap.fixture'
+import { buyHere, findCarry, toFace } from './deskMap.fixture'
 import { awayPorts, closePrices, holdPrices, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -35,9 +35,8 @@ for (const size of SIZES) {
       await buyHere(page, code)
 
       const openHold = async () => {
-        const hold = face.getByTestId('trade-hold')
-        if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
-        await expect(page.getByTestId('trade-hold-bill')).toBeVisible()
+        // (where she lies the face is the hold's one bill; at another city, her hold's rows)
+        await toFace(face, 'sell')
       }
       const bill = page.getByTestId('good-detail')
       const act = page.getByTestId('trade-act')

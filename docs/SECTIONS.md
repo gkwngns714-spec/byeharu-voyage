@@ -153,6 +153,8 @@ trays draw (Trend, Range) went DOWN a layer to `src/components/ui/PriceRows.tsx`
 not import a screen, so the shared rows moved rather than being copied, which is rule 3 below at
 work. The good is one `TradeRow` (components/ui) on both faces of the fold.
 
+**The basket, 2026-12-07 (owner row 406, Leg 1 "Trade in one visit").** The paragraph below is the basket as it was first built; its panel and its receipt are gone. Today the basket has ONE face, the Buy face of the Trade tab (`features/command/buysell/BuyBasket.tsx`, state in `useBasket.ts`), and the Sell face beside it sells the whole hold (`SellFace.tsx`, `useSellSheet.ts`). Both send their lines through the one door that answers each line, `cmd.trade_each` (0564; worldStore's `tradeEach`), and read the bill before the press from its dry run, `src/live/useTradeEach.ts`. `src/store/manifest.ts` keeps only the staged lines. The price as a share of its usual price is `domain/market` `usualShare`.
+
 **The basket (2026-09-13, owner rows 76 and 80, slice 2 frontend over migration 0083) — who owns
 what.** The staged lines are a CHOICE, so they live in `src/store/manifest.ts` beside the harbour
 (not persisted: a basket is priced against a market that steps), and the receipt lives there too,

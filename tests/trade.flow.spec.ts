@@ -4,7 +4,7 @@ import { boundFor } from '../src/domain/order'
 import { MINUS, formatTripTime, formatRealShort, moneyFigure, moneyWord, voyageDaysToRealMs } from '../src/lib/format'
 import type { FleetView, QueuedOrder } from '../src/lib/rpc'
 import { ready } from './appReady.fixture'
-import { openGood } from './deskMap.fixture'
+import { openGood, toFace } from './deskMap.fixture'
 import { awayPorts, closePrices, holdPrices, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
 // HOW LONG A NEAR TRIP MAY TAKE TO LAND: the fixture's ten voyage-days (a calm or a storm costs one or more, 450 real seconds
 // each since 0413). CI met a delay on 2026-11-12 (run 43137152187, a 300-second wait) and a 480-second wait ran out
@@ -164,11 +164,10 @@ const boxOf = (page: Page, testid: string) =>
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-/** Her hold (the Sell row on a phone, the Sell crate on the desk), opened. */
+/** Her hold: the Sell face (owner row 406, Leg 1); where each good sells elsewhere is its Prices table (Leg 3). */
 async function openHold(page: Page) {
-  const hold = page.getByTestId('trade-hold')
-  if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
-  await expect(page.getByTestId('trade-hold-bill')).toBeVisible()
+  // (where she lies the face is the hold's one bill; at another city, her hold's rows)
+  await toFace(page.getByTestId('desk-trade'), 'sell')
 }
 
 for (const locale of LOCALES) {
@@ -247,16 +246,18 @@ for (const locale of LOCALES) {
         })
 
         let bought = ''
-        await test.step('T9: a buy is a Cost, unsigned, on the bill and on its toast', async () => {
+        await test.step('T9: a buy is a Cost, unsigned, on the basket and on its toast', async () => {
           bought = (await face.locator('[data-testid="trade-good"][data-buy]').first().getAttribute('data-good'))!
-          await openGood(face, bought, 'buy')
-          const total = panel.getByTestId('good-detail-total')
-          await expect(total).toContainText(/\d/, { timeout: 60_000 })
+          // (2026-12-08, owner row 408: buying where she lies is the basket's) the good's Add press, the basket's Cost and its one press
+          const add = face.locator(`[data-testid="basket-add"][data-good="${bought}"]`)
+          await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+          await add.click()
+          const total = page.getByTestId('basket-cost')
+          await expect(total.locator('[data-figure]')).toHaveText(/\d/, { timeout: 60_000 })
           const words = oneLine(await total.innerText())
           expect(words, `${where}: a buy's money is not named a cost`).toContain(W.cost)
           expect(words, `${where}: a buy's money is drawn with a minus`).not.toMatch(/[−-]/)
-          const here = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : act
-          await expect(here).toHaveAttribute('data-act', 'buy')
+          const here = page.getByTestId('basket-go')
           await expect(here).toBeEnabled({ timeout: 60_000 })
           await here.click()
           const toast = page.getByTestId('trade-toast')

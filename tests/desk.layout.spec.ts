@@ -45,6 +45,12 @@ async function pressHolds(page: Page, phone: boolean) {
     ;(document.querySelector('[data-testid="desk-trade"]') as HTMLElement).scrollTop = 0
   })
   if (phone) await foldAll(page)
+  // ON A PHONE THE GOODS ARE BROUGHT TO THE HEAD OF THE GLASS FIRST (owner row 406, Leg 1: the basket's head stands over them, so the
+  // third good stood at the glass's foot, and a good opened out of sight is brought onto the glass by law, foldPlace.ts `revealOpened`).
+  // The law here is the press's own: opened where she can see it, nothing at or above it moves.
+  if (phone) {
+    await page.getByTestId('trade-goods').evaluate((e) => e.scrollIntoView({ block: 'start' }))
+  }
   await page.waitForTimeout(800)
   const sel = '[data-testid="desk-trade"] [data-testid="trade-good"]'
   const before = await tops(page, sel)
@@ -56,7 +62,8 @@ async function pressHolds(page: Page, phone: boolean) {
   const after = await tops(page, sel)
   if (phone) expect(after.slice(0, 3), 'opening a good moved a good at or above it').toEqual(before.slice(0, 3))
   else expect(after, 'pressing a crate moved the crates').toEqual(before)
-  await expect(page.getByTestId('trade-act')).toBeVisible({ timeout: 30_000 })
+  // the bill stands whole: its one press (a trip), or, for a good bought only through the basket, its details (owner row 408)
+  await expect(page.getByTestId('trade-act').or(page.getByTestId('bill-more-fold')).first()).toBeVisible({ timeout: 30_000 })
   // pressed again: a phone's good folds and every good is back; the desk's bill stays
   await target.click()
   if (phone) await expect(page.getByTestId('good-detail')).toHaveCount(0)

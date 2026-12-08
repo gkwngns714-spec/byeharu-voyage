@@ -57,18 +57,51 @@ export async function pressNearCity(face: Locator): Promise<string> {
  *  city sells). */
 const BUYABLE = '[data-testid="trade-good"][data-buy]'
 
+/** TRADE'S FACE (owner row 406, Leg 1): Buy (the goods the city sells) or Sell (her hold). Pressed only when it is not the one open. */
+export async function toFace(face: Locator, side: 'buy' | 'sell'): Promise<void> {
+  const tabs = face.page().getByTestId('trade-face')
+  await expect(tabs).toBeVisible({ timeout: 60_000 })
+  if ((await tabs.getAttribute('data-face')) !== side) await tabs.getByRole('tab', { name: side === 'buy' ? 'Buy' : 'Sell', exact: true }).click()
+  await expect(tabs).toHaveAttribute('data-face', side)
+}
+
 /** A GOOD PRESSED: its bill opens (a phone's row unfolds; the desk's crate is lit and the bill names it). Pressing the open one on a phone
- *  would fold it, so an open one is left as it is. */
+ *  would fold it, so an open one is left as it is. `side`: the face it is pressed on (Buy: a good the city sells; Sell: a good she
+ *  carries, AT A CITY SHE DOES NOT LIE IN: its trip, Sail & sell. Where she lies her hold is sold from the Sell face itself: `sellHere`). */
 export async function openGood(face: Locator, code: string, side?: 'buy' | 'sell'): Promise<void> {
+  if (side) await toFace(face, side)
   const good = face.locator(`[data-testid="trade-good"][data-good="${code}"]`)
   await expect(good).toBeVisible({ timeout: 60_000 })
   if ((await good.getAttribute('data-on')) === null) await good.click()
   const bill = face.page().getByTestId('good-detail')
   await expect(bill).toHaveAttribute('data-good', code, { timeout: 60_000 })
-  if (side && (await bill.getAttribute('data-side')) !== side) {
-    await face.page().locator(`[data-testid="bill-side"] [data-side="${side}"]`).click()
-    await expect(face.page().getByTestId('good-detail')).toHaveAttribute('data-side', side)
+  if (side) await expect(bill).toHaveAttribute('data-side', side)
+}
+
+/** SELL WHERE SHE LIES (owner row 406, Leg 1): the Sell face on her hold, only `code` ticked (`n` of it; all of it by default), the one
+ *  press, and its toast. Other goods aboard are held back. */
+export async function sellHere(page: Page, code: string, n?: number): Promise<void> {
+  const face = page.getByTestId('desk-trade')
+  await toFace(face, 'sell')
+  const lines = page.getByTestId('sell-line')
+  await expect(page.locator(`[data-testid="sell-line"][data-good="${code}"]`)).toBeVisible({ timeout: 60_000 })
+  for (const l of await lines.all()) {
+    const mine = (await l.getAttribute('data-good')) === code
+    if (((await l.getAttribute('data-on')) !== null) !== mine) await l.getByTestId('sell-tick').click()
   }
+  const line = page.locator(`[data-testid="sell-line"][data-good="${code}"]`)
+  if (n !== undefined) {
+    await line.getByTestId('sell-line-open').click()
+    const figure = line.getByTestId('stepper-figure')
+    await figure.fill(String(n))
+    await figure.press('Enter')
+    await expect(line).toHaveAttribute('data-qty', String(n))
+  }
+  const go = page.getByTestId('sell-go')
+  await expect(go).toBeEnabled({ timeout: 60_000 })
+  const toast = page.getByTestId('trade-toast').filter({ hasText: /^Sold / }).waitFor({ state: 'visible', timeout: 60_000 })
+  await go.click()
+  await toast
 }
 
 /** A good to BUY: the first good the city sells, pressed — its code. */
@@ -133,15 +166,26 @@ export async function sailAndSell(page: Page, code: string, city: string): Promi
   await toast
 }
 
-/** Buy, where she lies, the good's first count: the bill's plain Buy (on a trip's bill, its brass outline "Buy"). */
-export async function buyHere(page: Page, code: string): Promise<void> {
+/** BUY WHERE SHE LIES (owner row 408, 2026-12-08: "Buy paths = basket only"): the good's Add press on Trade's Buy face, its count
+ *  (`n`; else the count the basket opens it on), the basket's one press, and its toast. A good already in the basket is not added twice. */
+export async function buyHere(page: Page, code: string, n?: number): Promise<void> {
   const face = page.getByTestId('desk-trade')
-  await openGood(face, code, 'buy')
-  const here = page.getByTestId('trade-act-here')
-  const act = (await here.count()) > 0 ? here : page.getByTestId('trade-act')
-  await expect(act).toHaveAttribute('data-act', 'buy', { timeout: 60_000 })
-  await expect(act).toBeEnabled({ timeout: 60_000 })
-  const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
-  await act.click()
+  await toFace(face, 'buy')
+  const add = face.locator(`[data-testid="basket-add"][data-good="${code}"]`)
+  await expect(add).toBeVisible({ timeout: 60_000 })
+  await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  if ((await add.getAttribute('data-on')) === null) await add.click()
+  const line = page.locator(`[data-testid="basket-line"][data-good="${code}"]`)
+  const figure = line.getByTestId('stepper-figure')
+  await expect(figure, `${code}: its count did not open in the basket`).toBeVisible({ timeout: 60_000 })
+  if (n !== undefined) {
+    await figure.click()
+    await figure.fill(String(n))
+    await figure.press('Enter')
+  }
+  const go = page.getByTestId('basket-go')
+  await expect(go).toBeEnabled({ timeout: 60_000 })
+  const toast = page.getByTestId('trade-toast').filter({ hasText: /^Bought / }).waitFor({ state: 'visible', timeout: 60_000 })
+  await go.click()
   await toast
 }

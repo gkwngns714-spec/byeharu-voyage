@@ -194,20 +194,40 @@ for (const size of SIZES) {
       const goods = board.locator(BUYABLE)
       await expect(goods.first()).toBeVisible({ timeout: 120_000 })
       const names = () => board.getByTestId('trade-good').evaluateAll((els) => els.filter((e) => e.hasAttribute('data-buy')).map((e) => e.querySelector('[data-testid="trade-good-name"]')?.textContent ?? e.querySelector('[data-name]')?.textContent ?? ''))
-      const prices = () => goods.evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-price'))))
       const sorted = (list: string[]) => [...list].sort((a, b) => a.localeCompare(b))
 
-      // TRADE: what pays first as it stood; by name; the cheapest first
+      // TRADE: the cheapest against its usual first, as the Buy face stood (owner row 406, Leg 1: "Good buys" first); by name; what pays
+      // first (each good's best sale from here, the paying ones first, the most first)
+      const shares = () => goods.evaluateAll((els) => els.map((e) => Number(e.querySelector('[data-testid="usual-pct"]')?.getAttribute('data-share') ?? 'NaN')))
+      const profits = () =>
+        goods.evaluateAll((els) =>
+          els.map((e) => {
+            const won = e.querySelector('[data-testid="trade-good-sale"] .text-success')
+            return won ? Number((won.textContent ?? '').replace(/[^0-9.]/g, '')) : null
+          }),
+        )
       const sort = page.getByTestId('trade-sort')
-      await expect(sort).toHaveAttribute('data-sort', 'pay')
+      await expect(sort).toHaveAttribute('data-sort', 'cheap')
       await expect(sort.getByTestId('sort-pay')).toHaveText('Profit')
+      await expect(sort.getByTestId('sort-cheap')).toHaveText('Cheap')
       await chipsWrap(page, 'trade-sort')
+      await expect.poll(async () => { const p = (await shares()).filter((v) => !Number.isNaN(v)); return p.every((v, i) => i === 0 || p[i - 1] <= v) }, { timeout: 30_000 }).toBe(true)
       await sort.getByTestId('sort-name').click()
       await expect(sort.getByTestId('sort-name')).toHaveAttribute('aria-pressed', 'true')
       await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(sorted(await names())), { timeout: 30_000 }).toBe(true)
       expect((await names()).length).toBeGreaterThan(2)
-      await sort.getByTestId('sort-cheap').click()
-      await expect.poll(async () => { const p = await prices(); return p.every((v, i) => i === 0 || p[i - 1] <= v) }, { timeout: 30_000 }).toBe(true)
+      await sort.getByTestId('sort-pay').click()
+      await expect
+        .poll(
+          async () => {
+            const p = await profits()
+            const paid = p.filter((v): v is number => v !== null)
+            const first = p.slice(0, paid.length).every((v) => v !== null)
+            return first && paid.every((v, i) => i === 0 || paid[i - 1] >= v)
+          },
+          { timeout: 60_000 },
+        )
+        .toBe(true)
       await page.screenshot({ path: `${SHOTS}/sort-trade-${tag}.png` })
       expect(await noSideways(page)).toBe(true)
 
@@ -224,7 +244,7 @@ for (const size of SIZES) {
       await page.reload()
       await ready(page)
       await expect(page.getByTestId('fleet-head').first()).toHaveAttribute('data-fleet', secondId!, { timeout: 120_000 })
-      await expect(page.getByTestId('trade-sort')).toHaveAttribute('data-sort', 'cheap', { timeout: 120_000 })
+      await expect(page.getByTestId('trade-sort')).toHaveAttribute('data-sort', 'pay', { timeout: 120_000 })
 
       // FLEETS: idle first as it stood; by name; kept across a reload
       await page.getByTestId('nav-bar').getByTestId('nav-cell-/fleets').click()

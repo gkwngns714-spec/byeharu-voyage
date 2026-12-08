@@ -105,7 +105,9 @@ const READ_GOODS = () =>
       return b.width > 0 && (b.left < r.left - 0.5 || b.right > r.right + 0.5)
     }).length
     const sale = c.querySelector('[data-testid="trade-good-sale"]')?.getBoundingClientRect()
-    return { good: c.getAttribute('data-good') ?? '', top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height), sale: sale ? Math.round(sale.bottom) : null, past }
+    // THE GOOD'S LINE: the good and, beside it where she lies, its Add press (owner row 406, Leg 1: Buy is a basket); the line is the page's
+    const line = Math.round((c.parentElement ?? c).getBoundingClientRect().width)
+    return { good: c.getAttribute('data-good') ?? '', top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), line, height: Math.round(r.height), sale: sale ? Math.round(sale.bottom) : null, past }
   })
 
 function goodsFaults(goods: Awaited<ReturnType<typeof READ_GOODS>>, phone: boolean, pageWidth: number | null): string[] {
@@ -115,7 +117,7 @@ function goodsFaults(goods: Awaited<ReturnType<typeof READ_GOODS>>, phone: boole
     // a phone: one good per line, each the page's width
     if (new Set(goods.map((g) => g.top)).size !== goods.length) faults.push('two goods share a line on a phone')
     // (the open good stands inside its unfold's frame, a hair narrower: 2 px for the frame's edges)
-    if (pageWidth !== null) for (const g of goods) if (Math.abs(g.width - pageWidth) > 2) faults.push(`${g.good} is ${g.width} px wide, the rows are ${pageWidth}`)
+    if (pageWidth !== null) for (const g of goods) if (Math.abs(g.line - pageWidth) > 2) faults.push(`${g.good}'s line is ${g.line} px wide, the rows are ${pageWidth}`)
     return faults
   }
   const rows = new Map<number, typeof goods>()
@@ -258,7 +260,7 @@ for (const locale of LOCALES) {
           await expect(left.getByTestId('command-queue'), 'the orders are not in the left column').toBeVisible()
           const centre = page.getByTestId('trade-board')
           await expect(centre.getByTestId('trade-good').first()).toBeVisible()
-          await expect(centre.getByTestId('trade-hold'), 'her hold is not with the goods').toBeVisible()
+          await expect(centre.getByTestId('trade-face'), 'the two faces (Buy, and Sell: her hold) are not with the goods').toBeVisible()
           await expect(centre.getByTestId('city-chip')).toHaveCount(0)
           await expect(page.getByTestId('desk-pane-ticket').getByTestId('good-detail')).toBeVisible({ timeout: 60_000 })
 

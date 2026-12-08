@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { buyHere } from './deskMap.fixture'
 import path from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 import { KO_GOODS } from '../src/lib/i18n/names/goods'
@@ -381,26 +382,23 @@ for (const locale of LOCALES) {
         const card = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
         await expect(card).toBeVisible({ timeout: 120_000 })
         const code = (await card.getAttribute('data-good'))!
-        if ((await card.getAttribute('data-on')) === null) await card.click()
-        await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', code, { timeout: 60_000 })
-        const figure = page.getByTestId('good-detail').getByTestId('stepper-figure')
-        await expect(figure).toBeVisible({ timeout: 60_000 })
-        await figure.fill('1')
-        await figure.press('Enter')
-        const buy = (await page.getByTestId('trade-act-here').count()) > 0 ? page.getByTestId('trade-act-here') : page.getByTestId('trade-act')
-        await expect(buy).toBeEnabled({ timeout: 60_000 })
-        await buy.click()
+        await buyHere(page, code, 1)
         await expect(page.getByTestId('trade-toast')).toBeVisible({ timeout: 60_000 })
         await open('command')
         await look('Trade')
-        await page.getByTestId('trade-hold').click()
-        const cargo = page.getByTestId('trade-hold-bill')
-        await expect(cargo.getByTestId('cargo-good').first()).toBeVisible({ timeout: 120_000 })
+        await page.getByTestId('trade-face').getByRole('tab', { name: 'Sell', exact: true }).click()
+        // (owner row 406, Legs 1 and 3) her hold where she lies is the Sell face's lines; a line opened shows where it sells best and
+        // its Prices press
+        const cargo = page.getByTestId('trade-hold-bill').first()
+        const line = page.getByTestId('sell-line').first()
+        await expect(line).toBeVisible({ timeout: 120_000 })
+        await line.getByTestId('sell-line-open').click()
+        await expect(line.getByTestId('sell-line-amount')).toBeVisible()
         await settled(cargo)
         // the good's name (and its best city)
-        await look('Trade › Your cargo', '[data-testid="trade-hold-bill"]', 1)
+        await look('Trade › Your cargo', '[data-testid="sell-lines"]', 1)
         // ITS PRICES (2026-12-07, owner row 406 Leg 3: the hold's cities are the rows of the one Prices table, in from the right)
-        await cargo.getByTestId('cargo-prices').first().click()
+        await line.getByTestId('cargo-prices').click()
         const prices = page.getByTestId('prices-panel')
         await expect(prices.getByTestId('price-row').first()).toBeVisible({ timeout: 120_000 })
         await settled(prices)

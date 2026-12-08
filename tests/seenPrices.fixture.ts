@@ -13,11 +13,12 @@ export async function serveSeenPrices(page: Page): Promise<void> {
   await serveWorldImage(page, await patchedWorldImage('seen-prices', async (pg) => void (await pg.exec(SEEN_PRICES_SQL))))
 }
 
-/** Her hold open (Trade's Sell row / crate). */
+/** Her hold open: Trade's Sell face (owner row 406, Leg 1: where she lies her hold is one bill over its ticked lines; at another city, its rows). */
 export async function openHold(page: Page): Promise<void> {
-  const hold = page.getByTestId('desk-trade').getByTestId('trade-hold')
-  if ((await hold.getAttribute('aria-expanded')) !== 'true' && (await hold.getAttribute('aria-pressed')) !== 'true') await hold.click()
-  await expect(page.getByTestId('trade-hold-bill')).toBeVisible()
+  const tabs = page.getByTestId('trade-face')
+  await expect(tabs).toBeVisible({ timeout: 60_000 })
+  if ((await tabs.getAttribute('data-face')) !== 'sell') await tabs.getByRole('tab', { name: 'Sell', exact: true }).click()
+  await expect(tabs).toHaveAttribute('data-face', 'sell')
 }
 
 /** The Prices panel closed by its own close, and gone (its slide out has ended). */
@@ -26,18 +27,34 @@ export async function closePrices(page: Page): Promise<void> {
   await expect(page.getByTestId('prices-panel')).toHaveCount(0)
 }
 
-/** Her hold open, and the good's row in it. */
+/** Her hold open, and the good's line in it, opened (its count, its bargain, where it sells best and its Prices press under it). Where
+ *  she lies only: at another city her hold is the Sell face's rows, each opening its sale's bill (`holdPrices` presses the bill's). */
 export async function holdGood(page: Page, code: string): Promise<Locator> {
   await openHold(page)
-  const block = page.getByTestId('trade-hold-bill').locator(`[data-testid="cargo-good"][data-good="${code}"]`)
-  await expect(block).toBeVisible({ timeout: 60_000 })
-  return block
+  const line = page.locator(`[data-testid="sell-line"][data-good="${code}"]`)
+  await expect(line).toBeVisible({ timeout: 60_000 })
+  const open = line.getByTestId('sell-line-open')
+  if ((await open.getAttribute('aria-expanded')) !== 'true') await open.click()
+  await expect(line.getByTestId('sell-line-amount')).toBeVisible()
+  return line
+}
+
+/** The good's Prices press on her hold: its line's where she lies; at another city (her hold is the Sell face's rows) the bill's of
+ *  the good's row, opened. */
+async function holdPricesPress(page: Page, code: string): Promise<Locator> {
+  await openHold(page)
+  const board = page.getByTestId('desk-trade').getByTestId('trade-board')
+  if ((await board.getAttribute('data-docked')) === 'true') return (await holdGood(page, code)).getByTestId('cargo-prices')
+  const row = page.getByTestId('desk-trade').locator(`[data-testid="trade-good"][data-good="${code}"]`)
+  await expect(row).toBeVisible({ timeout: 60_000 })
+  if ((await row.getAttribute('data-on')) === null) await row.click()
+  await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', code, { timeout: 60_000 })
+  return page.getByTestId('bill-prices')
 }
 
 /** The Prices table of a good in her hold, open and answered, nearest city first (where she lies, then the rest). */
 export async function holdPrices(page: Page, code: string): Promise<Locator> {
-  const block = await holdGood(page, code)
-  await block.getByTestId('cargo-prices').click()
+  await (await holdPricesPress(page, code)).click()
   const table = page.getByTestId('prices-panel').getByTestId('price-table')
   await expect(table).toHaveAttribute('data-ready', 'true', { timeout: 120_000 })
   await expect(table).toHaveAttribute('data-good', code)
