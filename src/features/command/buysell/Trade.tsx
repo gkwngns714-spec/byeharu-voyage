@@ -65,6 +65,7 @@ import { UsualPct } from './UsualPct'
 import { useTradeCity } from './tradeCity'
 import { TradeStatus } from './TradeStatus'
 import { TradeToast } from '../../../live/TradeToast'
+import { useFirstCargo } from '../../../live/useFirstCargo'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE — THE MARKET IS A PLACE (2026-12-03, the port renewal; docs/design/renewal-2026-12-03/b-port.md, b-port.mock.html "Trade")
@@ -322,6 +323,21 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pressBest` is rebuilt every render; the fleet and the city are the dependency
   }, [fleet.id, city])
+  // HER FIRST CARGO (0569, live/useFirstCargo.ts): a new company's hold holds one good bought for her at her founding; on her first visit
+  // Trade opens ONCE on that good's best sale from her hold (the best sales' own `on_board` row: Sail & sell, its Prices on the bill), as a
+  // place pressed. Gone from her hold, or selling at no gain from here, it is let go and Trade opens as it always does.
+  const firstCargo = useFirstCargo(fleet.id)
+  const firstWant = firstCargo.want
+  useEffect(() => {
+    if (!firstWant || !here || !city || !best.view || best.view.port !== city) return
+    const sale = best.view.goods.find((g) => g.good === firstWant.good && g.basis === 'on_board')
+    firstCargo.opened(firstWant.key)
+    if (!(aboard[firstWant.good] > 0) || !sale || !sale.pays || sale.port === null) return
+    // pressed as a place is (as the hand-over from HQ is, above): after this render
+    const to = sale.port
+    queueMicrotask(() => pressPlace(to, sale.good, 'sell'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `pressPlace` is rebuilt every render; the want, the city and its sales are the dependency
+  }, [firstWant, here, city, best.view, aboard])
   // A ROUTE ASKED FOR FROM HQ: the route page opens for this fleet (RouteFold's own page)
   const routeAsk = useDeskHandoff((s) => s.route)
   const setRouteOpen = useDeskView((s) => s.setRouteOpen)

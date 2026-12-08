@@ -507,6 +507,9 @@ const TABLE = {
   // card stand on. No argument, no player id; no ledger row, no quote. Asked when the game opens, when a fleet of hers acts and after a
   // press of hers; never on the beat.
   worldNeedsMe: { schema: 'world', fn: 'needs_me', args: [] },
+  // 0569 (the gameplay plan of 2026-12-07, "First cargo, not a quest"): a new company's first cargo, bought for her at the founding.
+  // No argument, no player id; dark {on: false}. Trade asks it once, to open on that good's best sale.
+  worldFirstCargo: { schema: 'world', fn: 'first_cargo', args: [] },
   cmdSetFleetJob: {
     schema: 'cmd',
     fn: 'set_fleet_job',

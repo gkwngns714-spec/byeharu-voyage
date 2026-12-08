@@ -112,6 +112,7 @@ import type {
   ShipRole,
   FleetJobsReport,
   NeedsView,
+  FirstCargo,
   WorkerActionsView,
   WorkersView,
   CourierContractsView,
@@ -959,6 +960,12 @@ export function worldAwayReport(): Promise<RpcResult<FleetJobsReport>> {
  *  ONE read for the tab badges and the While away card (live/useNeeds.ts asks it; no screen works it out for itself). */
 export function worldNeedsMe(): Promise<RpcResult<NeedsView>> {
   return call<NeedsView>('worldNeedsMe', [])
+}
+
+/** 0569: her first cargo, bought for her when she was founded (the good, its units, what she paid, her fleet). Dark: `{on: false}`;
+ *  lit with none bought: `good` null. Where it sells best now is world.best_sales' to say. */
+export function worldFirstCargo(): Promise<RpcResult<FirstCargo>> {
+  return call<FirstCargo>('worldFirstCargo', [])
 }
 
 /** 0496: HQ's worker list: each of her fleets and her land party, her action in the one shape, her state, the served stamps of her
