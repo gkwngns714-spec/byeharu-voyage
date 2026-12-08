@@ -240,8 +240,12 @@ runs:
     # run's restore-keys find the partial entry. Every snapshot in the directory is complete by
     # construction (prefix-cache.mjs writes the tarball, then the manifest, each by rename) and is
     # proven again on load, so a cut-short run can only leave fewer of them, never a wrong one.
+    #
+    # NOT ON A WARM PR (2026-12-08, docs/CI.md "The cache budget"): prefix-cache 'required' is a PR
+    # that builds on main's caches; its ~1 GB entry would be readable by that PR alone and only
+    # crowds main's out of the 10 GB budget. Main and a cold PR ('' here) save as before.
     - name: Save the growth test's snapshots
-      if: success() && inputs.kind == 'db' && inputs.grep-invert == '' && steps.plan.outputs.planned != '0' && steps.growth.outputs.cache-hit != 'true'
+      if: success() && inputs.prefix-cache != 'required' && inputs.kind == 'db' && inputs.grep-invert == '' && steps.plan.outputs.planned != '0' && steps.growth.outputs.cache-hit != 'true'
       continue-on-error: true
       uses: actions/cache/save@v4
       with:
@@ -249,7 +253,7 @@ runs:
         key: ${{ steps.growth.outputs.cache-primary-key }}
 
     - name: Save the growth test's snapshots (a failed or cancelled run's progress)
-      if: always() && !success() && inputs.kind == 'db' && inputs.grep-invert == '' && steps.plan.outputs.planned != '0' && steps.growth.outputs.cache-primary-key != ''
+      if: always() && !success() && inputs.prefix-cache != 'required' && inputs.kind == 'db' && inputs.grep-invert == '' && steps.plan.outputs.planned != '0' && steps.growth.outputs.cache-primary-key != ''
       continue-on-error: true
       uses: actions/cache/save@v4
       with:

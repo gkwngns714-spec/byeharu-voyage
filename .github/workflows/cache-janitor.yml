@@ -1,0 +1,57 @@
+name: Cache janitor (keep main's snapshots inside the 10 GB cache)
+
+# WHY (2026-12-07 23:55 UTC): the repository's Actions cache is 10 GB, and past that GitHub evicts
+# the LEAST RECENTLY USED entry, whatever its ref. ~1 GB world-image / chain-prefix entries saved by
+# pull-request runs filled it, and the entry GitHub evicted was main's ~91 MB Supabase snapshot
+# (sbdb-*), so every PR's disposable-chain failed "no usable applied-chain snapshot". Warm PRs no
+# longer save those caches (build.yml, acceptance.yml, migrations-apply-proof.yml, the acceptance-pool
+# action); this job deletes what is left over: closed or idle pull requests' entries, old npc-on
+# handoffs, main's superseded big entries, main's Supabase snapshots past the newest four, and then
+# pull-request entries (never main's) until the cache is under a 7 GB budget.
+# scripts/ci/cache-janitor.sh holds the rules; docs/CI.md "The cache budget" states the sums.
+#
+# It runs on the default branch only (schedule and workflow_run always do), after every run of the
+# workflows that save caches, and hourly as a backstop. It is not a check on any pull request.
+
+on:
+  workflow_run:
+    workflows:
+      - "Acceptance (the whole spec suite, against a served build)"
+      - "Build (lint · typecheck · production build)"
+      - "Migrations — apply proof (PGlite gate + disposable Supabase)"
+      - "Deploy (GitHub Pages)"
+    types: [completed]
+  schedule:
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "1 = print what would be deleted, delete nothing"
+        required: false
+        default: '0'
+
+# One at a time; a newer trigger waits for the running one rather than racing its deletes.
+concurrency:
+  group: cache-janitor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write        # list and delete the repository's Actions caches
+  pull-requests: read   # is the PR that owns a cache closed?
+
+jobs:
+  janitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/cache-janitor.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Delete the caches that only crowd main's out of the budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run || '0' }}
+        run: bash scripts/ci/cache-janitor.sh

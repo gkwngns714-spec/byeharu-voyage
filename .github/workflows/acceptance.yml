@@ -313,8 +313,11 @@ jobs:
         run: npm run build
 
       # This job saves it now, not shard 1: it builds first, and every shard restores after it.
+      # ONLY MAIN, OR A COLD PR (2026-12-08, docs/CI.md "The cache budget"): a warm PR's ~1 GB entry
+      # is readable by that PR alone, and such entries filled the 10 GB cache until GitHub evicted
+      # main's Supabase snapshot. A warm PR's shards restore main's entry and apply the PR's own files.
       - name: Save the pre-built world image
-        if: env.NEEDED == 'true' && steps.world.outputs.cache-hit != 'true'
+        if: env.NEEDED == 'true' && steps.world.outputs.cache-hit != 'true' && (github.event_name != 'pull_request' || needs.select.outputs.cold == 'true')
         uses: actions/cache/save@v4
         with:
           path: node_modules/.cache/byeharu-world-image
