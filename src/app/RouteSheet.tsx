@@ -11,6 +11,7 @@ import { portNameOf, useWorld } from '../live/worldStore'
 import { shutWord } from '../features/map/routeWords'
 import { useRouteSeed, useRouteSheet } from '../features/map/routeSeed'
 import { useRouteBuilder } from '../features/map/useRouteBuilder'
+import { SendBody } from './SendBody'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ROUTE SHEET — a planned trip shown on a map WHERE IT WAS CHOSEN, never on another tab (owner, 2026-12-01: *"when assigning
@@ -24,9 +25,26 @@ import { useRouteBuilder } from '../features/map/useRouteBuilder'
 // the chart every tab draws with: her fleet, the trip's courses dashed, "Now" and each stop numbered. "Edit on map" is the one way
 // on to the Map tab, the same stops handed to its route builder, for a trip she wants to change stop by stop.
 
+//
+// IT IS THE ONE SEND (owner row 406, Leg 4; docs/design/ux-convenience-2026-12-07/PLAN.md "Send sheet"). A press that names one place
+// (a city's "Sail here", the Map's Send fleet) or only a fleet (the Fleets tab's Send) asks `useRouteSheet.open`, and the same sheet
+// opens in its Send form (./SendBody.tsx): fleet, city, the route, time, cost, supplies, hold, danger, what she lacks with its press,
+// and Sail / Sail & sell / Repeat. The Fleets tab's own send fold and the Map panel's own send list are deleted for it. A trip of
+// several stops handed in whole keeps the form below.
+
 export function RouteSheet() {
   const trip = useRouteSheet((s) => s.trip)
+  const send = useRouteSheet((s) => s.send)
   const close = useRouteSheet((s) => s.close)
+  const t = useT()
+  if (send)
+    return (
+      <DetailPage key={`send${send.n}`} title={t('map.sendTitle')} onClose={close} data-testid="route-sheet">
+        <div className={SHEET_COLUMN_CLASS} data-testid="send-sheet">
+          <SendBody fleetId={send.fleetId} port={send.port} at={send.at} onClose={close} />
+        </div>
+      </DetailPage>
+    )
   if (!trip) return null
   // a new trip is a new sheet, seeded afresh
   return <RouteSheetBody key={`${trip.fleetId}>${trip.stops.join(' ')}`} fleetId={trip.fleetId} stops={trip.stops} onClose={close} />
@@ -92,7 +110,7 @@ function RouteSheetBody({ fleetId, stops, onClose }: { fleetId: string; stops: r
   }
 
   return (
-    <DetailPage title={t('map.routeTitle')} word={fleet?.name} onClose={onClose} data-testid="route-sheet">
+    <DetailPage title={t('map.sendTitle')} word={fleet?.name} onClose={onClose} data-testid="route-sheet">
       <div
         className={SHEET_COLUMN_CLASS}
         data-testid="route-sheet-body"

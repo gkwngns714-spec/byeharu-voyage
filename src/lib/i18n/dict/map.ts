@@ -82,6 +82,16 @@ export const mapDict = defineDict({
     nothingLies: { one: 'Already at {dest}.', other: 'Already at {dest}.' },
     nothingAll: 'All fleets at or bound for {dest}.',
     sendFleet: 'Send fleet',
+    // owner row 406, Leg 4: the one Send sheet (src/app/SendBody.tsx)
+    sendTitle: 'Send',
+    sendTo: 'To',
+    sendChange: 'Change',
+    sendFind: 'Find city',
+    sendNoCity: 'No city',
+    sendRuns: 'Runs',
+    sendDanger: 'Danger',
+    sendDays: '{have} of {need} days',
+    sendJob: 'Start job',
     // Row 209 (docs/ROUTE_BUILDER.md): the route builder on the chart.
     setRoute: 'Set route',
     routeTitle: 'Route',

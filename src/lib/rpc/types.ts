@@ -6799,3 +6799,31 @@ export interface LandDone {
   packs?: number
   repeat?: boolean
 }
+
+/** 0566 (owner row 406, Leg 4) — one of the three fixes `cmd.make_ready` runs, in the order it runs them. */
+export type ReadyFix = 'crew' | 'supplies' | 'repair'
+
+/** 0566 — one line of `cmd.make_ready`'s answer: a fix that was due for one fleet. `ok`: it went through (or, on a dry run, would),
+ *  with the verb's own `cost` and figures (`hired` hands; `endurance_days` after the casks are full; `sim_hours` in the yard).
+ *  Not `ok`: `refusal` says why (the purse, no yard, no hands to be had), read by the one refusal reader. A fix not due is no line. */
+export interface ReadyLine {
+  fleet_id: string
+  fleet: string
+  fix: ReadyFix
+  ok: boolean
+  cost: number | null
+  refusal: import('./result').Refusal | null
+  hired?: number
+  endurance_days?: number
+  sim_hours?: number
+}
+
+/** 0566 — `cmd.make_ready`'s answer: the bill (`dry`) or what was paid. `fleets`: how many of her fleets in port it looked at;
+ *  `total`: the sum of the `ok` lines' costs; `purse`: before, and after those lines. */
+export interface MakeReady {
+  dry: boolean
+  fleets: number
+  lines: ReadyLine[]
+  total: number
+  purse: { before: number; after: number }
+}

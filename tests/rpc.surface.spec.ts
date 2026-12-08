@@ -1661,6 +1661,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // A quay verb like the basket's: no player id, a fleet that is not yours refused E_NO_SUCH_FLEET. The server half lands first;
       // Trade's two faces (Sell on the hold, the Buy basket) read them next.
       'cmdTradeEach', 'cmdPreviewTradeEach',
+      // 0566 (owner row 406, Leg 4): one press makes her ready (crew, supplies, repair for one fleet or every fleet of hers in port;
+      // no player id, a fleet not hers refused E_NO_SUCH_FLEET), its dry run (the same door, p_dry), and the danger of a trip she is
+      // about to send (world.course_risk(codes), a READ). Landed WITH the faces that call them (src/live/MakeReady.tsx, the Send sheet).
+      'cmdMakeReady', 'cmdPreviewMakeReady', 'worldCourseRisk',
       // Pin moved deliberately 2026-11-24 with migration 0496 (the workers and their actions): world.workers() - no argument, no player
       // id; her fleets and land party, each with her action in the one shape. world.actions(worker) - a row's id; only what the doors
       // would take, priced by the server's own quotes. Both READS. The server lands first: the HQ worker list (H1) hooks them up after.
