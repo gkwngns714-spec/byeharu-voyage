@@ -7,6 +7,7 @@ import type { FleetView } from '../../../lib/rpc'
 import { seaWallOf } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { BargainPress } from './BargainPress'
+import { taxShareWords } from '../../../domain/order'
 import { billMoney as money, billSigned as signed, purseMove, soldSum } from './billRules'
 import { BillLine, HoldAfter } from './faceParts'
 import { UsualPct } from './UsualPct'
@@ -45,6 +46,11 @@ export function SellBill({ fleet, sheet }: { fleet: FleetView; sheet: SellSheet 
     const n = soldSum(r, key)
     return n === null ? null : signed(-n)
   }
+  // 0565, "Tax 12%": the tax's share of the profit it is charged on, both served (each sold line's `tax` and `profit`, as
+  // `cmd.do_sell` answered them; a line sold at a loss is charged none, so only the gains are its base)
+  const taxed = (r?.lines ?? []).filter((l) => l.side === 'sell')
+  const taxBase = taxed.length > 0 && taxed.every((l) => l.profit !== null) ? taxed.reduce((n, l) => n + Math.max(0, l.profit ?? 0), 0) : null
+  const taxPct = taxShareWords(soldSum(r, 'tax'), taxBase)
   // its own words with nothing ticked too ("Sell 0 goods"): the face's switch already reads "Sell" (one label, one control)
   const label = sheet.all ? t('desk.sellAll') : t('desk.sellGoods', { n: formatInt(lines.length), count: lines.length })
   return (
@@ -59,7 +65,7 @@ export function SellBill({ fleet, sheet }: { fleet: FleetView; sheet: SellSheet 
           dim={preview.pending}
           data-testid="sell-bill-profit"
         />
-        <BillLine label={t('desk.tax')} value={cut('tax')} waiting={waiting} dim={preview.pending} data-testid="sell-bill-tax" />
+        <BillLine label={taxPct ? `${t('desk.tax')} ${taxPct}` : t('desk.tax')} value={cut('tax')} waiting={waiting} dim={preview.pending} data-testid="sell-bill-tax" />
         <BillLine label={t('desk.wages')} value={cut('wages')} waiting={waiting} dim={preview.pending} data-testid="sell-bill-wages" />
         <BillLine label={t('desk.dockFee')} value={cut('dock_fee')} waiting={waiting} dim={preview.pending} data-testid="sell-bill-dock" />
         <BillLine label={t('desk.youGet')} value={r ? money(purseMove(r)) : null} total waiting={waiting} dim={preview.pending} data-testid="sell-bill-total" />

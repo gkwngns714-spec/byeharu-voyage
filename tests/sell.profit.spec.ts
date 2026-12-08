@@ -114,6 +114,8 @@ for (const { locale, lang } of LANGS) {
         // Paid is the cargo's served basis (FleetView.cargo_basis): Your cargo prints the same figure a unit
         const each = Number(await line.getByTestId('sell-line-paid').getAttribute('data-each'))
         expect(each, 'Paid a unit is not a price').toBeGreaterThan(0)
+        // 0565: a tax on the sale says its share of the profit before the press, "Tax 12%"
+        if (/[1-9]/.test(await page.getByTestId('sell-bill-tax').locator('[data-figure]').innerText())) await expect(page.getByTestId('sell-bill-tax')).toContainText(/[\d.]+%/)
         // nothing scrolls sideways
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 
