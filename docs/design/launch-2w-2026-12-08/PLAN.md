@@ -12,6 +12,7 @@ once is untested. The owner agreed: cut it down and ship.
 - The loop: buy -> sail -> sell -> profit -> buy a second fleet (the yard sells a crewed Barca as a new fleet, ~25,000, since 0556).
 - Five screens: HQ, Trade, Cargo, Map, Fleets (Cargo is live since 12-07 and the owner chose it as its own tab).
 - The Trading level and its level-up card (it opens fleet rooms).
+- **Weekly prices and route planning (owner row 411):** Best move is removed; prices change once a week; a weekly price board and the route builder are how a player decides. Within the week a city's purse and stock still cap trades (decided by default).
 - The convenience legs already live (Cargo, seen prices, basket, one Send, Needs-you badges, Find) stay IN.
 
 ## What is OUT (hidden, NOT deleted)
@@ -25,8 +26,9 @@ each comes back later, one at a time, after launch.
 1. **Launch list.** Hide everything OUT. A new player sees only the four screens.
 2. **CI fast gate.** On a PR: typecheck + the specs the change touches, under 10 min. The full suite runs
    nightly, not per PR.
-3. **First 10 minutes.** A guided first voyage on screen: "Buy wine in Lisbon -> sail to London -> sell ->
-   you made X." Then "buy your second fleet." Each step says what to press.
+3. **First 10 minutes.** A guided first week: read the week's prices, plan a route (e.g. wine Lisbon -> London),
+   sail it, see the profit, then "buy your second fleet." Each step says what to press. No Best move card (row 411).
+3b. **Weekly prices.** Remove Best move; move prices once a week; build the weekly price board (row 411).
 4. **Speed.** Measure on a phone from the real URL: first screen, HQ, Trade. Fix the slowest reads first
    (known: hq_board, good_board, market).
 
