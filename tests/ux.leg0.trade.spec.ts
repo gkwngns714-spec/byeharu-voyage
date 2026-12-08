@@ -183,9 +183,10 @@ for (const size of SIZES) {
         await expect(bill.getByTestId('good-detail-aboard')).toHaveText(/2$/, { timeout: 60_000 })
         await page.getByTestId('trade-hold').evaluate((e) => e.scrollIntoView({ block: 'center' }))
         await page.getByTestId('trade-hold').click()
-        const place = page.locator('[data-testid="cargo-place"]').first()
+        // (2026-12-07, Leg 3: the hold's "Here" line is the good's own Sell press, where she lies)
+        const place = page.locator('[data-testid="cargo-sell"]').first()
         await expect(place).toBeVisible({ timeout: 60_000 })
-        await expect(place, 'the first place of her cargo is not where she lies').toHaveText(/Here/)
+        await expect(place, 'the Sell of her cargo is not offered').toHaveText('Sell')
         await place.click()
 
         // P2: the good's row, its amount and Sell are on the glass

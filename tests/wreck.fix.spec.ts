@@ -44,7 +44,7 @@ test('her cargo is landed where she lies: docked, or a wreck with a ship in a po
   // the sell faces read it, not DOCKED alone
   expect(src('app/HqSheet.tsx')).toContain('const here = cargoPort(fleet) === city')
   expect(src('features/command/buysell/tradeCity.ts')).toContain('cargoPort(fleet)')
-  expect(src('features/command/buysell/CargoBest.tsx')).toContain('cargoPort(fleet)')
+  expect(src('features/command/buysell/HoldGoods.tsx')).toContain('cargoPort(fleet)')
 })
 
 test("the day's limit, spent, reads as what happened; a limit partly left keeps the server's figures", () => {

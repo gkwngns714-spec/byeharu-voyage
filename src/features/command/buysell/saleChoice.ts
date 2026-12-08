@@ -11,7 +11,7 @@ import type { BoardSellRow, GoodBoard } from '../../../lib/rpc'
 // EVERY FIGURE IS SERVED, AND FROM ONE READ: the three are rows of the trip's own board (world.good_board, from the buy
 // city, for the units the sheet holds — useTripBoard.ts), the very read whose row the sheet prints as its profit, time,
 // wages and fees. So a row pressed is the same trip to that city at the same units, and the sheet's profit is the row's
-// to the coin. Nothing is priced, added or divided here: this only PICKS rows, by the served figures, as CargoBest does.
+// to the coin. Nothing is priced, added or divided here: this only PICKS rows, by the served figures.
 //
 // WHICH THREE (the lead's rule, 2026-11-22 — near-and-quick against far-and-rich):
 //   1. the default — the card's sale (the server's best per day);
