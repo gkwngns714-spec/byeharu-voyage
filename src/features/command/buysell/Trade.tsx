@@ -530,7 +530,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const sortChips =
     side === 'buy' && goodsState === null ? (
       <SortChips
-        className="pb-2"
         data-testid="trade-sort"
         label={t('ui.sort')}
         options={TRADE_SORTS.map((id) => ({ id, label: t(id === 'pay' ? 'ui.sortProfit' : id === 'cheap' ? 'ui.sortCheap' : 'ui.sortName') }))}
@@ -625,7 +624,12 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           </div>
         )}
         <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
-        <PricesClock />
+        {/* THE GOODS' ORDER beside the prices' clock (K.1, tests/layout.spec.ts: under the basket's head a row of its own put the first
+            whole priced good under the fold at 390 x 844). As high on Sell, where it has no chips: the face switch never moves */}
+        <div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <PricesClock />
+          {sortChips}
+        </div>
         {faces}
         <section className="flex min-w-0 flex-col gap-3" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
           {goodsState ??
@@ -646,8 +650,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                 )}
                 {atSea}
                 {noCargo}
-                {/* the goods' order, over the goods (under the basket's head: its press stays on the first screen) */}
-                {sortChips}
                 <div className="flex min-w-0 flex-col" data-testid="trade-goods">
                   {groups.map((g) => (
                     <Fragment key={g.key}>

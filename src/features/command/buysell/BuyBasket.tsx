@@ -39,9 +39,10 @@ export function BasketHead({ fleet, basket }: { fleet: FleetView; basket: Basket
   const waiting = lines.length > 0 && r === null && preview.pending
   const refusal = basket.whole ?? preview.refusal
   return (
-    <div className="flex min-w-0 flex-col gap-3" data-testid="basket" data-lines={lines.length} data-goods={basket.goods.length} data-pending={preview.pending || undefined}>
+    <div className="flex min-w-0 flex-col gap-2" data-testid="basket" data-lines={lines.length} data-goods={basket.goods.length} data-pending={preview.pending || undefined}>
       <HoldAfter fleet={fleet} receipt={r} dim={preview.pending} />
-      <Paper label={t('desk.basket')} className="gap-1! p-3!">
+      {/* kept tight: on a phone a whole priced good stands above the fold under this head (K.1, tests/layout.spec.ts) */}
+      <Paper label={t('desk.basket')} className="gap-1! px-3! py-2!">
         {basket.goods.length === 0 ? (
           <BillLine label={t('desk.basketEmpty')} value={null} data-testid="basket-empty" />
         ) : (
