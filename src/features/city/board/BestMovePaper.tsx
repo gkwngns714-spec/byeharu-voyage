@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { SmallPaperChart } from '../../../chart'
-import { Button, Crate, DEAD_INK_CLASS, FOLD, FoldMark, FigurePair, Icon, Note, Paper, Skeleton, useWide, type IconName } from '../../../components/ui'
+import { Button, Crate, DEAD_INK_CLASS, FOLD, FoldMark, FigurePair, Icon, Note, Paper, Skeleton, Wait, useWide, type IconName } from '../../../components/ui'
 import { planLines } from '../../../domain/plan'
 import { formatInt, formatRealShort } from '../../../lib/format'
 import { signed } from './rateLines'
@@ -340,7 +340,7 @@ function NextStep({ head, ducats, idle, port, unfit }: { head: React.ReactNode; 
       )}
       <div className="flex min-w-0 flex-col gap-3">
         {head}
-        <FigurePair label={t('hq.purse')} value={ducats === null ? '—' : formatInt(ducats)} size="figure" />
+        <FigurePair label={t('hq.purse')} value={ducats === null ? <Wait ch={6} label={t('ui.waiting')} /> : formatInt(ducats)} size="figure" />
         {idle && <FigurePair label={t('hq.hold')} value={`${Math.round(idle.free_hold)}`} unit={t('ui.unitTons')} size="figure" />}
         {/* 0552: why no trip is offered her: the sail's own refusal, as the server serves it (her crew aboard over what they need) */}
         {unfit && (

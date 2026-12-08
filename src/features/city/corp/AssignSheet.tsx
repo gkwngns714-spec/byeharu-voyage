@@ -466,7 +466,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
             <p className="mb-1 min-h-[1lh] text-t-caption tabular-nums text-ink-muted" data-testid="corp-assign-first-buy" data-coin={firstBuy ?? undefined}>
               {firstBuy !== null ? t('needs.firstBuy', { coin: formatDucats(firstBuy) }) : ''}
             </p>
-            <Button variant="primary" className="w-full" busy={pending} disabled={pending || !ready} onClick={() => void send()} data-testid="corp-assign-go" data-end={mode === 'fixed' ? end : undefined} data-times={times ?? undefined}>
+            <Button variant="primary" className="w-full" busy={pending} disabled={pending || !ready} onClick={() => void send()} data-testid="corp-assign-go" data-confirm="" data-end={mode === 'fixed' ? end : undefined} data-times={times ?? undefined}>
               {t('corp.assign')}
             </Button>
           </>
@@ -623,7 +623,7 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
           )
         }
         press={
-          <Button variant="primary" className="w-full" busy={busy} disabled={busy || !job || view.closed !== null} onClick={send} data-testid="corp-assign-go">
+          <Button variant="primary" className="w-full" busy={busy} disabled={busy || !job || view.closed !== null} onClick={send} data-testid="corp-assign-go" data-confirm="">
             {t('corp.assign')}
           </Button>
         }

@@ -85,7 +85,7 @@ export function RouteBar({
     return {
       from: leg.from ?? (i === 0 ? route.start : null),
       to: leg.to,
-      days: s?.days != null ? formatVoyageDays(s.days) : '—',
+      days: s?.days != null ? formatVoyageDays(s.days) : null,
       tag: s?.shut ? shutWord(t, s) : null,
       pending,
     }
