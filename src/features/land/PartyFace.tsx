@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bar, Button, Countdown, Crate, DeskBlock, Empty, Figure, FigurePair, Hairline, JETTY_CARD_CLASS, Note, PageSplit, Plate, Row, Segmented } from '../../components/ui'
+import { Bar, Button, Countdown, Crate, DeskBlock, Empty, Figure, FigurePair, Hairline, JETTY_CARD_CLASS, Note, PageSplit, Plate, Row, Segmented, SPLIT_ROW_CLASS } from '../../components/ui'
 import { formatDucats, formatInt } from '../../lib/format'
 import { properName, useLocale, useT } from '../../lib/i18n'
 import { cmdLandCollect, cmdLandHome, cmdLandPack, cmdLandRepeat, cmdLandTool, type LandDone, type LandView, type Refusal } from '../../lib/rpc'
@@ -122,7 +122,7 @@ export function PartyFace({ v }: { v: Lit }) {
           {[waits > 0 ? `${formatInt(waits)} ${goodName(p.good ?? p.waiting_good)}` : '', foundWord(p.found_waiting, goodName)].filter(Boolean).join(' · ')}
         </p>
         <Hairline />
-        <div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className={SPLIT_ROW_CLASS}>
           <span className="text-t-label font-semibold text-ink-muted">{t('land.repeat')}</span>
           <span data-testid="land-repeat" data-on={p.repeat ? 'true' : 'false'}>
             <Segmented<'on' | 'off'>

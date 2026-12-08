@@ -14,6 +14,7 @@ import {
   masteredTone,
   Note,
   Skeleton,
+  SPLIT_ROW_CLASS,
   SortChips,
   scrollRegionClass,
   useSortChoice,
@@ -626,7 +627,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         <CityChips fleet={fleet.id} home={home} city={city} onCity={pressCity} />
         {/* THE GOODS' ORDER beside the prices' clock (K.1, tests/layout.spec.ts: under the basket's head a row of its own put the first
             whole priced good under the fold at 390 x 844). As high on Sell, where it has no chips: the face switch never moves */}
-        <div className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className={SPLIT_ROW_CLASS}>
           <PricesClock />
           {sortChips}
         </div>
