@@ -556,6 +556,26 @@ export interface HullLaunched {
 /** 0556 — world.starter_fleet(port): the starter fleet's offer to this company at this harbour; `{on: false}` dark. `open`: she may
  *  buy it here now (her purse is the door's to judge); shut, `why` is the server's code (E_STARTER_TAKEN, E_NOT_FIRST, E_FLEET_MAX,
  *  E_NO_BUILDING_YARD, E_NO_HOUSE). `name` is the hull's class name, `crew` the hands she comes with. */
+/** 0569 — world.first_cargo(): the good bought for a new company at her founding (public.first_cargo_load), `{on: false}` dark. Lit,
+ *  `good` is null when none was bought (`why`: E_NO_GAIN, or the buy's refusal) or she was founded before it. `sell_at` is where it sold
+ *  best when it was bought; where it sells best NOW is world.best_sales' `on_board` row (Trade reads that). */
+export type FirstCargo =
+  | { on: false }
+  | {
+      on: true
+      good: string | null
+      name?: string
+      units?: number
+      paid?: number
+      port?: string
+      sell_at?: string
+      seconds?: number
+      profit?: number
+      fleet?: string
+      at?: string
+      why?: string
+    }
+
 export type StarterFleet =
   | { on: false }
   | { on: true; open: boolean; why: string | null; price: number; class: string; name: string; crew: number }

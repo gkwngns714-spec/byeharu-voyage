@@ -369,6 +369,16 @@ async function finishBoot(args: {
       options.companyName ?? FOUNDING_COMPANY,
       FOUNDING_NATION,
     ])
+    // 0569: HER FIRST CARGO, as the sign-up door (cmd.found_house) hands it after the same founding: the chain's own load, as her
+    // (it reads her own fleet's best sales). Dark (first_cargo_enabled false, as shipped) it buys nothing; a world older than 0569 has
+    // no such function and is left as it was.
+    const load = await pg.query<{ fn: string | null }>(`select to_regprocedure('public.first_cargo_load(uuid)')::text as fn`)
+    if (load.rows[0]?.fn) {
+      await pg.transaction(async (tx) => {
+        await tx.query('select cmd.assume_identity($1)', [authUid])
+        await tx.query('select public.first_cargo_load(p.id) from public.players p where p.auth_uid = $1', [authUid])
+      })
+    }
     await pg.query('update app_local.chain set auth_uid = $1 where singleton', [authUid])
     log(`founded ${options.companyName ?? FOUNDING_COMPANY} (auth ${authUid})`)
   }
