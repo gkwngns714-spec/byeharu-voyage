@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { Bar, Card, Figure, Icon, Note, PageSplit, Row, Segmented, Sheet, Skeleton, SortChips, goodIcon, useSortChoice } from '../../components/ui'
+import { Bar, Button, Card, Figure, Icon, Note, PageSplit, Row, Segmented, Sheet, Skeleton, SortChips, goodIcon, useSortChoice } from '../../components/ui'
 import { GoodCount, GoodRow } from '../../components/goods'
 import { GoodPanel, type GoodAsk, type GoodAt } from '../../live/GoodPanel'
 import { tabWord } from '../../app/navTabs'
 import { useShellState } from '../../app/shellState'
-import { formatArrival, formatDucats, formatOfTotal, formatPrice, formatUnits, instantMs, tonsWord } from '../../lib/format'
+import { formatArrival, formatArrivalIn, formatDucats, formatOfTotal, formatPrice, formatUnits, instantMs, tonsWord } from '../../lib/format'
 import { properName, useLocale, useT } from '../../lib/i18n'
 import type { CargoFleet, CargoLine, CargoRead, CargoStorage } from '../../lib/rpc'
 import { useCargo } from '../../live/useCargo'
+import { bringHome, useJobEdits } from '../../live/useAwayReport'
+import { useBringHomeDoor, useHomeCode } from '../../live/useBringHome'
 import { useWorld } from '../../live/worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -25,6 +27,11 @@ import { useWorld } from '../../live/worldStore'
 // THE FACES: By place (one block a fleet, then one a city's Storage) and By good (one block a good, a row each place it lies).
 // A PRESS ON A GOOD opens the one good panel (live/GoodPanel.tsx: Sell, Move, Prices, Info), the slide-in panel at the
 // window's right edge. Nothing on the page moves: the panel is fixed, and on a wide glass it stands over the Worth column.
+//
+// BRING HOME (0568, owner row 408: "Bring home from any city (one-press job fetching Storage goods to HQ)"): each Storage away from her
+// home city carries ONE press, "Bring home": cmd.bring_home with no fleet named, so the server sends the nearest free fleet (a standing
+// job of kind `fetch`, one trip). Under it, the answer: which fleet went and when she arrives there, or the server's refusal in its own
+// words. Drawn only while the switch is lit (live/useBringHome.ts: no read serves bring_home_enabled, so the door is asked once).
 
 type Face = 'place' | 'good'
 
@@ -43,6 +50,10 @@ export function CargoScreen() {
   const [sort, setSort] = useSortChoice<CargoSort>('cargo', CARGO_SORTS, 'value')
   const read = useCargo()
   const v = read.view
+  // Bring home: a Storage that holds something, away from her home city (where no read names home, every one: the server says "home")
+  const home = useHomeCode()
+  const away = (s: CargoStorage) => s.port !== home && s.goods.length > 0
+  const door = useBringHomeDoor(v !== null && v.storage.some(away))
   const open = (at: GoodAt, code: string, docked: boolean) => setAsk({ at, code, action: docked ? 'move' : 'info' })
   const on = (at: GoodAt, code: string) =>
     ask !== null && ask.code === code && ask.at.kind === at.kind && (at.kind === 'fleet' ? (ask.at as { fleetId: string }).fleetId === at.fleetId : (ask.at as { portId: string }).portId === at.portId)
@@ -92,7 +103,7 @@ export function CargoScreen() {
                       <FleetBlock key={f.id} fleet={f} sort={sort} onOpen={(code) => open({ kind: 'fleet', fleetId: f.id }, code, f.alongside)} on={(code) => on({ kind: 'fleet', fleetId: f.id }, code)} />
                     ))}
                     {v.storage.map((s) => (
-                      <StorageBlock key={s.port_id} storage={s} sort={sort} onOpen={(code) => open({ kind: 'storage', portId: s.port_id }, code, true)} on={(code) => on({ kind: 'storage', portId: s.port_id }, code)} />
+                      <StorageBlock key={s.port_id} storage={s} bring={door === 'lit' && away(s)} sort={sort} onOpen={(code) => open({ kind: 'storage', portId: s.port_id }, code, true)} on={(code) => on({ kind: 'storage', portId: s.port_id }, code)} />
                     ))}
                   </>
                 ) : (
@@ -196,13 +207,63 @@ function FleetBlock({ fleet, sort, onOpen, on }: { fleet: CargoFleet; sort: Carg
   )
 }
 
-function StorageBlock({ storage, sort, onOpen, on }: { storage: CargoStorage; sort: CargoSort; onOpen: (code: string) => void; on: (code: string) => boolean }) {
+function StorageBlock({ storage, bring, sort, onOpen, on }: { storage: CargoStorage; bring: boolean; sort: CargoSort; onOpen: (code: string) => void; on: (code: string) => boolean }) {
   const t = useT()
   return (
     <Card icon="crate" title={t('cargo.storageOf', { city: storage.name })} data-testid="cargo-storage" data-port={storage.port}>
       <Room used={storage.used} cap={storage.cap} word={t('cargo.storage')} />
       <Lines goods={storage.goods} sort={sort} onOpen={onOpen} on={on} />
+      {bring && <BringHome storage={storage} />}
     </Card>
+  )
+}
+
+/** BRING HOME (0568): one press, the nearest free fleet goes; the answer under it (which fleet, when she arrives), or the refusal. */
+function BringHome({ storage }: { storage: CargoStorage }) {
+  const t = useT()
+  const { nowMs } = useShellState()
+  const key = `home:${storage.port_id}`
+  const pending = useJobEdits((s) => s.pending)
+  const refused = useJobEdits((s) => s.refused[key] ?? null)
+  const [sent, setSent] = useState<string | null>(null)
+  const fleet = useWorld((s) => (sent === null ? null : (s.fleets.find((f) => f.id === sent) ?? null)))
+  // where she is now, from the world's fleets: under way to that city (and when she arrives), under way by a harbour first, loading there
+  const said =
+    fleet === null
+      ? null
+      : fleet.voyage && fleet.voyage.to === storage.port
+        ? t('cargo.homeSails', { fleet: fleet.name, city: storage.name, when: formatArrivalIn(instantMs(fleet.voyage.eta), nowMs) })
+        : fleet.voyage
+          ? t('cargo.homeWay', { fleet: fleet.name, city: storage.name })
+          : fleet.port === storage.port
+            ? t('cargo.homeLoads', { fleet: fleet.name, city: storage.name })
+            : t('cargo.homeSoon', { fleet: fleet.name })
+  return (
+    <div className="pt-3" data-testid="cargo-bring">
+      <Button
+        variant="secondary"
+        className="w-full"
+        busy={pending === key}
+        disabled={pending !== null}
+        onClick={() => {
+          setSent(null)
+          void bringHome(storage.port_id, key).then((r) => setSent(r?.fleet ?? null))
+        }}
+        data-testid="cargo-bring-act"
+      >
+        {t('corp.home')}
+      </Button>
+      {said !== null && !refused && (
+        <Note tone="success" className="mt-2 break-words" data-testid="cargo-bring-sent" data-fleet={sent ?? undefined}>
+          {said}
+        </Note>
+      )}
+      {refused && (
+        <Note tone="danger" className="mt-2 break-words" code={refused.code} figures={refused.figures} data-testid="cargo-bring-refused">
+          {refused.sentence}
+        </Note>
+      )}
+    </div>
   )
 }
 

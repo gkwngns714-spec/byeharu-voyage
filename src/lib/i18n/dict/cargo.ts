@@ -44,6 +44,11 @@ export const cargoDict = defineDict({
     units: 'Units',
     tons: 'Tons',
     gone: 'Not here now',
+    // Bring home (0568): the answer under the press, in one plain sentence
+    homeSails: '{fleet} sails to {city}, arrives {when}',
+    homeWay: '{fleet} sails for {city}',
+    homeLoads: '{fleet} loads in {city}',
+    homeSoon: '{fleet} sets out soon',
   },
   ko: {},
 })
