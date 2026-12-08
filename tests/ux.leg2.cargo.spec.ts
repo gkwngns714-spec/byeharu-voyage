@@ -106,7 +106,8 @@ for (const size of SIZES) {
       await buyAtHq(page, 5)
 
       // C1: the bar, and the screen's word
-      const labels = (await page.getByTestId('nav-bar').locator('a, button').allInnerTexts()).map((l) => l.trim())
+      // a cell's word, without the count a "needs you" badge draws on its glyph (0567, app/NavBar.tsx): '2 Fleets' reads Fleets
+      const labels = (await page.getByTestId('nav-bar').locator('a, button').allInnerTexts()).map((l) => l.trim().replace(/^\d+\+?\s*/, ''))
       expect(labels).toEqual(phone ? ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'] : ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'You', 'Stats', 'Menu'])
       await page.getByTestId('nav-cell-/cargo').click()
       const tab = page.getByTestId('cargo')
@@ -250,15 +251,16 @@ for (const size of SIZES) {
           if (waits) await expect(bar.getByTestId('nav-cell-cabin').locator('[data-nav-badge]')).toHaveCount(1, { timeout: 60_000 })
           await bar.getByTestId('nav-cell-cabin').click()
           const tile = page.getByTestId('nav-group-panel').locator('a[href$="/land"]')
-          await expect(tile).toHaveText('Land')
+          await expect(tile).toHaveText(/^(\d+\+?)?\s*Land$/) // its word, after the badge's count when one waits
           if (waits) {
-            await expect(tile.locator('[data-nav-badge]')).toHaveAttribute('aria-label', 'Collect waits', { timeout: 60_000 })
+            // the Land's dot is the one "needs you" badge (world.needs_me's `collect`, 0567; app/NavBar.tsx), said with its count
+            await expect(tile.locator('[data-nav-badge]')).toHaveAttribute('aria-label', /needs? you/, { timeout: 60_000 })
             await page.screenshot({ path: `${SHOTS}/${size.width}-7-land-in-menu.png` })
           }
+          else await expect(tile.locator('[data-nav-badge]')).toHaveCount(0)
           await tile.click()
           await expect(page.getByTestId('land')).toBeVisible({ timeout: 60_000 })
           await expect(page.getByTestId('land-party')).toBeVisible({ timeout: 90_000 })
-          await expect(bar.locator('[data-nav-badge]')).toHaveCount(dots)
         } else {
           await expect(bar.getByTestId('nav-cell-/land')).toBeVisible()
           if (waits) {
@@ -267,7 +269,8 @@ for (const size of SIZES) {
           }
           await bar.getByTestId('nav-cell-/land').click()
           await expect(page.getByTestId('land-party')).toBeVisible({ timeout: 90_000 })
-          await expect(bar.locator('[data-nav-badge]')).toHaveCount(dots)
+          // the Land's own cell: other tabs may wear their own "needs you" (an idle fleet on Fleets), so only the Land's is counted
+          await expect(bar.getByTestId('nav-cell-/land').locator('[data-nav-badge]')).toHaveCount(dots)
         }
       })
     }

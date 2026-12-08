@@ -15,7 +15,8 @@ import { useWorld } from '../../../live/worldStore'
 import { RoleControl } from '../board/RoleControl'
 import { WorkerFixButton } from '../../../live/FixButton'
 import { JobSettings } from './JobSettings'
-import { showWorkerRow, useJobSaid } from './jobSaid'
+import { showWorkerRow } from './jobSaid'
+import { useJobSaid } from '../../../live/jobSaid'
 import { draftOf, settingsOf, type JobSettingsDraft } from './settingsDraft'
 import { ChoiceRow, FoldPress, Foot, FootLine, Step } from './assignParts'
 import { RoundAssign } from './RoundAssign'
@@ -230,18 +231,18 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
   const refusal = !pending && tried === choice ? refused : null
   const send = async () => {
     let ok = false
-    if (mode === 'near' && near?.job) ok = await setFleetJob(fleet.id, near.job.kind, near.job.params as FleetJobParams, key)
-    else if (mode === 'best' && best?.job) ok = await setFleetJob(fleet.id, best.job.kind, best.job.params as FleetJobParams, key)
-    else if (mode === 'haul') ok = await setFleetJob(fleet.id, 'land', {}, key)
+    // said in one line by the door (live/jobSaid.ts): changed when she had a job, with the run's served coin an hour
+    const changed = jobs?.get(fleet.id) != null
+    if (mode === 'near' && near?.job) ok = await setFleetJob(fleet.id, near.job.kind, near.job.params as FleetJobParams, key, { changed })
+    else if (mode === 'best' && best?.job) ok = await setFleetJob(fleet.id, best.job.kind, best.job.params as FleetJobParams, key, { changed })
+    else if (mode === 'haul') ok = await setFleetJob(fleet.id, 'land', {}, key, { changed })
     else if (option?.job) {
       // the served job as it stands; a count rides only when she chose one (0492), and a counted sale names its end
       const counted = times === null ? {} : end === 'store' ? { times } : { end, times }
-      ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted, ...settings }, key)
+      ok = await setFleetJob(fleet.id, option.job.kind, { ...(option.job.params as FleetJobParams), ...counted, ...settings }, key, { changed, perHour: rate })
     }
     if (ok) {
-      // said in one line, and her row is where the view lands (jobSaid.ts). The line does not name her: her own row, brought onto the
-      // glass under it, does, and HQ says a fleet's name once (tests/hq.join.spec.ts)
-      useJobSaid.getState().say(t('corp.jobSet'))
+      // said in one line by the door itself (live/jobSaid.ts, over the glass, outside the page), and her row is where the view lands
       stepBack()
       return showWorkerRow(fleet.id)
     }
@@ -257,6 +258,8 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
   // the bills, each the served option's own figures (billOf.ts): the run picked, and the sale the Best run would take now
   const optionBill = option ? billOfOption(option, rate) : null
   const bestBill = best ? billOfOption(best, null) : null
+  // the first purchase the job she is about to set makes by itself: the picked run's buy, or the buy of the sale the Best run takes now
+  const firstBuy = mode === 'fixed' ? (option && option.inputs.coin > 0 ? option.inputs.coin : null) : mode === 'best' ? (bestBill?.buy ?? null) : null
 
   return (
     <div data-testid="corp-assign-sea" data-fleet={fleet.id} data-home-open={countOpen} data-at={view.at ?? undefined} data-options={view.options.length}>
@@ -457,9 +460,16 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
           ) : null
         }
         press={
-          <Button variant="primary" className="w-full" busy={pending} disabled={pending || !ready} onClick={() => void send()} data-testid="corp-assign-go" data-confirm="" data-end={mode === 'fixed' ? end : undefined} data-times={times ?? undefined}>
-            {t('corp.assign')}
-          </Button>
+          <>
+            {/* WHAT THE JOB SPENDS BY ITSELF FIRST (owner row 406, Leg 5: a Best run spent 16,947 without asking): the first purchase of the
+                run she is about to set, the served figure of its bill. The line's room always stands, so the press under it never moves. */}
+            <p className="mb-1 min-h-[1lh] text-t-caption tabular-nums text-ink-muted" data-testid="corp-assign-first-buy" data-coin={firstBuy ?? undefined}>
+              {firstBuy !== null ? t('needs.firstBuy', { coin: formatDucats(firstBuy) }) : ''}
+            </p>
+            <Button variant="primary" className="w-full" busy={pending} disabled={pending || !ready} onClick={() => void send()} data-testid="corp-assign-go" data-confirm="" data-end={mode === 'fixed' ? end : undefined} data-times={times ?? undefined}>
+              {t('corp.assign')}
+            </Button>
+          </>
         }
       />
     </div>
@@ -528,6 +538,7 @@ function LandAssign({ view, names }: { view: LitActions; names: ActionNames }) {
       if (r.ok) {
         useWorkEdits.getState().touch()
         await refresh()
+        // the party's send is not a fleet's job door: said here, on the same one line (live/jobSaid.ts)
         useJobSaid.getState().say(t('corp.jobSet'))
         stepBack()
         showWorkerRow(PARTY)
