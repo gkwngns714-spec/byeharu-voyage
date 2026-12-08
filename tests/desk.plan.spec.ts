@@ -27,6 +27,11 @@ test('a trip from a city she is not at is queued whole and stands on Trade', asy
   // 2026-12-03 (the port renewal): a good pressed at another city opens its best paying sale as a trip (Buy & sell); a good with no paying
   // sale opens the trip there alone (Sail & buy). The one-ended trip is pinned here: the first good whose row names no paying sale; with none,
   // the trip that sells, and its SELL is then the queue's last line.
+  // THE CITY'S GOODS AND THEIR SALES HAVE LANDED before they are read (since Leg 1 the goods stand before their sales are read: CI
+  // counted no good with no paying sale while the board was still empty, then opened a good whose sale did not pay)
+  await expect(face.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
+  await expect(face.locator('[data-testid="trade-good-sale"]').first()).toBeVisible({ timeout: 120_000 })
+  await page.waitForTimeout(1_000)
   const plain = face.locator('[data-testid="trade-good"][data-buy]:not(:has([data-testid="trade-good-sale"] .text-success))')
   const oneEnded = (await plain.count()) > 0
   if (oneEnded) await openGood(face, (await plain.first().getAttribute('data-good'))!, 'buy')
