@@ -503,6 +503,10 @@ const TABLE = {
   // 0481 (docs/design/hq-command-2026-11-23.md v2, standing fleet jobs): the away report's one read (dark {on: false}), and the doors that
   // give a fleet her job, take it away, and mark the report read. None takes a player id; a fleet that is not hers is refused.
   worldAwayReport: { schema: 'world', fn: 'away_report', args: [] },
+  // 0567 (owner row 406, Leg 5 "Needs you"): what needs her company now, one item each. THE ONE READ the tab badges and the While away
+  // card stand on. No argument, no player id; no ledger row, no quote. Asked when the game opens, when a fleet of hers acts and after a
+  // press of hers; never on the beat.
+  worldNeedsMe: { schema: 'world', fn: 'needs_me', args: [] },
   cmdSetFleetJob: {
     schema: 'cmd',
     fn: 'set_fleet_job',

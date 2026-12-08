@@ -1643,6 +1643,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // cmd.set_fleet_job(fleet, kind, params), cmd.clear_fleet_job(fleet), cmd.fleet_jobs_seen(); a fleet not hers refused; dark
       // E_NOT_IN_USE. Landed WITH the faces (HQ's away card, each fleet row's job and a trade card's Repeat).
       'worldAwayReport', 'cmdSetFleetJob', 'cmdClearFleetJob', 'cmdFleetJobsSeen',
+      // Pin moved deliberately 2026-12-07 with migration 0567 (what needs her is read once; owner row 406, Leg 5): world.needs_me() - no
+      // argument, no player id; one item for each thing she can act on now. A READ. Asked by live/useNeeds.ts for the tab badges and the
+      // While away card.
+      'worldNeedsMe',
       // Pin moved deliberately 2026-12-04 with migration 0544 (a job starts when pressed): cmd.start_fleet_job(fleet), no player id; a fleet not hers
       // refused; dark E_NOT_IN_USE. Called by the press that set the job (src/live/useAwayReport.ts).
       'cmdStartFleetJob',

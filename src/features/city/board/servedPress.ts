@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { cmdDeliverContract, cmdInvest, cmdLandCollect, cmdOrderHull, cmdTakeContract, type FleetView, type HqMove, type Refusal, type RpcResult } from '../../../lib/rpc'
 import { t } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
+import { askNeeds } from '../../../live/useNeeds'
 import { planLines } from '../../../domain/plan'
 import { setShipRole } from '../../../live/useShipRoles'
 
@@ -54,6 +55,8 @@ async function readBack<T>(r: Promise<RpcResult<T>>): Promise<Refusal | null> {
   // the press answers when the server has; the world read back runs behind it (owner, 2026-12-06: "i press build … nothing happens":
   // the read-back took 2-5 s on prod and the card stood pressed through it)
   void useWorld.getState().refresh()
+  // a served press may have mended what needed her (a collect): the badges' read is asked again (live/useNeeds.ts)
+  askNeeds()
   return null
 }
 

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { useShellState } from '../app/shellState'
 import { cmdSeaChoose, worldSeaChoices, type Refusal, type SeaChoicesView } from '../lib/rpc'
+import { askNeeds } from './useNeeds'
 import { useServedRead, type ServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
 
@@ -49,6 +50,8 @@ export async function chooseAtSea(choiceId: string, option: string): Promise<Ref
   const done = await cmdSeaChoose(choiceId, option)
   const refusal = done.ok ? null : done.refusal
   useSeaPicks.getState().done(choiceId, refusal)
+  // answered, the choice no longer needs her: the badges' read is asked again (live/useNeeds.ts)
+  if (refusal === null) askNeeds()
   return refusal
 }
 

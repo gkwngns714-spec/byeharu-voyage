@@ -11,6 +11,7 @@ import {
   type Refusal,
   type RpcResult,
 } from '../lib/rpc'
+import { sayJobSet, sayJobStopped } from './jobSaid'
 import { useServedRead, type ServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
 
@@ -61,8 +62,21 @@ async function press<T>(key: string, r: () => Promise<RpcResult<T>>): Promise<bo
   return done.ok
 }
 
-/** Give her fleet a standing job, and start its first run at once (0544). `key`: where its refusal stands (default her fleet's row; a card's Repeat names its own). */
-export function setFleetJob(fleetId: string, kind: FleetJobKind, params: FleetJobParams = {}, key: string = fleetId): Promise<boolean> {
+/** Give her fleet a standing job, and start its first run at once (0544). `key`: where its refusal stands (default her fleet's row; a card's Repeat names its own).
+ *  Set, it is SAID IN ONE LINE (jobSaid.ts; owner row 406, Leg 5): `said` is what the caller knows of it (she had a job: changed; the run's served coin an hour). */
+export async function setFleetJob(
+  fleetId: string,
+  kind: FleetJobKind,
+  params: FleetJobParams = {},
+  key: string = fleetId,
+  said: { changed?: boolean; perHour?: number | null } = {},
+): Promise<boolean> {
+  const ok = await setJob(fleetId, kind, params, key)
+  if (ok) sayJobSet(fleetId, kind, params, said)
+  return ok
+}
+
+function setJob(fleetId: string, kind: FleetJobKind, params: FleetJobParams, key: string): Promise<boolean> {
   return press(key, async () => {
     const set = await cmdSetFleetJob(fleetId, kind, params)
     // 0544: HER JOB STARTS WHEN SHE PRESSES, not at the server's next sweep (every 2 minutes, 60 s on average, drawn "Loading" meanwhile).
@@ -72,9 +86,11 @@ export function setFleetJob(fleetId: string, kind: FleetJobKind, params: FleetJo
   })
 }
 
-/** Take her fleet's standing job away. */
-export function clearFleetJob(fleetId: string, key: string = fleetId): Promise<boolean> {
-  return press(key, () => cmdClearFleetJob(fleetId))
+/** Take her fleet's standing job away; said in one line (jobSaid.ts). */
+export async function clearFleetJob(fleetId: string, key: string = fleetId): Promise<boolean> {
+  const ok = await press(key, () => cmdClearFleetJob(fleetId))
+  if (ok) sayJobStopped(fleetId)
+  return ok
 }
 
 /** She has read the away report. */

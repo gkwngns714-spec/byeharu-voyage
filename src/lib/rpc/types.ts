@@ -4119,6 +4119,43 @@ export type FleetJobsReport =
       parties?: AwayPartyRow[]
     }
 
+/** 0567: what an item of `world.needs_me()` is about. One a fleet at most, the first that is true in this order: stopped, waiting,
+ *  wrecked, route, cargo, idle. */
+export type NeedKind = 'stopped' | 'waiting' | 'stale' | 'wrecked' | 'route' | 'choice' | 'cargo' | 'collect' | 'shed' | 'storage' | 'idle'
+
+/** 0567: one thing she can act on now. */
+export interface NeedItem {
+  kind: NeedKind
+  /** Her fleet (every kind but collect, shed and storage). */
+  fleet?: string
+  /** The fleet's name. */
+  name?: string
+  /** The port CODE: where her fleet lies, the party's home, the full Storage's city. */
+  port?: string
+  /** stopped / waiting: the job's code; stale: its wait (low | range); route: why the game paused it; collect: cap | done; shed: E_SHED_FULL. */
+  code?: string
+  /** stopped / waiting / stale: the job's last word, the server's ("prices low"). */
+  sentence?: string
+  /** stale: when the wait began (the last time her fleet did anything: its job set, her last order, her last arrival). A job that
+   *  waits on prices longer than the knob `needs_stale_wait_minutes` (60) is stale. */
+  since?: string
+  /** cargo: the goods aboard; storage: what she keeps there; collect: the turns home; shed: the units waiting. */
+  n?: number
+  /** storage: the city's cap. */
+  cap?: number
+  /** collect / shed: the worker id (`party:<n>`). */
+  party?: string
+  /** choice: its id (the voyage's), its kind and her arrival. */
+  choice?: string
+  what?: 'storm' | 'wreck' | 'sail'
+  until?: string
+}
+
+/** `world.needs_me()` (0567). Signed out or a merchant: `{company: false, items: []}`. */
+export type NeedsView =
+  | { company: false; items: [] }
+  | { company: true; at: string; /** the least seconds between two asks when nothing of hers moved */ ask_s: number; items: NeedItem[] }
+
 /** 0496: one land party in the away report (`public.away_parties_for`): what came home while she was away and why it stands. */
 export interface AwayPartyRow {
   /** The worker id `world.actions` takes: `party:<n>`. */
