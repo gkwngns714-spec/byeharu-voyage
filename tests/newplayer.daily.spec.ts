@@ -12,7 +12,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // ═════════════════════════════════════════════════════════════════════════════════════════════════
 //
 // A brand-new company's first ten minutes, on a phone (390×844), in the LOCAL world (the served build, its PGlite image):
-//   1 found     the local world founds her at its boot, as the sign-up door does on a real server; the welcome card names her house
+//   1 found     the local world founds her at its boot, as the sign-up door does on a real server (whether the welcome card shows is recorded)
 //   2 cargo     her first cargo (0569): one good of Lisbon aboard, paid out of her 40,000
 //   3 trade     Trade opens on its sale: the Sell face, another city, that good's bill, the one press "Sail & sell"
 //   4 sell      one press sails her there and sells it; her purse ends above 40,000
