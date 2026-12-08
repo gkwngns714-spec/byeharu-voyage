@@ -1,0 +1,142 @@
+name: New company, daily (the first ten minutes, on the local world)
+
+# ══ THE DAILY NEW-COMPANY RUN (plan page row "A daily new-company test run"; owner row 402) ══════════════════════════════════
+# Once a day a brand-new company plays her first ten minutes on a phone against a served build of main: the LOCAL world (the build's
+# PGlite image, with every switch production runs lit; tests/newplayer.daily.spec.ts says which), never production, never a real
+# company. It fails loudly when a new player can no longer found, see her first cargo, open Trade on its sale, sail and sell at a
+# profit, buy a basket, send her fleet with the one Send sheet, or read the Cargo tab and the Report's log. Each step's time and the
+# purse after it are this run's job summary and its `newplayer-daily` artifact, so a slower or poorer first hour shows day to day.
+#
+# CACHES: READ ONLY. It restores main's `world-image-*` entry (the same key acceptance.yml uses) and builds with
+# BYEHARU_PREFIX_CACHE=required, so a world it cannot restore is a stated failure, never a from-zero rebuild; it saves NO cache
+# (docs/CI.md, "The cache budget", #972), and it never touches the disposable-chain `sbdb-*` or growth-house entries.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'   # 06:17 UTC daily (off the hour, when GitHub's scheduler is least crowded)
+  workflow_dispatch:
+
+concurrency:
+  group: newplayer-daily
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  newplayer:
+    name: new company, first ten minutes (390×844)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies (from the lockfile)
+        run: npm ci
+
+      - name: Restore the pre-built world image (main's entry, read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/byeharu-world-image
+          key: world-image-${{ hashFiles('supabase/migrations/*.sql') }}
+          restore-keys: world-image-
+
+      - name: Install the browser
+        run: |
+          for try in 1 2 3 4; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "::warning::browser install failed (try $try of 4); retrying"
+            sleep $((try * 30))
+            sudo apt-get update -o Acquire::Retries=3 || true
+          done
+          exit 1
+
+      - name: Build the app under test (local-PGlite mode; never from zero)
+        env:
+          BYEHARU_PREFIX_CACHE: required
+        run: npm run build
+
+      - name: Serve the build
+        run: |
+          set -euo pipefail
+          nohup npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          echo "PREVIEW_PID=$!" >> "$GITHUB_ENV"
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/byeharu-voyage/ > /dev/null; then
+              echo "served after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error title=Nothing served::vite preview never answered on 127.0.0.1:4173"
+          cat /tmp/preview.log
+          exit 1
+
+      - name: Play the first ten minutes as a new company
+        env:
+          NEWPLAYER_DAILY: '1'
+          NEWPLAYER_OUT: newplayer-daily
+          PW_DIAGNOSTICS: 'off'
+          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-results.json
+        run: npx playwright test tests/newplayer.daily.spec.ts --workers=1 --reporter=list,html,json
+
+      - name: Not skipped, not vacuous
+        if: always()
+        run: |
+          set -euo pipefail
+          test -f playwright-results.json || { echo "::error title=No JSON report::the run did not complete"; exit 1; }
+          expected=$(jq -r '.stats.expected // 0' playwright-results.json)
+          skipped=$(jq -r '.stats.skipped // 0' playwright-results.json)
+          echo "expected: $expected   skipped: $skipped"
+          [ "$expected" -eq 1 ] || { echo "::error title=The new company did not finish::$expected test(s) passed of 1 (skipped $skipped)"; exit 1; }
+
+      - name: The steps, their times and the purse (job summary)
+        if: always()
+        run: |
+          if [ -f newplayer-daily/summary.md ]; then
+            cat newplayer-daily/summary.md >> "$GITHUB_STEP_SUMMARY"
+            if [ "$(jq -r .ok newplayer-daily/run.json)" != "true" ]; then
+              echo "::error title=A new player is stuck::the first ten minutes failed at \"$(jq -r .failed newplayer-daily/run.json)\" (see the job summary and the Playwright report)"
+            fi
+          else
+            echo "### New company, first ten minutes: NO RECORD (the run never reached its first step)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newplayer-daily
+          path: newplayer-daily/
+          retention-days: 90
+
+      - name: Run it again with trace and video (only when it failed; the job stays red)
+        if: failure()
+        continue-on-error: true
+        env:
+          NEWPLAYER_DAILY: '1'
+          NEWPLAYER_OUT: newplayer-daily-retry
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-with-trace
+        run: timeout 25m npx playwright test tests/newplayer.daily.spec.ts --output=test-results-with-trace --workers=1 --reporter=list,html || true
+
+      - name: Upload the Playwright report (only when it failed)
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: newplayer-daily-report
+          path: |
+            playwright-report/
+            playwright-report-with-trace/
+            playwright-results.json
+            newplayer-daily-retry/
+          retention-days: 14
+
+      - name: Stop the preview server (always)
+        if: always()
+        run: if [ -n "${PREVIEW_PID:-}" ]; then kill "$PREVIEW_PID" 2>/dev/null || true; fi
