@@ -24,9 +24,12 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 import { call } from './backend'
-import { readManifestReceipt, readTradeEach } from './manifest'
+import { readMakeReady, readManifestReceipt, readTradeEach } from './manifest'
 import { ok, type RpcResult } from './result'
 import type {
+  HqRisk,
+  MakeReady,
+  ReadyFix,
   InnView,
   BuildingYardView,
   YardSources,
@@ -108,6 +111,7 @@ import type {
   ShipRoleSet,
   ShipRole,
   FleetJobsReport,
+  NeedsView,
   WorkerActionsView,
   WorkersView,
   CourierContractsView,
@@ -627,7 +631,7 @@ export { createCloudBackend } from './cloudBackend'
 export { RPCS, rpcLabel, localSql, namedArgs } from './catalog'
 export type { RpcName, RpcSpec } from './catalog'
 export { expectOk, fromError, fromPayload, ok, refused, sentenceCase } from './result'
-export { lineDelta, readManifestReceipt, readTradeEach } from './manifest'
+export { lineDelta, readMakeReady, readManifestReceipt, readTradeEach } from './manifest'
 export type { Refusal, RefusalFigures, RpcResult } from './result'
 export { SEA_CLOSED, readSeaWall, seaWallOf, type SeaWall } from './seaWall'
 export type * from './types'
@@ -951,6 +955,13 @@ export function worldAwayReport(): Promise<RpcResult<FleetJobsReport>> {
   return call<FleetJobsReport>('worldAwayReport', [])
 }
 
+/** 0567 (owner row 406, Leg 5): what needs her now, one item each: a job stopped or waiting on a fault of her fleet, a wreck in port, a
+ *  route the game paused, cargo landed and not sold, an idle fleet, an open choice at sea, the land party to collect, a full Storage.
+ *  ONE read for the tab badges and the While away card (live/useNeeds.ts asks it; no screen works it out for itself). */
+export function worldNeedsMe(): Promise<RpcResult<NeedsView>> {
+  return call<NeedsView>('worldNeedsMe', [])
+}
+
 /** 0496: HQ's worker list: each of her fleets and her land party, her action in the one shape, her state, the served stamps of her
  *  progress and coin and experience an hour. Asks no quote. No more than once in the served `ask_s`. */
 export function worldWorkers(): Promise<RpcResult<WorkersView>> {
@@ -1200,6 +1211,30 @@ export function worldRouteLegs(fleetId: string, legs: readonly RouteLegAsk[]): P
  *  the calls on the way, and supplies, wages and dock fees. null when the fleet is not yours. */
 export function worldTripCost(fleetId: string, legs: readonly RouteLegAsk[]): Promise<RpcResult<TripCost | null>> {
   return call<TripCost | null>('worldTripCost', [fleetId, legs])
+}
+
+/**
+ * ONE PRESS MAKES HER READY (0566, owner row 406 Leg 4): crew (the hands she is short of), supplies (full) and repair (to 100 %) for
+ * one fleet of yours at a quay, or (`fleetId` null) every fleet of yours in port, through the three existing verbs in that order.
+ * `fixes`: the ones asked, null for all three. Each fix answers on its own line: paid with its cost, or refused with its reason
+ * (the purse, no yard); a fix that is not due is no line. Refused WHOLE for a fleet not yours, a named fleet not at a quay
+ * (`E_NOT_DOCKED`) and an unknown fix word.
+ */
+export async function cmdMakeReady(fleetId: string | null, fixes: ReadyFix[] | null = null): Promise<RpcResult<MakeReady>> {
+  const r = await call<unknown>('cmdMakeReady', [fleetId, fixes, false])
+  return r.ok ? ok(readMakeReady(r.value)) : r
+}
+
+/** 0566: the same door run and rolled back by the server: the bill before the press, each line's cost or its reason. Nothing moves. */
+export async function cmdPreviewMakeReady(fleetId: string | null, fixes: ReadyFix[] | null = null): Promise<RpcResult<MakeReady>> {
+  const r = await call<unknown>('cmdPreviewMakeReady', [fleetId, fixes, true])
+  return r.ok ? ok(readMakeReady(r.value)) : r
+}
+
+/** 0566: the danger of a trip she is about to send (`world.course_risk`, the HQ board's own reading): the highest danger level
+ *  (1-5) of the waters of the harbours named (16 at most) and the richest bounty pirate there (null with none). */
+export function worldCourseRisk(codes: string[]): Promise<RpcResult<HqRisk>> {
+  return call<HqRisk>('worldCourseRisk', [codes])
 }
 
 /** What your company holds in every city (0176): the register's rows, a share's price now, the dividends. */

@@ -28,7 +28,6 @@ export const shellDict = defineDict({
     findFleets: 'Fleets',
     findPrices: 'Prices',
     findNone: 'Nothing found',
-    collectWaits: 'Collect waits',
     // the skip link, and the refusal a broken screen draws (ErrorBoundary)
     now: 'now',
     skip: 'Skip bar',

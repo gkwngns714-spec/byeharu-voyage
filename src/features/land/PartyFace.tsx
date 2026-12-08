@@ -5,6 +5,7 @@ import { properName, useLocale, useT } from '../../lib/i18n'
 import { cmdLandCollect, cmdLandHome, cmdLandPack, cmdLandRepeat, cmdLandTool, type LandDone, type LandView, type Refusal } from '../../lib/rpc'
 import { useShellState } from '../../app/shellState'
 import { portNameOf, useWorld } from '../../live/worldStore'
+import { askNeeds } from '../../live/useNeeds'
 import { foundWord, phaseWord, regionWord, siteWord } from './landWords'
 import { LandSite } from './LandSite'
 
@@ -59,6 +60,8 @@ export function PartyFace({ v }: { v: Lit }) {
     void (async () => {
       const r = await act()
       if (r.ok) {
+        // the party's press may have mended what needed her (a collect, a haul stored): the badges' read is asked again
+        askNeeds()
         const got = r.value.found
         if (got && Object.keys(got).length > 0) setFound(got)
         const gave = r.value.given_back

@@ -7,6 +7,7 @@
 // Nothing is sent: the stops arrive as a draft she can undo, and Final is still her press.
 
 import { create } from 'zustand'
+import type { LatLon } from '../../lib/geo'
 
 interface RouteSeedState {
   /** The trip not yet taken by the map. */
@@ -31,15 +32,30 @@ export const useRouteSeed = create<RouteSeedState>((set, get) => ({
 // she is on, draws the trip on a small map with the server's judgement of each leg, and sails it with the Map's own Final
 // (useRouteBuilder). Only its "Map" press goes on to the Map tab, handing the same stops to the route builder there (`plan` above).
 
+// THE ONE SEND (owner row 406, Leg 4, docs/design/ux-convenience-2026-12-07/PLAN.md "Send sheet"): the same sheet is what a city's
+// name ("Sail here"), a fleet's row (Fleets: Send) and the Map's city panel (Send fleet) open. `send` is that asking: her fleet when
+// the press names one, the city (or the point of open water) when it names one; what is not named is chosen on the sheet. A trip of
+// SEVERAL stops (Plan trip, a Deliver by way of another harbour) is `trip`, the route builder's form of the same sheet; `show` with
+// one stop is a Send to that city.
+
 interface RouteSheetState {
-  /** The trip on show; null: no sheet. */
+  /** A trip of several stops on show; null: none. */
   readonly trip: { readonly fleetId: string; readonly stops: readonly string[] } | null
+  /** The Send on show: the fleet and the place the press named (null: chosen on the sheet). `n` tells one asking from the next. */
+  readonly send: { readonly fleetId: string | null; readonly port: string | null; readonly at: LatLon | null; readonly n: number } | null
   show: (fleetId: string, stops: readonly string[]) => void
+  /** Open the Send: `port` a harbour's code, `at` a point of open water, `fleetId` her fleet; each may be left out. */
+  open: (ask: { fleetId?: string | null; port?: string | null; at?: LatLon | null }) => void
   close: () => void
 }
 
-export const useRouteSheet = create<RouteSheetState>((set) => ({
+export const useRouteSheet = create<RouteSheetState>((set, get) => ({
   trip: null,
-  show: (fleetId, stops) => set({ trip: stops.length > 0 ? { fleetId, stops: [...stops] } : null }),
-  close: () => set({ trip: null }),
+  send: null,
+  show: (fleetId, stops) => {
+    if (stops.length === 1) get().open({ fleetId, port: stops[0] })
+    else set({ send: null, trip: stops.length > 0 ? { fleetId, stops: [...stops] } : null })
+  },
+  open: ({ fleetId = null, port = null, at = null }) => set((s) => ({ trip: null, send: { fleetId, port, at, n: (s.send?.n ?? 0) + 1 } })),
+  close: () => set({ trip: null, send: null }),
 }))

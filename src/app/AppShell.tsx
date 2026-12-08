@@ -11,6 +11,8 @@ import { WelcomeCard } from './WelcomeCard'
 import { RouteSheet } from './RouteSheet'
 import { PricesPanel } from '../live/prices/PricesPanel'
 import { AwayCard } from './AwayCard'
+import { JobLine } from './JobLine'
+import { NeedsWatch } from './NeedsWatch'
 import { LaunchOffer } from './LaunchOffer'
 import { SignTheBook } from '../features/found/SignTheBook'
 import { useWorld } from '../live/worldStore'
@@ -127,6 +129,9 @@ export function AppShell() {
             {/* a sale raised a good's mastery, with no arrival card to say it (src/live/MasteryUp.tsx, roadmap slice 11) */}
             <MasteryToast />
             <AwayCard />
+            {/* what needs her: the one asker of the read the badges and the While away card draw (NeedsWatch.tsx), and a job's one line (JobLine.tsx) */}
+            <NeedsWatch />
+            <JobLine />
             {/* a hull joined her fleet: its own fleet on her best route, or stay (LaunchOffer.tsx, the roadmap's slice 6) */}
             <LaunchOffer />
             <WelcomeCard />

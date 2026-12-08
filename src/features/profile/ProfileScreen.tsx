@@ -1,3 +1,4 @@
+import { NotifySwitch } from './NotifySwitch'
 import { useState } from 'react'
 import { Button, Clip, DeskBlock, Facts, Icon, LanguageSwitch, Note, PageSplit, Paper, Row, Sheet } from '../../components/ui'
 import { cmdChangeCountry, type Refusal } from '../../lib/rpc'
@@ -68,6 +69,8 @@ export function ProfileScreen() {
             <DeskBlock title={t('common.language')} data-testid="profile-language">
               <LanguageSwitch className="w-fit" />
             </DeskBlock>
+
+            <NotifySwitch />
 
             <DeskBlock data-testid="profile-account">
               {authMode === 'local' ? (

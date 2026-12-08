@@ -1643,6 +1643,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // cmd.set_fleet_job(fleet, kind, params), cmd.clear_fleet_job(fleet), cmd.fleet_jobs_seen(); a fleet not hers refused; dark
       // E_NOT_IN_USE. Landed WITH the faces (HQ's away card, each fleet row's job and a trade card's Repeat).
       'worldAwayReport', 'cmdSetFleetJob', 'cmdClearFleetJob', 'cmdFleetJobsSeen',
+      // Pin moved deliberately 2026-12-07 with migration 0567 (what needs her is read once; owner row 406, Leg 5): world.needs_me() - no
+      // argument, no player id; one item for each thing she can act on now. A READ. Asked by live/useNeeds.ts for the tab badges and the
+      // While away card.
+      'worldNeedsMe',
       // Pin moved deliberately 2026-12-04 with migration 0544 (a job starts when pressed): cmd.start_fleet_job(fleet), no player id; a fleet not hers
       // refused; dark E_NOT_IN_USE. Called by the press that set the job (src/live/useAwayReport.ts).
       'cmdStartFleetJob',
@@ -1657,6 +1661,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // A quay verb like the basket's: no player id, a fleet that is not yours refused E_NO_SUCH_FLEET. The server half lands first;
       // Trade's two faces (Sell on the hold, the Buy basket) read them next.
       'cmdTradeEach', 'cmdPreviewTradeEach',
+      // 0566 (owner row 406, Leg 4): one press makes her ready (crew, supplies, repair for one fleet or every fleet of hers in port;
+      // no player id, a fleet not hers refused E_NO_SUCH_FLEET), its dry run (the same door, p_dry), and the danger of a trip she is
+      // about to send (world.course_risk(codes), a READ). Landed WITH the faces that call them (src/live/MakeReady.tsx, the Send sheet).
+      'cmdMakeReady', 'cmdPreviewMakeReady', 'worldCourseRisk',
       // Pin moved deliberately 2026-12-08 with migration 0568 (a city's Storage comes home at one press; owner row 408): cmd.bring_home(port,
       // fleet) - no player id; fleet null = her nearest free fleet. Dark behind bring_home_enabled. The Cargo tab's press is its own PR.
       'cmdBringHome',
