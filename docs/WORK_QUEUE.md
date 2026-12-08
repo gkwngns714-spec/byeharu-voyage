@@ -23,6 +23,8 @@ This block is the current state. The hand-off blocks further down (2026-11-13 an
 8. `sea-asks-more`, section 3: hull and gear figures and the reachability proof first; dark.
 `hq-cities`: build dark, numbers are the owner's (R2). Every deploy rule, gate and after-check in CLAUDE.md stands. Anything marked default or PROPOSED: build it as data, say "decided by default".
 
+**2026-12-08 10:45 UTC.** #977 merged: daily new-company run (.github/workflows/newplayer-daily.yml, 06:17 UTC + dispatch, local world only; DARK list in tests/newplayer.daily.spec.ts must track prod's dark switches) + welcome card fix for first cargo. first_cargo +30 check clean. Main: f37e54e red on ux.leg2.cargo flake (passed on retry), shard re-run. No open PRs from this PC.
+
 **2026-12-08 09:05 UTC, PROD HEAD 0569.** 0568 Worth (sale value) + Bring home LIVE, `bring_home_enabled` lit 07:13 (after-checks +1/+30 clean); 0569 first cargo LIVE (#974), `first_cargo_enabled` lit 09:02 (+1 clean; +30 due 09:33). Client: #975 Cargo Bring home press, #976 Menu Log out. Main green on 0568. Rows 408/409 LIVE. Next on the plan page: a daily new-company test run.
 
 **2026-12-08 06:45 UTC.** #965 Trade faces merged (1041a82; main run: bestSale flake only). #971 0568 Worth + Bring home: green bar a yard.plan timeout flake (re-running); it also fixes main's Needs-you badge box overflowing the nav at 320/390 (land.party). Next: #974 0569 first cargo (dark `first_cargo_enabled`), deploy after 0568, then light.
