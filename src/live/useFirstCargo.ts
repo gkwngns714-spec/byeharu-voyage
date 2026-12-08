@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { worldFirstCargo, type FirstCargo } from '../lib/rpc'
 import { SESSION_MS } from '../store/resourceCache'
 import { useServedRead } from './useServedRead'
+import { useWorld } from './worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HER FIRST CARGO (0569; the gameplay plan of 2026-12-07, "First cargo, not a quest")
@@ -49,4 +50,13 @@ export function useFirstCargo(fleetId: string): { want: { key: string; good: str
   const key = view && view.on && view.good && view.fleet === fleetId ? `${view.fleet}:${view.at ?? ''}` : null
   const want = key && view && view.on && view.good && !done[key] ? { key, good: view.good } : null
   return { want, opened: mark }
+}
+
+/** WHAT HER FIRST CARGO COST, while it is lit and she was founded with one (else null): the served record's `paid`, the sum of her one
+ *  BUY ledger row (0569's self-assert). The welcome card (app/WelcomeCard.tsx) reads it: a company whose only trade is that buy has not
+ *  traded yet. Asked once a session, for her company. */
+export function useFirstCargoPaid(): number | null {
+  const company = useWorld((s) => s.player?.id ?? null)
+  const { view } = useServedRead<FirstCargo>(company, () => worldFirstCargo(), { name: 'worldFirstCargo', trigger: 0, freshMs: SESSION_MS })
+  return view && view.on && view.good && typeof view.paid === 'number' ? view.paid : null
 }

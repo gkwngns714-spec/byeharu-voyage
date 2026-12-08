@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bar, Button, HarbourScene, Icon, Paper, fleetHullsOf, glassBesideRailClass } from '../components/ui'
+import { useFirstCargoPaid } from '../live/useFirstCargo'
 import { useSecondShipGoal } from '../live/useSecondShipGoal'
 import { gameTimeOfDayMs, gameToday } from '../lib/format'
 import { useT } from '../lib/i18n'
@@ -15,6 +16,10 @@ import { HOME_TAB } from './navTabs'
 //
 // WHO SEES IT, decided by default: a company that has NEVER TRADED, read from the served `fame.turnover` (the ledger's turnover
 // on completed buys and sells; 0 until her first trade), on the Trade tab, where the first press is. Her first trade ends it.
+// HER FIRST CARGO (0569, lit on production 2026-12-08): a company founded with one good aboard has one BUY on her ledger at her
+// founding, so her turnover is that buy's sum, not 0. She has still never traded herself: while her turnover is exactly what the
+// served first cargo cost (`useFirstCargoPaid`), she is fresh, and the first press the card names is the one Trade opens on for her,
+// Sail & sell. Her first sale ends it, as before. (Found by the daily new-company run, tests/newplayer.daily.spec.ts.)
 // CLOSED ONCE, KEPT: Start writes a mark in this browser (localStorage, wrapped: blocked storage only means the card may come back
 // on the next load). The year is the top bar's own clock (`gameToday`), the city the one her fleet lies at; nothing is invented.
 //
@@ -67,7 +72,10 @@ export function WelcomeCard() {
   const { nowMs } = useShellState()
   const [closed, setClosed] = useState(seen)
   const ready = useWorld((s) => s.phase === 'ready')
-  const fresh = useWorld((s) => s.player?.fame?.turnover === 0)
+  const turnover = useWorld((s) => s.player?.fame?.turnover ?? null)
+  const cargoPaid = useFirstCargoPaid()
+  const cargo = cargoPaid !== null && turnover !== null && turnover > 0 && Math.round(turnover) === Math.round(cargoPaid)
+  const fresh = turnover === 0 || cargo
   const fleet = useWorld((s) => s.fleets.find((f) => f.port) ?? null)
   const portByCode = useWorld((s) => s.portByCode)
   const goal = useSecondShipGoal(nowMs)
@@ -120,8 +128,8 @@ export function WelcomeCard() {
             </p>
             <Bar pct={goal?.pct ?? 0} label={goalWords} />
           </div>
-          <p className="break-words text-t-label" data-testid="welcome-first">
-            {t('feed.welcomeFirst')}
+          <p className="break-words text-t-label" data-testid="welcome-first" data-first={cargo ? 'cargo' : 'pick'}>
+            {cargo ? t('feed.welcomeFirstCargo', { press: t('desk.sailSell') }) : t('feed.welcomeFirst')}
           </p>
         </Paper>
       </div>

@@ -12,7 +12,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // ═════════════════════════════════════════════════════════════════════════════════════════════════
 //
 // A brand-new company's first ten minutes, on a phone (390×844), in the LOCAL world (the served build, its PGlite image):
-//   1 found     the local world founds her at its boot, as the sign-up door does on a real server (whether the welcome card shows is recorded)
+//   1 found     the local world founds her at its boot, as the sign-up door does on a real server; the welcome card greets her and names Sail & sell
 //   2 cargo     her first cargo (0569): one good of Lisbon aboard, paid out of her 40,000
 //   3 trade     Trade opens on its sale: the Sell face, another city, that good's bill, the one press "Sail & sell"
 //   4 sell      one press sails her there and sells it; her purse ends above 40,000
@@ -78,7 +78,6 @@ function write(steps: Step[], began: number, failed: string | null, lit: string[
     '|---|---|---|---|---|---|',
     ...steps.map((x, i) => `| ${i + 1} | ${x.step} | ${x.what} | ${x.ok ? 'ok' : 'FAILED'} | ${s(x.ms)} | ${coin(x.purse)}${x.note ? ` (${x.note})` : ''} |`),
     '',
-    ...(welcome === false ? ['**Warning:** the welcome card did not show to the new company.', ''] : []),
   ]
   writeFileSync(path.join(OUT, 'summary.md'), lines.join('\n'))
 }
@@ -130,22 +129,21 @@ if (DAILY) {
         const face = page.getByTestId('desk-trade')
         const board = face.getByTestId('trade-board')
 
-        await step('found', 'a company is founded (welcome card recorded)', async () => {
+        await step('found', 'a company is founded and welcomed', async () => {
           await page.goto('command')
           await ready(page)
           // she exists: her purse, and Trade on a city
           await expect(page.getByTestId('purse').first()).toContainText(/\d/, { timeout: 120_000 })
           await expect(board).toHaveAttribute('data-city', /\S/, { timeout: 120_000 })
-          // the welcome card: recorded, not required (lit, her first cargo is a buy, and the card greets only a company that never
-          // traded; that is a finding for the summary, not a stuck player)
+          // the welcome card greets her, and its first press is the one Trade opens on for her
           const card = page.getByTestId('welcome-card')
-          welcome = await card.waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false)
-          if (welcome) {
-            await expect(card.getByTestId('welcome-who')).toHaveText(/^Your trading house · \S.*, 1[5-6]\d\d$/)
-            await card.getByTestId('welcome-start').click()
-            await expect(card).toHaveCount(0)
-          }
-          note = welcome ? 'welcome card shown' : 'NO welcome card'
+          welcome = await card.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false)
+          expect(welcome, 'the new company was not welcomed').toBe(true)
+          await expect(card.getByTestId('welcome-who')).toHaveText(/^Your trading house · \S.*, 1[5-6]\d\d$/)
+          await expect(card.getByTestId('welcome-first')).toHaveText('First: your cargo is on board. Press Sail & sell.')
+          await card.getByTestId('welcome-start').click()
+          await expect(card).toHaveCount(0)
+          note = 'welcomed'
         })
 
         await step('first cargo', 'her first cargo is aboard, paid from 40,000', async () => {
@@ -184,6 +182,13 @@ if (DAILY) {
           note = `profit ${((await purse(page)) - START).toLocaleString('en-US')} over 40,000`
           await page.getByTestId('arrival-close').click()
           await expect(page.getByTestId('arrival-card')).toHaveCount(0, { timeout: 30_000 })
+          // her first sale ends the welcome: without the mark, a fresh load does not greet her again
+          await page.evaluate(() => localStorage.removeItem('bv:welcome-seen'))
+          await page.reload()
+          await ready(page)
+          await expect(page.getByTestId('trade-face')).toBeVisible({ timeout: 120_000 })
+          await page.waitForTimeout(5_000)
+          await expect(page.getByTestId('welcome-card'), 'the welcome came back after her first sale').toHaveCount(0)
         })
 
         await step('basket', 'two goods in the Buy basket, one press', async () => {
