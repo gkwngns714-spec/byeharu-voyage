@@ -165,9 +165,14 @@ test.describe('Your cargo prints Bought and Here\'s served profit', () => {
     await expect(block.getByTestId('cargo-good-bought')).toHaveAttribute('data-each', /\d/, { timeout: 120_000 })
     const drawn = Number(await block.getByTestId('cargo-good-bought').getAttribute('data-each'))
     expect(Math.abs(drawn - Number(each)), `${drawn} is not ${each} to the hundredth`).toBeLessThanOrEqual(0.005 + 1e-9)
+    // 2026-12-07 (owner row 406, Leg 3): the hold's own "Here" line and its profit are gone with the hold's list of places. The good's
+    // Sell opens that sale where she lies, and the bill (above) is the one place the sale's own profit is said.
     const home = (await board.getAttribute('data-city'))!
-    await expect(block.locator(`[data-testid="cargo-place"][data-port="${home}"]`).getByTestId('cargo-place-profit')).toHaveText(formatPriceDelta(shown), {
-      timeout: 120_000,
-    })
+    await expect(block.getByTestId('cargo-sell')).toHaveAttribute('data-port', home)
+    await block.getByTestId('cargo-sell').click()
+    await expect(panel).toHaveAttribute('data-side', 'sell')
+    await expect(panel).toHaveAttribute('data-city', home)
+    if ((await panel.getByTestId('sale-lines').count()) === 0) await panel.getByTestId('bill-more').click()
+    await expect(panel.getByTestId('sale-lines')).toHaveAttribute('data-profit', String(shown), { timeout: 120_000 })
   })
 })

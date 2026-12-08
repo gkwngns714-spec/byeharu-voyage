@@ -131,7 +131,6 @@ import type {
   GoodBoard,
   BestSales,
   FleetHold,
-  Watchlist,
   GoodPrices,
   GoodPricesSort,
   PinsView,
@@ -1275,11 +1274,6 @@ export function worldNewsMarks(chart: NewsChart, portId: string | null, goodId: 
 /** Every money move after `after` (0235, owner row 219): both books, newest first, at most `limit`. Null = the newest. */
 export function worldMoneyFeed(after: string | null, limit = 50): Promise<RpcResult<MoneyFeed>> {
   return call<MoneyFeed>('worldMoneyFeed', [after, limit])
-}
-
-/** Every good once (0171): its cheapest seller, the record's line, what your fleet carries. */
-export function worldWatchlist(fleetId: string | null): Promise<RpcResult<Watchlist>> {
-  return call<Watchlist>('worldWatchlist', [fleetId])
 }
 
 /** 0563 (owner row 406, Leg 3): ONE GOOD ACROSS THE CITIES SHE KNOWS A PRICE OF. Live where a fleet of hers or her HQ gives light, else
