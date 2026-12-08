@@ -504,12 +504,13 @@ test('Stats › Markets sorts every good by class, premium first, through the so
   await page.goto('stats')
   await ready(page)
   await page.getByRole('tab', { name: 'Markets', exact: true }).click()
-  // THE LIST STANDS ON THE FACE (the unfold slice, #447): its sort is a select in the list panel's own header — nothing to open
-  await expect(page.getByTestId('stats-markets-sort')).toBeVisible({ timeout: 60_000 })
-  // the key is one of the existing sort's own options, beside price and name
-  const options = await page.getByTestId('filter-pick-sort').locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value))
-  expect(options).toEqual(expect.arrayContaining(['movers', 'price', 'name', 'class']))
-  await page.getByTestId('filter-pick-sort').selectOption('class')
+  // THE LIST STANDS ON THE FACE (the unfold slice, #447): its sort is a row of chips in the list panel's own header (owner row
+  // 406, Leg 6: sort chips) — nothing to open
+  const sort = page.getByTestId('stats-markets-sort')
+  await expect(sort).toBeVisible({ timeout: 60_000 })
+  // the key is one of the existing sort's own choices, beside price and name
+  for (const id of ['movers', 'price', 'name', 'class']) await expect(sort.getByTestId(`sort-${id}`)).toBeVisible()
+  await sort.getByTestId('sort-class').click()
   await expect(page.getByTestId('stats-good').first()).toBeVisible({ timeout: 60_000 })
 
   const rows = await page.evaluate(inspectRows, '[data-testid="stats-good"]')

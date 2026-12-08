@@ -66,3 +66,12 @@ export function useFilterChoice<T extends FilterChoice>(list: string, defaults: 
   )
   return [choice, change]
 }
+
+/** A LIST'S SORT ALONE, kept in this browser per list (owner row 406, Leg 6: "sorts remembered"). The same store and the same key
+ *  as a list's filters (`sort` is one of its fields), so a list that has both keeps one record. A stored sort the list no longer
+ *  offers falls back. `SortChips` draws it. */
+export function useSortChoice<T extends string>(list: string, offered: readonly T[], fallback: T): [T, (id: T) => void] {
+  const [choice, change] = useFilterChoice<{ sort: string }>(list, { sort: fallback })
+  const set = useCallback((id: T) => change({ sort: id }), [change])
+  return [oneOf(choice.sort, offered, fallback), set]
+}

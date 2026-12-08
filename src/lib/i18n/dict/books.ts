@@ -154,7 +154,7 @@ export const booksDict = defineDict({
     /** 2026-11-23: a captain's trait lines, languages and idle traits (live/captainWords.ts). English prints the served lines; these
      *  are the shapes they are read back by. */
     eff_speed: '+{pct}% speed',
-    eff_hold: '+{pct}% cargo space',
+    eff_hold: '+{pct}% hold',
     eff_spread: '+{pct}% better prices',
     eff_category_spread: '+{pct}% better prices on {goods}',
     eff_crew_saved: '−{pct}% crew lost to pirates',

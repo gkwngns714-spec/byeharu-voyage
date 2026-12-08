@@ -159,3 +159,25 @@ test('no banned word in player-facing text — docs/WORDS.md', () => {
   }
   expect(hits, `banned words in player text:\n${hits.join('\n')}`).toEqual([])
 })
+
+// ONE WORD PER THING (owner row 406, Leg 6, 2026-12-07; docs/WORDS.md "Hold", "Job", "History"): the room for goods is the Hold,
+// the record of what happened is History. Read in the dictionaries alone (every value there is player text); a fight's own "Log"
+// and the world's "Money log" are other things and keep their words.
+const ONE_WORD: { word: RegExp; say: string }[] = [
+  { word: /\bcargo space\b/i, say: 'Hold' },
+  { word: /\bledger\b/i, say: 'History' },
+  { word: /\b(?:money|market|city) records?\b/i, say: 'Money / Market / City history' },
+  { word: /^Records$/, say: 'History' },
+  { word: /^Work$/, say: 'Job' },
+]
+
+test('one word per thing in the dictionaries: Hold, History, Job (docs/WORDS.md)', () => {
+  const hits: string[] = []
+  for (const file of sourceFiles(path.join(SRC, 'lib/i18n/dict'))) {
+    const rel = path.relative(ROOT, file).split(path.sep).join('/')
+    for (const lit of literals(readFileSync(file, 'utf8'))) {
+      for (const { word, say } of ONE_WORD) if (word.test(lit)) hits.push(`${rel}: "${lit.slice(0, 80)}" — say "${say}"`)
+    }
+  }
+  expect(hits, `stray synonyms in player text:\n${hits.join('\n')}`).toEqual([])
+})

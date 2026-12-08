@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Counter } from './Counter'
 import { Figure, type FigureSize, type FigureTone } from './Figure'
+import { Wait } from './Skeleton'
 import { Sparkline, type SparkTone } from './Sparkline'
 
 // THE STAT CELL — a label, the one figure it is about, and (where it helps) the move and the line.
@@ -46,6 +47,7 @@ export function StatCell({
   value,
   format,
   text,
+  waiting,
   unit,
   size: sizeAsked,
   tone = 'ink',
@@ -68,6 +70,9 @@ export function StatCell({
   format?: (v: number) => string
   /** The reading when it is not a number at all ("—", "locked"). Never animates. */
   text?: string
+  /** The figure is owed and has not landed: a moving placeholder stands for it (Skeleton.tsx `Wait`), named for a screen reader
+   *  by this word ("Loading"). It wins over `value` and `text`. */
+  waiting?: string
   unit?: string
   size?: FigureSize
   tone?: FigureTone
@@ -105,7 +110,11 @@ export function StatCell({
   // `text` wins: a caller that has a reading which is NOT a number ("—", "locked") passes it
   // beside the value it would otherwise have counted to.
   const figure =
-    text === undefined && value !== undefined && format !== undefined ? (
+    waiting !== undefined ? (
+      // THE PLACEHOLDER STANDS IN THE FIGURE'S OWN LINE (same size, same unit): the figure that lands takes exactly its box, so nothing
+      // under the cell moves (tests/stats.watchHold.spec.ts: a bare placeholder was a shorter line, and the chart under it moved 20 px)
+      <Figure value={<Wait ch={5} label={waiting} />} unit={unit} size={size} tone={tone} />
+    ) : text === undefined && value !== undefined && format !== undefined ? (
       <Counter value={value} format={format} unit={unit} size={size} tone={tone} />
     ) : (
       <Figure value={text ?? '—'} unit={unit} size={size} tone={text === undefined ? 'faint' : tone} />

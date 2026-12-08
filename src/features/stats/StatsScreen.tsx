@@ -64,7 +64,14 @@ function StatsBody({ title }: { title: string }) {
   const t = useT()
   // THE FACE UP: `?face=` when it names one (a link to a face, the specs' own door), else the first face up front (News).
   const [params] = useSearchParams()
-  const [face, setFace] = useState<StatsFace>(() => statsFaceOf(params.get('face')) ?? FRONT_FACES[0].id)
+  const askedFace = statsFaceOf(params.get('face'))
+  const [face, setFace] = useState<StatsFace>(() => askedFace ?? FRONT_FACES[0].id)
+  // a link that lands here while Stats is already up (the search's "Prices": `?face=markets&good=`) turns the face too
+  const [askedSeen, setAskedSeen] = useState(askedFace)
+  if (askedFace !== askedSeen) {
+    setAskedSeen(askedFace)
+    if (askedFace) setFace(askedFace)
+  }
   // THE "MORE" FOLD (slice 2, X5; statsFaces.ts): a face under it lights "More" in the strip and stands its own strip under it.
   const folded = MORE_FACES.some((f) => f.id === face)
   const { live, liveAtMs } = useStatsLive()
