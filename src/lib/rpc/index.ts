@@ -142,6 +142,7 @@ import type {
   PinSet,
   PlanLine,
   Holdings,
+  BringHome,
   CargoMove,
   CargoRead,
   History,
@@ -1047,6 +1048,14 @@ export function worldCargo(): Promise<RpcResult<CargoRead>> {
  *  E_NOT_SAME_PORT, E_NO_SUCH_GOOD, E_NO_QTY, E_NO_CARGO, E_HOLD_FULL). */
 export function cmdMoveCargo(fromFleetId: string, toFleetId: string, goodId: string, qty: number | null): Promise<RpcResult<CargoMove>> {
   return call<CargoMove>('cmdMoveCargo', [fromFleetId, toFleetId, goodId, qty])
+}
+
+/** 0568 (owner row 408; dark behind bring_home_enabled): bring a city's Storage home at one press. `fleetId` null: the nearest free fleet
+ *  (in port, no job, no orders, room in her hold). She sails there, takes what fits (the dearest a tun first), brings it to her home
+ *  Storage, and the job clears itself. Refused in plain words (E_NOT_IN_USE, E_NO_SUCH_PORT, E_NO_HOME, E_NO_WAREHOUSE, E_SAME_DEST,
+ *  E_NONE_STORED, E_SHED_FULL, E_NO_FLEET, E_NO_SUCH_FLEET, E_FLEET_BUSY, and the job door's own); nothing is set on a refusal. */
+export function cmdBringHome(portId: string, fleetId: string | null = null): Promise<RpcResult<BringHome>> {
+  return call<BringHome>('cmdBringHome', [portId, fleetId])
 }
 
 /** 0481: she has read the away report: each job's tallies start again. */

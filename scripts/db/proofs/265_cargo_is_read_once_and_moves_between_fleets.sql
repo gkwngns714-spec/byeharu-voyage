@@ -8,7 +8,7 @@
 --
 -- @pass CG_READ     each fleet reads where she is, her hold (cap, cargo, stores, free: the authorities' figures) and each good aboard (units, paid each, cost); each city's Storage reads its cap, use and lines; the read writes nothing
 -- @pass CG_VALUE    a line's bid is world.price's bid to the digit and its value units x that bid; a good the city does not trade is valued at what it cost; with no known cost, at 0
--- @pass CG_WORTH    Worth = coin + cargo + storage + ships: her purse, the sum of her holds' values, of her Storages' values, and her hulls' build prices
+-- @pass CG_WORTH    Worth = coin + cargo + storage + ships: her purse, the sum of her holds' values, of her Storages' values, and her hulls' worth (their build prices; from 0568 what each would sell for, public.ship_sale_value)
 -- @pass CG_SEA      a fleet at sea reads her voyage (from, to, arrival), is not alongside, and her cargo is valued at the port she sails for
 -- @pass CG_MOVE     a move carries the units and what they cost: units conserved, the taker's cost blended as a TAKE blends it, no coin moved, one CARGO_MOVED event; no count moves all
 -- @pass CG_FITS     the taker's hold cap is enforced: she takes what fits and the rest stays; with no room E_HOLD_FULL and nothing moves; no hull is filled over its cap
@@ -41,6 +41,7 @@ declare
   v_by    numeric;
   v_be    numeric;
   v_sum   bigint;
+  v_ships numeric;
   v_free  numeric;
   v_fit   numeric;
   v_ev0   bigint;
@@ -147,12 +148,19 @@ begin
 
   -- CG_WORTH
   select sum((e->>'value')::bigint) into v_sum from jsonb_array_elements(v_c->'fleets') e;
+  -- her hulls' worth: their build prices (0562); from 0568 the one sale price of a hull, public.ship_sale_value (half the build price,
+  -- less wear). Asked through execute so this proof reads the same on a chain before 0568.
+  if to_regprocedure('public.ship_sale_value(uuid)') is not null then
+    execute 'select sum(public.ship_sale_value(s.id)) from public.ships s where s.player_id = $1' into v_ships using v_a;
+  else
+    select sum(k.build_cost) into v_ships from public.ships s join public.ship_classes k on k.id = s.class_id where s.player_id = v_a;
+  end if;
   if (v_c #>> '{worth,coin}')::bigint <> (select pl.ducats from public.players pl where pl.id = v_a)
      or (v_c #>> '{worth,cargo}')::bigint <> v_sum
      or v_sum <> round(20 * v_bx) + 33 + round(10 * v_bx)
      or (v_c #>> '{worth,storage}')::bigint <> round(5 * v_by) + round(30 * v_bx)
      or (v_c #>> '{worth,storage}')::bigint <> (v_st->>'value')::bigint
-     or (v_c #>> '{worth,ships}')::numeric <> (select sum(k.build_cost) from public.ships s join public.ship_classes k on k.id = s.class_id where s.player_id = v_a)
+     or (v_c #>> '{worth,ships}')::numeric <> v_ships
      or (v_c #>> '{worth,ships}')::bigint <> (select sum((e->>'ships_worth')::bigint) from jsonb_array_elements(v_c->'fleets') e)
      or (v_c #>> '{worth,total}')::bigint <> (v_c #>> '{worth,coin}')::bigint + (v_c #>> '{worth,cargo}')::bigint
                                              + (v_c #>> '{worth,storage}')::bigint + (v_c #>> '{worth,ships}')::bigint then

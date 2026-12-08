@@ -4,6 +4,8 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**2026-12-08, ROW 409 PROPOSED: SMALL LAUNCH IN 2 WEEKS (Tue 2026-12-22).** Plan `docs/design/launch-2w-2026-12-08/PLAN.md`. Nothing built; waits for the owner's go. If approved it freezes features and outranks row 406 legs 2-6.
+
 **2026-12-07 ~13:00 KST, ROW 406 THE CONVENIENCE PLAN, TO BE BUILT ON THE HOME PC (owner: "go, build all of it until everything is live"; then to PC 디폴리스: "don't start here, i will tell the pc on other side to start"):** the game was played on a local world and compared with EVE Online and Uncharted Waters Origin; the plan is `docs/design/ux-convenience-2026-12-07/PLAN.md` (the page the owner saw: `index.html` beside it). Seven legs, each live on its own, in order: 0 repair the loop (faults seen while playing + one quantity control + one time format), 1 Trade in one visit (Sell all, basket, % price), 2 Cargo (one inventory, Move, fleet to fleet), 3 Prices (one good across known cities), 4 one Send + Make ready, 5 Needs you (badges, While away on return), 6 find / sort / remember. STATE: NOTHING BUILT. PC 디폴리스 started three Leg 0 builders and stopped them on the owner's word within minutes: no branch, no PR, no worktree left. The home PC's lead starts at Leg 0 when the owner says so (suggested split, disjoint files: Trade `command/buysell/**` + `ui/Stepper.tsx`; HQ + Fleets screens; the shell `src/app/**` + the one time format). It touches the same Trade and HQ files as rows 402-405: order them in one lead's hands. Row 404's fleet sheet and Leg 2 share one good row. OWNER CHOSE 2026-12-07: Cargo its own tab (Land into Menu); seen prices with age; fleet to fleet same port, free; model game Uncharted Waters Origin (PLAN.md, Owner decisions). TO START ON THE HOME PC: `git pull`, read `docs/design/ux-convenience-2026-12-07/PLAN.md`, build Leg 0.
 
 
@@ -18,6 +20,8 @@ This block is the current state. The hand-off blocks further down (2026-11-13 an
 7. `captain-works`, `land-expedition`, `honor-badge` (R4).
 8. `sea-asks-more`, section 3: hull and gear figures and the reachability proof first; dark.
 `hq-cities`: build dark, numbers are the owner's (R2). Every deploy rule, gate and after-check in CLAUDE.md stands. Anything marked default or PROPOSED: build it as data, say "decided by default".
+
+**2026-12-08 06:45 UTC.** #965 Trade faces merged (1041a82; main run: bestSale flake only). #971 0568 Worth + Bring home: green bar a yard.plan timeout flake (re-running); it also fixes main's Needs-you badge box overflowing the nav at 320/390 (land.party). Next: #974 0569 first cargo (dark `first_cargo_enabled`), deploy after 0568, then light.
 
 **2026-12-08 04:35 UTC, PROD HEAD 0567.** Deployed since 0564: 0565 costs+tax (raids_softened 02:00, upkeep_real 02:30, city_tax_by_profit 03:00, each after-checked clean); 0566 one Send + Make ready (#967); 0567 needs-you badges + stale price-wait item (#966). Client live: #962 Cargo, #963 Prices, #968 Find, #970 fleet fold head, #972 CI cache budget, #973 steadier spec. CI snapshot rebuilt (sbdb). Remaining: #965 Trade faces (basket only; fixing a duplication red), #971 0568 Worth + Bring home (merging main). Owner fleets still idle on 'prices low' (needs-you now flags them).
 

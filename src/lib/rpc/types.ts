@@ -3980,8 +3980,9 @@ export type CourierContractsView =
       limits: { post_max: number; carry_max: number; hours_min: number; hours_max: number }
     }
 
-/** 0481: a standing fleet job's kind: repeat her best run, a fixed route, carry the Land's output to the yard. */
-export type FleetJobKind = 'best' | 'fixed' | 'land' | 'round'
+/** 0481: a standing fleet job's kind: repeat her best run, a fixed route, carry the Land's output to the yard; 0519 rounds; 0568 `fetch`:
+ *  bring a city's Storage home (one trip, set by cmd.bring_home). */
+export type FleetJobKind = 'best' | 'fixed' | 'land' | 'round' | 'fetch'
 
 /** 0481: a job's settings as served (each kind its own): a fixed route's good and harbours, the Land haul's yard and good. */
 export interface FleetJobParams {
@@ -4005,6 +4006,8 @@ export interface FleetJobParams {
   days?: number
   stop_profit?: number
   stop_damage?: number
+  /** 0568: a bring-home job's Storage city (a port CODE); `to` is then her home harbour and `end` 'store'. */
+  from?: string
   /** 0519: a job of rounds: the work, the base (a port CODE), what she takes, when she stops, and what then. */
   work?: string
   base?: string
@@ -5415,7 +5418,7 @@ export interface CargoLine {
  *  taken up or moved to another fleet now (public.fleet_alongside). `port`: where she lies (null at sea). `voyage`: the passage she is
  *  on (null in port; `to` null when she sails for a point of water). `valued_at`: the port code her cargo is valued at (where she lies,
  *  else where she sails for; null: no such port, lines valued at cost). `hold` in tons: cap, cargo aboard, stores that take cargo
- *  room, free room (public.fleet_free_hold's figure). `ships_worth`: her hulls at their classes' build prices. */
+ *  room, free room (public.fleet_free_hold's figure). `ships_worth`: her hulls at what they would sell for (0568: half the build price, less wear). */
 export interface CargoFleet {
   id: string
   name: string
@@ -5452,6 +5455,19 @@ export interface CargoRead {
   worth: { coin: number; cargo: number; storage: number; ships: number; total: number }
   fleets: CargoFleet[]
   storage: CargoStorage[]
+}
+
+/** 0568: what cmd.bring_home answers. `fleet`: the fleet sent (the nearest free one when none was named); `from` / `to`: the Storage's
+ *  city and her home harbour (port codes); `started`: 1 = she is under way (or loading, if she lay there); 0 or less = the job is set
+ *  and the tick starts it. `params`: the job's settings as kept (one trip: `times` 1, `left` counted down). */
+export interface BringHome {
+  ok: true
+  fleet: string
+  fleet_name: string
+  from: string
+  to: string
+  started: number
+  params: FleetJobParams
 }
 
 /** 0562: what cmd.move_cargo answers. `asked`: the units asked (all she carried when none were named); `qty`: what the taker's hold
