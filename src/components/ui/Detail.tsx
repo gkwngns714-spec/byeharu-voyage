@@ -125,6 +125,7 @@ export function DetailPage({
   figure,
   word,
   onClose,
+  slide = false,
   children,
   ...rest
 }: {
@@ -132,6 +133,9 @@ export function DetailPage({
   figure?: ReactNode
   word?: ReactNode
   onClose: () => void
+  /** The page comes in from the right edge (the search, app/Find.tsx: a panel opened over any screen slides from the right; still
+   *  under reduced motion). A page that is a step deeper into its own screen stands at once, as it always has. */
+  slide?: boolean
   children: ReactNode
 } & { 'data-testid'?: string }) {
   const t = useT()
@@ -159,7 +163,7 @@ export function DetailPage({
       // ON THE GLASS BESIDE THE RAIL (screenLayout.ts THE SHELL): the whole window on a phone, all but the rail from `lg`, so the
       // rail stays in view and pressable. Its header and body stand in ONE centred column (`detailColumnClass`, 64 rem): a fleet's
       // ships, cargo and supplies read as one block on a laptop instead of three islands across 1,280 px (the S9 playtest).
-      className={`@container ${glassBesideRailClass()} inset-y-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-bg text-ink`}
+      className={`@container ${glassBesideRailClass()} inset-y-0 z-50 flex h-[100dvh] flex-col overflow-hidden bg-bg text-ink ${slide ? 'bv-slide-in-right' : ''}`}
       {...rest}
     >
       <header className="shrink-0 border-b border-hairline px-gutter">

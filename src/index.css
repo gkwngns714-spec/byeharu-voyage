@@ -1203,6 +1203,29 @@ html:lang(ko) body {
   visibility: hidden;
 }
 
+/* A WAIT MOVES (Skeleton.tsx, owner row 406 Leg 6): a band of light crosses the placeholder, left to right, for as long as the
+   figure is owed. Unlayered, so it replaces the block's `animate-pulse`. Under reduced motion the band is not drawn at all. */
+@keyframes bv-wait {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+.bv-wait {
+  background-image: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--color-ink) 16%, transparent) 50%, transparent 80%);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: bv-wait 1.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-wait {
+    background-image: none;
+    animation: none !important;
+  }
+}
+
 /* §4.6: reduced motion collapses ALL of it to zero — the tokens first, so anything that reads
    them is already still, and then the sweep for whatever does not. */
 @media (prefers-reduced-motion: reduce) {
