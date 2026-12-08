@@ -128,7 +128,9 @@ for (const size of SIZES)
       expect(onCard.served.profit, 'the card bill profit is not the card profit').toBe(num(await cards.nth(i).getAttribute('data-profit')))
       const parts = cards.nth(i).getByTestId('run-bill-parts')
       expect(num(await parts.getAttribute('data-tax'))! + num(await parts.getAttribute('data-fees'))!, 'the tax and the fees are not the upkeep').toBe(onCard.served.upkeep)
-      await expect(parts).toHaveText(/Tax [\d,]+ · Fees [\d,]+/)
+      await expect(parts).toHaveText(/Tax (?:[\d.]+% )?[\d,]+ · Fees [\d,]+/)
+      // 0565: a tax on a profit says its share of it, "Tax 12% 300"
+      if (num(await parts.getAttribute('data-tax'))! > 0 && onCard.served.sale! > onCard.served.buy!) await expect(parts).toHaveText(/Tax [\d.]+% [\d,]+ · /)
     }
     // no card stands over another (at 1,280 three columns by the glass's width stood them over each other in HQ's middle column)
     const over = await cards.evaluateAll((els) => {

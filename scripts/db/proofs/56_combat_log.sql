@@ -98,7 +98,7 @@ $h$),
 $h$, $h$  values (p_fleet, v_player, voyage.freeze_happenings(voyage.freeze_order(voyage.freeze_raiders(voyage.freeze_danger(p_segments, p_at), p_fleet), p_fleet), v_npc), v_total, v_profile, p_at,   -- 0330: each segment keeps the danger of its sea as she left; 0339: and the pirate ship cruising it, if any; 0353: and her standing order, if she has one
 $h$),
   ('voyage.settle(uuid,timestamp with time zone)', 1, $h$      if v_pirate is not null and v_outcome = 'RANSOM' then   -- 0339: paid off a named raider$h$, $h$      if coalesce((v_fight->>'paid')::boolean, false) then   -- 0353: she chose to pay (her standing order): the same share, to the raider's home or, for an anonymous raid, the Brethren's capital (public.raid_ransom)
-        v_ransom := public.raid_ransom(v_pirate, f.player_id, public.fleet_stock_at_cost(p_fleet));
+        v_ransom := public.raid_ransom(v_pirate, f.player_id, public.ransom_basis(p_fleet));   -- 0565: the cargo at cost, held to her trip's profit while lit
       elsif v_pirate is not null and v_outcome = 'RANSOM' then   -- 0339: paid off a named raider$h$),
   ('voyage.settle(uuid,timestamp with time zone)', 2, $h$                                                     'stowed', coalesce(v_stow, '{}'::jsonb), 'ransom', v_ransom, 'booked', v_booked)) end
 $h$, $h$                                                     'stowed', coalesce(v_stow, '{}'::jsonb), 'ransom', v_ransom, 'booked', v_booked)) end

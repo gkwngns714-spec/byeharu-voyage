@@ -1,7 +1,7 @@
 // THE DRY RUN OF ONE TRADE LINE (0490, moved out of useTrade.ts whole): `cmd.preview` of exactly the line a trade button issues, run
-// and rolled back by the server — the ONE reading of what a trade will do before the press. Two readers: the trade sheet (useTrade),
-// and Your cargo's "Here" (CargoBest), which READS what selling all of a good where she lies would leave and composes no order of its
-// own (tests/verbHomes.spec.ts: a COMMAND file imports no composing apparatus). A sale's estimate carries the served `trip_net`.
+// and rolled back by the server — the ONE reading of what a trade will do before the press. Its reader is the trade sheet (useTrade); until 2026-12-07 Your
+// cargo's "Here" read it too (the hold now opens the Prices table, live/prices/PriceTable.tsx, whose profit is the listed price's).
+// A sale's estimate carries the served `trip_net`.
 
 import { findVerb, orderText, saleEstimate, type SaleEstimate } from '../domain/order'
 import { cmdPreview, ok } from '../lib/rpc'

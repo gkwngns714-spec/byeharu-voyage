@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { reachable, ready } from './appReady.fixture'
+import { arrivedAtEdge, reachable, ready } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
 
 // OWNER, 2026-12-06 (row 396): "i want to press storage and make it slide open to right, right now the words are outside the boxes".
@@ -72,7 +72,11 @@ for (const size of [
     const tray = page.getByTestId('good-panel')
     await expect(tray).toBeVisible()
     await expect(tray).toHaveAttribute('data-tray-mode', 'side')
-    await page.waitForTimeout(600)
+    // THE PANEL SLIDES IN (since #962 Storage opens the shared right-edge GoodPanel, src/live/GoodPanel.tsx). A 600 ms sleep read it
+    // mid-slide ("Expected 390, Received 399") or before its box was laid out (null.x) on loaded shards. Not a sleep: wait until it stands
+    // still at the window's edge (arrivedAtEdge) and has a box; the edge assertion below stays the verdict.
+    await arrivedAtEdge(tray, size.width)
+    await expect.poll(async () => (await tray.boundingBox()) !== null, { message: 'the Storage panel has no box', timeout: 10_000 }).toBe(true)
     const t = (await tray.boundingBox())!
     expect(Math.round(t.x + t.width), 'the Storage tray does not stand at the window\'s right edge').toBe(size.width)
   })

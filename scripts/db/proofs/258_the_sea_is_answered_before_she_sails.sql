@@ -49,6 +49,9 @@ begin
   select f.id into v_fa from public.fleets f where f.player_id = v_a;
   select f.id into v_fb from public.fleets f where f.player_id = v_b;
   update public.players p set ducats = 200000 where p.id = v_a;
+  -- no hazard on the scene's short voyages: a storm or calm day delays her arrival past the eta the scene settles at, and her choice then
+  -- stays open (seen on PR #947's run, 2026-12-07: SO_DEFAULT, state open, outcome null). The sea choice is not the day's hazard.
+  update public.world_config set value = to_jsonb(0) where key = 'hazard_p_max';
   update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
   select g.code into v_good from public.goods g where g.bulk > 0 order by g.bulk, g.code limit 1;
   update public.ships set water_t = 500, food_t = 500, cargo = jsonb_build_object(v_good, 100), cargo_basis = jsonb_build_object(v_good, 500) where fleet_id = v_fa;

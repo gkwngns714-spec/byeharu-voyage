@@ -1843,7 +1843,9 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // DESK's three reads — a good's estimate at one city, one good at every city for your fleet, and
       // every good once. All READS, no player id (the board refuses a fleet that is not yours
       // E_NOT_YOURS). Landed WITH the face that reads them (features/command/markets).
-      'worldPriceOutlook', 'worldGoodBoard', 'worldWatchlist',
+      'worldPriceOutlook', 'worldGoodBoard',
+      // (world.watchlist's wrapper, the third, had no caller from the day it landed; it was deleted 2026-12-07 with the Prices table,
+      // owner row 406 Leg 3: the pin is `world.pins` / `cmd.pin_good`)
       // Pin moved deliberately 2026-12-07 with migration 0563 (owner row 406, the convenience plan's Leg 3 "Prices"): world.good_prices(good,
       // fleet, sort) - her own fleet or none, no player id; dark {on: false}; lit one good across the cities she knows a price of (live in
       // her light, else the last a fleet of hers saw). A read. world.pins() - no argument; her pinned goods. And the pin's door, no player

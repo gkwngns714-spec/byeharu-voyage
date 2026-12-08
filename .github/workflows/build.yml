@@ -104,8 +104,15 @@ jobs:
       # wrong world: the image is still named and stamped `fingerprintChain(this chain)`, a snapshot
       # is refused unless its key, file list, tarball hash and restored content digest all match,
       # and the restored image is certified exactly as before.
-      - name: Cache the pre-built world image (keyed by the chain)
-        uses: actions/cache@v4
+      #
+      # RESTORED HERE, SAVED AT THE END ONLY BY MAIN OR A COLD PR (2026-12-08, docs/CI.md "The cache
+      # budget"). Each entry is ~1 GB of the repository's 10 GB, and a PR's entry (scoped to
+      # refs/pull/N/merge, readable by that PR alone) filled the cache until GitHub evicted main's
+      # Supabase snapshot and every PR's disposable-chain failed. A warm PR restores main's entry
+      # and applies its own few files; only a cold PR (no main entry can fit) keeps its expensive build.
+      - name: Restore the pre-built world image (keyed by the chain)
+        id: world
+        uses: actions/cache/restore@v4
         with:
           path: node_modules/.cache/byeharu-world-image
           key: world-image-${{ hashFiles('supabase/migrations/*.sql') }}
@@ -154,3 +161,12 @@ jobs:
         env:
           BYEHARU_PREFIX_CACHE: ${{ github.event_name == 'pull_request' && steps.cold.outputs.cold != 'true' && 'required' || '' }}
         run: npx vite build
+
+      # See "Restore the pre-built world image" above: main (cold=true there) and a cold PR save;
+      # a warm PR never does, so PR traffic cannot push main's caches out of the 10 GB budget.
+      - name: Save the pre-built world image (main, or a PR that had to build cold)
+        if: success() && steps.world.outputs.cache-hit != 'true' && steps.cold.outputs.cold == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: node_modules/.cache/byeharu-world-image
+          key: ${{ steps.world.outputs.cache-primary-key }}

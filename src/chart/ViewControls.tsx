@@ -64,6 +64,7 @@ export function ViewControls({
   testId,
   seas = false,
   race = false,
+  prices = false,
 }: {
   /** The surface these buttons steer — `zoomIn`, `zoomOut` and `fit`— plus `view`, which they only
    *  READ, to print how far in the chart is. */
@@ -76,6 +77,8 @@ export function ViewControls({
   seas?: boolean
   /** 0484: whether this surface draws the country race (the Map tab, the race lit): the filter then offers Race too. */
   race?: boolean
+  /** 0563: whether this surface colours cities by her pinned good's price (the Map tab, a good pinned): the filter then offers Prices too. */
+  prices?: boolean
 }) {
   const t = useT()
   const zoom = surface.view ? zoomPercent(surface.view.spanX) : 0
@@ -139,22 +142,24 @@ export function ViewControls({
       >
         <Icon name="locate" size={16} />
       </Button>
-      <LayerFilter seas={seas} race={race} />
+      <LayerFilter seas={seas} race={race} prices={prices} />
     </div>
   )
 }
 
-const LAYER_WORD: Record<MapLayer, 'chart.filter' | 'chart.regions' | 'chart.seas' | 'chart.race'> = {
+const LAYER_WORD: Record<MapLayer, 'chart.filter' | 'chart.regions' | 'chart.seas' | 'chart.race' | 'chart.prices'> = {
   off: 'chart.filter',
   regions: 'chart.regions',
   seas: 'chart.seas',
   race: 'chart.race',
+  prices: 'chart.prices',
 }
-const CHOICE_WORD: Record<MapLayer, 'chart.layerOff' | 'chart.regions' | 'chart.seas' | 'chart.race'> = {
+const CHOICE_WORD: Record<MapLayer, 'chart.layerOff' | 'chart.regions' | 'chart.seas' | 'chart.race' | 'chart.prices'> = {
   off: 'chart.layerOff',
   regions: 'chart.regions',
   seas: 'chart.seas',
   race: 'chart.race',
+  prices: 'chart.prices',
 }
 /** ONE GLYPH A LAYER (2026-11-23, the visual overhaul's slice 4: "filters are glyph chips"): the plain chart is the stacked
  *  sheets, Regions the parted globe, Seas the swells. The button wears the glyph of the layer that is on. */
@@ -163,6 +168,7 @@ const LAYER_GLYPH: Record<MapLayer, IconName> = {
   regions: 'regions',
   seas: 'waves',
   race: 'banner',
+  prices: 'tag',
 }
 
 /** The filter's one button and its chips — its own component so the store subscription re-renders
@@ -171,15 +177,15 @@ const LAYER_GLYPH: Record<MapLayer, IconName> = {
  *  2026-11-23 (slice 4): A GLYPH, NOT A WORD, ON THE GLASS. The button is the column's fourth 44-px square, wearing the glyph of the
  *  layer that is on (brass while one is), with its word as the accessible name, as the find button does. The choices hang under it
  *  as chips: each layer's glyph on a disc and its one word, the one that is on lit in brass and pressed. */
-function LayerFilter({ seas, race }: { seas: boolean; race: boolean }) {
+function LayerFilter({ seas, race, prices }: { seas: boolean; race: boolean; prices: boolean }) {
   const t = useT()
   const stored = useMapLayer()
   // a surface that draws no seas reads a kept "Seas" as off; one that draws no race (or the race dark), a kept "Race"
-  const layer: MapLayer = (stored === 'seas' && !seas) || (stored === 'race' && !race) ? 'off' : stored
+  const layer: MapLayer = (stored === 'seas' && !seas) || (stored === 'race' && !race) || (stored === 'prices' && !prices) ? 'off' : stored
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement | null>(null)
   useDismiss(open, box, () => setOpen(false))
-  const choices = MAP_LAYERS.filter((l) => (seas || l !== 'seas') && (race || l !== 'race'))
+  const choices = MAP_LAYERS.filter((l) => (seas || l !== 'seas') && (race || l !== 'race') && (prices || l !== 'prices'))
   const on = layer !== 'off'
   return (
     <div ref={box} className="relative self-end">

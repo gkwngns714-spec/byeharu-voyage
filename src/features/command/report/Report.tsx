@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
-import { Button, DeskBlock, Empty, GroupHeading, Note, Skeleton } from '../../../components/ui'
+import { Button, DeskBlock, Empty, GroupHeading, Note, Skeleton, TRAIL_FIGURES_CLASS } from '../../../components/ui'
 import { useShellState } from '../../../app/shellState'
 import { formatClock, formatDate, formatDucats, formatDucatsDelta, formatInt, formatRelative, formatUnitPrice } from '../../../lib/format'
 import { translateMaybe, useLocale, useT } from '../../../lib/i18n'
@@ -107,7 +107,7 @@ export function Report({ layout }: { layout: DeskLayout }) {
     <li key={`${side}-${i}`} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5" data-testid={side === 'BUY' ? 'log-bought' : 'log-sold'}>
       <span className="w-14 shrink-0 text-t-caption text-ink-muted">{moneyKindWord(locale, side, side === 'BUY' ? 'Bought' : 'Sold')}</span>
       <span className="min-w-0 flex-1 basis-32 break-words text-t-label text-ink">{goodWordOf(l.good)}</span>
-      <span className="ml-auto flex shrink-0 flex-wrap items-baseline justify-end gap-x-3 text-t-caption tabular-nums text-ink-muted">
+      <span className={`${TRAIL_FIGURES_CLASS} flex-wrap justify-end`}>
         <span className="whitespace-nowrap">{t('desk.logEach', { n: formatInt(l.qty), price: formatUnitPrice(l.each) })}</span>
         <span className="whitespace-nowrap text-ink" data-log-total="">
           {formatDucats(l.total)}

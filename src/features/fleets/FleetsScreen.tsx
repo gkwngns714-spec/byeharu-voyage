@@ -106,6 +106,8 @@ function FleetsBody({ title }: { title: string }) {
                 nowMs={nowMs}
                 shipsOpen={openFleetId === fleet.id}
                 onShips={() => toggleShips(fleet.id)}
+                onShip={setOpenShipId}
+                openShipId={openFleetId === fleet.id ? openShipId : null}
               />
             ))}
             {/* 0354: the room she has and how more opens; F5: a new fleet is made from here */}

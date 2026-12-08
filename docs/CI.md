@@ -229,6 +229,54 @@ A run takes as long as its slowest job, so the jobs must stay even.
   `scripts/ci/proof-weights.json`; every part checks that the three parts hold every proof exactly
   once. Re-measure with `node scripts/ci/proof-weights.mjs <run> <run> <run>`.
 
+## The cache budget (2026-12-08)
+
+GitHub gives the repository **10 GB** of Actions cache. Past that it evicts the **least recently
+used** entry, whatever branch saved it. On 2026-12-07 at 23:55 UTC the cache held 9.3-10 GB, mostly
+~1 GB `world-image-*` and `chain-prefix-*` entries saved by pull-request runs (`refs/pull/N/merge`,
+which only that one PR can read), plus main's ~1 GB `chain-prefix-*` and `growth-house-*`. The entry
+GitHub evicted was main's small Supabase snapshot (`sbdb-*`), so every PR's `disposable-chain` failed
+*"no usable applied-chain snapshot"*. Two changes keep main's snapshots in:
+
+1. **A warm pull request saves no big cache.** "Warm" is every PR that is not `cold` (the law's
+   exemption above). Such a PR restores main's `world-image-*` / `chain-prefix-*` / `growth-house-*`
+   entry and applies its own few files on top. It no longer saves its own copy, which only it could
+   ever read. The save steps are in `build.yml`, `acceptance.yml` (`npc-on-world`),
+   `migrations-apply-proof.yml` (pglite-gate) and the `acceptance-pool` action (growth test). Main,
+   the nightly, a dispatch and a cold PR still save. A cold PR has paid for a from-zero build, so its
+   re-runs restore it. A warm PR still hands its one-run `npc-on-*` world (~33 MB) to its own shards.
+   The Supabase snapshot rules did not change: main keeps one, a PR keeps one only from zero.
+2. **The cache janitor** (`.github/workflows/cache-janitor.yml`, `scripts/ci/cache-janitor.sh`).
+   It runs on main after every run of Build, Acceptance, Migrations and Deploy, and hourly. It deletes:
+   - a pull request's entries once the PR is closed or the entry has been unused for 3 hours;
+   - `npc-on-*` handoffs older than 3 hours (the fixture refuses one older than 90 minutes anyway);
+   - main's older `world-image-*`, `chain-prefix-*` and `growth-house-*` entries (all but the newest of
+     each, after 60 minutes unused). The newest holds the last four prefix lengths, which is all
+     anything restores;
+   - main's `sbdb-*` past the newest four;
+   - then, if the total is still over **7 GB**, pull-request entries, least recently used first.
+     It never deletes main's entries under that rule. If main alone is over 7 GB, it warns.
+
+   Run it by hand with `DRY_RUN=1 GITHUB_REPOSITORY=gkwngns714-spec/byeharu-voyage bash scripts/ci/cache-janitor.sh`
+   (needs `jq`), or dispatch the workflow with `dry-run: 1`.
+
+**The expected use**, from the sizes measured on 2026-12-08 at 00:00 UTC (`world-image` 1,024 MB,
+`chain-prefix` 1,022 MB, `growth-house` 990 MB, `sbdb` 91 MB from run 47919602124, `npc-on` 33 MB
+per run, the npm cache 62 MB):
+
+| State | Entries | About |
+|---|---|---|
+| main, steady | one world-image, chain-prefix and growth-house; four sbdb; npm; a few npc-on | **3.5 GB** |
+| main, in the hour after a merge that changes the chain | a second world-image, chain-prefix and growth-house until the old ones are 60 min unused | **6.5 GB** |
+| each warm PR | its npc-on handoffs (and the npm cache if it changed the lockfile) | **0.03-0.1 GB** |
+| each cold PR | world-image + chain-prefix + growth-house + one sbdb, deleted 3 h after last use or at close | **3.1 GB** |
+| worst expected | a chain-changing merge's hour + one cold PR | **9.6 GB** |
+
+So eviction can only happen if two cold PRs (chain machinery or an edited old migration) run inside
+the same hour as a chain-changing merge. Even then the janitor deletes PR entries before GitHub
+evicts by age. Before this change, each warm PR touching the chain added about 2-3 GB, and three such
+PRs filled the cache.
+
 ## The non-vacuity floors
 
 None of these were loosened:
