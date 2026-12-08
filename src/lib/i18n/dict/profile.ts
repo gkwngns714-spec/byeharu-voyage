@@ -1,6 +1,6 @@
 import { defineDict } from '../define'
 
-// Profile (src/features/profile): the company, its country, signing out. The LEVEL words
+// Profile (src/features/profile): the company, its country, logging out (also the Menu's press, app/SignOutPress.tsx). The LEVEL words
 // went with the levels to the You tab (dict/you.ts, owner row 181).
 export const profileDict = defineDict({
   en: {
@@ -8,9 +8,11 @@ export const profileDict = defineDict({
     noCompany: 'No company yet.',
     localOnly: 'Not signed in',
     localWhere: 'This browser only',
-    signOut: 'Sign out',
+    // owner row 409 (2026-12-08): the owner's word is "Log out"; Profile and the Menu say it alike (app/SignOutPress.tsx)
+    signOut: 'Log out',
+    signOutSure: 'Confirm',
     signedIn: 'Signed in',
-    signingOut: 'Signing out…',
+    signingOut: 'Logging out…',
     country: 'Country',
     nextChange: 'next change {date}',
     keep: 'Keep',

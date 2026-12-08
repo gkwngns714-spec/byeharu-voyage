@@ -29,6 +29,20 @@ interface AuthState {
   init: () => () => void
 }
 
+/**
+ * THE TEST'S SIGNED-IN CAPTAIN (tests/menu.logout.spec.ts, owner row 409). The served build the specs run against is a LOCAL build:
+ * there is no session there, so the Log out press is (rightly) dead and its confirm step and its way out could never be proved. A
+ * spec that sets `window.__BV_AUTH_FIXTURE__` before the app loads gets a session-shaped state in a local build: mode `cloud`, a user
+ * with that email, the gate open. `signOut` then closes it exactly as a real session's end does (`authed` false, so the gate lands on
+ * the sign-in page) and counts the call in `__BV_AUTH_CALLS__`. It is read ONLY when no cloud is configured: a cloud build (the
+ * live game) never looks at it. The same shape as the battle gallery's `__BV_BATTLE_FIXTURE__`.
+ */
+interface AuthFixtureWindow {
+  __BV_AUTH_FIXTURE__?: { email: string }
+  __BV_AUTH_CALLS__?: { signOut: number }
+}
+const authFixture = () => (typeof window === 'undefined' ? undefined : (window as AuthFixtureWindow).__BV_AUTH_FIXTURE__)
+
 const NO_CLOUD = 'This build has no online server configured, so there is nothing to sign in to.'
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -61,7 +75,14 @@ export const useAuthStore = create<AuthState>((set) => ({
    * control in local mode and prints why. Any future caller owes the same.
    */
   signOut: async () => {
-    if (!supabase) return
+    if (!supabase) {
+      if (authFixture() === undefined) return
+      const w = window as AuthFixtureWindow
+      w.__BV_AUTH_CALLS__ = { signOut: (w.__BV_AUTH_CALLS__?.signOut ?? 0) + 1 }
+      w.__BV_AUTH_FIXTURE__ = undefined
+      set({ session: null, user: null, authed: false, loading: false })
+      return
+    }
     await supabase.auth.signOut()
   },
 
@@ -69,6 +90,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (!supabase) {
       // Local mode: there is no session to wait for. Open the gate immediately rather than
       // leaving the app on its boot skeleton forever.
+      const fx = authFixture()
+      if (fx !== undefined) {
+        set({ mode: 'cloud', session: null, user: { email: fx.email } as User, authed: true, loading: false })
+        return () => {}
+      }
       set({ mode: 'local', session: null, user: null, authed: true, loading: false })
       return () => {}
     }

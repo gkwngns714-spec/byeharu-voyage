@@ -12,6 +12,7 @@ import { tabWord } from '../../app/navTabs'
 import { properName, useLocale, useT } from '../../lib/i18n'
 import { RenameCompany } from './RenameCompany'
 import { RestartCompany } from './RestartCompany'
+import { SignOutPress } from '../../app/SignOutPress'
 
 // THE ACCOUNT (redrawn 2026-12-04 in the port's language): the company's line (its flag, its name in the name face, its country
 // and founding day, and the one rename), the country, and beside them the language, the sign-in and the restart. Blocks of the
@@ -24,9 +25,7 @@ export function ProfileScreen() {
   const player = useWorld((s) => s.player)
   const user = useAuthStore((s) => s.user)
   const authMode = useAuthStore((s) => s.mode)
-  const signOut = useAuthStore((s) => s.signOut)
   const { nowMs } = useShellState()
-  const [busy, setBusy] = useState(false)
 
   return (
     <Sheet title={title} layout="page" data-testid="profile">
@@ -79,29 +78,13 @@ export function ProfileScreen() {
                     <Icon name="info" size={20} className="shrink-0 text-warning" />
                     <Facts className="min-w-0 text-t-label text-ink-muted" items={[t('profile.localOnly'), t('profile.localWhere')]} />
                   </p>
-                  <Button variant="secondary" disabled data-testid="sign-out">
-                    {t('profile.signOut')}
-                  </Button>
+                  <SignOutPress testid="sign-out" />
                 </div>
               ) : (
                 <Row
                   hairline={false}
                   label={<span className="text-ink-muted">{user?.email ?? t('profile.signedIn')}</span>}
-                  value={
-                    <Button
-                      variant="secondary"
-                      busy={busy}
-                      busyLabel={t('profile.signingOut')}
-                      data-testid="sign-out"
-                      onClick={async () => {
-                        setBusy(true)
-                        await signOut()
-                        setBusy(false)
-                      }}
-                    >
-                      {t('profile.signOut')}
-                    </Button>
-                  }
+                  value={<SignOutPress testid="sign-out" />}
                 />
               )}
             </DeskBlock>
