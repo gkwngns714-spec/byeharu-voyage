@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { MenuTile, NAV_TRAY_CEILING, Nav, TapAway, Tray, navTrayAnchorClass, useBackLayer, useWide, type NavItem, type TrayDetent } from '../components/ui'
+import { Hairline, MenuTile, NAV_TRAY_CEILING, Nav, TapAway, Tray, navTrayAnchorClass, useBackLayer, useWide, type NavItem, type TrayDetent } from '../components/ui'
 import { litRoute, navCells, navWord, routeOfHref, tabHref, type LitSwitches, type ServedSwitch } from './navTabs'
 import { useT, useLocale } from '../lib/i18n'
 import { useWorld } from '../live/worldStore'
@@ -8,6 +8,7 @@ import { useNeeds } from '../live/useNeeds'
 import { needCounts, type NeedTab } from '../domain/needs'
 import { CARGO_TAB, landOnTab, takeGo } from './needGo'
 import { useShellKeys } from './shellKeys'
+import { SignOutPress } from './SignOutPress'
 
 // THE ONE navigation. Extracted from AppShell so it can be RENDERED AND MEASURED on its own at a
 // phone viewport without booting the shell — a number in a comment is not a measurement, and
@@ -70,12 +71,14 @@ const CABIN_FLOOR = 'min-h-[var(--cabin-floor)]'
 /** The Menu grid's tiles to a line, and one line's height with the gap under it (a 5.5-rem tile and the 0.5-rem gap). */
 const CABIN_COLS = 3
 const CABIN_LINE_REM = 6
+/** The Log out line under the tiles (owner row 409): the hairline's 0.75-rem gap, its 0.75-rem air and the 2.75-rem press. */
+const CABIN_FOOT_REM = 4.25
 
-/** `--cabin-floor` for a tray of `members` tiles: its lines of tiles (the last line's gap stands for the grid's 0.25-rem top) plus
- *  the Tray's 5.875rem of chrome (3.25 handle row + 2.125 head + 0.5 foot), capped at the free glass. */
+/** `--cabin-floor` for a tray of `members` tiles: its lines of tiles (the last line's gap stands for the grid's 0.25-rem top), the
+ *  Log out line under them, plus the Tray's 5.875rem of chrome (3.25 handle row + 2.125 head + 0.5 foot), capped at the free glass. */
 const cabinFloor = (members: number) =>
   ({
-    '--cabin-floor': `min(calc(${Math.ceil(members / CABIN_COLS) * CABIN_LINE_REM}rem + 5.875rem), ${NAV_TRAY_CEILING})`,
+    '--cabin-floor': `min(calc(${Math.ceil(members / CABIN_COLS) * CABIN_LINE_REM + CABIN_FOOT_REM}rem + 5.875rem), ${NAV_TRAY_CEILING})`,
   }) as CSSProperties
 
 export function NavBar() {
@@ -221,6 +224,12 @@ export function NavBar() {
                     />
                   )
                 })}
+              </div>
+              {/* LOG OUT, UNDER THE PLACES (owner row 409, 2026-12-08: "i want a log out button on menu too"). The SAME press as
+                  Profile's (SignOutPress.tsx): one condition, one confirm step, one way out to the sign-in page. */}
+              <Hairline className="mt-3" />
+              <div className="flex justify-end pt-3" data-testid="nav-menu-account">
+                <SignOutPress testid="menu-sign-out" />
               </div>
             </Tray>
           </div>
