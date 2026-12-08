@@ -54,6 +54,9 @@ export type WorkerAction =
   | { kind: 'haul'; to: string | null }
   /** 0519 a job of rounds: the work's code and the base (a port CODE). */
   | { kind: 'round'; work: string; base: string }
+  /** 0568 `fetch` (Bring home): one trip that brings a city's Storage home. `from`: that city (a CODE). The served action reads it as
+   *  a haul home (world.workers' `sea:haul:<home>`); her standing job (While away's read) names what it is. */
+  | { kind: 'fetch'; from: string | null }
   /** No standing job: a voyage sent by hand. */
   | { kind: 'sail'; to: string | null }
   /** The party's job: the good, and the land it is worked on (null: at home). */
@@ -175,7 +178,7 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
     name: w.kind === 'fleet' ? w.name : null,
     state,
     waiting: w.state === 'waiting',
-    action: actionOf(a, w),
+    action: job?.kind === 'fetch' ? { kind: 'fetch', from: job.params.from ?? null } : actionOf(a, w),
     from: w.kind === 'fleet' && w.worker_state === 'sea' ? (w.progress?.from_port ?? null) : null,
     bar: from !== null && to !== null && to > from ? { fromMs: from, toMs: to } : null,
     rates: a ? { perHour: a.per_hour, xpPerHour: a.xp_per_hour, itemsPerHour: a.items_per_hour, basis: a.basis } : null,
@@ -257,6 +260,8 @@ export function actionWord(a: WorkerAction, t: (key: TKey, vars?: Record<string,
       return `${t(a.work === 'pirates' ? 'corp.combat' : 'corp.expedition')} · ${n.port(a.base)}`
     case 'haul':
       return a.to ? `${t('corp.haul')} · ${n.port(a.to)}` : t('corp.haul')
+    case 'fetch':
+      return a.from ? `${t('hq.jobFetch')} · ${n.port(a.from)}` : t('hq.jobFetch')
     case 'sail':
       return a.to ? `${t('corp.sailing')} · ${n.port(a.to)}` : t('corp.sailing')
     case 'land':

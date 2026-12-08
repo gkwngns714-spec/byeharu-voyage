@@ -30,6 +30,7 @@ function runWords(kind: FleetJobKind, params: FleetJobParams): string | null {
     return t('feed.repeatTrip', { good: goodWordOf(p.good), buy: portNameOf(portByCode, p.buy), sell: portNameOf(portByCode, p.sell) })
   if (kind === 'best') return t(p.within !== undefined ? 'corp.near' : 'corp.bestRun')
   if (kind === 'land') return t('corp.haul')
+  if (kind === 'fetch') return typeof p.from === 'string' ? `${t('hq.jobFetch')} · ${portNameOf(portByCode, p.from)}` : t('hq.jobFetch')
   return null
 }
 
