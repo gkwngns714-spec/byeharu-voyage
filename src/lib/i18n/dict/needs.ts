@@ -39,7 +39,7 @@ export const needsDict = defineDict({
     awayFor: 'While away · {time}',
     done: 'Done',
     runs: { one: '{n} run', other: '{n} runs' },
-    records: 'Records',
+    records: 'History',
     // a job set, changed or stopped, said in one line
     jobStarted: '{name}: job started',
     jobChanged: '{name}: job changed',
