@@ -74,10 +74,49 @@ Decided by default: **both**, A off until the owner lights it.
 | 2 | Founding on the map: country, capital as HQ, then name and sign | client | yes |
 | 3 | Yard shows starter hulls only; hidden hulls refused by the server | small | yes |
 | 4 | Fewer NPC ships in the open seas (knob, owner lights) | migration + knob | owner |
-| 5 | First-week guide starts from the chosen HQ (with the My route card, row 411) | client | yes |
+| 5 | **The guided first week: a quest chain that demos every part of the game (§7)** | one read, no new table | yes |
 
 Checks for each: phone 390 and desktop 1440 at DPR 2, headless; drag to every edge; zoom fully out; a closed-sea city cannot be
 reached from search, links or the route builder.
+
+## 7. The guided first week: quests that show everything (owner, 2026-12-08: *"퀘스트 식으로 모든거 demo? 약간 알려주는 느낌으로"*)
+
+Not a wall of help text. One quest at a time: it says what to do in one line, **points at the exact button** (a brass ring that pulses
+on it), and ticks itself when the player does it for real. The player always plays the real game; the quest only shows the way.
+
+**How it looks**
+- A slim **quest bar** above the tab bar: `Quest 3/12 · Buy your first cargo` and `Show me` / `Skip`.
+- **Show me**: goes to the right tab and rings the button to press. Nothing is pressed for her. Nothing covers the button.
+- **Done**: a one-line tick ("Bought 120 Wine"), then the next quest. The chain can be hidden in Menu and brought back.
+- Locked map (slices 1-2) keeps the first week inside Europe and Turkey, so every quest happens on the same small map.
+
+**The chain (each line = one real action, checked by the server from what she did)**
+
+| # | Quest | Shows | Done when |
+|---|---|---|---|
+| 1 | Pick your country | the map, flags, capital = HQ | company founded |
+| 2 | Look at your port | HQ plates: Market, Port, Inn, Production | opened one plate |
+| 3 | Read the prices | Trade: prices with how old they are | opened prices |
+| 4 | Buy your first cargo | Buy basket, hold bar | first buy |
+| 5 | Plan this week's route | the My route card: tap cities, Buy/Sell per stop | a plan with 2+ stops |
+| 6 | Set sail | Sail; Fleets and Map show her at sea | first voyage started |
+| 7 | Sell at the next city | Sell all, profit per line | first sale |
+| 8 | See what your fleet learned | prices she has now seen in that city | first new city seen |
+| 9 | Store and move goods | Cargo tab: storage, Move | first store or move |
+| 10 | Level up Trading | the level card and what it opens | Trading level 2 |
+| 11 | Repeat the route | Repeat on, planned vs earned | a route repeated once |
+| 12 | Week's end | result card: keep or re-plan | first week turned |
+| goal | Your second fleet | the Barca goal card | second fleet bought |
+
+**Rewards**: the closed economy makes no money from nothing, so **a quest pays no coin** (decided by default). The reward is the next
+thing opened and a little Trading experience. (Owner question 4.)
+
+**Server**: one read, `world.quests`, worked out from what is already written (events, voyages, trades, levels). No new table, no cron,
+no writes, except one flag when she hides the chain. One authority: the quest never keeps its own copy of her progress.
+
+**Client**: one quest bar component and one "ring this button" hook, used by every tab through a test id. No tab builds its own guide.
+
+**Lifts row 311** ("no quests yet") for this chain only: the owner decides (question 5).
 
 ## 6. Questions only the owner can answer
 
@@ -86,3 +125,5 @@ reached from search, links or the route builder.
 3. **Existing players beyond the lock:** none are (0541 brought every fleet home; one Japanese company at Sakai was left at her capital).
    Default: that company keeps its home seas, as 0541 decided, so for her `open_area` also takes in her home seas and her own fleets
    (the server adds them; otherwise the lock would hide her own ship).
+4. **Quest rewards:** none in coin (closed economy), only XP and the next thing opened? Default: yes.
+5. **Row 311 said "no quests yet".** Lift it for this guided chain? Default: yes, the chain only (no quest boards, no daily quests).
