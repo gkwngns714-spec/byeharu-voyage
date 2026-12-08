@@ -111,6 +111,8 @@ export const feedDict = defineDict({
     welcomeWhoAt: 'Your trading house · {year}',
     welcomeGoal: 'Goal: your second ship',
     welcomeFirst: 'First: pick a good, then press Buy & sell.',
+    // 0569 lit: she starts with a cargo aboard, and Trade opens on its sale
+    welcomeFirstCargo: 'First: your cargo is on board. Press {press}.',
     welcomeStart: 'Start',
   },
   ko: {
