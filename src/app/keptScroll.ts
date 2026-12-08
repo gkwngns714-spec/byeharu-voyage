@@ -36,8 +36,12 @@ function keep(path: string, top: number): void {
   }
 }
 
-/** How long a returning page may take to grow long enough for its place to be given back. */
+/** How long a returning page may take, once its first read has landed, to grow long enough for its place to be given back. */
 const WAIT_MS = 8000
+/** The most a page's first read is waited for (a world still opening shows its skeleton; a reload waits for the whole world). */
+const OPEN_MS = 60_000
+/** A page still drawing its first read wears this class (components/ui/Skeleton.tsx; the specs' appReady.fixture reads the same). */
+const OPENING = '.animate-pulse'
 
 export function useKeptScroll(box: HTMLElement | null, path: string, asked: boolean): void {
   useEffect(() => {
@@ -46,9 +50,14 @@ export function useKeptScroll(box: HTMLElement | null, path: string, asked: bool
     const want = asked ? 0 : (kept.get(path) ?? 0)
     // settled: the place was given back, or there was none to give, or she scrolled herself, or the wait ran out
     let settled = want <= 0
+    // THE WAIT COUNTS FROM THE PAGE'S FIRST READ, not from the shell's mount: after a reload the world opens first (a skeleton, for
+    // ten seconds and more on a slow machine), and a wait that ran out under the skeleton gave nothing back (CI, 2026-12-08)
+    let stop = 0
     const giveBack = () => {
       if (settled) return
       const el = scroller()
+      // the first read has landed: the page scrolls, and no skeleton stands in it (an empty shell, just mounted, is not a landed page)
+      if (stop === 0 && el !== null && el.scrollHeight > el.clientHeight && box.querySelector(OPENING) === null) stop = window.setTimeout(own, WAIT_MS)
       if (!el || el.scrollHeight - el.clientHeight < want) return
       el.scrollTop = want
       settled = true
@@ -75,10 +84,11 @@ export function useKeptScroll(box: HTMLElement | null, path: string, asked: bool
     box.addEventListener('touchmove', own, { capture: true, passive: true })
     const grown = new MutationObserver(giveBack)
     grown.observe(box, { childList: true, subtree: true })
+    const cap = window.setTimeout(own, OPEN_MS)
     giveBack()
-    const stop = window.setTimeout(own, WAIT_MS)
     return () => {
       window.clearTimeout(stop)
+      window.clearTimeout(cap)
       grown.disconnect()
       window.removeEventListener('pointerdown', press, true)
       window.removeEventListener('keydown', press, true)
