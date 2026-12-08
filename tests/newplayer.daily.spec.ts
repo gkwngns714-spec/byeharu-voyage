@@ -63,10 +63,10 @@ async function purse(page: Page): Promise<number> {
   return Number((await p.innerText()).replace(/[^\d]/g, ''))
 }
 
-function write(steps: Step[], began: number, failed: string | null, lit: string[]) {
+function write(steps: Step[], began: number, failed: string | null, lit: string[], welcome: boolean | null) {
   mkdirSync(OUT, { recursive: true })
   const total = Date.now() - began
-  writeFileSync(path.join(OUT, 'run.json'), JSON.stringify({ ok: failed === null, failed, totalMs: total, start: START, steps, lit }, null, 2))
+  writeFileSync(path.join(OUT, 'run.json'), JSON.stringify({ ok: failed === null, failed, welcome, totalMs: total, start: START, steps, lit }, null, 2))
   const s = (ms: number) => `${(ms / 1000).toFixed(1)} s`
   const coin = (n: number | null) => (n === null ? 'not read' : n.toLocaleString('en-US'))
   const lines = [
@@ -78,6 +78,7 @@ function write(steps: Step[], began: number, failed: string | null, lit: string[
     '|---|---|---|---|---|---|',
     ...steps.map((x, i) => `| ${i + 1} | ${x.step} | ${x.what} | ${x.ok ? 'ok' : 'FAILED'} | ${s(x.ms)} | ${coin(x.purse)}${x.note ? ` (${x.note})` : ''} |`),
     '',
+    ...(welcome === false ? ['**Warning:** the welcome card did not show to the new company.', ''] : []),
   ]
   writeFileSync(path.join(OUT, 'summary.md'), lines.join('\n'))
 }
@@ -94,6 +95,11 @@ if (DAILY) {
       const image = await patchedWorldImage('newplayer-daily', async (pg) => {
         const r = await pg.query<{ key: string }>(`${PROD_LIT_SQL} returning key`)
         lit = r.rows.map((x) => x.key).sort()
+        // the city purses: production's are filled by its own trade; the shipped image's are empty, so a lit purse would refuse every
+        // sale. Each harbour gets 50,000,000, as player-run.md's world did (tests/fightWorld.fixture.ts does the same).
+        await pg.exec(`
+          insert into public.port_treasury (port_id) select p.id from public.ports p where p.kind = 'HARBOUR' on conflict (port_id) do nothing;
+          update public.port_treasury set ducats = 50000000, reserve = 0;`)
       })
       expect(lit, 'not one switch was lit: the world is the shipped one').not.toEqual([])
       expect(lit, 'her first cargo is lit on production').toContain('first_cargo_enabled')
@@ -103,6 +109,7 @@ if (DAILY) {
       const began = Date.now()
       let failed: string | null = null
       let note: string | undefined
+      let welcome: boolean | null = null
       const step = async (name: string, what: string, body: () => Promise<void>) => {
         const t0 = Date.now()
         note = undefined
@@ -123,14 +130,22 @@ if (DAILY) {
         const face = page.getByTestId('desk-trade')
         const board = face.getByTestId('trade-board')
 
-        await step('found', 'a company is founded and welcomed', async () => {
+        await step('found', 'a company is founded (welcome card recorded)', async () => {
           await page.goto('command')
           await ready(page)
+          // she exists: her purse, and Trade on a city
+          await expect(page.getByTestId('purse').first()).toContainText(/\d/, { timeout: 120_000 })
+          await expect(board).toHaveAttribute('data-city', /\S/, { timeout: 120_000 })
+          // the welcome card: recorded, not required (lit, her first cargo is a buy, and the card greets only a company that never
+          // traded; that is a finding for the summary, not a stuck player)
           const card = page.getByTestId('welcome-card')
-          await expect(card).toBeVisible({ timeout: 120_000 })
-          await expect(card.getByTestId('welcome-who')).toHaveText(/^Your trading house · \S.*, 1[5-6]\d\d$/)
-          await card.getByTestId('welcome-start').click()
-          await expect(card).toHaveCount(0)
+          welcome = await card.waitFor({ state: 'visible', timeout: 20_000 }).then(() => true, () => false)
+          if (welcome) {
+            await expect(card.getByTestId('welcome-who')).toHaveText(/^Your trading house · \S.*, 1[5-6]\d\d$/)
+            await card.getByTestId('welcome-start').click()
+            await expect(card).toHaveCount(0)
+          }
+          note = welcome ? 'welcome card shown' : 'NO welcome card'
         })
 
         await step('first cargo', 'her first cargo is aboard, paid from 40,000', async () => {
@@ -251,7 +266,7 @@ if (DAILY) {
           note = `${await log.getByTestId('log-stop').count()} stops`
         })
       } finally {
-        write(steps, began, failed, lit)
+        write(steps, began, failed, lit, welcome)
       }
     })
   })

@@ -100,6 +100,9 @@ jobs:
         run: |
           if [ -f newplayer-daily/summary.md ]; then
             cat newplayer-daily/summary.md >> "$GITHUB_STEP_SUMMARY"
+            if [ "$(jq -r .welcome newplayer-daily/run.json)" = "false" ]; then
+              echo "::warning title=No welcome card::the new company was not shown the welcome card"
+            fi
             if [ "$(jq -r .ok newplayer-daily/run.json)" != "true" ]; then
               echo "::error title=A new player is stuck::the first ten minutes failed at \"$(jq -r .failed newplayer-daily/run.json)\" (see the job summary and the Playwright report)"
             fi
