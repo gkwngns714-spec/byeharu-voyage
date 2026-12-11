@@ -468,6 +468,7 @@ jobs:
           mode="$(jq -r .mode spec-selection/selection.json)"
           echo "selection: $mode — $(jq -r '.specs | length' spec-selection/selection.json) spec file(s)"
           total_expected=0
+          total_hidden=0
           total_planned=0
           for i in plain-1 plain-2 plain-3 plain-4 plain-5 plain-6 plain-7 plain-8 npc-1 npc-2 db-1; do
             f="shard-stats/shard-$i.json"
@@ -480,17 +481,22 @@ jobs:
             p=$(jq -r '.planned // "?"' "$f")
             e=$(jq -r '.stats.expected // 0' "$f"); s=$(jq -r '.stats.skipped // 0' "$f")
             u=$(jq -r '.stats.unexpected // 0' "$f"); fl=$(jq -r '.stats.flaky // 0' "$f")
-            echo "shard $i: planned=$p expected=$e skipped=$s unexpected=$u flaky=$fl"
+            # hidden: skipped by tests/launchList.fixture.ts because src/app/launchList.ts hides the part (scripts/ci/launch-skips.mjs);
+            # `skipped` is every OTHER skip, and stays a failure
+            h=$(jq -r '.stats.hidden // 0' "$f")
+            echo "shard $i: planned=$p expected=$e skipped=$s hidden=$h unexpected=$u flaky=$fl"
             # A shard that passed nothing is green ONLY when a PR's scoped selection planned it
             # nothing. On main (full) an empty shard is refused by shard-plan.mjs itself.
             if [ "$e" -eq 0 ]; then
               if [ "$mode" = "scoped" ] && [ "$p" = "0" ]; then echo "  shard $i: no affected specs in this pool"
+              elif [ "$mode" = "scoped" ] && [ "$p" = "$h" ]; then echo "  shard $i: every planned test is of a part the launch list hides"
               else echo "::error title=Vacuous shard::shard $i passed 0 tests (planned $p)"; fail=1; fi
             fi
             [ "$s" -eq 0 ] || { echo "::error title=Skipped test(s)::shard $i skipped $s"; fail=1; }
             [ "$u" -eq 0 ] || { echo "::error title=Failed test(s)::shard $i had $u unexpected result(s)"; fail=1; }
             [ "$fl" -eq 0 ] || { echo "::error title=Flaky test(s)::shard $i had $fl flaky result(s)"; fail=1; }
             total_expected=$((total_expected + e))
+            total_hidden=$((total_hidden + h))
             [ "$p" = "?" ] || total_planned=$((total_planned + p))
           done
           # The denominator, from tests/ itself and not from the shards: a split that lost a file
@@ -511,9 +517,10 @@ jobs:
             listed=$(node scripts/ci/select-specs.mjs count spec-selection/selection.json ${GREP_INVERT:+--grep-invert "$GREP_INVERT"})
             what="tests in the $(jq -r '.specs | length' spec-selection/selection.json) selected spec file(s) (playwright test --list)"
           fi
-          echo "$what: ${listed:-?}   planned across the shards: $total_planned   passed across the shards: $total_expected"
-          if [ "$total_expected" -ne "$listed" ]; then
-            echo "::error title=Tests unaccounted for::$listed test(s) to run but $total_expected passed across the eleven shards"; fail=1
+          echo "$what: ${listed:-?}   planned across the shards: $total_planned   passed across the shards: $total_expected   hidden by the launch list: $total_hidden"
+          # every listed test either passed or is one the launch list hides: nothing else is accounted for
+          if [ "$((total_expected + total_hidden))" -ne "$listed" ]; then
+            echo "::error title=Tests unaccounted for::$listed test(s) to run but $total_expected passed and $total_hidden were hidden by the launch list across the eleven shards"; fail=1
           fi
           for r in "select:$SELECT_RESULT" "npc-on-world:$NPC_WORLD_RESULT" "the shard matrix:$SHARDS_RESULT" "the npc pool:$NPC_RESULT" "the db pool:$DB_RESULT"; do
             if [ "${r##*:}" != "success" ]; then
@@ -524,5 +531,5 @@ jobs:
           if [ "$mode" = "scoped" ] && [ "$listed" -eq 0 ]; then
             echo "OK: no affected specs — this PR changes nothing a spec can reach (the select job says why); every shard reported, none ran a test. Main's full run checks that claim."
           else
-            echo "OK: $total_expected of $listed test(s) passed across the db, plain and npc pools (11 shards), none skipped ($mode)."
+            echo "OK: $total_expected of $listed test(s) passed across the db, plain and npc pools (11 shards), none skipped; $total_hidden hidden by the launch list, src/app/launchList.ts ($mode)."
           fi

@@ -206,6 +206,10 @@ runs:
     # on /auth. So a skip here is a failure, and so is a shard that ran nothing — UNLESS its plan
     # was empty, which only a PR's scoped selection can produce (shard-plan.mjs refuses an empty
     # plan otherwise). "Planned 0, ran 0" is reported as exactly that, never as a pass of tests.
+    #
+    # THE LAUNCH LIST'S SKIPS ARE NOT THESE (2026-12-11, owner rows 410 / 413): a spec about a part src/app/launchList.ts hides skips
+    # through tests/launchList.fixture.ts while it is hidden. scripts/ci/launch-skips.mjs tells those apart by where the skip was raised
+    # (the fixture's file, recorded by Playwright), so they are counted as HIDDEN, named, and not failed; any other skip still fails.
     - name: Every test in this shard ran — no skips, and not zero tests
       if: always()
       shell: bash
@@ -219,20 +223,25 @@ runs:
         test -f playwright-results.json || {
           echo "::error title=No JSON report::${{ inputs.kind }} ${{ inputs.index }}/${{ inputs.total }} did not run to completion"; exit 1; }
         expected=$(jq -r '.stats.expected // 0' playwright-results.json)
-        skipped=$(jq -r '.stats.skipped  // 0' playwright-results.json)
-        echo "${{ inputs.kind }} ${{ inputs.index }}/${{ inputs.total }} — planned: $planned   expected: $expected   skipped: $skipped"
-        if [ "$expected" -eq 0 ]; then
+        skips=$(node scripts/ci/launch-skips.mjs playwright-results.json)
+        hidden=$(echo "$skips" | jq -r '.hidden')
+        skipped=$(echo "$skips" | jq -r '.other')
+        echo "${{ inputs.kind }} ${{ inputs.index }}/${{ inputs.total }} — planned: $planned   expected: $expected   skipped: $skipped   hidden by the launch list: $hidden"
+        echo "$skips" | jq -r '.hiddenTitles[] | "  hidden: \(.)"'
+        if [ "$expected" -eq 0 ] && [ "$hidden" -ne "$planned" ]; then
           echo "::error title=Vacuous shard::0 tests passed. A green tick over nothing is not a proof."
           exit 1
         fi
         if [ "$skipped" -ne 0 ]; then
-          echo "::error title=Skipped test(s)::$skipped test(s) skipped. Every skip in tests/ means the app was not served, or was built in cloud mode — neither is a pass."
-          jq -r '[.. | objects | select(has("tests") and has("title"))]
-                 | .[] | select(any(.tests[]?; .status == "skipped"))
-                 | "  skipped: \(.title)"' playwright-results.json || true
+          echo "::error title=Skipped test(s)::$skipped test(s) skipped outside the launch list. Every other skip in tests/ means the app was not served, or was built in cloud mode — neither is a pass."
+          echo "$skips" | jq -r '.otherTitles[] | "  skipped: \(.)"'
           exit 1
         fi
-        echo "OK: $expected test(s) ran, none skipped."
+        if [ "$expected" -eq 0 ]; then
+          echo "OK: all $planned planned test(s) are of parts the launch list hides (src/app/launchList.ts); none ran, none skipped otherwise."
+        else
+          echo "OK: $expected test(s) ran, none skipped ($hidden hidden by the launch list)."
+        fi
 
     # SAVED WHENEVER THE RUN GOT FURTHER THAN THE CACHE IT STARTED FROM — on success under the exact
     # key, and on a failure or a CANCELLATION under a per-run partial key, so the growth files a
@@ -272,9 +281,12 @@ runs:
         planned="${{ steps.plan.outputs.planned }}"
         mkdir -p shard-stats
         if [ "$planned" = "0" ]; then
-          echo "{\"shard\": \"$id\", \"planned\": 0, \"stats\": {\"expected\": 0, \"skipped\": 0, \"unexpected\": 0, \"flaky\": 0}}" > "shard-stats/shard-$id.json"
+          echo "{\"shard\": \"$id\", \"planned\": 0, \"stats\": {\"expected\": 0, \"skipped\": 0, \"hidden\": 0, \"unexpected\": 0, \"flaky\": 0}}" > "shard-stats/shard-$id.json"
         elif [ -f playwright-results.json ]; then
-          jq --arg id "$id" --argjson planned "${planned:-null}" '{shard: $id, planned: $planned, stats: .stats}' playwright-results.json > "shard-stats/shard-$id.json"
+          # `skipped` is every skip OUTSIDE the launch list; `hidden` the launch list's own (scripts/ci/launch-skips.mjs)
+          skips=$(node scripts/ci/launch-skips.mjs playwright-results.json)
+          jq --arg id "$id" --argjson planned "${planned:-null}" --argjson k "$skips" \
+            '{shard: $id, planned: $planned, stats: (.stats + {skipped: $k.other, hidden: $k.hidden})}' playwright-results.json > "shard-stats/shard-$id.json"
         else
           echo "{\"shard\": \"$id\", \"planned\": ${planned:-null}, \"stats\": null}" > "shard-stats/shard-$id.json"
         fi
