@@ -7,6 +7,7 @@ import { arrivedAtEdge, ready, settled, WORLD_BOOT_MS } from './appReady.fixture
 import { serveVeteranWorld } from './manyFleets.fixture'
 import { serveNpcOn } from './npcOn.fixture'
 import { LOCALES, koreanTest } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE LIT SCREENS HOLD THEIR LINES (2026-11-14; docs/dev-log/2026-11-14-lit-screens.md)
@@ -161,6 +162,7 @@ for (const locale of LOCALES) {
     // whole there (tests/nav.geometry.spec.ts, the bar's place at 320)
 
     test('five choices keep their words inside their own cells', async ({ page }) => {
+      hiddenAtLaunch('codex')
       // THE CODEX'S FIVE FACES: the game's set of five since Trade's face strip went (2026-11-16, #755: City · Invest · Report
       // moved to the Office tab, three faces; Levels to You). The same Segmented grid the desk's five faces stood on.
       await open(page, 'compendium')

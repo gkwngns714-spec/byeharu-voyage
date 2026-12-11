@@ -9,6 +9,10 @@ import type { ArmadaView } from '../src/lib/rpc'
 import { parseFightLog } from '../src/live/fightLines'
 import { RAID_LOG } from './raidWorld.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('armadas')
 
 // ═════════════════════════════════════════════════
 // AN ARMADA, ON THE GLASS (0367, docs/ARMADA.md; owner row 323: "with more than one fleet, max 6 fleet - an armada"). The path a player walks, on the built world with a

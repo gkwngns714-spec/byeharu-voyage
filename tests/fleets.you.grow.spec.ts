@@ -3,6 +3,7 @@ import { reachable, ready } from './appReady.fixture'
 import { GLASSES, phoneLaws, readGlass, type Glass } from './unfold.fixture'
 import { serveTwoFleets } from './twoFleets.fixture'
 import { serveVeteranWorld, VETERAN_CAPTAINS, VETERAN_HULLS } from './manyFleets.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // FLEETS AND YOU GROW WITHOUT SCROLLING THE PAGE — the owner's law, measured with 2 hulls and with 8 (2026-11-02)
@@ -181,6 +182,7 @@ test.describe('a long name is printed whole', () => {
   test.use({ hasTouch: true, isMobile: true })
 
   test("YOU: a captain's 47-character name stands whole at 320×640, on more than one line, and a press on it opens her tray", async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('you')
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     const full = 'Ana Maria da Conceição Fernandes de Albuquerque'
@@ -220,6 +222,7 @@ test.describe('a long name is printed whole', () => {
 })
 
 test('a press on a captain opens her tray, outside the list card; closing it leaves the card as it was', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('you')
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await open(page, GLASSES[0], 'veteran', 'you', 'you')

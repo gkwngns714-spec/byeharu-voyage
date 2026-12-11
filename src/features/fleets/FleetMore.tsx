@@ -15,6 +15,7 @@ import { CrewHint } from '../../live/CrewHint'
 import { BattleCard } from '../../live/BattleCard'
 import { tabWord } from '../../app/navTabs'
 import { useLocale, useT } from '../../lib/i18n'
+import { shown } from '../../app/launchList'
 
 // THE FLEET AS A WHOLE, ONE PRESS BEHIND HER SHIPS — the owner, 2026-11-14: *"in fleets, when pressed a fleet, show only ships"*.
 //
@@ -68,7 +69,7 @@ export function FleetMore({ fleet, onClose }: { fleet: FleetView; onClose: () =>
         <CrewHint fleet={fleet} />
 
         {/* 0353: her standing order when raiders close (Fight, Flee, Pay). Draws nothing while orders are dark. */}
-        <RaidOrder fleetId={fleet.id} className="mt-4" />
+        {shown('combat') && <RaidOrder fleetId={fleet.id} className="mt-4" />}
 
         {/* 0357: a battle she is in, round by round. Mounted (and its read asked) only while she is in one. */}
         {inBattle(fleet) && <BattleCard fleetId={fleet.id} className="mt-6" />}

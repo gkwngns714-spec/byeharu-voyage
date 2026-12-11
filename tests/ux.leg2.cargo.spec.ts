@@ -3,6 +3,8 @@ import { ready, reachable } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
 import { SECOND_FLEET, serveTwoFleets } from './twoFleets.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // OWNER ROW 406, LEG 2 "CARGO": THE CARGO TAB AND THE ONE GOOD PANEL (docs/design/ux-convenience-2026-12-07/PLAN.md)
@@ -108,7 +110,8 @@ for (const size of SIZES) {
       // C1: the bar, and the screen's word
       // a cell's word, without the count a "needs you" badge draws on its glyph (0567, app/NavBar.tsx): '2 Fleets' reads Fleets
       const labels = (await page.getByTestId('nav-bar').locator('a, button').allInnerTexts()).map((l) => l.trim().replace(/^\d+\+?\s*/, ''))
-      expect(labels).toEqual(phone ? ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'] : ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'You', 'Stats', 'Menu'])
+      // THE LAUNCH LIST (owner row 410, src/app/launchList.ts): the five screens and the Menu on the phone and the rail alike
+      expect(labels).toEqual(['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'])
       await page.getByTestId('nav-cell-/cargo').click()
       const tab = page.getByTestId('cargo')
       await expect(tab).toBeVisible({ timeout: 60_000 })
@@ -227,7 +230,9 @@ for (const size of SIZES) {
       await panel.getByTestId('good-action-prices').click()
       await expect(panel.getByTestId('good-prices')).toContainText(/Paid each/)
       await expect(panel.getByTestId('good-prices-bid')).toContainText(/Price in Lisbon/)
-      await expect(panel.getByTestId('good-prices-door')).toHaveText('Markets')
+      // the door to Stats > Markets, while the launch list shows Stats (src/app/launchList.ts, owner row 410)
+      if (shown('stats')) await expect(panel.getByTestId('good-prices-door')).toHaveText('Markets')
+      else await expect(panel.getByTestId('good-prices-door')).toHaveCount(0)
       await laws(page, '[data-testid="good-panel"]', 'the Prices panel')
       await panel.getByTestId('good-action-info').click()
       await expect(panel.getByTestId('good-info')).toContainText(/Kind[\s\S]*Units[\s\S]*Tons/)
@@ -239,6 +244,7 @@ for (const size of SIZES) {
 
     for (const waits of [true, false]) {
       test(`Land: in the Menu on a phone, its own cell on the rail; ${waits ? 'a dot while a collect waits' : 'no dot with nothing waiting'}`, async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('land')
         test.setTimeout(480_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await serveWorldImage(page, await landLit(waits))

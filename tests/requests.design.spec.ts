@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
 import { tradeDict } from '../src/lib/i18n/dict/trade'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 /** THE QUAY'S BOARD (src/live/PortTrade.tsx), on its Requests face: since the Office went (renewal slice 3, 2026-12-05) it stands only
  *  in HQ's requests sheet (src/app/HqSheet.tsx), for a fleet lying at a city. The Trade desk names both (its board's city, its fleet
@@ -71,6 +72,7 @@ for (const glass of GLASSES) {
     test.use({ viewport: glass })
 
     test('a request reads one price each, quantity, held, budget and a live time', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('requests')
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await page.goto('command')
@@ -122,6 +124,7 @@ for (const glass of GLASSES) {
 }
 
 test('Stats shows the bonus money, in the page, at a phone and a laptop', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('stats', 'requests')
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await page.goto('stats?face=overview')

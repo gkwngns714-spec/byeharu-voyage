@@ -5,6 +5,7 @@ import { ready, reachable } from './appReady.fixture'
 import { toFace } from './deskMap.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE BARGAIN, THE PURCHASE TAX, THE PREMIUM SALE AND A FRESH RUN'S RATE, DRIVEN (0506, 0507, 0517; the owner, 2026-11-25). Each registered
 // only where its migration is in the chain (no skip: CI's floor counts every registered test). The dice and the premium good's city are the
@@ -155,6 +156,7 @@ for (const size of SIZES) {
   })
 
   testPremium(`a premium good is made in the Forge and sold at its city @${size.width}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('crafting')
     test.setTimeout(400_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await premiumWorld())

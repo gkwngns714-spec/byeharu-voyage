@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('requests')
 
 /** THE QUAY'S BOARD (src/live/PortTrade.tsx), on its Requests face: since the Office went (renewal slice 3, 2026-12-05) it stands only
  *  in HQ's requests sheet (src/app/HqSheet.tsx), for a fleet lying at a city. The Trade desk names both (its board's city, its fleet

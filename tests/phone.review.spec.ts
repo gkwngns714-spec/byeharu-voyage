@@ -3,6 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { openMoves } from './hqMoves.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE PHONE REVIEW'S LINES (2026-11-30, owner row 391: "review the whole game ... and fix any issues that comes up"), at 320 and 390 px
@@ -54,6 +55,7 @@ for (const glass of [
     test.use({ viewport: glass })
 
     test("(1) Land's four faces stand on the glass", async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('land')
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveWorldImage(page, await landLit())
@@ -70,6 +72,7 @@ for (const glass of [
     })
 
     test("(2) an expedition's seas keep their names whole", async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('expeditions')
       test.setTimeout(900_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveWorldImage(page, await corpWorld({ courses: true, rounds: true }))

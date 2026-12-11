@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, closeDetail, reachable, ready } from './appReady.fixture'
 import { GLASSES, readTray, trayViolations } from './trayLaw.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('you')
 
 // YOU → CAPTAINS (0160, docs/SKILLS_AND_CAPTAINS.md K6; the roster moved from FLEETS to the YOU tab
 // on 2026-10-20 with owner row 181, which asked for a personal tab and named captains in it — the same

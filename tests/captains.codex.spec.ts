@@ -4,6 +4,10 @@ import path from 'node:path'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { GLASSES, readTray, trayViolations } from './trayLaw.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('codex')
 
 // CODEX → CAPTAINS (0156, K4; docs/SKILLS_AND_CAPTAINS.md §4.1, §8 K4): world.officers / worldOfficers
 // serves every captain WITH her card (world.captain_card — the same card world.inn / worldInn serves

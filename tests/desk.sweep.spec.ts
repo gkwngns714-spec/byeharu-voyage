@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { openHqPlace, openHqSheet, tradeOnDesk } from './desk.fixture'
+import { shown as launched } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // NOTHING WAS LOST — every act PORT carried, reached from HQ (docs/COMMAND_DESK.md §2.2, slice D8; renewal slice 3, 2026-12-05)
@@ -98,11 +99,15 @@ for (const size of SIZES) {
       await opens(page, 'city-inn-crew', 'inn-crew', reached)
       await opens(page, 'city-inn-academy', 'port-academy', reached)
       console.log(`@${size.width}: reached ${reached.join(', ')}`)
-      expect(reached).toEqual(expect.arrayContaining(['city-port-gear', 'city-inn-crew']))
+      // the Gear, while the launch list shows it (src/app/launchList.ts, owner row 410)
+      expect(reached).toEqual(expect.arrayContaining([...(launched('gear') ? ['city-port-gear'] : []), 'city-inn-crew']))
+      if (!launched('gear')) expect(reached, 'a door the launch list hides is drawn').not.toContain('city-port-gear')
 
-      // Invest — HQ's sheet, with the Town Hall
-      await openHqSheet(page, 'invest')
-      await expect(page.getByTestId('invest-hall')).toBeVisible({ timeout: 30_000 })
+      // Invest — HQ's sheet, with the Town Hall (while the launch list shows investing)
+      if (launched('invest')) {
+        await openHqSheet(page, 'invest')
+        await expect(page.getByTestId('invest-hall')).toBeVisible({ timeout: 30_000 })
+      }
 
       // Trade — its own tab: the docked city's goods, priced, and a good's bill with its plain Buy (2026-12-03, the port renewal: the bill is
       // in the page — under its row on a phone, the third column on the desk; a trip's bill carries the plain Buy as its brass outline)

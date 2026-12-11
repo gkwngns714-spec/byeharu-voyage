@@ -1,6 +1,7 @@
 import type { Move } from '../../../domain/hq'
 import type { BestSale, FleetView, HqBoardView, HqMove, HqRate, HqUnfit, TradeRequest } from '../../../lib/rpc'
 import { useLevelGate } from '../../../live/levelGate'
+import { shown } from '../../../app/launchList'
 import { useHqBoard } from '../../../live/useHqBoard'
 import { useRoleEdits } from '../../../live/useShipRoles'
 import { useWorld } from '../../../live/worldStore'
@@ -69,6 +70,8 @@ export function useBoard(): Board {
   const byId = new Map(all.map((f) => [f.id, f]))
   const moves: Move<MoveData>[] = lit.moves
     .filter((m) => m.kind !== 'invest' || !gate.shut('invest'))
+    // a request card only while the launch list shows the request boards (app/launchList.ts)
+    .filter((m) => m.kind !== 'request' || shown('requests'))
     .map((m) => ({
       id: m.id,
       kind: m.kind,

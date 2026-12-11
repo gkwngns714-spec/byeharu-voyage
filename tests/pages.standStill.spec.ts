@@ -4,6 +4,7 @@ import { SECOND_FLEET_SQL } from './armada.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { makeLate, movesOf, sayMove, serveLateWorld, stubRead, watchBoxes } from './lateRead.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // NOTHING ON A PAGE MOVES BY ITSELF, PROVEN WITH THE READ MADE LATE (2026-11-25; tests/lateRead.fixture.ts says how and why).
 
@@ -271,6 +272,7 @@ test('HQ, a choice open at sea and news from away: on a second visit their room 
 })
 
 test('HQ, the country race lit: on a second visit the race holds its room while its read is late, and the company block keeps its height', async ({ page }) => {
+  hiddenAtLaunch('rank')
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveHqLit(page, { race: true, late: ['world.nation_race'] })
@@ -287,6 +289,7 @@ test('HQ, the country race lit: on a second visit the race holds its room while 
 // not: `world.armadas` is read inside the world's own read and set in the same write as the fleets (worldStore.refresh), so the
 // card is in the page's first frame. This holds that true with the read late.
 test('Fleets: the armadas read lands two seconds late and the armadas card is there from the first frame, nothing moved', async ({ page }) => {
+  hiddenAtLaunch('armadas')
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveWorldImage(

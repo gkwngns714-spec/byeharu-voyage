@@ -3,6 +3,7 @@ import { reachable, ready } from './appReady.fixture'
 import { readTray, trayViolations } from './trayLaw.fixture'
 import { serveCaptainWorld } from './captainSheet.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A CAPTAIN'S ROLE, AND THE ROSTER BY ROLE (owner rows 61 and 66)
@@ -44,6 +45,7 @@ for (const locale of LANGS) {
   const w = WORDS[locale]
 
   test(`You lists the captains by role, a combat captain's card says her range, and nothing leaves the glass (${locale}, 390 and 320)`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('you')
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), NOT_SERVED(baseURL))
     await inLocale(page, locale)
@@ -105,6 +107,7 @@ for (const locale of LANGS) {
   })
 
   test(`the Codex's Role filter offers the two ranges, and Long range leaves only Gunners (${locale}, 390 and 320)`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('codex')
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), NOT_SERVED(baseURL))
     await inLocale(page, locale)

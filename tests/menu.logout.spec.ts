@@ -23,7 +23,8 @@ const signOutCalls = (page: Page) =>
   page.evaluate(() => (window as unknown as { __BV_AUTH_CALLS__?: { signOut: number } }).__BV_AUTH_CALLS__?.signOut ?? 0)
 
 async function openMenu(page: Page) {
-  await page.goto('rank')
+  // History (a Menu member the launch list shows: src/app/launchList.ts, owner row 410; this was Rank, hidden at launch)
+  await page.goto('ledger')
   await ready(page)
   await page.getByTestId('nav-cell-cabin').click()
   await expect(page.getByTestId('nav-group-panel')).toBeVisible()
@@ -108,7 +109,7 @@ for (const glass of GLASSES) {
       await expect(press).toHaveAttribute('data-armed', 'false')
       await expect(press).toHaveText('Log out')
       await expect(page.getByTestId('menu-sign-out-cancel')).toHaveCount(0)
-      await expect(page).toHaveURL(/\/rank$/)
+      await expect(page).toHaveURL(/\/ledger$/)
       await expect(page.getByTestId('nav-group-panel')).toBeVisible()
       expect(await signOutCalls(page), `${where}: Cancel signed out`).toBe(0)
 

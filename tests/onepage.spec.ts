@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
+import { routeShown } from '../src/app/navTabs'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // ONE PAGE — the owner's law, measured on every main tab, every face and every pop-up page
@@ -23,7 +24,9 @@ import { reachable, ready } from './appReady.fixture'
 // The City page already carried its own no-scroll proof (tests/city.page.spec.ts) and is asserted
 // here too, without touching src/features/city/** (another slice owns those files).
 
-const ROUTES = ['command', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'city'] as const
+const ALL_ROUTES = ['command', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'city'] as const
+/** THE LAUNCH LIST (owner row 410, src/app/launchList.ts): a hidden part's route opens HQ, so only the shown ones are walked. */
+const ROUTES = ALL_ROUTES.filter((r) => routeShown(`/${r}`))
 const SIZES = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },

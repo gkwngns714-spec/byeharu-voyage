@@ -3,6 +3,10 @@ import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, playedWorld, readGlass } from './unfold.fixture'
 import { DESIGN_GLASSES, ROW_MAX_REM, boxesOf, readDesign, settled as settledSheet, trayBox } from './design.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('lanes')
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // ROUTES IS A PAGE — the owner's design order, measured under every order at five glasses, in English and Korean (2026-11-03)

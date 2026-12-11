@@ -14,6 +14,9 @@ import { PHONE, reachable, ready } from './appReady.fixture'
 // Here the gap is held open on purpose: the Codex's script is not served until the Menu is open, so the router's transition
 // suspends (the route's Suspense boundary is the one Rank already filled, so React keeps Rank on the glass). Then the script is
 // let through, the Codex draws, and the Menu must still be the SAME panel node, and its "You" tile must take the press.
+//
+// THE LAUNCH LIST (owner row 410, src/app/launchList.ts) hides Rank, the Codex and You: the same gap is held between the Menu's two
+// members at launch, History (where it starts) and Account (its script held), and History's tile takes the last press.
 
 test.use({ viewport: PHONE })
 
@@ -24,33 +27,33 @@ test('menu: opened while the next screen is still loading, it stays open when th
   let release!: () => void
   const held = new Promise<void>((r) => (release = r))
   let asked = 0
-  await page.route(/\/assets\/CompendiumScreen-[^/]*\.js$/, async (route) => {
+  await page.route(/\/assets\/ProfileScreen-[^/]*\.js$/, async (route) => {
     asked++
     await held
     await route.continue()
   })
 
-  await page.goto('rank')
+  await page.goto('ledger')
   await ready(page)
   const h1 = page.getByTestId('top-bar').locator('h1:visible')
-  await expect(h1).toHaveText('Rank', { timeout: 60_000 })
+  await expect(h1).toHaveText('History', { timeout: 60_000 })
 
-  // the Codex pressed from the Menu: the address moves, the Rank screen stays while the Codex's script is held
+  // Account pressed from the Menu: the address moves, the History screen stays while Account's script is held
   await page.getByTestId('nav-cell-cabin').click()
-  await page.getByTestId('nav-group-panel').locator('a[href$="/compendium"]').click()
-  await expect(page).toHaveURL(/\/compendium$/)
+  await page.getByTestId('nav-group-panel').locator('a[href$="/profile"]').click()
+  await expect(page).toHaveURL(/\/profile$/)
   await expect(page.getByTestId('nav-group-panel')).toHaveCount(0)
-  await expect.poll(() => asked, { message: "the Codex's script was never asked for: the held route matches nothing" }).toBeGreaterThan(0)
-  await expect(h1, 'the router committed the Codex before its script came: the gap this spec needs is not there').toHaveText('Rank')
+  await expect.poll(() => asked, { message: "Account's script was never asked for: the held route matches nothing" }).toBeGreaterThan(0)
+  await expect(h1, 'the router committed Account before its script came: the gap this spec needs is not there').toHaveText('History')
 
   // the Menu pressed in the gap
   await page.getByTestId('nav-cell-cabin').click()
   await expect(page.getByTestId('nav-group-panel')).toBeVisible()
   await page.getByTestId('nav-group-panel').evaluate((el) => el.setAttribute('data-probe', 'first'))
 
-  // the Codex lands
+  // Account lands
   release()
-  await expect(h1).toHaveText('Codex', { timeout: 60_000 })
+  await expect(h1).toHaveText('Account', { timeout: 60_000 })
   // a few frames and the beat's half-second for anything that follows the commit
   await page.waitForTimeout(1_000)
   await expect(page.getByTestId('nav-group-panel'), 'the Menu shut itself when the screen it was opened over landed').toBeVisible()
@@ -60,7 +63,7 @@ test('menu: opened while the next screen is still loading, it stays open when th
   ).toBe('first')
 
   // and its tile takes the press (the line that timed out on CI)
-  await page.getByTestId('nav-group-panel').locator('a[href$="/you"]').click({ timeout: 30_000 })
-  await expect(page).toHaveURL(/\/you$/)
+  await page.getByTestId('nav-group-panel').locator('a[href$="/ledger"]').click({ timeout: 30_000 })
+  await expect(page).toHaveURL(/\/ledger$/)
   await expect(page.getByTestId('nav-group-panel')).toHaveCount(0)
 })

@@ -10,6 +10,7 @@ import { AttackSection } from './AttackSection'
 import { HullCountry } from './HullCountry'
 import { useT } from '../lib/i18n'
 import { cargoStateWordKey } from './cargoState'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE CARGO SHIP SHEET — one crown's cargo ship (0310, docs/CITY_CONVOYS.md section 2). Read-only, but for Attack while attacks are lit (0327)
@@ -140,7 +141,8 @@ function CargoBody({ card }: { card: CargoShipCard }) {
           ))}
         </div>
       </SheetSection>
-      <AttackSection card={card} />
+      {/* the attack: combat, hidden by the launch list (app/launchList.ts) */}
+      {shown('combat') && <AttackSection card={card} />}
     </div>
   )
 }

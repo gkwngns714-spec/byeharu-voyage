@@ -20,6 +20,7 @@ import path from 'node:path'
 import { PHONE, reachable, WORLD_BOOT_MS } from './appReady.fixture'
 import { DICT, type Msg } from '../src/lib/i18n'
 import { koreanTest } from './korean.paused'
+import { routeShown } from '../src/app/navTabs'
 
 test.use({ locale: 'ko-KR' })
 
@@ -64,7 +65,9 @@ const NAME_RE = new RegExp(NAMES.map(escape).join('|'), 'g')
 /** The Latin words left in a text once every served name in it is taken out. */
 const leftover = (text: string) => text.replace(NAME_RE, ' ').match(/[A-Za-z][A-Za-z'’-]{2,}/g) ?? []
 
-const ROUTES = ['command', 'fleets', 'map', 'ledger', 'rank', 'lanes', 'compendium', 'profile'] as const
+const ALL_ROUTES = ['command', 'fleets', 'map', 'ledger', 'rank', 'lanes', 'compendium', 'profile'] as const
+/** THE LAUNCH LIST (owner row 410, src/app/launchList.ts): a hidden part's route opens HQ, so only the shown ones are read. */
+const ROUTES = ALL_ROUTES.filter((r) => routeShown(`/${r}`))
 
 async function open(page: Page, route: string) {
   await page.goto(route)

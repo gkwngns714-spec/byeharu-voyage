@@ -16,15 +16,19 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { t } from '../lib/i18n'
+import { shown } from '../app/launchList'
 
 /** The three faces, in the order the strip reads them. `label` is the player's word (docs/WORDS.md). */
-export const TRADE_FACES = [
+const ALL_FACES = [
   { id: 'buy', get label() { return t('town.t_buy') } },
   { id: 'sell', get label() { return t('town.t_sell') } },
   { id: 'requests', get label() { return t('town.t_requests') } },
 ] as const satisfies readonly { id: string; label: string }[]
 
-export type TradeFace = (typeof TRADE_FACES)[number]['id']
+export type TradeFace = (typeof ALL_FACES)[number]['id']
+
+/** The faces a player is offered: Requests only while the launch list shows the request boards (app/launchList.ts, owner row 410). */
+export const TRADE_FACES: readonly (typeof ALL_FACES)[number][] = ALL_FACES.filter((f) => f.id !== 'requests' || shown('requests'))
 
 export interface TradeFaceState {
   face: TradeFace

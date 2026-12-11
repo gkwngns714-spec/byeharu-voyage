@@ -3,6 +3,7 @@ import { reachable, ready } from './appReady.fixture'
 import { readTray, trayViolations } from './trayLaw.fixture'
 import { SKILL_CAPTAIN, SKILL_REPUTATION, serveCaptainSkillsWorld } from './captainSkills.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // CAPTAIN SKILLS ON THE GLASS — a step of a skill, bought with Reputation (migration 0355, slice R2 of docs/REPUTATION.md; owner row 317)
@@ -83,6 +84,7 @@ for (const size of SIZES) {
       test.use({ viewport: size, locale: lang === 'ko' ? 'ko-KR' : 'en-US' })
 
       test('two steps are bought with Reputation, the third is greyed with the server’s reason', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('you')
         test.setTimeout(600_000)
         expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL}: run a preview (or set PLAYWRIGHT_BASE_URL)`).toBe(true)
         const words = WORDS[lang]

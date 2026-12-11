@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('land')
 
 // THE LAND TAB (migration 0455, docs/design/land-2026-11.md 6.7 and 8 L1), in a local world, headless.
 //   DARK (the shipped image): no Land cell on the bar; a typed /land says "Not open yet." and nothing else.

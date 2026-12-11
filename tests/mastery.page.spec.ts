@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('you', 'logbook')
 
 // GOODS MASTERY (0479, roadmap 2026-11-23 slice 11). The shipped world is DARK (`goods_mastery_enabled` false): You draws no specialty
 // and no good is named in gold. A copy of the image with the ladder and the logbook lit, and her company given two goods her home

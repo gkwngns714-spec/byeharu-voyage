@@ -7,6 +7,10 @@ import { PHONE, reachable, ready } from './appReady.fixture'
 // (data/home-ports.json, 0143) — the spec reads the count from the data file, never a literal.
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('rank')
 
 const homes = (JSON.parse(readFileSync(path.join(process.cwd(), 'data', 'home-ports.json'), 'utf8')) as {
   homes: Record<string, string[]>

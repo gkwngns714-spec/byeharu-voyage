@@ -4,6 +4,10 @@ import path from 'node:path'
 import { reachable, ready } from './appReady.fixture'
 import { BATTLE_ABOARD, serveBattleWorld } from './battleWorld.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('combat')
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A BATTLE SHE STARTS HERSELF, DRIVEN IN A REAL BROWSER, LIT (owner row 324: "make everything work. open them if

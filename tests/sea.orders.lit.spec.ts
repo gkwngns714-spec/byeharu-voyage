@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { shown } from '../src/app/launchList'
 
 // HER FLEET'S STANDING ANSWERS AT SEA, LIT (0554, owner row 402: "Answer sea choices before leaving. One standing answer per fleet per kind,
 // shown on the Go sheet with its cost"). The shipped world is dark (sea_orders_enabled false: src/live/SeaOrders.tsx draws nothing, and
@@ -106,7 +107,9 @@ for (const glass of GLASSES) {
       await expect(kinds.nth(1)).toHaveAttribute('data-order', 'salvage')
 
       // the order against raiders nobody chose: Pay, for a hull with no guns
-      await expect(page.getByTestId('raid-order')).toHaveAttribute('data-order', 'PAY')
+      // (combat: while the launch list shows it, src/app/launchList.ts, owner row 410)
+      if (shown('combat')) await expect(page.getByTestId('raid-order')).toHaveAttribute('data-order', 'PAY')
+      else await expect(page.getByTestId('raid-order')).toHaveCount(0)
       if (process.env.SEA_ORDERS_SHOTS) await page.screenshot({ path: `${process.env.SEA_ORDERS_SHOTS}/sea-orders-${glass.width}.png` })
     })
   })

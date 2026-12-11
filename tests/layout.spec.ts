@@ -41,6 +41,8 @@ import { test, expect, type Page } from '@playwright/test'
 // sit inline here travelled with them; nothing about it changed.
 import { PHONE, reachable, ready, settled } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
+import { routeShown } from '../src/app/navTabs'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 /** THE QUAY'S BOARD (PortTrade: Buy · Sell · Requests as ledger rows), where it stands since the Office went (2026-12-05): HQ's
  *  Requests sheet, which a board card's press opens for a fleet and its city. Opened as that link does, for the fleet in hand on
@@ -101,7 +103,8 @@ interface TableReport {
 }
 
 
-for (const tab of TABS) {
+// a hidden part's tab opens HQ (the launch list, src/app/launchList.ts, owner row 410): only the shown ones are measured
+for (const tab of TABS.filter((t) => routeShown(`/${t}`))) {
   test(`${tab}: every table is fully readable at ${PHONE.width}px`, async ({ page, request, baseURL }) => {
     // The boot dominates (see ready()); the measurement itself is seconds.
     test.setTimeout(420_000)
@@ -325,6 +328,7 @@ for (const field of FIELDS) {
     request,
     baseURL,
   }) => {
+    hiddenAtLaunch('codex')
     test.setTimeout(420_000)
     test.skip(
       !(await reachable(request, baseURL ?? '')),
@@ -600,6 +604,7 @@ test(`PORT › Requests: the third face lists this port's requests as board rows
   request,
   baseURL,
 }) => {
+  hiddenAtLaunch('requests')
   test.setTimeout(420_000)
   test.skip(
     !(await reachable(request, baseURL ?? '')),

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { GREAT_POWERS, NATIONS, PIRATE_POWER } from '../scripts/lib/world-derive.mjs'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { openCityPanel } from './openCity.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE GREAT POWERS (0187, docs/GREAT_POWERS.md slice GP1). The owner, 2026-10-18: "make it 7 big
@@ -95,6 +96,7 @@ test('a city a minor nation founded names its local ruler: Safi, ruled by Morocc
 })
 
 test('the Codex lists the eleven as Great powers (the pirates among them) and the thirteen as Local rulers', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('codex')
   test.setTimeout(300_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await page.setViewportSize(PHONE)

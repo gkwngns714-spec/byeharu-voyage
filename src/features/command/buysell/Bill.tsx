@@ -59,6 +59,7 @@ import { BargainPress } from './BargainPress'
 import { BUY_COUNT, billMoney as money, billSigned as signed, firstBuy, whyOf } from './billRules'
 import { passageTime } from './passageTime'
 import type { TradeDone } from './tradeDone'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE BILL — THE ONE TRADE SURFACE (2026-12-03, the port renewal; docs/design/renewal-2026-12-03/b-port.md "TradeTray and TradePanel
@@ -798,7 +799,7 @@ function TripAct({
             </Chip>
           </div>
           {/* 0477: her standing order when raiders close (drawn only while the early sighting is lit) */}
-          <IfAttacked fleetId={fleet.id} />
+          {shown('combat') && <IfAttacked fleetId={fleet.id} />}
           {/* 0554: her standing answers at sea (a storm, a wreck, a strange sail), with their coin at this plan's stake. Dark: nothing. */}
           {sells && <SeaOrders fleetId={fleet.id} cargo={side === 'buy' && total !== null ? -total : 0} />}
           {fleet.ready_at && !fleet.voyage && <ReadyIn at={fleet.ready_at} />}

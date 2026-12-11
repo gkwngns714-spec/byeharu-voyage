@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
+import { shown } from '../src/app/launchList'
 
 // THE GOAL CARD (remaster S6, src/features/command/GoalCard.tsx): one line on the Trade screen with the next Title and the
 // progress toward it, read from the same `world.levels()` the You page's levels read. Pinned on a local build at the phone and the desk:
@@ -73,6 +74,8 @@ for (const size of SIZES) {
       await expect(tray.getByTestId('yard-plan-trip'), 'Plan trip is not on the glass').toBeInViewport({ ratio: 1 })
       await page.screenshot({ path: test.info().outputPath(`goal-yard-${size.width}.png`) })
       // the You page: its levels door (roadmap slice 10) and its house plate carry the card's figures
+      // the rest is You's, hidden at launch (src/app/launchList.ts, owner row 410)
+      if (!shown('you')) return
       await page.goto('you')
       await ready(page)
       await expect(page.getByTestId('you-levels').first()).toBeVisible({ timeout: 60_000 })

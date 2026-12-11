@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, settled } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE CITY AUDIT ROWS + THE 2026-10-31 OWNER INSTRUCTIONS, RE-MEASURED AND HELD
@@ -213,6 +214,7 @@ for (const size of SIZES) {
 }
 
 test('city audit: the Forge product controls carry the product name, never the recipe', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('crafting')
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await openCity(page, { width: 390, height: 844 })

@@ -7,6 +7,7 @@ import { HULL_JOBS, HULL_JOB_CODES } from '../src/live/hullJobs.generated'
 import { JOB_WORD } from '../src/live/hullJobWord'
 import { translate } from '../src/lib/i18n'
 import { LOCALES, koreanTest } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // MORE SHIPS (migration 0366, owner row 322: "i need more trade ships, cargo, and especially combat related ships")
@@ -149,6 +150,7 @@ for (const locale of LOCALES) {
       test.use({ locale, viewport: { width, height: width === 390 ? 844 : 640 }, deviceScaleFactor: 2 })
 
       test('the Codex lists the new hulls with their job, the Job picker narrows them, and a sheet says what she fights with', async ({ page, request, baseURL }, info) => {
+        hiddenAtLaunch('codex')
         test.setTimeout(480_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
         const shot = (name: string) => page.screenshot({ path: SHOTS ? path.join(SHOTS, `${name}-${width}-${lang}.png`) : info.outputPath(`${name}.png`) })

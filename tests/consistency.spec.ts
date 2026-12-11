@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { NAV_CELLS, tabWord } from '../src/app/navTabs'
+import { NAV_CELLS, routeShown, tabWord } from '../src/app/navTabs'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // CONSISTENCY — the laws one screen at a time, measured in the running build (2026-10-31)
@@ -59,7 +60,9 @@ const SIZES = [
 /** Every route this pass walks. `command` is the Trade desk; `city` is
  *  the HQ page with its own rail. The City's BUILDING faces are owned by the city slice and are
  *  measured only by its own spec today (the audit's evidence is in the dev-log). */
-const ROUTES = ['command', 'cargo', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'you', 'city'] as const
+const ALL_ROUTES = ['command', 'cargo', 'fleets', 'map', 'stats', 'ledger', 'rank', 'lanes', 'compendium', 'profile', 'you', 'city'] as const
+/** THE LAUNCH LIST (owner row 410, src/app/launchList.ts): a hidden part's route opens HQ, so the walk takes only the shown ones. */
+const ROUTES = ALL_ROUTES.filter((r) => routeShown(`/${r}`))
 
 /** The tab screens that print a Sheet title, and the route each one's rail word belongs to. */
 const TITLED = [
@@ -73,7 +76,7 @@ const TITLED = [
   ['compendium', '/compendium'],
   ['profile', '/profile'],
   ['you', '/you'],
-] as const
+] as const satisfies readonly (readonly [string, string])[]
 
 // THE FIVE UP FRONT, THEN THE FIVE UNDER "More" (2026-11-23, the visual overhaul's slice 2, X5: statsFaces.ts). A folded face is
 // pressed after "More" has opened its strip; every one of the ten is still walked.
@@ -350,7 +353,7 @@ test(`one rail table: the shell draws NAV_CELLS, its words and the Menu's rows, 
 })
 
 test.describe('the screen says the rail’s word', () => {
-  for (const [route, to] of TITLED) {
+  for (const [route, to] of TITLED.filter(([, to]) => routeShown(to))) {
     test(`${route}: title equals the nav word`, async ({ page, request, baseURL }) => {
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
@@ -362,10 +365,6 @@ test.describe('the screen says the rail’s word', () => {
       let word: string
       if ((await cell.count()) > 0) {
         word = ((await page.getByTestId(`nav-label-${to}`).innerText()) ?? '').trim()
-      } else if (to === '/profile') {
-        // THE ACCOUNT LEFT THE MENU (2026-11-23, the visual overhaul's slice 2, X4): its word is on You's Account row, which reaches it.
-        await screen(page, 'you')
-        word = (await page.getByTestId('you-account-row').locator('[data-row-cell="label"]').innerText()).trim()
       } else if (to === '/lanes') {
         // THE LANES LEFT THE MENU (2026-11-23, roadmap X3): its word is on Stats > Markets' row, which reaches it.
         await page.goto('stats?face=markets')
@@ -472,7 +471,7 @@ for (const size of SIZES) {
     // screen, not behind a press — so the floor counts what the walk now meets: every Stats face must stand its own
     // list panel (all five, by name), and the pages and panels together must stay a real walk. Each screen that
     // unfolds later trades its pages for a panel here; the sum does not fall.
-    expect(statsPanels, 'the Stats faces did not each stand a list panel — are the lists back behind a press?').toBe(STATS_FACES.length)
+    if (ROUTES.includes('stats')) expect(statsPanels, 'the Stats faces did not each stand a list panel — are the lists back behind a press?').toBe(STATS_FACES.length)
     panelsMet += statsPanels
     expect(pagesOpened + panelsMet, 'the walk met almost no pages and list panels — did the screens render?').toBeGreaterThan(8)
 
@@ -519,19 +518,21 @@ test('one home per fact: the captains board is Rank’s, the desk’s cargo door
   await page.setViewportSize(SIZES[0])
   const failures: string[] = []
 
-  // STATS/ME — the captains board has ONE home, and it is not here
-  await screen(page, 'stats')
-  if (!(await pressFace(page.getByRole('tablist'), 'Me', 'stats/Me', failures))) return expect(failures, 'the Me face did not open').toEqual([])
-  if ((await page.getByTestId('stats-leaderboard').count()) !== 0)
-    failures.push('stats/Me: the captains board stands here again — Rank is its home')
-  const titles = await page.locator('[data-summary-row]').evaluateAll((els) => els.map((e) => (e.firstElementChild?.textContent ?? '').trim()))
-  if (titles.includes('Captains')) failures.push(`stats/Me: a "Captains" summary row stands (${titles.join(', ')})`)
+  // STATS/ME — the captains board has ONE home, and it is not here (Stats and Rank: while the launch list shows them)
+  if (shown('stats') && shown('rank')) {
+    await screen(page, 'stats')
+    if (!(await pressFace(page.getByRole('tablist'), 'Me', 'stats/Me', failures))) return expect(failures, 'the Me face did not open').toEqual([])
+    if ((await page.getByTestId('stats-leaderboard').count()) !== 0)
+      failures.push('stats/Me: the captains board stands here again — Rank is its home')
+    const titles = await page.locator('[data-summary-row]').evaluateAll((els) => els.map((e) => (e.firstElementChild?.textContent ?? '').trim()))
+    if (titles.includes('Captains')) failures.push(`stats/Me: a "Captains" summary row stands (${titles.join(', ')})`)
 
-  // RANK — the board lives here, on the glass (it stood behind `rank-open` until the unfold slice, 2026-11-02, owner row
-  // 260), and it names you
-  await screen(page, 'rank')
-  await expect(page.getByTestId('rank-list')).toBeVisible()
-  if ((await page.getByTestId('rank-you').count()) === 0) failures.push('rank: the captains board does not name you')
+    // RANK — the board lives here, on the glass (it stood behind `rank-open` until the unfold slice, 2026-11-02, owner row
+    // 260), and it names you
+    await screen(page, 'rank')
+    await expect(page.getByTestId('rank-list')).toBeVisible()
+    if ((await page.getByTestId('rank-you').count()) === 0) failures.push('rank: the captains board does not name you')
+  }
 
   // THE TRADE DESK — her hold's figure stands where she sells from it (2026-12-03, the port renewal, b-port.md's Sell crate: "Hold
   // 0 / 180"); the old cargo door is gone, and no second door to her cargo stands beside it
@@ -545,7 +546,7 @@ test('one home per fact: the captains board is Rank’s, the desk’s cargo door
   if (!/\d/.test(hold)) failures.push(`desk/Trade: her Sell lost the hold's figure ("${hold}")`)
 
   // THE HALL'S FIVE FIGURES — the City screen only
-  for (const route of ['fleets', 'map', 'stats', 'rank', 'lanes', 'compendium', 'you', 'profile', 'ledger', 'command']) {
+  for (const route of ROUTES.filter((r) => r !== 'cargo' && r !== 'city')) {
     await screen(page, route)
     for (const id of ['city-population', 'city-gold', 'city-status', 'city-relationship', 'city-employees']) {
       if ((await page.getByTestId(id).count()) !== 0) failures.push(`${route} prints the hall's ${id}`)
