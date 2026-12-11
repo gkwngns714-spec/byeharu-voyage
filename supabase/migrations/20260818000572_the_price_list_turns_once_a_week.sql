@@ -39,6 +39,8 @@
 --               served dark too: the My route card's planned vs earned) and, lit with a list standing, {list, turned_at, news}.
 --               world.port_prices(port) (STABLE, authenticated): one city's prices she knows, live in her light, else as her fleets last
 --               saw them with their age (0563's three authorities, world.good_prices' twin by city): the card's Buy / Sell at a stop.
+--               world.company_rate() (0493's, server only until now) granted to authenticated and registered: HQ's hero reads her rate
+--               alone, so HQ no longer asks world.hq_board (whose moves, each idle fleet's best sales, were Best move's: owner row 411).
 --   DECIDED BY DEFAULT (the owner may reverse): inside a week neither a player's, a merchant's nor a pirate's trade moves the listed
 --     price (plan question 2); a city's stock and purse still run out (the walk's stock, the bid factor, the want and premium caps are
 --     unchanged); "Why this price" shows no terms while a list stands.
@@ -60,7 +62,8 @@
 -- ALTERS LIVE PLAY only once lit: a 30-minute after-check (scripts/ops/harness/week-prices/after-check.sql) and, at the first Monday
 --   turn, the same check. ROLLBACK: week_prices_enabled false (the next drift run takes the list down; prices are the live market again).
 -- SELF-ASSERT: the hunks once and reversing, their grants and settings unmoved; no other function moved; no world_config row moved but the
---   new one; the cores server only, the read authenticated alone, registered and STABLE.
+--   new one; the cores server only, the reads authenticated alone, registered and STABLE; world.company_rate's body unmoved (its grant
+--   is the one change).
 --   THE PROBE (rolled back): DARK every Lisbon price is what it was before this file, to the digit, and a turn does nothing. LIT a turn lists
 --   every row; Lisbon's prices are the list; a 200-unit quote walks no price (every unit at the list); the row's stock halved, its drift and
 --   press moved: the price, the quote and the outlook are still the list; the read names the week; a second turn the same week does
@@ -92,6 +95,7 @@ declare
   v_fn_before  text;
   v_meta       text;
   v_cfg_before text;
+  v_rate_def   text;
   v_lived      boolean := false;
   v_note       text := '';
   v_lis   uuid := (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR');
@@ -142,11 +146,13 @@ begin
     into v_fn_before
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
-     and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)));
+     and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)))
+     and p.oid <> 'world.company_rate()'::regprocedure;
   select md5(string_agg(p.oid::regprocedure::text || ':' || coalesce(p.proacl::text, '') || ':' || p.provolatile::text || p.prosecdef::text || coalesce(p.proconfig::text, '') || ':' || p.proowner::text, ',' order by p.oid::regprocedure::text))
     into v_meta from pg_proc p where p.oid = any (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)));
   select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key))
     into v_cfg_before from public.world_config c;
+  v_rate_def := md5(replace(pg_get_functiondef('world.company_rate()'::regprocedure), E'\r', ''));
 
   -- ── 2. THE SWITCH, THE COLUMN, THE WEEKS, THE NEWS KIND ──
   insert into public.world_config (key, value, description) values
@@ -404,6 +410,10 @@ $body$
       execute format('revoke all on function %s from public, anon, authenticated, service_role', v_def::regprocedure);
     end if;
   end loop;
+  -- HQ'S HERO READS HER RATE ALONE (owner row 411 took Best move away: world.hq_board's moves, its best sales per idle fleet, were Best
+  -- move's, and its rate is 0493's one authority, world.company_rate(), served to her own company only). A read: authenticated alone.
+  revoke all on function world.company_rate() from public, anon;
+  grant execute on function world.company_rate() to authenticated;
 
   -- ── 4. THE HUNKS ──
   create temp table hunks_0572 (fn text, ord int, old text, new text) on commit drop;
@@ -518,7 +528,9 @@ $h$      ('world',       'first_cargo',         ''),$h$,
 $h$      ('world',       'first_cargo',         ''),
       -- 0572: her week (the price clock, the list, her ledger by fleet) and one city's prices she knows (reads)
       ('world',       'week_prices',         ''),
-      ('world',       'port_prices',         'uuid'),$h$);
+      ('world',       'port_prices',         'uuid'),
+      -- 0572: her company's rate alone (0493's, server only until now): HQ's hero reads it, not world.hq_board's moves (Best move is gone)
+      ('world',       'company_rate',        ''),$h$);
 
   for x in select distinct h.fn from hunks_0572 h loop
     v_pre := (select p.def from pre_0572 p where p.fn = x.fn);
@@ -548,7 +560,8 @@ $h$      ('world',       'first_cargo',         ''),
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
          and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)))
-         and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_new) u(q)))) <> v_fn_before then
+         and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_new) u(q)))
+         and p.oid <> 'world.company_rate()'::regprocedure) <> v_fn_before then
     raise exception '0572 self-assert FAIL: another function moved';
   end if;
   if (select md5(string_agg(p.oid::regprocedure::text || ':' || coalesce(p.proacl::text, '') || ':' || p.provolatile::text || p.prosecdef::text || coalesce(p.proconfig::text, '') || ':' || p.proowner::text, ',' order by p.oid::regprocedure::text))
@@ -566,8 +579,12 @@ $h$      ('world',       'first_cargo',         ''),
      or (select count(*) from public.client_rpc_entry_points() e
           where (e.schema_name, e.function_name) = ('world', 'port_prices') and e.fn is not null) <> 1
      or (select p.provolatile from pg_proc p where p.oid = 'world.port_prices(uuid)'::regprocedure) <> 's'
+     or has_function_privilege('anon', 'world.company_rate()', 'execute') or not has_function_privilege('authenticated', 'world.company_rate()', 'execute')
+     or (select count(*) from public.client_rpc_entry_points() e
+          where (e.schema_name, e.function_name) = ('world', 'company_rate') and e.fn is not null) <> 1
+     or (select md5(replace(pg_get_functiondef('world.company_rate()'::regprocedure), E'\r', ''))) <> v_rate_def
      or (select count(*) from public.client_write_grants()) <> 0 then
-    raise exception '0572 self-assert FAIL: a core is reachable by a client or service_role, a read is not authenticated alone and registered, or it is not stable';
+    raise exception '0572 self-assert FAIL: a core is reachable by a client or service_role, a read is not authenticated alone and registered, or it is not stable (or world.company_rate''s body moved)';
   end if;
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c
        where c.key <> all(c_knobs)) <> v_cfg_before
@@ -676,7 +693,7 @@ $h$      ('world',       'first_cargo',         ''),
   if clock_timestamp() - v_t0 > interval '90 seconds' then
     raise exception '0572 self-assert FAIL: the file took % (budget 90 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0572 self-assert ok: THE PRICE LIST TURNS ONCE A WEEK (dark: week_prices_enabled false). 19 hunks in 10 bodies once and reversing; five functions, one knob, one table, one column, one news kind new; no other function, grant or knob moved. Probe (rolled back): dark every Lisbon price to the digit; %. % ms.',
+  raise notice '0572 self-assert ok: THE PRICE LIST TURNS ONCE A WEEK (dark: week_prices_enabled false). 19 hunks in 10 bodies once and reversing; five functions, one knob, one table, one column, one news kind new; world.company_rate() granted to authenticated and registered; no other function, grant or knob moved. Probe (rolled back): dark every Lisbon price to the digit; %. % ms.',
     v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0572;
   drop table pre_0572;

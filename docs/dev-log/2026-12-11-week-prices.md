@@ -35,6 +35,14 @@ first cargo lit; seen prices lit.
 read the list first: `world.mid_price`, `world.quote_priced`, `world.good_mids`, `world.cargo`, `public.price_path` (flat),
 `public.next_drift_change_at` (the turn), `world.price_why` (no terms while a list stands).
 
+For the My route card (client PR on top): `world.week_prices()` also serves her ledger by fleet this week and last (`earned`, `last`,
+dark too); `world.port_prices(port)` serves one city's prices she knows (live in her light, else as last seen, with the age); and
+`world.company_rate()` (0493's rate, server only until now) is granted to the client, so HQ's hero reads the rate alone and HQ no
+longer asks `world.hq_board` (its moves, each idle fleet's best sales, ~3 s on prod, were Best move's). `world.best_sales` itself
+stays: Trade, the `best` fleet job, first cargo, sea actions and Assign all read it. Dropping `world.hq_board` and the move builders
+only it calls (`hq_board_for`, `courier_moves`, `ship_role_moves`, `nation_race_marks`) is a later migration, after the client that
+no longer asks it is live.
+
 Self-assert probe (local chain): dark, every Lisbon price to the digit; lit, 159,766 rows listed in 1.1 s; a 200-unit lot both ways
 at the list; the hidden row moved and the next week listed it; one news line; dark again, the list taken down. Whole file 8.5 s.
 
