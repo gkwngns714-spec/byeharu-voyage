@@ -85,6 +85,10 @@ export function tileWordsGridClass(): string {
  *  right one goes under, whole (2026-11-13: the Trade panel's other sale and the City face's heading wrote it twice). */
 export const WRAP_ROW_CLASS = 'flex flex-wrap items-center justify-between gap-x-3 gap-y-1'
 
+/** A HEAD LINE OF TEXT ON ONE BASELINE: a name or a level at the left, its figure at the right, and where the glass is too narrow for
+ *  both the figure turns under, whole (2026-12-11: the Skill face's level and My route's fleet line wrote it twice). */
+export const TEXT_HEAD_CLASS = 'flex min-w-0 flex-wrap items-baseline justify-between gap-x-3'
+
 /** A pressable tile's tone: lit (accent wash and ring) or at rest. One recipe for TileChoice and the desk's From here tiles. */
 export function tileToneClass(on: boolean): string {
   // 2026-12-03, the port: a chosen tile is brass-edged with the brass halo; at rest it is a ruled cell of the desk.

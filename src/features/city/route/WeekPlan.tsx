@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SmallChart, type PathStop } from '../../../chart'
-import { Button, Chip, DetailPage, FigurePair, KEEP_WORDS_CLASS, Note, SHEET_COLUMN_CLASS } from '../../../components/ui'
+import { Button, Chip, DetailPage, Field, FigurePair, KEEP_WORDS_CLASS, Note, SHEET_COLUMN_CLASS } from '../../../components/ui'
 import { fleetCargoByCode } from '../../../domain/fleet'
 import { NO_DEAL, planFigures, repeatJob, stopLines, type KnownPrice, type StopDeal } from '../../../domain/route'
 import { formatInt, formatRealShort, formatVoyageDays, voyageDaysToRealMs } from '../../../lib/format'
@@ -13,8 +13,8 @@ import { useHqPorts } from '../../../live/useHqPorts'
 import { useMapSquares } from '../../../live/useMapSquares'
 import { usePortPrices, useWeek, useWeekPlans } from '../../../live/useWeek'
 import { portNameOf, useWorld } from '../../../live/worldStore'
-import { confirmWord, shutWord } from '../../map/routeWords'
-import { useRouteBuilder } from '../../map/useRouteBuilder'
+import { confirmWord, shutWord } from '../../../live/route/routeWords'
+import { useRouteBuilder } from '../../../live/route/useRouteBuilder'
 import { signed } from '../board/rateLines'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -106,13 +106,15 @@ function StopRow({
                   {t('week.buy')} {formatInt(r.buy ?? 0)} · {age(r)}
                 </span>
               </span>
-              <input
+              {/* the units: the one field (components/ui Field, as the contract page's figures), not a hand-drawn box */}
+              <Field
+                icon={null}
                 type="number"
                 inputMode="numeric"
                 min={0}
                 step={1}
                 aria-label={`${t('week.units')} ${name(r.good)}`}
-                className="w-20 rounded-control border border-hairline bg-surface px-2 py-1 text-right text-t-body tabular-nums"
+                className="w-20 shrink-0 tabular-nums"
                 value={deal.buy[r.good] ?? ''}
                 placeholder="0"
                 data-testid={`week-buy-${r.good}`}

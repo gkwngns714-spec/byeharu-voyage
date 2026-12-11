@@ -1,4 +1,4 @@
-import { Button, Chip, FOLD, FigurePair, FoldMark, Note, Paper } from '../../../components/ui'
+import { Button, Chip, FOLD, FigurePair, FoldMark, Note, Paper, TEXT_HEAD_CLASS } from '../../../components/ui'
 import { formatRealShort, instantMs } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import type { FleetView } from '../../../lib/rpc'
@@ -46,7 +46,7 @@ function FleetRoute({ fleet, named, plan, last, earned, lastEarned, repeating }:
   const orders = fleet.queue.length
   return (
     <li className="flex flex-col gap-2 border-t border-hairline pt-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan?.planned} data-earned={earned ?? undefined}>
-      <div className="flex min-h-6 min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+      <div className={`min-h-6 ${TEXT_HEAD_CLASS}`}>
         {named && <span className="font-name text-t-heading font-bold text-ink">{fleet.name}</span>}
         <span className="text-t-caption text-ink-muted">
           {fleet.status !== 'DOCKED' ? t('week.sailing') : orders > 0 ? t('week.orders', { n: orders }) : ''}

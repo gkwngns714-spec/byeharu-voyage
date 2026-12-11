@@ -331,7 +331,9 @@ const WIDE = /[ᄀ-ᇿ⺀-鿿가-힯豈-﫿＀-￯]/
  * A PLACE'S NAME IS TALLER THAN ITS FONT SIZE (2026-11-12, the same complaint). The box kept clear was one em tall; what is drawn
  * in it is a flag 1.25 em tall (FLAG_HEIGHT_EM) and letters with a halo round them, and a Hangul syllable fills the whole em where
  * a Latin lower-case letter fills half of it. Two names on neighbouring lines therefore touched: `지브롤터 해협` stood on Ceuta's
- * flag. The box is now the flag's height (at 1.35 em five harbours lost their names at 47 %, tests/map.labels.spec.ts). A sea's or a region's name (ground, centred, no flag) keeps its em.
+ * flag. The box is now the flag's height (at 1.35 em five harbours lost their names at 47 %, tests/map.labels.spec.ts). A sea's or a region's name (ground, centred, no flag) is
+ * one line of letters with their halo, NOTE_LINE_EM tall (2026-12-11: at one em, the founding map set "English Channel" 1 px into
+ * London's name and "Black Sea" into Istanbul's, measured on the drawn text, tests/gates.design.spec.ts).
  */
 const NAME_HEIGHT_EM = 1.25
 
@@ -609,7 +611,7 @@ export function planLabels(
     )
     const rings = options.rings ?? LABEL_RINGS
     const options_ = centredName
-      ? centredNear(request.at, width, size + (request.note ? noteSize * NOTE_LINE_EM : 0), request.slackLines ?? 0)
+      ? centredNear(request.at, width, size * NOTE_LINE_EM + (request.note ? noteSize * NOTE_LINE_EM : 0), request.slackLines ?? 0)
       : stepOut === 'search'
         ? searched(request.at, width, size * NAME_HEIGHT_EM, gap, gap * Math.max(...rings), u)
         : candidates(request.at, width, size * NAME_HEIGHT_EM, gap, overMark && request.text !== '' ? [1] : rings, overMark, request.priority >= LABEL_PRIORITY.route || request.text === '').filter(
