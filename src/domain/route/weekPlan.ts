@@ -1,0 +1,110 @@
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// HER WEEK'S ROUTE, IN THE GRAMMAR'S OWN WORDS (owner row 411; docs/design/week-route-2026-12-08/PLAN.md) — pure: no React, no store.
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+//
+// The My route card plans one fleet's week: the stops (the route builder's, each leg judged by the server) and, at each stop, what she
+// sells there and what she buys there. THE GAME NEVER GIVES THE ANSWER: nothing here suggests, ranks or names a best; it only adds up
+// HER plan at the prices her fleets have seen (world.port_prices, 0572: live in her light, else as last seen, with their age).
+//
+//   at a stop     SELL <good> ALL   for each good she sells there (what she carries of it, bought earlier on the trip or aboard now)
+//                 BUY <good> <n>    for each good she buys there
+// The SAIL lines are the route builder's (useRouteBuilder `final(atStop)`): these ride after each stop's SAIL in the same all-or-none
+// send (cmd.issue_lines). Every rule (stock, purse, hold, the price at the time) is the server's when the line runs.
+//
+// THE FIGURES (her plan's arithmetic, never advice): cost = Σ units × the seen buy price; planned = Σ, over what she sells, units × (the
+// seen sell price − what it cost her: the seen buy price on this trip, or the cargo's recorded cost a unit when it is aboard now); a sale
+// whose cost or price is not known counts as `unknown` and adds nothing. Hold = the most tuns aboard at any point of the trip.
+//
+// REPEAT is the fleet's job (0481 `fixed`: one good bought at one harbour and sold at another, the harbours between as its stops): a plan
+// of exactly that shape can be repeated; any other shape cannot yet (`repeatJob` null).
+
+import type { PlanLine } from '../../lib/rpc'
+
+/** What she does at one stop: units bought of each good (by CODE), and the goods she sells there. */
+export interface StopDeal {
+  buy: Readonly<Record<string, number>>
+  sell: readonly string[]
+}
+
+export const NO_DEAL: StopDeal = { buy: {}, sell: [] }
+
+/** A price she knows at a city (world.port_prices' row, by good CODE). */
+export interface KnownPrice {
+  buy: number | null
+  sell: number | null
+}
+
+export interface PlanFigures {
+  /** Σ units × the seen buy price. */
+  cost: number
+  /** Her plan's profit at seen prices (sales of a known cost and price only). */
+  planned: number
+  /** The most tuns aboard at any point. */
+  tuns: number
+  /** Sales whose cost or price is not known (they add nothing to `planned`). */
+  unknown: number
+  /** Buys whose price is not known (they add nothing to `cost`). */
+  unpriced: number
+}
+
+/** The lines she runs at each stop, after its SAIL: the sales first (the hold makes room), then the buys. */
+export function stopLines(deals: readonly StopDeal[]): PlanLine[][] {
+  return deals.map((d) => [
+    ...d.sell.map((g) => ({ text: `SELL ${g} ALL` })),
+    ...Object.entries(d.buy)
+      .filter(([, n]) => n > 0)
+      .map(([g, n]) => ({ text: `BUY ${g} ${Math.floor(n)}` })),
+  ])
+}
+
+/** Her plan, added up at the prices she knows. `aboard`: what the fleet carries now (units and its recorded cost a unit, null unknown);
+ *  `prices[i]`: the known prices at stop i; `bulk`: tuns a unit of a good. */
+export function planFigures(
+  deals: readonly StopDeal[],
+  prices: readonly (Readonly<Record<string, KnownPrice>> | null)[],
+  aboard: Readonly<Record<string, { units: number; paid: number | null }>>,
+  bulk: (good: string) => number,
+): PlanFigures {
+  const held = new Map<string, { units: number; paid: number | null }>()
+  for (const [g, a] of Object.entries(aboard)) if (a.units > 0) held.set(g, { ...a })
+  const tunsOf = () => [...held.entries()].reduce((n, [g, a]) => n + a.units * bulk(g), 0)
+  let cost = 0
+  let planned = 0
+  let unknown = 0
+  let unpriced = 0
+  let tuns = tunsOf()
+  deals.forEach((d, i) => {
+    const at = prices[i] ?? null
+    for (const g of d.sell) {
+      const h = held.get(g)
+      if (!h || h.units <= 0) continue
+      const sell = at?.[g]?.sell ?? null
+      if (sell === null || h.paid === null) unknown += 1
+      else planned += h.units * (sell - h.paid)
+      held.delete(g)
+    }
+    for (const [g, n] of Object.entries(d.buy)) {
+      if (n <= 0) continue
+      const price = at?.[g]?.buy ?? null
+      if (price === null) unpriced += 1
+      else cost += n * price
+      const h = held.get(g)
+      // a parcel bought blends into what she holds of it (the hold keeps no parcels apart, as the server's basis does)
+      const paid = price === null ? null : h && h.paid === null ? null : h ? (h.units * (h.paid ?? 0) + n * price) / (h.units + n) : price
+      held.set(g, { units: (h?.units ?? 0) + n, paid })
+    }
+    tuns = Math.max(tuns, tunsOf())
+  })
+  return { cost: Math.round(cost), planned: Math.round(planned), tuns: Math.round(tuns * 10) / 10, unknown, unpriced }
+}
+
+/** The fleet job that repeats this plan (0481 `fixed`), or null when the plan is not one good bought at one stop and sold at a later one. */
+export function repeatJob(stops: readonly string[], deals: readonly StopDeal[]): { good: string; buy: string; sell: string; stops: string[] } | null {
+  const buys = deals.flatMap((d, i) => Object.entries(d.buy).filter(([, n]) => n > 0).map(([g]) => ({ g, i })))
+  const sells = deals.flatMap((d, i) => d.sell.map((g) => ({ g, i })))
+  if (buys.length !== 1 || sells.length !== 1) return null
+  const [b] = buys
+  const [s] = sells
+  if (b.g !== s.g || s.i <= b.i || stops[b.i] === stops[s.i]) return null
+  return { good: b.g, buy: stops[b.i], sell: stops[s.i], stops: stops.slice(b.i + 1, s.i).filter((c) => c !== stops[b.i] && c !== stops[s.i]) }
+}

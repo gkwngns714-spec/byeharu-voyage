@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { openMoves } from './hqMoves.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
@@ -88,7 +87,7 @@ for (const glass of [
       expect(await page.evaluate(BROKEN_WORDS, '[data-testid="round-sea"] > span:first-child'), 'a sea name is turned inside a word').toEqual([])
     })
 
-    test("(3) HQ's rate is one line and no move's title runs under its figure", async ({ page, request, baseURL }) => {
+    test("(3) HQ's rate is one line", async ({ page, request, baseURL }) => {
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveWorldImage(page, await corpWorld())
@@ -99,21 +98,6 @@ for (const glass of [
       const button = (await page.getByTestId('hq-bridge-rate').boundingBox())!
       const fig = (await figure.boundingBox())!
       expect(fig.y + fig.height, 'the rate stands out of its button').toBeLessThanOrEqual(button.y + button.height + 0.5)
-      await openMoves(page)
-      const moves = page.getByTestId('hq-move')
-      await expect(moves.first()).toBeVisible({ timeout: 180_000 })
-      for (const m of await moves.all()) {
-        // one reading of both (2026-12-07): a fold opened below the glass now glides onto it, so two reads were two scroll places
-        const { title, right } = await m.evaluate((el) => {
-          const box = (id: string) => {
-            const r = el.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
-            return { x: r.x, y: r.y, width: r.width, height: r.height }
-          }
-          return { title: box('hq-move-title'), right: box('hq-move-figure') }
-        })
-        // beside it on one line, the title ends before its figure; under 360 px the figure has its own line under the title
-        if (right.y < title.y + title.height) expect(title.x + title.width, `"${await m.getByTestId('hq-move-title').innerText()}" runs under its figure`).toBeLessThanOrEqual(right.x + 0.5)
-      }
     })
   })
 }

@@ -56,8 +56,8 @@ async function openHq(page: Page, glass: { width: number; height: number }, worl
   await serveWorldImage(page, await patchedWorldImage(world, async (pg) => void (await pg.exec(world === 'hq-company-day' ? DAY : EMPTY_DAY))))
   await page.goto('city')
   await ready(page, { quietMs: 30_000 })
-  await expect(page.getByTestId('hq-board')).toBeVisible({ timeout: WORLD_BOOT_MS })
-  await expect(page.getByTestId('hq-board')).toHaveAttribute('data-source', 'served', { timeout: 180_000 })
+  await expect(page.getByTestId('hq-route')).toBeVisible({ timeout: WORLD_BOOT_MS })
+  await expect(page.locator('[data-testid="hq-bridge-rate"][data-per-hour]')).toBeVisible({ timeout: 180_000 })
 }
 
 const noSideways = (page: Page) =>
@@ -196,7 +196,7 @@ for (const glass of [
     // BACK: the page closes and HQ stands
     await sheet.locator('[data-detail-back]').click()
     await expect(sheet).toHaveCount(0)
-    await expect(page.getByTestId('hq-board')).toBeVisible()
+    await expect(page.getByTestId('hq-route')).toBeVisible()
   })
 }
 

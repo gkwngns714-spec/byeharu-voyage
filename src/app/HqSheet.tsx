@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { DetailPage, InFold, Note, Skeleton, useBackLayer, useFoldSlot } from '../components/ui'
+import { Button, DetailPage, InFold, Note, Skeleton, useBackLayer, useFoldSlot } from '../components/ui'
 import { alongsideAt, cargoPort, fleetCargoByCode } from '../domain/fleet'
 import { useCommandDraft } from '../domain/order'
 import { buildingTier, hasBuilding } from '../domain/port'
@@ -23,7 +23,6 @@ import { useT } from '../lib/i18n'
 import type { DeskLayout } from '../features/command/DeskFrame'
 import { Invest } from '../features/command/invest/Invest'
 import { Report } from '../features/command/report/Report'
-import { AllMoves } from '../features/city/board/HqBoard'
 import { Queue } from '../features/command/Queue'
 import { RouteFold } from '../features/command/RouteFold'
 import { HoldGoods } from '../features/command/buysell/HoldGoods'
@@ -38,7 +37,7 @@ import { useTripBoard } from '../features/command/plans/useTripBoard'
 import { AssignSheet, WorkerSheet } from '../features/city/corp/AssignSheet'
 import { PlaceFace } from '../features/city/PlaceFace'
 import { PLACE_WORD } from '../features/city/placeWords'
-import { BerthSend } from '../features/city/board/BerthSend'
+import { WeekPlan } from '../features/city/route/WeekPlan'
 import { AwayRecords } from './AwayRecords'
 import { askKey, askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } from './hqPlace'
 
@@ -157,14 +156,8 @@ function AskSheet({ ask, onClose, onDone, onBought }: { ask: HqAsk; onClose: () 
       )
     case 'away':
       return <AwayRecords onClose={onClose} />
-    case 'moves':
-      return (
-        <DetailPage title={t('hq.moves')} onClose={onClose} data-testid="hq-sheet-moves">
-          {/* the page's whole width, not PageBody's 672 px (the review of 2026-11-30: at 1,440 two narrow columns turned "Quicksilver to
-              Sanlucar de Barrameda" on three lines beside 330 px of empty glass each side); the cards stand as HQ's Best moves do */}
-          <AllMoves />
-        </DetailPage>
-      )
+    case 'route':
+      return <WeekPlan fleetId={ask.fleet} onClose={onClose} />
     case 'yard':
       return port ? <YardSheet port={port} fleet={fleet} hull={ask.hull ?? null} onClose={onClose} /> : null
     case 'craft':
@@ -275,8 +268,12 @@ function FleetSheet({ fleet, route, onClose }: { fleet: FleetView; route: boolea
   return (
     <DetailPage title={fleet.name} onClose={onClose} data-testid="hq-sheet-fleet">
       <PageBody>
-        {/* an idle fleet's fold is never a dead end: her best sale from there, and Send */}
-        {idle && <BerthSend fleet={fleet} />}
+        {/* an idle fleet's fold is never a dead end: plan her week (owner row 411: the game never gives the answer, so no best sale here) */}
+        {idle && (
+          <Button variant="primary" className="mb-4 w-full" onClick={() => openHq({ sheet: 'route', fleet: fleet.id })} data-testid="hq-sheet-fleet-plan">
+            {t('week.plan')}
+          </Button>
+        )}
         {route && routeRow}
         {(!idle || laden) && (
           <>

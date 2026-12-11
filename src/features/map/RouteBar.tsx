@@ -3,8 +3,8 @@ import { CHART_CHROME } from '../../chart'
 import { formatVoyageDays } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import { LegLines, type LegLine } from '../../live/LegLines'
-import type { RouteBuilder, RouteHold, RouteRepeat } from './useRouteBuilder'
-import { shutWord } from './routeWords'
+import type { RouteBuilder, RouteRepeat } from './useRouteBuilder'
+import { confirmWord, shutWord } from './routeWords'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ROUTE BAR — the Map's route mode, drawn (owner row 209, docs/ROUTE_BUILDER.md §1). useRouteBuilder.ts decides.
@@ -25,27 +25,6 @@ import { shutWord } from './routeWords'
 // "Navigation N" (docs/ROUTE_BUILDER.md §1) is not printed: the level a leg asks is not served, and working it out here
 // would be a second copy of the reach rule — decided by default, the reason reads "Too far".
 
-
-/** What Confirm reads: its own word when the next stop may be kept, else why not. */
-function confirmWord(t: ReturnType<typeof useT>, hold: RouteHold): string {
-  switch (hold.kind) {
-    case 'open':
-    case 'none':
-      return t('map.routeConfirm')
-    case 'checking':
-      return t('map.routeChecking')
-    case 'same':
-      return t('map.routeSame')
-    case 'max':
-      return t('map.routeMax', { n: hold.n })
-    case 'noWater':
-      return t('map.routeNoWater')
-    case 'via':
-      return t('map.routeVia', { n: hold.stops.length })
-    case 'shut':
-      return shutWord(t, hold.leg)
-  }
-}
 
 /** What Repeat reads: its own word, or why the loop cannot close. */
 function repeatWord(t: ReturnType<typeof useT>, repeat: RouteRepeat): string {
