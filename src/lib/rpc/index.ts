@@ -970,7 +970,7 @@ export function worldFirstCargo(): Promise<RpcResult<FirstCargo>> {
   return call<FirstCargo>('worldFirstCargo', [])
 }
 
-/** 0572: the week's price clock and the list standing (owner row 411). Dark {on: false}. */
+/** 0572: her week: the price clock, the list standing (lit) and her ledger by fleet this week and last (owner row 411). */
 export function worldWeekPrices(): Promise<RpcResult<WeekPrices>> {
   return call<WeekPrices>('worldWeekPrices', [])
 }

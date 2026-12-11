@@ -35,7 +35,8 @@
 --   THE NEWS    At a turn with a previous list: the recorded pair (public.price_record_pairs, offered) whose list rose most and the one
 --               that fell most, each one WEEK_PRICE line ("This week: Pepper +38% · Venice"). Their figures are the two lists; no coin.
 --               World events (lit on prod) keep their own news; nothing else is invented.
---   THE READ    world.week_prices() (STABLE, authenticated): {on: false} dark; lit {on, now, week, next, list, turned_at, news}.
+--   THE READ    world.week_prices() (STABLE, authenticated): {on, now, week, next, earned, last} (her ledger by fleet this week and last,
+--               served dark too: the My route card's planned vs earned) and, lit with a list standing, {list, turned_at, news}.
 --   DECIDED BY DEFAULT (the owner may reverse): inside a week neither a player's, a merchant's nor a pirate's trade moves the listed
 --     price (plan question 2); a city's stock and purse still run out (the walk's stock, the bid factor, the want and premium caps are
 --     unchanged); "Why this price" shows no terms while a list stands.
@@ -303,14 +304,24 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
-  -- 0572: THE WEEK'S CLOCK AND LIST. Dark {on: false}. Lit {on: true, now, week (this week's start), next (the next turn), and while a
-  -- list stands: list (the week it was taken for), turned_at, news (the week's news ids)}. Reads; writes nothing.
-  select case when not public.week_prices_on() then '{"on": false}'::jsonb
-              else jsonb_build_object('on', true, 'now', now(), 'week', public.week_start(now()),
-                                      'next', public.week_start(now()) + interval '7 days')
-                   || coalesce((select jsonb_build_object('list', w.week_start, 'turned_at', w.turned_at, 'news', w.news)
-                                  from public.price_weeks w where w.ended_at is null
-                                 order by w.week_start desc limit 1), '{}'::jsonb) end
+  -- 0572: THE WEEK, FOR HER. {on (the switch: the list turns weekly), now, week (this week's start, Monday 00:00 Korean time), next (the
+  -- next turn), earned {fleet id: her ledger's coin in less coin out this week, by fleet}, last {the same for last week}} and, while a
+  -- list stands, list (the week it was taken for), turned_at, news (the week's news ids). Dark, the week and her figures are served all
+  -- the same (the My route card's planned vs earned); only `on` and the list say whether prices turn weekly. Reads; writes nothing.
+  select jsonb_build_object('on', public.week_prices_on(), 'now', now(), 'week', w.wk, 'next', w.wk + interval '7 days',
+                            'earned', coalesce((select jsonb_object_agg(e.fleet_id, e.n) from (
+                                         select l.fleet_id, sum(l.ducats_delta)::bigint as n from public.ledger l
+                                          where l.player_id = public.current_player_id() and l.created_at >= w.wk and l.fleet_id is not null
+                                          group by l.fleet_id) e), '{}'::jsonb),
+                            'last', coalesce((select jsonb_object_agg(e.fleet_id, e.n) from (
+                                         select l.fleet_id, sum(l.ducats_delta)::bigint as n from public.ledger l
+                                          where l.player_id = public.current_player_id() and l.created_at >= w.wk - interval '7 days'
+                                            and l.created_at < w.wk and l.fleet_id is not null
+                                          group by l.fleet_id) e), '{}'::jsonb))
+         || coalesce((select jsonb_build_object('list', pw.week_start, 'turned_at', pw.turned_at, 'news', pw.news)
+                        from public.price_weeks pw where pw.ended_at is null and public.week_prices_on()
+                       order by pw.week_start desc limit 1), '{}'::jsonb)
+    from (select public.week_start(now()) as wk) w
 $body$
   $f$;
 
@@ -498,7 +509,7 @@ $h$      ('world',       'first_cargo',         ''),
     -- DARK: every Lisbon price is what it was before this file, and a turn does nothing
     if exists (select 1 from par_0572 b join lateral world.price(v_lis, b.good_id) pr on true
                 where pr.mid is distinct from b.mid or pr.ask is distinct from b.ask or pr.bid is distinct from b.bid)
-       or public.week_turn(now()) is not null or world.week_prices() <> '{"on": false}'::jsonb
+       or public.week_turn(now()) is not null or (world.week_prices() ->> 'on')::boolean is not false or world.week_prices() ? 'list'
        or exists (select 1 from public.port_goods pg where pg.list_mid is not null) then
       raise exception '0572 self-assert FAIL: dark, a Lisbon price moved, the turn did something or the read is not {on: false}';
     end if;
@@ -561,7 +572,7 @@ $h$      ('world',       'first_cargo',         ''),
     v_r := public.week_turn(now());
     if (v_r ->> 'ended')::boolean is not true or exists (select 1 from public.port_goods pg where pg.list_mid is not null)
        or exists (select 1 from public.price_weeks w where w.ended_at is null) or public.week_turn(now()) is not null
-       or (select pr.mid from world.price(v_lis, v_good) pr) <> v_live or world.week_prices() <> '{"on": false}'::jsonb then
+       or (select pr.mid from world.price(v_lis, v_good) pr) <> v_live or (world.week_prices() ->> 'on')::boolean is not false or world.week_prices() ? 'list' then
       raise exception '0572 self-assert FAIL: dark again, the list was not taken down: %', v_r;
     end if;
     raise exception using errcode = 'ZX572', message = 'PROBE_ROLLBACK_0572';
