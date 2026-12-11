@@ -4208,6 +4208,27 @@ export interface NeedItem {
   until?: string
 }
 
+/** 0571: one step of the guided first week (`public.quest_chain()`): `act` is done by a fact she wrote, `look` is a screen to look at
+ *  (done once the next act step is; the client may let her pass it), `goal` is the chain's end. */
+export interface QuestStep {
+  id: string
+  /** The plan's number (PLAN §7): a step a later slice brings fills its gap. */
+  ord: number
+  kind: 'act' | 'look' | 'goal'
+  done: boolean
+}
+
+/** `world.quests()` (0571). Signed out or a merchant: `{company: false, steps: []}`; hidden by her: `hidden: true` and no step. */
+export type QuestsView =
+  | { company: false; steps: [] }
+  | { company: true; hidden: boolean; at: string; steps: QuestStep[] }
+
+/** `cmd.hide_quests(hidden)` (0571). */
+export interface QuestsHidden {
+  ok: true
+  hidden: boolean
+}
+
 /** `world.needs_me()` (0567). Signed out or a merchant: `{company: false, items: []}`. */
 export type NeedsView =
   | { company: false; items: [] }

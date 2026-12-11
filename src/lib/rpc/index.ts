@@ -112,6 +112,8 @@ import type {
   ShipRole,
   FleetJobsReport,
   NeedsView,
+  QuestsView,
+  QuestsHidden,
   FirstCargo,
   WeekPrices,
   PortPrices,
@@ -964,6 +966,16 @@ export function worldAwayReport(): Promise<RpcResult<FleetJobsReport>> {
  *  ONE read for the tab badges and the While away card (live/useNeeds.ts asks it; no screen works it out for itself). */
 export function worldNeedsMe(): Promise<RpcResult<NeedsView>> {
   return call<NeedsView>('worldNeedsMe', [])
+}
+
+/** 0571: the guided first week: each step of the chain with done, read from what she did. live/useQuests.ts asks it alone. */
+export function worldQuests(): Promise<RpcResult<QuestsView>> {
+  return call<QuestsView>('worldQuests', [])
+}
+
+/** 0571: she hides the guided first week (true) or brings it back (false). */
+export function cmdHideQuests(hidden: boolean): Promise<RpcResult<QuestsHidden>> {
+  return call<QuestsHidden>('cmdHideQuests', [hidden])
 }
 
 /** 0569: her first cargo, bought for her when she was founded (the good, its units, what she paid, her fleet). Dark: `{on: false}`;

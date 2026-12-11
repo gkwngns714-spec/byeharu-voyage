@@ -29,6 +29,7 @@ import { masteryDict } from './mastery'
 import { mapDict } from './map'
 import { marketsDict } from './markets'
 import { needsDict } from './needs'
+import { questsDict } from './quests'
 import { newsDict } from './news'
 import { portDict } from './port'
 import { pricesDict } from './prices'
@@ -76,6 +77,7 @@ export const DICT = {
   map: mapDict,
   markets: marketsDict,
   needs: needsDict,
+  quests: questsDict,
   news: newsDict,
   port: portDict,
   prices: pricesDict,
