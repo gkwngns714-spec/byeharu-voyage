@@ -4,6 +4,8 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**2026-12-11, ROW 413 APPROVED (owner: "yes go on with this"; page https://claude.ai/artifact/VpPb1ohStt2BryQPnCqZ6P).** Defaults stand: 15-degree squares, Levant open, square = coins + Trading level, week turns Mon 00:00 KST, fresh world on launch day, launch 22 Dec with R0-R2. Building on PC 디폴리스: R0 map squares; R1a launch list + founding on the map; R1b quest chain (world.quests); R2 weekly prices + Best move out + My route. Migrations deploy one at a time in number order (renumber an unapplied file to prod head + 1 at deploy).
+
 **2026-12-11, ROW 413 REMASTER (owner: "not fun, not friendly ... give me a plan"; "make the map into sections by rectangle or square").** Plan `docs/design/remaster-2026-12-11/PLAN.md`; it takes in rows 410/411/412. R0 map in 15x15-degree squares (start: 30W-45E, 30N-75N), replacing the 0541 rung boundary, building on PC 디폴리스.
 
 **2026-12-08, ROW 411 (owner order): Best move is REMOVED; prices change once a week; the game is planning your week's route.** Part of the small launch (row 410). Nothing built. Defaults and owner questions in row 411.
