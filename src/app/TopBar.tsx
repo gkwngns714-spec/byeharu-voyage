@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { QuestBar } from './QuestBar'
 import { useLocation } from 'react-router-dom'
 import { BAR_PLACE_CLASS, Figure, ICON_BUTTON_CLASS, Icon, TOP_BAR_CLASS, Wait } from '../components/ui'
 import { useWorld } from '../live/worldStore'
@@ -18,7 +19,8 @@ import { useLocale, useT } from '../lib/i18n'
 //   the PURSE    right, the figure every screen is true of.
 //   the SEARCH   (owner row 406, Leg 6) at the right end, a 44-px button that opens the one search (Find.tsx). It is not drawn
 //                for a captain with no house.
-// Left of the date, only when they are true: what is owed, a gift just received, and (from `sm`) the reputation.
+// Left of the date, only when they are true: what is owed, a gift just received, and (from `sm`) the reputation. And, beside the
+// rail or on a phone on its side, the guided first week's quest line (questPlace.ts), right after the place.
 //
 // WHAT WAS DELETED, and why (docs/design/ui-review-2026-12-03.md "one clock"; b-port.md "Deleted"):
 //   · the Korea wall clock ("KST 14:02:11"): a second clock beside the game's. The phone's own status bar says the hour.
@@ -48,7 +50,7 @@ const GIFT_SHOW_MS = 2 * 60_000
 /** The site's own name, as index.html wrote it: the tail of every route's title. */
 const SITE = typeof document === 'undefined' ? '' : document.title
 
-export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => void }) {
+export function TopBar({ placeRef, quest = false }: { placeRef: (el: HTMLElement | null) => void; quest?: boolean }) {
   const t = useT()
   const locale = useLocale()
   const { pathname } = useLocation()
@@ -89,6 +91,9 @@ export function TopBar({ placeRef }: { placeRef: (el: HTMLElement | null) => voi
           {word}
         </h1>
       </div>
+      {/* THE QUEST LINE, where the frame puts it here (ShellFrame, questPlace.ts): after the place, before what is only
+          sometimes true; it gives way (its step's words cut) before the date and the purse, and the extras give way before it */}
+      {quest && <QuestBar inBar />}
       <div
         className="flex h-[var(--bar-h)] min-w-0 flex-1 flex-row-reverse flex-wrap content-start items-center gap-x-3 overflow-hidden"
         data-testid="top-bar-extras"

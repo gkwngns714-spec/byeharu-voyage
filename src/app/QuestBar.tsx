@@ -19,10 +19,14 @@ import { useWorld } from '../live/worldStore'
 // visit. Only a FIRST answer with nothing to show (a merchant, a world without the read, the chain already over or hidden) takes the
 // room back, once, as the game opens.
 
+// WHERE IT STANDS: ./questPlace.ts (above the tab bar on an upright phone; in the top bar beside the rail or on a phone on its side).
+
 const TICK_MS = 4_000
 const STRIP = 'flex h-11 shrink-0 items-center gap-2 border-t border-hairline bg-surface px-gutter text-t-label'
+/** In the top bar: it gives way before the date and the purse (its step's words are cut first), and takes no room when empty. */
+const IN_BAR = 'flex min-w-0 shrink items-center gap-2 text-t-label'
 
-export function QuestBar() {
+export function QuestBar({ inBar = false }: { inBar?: boolean }) {
   useQuestsWatch()
   const t = useT()
   const locale = useLocale()
@@ -55,14 +59,17 @@ export function QuestBar() {
 
   if (tick === null && quest === null) {
     // while the world opens, before the first answer, and after a quest has stood here this visit, the room stays (empty)
+    // (in the top bar there is no room to hold: the line's coming and going moves nothing on the page)
+    if (inBar) return null
     return opening || (known !== null && (company !== known || !ready || held)) ? <div className={STRIP} data-testid="quest-bar-room" aria-hidden /> : null
   }
   const face = quest ? QUEST_FACES[quest.step.id] : null
 
   return (
     <div
-      className={STRIP}
+      className={inBar ? IN_BAR : STRIP}
       data-testid="quest-bar"
+      data-place={inBar ? 'bar' : 'foot'}
       data-quest={tick ?? quest?.step.id}
       role="status"
     >
