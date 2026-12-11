@@ -64,6 +64,9 @@ const ALL_ROUTES = ['command', 'cargo', 'fleets', 'map', 'stats', 'ledger', 'ran
 /** THE LAUNCH LIST (owner row 410, src/app/launchList.ts): a hidden part's route opens HQ, so the walk takes only the shown ones. */
 const ROUTES = ALL_ROUTES.filter((r) => routeShown(`/${r}`))
 
+/** The pages and list panels the walk must meet on a screen, by route: a new company's fleet opens her page, History stands its list. */
+const WALK_FLOOR: Record<string, number> = { fleets: 1, ledger: 1 }
+
 /** The tab screens that print a Sheet title, and the route each one's rail word belongs to. */
 const TITLED = [
   ['cargo', '/cargo'],
@@ -410,7 +413,9 @@ for (const size of SIZES) {
     let panelsMet = 0
     let statsPanels = 0
 
+    const met: Record<string, number> = {}
     for (const route of ROUTES) {
+      const before = pagesOpened + panelsMet + statsPanels
       await screen(page, route)
       if (route !== 'stats') panelsMet += await panelsHere()
       // THE CITY'S FIGURES ARE SERVED, NOT PLACEHOLDERS: wait for the hall read before the dash
@@ -464,7 +469,9 @@ for (const size of SIZES) {
       } else if (route !== 'city' && route !== 'map') {
         pagesOpened += await walkPages(page, failures, `${size.width} ${route}`)
       }
+      met[route] = pagesOpened + panelsMet + statsPanels - before
     }
+    console.log(`WALK ${size.width}: the pages and list panels met on each screen: ${JSON.stringify(met)}`)
 
     // NON-VACUITY, REWRITTEN TO THE NEW LAW (2026-11-02): this floor was "more than 15 pop-up pages opened", and
     // Stats alone supplied 15 of them (five faces of summary rows). U1 takes those rows away — a list is on the
@@ -473,7 +480,12 @@ for (const size of SIZES) {
     // unfolds later trades its pages for a panel here; the sum does not fall.
     if (ROUTES.includes('stats')) expect(statsPanels, 'the Stats faces did not each stand a list panel — are the lists back behind a press?').toBe(STATS_FACES.length)
     panelsMet += statsPanels
-    expect(pagesOpened + panelsMet, 'the walk met almost no pages and list panels — did the screens render?').toBeGreaterThan(8)
+    // EACH SHOWN SCREEN THAT HOLDS PAGES OR A LIST MET ONE (2026-12-11, the launch list, owner row 410): the five screens and the Menu's
+    // own hold two (a new company's one fleet opens her page; History stands its list), measured on main's build of 2026-12-11. The
+    // whole walk's floor of more than 8 was Stats' five faces and the hidden screens' pages; it is asked while Stats is walked.
+    for (const [route, floor] of Object.entries(WALK_FLOOR))
+      if ((ROUTES as readonly string[]).includes(route)) expect(met[route] ?? 0, `the walk met no page or list panel on ${route} — did the screen render?`).toBeGreaterThanOrEqual(floor)
+    if (ROUTES.includes('stats')) expect(pagesOpened + panelsMet, 'the walk met almost no pages and list panels — did the screens render?').toBeGreaterThan(8)
 
     console.log(`CONSISTENCY ${size.width}×${size.height}: ${failures.length} violations`)
     for (const f of failures) console.log(`  ${f}`)

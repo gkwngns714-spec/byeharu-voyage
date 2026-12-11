@@ -5,6 +5,7 @@ import { toFace } from './deskMap.fixture'
 import { formatPriceDelta } from '../src/lib/format'
 import { translate } from '../src/lib/i18n'
 import { LOCALES } from './korean.paused'
+import { shown as launched } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A SALE SHOWS ITS PROFIT BEFORE THE PRESS (migration 0490; docs/design/simplify-2026-11-24.md, slice S2)
@@ -85,7 +86,8 @@ for (const { locale, lang } of LANGS) {
         test.setTimeout(900_000)
         await page.goto('command')
         await ready(page)
-        const r0 = await reportToday(page)
+        // Report Today is Stats > Me's My money card: read while the launch list shows Stats (src/app/launchList.ts, owner row 410)
+        const r0 = launched('stats') ? await reportToday(page) : null
         await page.goto('command')
         await ready(page)
         const p0 = await purse(page)
@@ -127,7 +129,7 @@ for (const { locale, lang } of LANGS) {
 
         // THE FIGURE SHOWN IS THE ONE SETTLED: her purse moved it over the buy and the sale, and Report's Today profit too
         await expect.poll(() => purse(page), { timeout: 60_000 }).toBe(p0 + shown)
-        expect(await reportToday(page), 'Report Today moved other than the profit shown before the press').toBe(r0 + shown)
+        if (r0 !== null) expect(await reportToday(page), 'Report Today moved other than the profit shown before the press').toBe(r0 + shown)
       })
     })
   }

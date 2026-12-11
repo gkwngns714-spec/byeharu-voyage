@@ -306,8 +306,13 @@ for (const glass of [PHONE, WIDE]) {
     }
 
     if (bad.length > 0) console.log(`DOT LAWS @${glass.width}: ${bad.length} lines\n  ${bad.join('\n  ')}`)
-    // NON-VACUITY: some chart drew NEIGHBOURS (two dots or more), so "no target lies over another" measured something
-    expect(all.most, 'no chart drew two dots — the neighbours were not measured').toBeGreaterThanOrEqual(2)
+    // NON-VACUITY: some chart drew NEIGHBOURS (two dots or more), so "no target lies over another" measured something. Only the Stats
+    // charts can: a price chart's record is two drift slots (2 × 4,500 s, "−2.5h" on its axis) and it draws news from its first point,
+    // a quarter hour before the tab opened, so every headline it can hold lies in the last tenth of its width, one dot (main run
+    // 48716638225: "4 news" on both price charts). While the launch list hides Stats (src/app/launchList.ts, owner row 410) the
+    // price charts are measured for every other law here, and a dot must stand on them.
+    if (shown('stats')) expect(all.most, 'no chart drew two dots — the neighbours were not measured').toBeGreaterThanOrEqual(2)
+    else expect(all.most, 'no price chart drew a dot — nothing was measured').toBeGreaterThanOrEqual(1)
     expect(bad, 'a news dot is not the 44-px target it must be').toEqual([])
   })
 }

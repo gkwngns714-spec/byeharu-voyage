@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { openHqSheet, openMyMoney } from './desk.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE REPORT FACE, AND WHERE ITS STATISTICS WENT (0561; owner row 405, 2026-12-07: "for report, i don't want statistics, save it for
@@ -46,6 +47,7 @@ for (const size of SIZES) {
     })
 
     test('the statistics stand on Stats > Me: spans, total, eight sections, places', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('stats') // Stats > Me is a part the launch list hides (src/app/launchList.ts, owner row 410)
       await openGame(page, request, baseURL)
       await openMyMoney(page)
       const card = page.getByTestId('stats-money')
