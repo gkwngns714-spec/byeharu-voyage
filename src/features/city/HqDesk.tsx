@@ -29,7 +29,9 @@ export function HqDesk({ port, board, money }: { port: SnapshotPort; board: Boar
   // two held lines (the served rate's causes and a one-time purchase, 56 + 18 + 18 px), which the rank fits in too
   const heroAndRank = (
     <>
-      <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:min-h-[5.75rem]" data-testid="hq-bridge">
+      {/* the hero's room is held at every width (its figure, the served rate's causes and a one-time purchase: 56 + 18 + 18 px), so the
+          rate landing after the first frame moves nothing (tests/pages.standStill.spec.ts) */}
+      <div className="min-h-[5.75rem] min-w-0 lg:col-start-1 lg:row-start-1" data-testid="hq-bridge">
         <RateWhy board={board} money={money} />
       </div>
       {shown('rank') && <Rank className="w-40 border-l border-hairline pl-4 sm:w-64 lg:col-start-3 lg:row-start-1 lg:min-h-[5.75rem] lg:w-auto lg:border-l-0 lg:pl-0" />}
