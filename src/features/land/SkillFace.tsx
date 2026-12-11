@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bar, Button, Crate, GroupHeading, Note, Row, Tile, TileField, Tray, type TrayDetent } from '../../components/ui'
+import { Bar, Button, Crate, GroupHeading, Note, Row, TEXT_HEAD_CLASS, Tile, TileField, Tray, type TrayDetent } from '../../components/ui'
 import { formatInt } from '../../lib/format'
 import { properName, translate, useLocale, useT } from '../../lib/i18n'
 import { cmdLandSend, type LandJob, type LandView, type Refusal } from '../../lib/rpc'
@@ -33,7 +33,7 @@ export function SkillFace({ v }: { v: Lit }) {
     <div data-testid="land-skill" data-skill={v.skill.code}>
       {/* THE LEVEL: its word, its figure, and one tall bar toward the next */}
       <section className="min-w-0" data-card="" data-testid="land-level">
-        <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
+        <div className={TEXT_HEAD_CLASS}>
           <span className="text-t-card text-ink" data-testid="land-level-n" data-level={v.skill.level}>
             {`${name} ${formatInt(v.skill.level)}`}
           </span>

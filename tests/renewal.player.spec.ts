@@ -66,7 +66,10 @@ for (const glass of GLASSES) {
       const start = page.getByTestId('found-start')
       await expect(start).toBeDisabled() // no name yet
       expect((await start.boundingBox())!.height, 'Start is at least 44 px').toBeGreaterThanOrEqual(44)
-      // choosing a country only selects: the field, the picker and the button stay where they were
+      // choosing a country only selects: the field, the picker and the button stay where they were. The country is brought onto the
+      // glass first (2026-12-11: the founding map, owner row 412 slice 2, stands over the picker, so at 1440×731 England is under the
+      // fold, and the click's own scroll-into-view moved the paper 380 px; a dispatched press measured nothing moved)
+      await page.getByTestId('nation-ENG').scrollIntoViewIfNeeded()
       const before = [await box(page, 'nation-picker'), await box(page, 'found-start'), await box(page, 'found-form')]
       await page.getByTestId('nation-ENG').click()
       await expect(page.getByTestId('nation-ENG')).toHaveAttribute('aria-checked', 'true')

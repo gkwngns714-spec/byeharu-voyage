@@ -122,7 +122,7 @@ export { NeedChip, type NeedTone } from './NeedChip'
 //    filter row, never a ragged row of shrink-wrapped pills.
 export { TileChoice, TileGrid } from './TileGrid'
 export { DEAD_FACE_CLASS, DEAD_INK_CLASS } from './dead'
-export { KEEP_WORDS_CLASS, WRAP_ROW_CLASS, PLAN_LINE_CLASS, tileCellClass, tileToneClass, type ChoiceColumns } from './tileStyles'
+export { KEEP_WORDS_CLASS, WRAP_ROW_CLASS, PLAN_LINE_CLASS, TEXT_HEAD_CLASS, tileCellClass, tileToneClass, type ChoiceColumns } from './tileStyles'
 //    THE BOUNDED PANE: a long list scrolls inside its own box while the tab's composition stands.
 export { ScrollPane } from './ScrollPane'
 //    THE LIST PANEL (owner, 2026-11-01: *"everything is folded … make things unfolded"*): a list that

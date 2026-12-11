@@ -130,7 +130,9 @@ test('lit: black, grey where she has been, clear round her fleet; a known city i
 
   // press her cities until one in sight and one only known have each answered
   const chart = (await page.getByTestId('map-chart').boundingBox())!
-  const ports = (await drawnPorts(page)).filter((p) => p.mark === 'full' && p.px > chart.x + 20 && p.px < chart.x + chart.width - 60 && p.py > chart.y + 80 && p.py < chart.y + chart.height * 0.55)
+  // the upper 60% of the chart (moved from 55% on 2026-12-11: the quest bar, #983, takes 44 px of the phone's chart, and Seville, the
+  // known city, then stood on the old line to the pixel; measured with the bar: Seville at 432 px, the 55% line at 432.05)
+  const ports = (await drawnPorts(page)).filter((p) => p.mark === 'full' && p.px > chart.x + 20 && p.px < chart.x + chart.width - 60 && p.py > chart.y + 80 && p.py < chart.y + chart.height * 0.6)
   let seen: string | null = null
   let known: string | null = null
   const tray = page.getByTestId('map-detail-tray')

@@ -3,8 +3,8 @@ import { CHART_CHROME } from '../../chart'
 import { formatVoyageDays } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import { LegLines, type LegLine } from '../../live/LegLines'
-import type { RouteBuilder, RouteRepeat } from './useRouteBuilder'
-import { confirmWord, shutWord } from './routeWords'
+import type { RouteBuilder, RouteRepeat } from '../../live/route/useRouteBuilder'
+import { confirmWord, shutWord } from '../../live/route/routeWords'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ROUTE BAR — the Map's route mode, drawn (owner row 209, docs/ROUTE_BUILDER.md §1). useRouteBuilder.ts decides.

@@ -145,6 +145,9 @@ for (const size of SIZES) {
 
       // C4: the one panel, at the right edge; the page does not move; the four actions
       const boxes = () => page.getByTestId('cargo-fleet').evaluateAll((es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width)] }))
+      // the line is brought onto the glass first (2026-12-11: the quest bar, #983, takes 44 px off the page, so the line stands at the
+      // fold at 390×844 and the click's own scroll-into-view moved the blocks 22 px; the page itself moves nothing)
+      await line.scrollIntoViewIfNeeded()
       const before = await boxes()
       await line.click()
       const panel = page.getByTestId('good-panel')

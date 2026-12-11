@@ -22,7 +22,8 @@ export const foundDict = defineDict({
     mapLabel: 'Capitals you can start in',
     hq: 'Your HQ',
     sea: 'Sea',
-    yard: 'Shipyard',
+    // the face's word (docs/WORDS.md: the repairing building is "Repair", never "Shipyard")
+    yard: 'Repair',
     yardYes: 'Yes',
     yardNo: 'No',
   },

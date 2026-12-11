@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { legsFrame, SmallChart } from '../../chart'
-import { Row } from '../../components/ui'
+import { Clip, Row } from '../../components/ui'
+import { hasBuilding } from '../../domain/port'
 import { properName, useT } from '../../lib/i18n'
 import type { FleetView, SnapshotNation } from '../../lib/rpc'
 import { PortFlag } from '../../live/PortFlag'
@@ -11,7 +12,7 @@ import { useWorld } from '../../live/worldStore'
 // The founding page's first step: the chart, each foundable country's CAPITAL on it (only those harbours, framed together), the one
 // chosen lit as her HQ. A tap on a capital chooses its country; the country list under the chart chooses the same value (the list
 // stays for a small glass and for a reader who would rather read a name). Under the chart, the chosen capital's card: the capital (her
-// HQ), its sea, and whether it keeps a yard, all three read off `world.snapshot()`: nothing here is invented or kept a second time.
+// HQ), its sea, and whether it repairs ships (its Repair face: `hasBuilding(port, 'shipyard')`, the one answer), all three read off `world.snapshot()`: nothing here is invented or kept a second time.
 //
 // THE FRAME is the chart's own opening rule over the capitals (`considering`), not a clamp of its own: the locked open area (R0, "map
 // in squares") is the chart's, and this chart takes it from there when it lands. No second open-area list is kept here.
@@ -81,15 +82,15 @@ export function FoundingMap({ nations, value, onChange }: { nations: readonly Sn
           value={
             <span className="flex min-w-0 items-center justify-end gap-2">
               {chosen && <PortFlag code={chosen} size="body" />}
-              <span className="truncate font-semibold">{port?.name ?? '—'}</span>
+              <Clip className="font-semibold">{port?.name ?? '—'}</Clip>
             </span>
           }
           data-testid="found-capital-hq"
         />
-        <Row label={t('found.sea')} value={<span className="truncate">{port ? properName('sea', port.sea, port.sea) : '—'}</span>} data-testid="found-capital-sea" />
+        <Row label={t('found.sea')} value={<Clip>{port ? properName('sea', port.sea, port.sea) : '—'}</Clip>} data-testid="found-capital-sea" />
         <Row
           label={t('found.yard')}
-          value={port ? t(port.has_yard ? 'found.yardYes' : 'found.yardNo') : '—'}
+          value={port ? t(hasBuilding(port, 'shipyard') ? 'found.yardYes' : 'found.yardNo') : '—'}
           hairline={false}
           data-testid="found-capital-yard"
         />
