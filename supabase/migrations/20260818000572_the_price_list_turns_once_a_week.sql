@@ -37,6 +37,8 @@
 --               World events (lit on prod) keep their own news; nothing else is invented.
 --   THE READ    world.week_prices() (STABLE, authenticated): {on, now, week, next, earned, last} (her ledger by fleet this week and last,
 --               served dark too: the My route card's planned vs earned) and, lit with a list standing, {list, turned_at, news}.
+--               world.port_prices(port) (STABLE, authenticated): one city's prices she knows, live in her light, else as her fleets last
+--               saw them with their age (0563's three authorities, world.good_prices' twin by city): the card's Buy / Sell at a stop.
 --   DECIDED BY DEFAULT (the owner may reverse): inside a week neither a player's, a merchant's nor a pirate's trade moves the listed
 --     price (plan question 2); a city's stock and purse still run out (the walk's stock, the bid factor, the want and premium caps are
 --     unchanged); "Why this price" shows no terms while a list stands.
@@ -52,7 +54,7 @@
 --   lit, 159,766 port_goods row versions once a week (HOT: list_mid is in no index).
 -- retention: price_weeks, none, bounded by one row a week (52 a year).
 -- LOCKS: ALTER TABLE public.port_goods ADD COLUMN, nullable with no default (no rewrite; ACCESS EXCLUSIVE for an instant; lock_timeout
---   5 s). CREATE TABLE x1, CREATE FUNCTION x4, CREATE OR REPLACE x10 by hunks. TIME: the probe turns the list three times (about 3 x 3 s
+--   5 s). CREATE TABLE x1, CREATE FUNCTION x5, CREATE OR REPLACE x10 by hunks. TIME: the probe turns the list three times (about 3 x 3 s
 --   on prod, row locks on port_goods held to commit: run it with the clock stopped, as bv-deploy.sh does). BUDGET: statement_timeout
 --   120 s; fails above 90 s.
 -- ALTERS LIVE PLAY only once lit: a 30-minute after-check (scripts/ops/harness/week-prices/after-check.sql) and, at the first Monday
@@ -77,7 +79,8 @@ declare
                                     'public.tick_market_drift(timestamp with time zone,uuid)', 'public.tick_market_drift_each_port()',
                                     'public.client_rpc_entry_points()'];
   c_new    constant text[] := array['public.week_prices_on()', 'public.week_start(timestamp with time zone)',
-                                    'public.week_turn(timestamp with time zone)', 'world.week_prices()'];
+                                    'public.week_turn(timestamp with time zone)', 'world.week_prices()',
+                                    'world.port_prices(uuid)'];
   c_knobs  constant text[] := array['week_prices_enabled'];
   v_t0         timestamptz := clock_timestamp();
   x            record;
@@ -325,6 +328,74 @@ as $body$
 $body$
   $f$;
 
+  execute $f$
+create function world.port_prices(p_port uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $body$
+-- 0572: ONE CITY'S PRICES THAT SHE KNOWS (the My route card's Buy / Sell at a stop; owner row 411, plan step 3: "the goods there at the
+-- price she saw, and how old"). world.good_prices' twin by city, on the same three authorities (0563): public.price_light (in her light
+-- now), public.price_shown (the listed price now, the one reading), public.seen_prices (the last price a fleet of hers saw).
+--   Dark (seen_prices_enabled false): {"on": false}.
+--   Lit: {on, port: {id, code, name}, live, rows, clock: {now}}. In her light (`live` true) a row for each good the city sells, each good
+--   aboard a fleet of hers and each good she pinned, at the listed price now; else the rows her fleets noted there, with their age (none
+--   older than seen_price_keep_days; none at all: a city she never called at). A row: good (code), name, buy (what the city asks a unit;
+--   null: it does not sell it), sell (what it pays), live, age_s (0 live). By good code. No best, no rank: the figures only.
+-- Identity is the JWT's. Reads; writes nothing; steps no clock.
+declare
+  v_me   uuid := public.current_player_id();
+  v_now  timestamptz := now();
+  v_keep numeric;
+  v_live boolean;
+  v_rows jsonb;
+  pt     public.ports%rowtype;
+begin
+  if not public.seen_prices_on() then
+    return jsonb_build_object('on', false);
+  end if;
+  if v_me is null then
+    raise exception 'E_NO_PLAYER: there is no company signed in' using errcode = 'P0001';
+  end if;
+  select * into pt from public.ports p where p.id = p_port and p.kind = 'HARBOUR';
+  if pt.id is null then
+    raise exception 'E_NO_SUCH_PORT: there is no such harbour' using errcode = 'P0001';
+  end if;
+  v_keep := greatest(0, coalesce(public.wc_num('seen_price_keep_days'), 0));
+  v_live := exists (select 1 from public.price_light(v_me) l where l.port_id = p_port);
+  if v_live then
+    with gs as (
+      select og.good_id from public.port_offered_goods(p_port) og
+      union
+      select g.id from public.fleets f join public.ships sh on sh.fleet_id = f.id cross join lateral jsonb_each(sh.cargo) c
+        join public.goods g on g.code = c.key
+       where f.player_id = v_me and (c.value #>> '{}')::numeric > 0
+      union
+      select k.good_id from public.company_pins k where k.player_id = v_me
+    )
+    select coalesce(jsonb_agg(jsonb_build_object('good', g.code, 'name', g.name, 'buy', pr.ask, 'sell', pr.bid, 'live', true, 'age_s', 0)
+                              order by g.code), '[]'::jsonb)
+      into v_rows
+      from gs join public.goods g on g.id = gs.good_id
+     cross join lateral public.price_shown(p_port, gs.good_id) pr
+     where pr.ask is not null or pr.bid is not null;
+  else
+    select coalesce(jsonb_agg(jsonb_build_object('good', g.code, 'name', g.name, 'buy', s.ask, 'sell', s.bid, 'live', false,
+                                                 'age_s', greatest(0, round(extract(epoch from v_now - s.seen_at))))
+                              order by g.code), '[]'::jsonb)
+      into v_rows
+      from public.seen_prices s join public.goods g on g.id = s.good_id
+     where s.player_id = v_me and s.port_id = p_port
+       and s.seen_at >= v_now - make_interval(secs => (v_keep * 86400)::double precision);
+  end if;
+  return jsonb_build_object('on', true, 'port', jsonb_build_object('id', pt.id, 'code', pt.code, 'name', pt.name), 'live', v_live,
+                            'rows', v_rows, 'clock', jsonb_build_object('now', v_now));
+end
+$body$
+  $f$;
+
   foreach v_def in array c_new loop
     if v_def like 'world.%' then
       execute format('revoke all on function %s from public, anon', v_def::regprocedure);
@@ -445,8 +516,9 @@ $h$  commit;
   ('public.client_rpc_entry_points()', 1,
 $h$      ('world',       'first_cargo',         ''),$h$,
 $h$      ('world',       'first_cargo',         ''),
-      -- 0572: the week's price clock and list (a read; {on: false} dark)
-      ('world',       'week_prices',         ''),$h$);
+      -- 0572: her week (the price clock, the list, her ledger by fleet) and one city's prices she knows (reads)
+      ('world',       'week_prices',         ''),
+      ('world',       'port_prices',         'uuid'),$h$);
 
   for x in select distinct h.fn from hunks_0572 h loop
     v_pre := (select p.def from pre_0572 p where p.fn = x.fn);
@@ -490,8 +562,12 @@ $h$      ('world',       'first_cargo',         ''),
      or (select count(*) from public.client_rpc_entry_points() e
           where (e.schema_name, e.function_name) = ('world', 'week_prices') and e.fn is not null) <> 1
      or (select p.provolatile from pg_proc p where p.oid = 'world.week_prices()'::regprocedure) <> 's'
+     or has_function_privilege('anon', 'world.port_prices(uuid)', 'execute') or not has_function_privilege('authenticated', 'world.port_prices(uuid)', 'execute')
+     or (select count(*) from public.client_rpc_entry_points() e
+          where (e.schema_name, e.function_name) = ('world', 'port_prices') and e.fn is not null) <> 1
+     or (select p.provolatile from pg_proc p where p.oid = 'world.port_prices(uuid)'::regprocedure) <> 's'
      or (select count(*) from public.client_write_grants()) <> 0 then
-    raise exception '0572 self-assert FAIL: a core is reachable by a client or service_role, the read is not authenticated alone and registered, or it is not stable';
+    raise exception '0572 self-assert FAIL: a core is reachable by a client or service_role, a read is not authenticated alone and registered, or it is not stable';
   end if;
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c
        where c.key <> all(c_knobs)) <> v_cfg_before
@@ -512,6 +588,16 @@ $h$      ('world',       'first_cargo',         ''),
        or public.week_turn(now()) is not null or (world.week_prices() ->> 'on')::boolean is not false or world.week_prices() ? 'list'
        or exists (select 1 from public.port_goods pg where pg.list_mid is not null) then
       raise exception '0572 self-assert FAIL: dark, a Lisbon price moved, the turn did something or the read is not {on: false}';
+    end if;
+
+    -- the city's known prices: dark {on: false}; lit, a caller with no company is refused
+    begin
+      v_r := world.port_prices(v_lis);
+    exception when sqlstate 'P0001' then
+      v_r := '{"refused": true}'::jsonb;
+    end;
+    if (public.seen_prices_on() and v_r <> '{"refused": true}'::jsonb) or (not public.seen_prices_on() and v_r <> '{"on": false}'::jsonb) then
+      raise exception '0572 self-assert FAIL: world.port_prices answered % (seen prices %)', v_r, public.seen_prices_on();
     end if;
 
     -- LIT: a turn lists every row at its live price
@@ -590,7 +676,7 @@ $h$      ('world',       'first_cargo',         ''),
   if clock_timestamp() - v_t0 > interval '90 seconds' then
     raise exception '0572 self-assert FAIL: the file took % (budget 90 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0572 self-assert ok: THE PRICE LIST TURNS ONCE A WEEK (dark: week_prices_enabled false). 19 hunks in 10 bodies once and reversing; four functions, one knob, one table, one column, one news kind new; no other function, grant or knob moved. Probe (rolled back): dark every Lisbon price to the digit; %. % ms.',
+  raise notice '0572 self-assert ok: THE PRICE LIST TURNS ONCE A WEEK (dark: week_prices_enabled false). 19 hunks in 10 bodies once and reversing; five functions, one knob, one table, one column, one news kind new; no other function, grant or knob moved. Probe (rolled back): dark every Lisbon price to the digit; %. % ms.',
     v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0572;
   drop table pre_0572;

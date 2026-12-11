@@ -572,6 +572,21 @@ export interface WeekPrices {
   news?: number[]
 }
 
+/** 0572 — world.port_prices(port): one city's prices she knows. `{on: false}` dark (seen prices off). `live`: the city is in her light
+ *  and the rows are its listed prices now; else they are what her fleets last saw there, `age_s` real seconds ago. `buy` null: the city
+ *  does not sell the good. */
+export interface PortPriceRow {
+  good: string
+  name: string
+  buy: number | null
+  sell: number | null
+  live: boolean
+  age_s: number
+}
+export type PortPrices =
+  | { on: false }
+  | { on: true; port: { id: string; code: string; name: string }; live: boolean; rows: PortPriceRow[]; clock: { now: string } }
+
 /** 0569 — world.first_cargo(): the good bought for a new company at her founding (public.first_cargo_load), `{on: false}` dark. Lit,
  *  `good` is null when none was bought (`why`: E_NO_GAIN, or the buy's refusal) or she was founded before it. `sell_at` is where it sold
  *  best when it was bought; where it sells best NOW is world.best_sales' `on_board` row (Trade reads that). */

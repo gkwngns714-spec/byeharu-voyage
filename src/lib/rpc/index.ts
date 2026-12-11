@@ -114,6 +114,7 @@ import type {
   NeedsView,
   FirstCargo,
   WeekPrices,
+  PortPrices,
   WorkerActionsView,
   WorkersView,
   CourierContractsView,
@@ -973,6 +974,11 @@ export function worldFirstCargo(): Promise<RpcResult<FirstCargo>> {
 /** 0572: her week: the price clock, the list standing (lit) and her ledger by fleet this week and last (owner row 411). */
 export function worldWeekPrices(): Promise<RpcResult<WeekPrices>> {
   return call<WeekPrices>('worldWeekPrices', [])
+}
+
+/** 0572: one city's prices she knows, live in her light or as her fleets last saw them (the My route card's Buy / Sell at a stop). */
+export function worldPortPrices(port: string): Promise<RpcResult<PortPrices>> {
+  return call<PortPrices>('worldPortPrices', [port])
 }
 
 /** 0496: HQ's worker list: each of her fleets and her land party, her action in the one shape, her state, the served stamps of her
