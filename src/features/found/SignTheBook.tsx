@@ -4,6 +4,7 @@ import { cmdFoundHouse } from '../../lib/rpc'
 import type { Refusal } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
 import { NationPicker } from '../../live/NationPicker'
+import { FoundingMap } from './FoundingMap'
 import { useT } from '../../lib/i18n'
 import { COIN } from '../../lib/format'
 import { COMPANY_NAME_MAX, companyNameToSend } from '../../domain/company'
@@ -14,6 +15,9 @@ import { COMPANY_NAME_MAX, companyNameToSend } from '../../domain/company'
 //
 // The server judges the name (public.company_name_refusal): this screen prints its sentence and its fixes and translates nothing.
 // PRT is only the first choice shown: the list is the server's foundable nations, and she may pick any.
+//
+// THE ORDER ON THE PAPER (owner row 412 slice 2, 2026-12-08; remaster R1): the country first, ON THE MAP (FoundingMap.tsx: its capital
+// is her HQ, its card under the chart), the list of the same countries under it; then the name; then Start.
 
 /** Her one ship: what a new company is given (the picture's hull; the figures are the server's words in `found.more`). */
 const FIRST_SHIP = ['caravel'] as const
@@ -75,7 +79,11 @@ export function SignTheBook() {
                 </Button>
               }
             >
-              <label htmlFor="house-name" className="block text-t-label font-semibold text-ink-muted">
+              <p className="text-t-label font-semibold text-ink-muted">{t('found.countryQ')}</p>
+              <FoundingMap nations={open} value={nation} onChange={setNation} />
+              <NationPicker value={nation} onChange={setNation} founding label={t('found.country')} />
+
+              <label htmlFor="house-name" className="mt-1 block text-t-label font-semibold text-ink-muted">
                 {t('found.nameQ')}
               </label>
               {/* the one field in the game that is a SIGNATURE: the company's name is written in the name face */}
@@ -90,13 +98,9 @@ export function SignTheBook() {
                 }}
                 placeholder="Casa de Aveiro"
                 autoComplete="off"
-                autoFocus
                 className="font-name"
               />
               <Hint>{t('found.nameRule')}</Hint>
-
-              <p className="mt-1 text-t-label font-semibold text-ink-muted">{t('found.countryQ')}</p>
-              <NationPicker value={nation} onChange={setNation} founding label={t('found.country')} />
 
               {refusal && (
                 <Note tone="danger" code={refusal.code} figures={refusal.figures}>
