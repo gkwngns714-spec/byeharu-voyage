@@ -7,6 +7,7 @@ import { clampView, panBy, zoomAt, viewBoxOf, limitMaxSpanX } from '../src/chart
 import { pointOpen, readMapSquares, squareAt, squaresLimit, squaresModel, closedSquaresIn } from '../src/chart/squares'
 import type { ChartModel } from '../src/chart/chartModel'
 import { readSeaWall } from '../src/lib/rpc/seaWall'
+import { paperSheetView } from '../src/chart/paperSheet'
 
 // THE MAP IN SQUARES (owner row 413, 2026-12-11: "make the map into sections by rectangle or square, only open part at start (europe to
 // middle east (UPPER))"; server 0570, proof 273). The server serves the squares in world.snapshot().map_squares while its switch
@@ -80,6 +81,41 @@ test('the view is locked to the open squares: no zoom, pan or pinch past them, a
     }
     // dark (no lock): the sheet wraps as before
     expect(clampView({ cx: 190, cy: 0, spanX: 10 }, aspect).cx).toBeCloseTo(-170)
+  }
+})
+
+test('the small paper chart is moved inside the open squares when lit, never shrunk, and as before dark (0573)', () => {
+  const sq = readMapSquares(served())!
+  const limit = squaresLimit(sq)!
+  const lisbon = { lat: 38.7, lon: -9.1 }
+  const reykjavik = { lat: 64.2, lon: -21.9 }
+  const beirut = { lat: 33.9, lon: 35.5 }
+  const archangel = { lat: 64.5, lon: 40.5 }
+  for (const [a, b] of [[lisbon, reykjavik], [lisbon, beirut], [reykjavik, archangel], [lisbon, { lat: 38.6, lon: -9.0 }]]) {
+    for (const aspect of [146 / 134, 180 / 198, 320 / 180]) {
+      const dark = paperSheetView(a, b, undefined, aspect)!
+      const lit = paperSheetView(a, b, undefined, aspect, sq)!
+      // never shrunk; inside the lock on each axis it fits in, centred on the lock on an axis it does not
+      expect(lit.width).toBeCloseTo(dark.width)
+      expect(lit.height).toBeCloseTo(dark.height)
+      if (lit.width <= limit.maxLon - limit.minLon) {
+        expect(lit.x).toBeGreaterThanOrEqual(limit.minLon - 1e-9)
+        expect(lit.x + lit.width).toBeLessThanOrEqual(limit.maxLon + 1e-9)
+      } else expect(lit.x + lit.width / 2).toBeCloseTo((limit.minLon + limit.maxLon) / 2)
+      if (lit.height <= limit.maxLat - limit.minLat) {
+        expect(-(lit.y + lit.height)).toBeGreaterThanOrEqual(limit.minLat - 1e-9)
+        expect(-lit.y).toBeLessThanOrEqual(limit.maxLat + 1e-9)
+      } else expect(-(lit.y + lit.height / 2)).toBeCloseTo((limit.minLat + limit.maxLat) / 2)
+      // both harbours stay on the sheet
+      for (const p of [a, b]) {
+        expect(p.lon).toBeGreaterThanOrEqual(lit.x)
+        expect(p.lon).toBeLessThanOrEqual(lit.x + lit.width)
+        expect(-p.lat).toBeGreaterThanOrEqual(lit.y)
+        expect(-p.lat).toBeLessThanOrEqual(lit.y + lit.height)
+      }
+      // dark: the frame of before, untouched by the squares
+      expect(paperSheetView(a, b, undefined, aspect, null)).toEqual(dark)
+    }
   }
 })
 
