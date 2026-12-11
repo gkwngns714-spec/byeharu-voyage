@@ -4,6 +4,8 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**2026-12-11, ROW 413 REMASTER (owner: "not fun, not friendly ... give me a plan"; "make the map into sections by rectangle or square").** Plan `docs/design/remaster-2026-12-11/PLAN.md`; it takes in rows 410/411/412. R0 map in 15x15-degree squares (start: 30W-45E, 30N-75N), replacing the 0541 rung boundary, building on PC 디폴리스.
+
 **2026-12-08, ROW 411 (owner order): Best move is REMOVED; prices change once a week; the game is planning your week's route.** Part of the small launch (row 410). Nothing built. Defaults and owner questions in row 411.
 
 **2026-12-08, ROW 410 PROPOSED: SMALL LAUNCH IN 2 WEEKS (Tue 2026-12-22).** Plan `docs/design/launch-2w-2026-12-08/PLAN.md`. Nothing built; waits for the owner's go. If approved it freezes features and outranks row 406 legs 2-6.
