@@ -1651,6 +1651,13 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // no player id; dark {on: false}; lit the caller's own record of the good bought for her at the founding. A READ. Asked once by
       // Trade (live/useFirstCargo.ts) to open on that good's best sale.
       'worldFirstCargo',
+      // Pin moved deliberately 2026-12-11 with migration 0572 (the price list turns once a week; owner row 411): world.week_prices() - no
+      // argument, no player id; the week, the next turn, her ledger by fleet this week and last; lit the list standing. A READ. The My route card.
+      // and world.port_prices(port) - a harbour's id, no player id; dark {on: false}; one city's prices she knows. A READ (the card's Buy / Sell).
+      'worldWeekPrices', 'worldPortPrices',
+      // and world.company_rate() (0493's, granted to the client by 0572) - no argument, no player id; her rate with its lines, null signed out.
+      // A READ: HQ's hero, asked alone now that Best move (world.hq_board's moves) is gone.
+      'worldCompanyRate',
       // Pin moved deliberately 2026-12-04 with migration 0544 (a job starts when pressed): cmd.start_fleet_job(fleet), no player id; a fleet not hers
       // refused; dark E_NOT_IN_USE. Called by the press that set the job (src/live/useAwayReport.ts).
       'cmdStartFleetJob',

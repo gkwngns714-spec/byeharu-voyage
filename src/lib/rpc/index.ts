@@ -113,6 +113,9 @@ import type {
   FleetJobsReport,
   NeedsView,
   FirstCargo,
+  WeekPrices,
+  PortPrices,
+  HqRate,
   WorkerActionsView,
   WorkersView,
   CourierContractsView,
@@ -967,6 +970,22 @@ export function worldNeedsMe(): Promise<RpcResult<NeedsView>> {
  *  lit with none bought: `good` null. Where it sells best now is world.best_sales' to say. */
 export function worldFirstCargo(): Promise<RpcResult<FirstCargo>> {
   return call<FirstCargo>('worldFirstCargo', [])
+}
+
+/** 0572: her week: the price clock, the list standing (lit) and her ledger by fleet this week and last (owner row 411). */
+export function worldWeekPrices(): Promise<RpcResult<WeekPrices>> {
+  return call<WeekPrices>('worldWeekPrices', [])
+}
+
+/** 0572: one city's prices she knows, live in her light or as her fleets last saw them (the My route card's Buy / Sell at a stop). */
+export function worldPortPrices(port: string): Promise<RpcResult<PortPrices>> {
+  return call<PortPrices>('worldPortPrices', [port])
+}
+
+/** 0572: her company's rate (0493's one authority, public.company_rate_for): per hour over her ledger's last 24 hours, with its lines.
+ *  Null signed out or a merchant. HQ's hero reads it alone (owner row 411 took Best move, and with it world.hq_board's moves, away). */
+export function worldCompanyRate(): Promise<RpcResult<HqRate | null>> {
+  return call<HqRate | null>('worldCompanyRate', [])
 }
 
 /** 0496: HQ's worker list: each of her fleets and her land party, her action in the one shape, her state, the served stamps of her

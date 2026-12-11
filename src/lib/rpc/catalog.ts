@@ -510,6 +510,12 @@ const TABLE = {
   // 0569 (the gameplay plan of 2026-12-07, "First cargo, not a quest"): a new company's first cargo, bought for her at the founding.
   // No argument, no player id; dark {on: false}. Trade asks it once, to open on that good's best sale.
   worldFirstCargo: { schema: 'world', fn: 'first_cargo', args: [] },
+  // 0572 (owner row 411, R2): the week's price clock and list. No argument, no player id; dark {on: false}.
+  worldWeekPrices: { schema: 'world', fn: 'week_prices', args: [] },
+  // 0572: one city's prices she knows (live in her light, else as her fleets last saw them, with their age). Dark {on: false}.
+  worldPortPrices: { schema: 'world', fn: 'port_prices', args: [{ name: 'p_port', type: 'uuid' }] },
+  // 0572: her company's rate alone (0493's authority, granted to the client now): HQ's hero, without world.hq_board's moves. Null signed out.
+  worldCompanyRate: { schema: 'world', fn: 'company_rate', args: [] },
   cmdSetFleetJob: {
     schema: 'cmd',
     fn: 'set_fleet_job',
