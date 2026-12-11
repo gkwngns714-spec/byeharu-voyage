@@ -4,6 +4,8 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**2026-12-11, R2 (rows 411/413):** 0572 #980 LIVE DARK (`week_prices_enabled` false; owner to light; after light run scripts/ops/harness/week-prices/after-check.sql at +30 min and after the first Monday turn; rollback rollback-0572.md). Measured: median week move 24%, so a lit turn jumps prices ~24%; watch city purses first 24 h. #984 My route replaces Best move (client, auto-merge). Next: drop world.hq_board + its move builders + 12 proofs after #984 is live. Contracts: no take/deliver door at launch (Requests hidden) - decided by default: contracts are out at launch with the request boards.
+
 **2026-12-11 ~15:10 KST, REMASTER STATE: prod head 0571.** 0570 map in squares (#978, DARK), 0571 world.quests + cmd.hide_quests LIVE (#979). Client merged: #981 launch list, #982 founding on the map. Open: #983 quest bar (auto-merge), #980 0572 weekly prices (dark). Steps 5/11/12 of the quest chain wait for R2. MAIN RED EXPECTED: specs of hidden parts skip and CI counts a skip as a failure (from #981); a fixer is on it. No coin, no XP for quests (decided by default).
 
 **2026-12-11, R1a (rows 410/412 s2/413):** #981 launch list (one table src/app/launchList.ts; hidden parts' routes open HQ; Menu = History/Account/Log out) and #982 founding on the map (capitals with flags, capital = HQ card, list under the map), both client-only on auto-merge. R0's clamp to wire into the founding map when #978 lands. Hidden systems are client-hidden only; their server doors and raids (raid_companies_enabled) still work: owner's switch.
