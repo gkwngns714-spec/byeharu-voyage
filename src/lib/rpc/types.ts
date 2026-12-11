@@ -315,6 +315,15 @@ export interface WorldSnapshot {
   config: SnapshotConfig
   /** The same eight verbs `cmd.verb_schema()` serves — one grammar, delivered with the world. */
   verbs: VerbSpec[]
+  /** 0570 (owner row 413): THE MAP IN SQUARES, while the owner's switch `map_squares_on` is lit; null (or absent, before
+   *  0570) when the chart is the whole world. Read only through src/chart/squares.ts `readMapSquares`. */
+  map_squares?: SnapshotMapSquares | null
+}
+
+/** 0570: the world in squares of `size` degrees, each by its south-west corner; `open` is the owner's. */
+export interface SnapshotMapSquares {
+  size: number
+  squares: { id: string; name: string; lat: number; lon: number; open: boolean }[]
 }
 
 // ── world.sea_raster() / world.reach(port) — the free sea (0039) ───────────────────────────────

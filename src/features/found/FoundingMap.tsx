@@ -4,6 +4,7 @@ import { Row } from '../../components/ui'
 import { properName, useT } from '../../lib/i18n'
 import type { FleetView, SnapshotNation } from '../../lib/rpc'
 import { PortFlag } from '../../live/PortFlag'
+import { useMapSquares } from '../../live/useMapSquares'
 import { useWorld } from '../../live/worldStore'
 
 // THE COUNTRY, CHOSEN ON THE MAP (owner row 412 slice 2, remaster row 413 R1; docs/design/open-world-start-2026-12-08/PLAN.md §3).
@@ -25,6 +26,7 @@ function capitalsOf(nations: readonly SnapshotNation[]): readonly { nation: stri
 export function FoundingMap({ nations, value, onChange }: { nations: readonly SnapshotNation[]; value: string; onChange: (code: string) => void }) {
   const t = useT()
   const ports = useWorld((s) => s.snapshot?.ports)
+  const { squares } = useMapSquares()
   const portByCode = useWorld((s) => s.portByCode)
   const capitals = useMemo(() => capitalsOf(nations), [nations])
   const codes = useMemo(() => capitals.map((c) => c.capital), [capitals])
@@ -64,6 +66,7 @@ export function FoundingMap({ nations, value, onChange }: { nations: readonly Sn
           only={codes}
           wholeWorld
           opening={opening}
+          squares={squares}
           onPort={pick}
           ariaLabel={t('found.mapLabel')}
           className="aspect-[3/2] w-full overflow-hidden rounded-tile lg:aspect-[16/9]"

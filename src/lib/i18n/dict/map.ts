@@ -74,6 +74,8 @@ export const mapDict = defineDict({
     miniFold: 'Fold map',
     miniOpen: 'Small map',
     miniSize: 'Resize',
+    // 0570 (owner row 413): a closed square of the map, drawn dark with a lock.
+    squareClosed: 'Closed',
     openSea: 'Open sea',
     fogKnown: 'Out of sight',
     allSeas: 'All seas',

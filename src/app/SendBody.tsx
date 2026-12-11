@@ -21,6 +21,7 @@ import { RaidOrder } from '../live/RaidOrder'
 import { SeaOrders } from '../live/SeaOrders'
 import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
 import { useCompanyFog } from '../live/useChartFog'
+import { useMapSquares } from '../live/useMapSquares'
 import { useHqPorts } from '../live/useHqPorts'
 import { useServedRead } from '../live/useServedRead'
 import { litActions, useActionsRead } from '../live/useWorkers'
@@ -191,6 +192,7 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
   const portByCode = useWorld((s) => s.portByCode)
   const hqPorts = useHqPorts()
   const fog = useCompanyFog()
+  const { squares } = useMapSquares()
   // 0367: an armada is sent as ONE row, and her fleets are not listed again under her
   const armadas = useArmadas()
   const inArmada = new Set(armadas.armadas.flatMap((a) => a.fleets))
@@ -320,6 +322,7 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
               legs={courses}
               stops={marks}
               fog={fog}
+              squares={squares}
               ariaLabel={t('map.routeTitle')}
               className="h-40 w-full sm:h-56 lg:h-72"
             />

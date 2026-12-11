@@ -9,6 +9,7 @@ import { minTierForSpan, openingBounds } from './chartView'
 import { GLYPH } from './glyphs'
 import { hitTest } from './hitTest'
 import { fogPorts, knownPortsKey, type ChartFog } from './fog'
+import { inOpenSquares, pointOpen, squaresLimit, squaresModel, type MapSquares } from './squares'
 import { placedNames } from './placedNames'
 import { mapFleetsOf } from './liveWorld'
 import { loopD } from './route'
@@ -133,6 +134,7 @@ export function SmallChart({
   opening,
   onPort,
   fog = null,
+  squares = null,
   goTo = null,
   ariaLabel,
   findAriaLabel,
@@ -182,6 +184,9 @@ export function SmallChart({
   onPort?: (code: string) => void
   /** 0526 — the fog over this chart (./fog.ts); null, the default, is the chart as it was. */
   fog?: ChartFog | null
+  /** 0570 (owner row 413): the map in squares (./squares.ts; the caller hands `useMapSquares().squares`). Lit, this chart is locked to
+   *  the open squares as the Map tab is, and nothing in a closed square is drawn; null, the chart as it was. */
+  squares?: MapSquares | null
   /** Row 231: a city PRESSED (on the map, the chip strip or the cargo list) — `n` counts the presses, so pressing
    *  the same city again glides back to it. The chart glides it to the middle at the reader's zoom. Absent: none. */
   goTo?: { code: string; n: number } | null
@@ -231,24 +236,30 @@ export function SmallChart({
   // function that calls the real one (`onTap`, below, which needs the drawn model).
   const tapRef = useRef<((at: Point, unitsPerPx: number, view: ViewBox) => void) | null>(null)
   const tap = useCallback((at: Point, unitsPerPx: number, view: ViewBox) => tapRef.current?.(at, unitsPerPx, view), [])
-  const surface = useChartSurface(boxRef, frameBounds, !still && onPort ? tap : undefined, { scroll: still ? 'page-vertical' : 'wheel-zoom' })
+  const limit = useMemo(() => squaresLimit(squares), [squares])
+  const surfaceOptions = useMemo(() => ({ scroll: still ? ('page-vertical' as const) : ('wheel-zoom' as const), limit }), [still, limit])
+  const surface = useChartSurface(boxRef, frameBounds, !still && onPort ? tap : undefined, surfaceOptions)
   const box = surface.viewBox
   const shore = useChartShore(backdrop, box ?? NO_VIEW, surface.unitsPerPx)
   // 0526 — THE FOG (./fog.ts): lit, with no `only`, the chart holds the cities she has in sight or knows, and no other.
   const knownKey = fog && onlyKey === null ? knownPortsKey(fog, shore.ports) : null
   const chartPorts = useMemo(
     () =>
-      onlyKey !== null
-        ? shore.ports.filter((p) => onlyKey.split(' ').includes(p.code))
-        : knownKey !== null
-          ? fogPorts(shore.ports, knownKey)
-          : shore.ports,
-    [shore.ports, onlyKey, knownKey],
+      inOpenSquares(
+        onlyKey !== null
+          ? shore.ports.filter((p) => onlyKey.split(' ').includes(p.code))
+          : knownKey !== null
+            ? fogPorts(shore.ports, knownKey)
+            : shore.ports,
+        squares,
+      ),
+    [shore.ports, onlyKey, knownKey, squares],
   )
   const model = useMemo(
-    () => buildChartModel(chartFleets, chartPorts, considering),
-    [chartFleets, chartPorts, considering],
+    () => squaresModel(buildChartModel(chartFleets, chartPorts, considering), squares),
+    [chartFleets, chartPorts, considering, squares],
   )
+  const seasDrawn = useMemo(() => (squares ? backdrop.seas.filter((s) => pointOpen(squares, s.at)) : backdrop.seas), [backdrop.seas, squares])
 
   // No tap handler unless `onPort` asks for one (row 218, the header). The posture follows `still`: the
   // plan's chart (`still`) cedes everything to the page — `page-vertical` — and stays a picture, while the
@@ -334,10 +345,12 @@ export function SmallChart({
           box={box}
           unitsPerPx={surface.unitsPerPx}
           coast={shore.coast}
-          seas={backdrop.seas}
+          seas={seasDrawn}
           regions={regionsOn ? backdrop.regions : null}
           islets={shore.islets}
           fog={fog}
+          squares={squares}
+          closedWord={t('map.squareClosed')}
           selection={selection}
           // The zoom column is opaque and sits on the glass; these are its measured boxes, so the
           // label planner never prints a harbour's name underneath it (the Saint-Malo defect, found

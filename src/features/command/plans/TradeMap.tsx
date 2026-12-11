@@ -3,6 +3,7 @@ import { useReachablePorts } from '../../../live/useReachablePorts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { legsFrame, portFogState, SmallChart, type PathStop } from '../../../chart'
 import { useCompanyFog } from '../../../live/useChartFog'
+import { useMapSquares } from '../../../live/useMapSquares'
 import { Button, Figure, Hint, Icon, Row } from '../../../components/ui'
 import { routeOfFleet } from '../../../domain/route'
 import { useGoodBoard } from '../../../live/useDesk'
@@ -108,6 +109,7 @@ export function TradeMap({
   // 0526 — THE FOG (src/chart/fog.ts): a city in sight of one of her fleets is pressed for its prices, as before. A city she
   // only knows is named, and nothing about it is shown here: she sails there from the Map. Dark: null, the map as it was.
   const fog = useCompanyFog()
+  const { squares } = useMapSquares()
   const [unseen, setUnseen] = useState<string | null>(null)
   const pressCity = useCallback(
     (code: string) => {
@@ -248,6 +250,7 @@ export function TradeMap({
         wholeWorld={!planMap && (face || !fog || !pick)}
         onPort={planMap ? undefined : pressCity}
         fog={fog}
+        squares={squares}
         goTo={planMap ? null : goTo}
         ariaLabel={t(planMap ? 'desk.routeChart' : pick ? 'desk.mapChart' : 'desk.citiesChart')}
         opening={face || (fog && !planMap) ? opening : undefined}

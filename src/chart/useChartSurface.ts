@@ -215,6 +215,12 @@ export interface ChartSurfaceOptions {
    * its `touch-action` are one fact, stated here once, never hand-paired at a call site.
    */
   readonly scroll?: 'chart' | 'wheel-zoom' | 'page-vertical'
+  /**
+   * THE OPEN SQUARES' LOCK (owner row 413, 0570): the box the view must stay inside (./squares.ts `squaresLimit`), or
+   * null for the whole world as before. Every clamp of this surface (the frame, a pan, a pinch, the wheel, a go-to, a
+   * centre-on) reads it through ./chartView.ts `clampView`.
+   */
+  readonly limit?: GeoBounds | null
 }
 
 export interface ChartSurface {
@@ -315,12 +321,23 @@ export function useChartSurface(
 
   const measured = size.width > 0 && size.height > 0
   const aspect = measured ? size.width / size.height : 1
+  // the lock, kept by value (a new box with the same figures is the same lock) and read by the handlers through a ref
+  const lim = options?.limit ?? null
+  const [l0, l1, l2, l3] = lim ? [lim.minLon, lim.maxLon, lim.minLat, lim.maxLat] : [NaN, NaN, NaN, NaN]
+  const limit = useMemo<GeoBounds | null>(
+    () => (Number.isFinite(l0) ? { minLon: l0, maxLon: l1, minLat: l2, maxLat: l3 } : null),
+    [l0, l1, l2, l3],
+  )
+  const limitRef = useRef<GeoBounds | null>(limit)
+  useEffect(() => {
+    limitRef.current = limit
+  }, [limit])
 
   /** The view as it is right now: what the player moved to, or the opening frame — always clamped
    *  to the CURRENT aspect, so a rotation re-frames instead of stretching. */
   const view = useMemo(
-    () => (measured ? clampView(movedTo ?? fitView(frameBounds(aspect), aspect), aspect) : null),
-    [measured, movedTo, frameBounds, aspect],
+    () => (measured ? clampView(movedTo ?? fitView(frameBounds(aspect), aspect), aspect, limit) : null),
+    [measured, movedTo, frameBounds, aspect, limit],
   )
 
   /** What a gesture starts from. Resolving `null` here rather than through a ref keeps every
@@ -371,7 +388,7 @@ export function useChartSurface(
         const done = Math.abs(g.owed) < 0.002
         const pay = done ? g.owed : g.owed * share
         g.owed -= pay
-        setMovedTo((previous) => zoomAt(from(previous, g.aspect), g.aspect, Math.exp(pay), g.u, g.v))
+        setMovedTo((previous) => zoomAt(from(previous, g.aspect), g.aspect, Math.exp(pay), g.u, g.v, limitRef.current))
         g.frame = done ? 0 : requestAnimationFrame(step)
       }
       g.frame = requestAnimationFrame(step)
@@ -391,7 +408,7 @@ export function useChartSurface(
       const g = glide.current
       const span = spanFor(start.spanX)
       const point = project(at)
-      const to = clampView({ cx: point.x + (0.5 - u) * span, cy: point.y, spanX: span }, aspect)
+      const to = clampView({ cx: point.x + (0.5 - u) * span, cy: point.y, spanX: span }, aspect, limitRef.current)
       g.to = to
       g.at = start
       g.last = performance.now()
@@ -402,7 +419,7 @@ export function useChartSurface(
         const next = approachView(g.at, to, share)
         const done = viewArrived(next, to)
         g.at = done ? to : next
-        setMovedTo(clampView(g.at, aspect))
+        setMovedTo(clampView(g.at, aspect, limitRef.current))
         if (done) {
           g.to = null
           g.frame = 0
@@ -481,7 +498,7 @@ export function useChartSurface(
         setMovedTo((previous) => {
           const base = from(previous, surfaceAspect)
           const perPixel = unitsPerPixel(base, rect.width)
-          return panBy(base, surfaceAspect, (nextPoint.x - previousPoint.x) * perPixel, panDy * perPixel)
+          return panBy(base, surfaceAspect, (nextPoint.x - previousPoint.x) * perPixel, panDy * perPixel, limitRef.current)
         })
         return
       }
@@ -502,10 +519,11 @@ export function useChartSurface(
           surfaceAspect,
           (midAfter.x - midBefore.x) * perPixel,
           (midAfter.y - midBefore.y) * perPixel,
+          limitRef.current,
         )
         const u = (midAfter.x - rect.left) / rect.width
         const v = (midAfter.y - rect.top) / rect.height
-        return zoomAt(panned, surfaceAspect, after / before, u, v)
+        return zoomAt(panned, surfaceAspect, after / before, u, v, limitRef.current)
       })
     },
     [ref, from, pageOwnsVertical],
@@ -582,7 +600,7 @@ export function useChartSurface(
       stopGlide()
       const point = project(at)
       setMovedTo((previous) =>
-        clampView({ cx: point.x, cy: point.y, spanX: from(previous, aspect).spanX }, aspect),
+        clampView({ cx: point.x, cy: point.y, spanX: from(previous, aspect).spanX }, aspect, limitRef.current),
       )
     },
     [aspect, from, stopGlide],

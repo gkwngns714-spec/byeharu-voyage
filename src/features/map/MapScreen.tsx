@@ -10,6 +10,7 @@ import { useShellState } from '../../app/shellState'
 import { portNationOf, useWorld } from '../../live/worldStore'
 import { useShipPath } from '../../live/useShipPath'
 import { useChartFog } from '../../live/useChartFog'
+import { useMapSquares } from '../../live/useMapSquares'
 import { CityFlag } from '../../live/CityFlag'
 import { usePortFlags } from '../../live/usePortFlags'
 // THE MERCHANTS (0099): their sheet and its card are live-data React shared with PORT.
@@ -51,6 +52,9 @@ import {
   GoToLink,
   GoToMarker,
   goToPoint,
+  inOpenSquares,
+  pointOpen,
+  squaresModel,
   GOTO_MIN_CLEAR_PX,
   GOTO_MARK_MS,
   goToSpan,
@@ -467,7 +471,11 @@ function Chart({
   // needs the model): the surface never sees it change.
   const tapRef = useRef<((at: Point, unitsPerPx: number, view: ViewBox, presses: number) => void) | null>(null)
   const tap = useCallback((at: Point, unitsPerPx: number, view: ViewBox, presses: number) => tapRef.current?.(at, unitsPerPx, view, presses), [])
-  const surface = useChartSurface(chartRef, frameBounds, tap)
+  // 0570 (owner row 413): THE MAP IN SQUARES (src/chart/squares.ts): lit, the chart is locked to the open squares and nothing in a
+  // closed one (a port, a ship, a sea's name) is on it; dark, null and the chart as it was.
+  const { squares, limit } = useMapSquares()
+  const surfaceOptions = useMemo(() => ({ limit }), [limit])
+  const surface = useChartSurface(chartRef, frameBounds, tap, surfaceOptions)
   const box = surface.viewBox
   // THE PORTS AS THIS VIEW DRAWS THEM: on the fine shore close in, on the world coast when wide
   // (src/chart/useChartShore.ts). One list, read by the model, the hit test and the picture.
@@ -535,8 +543,9 @@ function Chart({
   // and both are the full lists, as before.
   const fog = useChartFog(fullModel.fleets)
   const knownKey = fog ? knownPortsKey(fog, allPorts) : null
-  const ports = useMemo(() => (knownKey === null ? allPorts : fogPorts(allPorts, knownKey)), [allPorts, knownKey])
-  const model = useMemo(() => (fog ? fogModel(fullModel, fog) : fullModel), [fullModel, fog])
+  const ports = useMemo(() => inOpenSquares(knownKey === null ? allPorts : fogPorts(allPorts, knownKey), squares), [allPorts, knownKey, squares])
+  const model = useMemo(() => squaresModel(fog ? fogModel(fullModel, fog) : fullModel, squares), [fullModel, fog, squares])
+  const seasDrawn = useMemo(() => (squares ? backdrop.seas.filter((s) => pointOpen(squares, s.at)) : backdrop.seas), [backdrop.seas, squares])
 
   // TICK COMBAT (docs/design/tick-combat.md 8, 9.4): every ship in a battle being fought is drawn on a red ground, and her
   // fleets are weighed for the Join bar at the chart's own place for each. Joining is a choice: nothing here stops a ship.
@@ -554,6 +563,11 @@ function Chart({
   // only on the SECOND press (row 172, below).
   const onTap = useCallback(
     (at: Point, unitsPerPx: number, view: ViewBox, presses: number) => {
+      // 0570: a press in a closed square answers nothing but the dismiss: nothing in one is on the chart.
+      if (squares && !pointOpen(squares, unproject(at))) {
+        setSelection(null)
+        return
+      }
       // The FULL marks answer at the full reach; the DOTS at half a touch, behind a mark as
       // near (row 104: a dot is the city it stands for — but never at a named harbour's
       // expense, the theft row 94 measured; chartModel.ts `portMarks`, hitTest.ts).
@@ -614,7 +628,7 @@ function Chart({
       const sea = snapSeaPoint(seaNav, unproject(at))
       setSelection(sea ? { kind: 'sea', at: sea } : null)
     },
-    [model, ports, selectFleet, seaNav, fights, inFight],
+    [model, ports, selectFleet, seaNav, fights, inFight, squares],
   )
 
   useEffect(() => {
@@ -674,7 +688,7 @@ function Chart({
   const zoomed =
     aspect !== null &&
     surface.view !== null &&
-    viewLeftFrame(surface.view, clampView(fitView(frameBounds(aspect), aspect), aspect))
+    viewLeftFrame(surface.view, clampView(fitView(frameBounds(aspect), aspect), aspect, limit))
 
   // WHAT THE TRAY IS ABOUT. A stable object per selection, so the send flow's effects key on it.
   const selectedFleet =
@@ -818,7 +832,7 @@ function Chart({
           box={box}
           unitsPerPx={surface.unitsPerPx}
           coast={shore.coast}
-          seas={backdrop.seas}
+          seas={seasDrawn}
           regions={regionsOn ? backdrop.regions : null}
           zones={zones}
           portFlags={portFlags}
@@ -827,6 +841,8 @@ function Chart({
           events={eventMarks}
           inFight={inFight}
           fog={fog}
+          squares={squares}
+          closedWord={t('map.squareClosed')}
           selection={selection}
           plannedD={routeView ? routeD : pathD}
           pathStops={routeView ? routeStops : shipPath.stops}
@@ -892,6 +908,8 @@ function Chart({
                 ports={ports}
                 coast={backdrop.coast}
                 viewport={box}
+                squares={squares}
+                limit={limit}
                 onJump={surface.centreOn}
                 ariaLabel={t('map.overview')}
                 glass={{ width: surface.width, height: surface.height }}
