@@ -3,6 +3,10 @@ import { ready, reachable } from './appReady.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('you', 'levels')
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // THE LEVELS, AS TILES (migration 0411, docs/LEVELS.md). The owner, 2026-11-14: "like rs3, i want diverse skills related to

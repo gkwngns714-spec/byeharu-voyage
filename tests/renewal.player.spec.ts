@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // RENEWAL 2 (2026-12-04, docs/design/renewal-2026-12-03/b-port.md): the screens a player meets about herself (the front of the
 // game, the founding, You, the logbook) are drawn in the port's language: a picture leads, ONE paper holds the one decision
@@ -76,6 +77,7 @@ for (const glass of GLASSES) {
     })
 
     test('You: her harbour with her ship, her name on its plate, her figures as bars; the logbook lists by a press that moves nothing', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('you')
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveWorldImage(page, await lit())

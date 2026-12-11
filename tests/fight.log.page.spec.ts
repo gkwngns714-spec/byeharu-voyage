@@ -3,6 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { OLD_ROUNDS, serveRaidWorld } from './raidWorld.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE FIGHT LOG AND THE STANDING ORDER ON THE GLASS (migration 0353, slices C1 + C2 of docs/COMBAT_LOG.md; owner row 315).
@@ -76,6 +77,7 @@ for (const run of RUNS) {
     test.use({ viewport: { width: run.width, height: run.height } })
 
     test('the picker takes Flee, the raid lands on the arrival card, History draws the log and an old report its sentences', async ({ page, request, baseURL }, testInfo) => {
+      hiddenAtLaunch('combat')
       test.setTimeout(600_000)
       expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL}: run a preview (or set PLAYWRIGHT_BASE_URL)`).toBe(true)
       const w = WORDS[run.lang]

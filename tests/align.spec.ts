@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { openCityPanel } from './openCity.fixture'
+import { routeShown } from '../src/app/navTabs'
 
 // EVERY LIST LINES UP (owner rows 196, 198, 199, 201 — 2026-10-25).
 //
@@ -42,7 +43,7 @@ interface Screen {
   open?: (page: Page) => Promise<void>
 }
 
-const SCREENS: Screen[] = [
+const ALL_SCREENS: Screen[] = [
   { name: 'Command', route: 'command' },
   { name: 'Production', route: 'city?place=production' },
   { name: 'Fleets', route: 'fleets' },
@@ -60,6 +61,8 @@ const SCREENS: Screen[] = [
   { name: 'Profile', route: 'profile' },
   { name: 'Gallery', route: 'ui' },
 ]
+/** THE LAUNCH LIST (owner row 410, src/app/launchList.ts): a hidden part's route opens HQ, so only the shown screens are walked. */
+const SCREENS = ALL_SCREENS.filter((s) => routeShown(`/${s.route.split('?')[0]}`))
 
 /** Runs in the page: every defect on screen, as one line each. */
 function measure(): string[] {

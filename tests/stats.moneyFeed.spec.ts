@@ -4,6 +4,10 @@ import path from 'node:path'
 import { asWorldImageFile } from '../src/lib/db/worldImage'
 import { ready, reachable } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats')
 
 // THE MONEY LOG (0235, owner row 219): every money move beside World money. Since the unfold slice
 // (2026-11-02, owner row 260: *"everything is folded in stats"*) it is the Overview's own list panel — its rows

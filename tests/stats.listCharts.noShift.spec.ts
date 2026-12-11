@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats')
 
 // A LATE CHART READ MOVES NOTHING (owner's law: pressing a control never re-flows the page; found 2026-11-06 as the intermittent
 // red of stats.goodTray.spec.ts, "first row's top moved, Expected 311 Received 463" at 1280 and +304 at 390).

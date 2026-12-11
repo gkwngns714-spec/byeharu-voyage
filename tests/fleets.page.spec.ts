@@ -4,6 +4,7 @@ import path from 'node:path'
 import { ready, reachable } from './appReady.fixture'
 import { EXTRA_PURSE, SECOND_SHIP, serveDarkTwoShips, serveLitOneShip, serveLitTwoShips } from './fleetsPage.fixture'
 import { LOCALES } from './korean.paused'
+import { shown } from '../src/app/launchList'
 
 // THE FLEETS PAGE A PLAYER CAN BUILD FLEETS WITH (F5, 2026-11-11; owner rows 180 and 316; docs/dev-log/2026-11-11-fleets-page.md).
 //
@@ -361,6 +362,8 @@ for (const glass of GLASSES) {
         await laws(page, 'the list at the end')
 
         // ── YOU: one line, the same figures, a link back to Fleets ───────────────────────────────────────────────────────────────────
+        // the rest is You's, hidden at launch (src/app/launchList.ts, owner row 410)
+        if (!shown('you')) return
         await page.goto('you')
         await ready(page)
         await expect(page.getByTestId('you')).toBeVisible()
@@ -429,6 +432,8 @@ for (const glass of GLASSES) {
         await expect(fleetPage).toBeVisible()
 
         // You says the room she has now, dark or lit
+        // the rest is You's, hidden at launch (src/app/launchList.ts, owner row 410)
+        if (!shown('you')) return
         await page.goto('you')
         await ready(page)
         await expect(page.getByTestId('you-room')).toHaveText(w.youDark)

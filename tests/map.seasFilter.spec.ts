@@ -4,6 +4,7 @@ import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { MAP_LAYER_KEY, readMapLayer, REGIONS_FILTER_KEY, zoneAnchors, zoneOutline } from '../src/chart'
 import type { ZoneCells } from '../src/domain/seas'
 import { LANGS } from './korean.paused'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE MAP'S FILTER: OFF, REGIONS, SEAS (owner, 2026-11-15: "also in map, make filter, like regions, no in regions,
@@ -175,7 +176,9 @@ for (const glass of ([
       }
       expect(opened, 'a press on a sea opens its tray').toBe(true)
       await expect(page.getByTestId('map-zone-name')).not.toHaveText('')
-      await expect(page.getByTestId('map-zone-codex')).toBeVisible()
+      // the sea's door to the Codex, while the launch list shows the Codex (src/app/launchList.ts, owner row 410)
+      if (shown('codex')) await expect(page.getByTestId('map-zone-codex')).toBeVisible()
+      else await expect(page.getByTestId('map-zone-codex')).toHaveCount(0)
       await page.screenshot({ path: `${SHOTS}/${glass.tag}-seas-tray.png` })
       await page.getByTestId('map-zone-tray').getByTestId('tray-close').click()
       await expect(page.getByTestId('map-zone-tray')).toHaveCount(0)

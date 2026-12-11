@@ -20,6 +20,7 @@ import { FleetShipPage } from './FleetShipPage'
 import { NewFleet, NewFleetPage } from './NewFleet'
 import { tabWord } from '../../app/navTabs'
 import { useLocale, useT } from '../../lib/i18n'
+import { shown } from '../../app/launchList'
 
 // FLEETS, THE JETTY (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md "Fleets"; the owner: "it is fleet - multiple ships").
 //
@@ -188,9 +189,12 @@ function FleetsBody({ title }: { title: string }) {
             <FleetRoom>{fleets.length > 0 ? <NewFleet open={newOpen} onOpen={() => setNewOpen(true)} /> : undefined}</FleetRoom>
           </div>
           {/* 0367: her armadas, and the door to form one. Nothing is drawn while armadas are switched off. */}
-          <FoldArea name="armadas" className="min-w-0">
-            <Armadas />
-          </FoldArea>
+          {/* hidden by the launch list (app/launchList.ts, owner row 410) */}
+          {shown('armadas') && (
+            <FoldArea name="armadas" className="min-w-0">
+              <Armadas />
+            </FoldArea>
+          )}
         </FoldArea>
         {newOpen && <NewFleetPage onClose={() => setNewOpen(false)} />}
         {readyOpen && (

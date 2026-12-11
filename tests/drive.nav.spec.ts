@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { routeShown } from '../src/app/navTabs'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE DRIVE AUDIT, 2026-11-08 — THE TABS, THE CACHE AND A FLEET OF SEVEN, DRIVEN AS THE OWNER WOULD
@@ -60,12 +61,15 @@ test('Tabs: HQ → Fleets → Map → Stats → HQ, twice — the world and the 
   await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
 
-  const steps: [string, string][] = [
-    ['/fleets', 'fleets'],
-    ['/map', 'map-chart'],
-    ['/stats', 'stats'],
-    ['/city', 'city-rail'],
-  ]
+  // Stats only while the launch list shows it (src/app/launchList.ts, owner row 410)
+  const steps: [string, string][] = (
+    [
+      ['/fleets', 'fleets'],
+      ['/map', 'map-chart'],
+      ['/stats', 'stats'],
+      ['/city', 'city-rail'],
+    ] as [string, string][]
+  ).filter(([to]) => routeShown(to))
   const counts: Record<string, number>[] = []
   const skeletons: Record<string, number>[] = []
   for (let cycle = 0; cycle < 2; cycle++) {
@@ -200,9 +204,10 @@ for (const size of [PHONE, LAPTOP]) {
     await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 120_000 })
     const labels = (await page.getByTestId('city-rail').locator('[data-testid^="nav-label-"]').allInnerTexts()).map((s) => s.trim())
     console.log(`@${size.width} rail: ${labels.join(' · ')}`)
-    // the phone's bar keeps five; the wide rail carries You and Stats as their own cells (owner, 2026-11-14); the Office is HQ's door (2026-11-23, X2)
+    // THE LAUNCH LIST (owner row 410, src/app/launchList.ts): the five screens and the Menu, on the phone's bar and the wide rail alike
+    // (You and Stats, which the rail carried as its own cells from 2026-11-14, are hidden at launch)
     const onRail = size.width >= 1024
-    expect(labels).toEqual(onRail ? ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'You', 'Stats', 'Menu'] : ['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'])
+    expect(labels).toEqual(['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'])
     const scrolls: Record<string, string> = {}
     const read = async (name: string) => {
       scrolls[name] = await page.evaluate(() => {
@@ -213,11 +218,13 @@ for (const size of [PHONE, LAPTOP]) {
       expect(sideways, `${name} scrolls sideways`).toBe(false)
     }
     await read('HQ')
-    for (const [to, marker] of [
-      ['/fleets', 'fleets'],
-      ['/map', 'map-chart'],
-      ['/stats', 'stats'],
-    ] as const) {
+    for (const [to, marker] of (
+      [
+        ['/fleets', 'fleets'],
+        ['/map', 'map-chart'],
+        ['/stats', 'stats'],
+      ] as const
+    ).filter(([to]) => routeShown(to))) {
       await press(page, to)
       await expect(page.getByTestId(marker)).toBeVisible({ timeout: 120_000 })
       await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
@@ -230,10 +237,11 @@ for (const size of [PHONE, LAPTOP]) {
     await page.getByTestId('nav-bar').getByText('Menu').click()
     const panel = page.getByTestId('nav-group-panel')
     await expect(panel).toBeVisible()
-    // one place per destination: the two the rail carries are not in its Menu
-    // (the Account left the Menu for You's foot on 2026-11-23, X4; Routes for the desk's From here line and Stats > Markets, X3)
-    await expect(panel.getByRole('link')).toHaveCount(onRail ? 3 : 5)
-    await expect(panel.locator('a[href$="/you"], a[href$="/stats"]')).toHaveCount(onRail ? 0 : 2)
+    // THE LAUNCH LIST's Menu (owner row 410): History and Account, on the phone and the rail alike; no hidden part is a tile
+    await expect(panel.getByRole('link')).toHaveCount(2)
+    await expect(panel.locator('a[href$="/ledger"], a[href$="/profile"]')).toHaveCount(2)
+    await expect(panel.locator('a[href$="/you"], a[href$="/stats"]')).toHaveCount(0)
+    console.log(`@${size.width} on the rail: ${onRail}`)
     await panel.getByRole('link', { name: /History|기록/ }).click()
     await expect(page.getByTestId('ledger')).toBeVisible({ timeout: 120_000 })
     await cell(page, '/city').click()

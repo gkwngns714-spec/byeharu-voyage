@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats')
 
 // STATS · CITY · PEOPLE (0305) — owner, 2026-11-04: "add population info on stats - city."
 // A city's Stats page shows its people: the population at 24 px, how it stands against the real-world figure, the last step's arrow and why

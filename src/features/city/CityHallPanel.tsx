@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { FoldMark, Icon, type IconName, Note, Row, Skeleton, StatCell, useBackLayer } from '../../components/ui'
 import { InvestorRow } from '../../live/CityInvestors'
+import { shown } from '../../app/launchList'
 import { FundsOnWay } from '../../live/FundsOnWay'
 import { TownHallInfluence } from '../../live/TownHallInfluence'
 import type { CityInvestor, Refusal, SnapshotPort, TownHallView } from '../../lib/rpc'
@@ -93,7 +94,8 @@ export function CityHallPanel({
           {/* INVESTORS: one 44-px row that unfolds the served board IN PLACE under it (owner's law 4: HQ opens in place; the side
               drawer it opened is deleted, docs/design/ui-review-2026-12-03.md #3). One step on the browser's history: Back closes it,
               and the row pressed again closes it. */}
-          <Investors investors={hall.investors} />
+          {/* hidden while the launch list hides investing (app/launchList.ts, owner row 410) */}
+          {shown('invest') && <Investors investors={hall.investors} />}
         </>
       }
     >

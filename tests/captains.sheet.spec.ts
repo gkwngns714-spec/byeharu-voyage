@@ -3,6 +3,7 @@ import { PHONE, reachable, ready } from './appReady.fixture'
 import { readTray, trayViolations } from './trayLaw.fixture'
 import { SHEET_CAPTAINS, SHEET_STATS, serveCaptainWorld } from './captainSheet.fixture'
 import { koreanDescribe } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A CAPTAIN HAS A SHEET — the five lines on her card, and the Power line of a hull (0337, docs/WORLD_POWERS.md 2.3, 2.4; owner row 288)
@@ -69,6 +70,7 @@ async function openPower(page: Page, glass: { width: number; height: number }) {
 
 for (const glass of GLASSES) {
   test(`the card of each captain carries her five stats — ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('you')
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), NOT_SERVED(baseURL))
     await openYou(page, glass)
@@ -189,6 +191,7 @@ koreanDescribe('in Korean', () => {
   test.use({ locale: 'ko-KR' })
 
   test('the labels are the dictionary’s Korean; the parts are the server’s lines — 390×844', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('you')
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), NOT_SERVED(baseURL))
     await openYou(page, PHONE)

@@ -9,6 +9,7 @@ import { PortShipyard } from '../../live/PortShipyard'
 import { PortYard } from '../../live/PortYard'
 import { useInn } from '../../live/useInn'
 import { useLevelGate } from '../../live/levelGate'
+import { shown } from '../../app/launchList'
 import { PortWorkstation } from '../../live/PortWorkstation'
 import { PortAcademy } from '../../live/PortAcademy'
 import type { FleetView, SnapshotPort } from '../../lib/rpc'
@@ -113,7 +114,10 @@ function PortFace({ port, fleet }: { port: SnapshotPort; fleet: FleetView | null
       {!yard && !repair && <Note tone="neutral" className="mb-2">{t('city.noYard')}</Note>}
       {yard && <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={buildWord} icon={faceIcon('building_yard')} onClick={() => setOpen('yard')} data-testid="city-port-yard" />}
       {repair && <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={repairWord} icon={faceIcon('shipyard')} figure={damage} onClick={() => setOpen('repair')} data-testid="city-port-repair" />}
-      <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={gearWord} icon={faceIcon('gear')} onClick={() => setOpen('gear')} data-testid="city-port-gear" />
+      {/* the gear, while the launch list shows it (app/launchList.ts, owner row 410) */}
+      {shown('gear') && (
+        <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={gearWord} icon={faceIcon('gear')} onClick={() => setOpen('gear')} data-testid="city-port-gear" />
+      )}
       {/* THE CRAFT (the workstation: fittings made from trade goods) stands with the yard and the gear */}
       {craft && (
         <SummaryRow className={`min-h-row! ${SUMMARY_STACK_CLASS}`} title={faceWord('workstation')} icon={faceIcon('workstation')} onClick={() => setOpen('craft')} data-testid="city-port-craft" />

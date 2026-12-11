@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE DRIVE AUDIT, 2026-11-08 — THE MARKET, DRIVEN AS THE OWNER WOULD
@@ -61,7 +62,8 @@ test('Market: a capital lists 10 goods, every quay 4 to 10, and the Requests doo
   const lisbon = await buyRows(page)
   console.log(`Lisbon sells ${lisbon.length}: ${lisbon.join(', ')}`)
   expect(lisbon.length, 'a capital must list exactly 10 goods').toBe(10)
-  await expect(page.getByRole('tab', { name: /^(Requests|요청)$/ }), 'the home city has no Requests door').toHaveCount(1)
+  // the Requests door, while the launch list shows the request boards (src/app/launchList.ts, owner row 410)
+  await expect(page.getByRole('tab', { name: /^(Requests|요청)$/ }), 'the home city has no Requests door').toHaveCount(shown('requests') ? 1 : 0)
   await shot(page, 'market-lisbon-1280@2x')
 
   // (80) THE BLANK SPACE: the chart's box against its card, and a goods row against its panel, at 1280.

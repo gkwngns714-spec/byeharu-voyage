@@ -1,5 +1,9 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats', 'codex')
 
 // THE CACHE PROOF — a tab cycle must not re-download a resource it already holds.
 //

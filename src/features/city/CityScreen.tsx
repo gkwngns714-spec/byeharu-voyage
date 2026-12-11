@@ -247,6 +247,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
   const t = useT()
   const locale = useLocale()
   const gate = useLevelGate()
+  const doors = HQ_DOORS.filter((d) => gate.offers(d.id))
   // THE BOARD IS READ ONCE (useBoard: one world.hq_board question) and handed to the desk, the paper and the books; the money once
   const board = useBoard()
   const money = useMoney(board)
@@ -280,9 +281,11 @@ function CityFrame({ port }: { port: SnapshotPort }) {
             <HqDesk port={port} board={board} money={money} />
             <HqCompany port={port} money={money} />
             {/* THE BOOKS' DOOR: Invest, a line button that folds open under this row (the Report's is the Ledger's) */}
+            {/* a door the launch list hides is not drawn (live/levelGate.ts `offers`); with none left, the row is not drawn */}
+            {doors.length > 0 && (
             <FoldArea>
               <nav aria-label={t('city.books')} className="grid grid-cols-1 gap-3 border-t border-hairline pt-4 sm:max-w-xs" data-testid="city-office">
-                {HQ_DOORS.map((d) =>
+                {doors.map((d) =>
                   gate.shut(d.id) ? (
                     <span key={d.id} data-testid={`city-office-${d.id}-held`} className="flex min-h-11 items-center justify-center gap-2 rounded-control text-t-label text-ink-faint">
                       <Icon name="levelUp" size={16} />
@@ -305,6 +308,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
                 )}
               </nav>
             </FoldArea>
+            )}
             {/* a phone's More: the board's next moves at the foot of the page (the wide desk has them in its third column, HqDesk.tsx) */}
             {!wide && (
               <FoldArea>

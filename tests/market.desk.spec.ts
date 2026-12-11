@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE MARKET DESK (0288 + the Market face) — the owner's 2026-10-31 instructions, held
@@ -49,6 +50,7 @@ test('market @390: BUY and SELL are doors in the panel — no page — and SELL 
 })
 
 test('market @390: the home city places a request, lists it, and cancels it', async ({ page }) => {
+  hiddenAtLaunch('requests')
   await openMarket(page)
   // the Request door exists at the home city (the local house is founded at Lisboa, the city page's
   // own default) — the same `home` flag the server read serves

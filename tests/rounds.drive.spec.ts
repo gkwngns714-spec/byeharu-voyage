@@ -4,6 +4,10 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('combat', 'expeditions')
 
 // ROUNDS, DRIVEN (0518 to 0535; owner R3, R5, R6, slide 5): on the Assign sheet a fleet takes COMBAT, EXPEDITION or TRADING. Combat: a sea, what a round costs (never
 // a chance, no RUN), the stop, repeat or home. Her sheet: the rounds, the log, what she has, Come home. Expedition: the same; its artifacts given at the capital. Registered

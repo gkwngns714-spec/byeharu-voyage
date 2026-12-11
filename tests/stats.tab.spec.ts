@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { PHONE, closeDetail, reachable, ready } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats')
 
 // THE STATS TAB (0214; the owner: "a statistic tab along with command, map etc. … updated regularly"). The
 // five faces render on a phone with no sideways scroll, the "Updated HH:MM:SS" line says when the live figures are from,

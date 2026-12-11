@@ -4,6 +4,7 @@ import { openMyMoney } from './desk.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
 import { serveRaidWorld } from './raidWorld.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ARRIVAL CARD (owner row 307, S3; src/app/ArrivalCard.tsx). A new company buys at Lisbon and presses
@@ -96,6 +97,7 @@ test.describe('the arrival card with a raid at 390×844', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
   test('one raid line; Log unfolds the log in the card; the card waits while it is open', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('combat')
     test.setTimeout(600_000)
     expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL}: run a preview (or set PLAYWRIGHT_BASE_URL)`).toBe(true)
     await serveRaidWorld(page)

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ IS A PLACE (2026-12-03, docs/design/renewal-2026-12-03/b-port.md; the owner's UI laws)
@@ -84,13 +85,16 @@ for (const glass of SIZES) {
     // 3. the City hall: its Investors unfold in place (no drawer); Back closes them, then the hall, and HQ stays
     await page.getByTestId('city-building-hall').click()
     await expect(page.getByTestId('city-hall-panel')).toBeVisible()
-    await page.getByTestId('city-hall-investors').click()
-    const investors = page.getByTestId('city-investors-drawer')
-    await expect(investors).toBeVisible()
-    expect(await investors.evaluate((el) => getComputedStyle(el).position), 'in the page, not fixed over it').not.toBe('fixed')
-    await page.goBack()
-    await expect(investors).toHaveCount(0)
-    await expect(page.getByTestId('city-hall-panel')).toBeVisible()
+    // the Investors, while the launch list shows investing (src/app/launchList.ts, owner row 410)
+    if (shown('invest')) {
+      await page.getByTestId('city-hall-investors').click()
+      const investors = page.getByTestId('city-investors-drawer')
+      await expect(investors).toBeVisible()
+      expect(await investors.evaluate((el) => getComputedStyle(el).position), 'in the page, not fixed over it').not.toBe('fixed')
+      await page.goBack()
+      await expect(investors).toHaveCount(0)
+      await expect(page.getByTestId('city-hall-panel')).toBeVisible()
+    } else await expect(page.getByTestId('city-hall-investors')).toHaveCount(0)
     await page.goBack()
     await expect(page.getByTestId('hq-sheet-place')).toHaveCount(0)
     expect(new URL(page.url()).pathname).toMatch(/\/city$/)

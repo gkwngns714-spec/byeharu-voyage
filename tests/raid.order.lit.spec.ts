@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('combat')
 
 // THE STANDING ORDER'S PICKER, LIT, AS SHIPPED (0353 built it; 0371 lit `raid_orders_enabled`, owner rows 315 and 324). No patch: this is the world a player gets.
 // src/live/RaidOrder.tsx has two mounts: the fleet's page and the map's Send tray, under the picked fleet. Each is driven here on a phone (390 px) and on the narrow

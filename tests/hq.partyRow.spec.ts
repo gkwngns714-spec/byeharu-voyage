@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('land')
 
 // THE PARTY'S ROW AT 320 PX (the phone review of 2026-12-06, finding 16: "Ir / on / · / Ib / er / ia"; src/features/city/corp/WorkerRow.tsx).
 // The party sent to dig Iron at home, HQ's worker list on a 320-px glass: its figures ("5.5 goods / h", "XP / h") turn onto lines of

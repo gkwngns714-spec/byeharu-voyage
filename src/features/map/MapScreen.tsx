@@ -117,6 +117,7 @@ import { CityHarbour } from './CityHarbour'
 import { merchantsCount, merchantsSummary } from '../../live/merchantGroups'
 import { viewLeftFrame } from './frame'
 import { useLocale, useT, t as tNow } from '../../lib/i18n'
+import { shown } from '../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // MAP — the chart is the ground, and the chrome hides until it is summoned.
@@ -481,7 +482,9 @@ function Chart({
   const worldEvents = useWorldEvents()
   // 0484: THE COUNTRY RACE (world.nation_race, live/useNationRace.ts). With the map's Race layer on, every contested city someone leads this
   // week is ringed with the world events' rings (hers green, a rival's amber) and its name carries the leader's flag (portFlags below).
-  const race = litRace(useNationRace().view)
+  // the race is the rank's: hidden with it by the launch list (app/launchList.ts, owner row 410)
+  const raceRead = litRace(useNationRace().view)
+  const race = shown('rank') ? raceRead : null
   const raceOn = layer === 'race' && race !== null
   // 0563 (owner row 406, Leg 3): A PINNED GOOD COLOURS THE MAP. With the map's Prices layer on, every city she knows a price of for the
   // pinned good in hand is ringed with the same rings: cheap green, dear amber and doubled, the rest faint; a price a fleet of hers

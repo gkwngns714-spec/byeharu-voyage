@@ -10,6 +10,7 @@ import { useDeskGood } from '../store/deskGood'
 import { findIn } from './findModel'
 import { useFind } from './findOpen'
 import { useShellState } from './shellState'
+import { routeShown } from './navTabs'
 
 // THE ONE SEARCH (owner row 406, Leg 6: "one search: cities, goods and fleets"). One box, reached from the top bar on every screen
 // (and `/` on a keyboard); what she types is matched against names (findModel.ts) and the answers stand in three short groups.
@@ -80,7 +81,8 @@ function FindPage() {
   const toGood = (code: string) => {
     hide()
     const side = tradeable.get(code)
-    if (side === undefined) return navigate(`/stats?face=markets&good=${encodeURIComponent(code)}`)
+    // a good not bought or sold here: its prices on Stats, while the launch list shows Stats (app/launchList.ts)
+    if (side === undefined) return routeShown('/stats') ? navigate(`/stats?face=markets&good=${encodeURIComponent(code)}`) : undefined
     useDeskGood.getState().open(code, null, side)
     navigate('/command')
   }

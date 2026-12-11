@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats')
 
 // A STATS CHART OPENS LARGE (owner row 232, 0246; StatsChart.tsx): tapping a Stats chart opens the same Tray the Buy / Sell
 // good page opens its price chart in, with the shared span picker (1d · 1w · 1m · 1y · All) over the same SeriesChart,

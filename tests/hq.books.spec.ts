@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { openHqSheet, openMyMoney } from './desk.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ'S BOOKS, DRIVEN (on a local build, at the phone): Invest and Report, the Office's faces until renewal slice 3 (2026-12-05),
@@ -11,6 +12,7 @@ import { openHqSheet, openMyMoney } from './desk.fixture'
 test.use({ viewport: { width: 390, height: 844 } })
 
 test('the Invest face: your holdings, and the Town Hall of the city the fleet is at', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('invest')
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   await page.goto('city')
@@ -23,6 +25,7 @@ test('the Invest face: your holdings, and the Town Hall of the city the fleet is
 })
 
 test('the Report sheet is the voyage log, and its statistics stand on Stats > Me: spans, the total, eight sections and the places', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('stats')
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   await page.goto('city')

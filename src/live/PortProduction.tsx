@@ -14,6 +14,7 @@ import { useForge } from './useForge'
 import { useStorage } from './useStorage'
 import { useWorld } from './worldStore'
 import { useT } from '../lib/i18n'
+import { shown as partShown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // PRODUCTION — storage, cargo and recipes on one page of the HQ
@@ -259,6 +260,8 @@ export function PortProduction({
                   />
                 ))
               )}
+              {/* the forge (goods crafting), while the launch list shows crafting (app/launchList.ts, owner row 410) */}
+              {partShown('crafting') && (
               <div className="mt-4">
                 {forge.view ? (
                   <PortForge
@@ -278,6 +281,7 @@ export function PortProduction({
                   <Note tone="neutral">{t('city.forgeNone')}</Note>
                 )}
               </div>
+              )}
             </div>
           </Card>
         </div>

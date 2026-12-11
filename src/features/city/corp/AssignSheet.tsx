@@ -27,6 +27,7 @@ import { RunBill } from './RunBill'
 import { billOfOption } from './billOf'
 import { FleetWhere, HoldBills } from './HoldBills'
 import { PARTY, actionWord, figureWord, rateWords, servedId, stateWord, useWorkers, type ActionNames, type WorkerRow } from './workerRows'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE ASSIGN SHEET, AND A WORKER'S SHEET (docs/design/hq-corp-2026-11-24.md B3, C3; 0496)
@@ -78,7 +79,8 @@ export function AssignSheet({ ask, onClose }: { ask: AssignAsk; onClose: () => v
   const view = litActions(read.view)
   // COMBAT, EXPEDITION OR TRADING (slide 5): the served works of rounds (0518 on) give a fleet the first two; dark, trading is the sheet as it was
   const rounds = litRounds(useRounds(fleet?.id ?? null, fleet !== null).view)
-  const kinds = (['combat', 'sea'] as const).filter((k) => rounds?.works.some((w) => w.kind === k))
+  // each kind only while the launch list shows it (app/launchList.ts: combat, expeditions)
+  const kinds = (['combat', 'sea'] as const).filter((k) => shown(k === 'combat' ? 'combat' : 'expeditions') && rounds?.works.some((w) => w.kind === k))
   const [asked, setAct] = useState<'trading' | 'combat' | 'sea'>('trading')
   const act = fleet !== null && asked !== 'trading' && kinds.includes(asked) ? asked : 'trading'
   const title = ask.worker === PARTY ? t('corp.party') : (fleet?.name ?? '')
