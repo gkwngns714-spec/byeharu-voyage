@@ -113,6 +113,7 @@ import type {
   FleetJobsReport,
   NeedsView,
   FirstCargo,
+  WeekPrices,
   WorkerActionsView,
   WorkersView,
   CourierContractsView,
@@ -967,6 +968,11 @@ export function worldNeedsMe(): Promise<RpcResult<NeedsView>> {
  *  lit with none bought: `good` null. Where it sells best now is world.best_sales' to say. */
 export function worldFirstCargo(): Promise<RpcResult<FirstCargo>> {
   return call<FirstCargo>('worldFirstCargo', [])
+}
+
+/** 0572: the week's price clock and the list standing (owner row 411). Dark {on: false}. */
+export function worldWeekPrices(): Promise<RpcResult<WeekPrices>> {
+  return call<WeekPrices>('worldWeekPrices', [])
 }
 
 /** 0496: HQ's worker list: each of her fleets and her land party, her action in the one shape, her state, the served stamps of her

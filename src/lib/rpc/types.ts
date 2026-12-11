@@ -556,6 +556,12 @@ export interface HullLaunched {
 /** 0556 — world.starter_fleet(port): the starter fleet's offer to this company at this harbour; `{on: false}` dark. `open`: she may
  *  buy it here now (her purse is the door's to judge); shut, `why` is the server's code (E_STARTER_TAKEN, E_NOT_FIRST, E_FLEET_MAX,
  *  E_NO_BUILDING_YARD, E_NO_HOUSE). `name` is the hull's class name, `crew` the hands she comes with. */
+/** 0572 — world.week_prices(): the week's price clock (owner row 411). `{on: false}` dark. Lit: `week` this week's start (Monday 00:00
+ *  Korean time), `next` the next turn; while a list stands, `list` the week it was taken for, `turned_at` and the week's news ids. */
+export type WeekPrices =
+  | { on: false }
+  | { on: true; now: string; week: string; next: string; list?: string; turned_at?: string; news?: number[] }
+
 /** 0569 — world.first_cargo(): the good bought for a new company at her founding (public.first_cargo_load), `{on: false}` dark. Lit,
  *  `good` is null when none was bought (`why`: E_NO_GAIN, or the buy's refusal) or she was founded before it. `sell_at` is where it sold
  *  best when it was bought; where it sells best NOW is world.best_sales' `on_board` row (Trade reads that). */
