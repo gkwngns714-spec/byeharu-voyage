@@ -8,6 +8,7 @@ import { useNeeds } from '../live/useNeeds'
 import { needCounts, type NeedTab } from '../domain/needs'
 import { CARGO_TAB, landOnTab, takeGo } from './needGo'
 import { useShellKeys } from './shellKeys'
+import { QuestsPress } from './QuestsPress'
 import { SignOutPress } from './SignOutPress'
 
 // THE ONE navigation. Extracted from AppShell so it can be RENDERED AND MEASURED on its own at a
@@ -228,7 +229,9 @@ export function NavBar() {
               {/* LOG OUT, UNDER THE PLACES (owner row 409, 2026-12-08: "i want a log out button on menu too"). The SAME press as
                   Profile's (SignOutPress.tsx): one condition, one confirm step, one way out to the sign-in page. */}
               <Hairline className="mt-3" />
-              <div className="flex justify-end pt-3" data-testid="nav-menu-account">
+              <div className="flex items-center justify-between gap-2 pt-3" data-testid="nav-menu-account">
+                {/* the guided first week's one flag (0571): hide the quests, or bring them back */}
+                <QuestsPress />
                 <SignOutPress testid="menu-sign-out" />
               </div>
             </Tray>

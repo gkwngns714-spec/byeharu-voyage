@@ -5,6 +5,7 @@ import { useT } from '../lib/i18n'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Find } from './Find'
 import { NavBar } from './NavBar'
+import { QuestBar } from './QuestBar'
 import { TopBar } from './TopBar'
 
 // THE SHELL'S FRAME — the one spelling of "status strip, page, nav" (2026-11-11, the remaster's S9).
@@ -65,6 +66,9 @@ export function ShellFrame({
         <div id="page" tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none" data-shell-page="">
           <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
         </div>
+        {/* THE QUEST BAR (0571, the guided first week): the column's foot, so on a phone it stands just above the tab bar, and
+            beside the rail it closes the page. Only where there is a nav to point along (not the register door). */}
+        {nav && <QuestBar />}
       </div>
       {nav && (
         <div className={railSlotClass()} data-testid={navTestId}>

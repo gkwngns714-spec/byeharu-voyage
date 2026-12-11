@@ -1292,3 +1292,17 @@ html:lang(ko) body {
 [data-fold-trigger][aria-expanded='true'] .fold-mark {
   transform: rotate(90deg);
 }
+
+/* THE QUEST RING (src/live/questRing.ts, 0571): "Show me" rings the real button. A brass ring AROUND it, drawn as a shadow, so it
+   covers nothing and moves nothing; it breathes out and back. Reduced motion lands it on its last stop: the ring, still. */
+@keyframes bv-quest-ring {
+  0% {
+    box-shadow: 0 0 0 3px var(--color-brass), 0 0 0 10px color-mix(in srgb, var(--color-brass) 40%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 3px var(--color-brass), 0 0 0 3px transparent;
+  }
+}
+[data-quest-ring] {
+  animation: bv-quest-ring 1.2s ease-out infinite both;
+}

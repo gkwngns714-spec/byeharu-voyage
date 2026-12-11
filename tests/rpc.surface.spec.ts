@@ -1647,6 +1647,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // argument, no player id; one item for each thing she can act on now. A READ. Asked by live/useNeeds.ts for the tab badges and the
       // While away card.
       'worldNeedsMe',
+      // Pin moved deliberately 2026-12-11 with migration 0571 (the guided first week; owner rows 412 s5 / 413 R1b): world.quests() - no
+      // argument, no player id; each step's done read from what she did. A READ. And cmd.hide_quests(hidden), her one flag. Asked by
+      // live/useQuests.ts for the quest bar and the Menu's Quests press.
+      'worldQuests', 'cmdHideQuests',
       // Pin moved deliberately 2026-12-08 with migration 0569 (a new company sails with her first cargo): world.first_cargo() - no argument,
       // no player id; dark {on: false}; lit the caller's own record of the good bought for her at the founding. A READ. Asked once by
       // Trade (live/useFirstCargo.ts) to open on that good's best sale.
