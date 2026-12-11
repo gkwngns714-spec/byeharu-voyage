@@ -4,6 +4,8 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**2026-12-11 ~15:10 KST, REMASTER STATE: prod head 0571.** 0570 map in squares (#978, DARK), 0571 world.quests + cmd.hide_quests LIVE (#979). Client merged: #981 launch list, #982 founding on the map. Open: #983 quest bar (auto-merge), #980 0572 weekly prices (dark). Steps 5/11/12 of the quest chain wait for R2. MAIN RED EXPECTED: specs of hidden parts skip and CI counts a skip as a failure (from #981); a fixer is on it. No coin, no XP for quests (decided by default).
+
 **2026-12-11, R1a (rows 410/412 s2/413):** #981 launch list (one table src/app/launchList.ts; hidden parts' routes open HQ; Menu = History/Account/Log out) and #982 founding on the map (capitals with flags, capital = HQ card, list under the map), both client-only on auto-merge. R0's clamp to wire into the founding map when #978 lands. Hidden systems are client-hidden only; their server doors and raids (raid_companies_enabled) still work: owner's switch.
 
 **2026-12-11, ROW 413 APPROVED (owner: "yes go on with this"; page https://claude.ai/artifact/VpPb1ohStt2BryQPnCqZ6P).** Defaults stand: 15-degree squares, Levant open, square = coins + Trading level, week turns Mon 00:00 KST, fresh world on launch day, launch 22 Dec with R0-R2. Building on PC 디폴리스: R0 map squares; R1a launch list + founding on the map; R1b quest chain (world.quests); R2 weekly prices + Best move out + My route. Migrations deploy one at a time in number order (renumber an unapplied file to prod head + 1 at deploy).
