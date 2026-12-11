@@ -10,6 +10,7 @@ import { LegLines, type LegLine } from '../../../live/LegLines'
 import { setFleetJob } from '../../../live/useAwayReport'
 import { useCompanyFog } from '../../../live/useChartFog'
 import { useHqPorts } from '../../../live/useHqPorts'
+import { useMapSquares } from '../../../live/useMapSquares'
 import { usePortPrices, useWeek, useWeekPlans } from '../../../live/useWeek'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { confirmWord, shutWord } from '../../map/routeWords'
@@ -146,6 +147,7 @@ export function WeekPlan({ fleetId, onClose }: { fleetId: string; onClose: () =>
 function WeekPlanBody({ fleet, onClose }: { fleet: FleetView; onClose: () => void }) {
   const t = useT()
   const ports = useWorld((s) => s.snapshot?.ports)
+  const { squares } = useMapSquares()
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
   const hqPorts = useHqPorts()
@@ -255,6 +257,7 @@ function WeekPlanBody({ fleet, onClose }: { fleet: FleetView; onClose: () => voi
           legs={courses}
           stops={marks}
           fog={fog}
+          squares={squares}
           onPort={route.tap}
           ariaLabel={t('week.title')}
           className="h-64 w-full sm:h-80"

@@ -233,7 +233,8 @@ export function fitView(bounds: GeoBounds, aspect: number, padding = FIT_PADDING
  * the copies, so nothing on the paper moves when the number does. Until this date the centre was
  * clamped so the view never left [−180, 180], which is what put a wall at the antimeridian.
  */
-export function clampView(view: ChartView, aspect: number): ChartView {
+export function clampView(view: ChartView, aspect: number, limit: GeoBounds | null = null): ChartView {
+  if (limit) return clampToLimit(view, aspect, limit)
   const spanX = Math.min(maxSpanX(aspect), Math.max(MIN_SPAN_X, view.spanX))
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1
   const spanY = spanX / safeAspect
@@ -249,6 +250,30 @@ export function clampView(view: ChartView, aspect: number): ChartView {
   return { cx, cy, spanX }
 }
 
+/**
+ * THE CHART LOCKED TO THE OPEN SQUARES (owner row 413, 0570: "only open part at start"). `limit` is the open squares'
+ * box with its margin (./squares.ts `squaresLimit`, the one reading): the view stays inside it. No zoom wider than the
+ * widest view that fits inside it on this glass, no pan past it, and no wrap (the sheet has an edge there).
+ */
+export function limitMaxSpanX(aspect: number, limit: GeoBounds): number {
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1
+  const w = limit.maxLon - limit.minLon
+  const h = limit.maxLat - limit.minLat
+  return Math.max(MIN_SPAN_X, Math.min(maxSpanX(aspect), Math.min(w, h * safeAspect)))
+}
+
+function clampToLimit(view: ChartView, aspect: number, limit: GeoBounds): ChartView {
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1
+  const spanX = Math.min(limitMaxSpanX(aspect, limit), Math.max(MIN_SPAN_X, view.spanX))
+  const spanY = spanX / safeAspect
+  const fit = (c: number, half: number, lo: number, hi: number) =>
+    !Number.isFinite(c) ? (lo + hi) / 2 : 2 * half >= hi - lo ? (lo + hi) / 2 : Math.min(hi - half, Math.max(lo + half, c))
+  // chart y is minus the latitude
+  const cx = fit(view.cx, spanX / 2, limit.minLon, limit.maxLon)
+  const cy = fit(view.cy, spanY / 2, -limit.maxLat, -limit.minLat)
+  return { cx, cy, spanX }
+}
+
 /** A view centre brought back into [−180, 180): the same place on the next copy of the sheet. */
 function wrapCentre(cx: number): number {
   if (!Number.isFinite(cx)) return 0
@@ -260,24 +285,24 @@ function wrapCentre(cx: number): number {
  * and height. The chart point under the pointer stays under the pointer — the property that makes
  * a pinch feel like it is holding the paper rather than moving it.
  */
-export function zoomAt(view: ChartView, aspect: number, factor: number, u: number, v: number): ChartView {
+export function zoomAt(view: ChartView, aspect: number, factor: number, u: number, v: number, limit: GeoBounds | null = null): ChartView {
   const before = viewBoxOf(view, aspect)
   const anchorX = before.x + u * before.width
   const anchorY = before.y + v * before.height
 
-  const spanX = Math.min(maxSpanX(aspect), Math.max(MIN_SPAN_X, view.spanX / factor))
+  const spanX = Math.min(limit ? limitMaxSpanX(aspect, limit) : maxSpanX(aspect), Math.max(MIN_SPAN_X, view.spanX / factor))
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1
   const spanY = spanX / safeAspect
 
   const x = anchorX - u * spanX
   const y = anchorY - v * spanY
-  return clampView({ cx: x + spanX / 2, cy: y + spanY / 2, spanX }, aspect)
+  return clampView({ cx: x + spanX / 2, cy: y + spanY / 2, spanX }, aspect, limit)
 }
 
 /** Drag the chart by a distance in CHART UNITS. Positive dx moves the paper right, so the view
  *  centre moves left — the caller converts pixels to units with `unitsPerPixel`. */
-export function panBy(view: ChartView, aspect: number, dxUnits: number, dyUnits: number): ChartView {
-  return clampView({ cx: view.cx - dxUnits, cy: view.cy - dyUnits, spanX: view.spanX }, aspect)
+export function panBy(view: ChartView, aspect: number, dxUnits: number, dyUnits: number, limit: GeoBounds | null = null): ChartView {
+  return clampView({ cx: view.cx - dxUnits, cy: view.cy - dyUnits, spanX: view.spanX }, aspect, limit)
 }
 
 /**

@@ -53,6 +53,7 @@ export { SmallChart } from './SmallChart'
 // the course on a small sheet of paper, on the real coast (2026-12-03, the port's renewal)
 export { SmallPaperChart, type ChartPlace } from './SmallPaperChart'
 export { legsFrame } from './legsFrame'
+export { closedSquaresIn, inOpenSquares, pointOpen, readMapSquares, squareAt, squaresLimit, squaresModel, type MapSquare, type MapSquares } from './squares'
 export { decodeFogCells, fogModel, fogPorts, inSight, knownPortsKey, litAround, seesFrom, liveFogCells, portFogState, trailsKey, trailsOf, type ChartFog, type FogState } from './fog'
 // The whole-world locator inset a full-tab chart wears in a corner (its header carries the §7B
 // answers — including why it composes the chart's parts rather than `ChartCanvas` whole).

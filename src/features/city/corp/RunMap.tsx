@@ -3,6 +3,7 @@ import { SmallChart, type PathStop } from '../../../chart'
 import { useT } from '../../../lib/i18n'
 import type { FleetView } from '../../../lib/rpc'
 import { useCompanyFog } from '../../../live/useChartFog'
+import { useMapSquares } from '../../../live/useMapSquares'
 import { useSailLegs } from '../../../live/useSailLegs'
 import { useHqPorts } from '../../../live/useHqPorts'
 import { useWorld } from '../../../live/worldStore'
@@ -22,6 +23,7 @@ export function RunMap({ fleet, buy, sell }: { fleet: FleetView; buy: string | n
   const portByCode = useWorld((s) => s.portByCode)
   const hqPorts = useHqPorts()
   const fog = useCompanyFog()
+  const { squares } = useMapSquares()
   const fleets = useMemo(() => [fleet], [fleet])
   const from = fleet.port ?? fleet.voyage?.to ?? null
   // her trip: to the buy (unless she lies there), then the sale
@@ -52,6 +54,7 @@ export function RunMap({ fleet, buy, sell }: { fleet: FleetView; buy: string | n
         legs={courses}
         stops={stops}
         fog={fog}
+        squares={squares}
         ariaLabel={t('corp.fleetMap')}
         className={BOX}
       />

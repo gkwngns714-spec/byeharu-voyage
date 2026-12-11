@@ -9,6 +9,7 @@ import {
   unproject,
   WORLD_BOUNDS,
   type LatLon,
+  type GeoBounds,
   type ViewBox,
 } from '../lib/geo'
 import type { ChartModel } from './chartModel'
@@ -16,6 +17,8 @@ import type { CoastlineData } from './coastlineBuild'
 import { CoastlineLayer } from './CoastlineLayer'
 import { GLYPH, shipPath, trianglePath } from './glyphs'
 import type { MapPort } from './mapTypes'
+import type { MapSquares } from './squares'
+import { SquaresLayer } from './SquaresLayer'
 import { MINIMAP_ASPECT, minimapWidth, setMinimapPrefs, useMinimapPrefs } from './minimapPrefs'
 import { CHART_CHROME } from './useChartSurface'
 import { useElementSize } from './useElementSize'
@@ -121,6 +124,8 @@ export function Minimap({
   ariaLabel,
   glass,
   words,
+  squares = null,
+  limit = null,
 }: {
   /** The SAME model the main chart draws — one classification of docked/at-sea, never a second. */
   model: ChartModel
@@ -137,6 +142,10 @@ export function Minimap({
   glass: { width: number; height: number }
   /** The controls' accessible names, in the viewer's language (the caller owns the dictionary). */
   words: { fold: string; open: string; size: string }
+  /** 0570 (owner row 413): the map in squares (./squares.ts) and the box the main chart is locked to. Lit, the inset frames that
+   *  box (not the port table) and draws the closed squares in it dark, as the main chart does. Null: the inset as it was. */
+  squares?: MapSquares | null
+  limit?: GeoBounds | null
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const size = useElementSize(ref)
@@ -174,7 +183,7 @@ export function Minimap({
 
   // The WORLD frame: the port table's own bounds, fitted once to the inset's glass. A function of
   // the world, so it never moves — the fixity is the point.
-  const bounds = useMemo(() => boundsOf(ports) ?? WORLD_BOUNDS, [ports])
+  const bounds = useMemo(() => limit ?? boundsOf(ports) ?? WORLD_BOUNDS, [limit, ports])
   const measured = size.width > 0 && size.height > 0
   const box = useMemo(
     () => (measured ? fitToViewBox(bounds, size.width / size.height, FRAME_PADDING) : null),
@@ -260,6 +269,9 @@ export function Minimap({
           />
           {/* A coast, not a picture: no shallows and no relief at 144 px (CoastlineLayer's header). */}
           <CoastlineLayer coast={coast} relief={false} />
+
+          {/* 0570: the closed squares, dark, under the window */}
+          {squares && <SquaresLayer squares={squares} box={box} unitsPerPx={unitsPerPx} closedWord="" lock={false} />}
 
           {/* THE WINDOW — what turns a picture into an instrument. Parchment ink, because it is
               information about the VIEW, and brass on this sheet already means "yours". */}

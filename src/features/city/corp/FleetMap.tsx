@@ -3,6 +3,7 @@ import { SmallChart } from '../../../chart'
 import { useT } from '../../../lib/i18n'
 import type { FleetView } from '../../../lib/rpc'
 import { useCompanyFog } from '../../../live/useChartFog'
+import { useMapSquares } from '../../../live/useMapSquares'
 import { useSailLegs } from '../../../live/useSailLegs'
 import { useHqPorts } from '../../../live/useHqPorts'
 import { useWorld } from '../../../live/worldStore'
@@ -21,6 +22,7 @@ export function FleetMap({ fleet, action }: { fleet: FleetView; action: WorkerAc
   const ports = useWorld((s) => s.snapshot?.ports)
   const hqPorts = useHqPorts()
   const fog = useCompanyFog()
+  const { squares } = useMapSquares()
   const fleets = useMemo(() => [fleet], [fleet])
   const course = fleet.voyage?.course
   // docked on a fixed job: the harbours of her next trip, from where she lies (at her buying harbour: the sale's; else the buy, then the sale)
@@ -50,6 +52,7 @@ export function FleetMap({ fleet, action }: { fleet: FleetView; action: WorkerAc
         only={only.length > 0 ? only : undefined}
         legs={legs}
         fog={fog}
+        squares={squares}
         ariaLabel={t('corp.fleetMap')}
         className="h-44 w-full"
       />

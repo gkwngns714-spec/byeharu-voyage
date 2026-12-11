@@ -6,6 +6,7 @@ import { formatVoyageDays } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { LegLines, type LegLine } from '../live/LegLines'
 import { useCompanyFog } from '../live/useChartFog'
+import { useMapSquares } from '../live/useMapSquares'
 import { useHqPorts } from '../live/useHqPorts'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { shutWord } from '../features/map/routeWords'
@@ -59,6 +60,7 @@ function RouteSheetBody({ fleetId, stops, onClose }: { fleetId: string; stops: r
   const stopMax = useWorld((s) => s.routes?.stop_max ?? null)
   const hqPorts = useHqPorts()
   const fog = useCompanyFog()
+  const { squares } = useMapSquares()
   const route = useRouteBuilder(fleet)
   const { seed } = route
   // the stops are kept once the stop cap is read (the builder cuts a seed at the cap, as the Map's does)
@@ -133,6 +135,7 @@ function RouteSheetBody({ fleetId, stops, onClose }: { fleetId: string; stops: r
                 legs={courses}
                 stops={marks}
                 fog={fog}
+                squares={squares}
                 ariaLabel={t('map.routeTitle')}
                 className="h-64 w-full sm:h-80 lg:h-96"
               />

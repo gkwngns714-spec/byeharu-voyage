@@ -12,6 +12,8 @@ import { RoadsteadsLayer } from './RoadsteadsLayer'
 import { DaylightSheet } from './DaylightSheet'
 import { FogLayer } from './FogLayer'
 import type { ChartFog } from './fog'
+import type { MapSquares } from './squares'
+import { SquaresLayer } from './SquaresLayer'
 import { DaySeaLayer, GraticuleLayer, SEA_VIEWBOX, SeaLayer } from './SeaLayer'
 import { DOT_SPAN_DEG, LANE_SPAN_DEG } from './chartView'
 import { portMarks, quietHarbours, type ChartModel, type PortRole } from './chartModel'
@@ -143,6 +145,8 @@ export function ChartCanvas({
   events = NO_EVENT_MARKS,
   inFight,
   fog = null,
+  squares = null,
+  closedWord = '',
   selection,
   keepOut,
   plannedD = null,
@@ -187,6 +191,11 @@ export function ChartCanvas({
    *  everything on this chart. Null — the default — is the chart exactly as it was. The caller hands in only the ports and
    *  merchants she may see: this component draws what it is given. */
   fog?: ChartFog | null
+  /** 0570 (owner row 413): THE MAP IN SQUARES (./squares.ts, ./SquaresLayer.tsx): each closed square drawn dark with a lock and
+   *  its name, over the marks and the names. Null — the default — is the chart exactly as it was. As with the fog, the caller
+   *  hands in only what lies in open squares: this component draws what it is given. `closedWord` is the screen's word for it. */
+  squares?: MapSquares | null
+  closedWord?: string
   selection: MapSelection
   /**
    * OPAQUE CHROME THE SCREEN HAS PUT OVER THIS CHART, in CSS pixels from the chart's top-left
@@ -539,6 +548,8 @@ export function ChartCanvas({
         })}
         {/* THE NAMES — one plan over the whole glass, drawn once, over every copy. */}
         <LabelsLayer labels={labels} unitsPerPx={unitsPerPx} sun={fog ? null : sun} />
+        {/* 0570: THE CLOSED SQUARES, over everything on the view sheet. */}
+        {squares && <SquaresLayer squares={squares} box={box} unitsPerPx={unitsPerPx} closedWord={closedWord} />}
       </svg>
       {/* 0526: THE FOG, over the whole picture (her own fleets stand in the circles it clears). */}
       {fog && <FogLayer fog={fog} box={box} unitsPerPx={unitsPerPx} />}

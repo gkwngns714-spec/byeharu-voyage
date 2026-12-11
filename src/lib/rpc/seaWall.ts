@@ -21,7 +21,8 @@ export interface SeaWall {
   /** 0396: which ask is above hers. Null on a world before 0396: the wall then prints both asks beside both of hers. */
   shortTitle: boolean | null
   shortWave: boolean | null
-  /** 0541: the sea lies beyond the boundary (the server's figure `open_rung`): closed to every company for now, whatever she holds. */
+  /** 0541: the sea lies beyond the boundary (the server's figure `open_rung`): closed to every company for now, whatever she holds.
+   *  0570: or the passage lies in a closed square of the map (the server's figure `closed_for_now`; `zone` is then the square's id). */
   closedForNow: boolean
 }
 
@@ -44,7 +45,7 @@ export function readSeaWall(raw: unknown): SeaWall | null {
     wave: num(f.wave),
     shortTitle: flag(f.short_title),
     shortWave: flag(f.short_wave),
-    closedForNow: typeof f.open_rung === 'number',
+    closedForNow: typeof f.open_rung === 'number' || f.closed_for_now === true,
   }
 }
 
