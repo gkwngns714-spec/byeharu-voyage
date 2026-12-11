@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // A COMPANY'S STANDING WITH EACH COUNTRY, LIT, ON THE PAGE (0319 built it; 0373 lit `regard_enabled`, owner rows 288 and 324).
 //   1. THE LEVELS PAGE, as shipped (no patch): the Countries list no longer says "Not open yet."; it names every country, in her language, with her band and her score. A new
@@ -46,6 +47,7 @@ for (const glass of GLASSES) {
       const bandAndScore = new RegExp(`(${w.friendly}|${w.wary}|${w.neutral}) [-−]?[0-9]`)
 
       test('the You page levels name every country with her band and score', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('you', 'levels')
         test.setTimeout(480_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         // the Levels face moved to the You page (2026-11-16), and to its own Levels page (roadmap slice 10)

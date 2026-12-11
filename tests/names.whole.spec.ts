@@ -10,6 +10,7 @@ import { ready, settled } from './appReady.fixture'
 import { serveVeteranWorld, VETERAN_FLEETS } from './manyFleets.fixture'
 import { openCityPanel } from './openCity.fixture'
 import { LOCALES } from './korean.paused'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A NAME IS PRINTED WHOLE (2026-11-11, the full-names slice; docs/dev-log/2026-11-11-full-names.md)
@@ -432,19 +433,30 @@ for (const locale of LOCALES) {
         await look('Fleets › a fleet', '[data-testid="fleet-page"]', 2)
 
         // YOU: the captains (one with a 47-character name) and the house's plate; the ships are Fleets' one list (S7, 2026-11-24)
-        await open('you')
-        // (one name since 2026-12-03: the screen's title is in the top bar now, and it is the tab's word, not a name)
-        await look('You', null, 1)
+        // (each while the launch list shows it: src/app/launchList.ts, owner row 410)
+        if (shown('you')) {
+          await open('you')
+          // (one name since 2026-12-03: the screen's title is in the top bar now, and it is the tab's word, not a name)
+          await look('You', null, 1)
+        }
 
         // STATS (cities, markets, merchant houses), RANK, ROUTES, THE COMPENDIUM
-        await open('stats')
-        await faces('Stats')
-        await open('rank')
-        await faces('Rank')
-        await open('lanes')
-        await look('Routes', null, 0)
-        await open('compendium')
-        await faces('Compendium')
+        if (shown('stats')) {
+          await open('stats')
+          await faces('Stats')
+        }
+        if (shown('rank')) {
+          await open('rank')
+          await faces('Rank')
+        }
+        if (shown('lanes')) {
+          await open('lanes')
+          await look('Routes', null, 0)
+        }
+        if (shown('codex')) {
+          await open('compendium')
+          await faces('Compendium')
+        }
 
         // THE MAP'S CITY TRAY (the tray's title is the city)
         await open('map')
@@ -465,7 +477,8 @@ for (const locale of LOCALES) {
 
         await info.attach(`names-${locale}-${glass.width}.txt`, { body: [...log, '', ...faults].join('\n'), contentType: 'text/plain' })
         console.log(`${locale} @${glass.width}\n${log.join('\n')}\n${faults.length} faults\n${faults.join('\n')}`)
-        expect(surfaces, 'the walk skipped screens').toBeGreaterThan(12)
+        // the floor counted You, Stats, Rank, Routes and the Codex, hidden at launch (src/app/launchList.ts): without them the walk is shorter
+        expect(surfaces, 'the walk skipped screens').toBeGreaterThan(shown('stats') ? 12 : 8)
         expect(faults, `${locale} @${glass.width}: a name is cut, broken or out of its row`).toEqual([])
       })
     })

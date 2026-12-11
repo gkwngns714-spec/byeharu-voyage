@@ -27,6 +27,7 @@ import { litActions, useActionsRead } from '../live/useWorkers'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { useCommandDraft } from '../domain/order'
 import { hqHref } from './hqPlace'
+import { shown as partShown } from './launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE SEND — a fleet, a city, the route on a small map, what it takes, what she lacks, and the press
@@ -299,7 +300,7 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
             data-testid="map-send-nowhere"
           />
         )}
-        {dest.kind === 'port' && armadas.armadas.map((a) => <SendArmadaRow key={a.id} armada={a} dest={dest} open />)}
+        {dest.kind === 'port' && partShown('armadas') && armadas.armadas.map((a) => <SendArmadaRow key={a.id} armada={a} dest={dest} open />)}
         {fleets.map((f) => (
           <FleetRow key={f.id} fleet={f} on={picked?.id === f.id} standing={flow.standingOf(f)} sent={flow.act?.fleetId === f.id && flow.act.state === 'sent' ? flow.destName : null} onPick={() => flow.pick(f)} />
         ))}
@@ -421,7 +422,8 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
           {/* HER OPTIONS for this passage: insurance, her order when raiders close, her answers at sea */}
           <div className="flex min-w-0 flex-col">
             <SendInsurance fleet={picked} flow={flow} />
-            <RaidOrder fleetId={picked.id} />
+            {/* the order when raiders close: combat, hidden by the launch list (app/launchList.ts) */}
+            {partShown('combat') && <RaidOrder fleetId={picked.id} />}
             <SeaOrders fleetId={picked.id} className="pb-2" />
           </div>
 

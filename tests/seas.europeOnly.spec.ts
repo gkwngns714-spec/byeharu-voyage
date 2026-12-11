@@ -9,6 +9,7 @@ import { seaWallAsks, seaWallWords } from '../src/components/ui/seaWallWords'
 import { headline } from '../src/features/ledger/headline'
 import { FACE_OF } from '../src/features/ledger/ledgerFigures'
 import { readSeaWall, seaWallOf } from '../src/lib/rpc/seaWall'
+import { shown } from '../src/app/launchList'
 
 // what public.sea_judge serves for Africa to a level-11 company with a strong hull (her own figures laid on by the judge)
 const BEYOND = {
@@ -51,17 +52,20 @@ for (const glass of [
     test('the seas beyond Europe are closed for now, on the Seas page and on the map', async ({ page, request, baseURL }) => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(420_000)
-      await page.goto('compendium')
-      await ready(page)
-      await page.getByRole('tab', { name: /^Seas/i }).first().click()
-      const africa = page.locator('[data-testid="sea-row"][data-sea="NOR-MAC"]')
-      await expect(africa).toHaveAttribute('data-open', 'no', { timeout: 60_000 })
-      await expect(africa.getByTestId('sea-row-why')).toHaveText('Closed for now')
-      await expect(page.locator('[data-testid="sea-row"][data-sea="BAY"]')).toHaveAttribute('data-open', 'yes')
-      await expect(page.locator('[data-testid="sea-row"][data-sea="BAY"]').getByTestId('sea-row-why')).toHaveCount(0)
-      await africa.scrollIntoViewIfNeeded()
-      await page.screenshot({ path: `test-results/europe-only-${glass.tag}-seas.png` })
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      // the Seas page is the Codex's, hidden at launch (src/app/launchList.ts, owner row 410)
+      if (shown('codex')) {
+        await page.goto('compendium')
+        await ready(page)
+        await page.getByRole('tab', { name: /^Seas/i }).first().click()
+        const africa = page.locator('[data-testid="sea-row"][data-sea="NOR-MAC"]')
+        await expect(africa).toHaveAttribute('data-open', 'no', { timeout: 60_000 })
+        await expect(africa.getByTestId('sea-row-why')).toHaveText('Closed for now')
+        await expect(page.locator('[data-testid="sea-row"][data-sea="BAY"]')).toHaveAttribute('data-open', 'yes')
+        await expect(page.locator('[data-testid="sea-row"][data-sea="BAY"]').getByTestId('sea-row-why')).toHaveCount(0)
+        await africa.scrollIntoViewIfNeeded()
+        await page.screenshot({ path: `test-results/europe-only-${glass.tag}-seas.png` })
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+      }
 
       await page.goto('map')
       await ready(page)

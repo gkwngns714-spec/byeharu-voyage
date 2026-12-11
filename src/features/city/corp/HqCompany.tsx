@@ -9,6 +9,7 @@ import { SeaChoiceCard } from '../board/SeaChoiceCard'
 import { LedgerArea } from './LedgerArea'
 import type { Money } from './money'
 import { WarehouseArea } from './WarehouseArea'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE COMPANY'S BOOKS, UNDER HQ'S DESK (docs/design/hq-corp-2026-11-24.md C1; 2026-12-03, the port: docs/design/renewal-2026-12-03/b-port.md)
@@ -61,7 +62,7 @@ export function HqCompany({ port, money }: { port: SnapshotPort | null; money: M
         </FoldArea>
       </div>
       <HeldRoom name="hq-race" asking={asking(raceRead)}>
-        {race && (
+        {race && shown('rank') && (
           <FoldArea>
             <RaceBridge race={race} />
           </FoldArea>

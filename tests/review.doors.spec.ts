@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TWO DOORS THE WHOLE-GAME REVIEW FOUND MISSING (owner row 391, 2026-11-30, desktop)
@@ -35,6 +36,7 @@ test.describe('the review doors at 1440 x 900', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
   test("Combat with no guns offers Buy guns, and it opens the Gear face", async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('combat', 'gear')
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await doorsWorld())

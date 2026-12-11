@@ -17,6 +17,7 @@ import { useStoredSale } from './useStoredSale'
 import { useWorld } from './worldStore'
 import { worldLand, type LandView } from '../lib/rpc'
 import { GoodRow } from '../components/goods'
+import { routeShown } from '../app/navTabs'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE GOOD PANEL: Sell · Move · Prices · Info (owner row 406, Leg 2; PLAN.md "Where each new concept lives")
@@ -633,9 +634,11 @@ function GoodPrices({ source, line }: { source: Source; line: CargoLine }) {
         <Row label={t('cargo.priceNone')} tone="muted" />
       )}
       <Row label={t('cargo.worth')} value={<Figure value={formatPrice(Math.round(line.value))} />} hairline={false} />
-      <Button variant="secondary" className="mt-3 w-full" onClick={() => navigate('/stats?face=markets')} data-testid="good-prices-door">
-        {t('cargo.markets')}
-      </Button>
+      {routeShown('/stats') && (
+        <Button variant="secondary" className="mt-3 w-full" onClick={() => navigate('/stats?face=markets')} data-testid="good-prices-door">
+          {t('cargo.markets')}
+        </Button>
+      )}
     </div>
   )
 }
@@ -651,9 +654,11 @@ function GoodInfo({ line }: { line: CargoLine }) {
       <Row label={t('cargo.tons')} value={<Figure value={formatTons(line.tuns, 1)} />} />
       {line.cost !== null && line.cost > 0 && <Row label={t('cargo.cost')} value={<Figure value={formatPrice(Math.round(line.cost))} />} />}
       <Row label={t('cargo.worth')} value={<Figure value={formatPrice(Math.round(line.value))} />} hairline={false} />
-      <Button variant="secondary" className="mt-3 w-full" onClick={() => navigate('/compendium')} data-testid="good-info-door">
-        {t('cargo.codex')}
-      </Button>
+      {routeShown('/compendium') && (
+        <Button variant="secondary" className="mt-3 w-full" onClick={() => navigate('/compendium')} data-testid="good-info-door">
+          {t('cargo.codex')}
+        </Button>
+      )}
     </div>
   )
 }

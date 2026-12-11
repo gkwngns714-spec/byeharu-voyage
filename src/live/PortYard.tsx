@@ -41,6 +41,7 @@ import { useYardAsk } from './yardAsk'
 import { hqHref } from '../app/hqPlace'
 import { useRouteSheet } from '../features/map/routeSeed'
 import { properName, useLocale, useT, t as tNow } from '../lib/i18n'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE YARD — where a hull is laid down (0072), as a field of tiles.
@@ -907,11 +908,13 @@ function SourceRow({
     here || source.miles === null || speed === null || speed <= 0 ? null : `~${formatRealShort(voyageDaysToRealMs(source.miles / (speed * 24)))}`,
     typeof ask === 'number' && units !== undefined ? formatDucats(Math.round(ask * units)) : null,
   ].filter((x): x is string => x !== null)
+  // a fitting's maker is the Craft: while the launch list hides crafting the row only says where it is made, and presses nothing
+  const press = kind === 'good' || shown('crafting')
   return (
     <Row
       label={<span className={KEEP_WORDS_CLASS}>{words}</span>}
-      chevron
-      onClick={go}
+      chevron={press}
+      onClick={press ? go : undefined}
       data-testid={testid ?? `yard-source-${source.code}`}
       data-port={port}
       data-seller={source.name}

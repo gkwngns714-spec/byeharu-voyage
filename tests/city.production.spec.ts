@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE HQ'S PRODUCTION PAGE (owner, 2026-11-06)
@@ -41,7 +42,8 @@ async function openProduction(page: Page) {
   await expect(page.getByTestId('port-production')).toBeVisible({ timeout: 60_000 })
   // THE PAGE HAS LANDED: the hall's load meter has left and the recipes' read is drawn, so a box read now is the page's and not its loading.
   await expect(page.getByTestId('city-load-host')).toHaveCount(0, { timeout: 60_000 })
-  await expect(page.locator('[data-testid^="forge-product-"]').first()).toBeVisible({ timeout: 60_000 })
+  // the recipes (the Forge, goods crafting) stand on it only while the launch list shows crafting (src/app/launchList.ts)
+  if (shown('crafting')) await expect(page.locator('[data-testid^="forge-product-"]').first()).toBeVisible({ timeout: 60_000 })
 }
 
 const unitsIn = async (page: Page, cell: string) => Number(((await page.getByTestId(cell).innerText()).match(/(\d[\d,]*) unit/)?.[1] ?? '0').replace(/,/g, ''))

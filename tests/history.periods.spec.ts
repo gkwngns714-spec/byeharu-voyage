@@ -15,6 +15,7 @@ import { loadChain } from '../src/lib/db/chainSource.node.mjs'
 import { builtWorldImage } from './builtWorld.fixture'
 import { clearBackend, createLocalBackend, setBackend, worldHistory, HISTORY_PERIODS, type HistoryCompanyPoint, type HistoryGoodPoint } from '../src/lib/rpc'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 const WIDE = { width: 1280, height: 707 }
 
@@ -110,6 +111,7 @@ test.describe('the page', () => {
 
   for (const vp of [PHONE, WIDE]) {
     test(`Stats and the Report offer Day, Week, Month at ${vp.width}px and a press moves nothing`, async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('stats')
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await page.setViewportSize(vp)

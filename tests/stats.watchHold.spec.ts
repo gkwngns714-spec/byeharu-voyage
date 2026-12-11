@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, WORLD_BOOT_MS, reachable } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats')
 
 // THE WATCH CARD HOLDS ITS PLACE WHILE ITS READ IS OUT (the owner's law: nothing re-flows under the player; found 2026-11-12 as
 // the intermittent red of tests/news.dotSize.spec.ts, `stats world @390: pressing "4 news" moved its chart: y 255 → y 611`).

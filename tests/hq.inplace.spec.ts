@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ IN PLACE (2026-11-24, docs/design/simplify-2026-11-24.md S1)
@@ -112,7 +113,8 @@ for (const size of SIZES)
         await inPlace(page, 'fleet-row', page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first(), page.getByTestId('hq-sheet-fleet'), size)
 
         // THE DOORS: Invest, and the Report (the Ledger's own door, 2026-12-03)
-        await inPlace(page, 'invest', page.getByTestId('city-office-invest'), page.getByTestId('hq-sheet-invest'), size)
+        // Invest, while the launch list shows investing (src/app/launchList.ts, owner row 410)
+        if (shown('invest')) await inPlace(page, 'invest', page.getByTestId('city-office-invest'), page.getByTestId('hq-sheet-invest'), size)
         await inPlace(page, 'report', page.getByTestId('corp-ledger-open'), page.getByTestId('hq-sheet-report'), size)
 
         // THE PLATES: each opens its panel where it stands (the URL unmoved); a building's own page opens over HQ

@@ -3,6 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { SECOND_FLEET, SECOND_FLEET_SQL } from './twoFleets.fixture'
 import { findIn, findRank, foldName } from '../src/app/findModel'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // OWNER ROW 406, LEG 6 "FIND, SORT, REMEMBER" (docs/design/ux-convenience-2026-12-07/PLAN.md)
@@ -163,7 +164,8 @@ for (const size of SIZES) {
       await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', sold.code, { timeout: 120_000 })
       await page.screenshot({ path: `${SHOTS}/search-good-lands-trade-${tag}.png` })
 
-      // S2 a good it does not sell: its Prices
+      // S2 a good it does not sell: its Prices, on Stats > Markets (while the launch list shows Stats: src/app/launchList.ts, owner row 410)
+      if (!shown('stats')) return
       await openFind(page)
       let far: string | null = null
       for (const letters of ['a', 'e', 'o', 'i', 's']) {
@@ -264,25 +266,29 @@ for (const size of SIZES) {
       await expect(page.getByTestId('fleets-sort')).toHaveAttribute('data-sort', 'place', { timeout: 120_000 })
       await soundBox(page, 'fleets-sort')
 
-      // MARKETS: chips where the picker stood; by name; kept across a reload
-      await page.goto('stats?face=markets')
-      await ready(page)
-      const msort = page.getByTestId('stats-markets-sort')
-      await expect(msort).toBeVisible({ timeout: 120_000 })
-      await expect(msort).toHaveAttribute('data-sort', 'movers')
-      await chipsWrap(page, 'stats-markets-sort')
-      await msort.getByTestId('sort-name').click()
-      const marketNames = () => page.getByTestId('stats-good').evaluateAll((els) => els.map((e) => e.querySelector('.text-ink')?.textContent ?? ''))
-      await expect(page.getByTestId('stats-good').first()).toBeVisible({ timeout: 120_000 })
-      await expect.poll(async () => JSON.stringify(await marketNames()) === JSON.stringify(sorted(await marketNames())), { timeout: 30_000 }).toBe(true)
-      await msort.scrollIntoViewIfNeeded()
-      await page.screenshot({ path: `${SHOTS}/sort-markets-${tag}.png` })
-      await page.reload()
-      await ready(page)
-      await expect(page.getByTestId('stats-markets-sort').getByTestId('sort-name')).toHaveAttribute('aria-pressed', 'true', { timeout: 120_000 })
-      expect(await noSideways(page)).toBe(true)
+      // Stats > Markets, while the launch list shows Stats (src/app/launchList.ts, owner row 410)
+      if (shown('stats')) {
+        // MARKETS: chips where the picker stood; by name; kept across a reload
+        await page.goto('stats?face=markets')
+        await ready(page)
+        const msort = page.getByTestId('stats-markets-sort')
+        await expect(msort).toBeVisible({ timeout: 120_000 })
+        await expect(msort).toHaveAttribute('data-sort', 'movers')
+        await chipsWrap(page, 'stats-markets-sort')
+        await msort.getByTestId('sort-name').click()
+        const marketNames = () => page.getByTestId('stats-good').evaluateAll((els) => els.map((e) => e.querySelector('.text-ink')?.textContent ?? ''))
+        await expect(page.getByTestId('stats-good').first()).toBeVisible({ timeout: 120_000 })
+        await expect.poll(async () => JSON.stringify(await marketNames()) === JSON.stringify(sorted(await marketNames())), { timeout: 30_000 }).toBe(true)
+        await msort.scrollIntoViewIfNeeded()
+        await page.screenshot({ path: `${SHOTS}/sort-markets-${tag}.png` })
+        await page.reload()
+        await ready(page)
+        await expect(page.getByTestId('stats-markets-sort').getByTestId('sort-name')).toHaveAttribute('aria-pressed', 'true', { timeout: 120_000 })
+        expect(await noSideways(page)).toBe(true)
+      }
 
-      // R1: A TAB'S SCROLL outlasts a reload (the Codex: a long page on both glasses)
+      // R1: A TAB'S SCROLL outlasts a reload (the Codex: a long page on both glasses), while the launch list shows the Codex
+      if (!shown('codex')) return
       await page.goto('compendium')
       await ready(page)
       const scroller = page.locator('main .bv-scroll').first()

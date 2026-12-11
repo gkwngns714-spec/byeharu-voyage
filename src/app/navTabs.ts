@@ -1,5 +1,6 @@
 import type { IconName } from '../components/ui'
 import { translateMaybe, type Locale } from '../lib/i18n'
+import { shown, type LaunchPart } from './launchList'
 
 // THE TAB TABLE — pure data + policy (no React), so the navigation contract can be pinned by a
 // spec instead of read out of JSX. NavBar renders EXACTLY this list; there is no second table.
@@ -83,6 +84,11 @@ import { translateMaybe, type Locale } from '../lib/i18n'
 // are NOT in the Menu there (one place per destination on a given screen). The phone's bar is unchanged: six cells,
 // You and Stats inside the Menu (eight cells at 320 px is 40 px each, under what the labels need). It is one field on
 // the tab (`rail`), read by `navCells(wide)`; there is still exactly one table.
+//
+// ── THE LAUNCH LIST (owner rows 410, 413; 2026-12-11) ──────────────────────────────────────────────────────────────────────
+// Each tab names the PART of the game it is (`part`, app/launchList.ts). A hidden part is dropped from every cell and tile here, and
+// its route opens HQ (App.tsx reads `routeShown`). Nothing is deleted: the rows below stand as they were, and a part shown again is
+// one `true` in that list.
 
 export interface NavTab {
   to: string
@@ -126,6 +132,8 @@ const ALL_TABS: readonly (NavTab & {
   served?: ServedSwitch
   /** A tab switched off (`enabled: false`) whose route still stands: the cell lit while you stand on it (`litRoute`). */
   under?: string
+  /** THE PART OF THE GAME this destination is (app/launchList.ts). A hidden part has no cell and its route opens LAUNCH_HOME. */
+  part: LaunchPart
 })[] = [
   // HQ (owner, 2026-10-31: *"i press hq, then command, then hq disappears"*). The City page is the
   // game's home and sits OUTSIDE the shell, so without a cell here the desk's screens had no way
@@ -134,18 +142,18 @@ const ALL_TABS: readonly (NavTab & {
   // rail: HQ · Map · Stats · Menu (Fleets sits between HQ and Map here; the City rail does not
   // carry it). Five cells: 390 ÷ 5 = 78 px, clear of the 44 px floor and the 46 px the widest
   // label needs, and nav.geometry.spec re-measures the row on every run.
-  { to: '/city', label: 'HQ', icon: 'fort', enabled: true },
+  { to: '/city', label: 'HQ', icon: 'fort', enabled: true, part: 'hq' },
   // TRADE (owner remaster, 2026-11-11, S1: a new captain landed on HQ with nothing to press and the desk
   // — where you buy, pick a city and sail & sell — was six presses away). The desk IS the first screen
   // now: its own cell, one press from everywhere, and HOME_TAB. The route is still `/command` (old links,
   // FLEETS' "Command her"); the word is "Trade", the desk's own first face. Bar: HQ · Trade · Fleets · Map · Menu.
-  { to: '/command', label: 'Trade', icon: 'scales', enabled: true },
+  { to: '/command', label: 'Trade', icon: 'scales', enabled: true, part: 'trade' },
   // CARGO (owner row 406, Leg 2, 2026-12-07; his decision 1: "Cargo is its OWN TAB"): everything her company holds, where it lies and
   // what it is worth; a good's press opens the one good panel (live/GoodPanel.tsx). Its own cell after Trade, on the bar and the rail.
   // The phone's bar is HQ · Trade · Cargo · Fleets · Map · Menu: six cells, and Land gave its cell up for it (below).
-  { to: '/cargo', label: 'Cargo', icon: 'crate', enabled: true },
-  { to: '/fleets', label: 'Fleets', icon: 'ship', enabled: true },
-  { to: '/map', label: 'Map', icon: 'chart', enabled: true },
+  { to: '/cargo', label: 'Cargo', icon: 'crate', enabled: true, part: 'cargo' },
+  { to: '/fleets', label: 'Fleets', icon: 'ship', enabled: true, part: 'fleets' },
+  { to: '/map', label: 'Map', icon: 'chart', enabled: true, part: 'map' },
   // LAND (owner, 2026-11-16: *"sending expeditions to land site (mountains), for minerals like rs3"*; docs/design/land-2026-11.md 6.7).
   // The party ashore and its skills: its OWN cell, like Map, after the sea's loop. SHIPPED DARK (0455): on the bar only while the
   // world serves `land_enabled` true, so until the owner lights it the bar is the six cells nav.geometry.spec measures. Lit, the
@@ -153,15 +161,15 @@ const ALL_TABS: readonly (NavTab & {
   // IN THE MENU ON A PHONE since 2026-12-07 (owner row 406, his decision 1: "Land moves into Menu, badged when a collect waits"): the
   // bar's sixth cell is Cargo's. The rail has the room, so there Land keeps its own cell (`rail: 0`, before You). Its Menu tile and
   // the Menu cell (or its rail cell) wear a dot while a collect waits (NavBar.tsx).
-  { to: '/land', label: 'Land', icon: 'mountain', enabled: true, served: 'land_enabled', group: 'cabin', rail: 0 },
+  { to: '/land', label: 'Land', icon: 'mountain', enabled: true, part: 'land', served: 'land_enabled', group: 'cabin', rail: 0 },
   // OFFICE (2026-11-16 to 2026-12-05): its faces stand on HQ (Invest and Report as HQ's sheets, the city's buildings as HQ's doors);
   // the route is gone (renewal slice 3), and an old /office link opens HOME_TAB.
   // STATS (owner, 2026-10-20) moved INTO the Menu on 2026-11-11 (S1): the top bar is for the loop you play
   // (Trade · Fleets · Map); the world's figures are consulted, so they sit with the cabin. Every Stats
   // face stays reachable from here.
-  { to: '/stats', label: 'Stats', icon: 'stats', enabled: true, group: 'cabin', rail: 2 },
-  { to: '/ledger', label: 'History', icon: 'ledger', enabled: true, group: 'cabin' },
-  { to: '/rank', label: 'Rank', icon: 'trophy', enabled: true, group: 'cabin' },
+  { to: '/stats', label: 'Stats', icon: 'stats', enabled: true, part: 'stats', group: 'cabin', rail: 2 },
+  { to: '/ledger', label: 'History', icon: 'ledger', enabled: true, part: 'history', group: 'cabin' },
+  { to: '/rank', label: 'Rank', icon: 'trophy', enabled: true, part: 'rank', group: 'cabin' },
   // ROUTES (owner row 115, 2026-10-11): every lane the world sails, ranked. In the CABIN for this
   // group's own stated kind — it acts on nothing; a route is COMPOSED on Command, where its verb
   // lives, and this is where you find out what the world's lanes are worth. The word is "Routes"
@@ -172,10 +180,10 @@ const ALL_TABS: readonly (NavTab & {
   // "From here" line (buysell/FromHere.tsx), and her own standing routes stand on the desk (RouteFold.tsx). The world's lanes, which
   // have no other home, stay a page: it moved to `/lanes`, its door a row on Stats > Markets, and the Stats cell is lit on it. An old
   // `/routes` link opens the desk (App.tsx). Reversible: `enabled: true` puts the page back on the Menu.
-  { to: '/lanes', label: 'Routes', icon: 'route', enabled: false, group: 'cabin', under: '/stats' },
+  { to: '/lanes', label: 'Routes', icon: 'route', enabled: false, part: 'lanes', group: 'cabin', under: '/stats' },
   // "Codex", not "Compendium": both mean the 도감, and the shorter word is the one that must fit a
   // cell. The screen's own title spells it out in full.
-  { to: '/compendium', label: 'Codex', icon: 'codex', enabled: true, group: 'cabin' },
+  { to: '/compendium', label: 'Codex', icon: 'codex', enabled: true, part: 'codex', group: 'cabin' },
   // YOU (owner row 181, 2026-10-20: *"Create a tab for personal info, such as my level, my ships,
   // captains, achievements, levels etc."*). What you have become and who sails for you: the three
   // levels, every hull you own, your captains. IN THE CABIN for this group's own stated kind — it
@@ -183,20 +191,27 @@ const ALL_TABS: readonly (NavTab & {
   // cells of nav.geometry.spec.ts stand. The word is "You", which is how every heading in this game
   // already addresses the player ("Your fleets", "Your week"); PROFILE stays the account beside it
   // (the papers that say who you are signed in as), and nothing is printed on both.
-  { to: '/you', label: 'You', icon: 'person', enabled: true, group: 'cabin', rail: 1 },
+  { to: '/you', label: 'You', icon: 'person', enabled: true, part: 'you', group: 'cabin', rail: 1 },
   // LEVELS (roadmap 2026-11-23, slice 10: "One Skills page"): every level on its own page, its door the levels card on You. Not a
   // Menu row (the Menu holds its rows whole at 320 x 640, nav.geometry.spec): the route stands and the You cell is lit on it.
-  { to: '/levels', label: 'Levels', icon: 'levelUp', enabled: false, group: 'cabin', under: '/you' },
+  { to: '/levels', label: 'Levels', icon: 'levelUp', enabled: false, part: 'levels', group: 'cabin', under: '/you' },
   // LOGBOOK (0478, roadmap 2026-11-23 slice 9: "The logbook: discovery and collections"): her firsts as collection grids, RS3's
   // collection log. Like Levels, not a Menu row (the Menu's rows stand as measured): the route stands, You's logbook card is its door
   // (drawn only while the server serves `world.logbook().on`), and the You cell is lit on it.
-  { to: '/logbook', label: 'Logbook', icon: 'compass', enabled: false, group: 'cabin', under: '/you' },
-  // ACCOUNT (was "Profile"), OFF THE MENU since 2026-11-23 (slice 2, roadmap X4): the language and the sign-in are an "Account" row
-  // at the foot of You, which opens this route; `/profile` stays, and the You cell is lit on it. Reversible: `enabled: true`.
-  { to: '/profile', label: 'Account', icon: 'cog', enabled: false, group: 'cabin', under: '/you' },
+  { to: '/logbook', label: 'Logbook', icon: 'compass', enabled: false, part: 'logbook', group: 'cabin', under: '/you' },
+  // ACCOUNT (was "Profile"): off the Menu from 2026-11-23 (slice 2, roadmap X4: its door a row at the foot of You), and ON THE MENU
+  // AGAIN since the launch list (owner row 410: "Menu with Account / Log out / History"), You being hidden at launch.
+  { to: '/profile', label: 'Account', icon: 'cog', enabled: true, part: 'account', group: 'cabin' },
 ]
 
-const ENABLED = ALL_TABS.filter((t) => t.enabled)
+const ENABLED = ALL_TABS.filter((t) => t.enabled && shown(t.part))
+
+/** THE LAUNCH LIST, READ FOR A ROUTE (owner row 410): false for a destination whose part is hidden (app/launchList.ts), so App.tsx's
+ *  route table sends its address to LAUNCH_HOME. A route this table does not name is not a part of the list (true). */
+export function routeShown(to: string): boolean {
+  const tab = ALL_TABS.find((t) => t.to === to)
+  return tab === undefined || shown(tab.part)
+}
 
 /** Every destination the bar can reach, FLAT and in order, grouped or not. `enabled: false` drops
  *  one entirely — DARK-FIRST: a tab may never lead to a screen that has nothing behind it yet.
@@ -247,10 +262,12 @@ function buildCells(wide: boolean, lit: LitSwitches): readonly NavCell[] {
   return cells
 }
 
-/** The PHONE BAR's cells: HQ · Trade · Cargo · Fleets · Map · Menu, with (Land, lit) · You and Stats inside the Menu. */
+/** The PHONE BAR's cells: HQ · Trade · Cargo · Fleets · Map · Menu. Since the launch list (app/launchList.ts, owner row 410) the Menu
+ *  holds History and Account (and Log out under them); the hidden parts' tabs (Land, Stats, Rank, Codex, You) have no cell. */
 export const NAV_CELLS: readonly NavCell[] = buildCells(false, NONE_LIT)
 
-/** The WIDE RAIL's cells: HQ · Trade · Cargo · Fleets · Map · (Land, lit) · You · Stats · Menu, the Menu without those three. */
+/** The WIDE RAIL's cells: HQ · Trade · Cargo · Fleets · Map · Menu while the launch list hides Land, You and Stats (each its own rail cell
+ *  when shown). */
 export const NAV_RAIL_CELLS: readonly NavCell[] = buildCells(true, NONE_LIT)
 
 /** What the nav draws on this glass: the rail's cells from `lg` (`useWide()`), the bar's below it; a switched tab (`served`) only

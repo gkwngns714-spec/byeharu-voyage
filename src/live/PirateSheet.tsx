@@ -11,6 +11,7 @@ import { useLocale, useT } from '../lib/i18n'
 import { formatInt } from '../lib/format'
 import { bountyName } from './bountyWords'
 import { usePirateBounties } from './usePirateBounties'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE PIRATE SHIP SHEET — one ship of the Brethren (0339, docs/WORLD_POWERS.md Part 5). Read-only, but for Attack.
@@ -128,7 +129,8 @@ function PirateBody({ card, bounty }: { card: PirateShipCard; bounty: BountyRow 
           ))}
         </div>
       </SheetSection>
-      <AttackSection card={card} />
+      {/* the attack: combat, hidden by the launch list (app/launchList.ts) */}
+      {shown('combat') && <AttackSection card={card} />}
     </div>
   )
 }

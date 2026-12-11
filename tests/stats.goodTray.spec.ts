@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats')
 
 // A GOOD ON STATS → MARKETS IS A PRESS TARGET (owner, 2026-11-02: "on stats, market - trade goods. nothing opened… when i
 // click i want to see the charts and info"; GoodTray.tsx). Pressing it opens the tray with the good's name and the price

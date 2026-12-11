@@ -8,6 +8,7 @@ import type { Money } from './corp/money'
 import { WorkerList } from './corp/WorkerList'
 import { hasBuilding } from '../../domain/port'
 import { StarterFleet } from '../../live/StarterFleet'
+import { shown } from '../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ'S DESK, UNDER THE PICTURE (2026-12-03, docs/design/renewal-2026-12-03/b-port.md "the desk: figures with no boxes, brass hairlines")
@@ -33,7 +34,7 @@ export function HqDesk({ port, board, money }: { port: SnapshotPort; board: Boar
       <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:min-h-[5.75rem]" data-testid="hq-bridge">
         <RateWhy board={board} money={money} />
       </div>
-      <Rank className="w-40 border-l border-hairline pl-4 sm:w-64 lg:col-start-3 lg:row-start-1 lg:min-h-[5.75rem] lg:w-auto lg:border-l-0 lg:pl-0" />
+      {shown('rank') && <Rank className="w-40 border-l border-hairline pl-4 sm:w-64 lg:col-start-3 lg:row-start-1 lg:min-h-[5.75rem] lg:w-auto lg:border-l-0 lg:pl-0" />}
     </>
   )
   return (

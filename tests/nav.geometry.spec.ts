@@ -328,7 +328,8 @@ test('nav: the Menu tray stands as tall as its rows — every member whole and r
   // From `lg` (WIDE_QUERY) You and Stats stand on the rail as their own cells and leave the Menu (navTabs.navCells, owner 2026-11-14):
   // the Menu each glass draws is the one navCells gives that glass.
   const menuOf = (wide: boolean) => navCells(wide).flatMap((c) => (c.kind === 'group' ? c.members : []))
-  expect(menuOf(false).length, 'the table has no Menu members — nothing to hold whole').toBeGreaterThan(4)
+  // THE LAUNCH LIST (owner row 410, src/app/launchList.ts): History and Account at launch, more as hidden parts come back
+  expect(menuOf(false).length, 'the table has no Menu members — nothing to hold whole').toBeGreaterThanOrEqual(2)
   const group = page.locator('[data-testid="nav-bar"] > button').first()
   const panel = page.getByTestId('nav-group-panel')
 
@@ -433,10 +434,10 @@ test('nav: HQ leads, Trade follows; the City rail is the shell rail (HQ · Trade
   await expect(page).toHaveURL(/\/city(\?|$)/)
   await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 60_000 })
 
-  // HQ → STATS → HQ: the same, on the City rail's other destination.
+  // HQ → HISTORY → HQ: the same, through the Menu (History: a Menu member the launch list shows, src/app/launchList.ts; this was Stats)
   await page.getByTestId('nav-cell-cabin').click()
-  await page.getByTestId('nav-group-panel').getByRole('link', { name: 'Stats' }).click()
-  await expect(page).toHaveURL(/\/stats$/)
+  await page.getByTestId('nav-group-panel').getByRole('link', { name: 'History' }).click()
+  await expect(page).toHaveURL(/\/ledger$/)
   await ready(page)
   await page.getByTestId('nav-bar').getByTestId('nav-cell-/city').click()
   await expect(page).toHaveURL(/\/city(\?|$)/)

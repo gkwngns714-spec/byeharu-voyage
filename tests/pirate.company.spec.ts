@@ -6,6 +6,7 @@ import { reachable, ready } from './appReady.fixture'
 import { openHqSheet } from './desk.fixture'
 import { serveBrethrenOpen, servePirateCompany } from './pirateWorld.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A COMPANY UNDER THE SKULL, ON THE GLASS (0338's knob `pirates_joinable`, 0380's `pirate` key; owner row 284 "yes they can", row 324
@@ -73,6 +74,7 @@ for (const lang of LANGS) {
     })
 
     test(`a company under the skull: her Levels page names the crowns in her language, her free port asks no half (${tag})`, async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('levels')
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await open(page, lang, size, servePirateCompany, 'profile')

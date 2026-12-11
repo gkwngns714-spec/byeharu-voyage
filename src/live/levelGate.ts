@@ -14,6 +14,7 @@
 import { worldLevels, type LevelsView } from '../lib/rpc'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
+import { shown, type LaunchPart } from '../app/launchList'
 
 /** The places the gate holds. `academy` and `workstation` are City-face buildings (live/cityFaces.ts); `invest` is an Office face. */
 export type GatedPlace = 'academy' | 'workstation' | 'invest'
@@ -22,9 +23,17 @@ export type GatedPlace = 'academy' | 'workstation' | 'invest'
 export const GATED: readonly GatedPlace[] = ['academy', 'workstation', 'invest']
 export const FROM = { track: 'trading', level: 5 } as const
 
+/** THE LAUNCH LIST FIRST (app/launchList.ts, owner row 410): a place whose part is hidden is shut at every level, and is not named
+ *  in the unlock line either (a hidden part is never advertised). The gate stays the one question its doors ask. */
+const PART: Record<GatedPlace, LaunchPart> = { academy: 'academy', workstation: 'crafting', invest: 'invest' }
+const HIDDEN: readonly GatedPlace[] = GATED.filter((p) => !shown(PART[p]))
+const OFFERED: readonly GatedPlace[] = GATED.filter((p) => shown(PART[p]))
+
 export interface LevelGate {
   /** True while this place is not offered. */
   shut: (place: string) => boolean
+  /** False for a place the launch list hides: not offered at any level, so no door says what opens it. */
+  offers: (place: string) => boolean
   /** The held places, in the table's order, while any is held (for the one unlock line); empty when none is. */
   held: readonly GatedPlace[]
   /** The level that opens them. */
@@ -34,14 +43,14 @@ export interface LevelGate {
 /** The verdict from one levels answer (null: not answered yet). Pure, for the one hook below. */
 export function gateOf(v: LevelsView | null | undefined): LevelGate {
   const held = ((): readonly GatedPlace[] => {
-    if (GATED.length === 0) return []
-    if (!v) return GATED
+    if (OFFERED.length === 0) return []
+    if (!v) return OFFERED
     if (!v.company) return []
     const trading = v.level_skills?.skills.find((s) => s.code === FROM.track)
     const lit = trading?.benefits.some((b) => b.kind === 'perk') ?? false
-    return lit && v.tracks.trading.level < FROM.level ? GATED : []
+    return lit && v.tracks.trading.level < FROM.level ? OFFERED : []
   })()
-  return { shut: (place) => (held as readonly string[]).includes(place), held, at: FROM.level }
+  return { shut: (place) => (held as readonly string[]).includes(place) || (HIDDEN as readonly string[]).includes(place), offers: (place) => !(HIDDEN as readonly string[]).includes(place), held, at: FROM.level }
 }
 
 export function useLevelGate(): LevelGate {

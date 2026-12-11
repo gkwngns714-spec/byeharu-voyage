@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { koreanDescribe } from './korean.paused'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // S8 — A YARD A PLAYER CAN FINISH (owner rows 180 and 305; world.yard_sources, 0349)
@@ -122,7 +123,8 @@ koreanDescribe('a fitting made here, and the words in Korean', () => {
     await expect(page.getByTestId('yard-tray').getByTestId('yard-source-timber')).toContainText('구매')
     await noSideways(page, 'the Korean yard sheet')
     await page.screenshot({ path: info.outputPath('yard-sheet-ko.png') })
-    if ((await sails.getAttribute('data-port')) === 'LIS') {
+    // the Craft it opens, while the launch list shows crafting (src/app/launchList.ts, owner row 410)
+    if ((await sails.getAttribute('data-port')) === 'LIS' && shown('crafting')) {
       await expect(sails).toContainText('여기서 제작')
       await sails.click()
       await expect(page).toHaveURL(/\/city(\?|$)/)

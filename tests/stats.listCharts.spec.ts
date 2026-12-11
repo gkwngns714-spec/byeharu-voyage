@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('stats')
 
 // CITIES AND MARKETS ARE MERCHANTS' PAGE (owner, 2026-11-05: *"in stats, make the cities tab like merchants"*, *"same for markets,
 // a general graph would be nice"*). Merchants.tsx is the pattern: MAIN = two chart cards over ONE list card; SIDE = day figures

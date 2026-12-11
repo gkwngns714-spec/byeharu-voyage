@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, ready, reachable } from './appReady.fixture'
 import { openGood } from './deskMap.fixture'
+import { shown } from '../src/app/launchList'
 
 // THE BEST SALE FROM HERE, ON EACH GOOD (2026-12-03, the port renewal) AND THE ROUTES TAB FOLDED IN (X3).
 //
@@ -72,6 +73,8 @@ test('X3: no Routes in the Menu; /routes opens the desk; the lanes stand behind 
   await expect(page.getByRole('link', { name: /^Routes$/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
+  // the lanes behind Stats > Markets: while the launch list shows both (src/app/launchList.ts, owner row 410)
+  if (!shown('stats') || !shown('lanes')) return
   await page.goto('stats?face=markets')
   await ready(page)
   const door = page.getByTestId('stats-lanes-row')

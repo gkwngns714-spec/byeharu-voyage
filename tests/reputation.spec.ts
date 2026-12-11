@@ -3,6 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // REPUTATION ON THE GLASS (migration 0352, slice R1 of docs/REPUTATION.md; owner row 317).
@@ -62,6 +63,7 @@ for (const size of SIZES) {
       test.use({ viewport: size })
 
       test('a first voyage earns Reputation: the top bar, the arrival card and You agree', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('you')
         // the sea may delay any voyage: the wait and its arithmetic are tests/arrivalWait.fixture.ts
         test.setTimeout(LANDING_TEST_TIMEOUT_MS)
         expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL}: run a preview (or set PLAYWRIGHT_BASE_URL)`).toBe(true)

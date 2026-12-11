@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { koreanDescribe } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A PLAYER BUILDS THE CROWN'S SHIPS: the cargo ship and the navy ship, named where a hull is chosen (migration 0332)
@@ -91,6 +92,7 @@ for (const glass of GLASSES) {
     })
 
     test('the Codex names them, a filter finds them, and a press moves nothing', async ({ page, request, baseURL }, info) => {
+      hiddenAtLaunch('codex')
       test.setTimeout(170_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await ships(page)
@@ -126,6 +128,7 @@ koreanDescribe('the words, in Korean', () => {
   test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR' })
 
   test('the yard and the Codex at 390', async ({ page, request, baseURL }, info) => {
+    hiddenAtLaunch('codex')
     test.setTimeout(170_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await page.goto('city?place=port')

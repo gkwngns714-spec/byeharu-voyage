@@ -52,7 +52,8 @@ export function MarketFace({ port, fleet }: { port: SnapshotPort; fleet: FleetVi
   const goods = useMemo(() => quay.market?.goods ?? [], [quay.market])
   const aboard = useMemo(() => (fleet ? fleetCargoByCode(fleet) : {}), [fleet])
   const goodByCode = useWorld((s) => s.goodByCode)
-  const home = board.view?.home ?? false
+  // the requests face is offered only at home, and only while the launch list shows it (live/tradeFace.ts TRADE_FACES)
+  const home = (board.view?.home ?? false) && TRADE_FACES.some((f) => f.id === 'requests')
   const shown: TradeFace = face === 'requests' && !home ? 'buy' : face
   const matching = useMemo(
     () => tradeRows(goods, aboard, goodByCode).filter((r) => shown !== 'sell' || r.units > 0),

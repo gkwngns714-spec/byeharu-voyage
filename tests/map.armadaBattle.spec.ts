@@ -5,6 +5,10 @@ import { reachable, ready } from './appReady.fixture'
 import { ARMADA_NAME, ARMADA_SISTERS, serveArmadaBattleWorld } from './armadaBattleWorld.fixture'
 import { fightCountRadiusPx } from '../src/chart/fightRings'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('armadas')
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // AN ARMADA'S BATTLE ON THE PAGE (0395, docs/ARMADA.md section 7, owner row 323: "with more than one fleet, max 6

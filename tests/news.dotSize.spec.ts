@@ -34,6 +34,7 @@ import path from 'node:path'
 import { asWorldImageFile } from '../src/lib/db/worldImage'
 import { NEWS_HIT_PX } from '../src/components/ui/newsMarksModel'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { shown } from '../src/app/launchList'
 
 const WIDE = { width: 1280, height: 800 }
 /** The probe's headlines: seconds before the seed. The last two are 5 s apart: one dot on any chart. */
@@ -282,24 +283,27 @@ for (const glass of [PHONE, WIDE]) {
     await page.getByTestId('good-detail').getByTestId('bill-more').click()
     bad.push(...(await measure(page, at('desk good'), '[data-testid="trend-row"]', all)))
 
-    // STATS → OVERVIEW (SeriesChart): the world's money, and whichever of sold / bought is drawn
-    await page.goto('stats?face=overview')
-    await ready(page)
-    await expect(page.getByTestId('stats-overview')).toBeVisible({ timeout: 180_000 })
-    bad.push(...(await measure(page, at('stats world'), '[data-testid="stats-chart-world"]', all)))
-    bad.push(...(await measure(page, at('stats overview'), '[data-testid="stats-overview"]', all)))
+    // the Stats charts, while Stats is shown (src/app/launchList.ts, owner row 410)
+    if (shown('stats')) {
+      // STATS → OVERVIEW (SeriesChart): the world's money, and whichever of sold / bought is drawn
+      await page.goto('stats?face=overview')
+      await ready(page)
+      await expect(page.getByTestId('stats-overview')).toBeVisible({ timeout: 180_000 })
+      bad.push(...(await measure(page, at('stats world'), '[data-testid="stats-chart-world"]', all)))
+      bad.push(...(await measure(page, at('stats overview'), '[data-testid="stats-overview"]', all)))
 
-    // STATS → MERCHANTS (SeriesChart)
-    await face(page, 'Merchants').click()
-    bad.push(...(await measure(page, at('stats merchants'), '[data-testid="stats-chart-purses"]', all)))
+      // STATS → MERCHANTS (SeriesChart)
+      await face(page, 'Merchants').click()
+      bad.push(...(await measure(page, at('stats merchants'), '[data-testid="stats-chart-purses"]', all)))
 
-    // STATS → A CITY'S PAGE (SeriesChart)
-    await face(page, 'Cities').click()
-    const rows = page.getByTestId('stats-city-open')
-    await expect(rows.first()).toBeVisible({ timeout: 60_000 })
-    await rows.first().click()
-    await expect(page.getByTestId('stats-city-page')).toBeVisible({ timeout: 60_000 })
-    bad.push(...(await measure(page, at('stats city'), '[data-testid="stats-city-overview"]', all)))
+      // STATS → A CITY'S PAGE (SeriesChart)
+      await face(page, 'Cities').click()
+      const rows = page.getByTestId('stats-city-open')
+      await expect(rows.first()).toBeVisible({ timeout: 60_000 })
+      await rows.first().click()
+      await expect(page.getByTestId('stats-city-page')).toBeVisible({ timeout: 60_000 })
+      bad.push(...(await measure(page, at('stats city'), '[data-testid="stats-city-overview"]', all)))
+    }
 
     if (bad.length > 0) console.log(`DOT LAWS @${glass.width}: ${bad.length} lines\n  ${bad.join('\n  ')}`)
     // NON-VACUITY: some chart drew NEIGHBOURS (two dots or more), so "no target lies over another" measured something

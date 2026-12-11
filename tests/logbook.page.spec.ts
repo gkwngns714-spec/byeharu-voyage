@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('you', 'logbook')
 
 // THE LOGBOOK (0478, roadmap 2026-11-23 slice 9). The shipped world is DARK (`logbook_enabled` false): You draws no logbook door, and
 // the page's route shows no collection. A copy of the image with the switch lit: You's door is the totals as rings, one press to the

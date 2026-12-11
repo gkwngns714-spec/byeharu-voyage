@@ -8,6 +8,7 @@ import { NavyHull } from './CargoHull'
 import { AttackSection } from './AttackSection'
 import { HullCountry } from './HullCountry'
 import { useT } from '../lib/i18n'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE NAVY SHIP SHEET — one crown's navy ship (0331, docs/WORLD_POWERS.md Part 6). Read-only, but for Attack (0333).
@@ -144,7 +145,8 @@ function NavyBody({ card }: { card: NavyShipCard }) {
           ))}
         </div>
       </SheetSection>
-      <AttackSection card={card} />
+      {/* the attack: combat, hidden by the launch list (app/launchList.ts) */}
+      {shown('combat') && <AttackSection card={card} />}
     </div>
   )
 }

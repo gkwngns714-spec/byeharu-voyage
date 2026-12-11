@@ -5,6 +5,7 @@ import { KO_GOODS } from '../src/lib/i18n/names/goods'
 import { KO_PORTS } from '../src/lib/i18n/names/ports'
 import { ready, settled } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE SMALL SCREENS' LEFTOVERS, MEASURED (2026-11-13; docs/dev-log/2026-11-13-small-screens.md)
@@ -103,6 +104,7 @@ for (const locale of LOCALES) {
     test.use({ locale, viewport: { width: 320, height: 640 } })
 
     test('no hull, city or good is turned inside a word in a card list', async ({ page }) => {
+      hiddenAtLaunch('codex', 'stats')
       // the Codex's hulls
       await open(page, 'compendium')
       await page.locator('[data-testid="codex"] [role="tablist"] [role="tab"]').nth(1).click()

@@ -1,7 +1,7 @@
 import type { IconName } from '../components/ui'
 import type { LevelSkill } from '../lib/rpc'
 import { translate, type Locale } from '../lib/i18n'
-import { navWord } from '../app/navTabs'
+import { navWord, routeShown } from '../app/navTabs'
 import { hqHref } from '../app/hqPlace'
 import { PRODUCTION_PLACE, yardHref } from './cityFaces'
 import type { GatedPlace } from './levelGate'
@@ -61,7 +61,8 @@ export function fastestWay(skill: Pick<LevelSkill, 'activities' | 'counted'>, sh
   if (!skill.counted) return null
   for (const a of skill.activities) {
     const w = WAYS[a.code]
-    if (w && !(w.gated && shut(w.gated))) return { activity: a.code, ...w }
+    // a place the launch list hides (the Land, app/launchList.ts) is no way to press
+    if (w && !(w.gated && shut(w.gated)) && routeShown(w.to)) return { activity: a.code, ...w }
   }
   return null
 }

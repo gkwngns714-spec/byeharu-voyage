@@ -4,6 +4,10 @@ import { phoneLaws, readGlass } from './unfold.fixture'
 import { DESIGN_GLASSES, ROW_MAX_REM, readDesign } from './design.fixture'
 import { serveVeteranWorld, VETERAN_CAPTAINS, VETERAN_HULLS } from './manyFleets.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
+hiddenAtLaunch('you')
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // YOU IS A PAGE — the owner's design order, measured with a veteran's eight hulls and six captains at five glasses, in English and Korean (2026-11-05)

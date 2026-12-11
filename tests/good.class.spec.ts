@@ -36,6 +36,8 @@ import { GOOD_CLASSES, GOOD_CLASS_BARS, GOOD_CLASS_BAR_HEIGHTS, GOOD_CLASS_LOOK,
 import { RARITY_TIER_LOOK } from '../src/components/ui/rarityTiers'
 import { DICT } from '../src/lib/i18n'
 import { koreanDescribe } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
+import { shown } from '../src/app/launchList'
 
 const PHONE = { width: 390, height: 844 }
 const WIDE = { width: 1280, height: 800 }
@@ -408,31 +410,37 @@ for (const vp of [
     expect(saidClass >= 1 && saidClass <= 5).toBe(true)
     await expect(said).toHaveText(EN_WORDS[saidClass - 1])
 
-    // 3. THE CODEX'S GOODS (SnapshotGood): every good of the world, every class — the face stands on the glass (the
-    // Codex unfold, #448): its 629 rows are one list panel, nothing to open
-    await page.goto('compendium')
-    await ready(page)
-    await expect(page.getByTestId('good-tile').first()).toBeVisible({ timeout: 60_000 })
-    const tiles = await page.evaluate(inspectRows, '[data-testid="good-tile"]')
-    expectList(`${vp.name} · Codex goods`, tiles, colours)
-    expect(new Set(tiles.map((t) => t.cls)), 'the Codex does not show all five classes — the catalogue has an empty class').toEqual(new Set([1, 2, 3, 4, 5]))
-    // a tile's press spells the class out, in the tray, in its own row
-    const loud = page.locator('[data-testid="good-tile"][data-good-class="5"]').first()
-    await loud.scrollIntoViewIfNeeded()
-    await loud.click()
-    const codexTray = page.getByTestId('good-tray')
-    await expect(codexTray).toBeVisible()
-    await expect(codexTray.getByTestId('good-class-row')).toContainText(EN_WORDS[4])
-    await expect(codexTray.getByTestId('good-class-row').locator('[data-good-class-mark]')).toHaveAttribute('data-good-class-mark', '5')
+    // the Codex, hidden at launch (src/app/launchList.ts, owner row 410)
+    if (shown('codex')) {
+      // 3. THE CODEX'S GOODS (SnapshotGood): every good of the world, every class — the face stands on the glass (the
+      // Codex unfold, #448): its 629 rows are one list panel, nothing to open
+      await page.goto('compendium')
+      await ready(page)
+      await expect(page.getByTestId('good-tile').first()).toBeVisible({ timeout: 60_000 })
+      const tiles = await page.evaluate(inspectRows, '[data-testid="good-tile"]')
+      expectList(`${vp.name} · Codex goods`, tiles, colours)
+      expect(new Set(tiles.map((t) => t.cls)), 'the Codex does not show all five classes — the catalogue has an empty class').toEqual(new Set([1, 2, 3, 4, 5]))
+      // a tile's press spells the class out, in the tray, in its own row
+      const loud = page.locator('[data-testid="good-tile"][data-good-class="5"]').first()
+      await loud.scrollIntoViewIfNeeded()
+      await loud.click()
+      const codexTray = page.getByTestId('good-tray')
+      await expect(codexTray).toBeVisible()
+      await expect(codexTray.getByTestId('good-class-row')).toContainText(EN_WORDS[4])
+      await expect(codexTray.getByTestId('good-class-row').locator('[data-good-class-mark]')).toHaveAttribute('data-good-class-mark', '5')
+    }
 
-    // 4. THE FORGE (a recipe names its goods by code: the class is read off the catalogue)
-    await page.goto('city')
-    await ready(page)
-    await page.getByTestId('city-building-production').click()
-    await expect(page.getByTestId('city-face-panel')).toHaveAttribute('data-building', 'production')
-    if (!vp.wide) await page.getByTestId('port-production').getByRole('tab').nth(2).click()
-    await expect(page.locator('[data-testid^="forge-product-"]').first()).toBeVisible({ timeout: 60_000 })
-    expectList(`${vp.name} · Forge`, await page.evaluate(inspectRows, '[data-testid^="forge-product-"]'), colours)
+    // the Forge is goods crafting, hidden at launch (src/app/launchList.ts, owner row 410)
+    if (shown('crafting')) {
+      // 4. THE FORGE (a recipe names its goods by code: the class is read off the catalogue)
+      await page.goto('city')
+      await ready(page)
+      await page.getByTestId('city-building-production').click()
+      await expect(page.getByTestId('city-face-panel')).toHaveAttribute('data-building', 'production')
+      if (!vp.wide) await page.getByTestId('port-production').getByRole('tab').nth(2).click()
+      await expect(page.locator('[data-testid^="forge-product-"]').first()).toBeVisible({ timeout: 60_000 })
+      expectList(`${vp.name} · Forge`, await page.evaluate(inspectRows, '[data-testid^="forge-product-"]'), colours)
+    }
 
     // 5. THE CITY PAGE'S MARKET — wide only (see the header: the 390 two-region layout is another slice's)
     if (vp.wide) {
@@ -474,6 +482,7 @@ koreanDescribe('in Korean', () => {
   test.use({ locale: 'ko-KR' })
 
   test('the Codex tiles and the City market speak the Korean class words, and no Latin', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('codex')
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await page.setViewportSize(WIDE)
@@ -498,6 +507,7 @@ koreanDescribe('in Korean', () => {
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 test('Stats › Markets sorts every good by class, premium first, through the sort it already has — and each row wears its class', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('stats')
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   await page.setViewportSize(PHONE)

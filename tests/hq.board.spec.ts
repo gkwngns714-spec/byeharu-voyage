@@ -4,6 +4,8 @@ import { corpWorld } from './corpWorld.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { openMoves } from './hqMoves.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ'S COMMAND BOARD (owner, 2026-11-23: "all the work (activities) are done in HQ … choosing best options available, finding best
@@ -58,13 +60,16 @@ test.describe('the Rank strip (H2)', () => {
       const strip = page.getByTestId('hq-bridge')
       await expect(strip).toBeVisible()
 
-      // THE RANK: the title's name, its step and the bar to the next
-      const rank = page.getByTestId('hq-rank')
-      await expect(page.getByTestId('hq-rank-name')).toHaveText(/\S/, { timeout: 120_000 })
-      expect(Number(await rank.getAttribute('data-level'))).toBeGreaterThanOrEqual(1)
-      await expect(page.getByTestId('hq-rank-block').getByRole('meter')).toHaveAccessibleName(/^Rank \d+ of \d+$/)
-      // review 2026-12-06 (desktop #12): the step is said in words, and every plate's figure wears its unit
-      await expect(page.getByTestId('hq-rank-step')).toHaveText(/^Rank \d+ of \d+$/)
+      // the rank, while the launch list shows it (src/app/launchList.ts, owner row 410)
+      if (shown('rank')) {
+        // THE RANK: the title's name, its step and the bar to the next
+        const rank = page.getByTestId('hq-rank')
+        await expect(page.getByTestId('hq-rank-name')).toHaveText(/\S/, { timeout: 120_000 })
+        expect(Number(await rank.getAttribute('data-level'))).toBeGreaterThanOrEqual(1)
+        await expect(page.getByTestId('hq-rank-block').getByRole('meter')).toHaveAccessibleName(/^Rank \d+ of \d+$/)
+        // review 2026-12-06 (desktop #12): the step is said in words, and every plate's figure wears its unit
+        await expect(page.getByTestId('hq-rank-step')).toHaveText(/^Rank \d+ of \d+$/)
+      }
       const plate = (door: string) => page.getByTestId(`city-building-${door}`)
       const unit = (door: string) => plate(door).locator('[data-plate-unit]')
       await expect(plate('market').locator('[data-plate-figure]')).toHaveText(/^\d[\d,]*$/, { timeout: 120_000 })
@@ -75,10 +80,13 @@ test.describe('the Rank strip (H2)', () => {
       await expect(unit('production')).toHaveText('t free')   // her barca lies here
       // every plate wears its unit, read or not yet ("—"): the line stands from the first frame (tests/pages.standStill.spec.ts)
       for (const door of ['hall', 'market', 'production', 'port', 'inn']) await expect(unit(door)).toHaveCount(1)
-      // THE NEXT OPENING: a served level_perks step, named with its level (level_unlocks_enabled is lit in this world)
-      const next = page.getByTestId('hq-rank-next')
-      await expect(next).toHaveText(/\S/)
-      expect(Number(await next.getAttribute('data-level')), 'no next level_perks opening on the strip').toBeGreaterThan(1)
+      // the rank's next opening, while the launch list shows the rank (src/app/launchList.ts, owner row 410)
+      if (shown('rank')) {
+        // THE NEXT OPENING: a served level_perks step, named with its level (level_unlocks_enabled is lit in this world)
+        const next = page.getByTestId('hq-rank-next')
+        await expect(next).toHaveText(/\S/)
+        expect(Number(await next.getAttribute('data-level')), 'no next level_perks opening on the strip').toBeGreaterThan(1)
+      }
 
       // NET PER HOUR: the served figure, drawn as served ("+N / hour"), green or red, in its own held slot
       const rate = page.getByTestId('hq-bridge-rate')
@@ -127,7 +135,7 @@ test.describe('the Rank strip (H2)', () => {
       await expect(page.getByTestId('hq-best')).toBeVisible()
       await expect(page.getByTestId('hq-best-go')).toBeVisible()
       // the rank is drawn all the same (world.levels is not the board's read)
-      await expect(page.getByTestId('hq-rank-name')).toHaveText(/\S/, { timeout: 120_000 })
+      if (shown('rank')) await expect(page.getByTestId('hq-rank-name')).toHaveText(/\S/, { timeout: 120_000 })
       // the hero's room is held (her coin today stands in it)
       const boxes = await stripBoxes(page)
       expect(boxes.slot, 'the hero slot gave its room up').toBeGreaterThanOrEqual(56)
@@ -327,6 +335,7 @@ test.describe('the country race (0484, lit)', () => {
     { width: 1280, height: 800 },
   ]) {
     test(`the race strip on HQ and the Race layer on the map at ${glass.width}`, async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('rank')
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
       await openHq(page, glass.width, glass.height, true, false, false, true)

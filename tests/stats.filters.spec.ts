@@ -3,6 +3,7 @@ import { PHONE, reachable, ready } from './appReady.fixture'
 import { filterStorageKey, oneOf, readFilterChoice } from '../src/components/ui/filterState'
 import { sortMerchants, filterCities, sortCities } from '../src/features/stats/statsFilters'
 import type { StatsCityRow, StatsMerchantRow } from '../src/lib/rpc'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE STATS FILTERS (0244, owner row 228: *"also create filter for all parts in stats, for example in cities such as
 // by area (continents), or by richest, etc"*). One shared FilterBar (chips + pickers + a sort), remembered per face
@@ -17,6 +18,7 @@ async function noSidewaysScroll(page: Page) {
 }
 
 test('Cities: Europe leaves only European cities; Richest puts the bigger purse first', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('stats')
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await page.setViewportSize(PHONE)
@@ -50,6 +52,7 @@ test('Cities: Europe leaves only European cities; Richest puts the bigger purse 
 })
 
 test('Cities: each row says its kind, and the Kind filter keeps only that kind', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('stats')
   test.setTimeout(420_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}: run npm run preview and re-run`)
   await page.setViewportSize(PHONE)

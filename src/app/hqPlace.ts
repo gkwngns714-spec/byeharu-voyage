@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { BestSale } from '../lib/rpc'
+import { shown, type LaunchPart } from './launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE WAY TO OPEN AN HQ SHEET (2026-11-24, docs/design/simplify-2026-11-24.md S1)
@@ -68,15 +69,24 @@ interface HqPlaceState {
   clear: () => void
 }
 
+/** THE SHEETS THAT ARE A PART OF THE LAUNCH LIST (app/launchList.ts, owner row 410): an ask for a hidden one opens nothing, whether a
+ *  press, a board card or a link asked for it (the sheets' equivalent of a hidden route opening HQ). */
+const SHEET_PART: Partial<Record<HqAsk['sheet'], LaunchPart>> = { invest: 'invest', craft: 'crafting', academy: 'academy', requests: 'requests' }
+const sheetShown = (ask: HqAsk): boolean => {
+  const part = SHEET_PART[ask.sheet]
+  return part === undefined || shown(part)
+}
+
 export const useHqPlace = create<HqPlaceState>()((set) => ({
   ask: null,
   back: null,
   storageAsks: 0,
   openStorage: () => set((s) => ({ ask: null, back: null, storageAsks: s.storageAsks + 1 })),
   // A trade pressed inside a sheet (a fleet's cargo, the Requests' market) stands in its place, and its close returns to it.
-  open: (ask) => set((s) => ({ ask, back: ask.sheet === 'trade' && s.ask && s.ask.sheet !== 'trade' ? s.ask : null })),
+  open: (ask) => set((s) => (!sheetShown(ask) ? s : { ask, back: ask.sheet === 'trade' && s.ask && s.ask.sheet !== 'trade' ? s.ask : null })),
   toggle: (ask) =>
     set((s) => {
+      if (!sheetShown(ask)) return s
       if (s.ask && askKey(s.ask) === askKey(ask)) {
         // the fold's layer goes with the ask; its step is taken back here (useBackLayer.ts: a dead step is never left under HQ)
         if (typeof window !== 'undefined' && (window.history.state as Record<string, unknown> | null)?.bvLayer) window.history.back()

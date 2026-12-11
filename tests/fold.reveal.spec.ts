@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // A FOLD OPENED OUT OF SIGHT IS BROUGHT ONTO THE GLASS (the play reviews of 2026-12-06: desktop 11, phone 10; components/ui/Fold.tsx
 // `useRevealOpened`, foldPlace.ts `revealOpened`). Invest on HQ and Orders on Trade opened under the glass's foot (or behind the tab
@@ -123,6 +124,7 @@ async function atFoot(page: Page, what: string, control: Locator, fold: Locator,
 }
 
 test('HQ at 1440×731: Invest pressed at the glass foot opens onto the glass; at its head it moves nothing; closed, HQ is back', async ({ page }) => {
+  hiddenAtLaunch('invest')
   test.setTimeout(600_000)
   await page.setViewportSize({ width: 1440, height: 731 })
   await page.goto('city')
