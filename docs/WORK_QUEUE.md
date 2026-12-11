@@ -4,6 +4,8 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**2026-12-11, R0 map squares:** 0570 deployed DARK (#978; 288 squares, 15 open; `map_squares_on` false). Client #986 auto-merge. HALF A SLICE: the old rung still judges and the squares don't refuse trades/plans/courses; R0b builder makes the squares the one rule (route planner, good_board tags, trades, company_bring_home, SmallPaperChart, rung retired). Light only after R0b. Japan company at SAK sits in a closed square: covered by the fresh world on launch day. STILL TO BUILD for launch: the launch-day fresh-world restart (owner default approved).
+
 **2026-12-11, R2 (rows 411/413):** 0572 #980 LIVE DARK (`week_prices_enabled` false; owner to light; after light run scripts/ops/harness/week-prices/after-check.sql at +30 min and after the first Monday turn; rollback rollback-0572.md). Measured: median week move 24%, so a lit turn jumps prices ~24%; watch city purses first 24 h. #984 My route replaces Best move (client, auto-merge). Next: drop world.hq_board + its move builders + 12 proofs after #984 is live. Contracts: no take/deliver door at launch (Requests hidden) - decided by default: contracts are out at launch with the request boards.
 
 **2026-12-11 ~15:10 KST, REMASTER STATE: prod head 0571.** 0570 map in squares (#978, DARK), 0571 world.quests + cmd.hide_quests LIVE (#979). Client merged: #981 launch list, #982 founding on the map. Open: #983 quest bar (auto-merge), #980 0572 weekly prices (dark). Steps 5/11/12 of the quest chain wait for R2. MAIN RED EXPECTED: specs of hidden parts skip and CI counts a skip as a failure (from #981); a fixer is on it. No coin, no XP for quests (decided by default).
