@@ -4,6 +4,8 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**2026-12-11, MAIN RED (top):** #985 merged (acceptance counts launch-list skips as hidden; #981 reds gone). Main run 48732532598 still has 15 real failures from #982 (Shipyard word, FoundingMap cut text, label overlaps, country pick moves paper 380 px), #984 (duplication, WeekPlan imports features/map) and untraced map/trade/cargo specs. Fixer builder on it.
+
 **2026-12-11 07:37 UTC, OWNER LIT ("on now, raids off"):** `week_prices_enabled` true (first list turned 07:37:00, 159,766 rows listed, week open; drift 30 min: 0 failed, mean 3.5 s, max 13.5 s); `raid_companies_enabled` false. Gate before: OK (beat 99 ms, 1,048 MB). +30 after-checks running (week-prices/after-check.sql, gate, raid/after-check.sh). Rollback: set either key back.
 
 **2026-12-11, R0 map squares:** 0570 deployed DARK (#978; 288 squares, 15 open; `map_squares_on` false). Client #986 auto-merge. HALF A SLICE: the old rung still judges and the squares don't refuse trades/plans/courses; R0b builder makes the squares the one rule (route planner, good_board tags, trades, company_bring_home, SmallPaperChart, rung retired). Light only after R0b. Japan company at SAK sits in a closed square: covered by the fresh world on launch day. STILL TO BUILD for launch: the launch-day fresh-world restart (owner default approved).
