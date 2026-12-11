@@ -9,3 +9,4 @@ select h.code, h.name, h.lat, h.lon, h.zone, h.zone_rung, h.knob,
          where p.kind = 'HARBOUR') h
  where (h.zone_rung <= h.knob) is distinct from (h.lon >= -30 and h.lon < 45 and h.lat >= 30 and h.lat < 75)
  order by h.lon;
+commit;

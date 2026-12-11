@@ -10,3 +10,4 @@ select (select c.value from public.world_config c where c.key = 'map_squares_on'
           left join public.ports dp on dp.id = v.dest_port_id
          where public.square_shut(public.square_of(coalesce(pp.lat, dp.lat)::float8, coalesce(pp.lon, dp.lon)::float8))) as fleets_in_shut_squares,
        (select count(*) from public.quiet_ports()) as quiet_harbours;
+commit;
