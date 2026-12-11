@@ -1,8 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
-import { corpWorld } from './corpWorld.fixture'
 import { serveHqLit } from './hqLit.fixture'
-import { openMoves } from './hqMoves.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { shown } from '../src/app/launchList'
 import { hiddenAtLaunch } from './launchList.fixture'
@@ -11,14 +9,12 @@ import { hiddenAtLaunch } from './launchList.fixture'
 // HQ'S COMMAND BOARD (owner, 2026-11-23: "all the work (activities) are done in HQ … choosing best options available, finding best
 // options"; docs/design/hq-command-2026-11-23.md), and its RANK STRIP (docs/design/hq-corp-2026-11-24.md, slice H2).
 //
-// THE BOARD IS THE SERVER'S (world.hq_board, 0480). The client's own ranking and its own rate (v1) are deleted, so there is no pure
-// ranking test here: the order is asserted on the served cards.
+// THE RATE IS THE SERVER'S (world.company_rate, 0493; world.hq_board's moves left with Best move, owner row 411). The client's own
+// rate (v1) is deleted.
 // Browser (the shipped world with production's switches lit, the sea limits dark; a fresh company, one barca at Lisbon):
 //   - the Rank strip: her rank and its bar, what the next level opens, the net per hour as served; no purse figure on the board
-//   - the best moves: the served trade cards stand by coin per hour, the best first; one press queues the trip, HQ kept
 //   - a fleet is one row of the one worker list; the board draws no Fleets section, no job chips and no Repeat chip
-//   - a trade card's press opens Assign filled in (the jobs lit) and commits nothing; Assign's press does
-//   - the board's switch dark: no "Board off" and no card; the paper still offers a move (2026-12-03, HQ is a place)
+//   - My route stands in the paper's place (owner row 411 took Best move away); the rate is world.company_rate's (the board is not asked)
 //   - no sideways scroll at 320, 390 and 1280
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -27,7 +23,7 @@ async function openHq(page: Page, width: number, height: number, served = true, 
   await serveHqLit(page, { served, jobs, contracts, race, roles })
   await page.goto('city')
   await ready(page)
-  await expect(page.getByTestId('hq-board')).toBeVisible({ timeout: WORLD_BOOT_MS })
+  await expect(page.getByTestId('hq-route')).toBeVisible({ timeout: WORLD_BOOT_MS })
 }
 
 const sideScroll = (page: Page) =>
@@ -44,8 +40,6 @@ const stripBoxes = (page: Page) =>
   })
 
 
-/** Her fleet's row of the one worker list. */
-const worker = (page: Page, fleet: string) => page.locator(`[data-testid="corp-worker"][data-worker="${fleet}"]`)
 
 test.describe('the Rank strip (H2)', () => {
   for (const glass of [
@@ -56,7 +50,7 @@ test.describe('the Rank strip (H2)', () => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
       await openHq(page, glass.width, glass.height)
-      await expect(page.getByTestId('hq-board')).toHaveAttribute('data-source', 'served', { timeout: 180_000 })
+      await expect(page.locator('[data-testid="hq-bridge-rate"][data-per-hour]')).toBeVisible({ timeout: 180_000 })
       const strip = page.getByTestId('hq-bridge')
       await expect(strip).toBeVisible()
 
@@ -103,7 +97,7 @@ test.describe('the Rank strip (H2)', () => {
       // NO PURSE ON THE BOARD (the top bar's figure, said once), and none of the old bridge's tiles
       for (const id of ['hq-bridge-purse', 'hq-bridge-fleets', 'hq-bridge-next', 'hq-bridge-threat']) await expect(page.getByTestId(id)).toHaveCount(0)
       // HQ IS A PLACE (2026-12-03): the picture first, then the desk (the hero and the rank), then the one paper, on the first glass
-      const board = (await page.getByTestId('hq-best').boundingBox())!
+      const board = (await page.getByTestId('hq-route').boundingBox())!
       const places = (await page.getByTestId('city-buildings').boundingBox())!
       expect(board.y).toBeLessThan(glass.height)
       expect(places.y).toBeLessThan(board.y)
@@ -116,133 +110,10 @@ test.describe('the Rank strip (H2)', () => {
       // THE HERO STANDS OVER THE PAPER (the desk's order: the hero and the rank, then the paper)
       expect(box.y, 'the hero is not over the paper (beside it on a desk)').toBeLessThanOrEqual(board.y)
       // A FLEET IS ONE ROW OF THE WORKER LIST: no second Fleets section, no job chips, no Repeat chip
-      await expect(page.locator('[data-testid="hq-board"][data-paper-source="served"]')).toBeVisible({ timeout: 180_000 })
       await expect(page.locator('[data-testid="corp-worker"][data-kind="fleet"]')).toHaveCount(1)
       for (const id of ['hq-fleets', 'hq-fleet', 'hq-job-control', 'hq-move-repeat']) await expect(page.getByTestId(id)).toHaveCount(0)
       if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/rank-${glass.width}.png`, fullPage: true })
       if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/rank-top-${glass.width}.png` })
-    })
-
-    test(`the board's switch dark: no "Board off", no card, no rate, the paper still offers a move at ${glass.width}`, async ({ page, request, baseURL }) => {
-      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      test.setTimeout(600_000)
-      await openHq(page, glass.width, glass.height, false)
-      await expect(page.getByTestId('hq-board')).toHaveAttribute('data-source', 'off', { timeout: 180_000 })
-      // a new company never opens on empty boxes (docs/design/ui-review-2026-12-03.md): no developer word, the paper and its button stand
-      await expect(page.getByTestId('city-page')).not.toContainText('Board off')
-      await expect(page.getByTestId('hq-move')).toHaveCount(0)
-      await expect(page.getByTestId('hq-board')).not.toHaveAttribute('data-paper-source', 'asking', { timeout: 120_000 })
-      await expect(page.getByTestId('hq-best')).toBeVisible()
-      await expect(page.getByTestId('hq-best-go')).toBeVisible()
-      // the rank is drawn all the same (world.levels is not the board's read)
-      if (shown('rank')) await expect(page.getByTestId('hq-rank-name')).toHaveText(/\S/, { timeout: 120_000 })
-      // the hero's room is held (her coin today stands in it)
-      const boxes = await stripBoxes(page)
-      expect(boxes.slot, 'the hero slot gave its room up').toBeGreaterThanOrEqual(56)
-      // her fleet stands in the worker list all the same
-      await expect(page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first()).toBeVisible()
-      expect(await sideScroll(page), 'the HQ scrolls sideways').toBe(false)
-      if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/off-${glass.width}.png`, fullPage: true })
-    })
-  }
-})
-
-// 0480: THE BOARD FROM THE SERVER (hq_board_enabled lit): world.hq_board() ranks every move; each card names its own act; a trade card
-// wears its risk as a mark. The standing jobs are DARK in this world, so there is no Assign to open and the card keeps its own act:
-// one press commits it through the desk's own door (the trip: planLines and cmd.issue_lines), HQ kept.
-test.describe('the board from the server (0480, lit)', () => {
-  test.use({ viewport: { width: 390, height: 844 } })
-
-  test('served, ranked by coin per hour, the risk marked, and one press queues the trip', async ({ page, request, baseURL }) => {
-    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-    test.setTimeout(600_000)
-    await openHq(page, 390, 844, true)
-    await expect(page.getByTestId('hq-board')).toHaveAttribute('data-source', 'served', { timeout: 180_000 })
-    await expect(page.getByTestId('hq-bridge-rate')).toHaveAttribute('data-span', '24h')
-
-    await openMoves(page)
-    const trades = page.locator('[data-testid="hq-moves"] [data-testid="hq-move"][data-kind="trade"]')
-    await expect(trades.first()).toBeVisible({ timeout: 180_000 })
-    const top = trades.first()
-    await expect(top).toHaveAttribute('data-served', 'true')
-    await expect(top).toHaveAttribute('data-act', 'cmd.issue_lines')
-    await expect(top.getByTestId('hq-move-risk')).toBeVisible()
-    expect(['shield', 'pirate']).toContain(await top.getByTestId('hq-move-risk').getAttribute('data-risk'))
-    const rates = (await trades.evaluateAll((els) => els.map((e) => e.getAttribute('data-per-hour') ?? ''))).filter((r) => r !== '').map(Number)
-    expect(rates.length, 'served trade cards with coin an hour').toBeGreaterThan(0)
-    expect(rates, 'the server ranks trade runs by coin an hour').toEqual([...rates].sort((a, b) => b - a))
-
-    // ONE PRESS: the trip is queued for her fleet and HQ stays; no refusal stands under the card
-    const fleet = (await top.getAttribute('data-fleet'))!
-    await top.click()
-    await expect(worker(page, fleet)).not.toHaveAttribute('data-state', 'idle', { timeout: 120_000 })
-    await expect(page).toHaveURL(/\/city/)
-    await expect(page.getByTestId('hq-move-refusal')).toHaveCount(0)
-  })
-})
-
-// 0481: STANDING FLEET JOBS (fleet_jobs_enabled lit, the board served). THE CARD'S PRESS OPENS ASSIGN, FILLED IN (docs/design/
-// hq-corp-2026-11-24.md C3, H3): the sheet stands over HQ with the card's good, its buy harbour and its sale harbour chosen and the
-// server's quote under them, and NOTHING IS COMMITTED by that press (her fleet is still idle). Assign's own press gives her the run.
-test.describe('standing fleet jobs (0481, lit)', () => {
-  for (const glass of [
-    { width: 390, height: 844 },
-    { width: 1280, height: 800 },
-  ]) {
-    test(`a trade card opens Assign filled in and commits nothing; Assign commits, at ${glass.width}`, async ({ page, request, baseURL }) => {
-      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      test.setTimeout(600_000)
-      // the world production runs: the board, the jobs and the stored courses lit (a card's run can be assigned as it stands)
-      await page.setViewportSize(glass)
-      await serveWorldImage(page, await corpWorld({ courses: true }))
-      await page.goto('city')
-      await ready(page)
-      await expect(page.getByTestId('hq-board')).toBeVisible({ timeout: WORLD_BOOT_MS })
-      await openMoves(page)
-      const card = page.locator('[data-testid="hq-moves"] [data-testid="hq-move"][data-kind="trade"][data-act="cmd.issue_lines"]').first()
-      await expect(card).toBeVisible({ timeout: 180_000 })
-      const fleet = (await card.getAttribute('data-fleet'))!
-      const good = (await card.getAttribute('data-good'))!
-      const port = (await card.getAttribute('data-port'))!
-      const units = (await card.getAttribute('data-units'))!
-      const profit = (await card.getAttribute('data-profit'))!
-      await expect(worker(page, fleet)).toHaveAttribute('data-state', 'idle', { timeout: 120_000 })
-      const url = page.url()
-      await card.click()
-      const sheet = page.getByTestId('hq-sheet-assign')
-      await expect(sheet, 'the card did not open Assign').toBeVisible({ timeout: 60_000 })
-      expect(page.url(), 'the card left HQ').toBe(url)
-      await expect(sheet.getByTestId('corp-assign-sea')).toHaveAttribute('data-fleet', fleet)
-      // FILLED IN (0496: the sheet draws world.actions' runs): the card's run is the one picked, and the server's figures stand before the press
-      const run = sheet.locator(`[data-testid="corp-assign-run"][data-good="${good}"][data-port="${port}"]`)
-      await expect(run, "the card's run is not the one the sheet opens on").toHaveAttribute('aria-pressed', 'true', { timeout: 180_000 })
-      const quote = sheet.getByTestId('corp-assign-quote')
-      await expect(quote).toBeVisible()
-      // ON THE CARD'S OWN LOAD: the units the card named (what she can buy, never the bare hold). The card's profit is its one trip's;
-      // the sheet's is the run there and back (the sail home is in it), so it is the served option's, not the card's
-      await expect(quote, "Assign quotes other units than the card's").toHaveAttribute('data-units', units)
-      expect(Number(await quote.getAttribute('data-profit')), "the run there and back leaves more than the card's one trip").toBeLessThanOrEqual(Number(profit))
-      await expect(quote).toHaveAttribute('data-profit', (await run.getAttribute('data-net'))!)
-      // THE RUNS: in the order of the served coin an hour
-      const rates = await sheet.getByTestId('corp-assign-run').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-per-hour'))))
-      expect(rates, 'the runs are not in the order of the served coin an hour').toEqual([...rates].sort((x, y) => y - x))
-      // NOTHING COMMITTED YET: she is idle, and no refusal stands under the card
-      await expect(worker(page, fleet)).toHaveAttribute('data-state', 'idle')
-      await expect(page.getByTestId('hq-move-refusal')).toHaveCount(0)
-      expect(await sideScroll(page), 'Assign scrolls sideways').toBe(false)
-      const small = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-testid="hq-sheet-assign"] button')]
-          .map((b) => b.getBoundingClientRect())
-          .filter((r) => r.width > 0 && (r.height < 43.5 || r.width < 43.5)).length,
-      )
-      expect(small, 'Assign presses under 44 px').toBe(0)
-      if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/card-assign-${glass.width}.png` })
-      // ASSIGN COMMITS: the plain run (Sell, Repeat) is today's call, never refused for 0492's names
-      await sheet.getByTestId('corp-assign-go').click()
-      await expect(sheet).toHaveCount(0, { timeout: 120_000 })
-      await expect(worker(page, fleet)).toHaveAttribute('data-action', 'fixed', { timeout: 120_000 })
-      expect(await sideScroll(page), 'the HQ scrolls sideways').toBe(false)
-      if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/jobs-${glass.width}.png`, fullPage: true })
     })
   }
 })
@@ -269,7 +140,7 @@ test.describe('a stopped job (owner row 381)', () => {
       await serveWorldImage(page, await patchedWorldImage('hq-job-stopped', async (pg) => void (await pg.exec(STOP_EVERY_JOB))))
       await page.goto('city')
       await ready(page)
-      await expect(page.getByTestId('hq-board')).toBeVisible({ timeout: WORLD_BOOT_MS })
+      await expect(page.getByTestId('hq-route')).toBeVisible({ timeout: WORLD_BOOT_MS })
       // she gives her fleet the best run, in the one Assign sheet
       const idle = page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first()
       await expect(idle).toBeVisible({ timeout: 180_000 })
@@ -288,40 +159,6 @@ test.describe('a stopped job (owner row 381)', () => {
       expect(text.match(/E_[A-Z_]+/g) ?? [], 'a code is printed on HQ').toEqual([])
       expect(await sideScroll(page), 'the HQ scrolls sideways').toBe(false)
       if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/stopped-${glass.width}.png`, fullPage: true })
-    })
-  }
-})
-
-// 0483: COURIER CONTRACTS (contracts_enabled lit, the board served, one house contract posted at Lisbon): her board offers it as a
-// `contract` card (the pact, Carry <good> to <harbour>, the reward and coin an hour, the collateral and the risk as marks) and one press
-// takes it and sends her: the fleet leaves Lisbon, HQ stays, no refusal. The Requests face's door is "Post a contract".
-test.describe('courier contracts (0483, lit)', () => {
-  for (const glass of [
-    { width: 390, height: 844 },
-    { width: 1280, height: 800 },
-  ]) {
-    test(`a contract card takes it in one press, and nothing leaves the glass at ${glass.width}`, async ({ page, request, baseURL }) => {
-      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      test.setTimeout(600_000)
-      await openHq(page, glass.width, glass.height, true, false, true)
-      await expect(page.getByTestId('hq-board')).toHaveAttribute('data-source', 'served', { timeout: 180_000 })
-      await openMoves(page)
-      await expect(page.locator('[data-testid="hq-move"]').first()).toBeVisible({ timeout: 180_000 })
-      await page.getByTestId('hq-filter-contract').click()
-      const card = page.locator('[data-testid="hq-moves"] [data-testid="hq-move"][data-kind="contract"]').first()
-      await expect(card).toBeVisible({ timeout: 180_000 })
-      await expect(card).toHaveAttribute('data-served', 'true')
-      await expect(card).toHaveAttribute('data-act', 'cmd.take_contract')
-      await expect(card.getByTestId('hq-move-risk')).toBeVisible()
-      await expect(card.getByTestId('hq-move-collateral')).toBeVisible()
-      expect(Number(await card.getAttribute('data-per-hour'))).toBeGreaterThan(0)
-      expect(await sideScroll(page), 'the HQ scrolls sideways').toBe(false)
-      if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/contracts-${glass.width}.png`, fullPage: true })
-      const fleet = (await card.getAttribute('data-fleet'))!
-      await card.click()
-      await expect(worker(page, fleet)).not.toHaveAttribute('data-state', 'idle', { timeout: 120_000 })
-      await expect(page).toHaveURL(/\/city/)
-      await expect(page.getByTestId('hq-move-refusal')).toHaveCount(0)
     })
   }
 })
@@ -357,29 +194,22 @@ test.describe('the country race (0484, lit)', () => {
   }
 })
 
-// 0485: A HULL'S ROLE (ship_roles_enabled lit, the board served; the first slot opens at her first hull in this world): the board's role card
-// names the best role for her barca (Guard: nothing she does yet asks another) and one press sets it; her hull's chips, which stand
-// in her fleet's Assign sheet (the fleet rows they stood on are the worker list's now), show it on, and one press there changes it
+// 0485: A HULL'S ROLE (ship_roles_enabled lit; the first slot opens at her first hull in this world): her hull's chips stand in her
+// fleet's Assign sheet (the board's role card went with Best move's fold, owner row 411); one press sets Guard, one more changes it
 // (Fast). Nothing leaves the glass, and every press is 44 px.
 test.describe("a hull's role (0485, lit)", () => {
   for (const glass of [
     { width: 320, height: 640 },
     { width: 1280, height: 800 },
   ]) {
-    test(`the role card and her sheet's chips at ${glass.width}`, async ({ page, request, baseURL }) => {
+    test(`her sheet's role chips at ${glass.width}`, async ({ page, request, baseURL }) => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
       await openHq(page, glass.width, glass.height, true, true, false, false, true)
-      await openMoves(page)
-      const card = page.locator('[data-testid="hq-move"][data-kind="role"]')
-      await expect(card).toBeVisible({ timeout: 180_000 })
-      await expect(card).toHaveAttribute('data-act', 'cmd.set_ship_role')
-      await expect(page.locator('[data-testid="hq-move-role"]')).toHaveAttribute('data-role', 'guard')
-      if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/roles-${glass.width}.png`, fullPage: true })
-      await card.click()
-      await expect(card).toHaveCount(0, { timeout: 60_000 })
       await page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first().click()
       const hull = page.getByTestId('hq-sheet-assign').getByTestId('hq-role-hull').first()
+      await expect(hull.getByTestId('hq-role-set-guard')).toBeVisible({ timeout: 180_000 })
+      await hull.getByTestId('hq-role-set-guard').click()
       await expect(hull).toHaveAttribute('data-role', 'guard', { timeout: 60_000 })
       await expect(hull.getByTestId('hq-role-set-guard')).toHaveAttribute('aria-pressed', 'true')
       await hull.getByTestId('hq-role-set-fast').click()
@@ -406,14 +236,13 @@ for (const glass of [
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     test.setTimeout(600_000)
     await openHq(page, glass.width, glass.height)
-    await openMoves(page)
-    await expect(page.locator('[data-testid="hq-move"]').first()).toBeVisible({ timeout: 180_000 })
+    await expect(page.getByTestId('hq-route-row').first()).toBeVisible({ timeout: 180_000 })
     expect(await sideScroll(page), 'the HQ scrolls sideways').toBe(false)
     // no card, chip or row stands past the glass, and no name is cut
     const out = await page.evaluate((w) => {
       const bad: string[] = []
       for (const el of document.querySelectorAll('[data-testid="hq-company"] *')) {
-        // Best moves' map (2026-12-01) is a chart: what it draws is cut by its own box, which is itself held to the glass here
+        // a small chart cuts what it draws by its own box, which is itself held to the glass here
         if (el.parentElement?.closest('[data-testid="small-chart"]')) continue
         const r = el.getBoundingClientRect()
         if (r.width > 0 && (r.right > w + 1 || r.left < -1)) bad.push(`${el.getAttribute('data-testid') ?? el.tagName} ${Math.round(r.left)}..${Math.round(r.right)}`)

@@ -5,7 +5,7 @@ import { NeedsWatch } from '../../app/NeedsWatch'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useKeptScroll } from '../../app/keptScroll'
-import { BarPlace, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, useWide, type IconName, type LoadStep } from '../../components/ui'
+import { BarPlace, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, type IconName, type LoadStep } from '../../components/ui'
 import { ShellStateContext, useShellState } from '../../app/shellState'
 import { ShellFrame } from '../../app/ShellFrame'
 import { fleetPortCode, housePortCode, whereabouts, whereLine } from '../../domain/fleet'
@@ -23,7 +23,6 @@ import { HqCompany } from './corp/HqCompany'
 import { useMoney } from './corp/money'
 import { useBoard } from './board/useBoard'
 import { HqDesk } from './HqDesk'
-import { MoreMoves } from './board/BestMovePaper'
 import { HqPicture } from './HqPicture'
 import { HqSheet } from '../../app/HqSheet'
 import { RouteSheet } from '../../app/RouteSheet'
@@ -39,7 +38,7 @@ import { openHq, toggleHq, useHqPlace, type HqPlaceId } from '../../app/hqPlace'
 //   1. THE PICTURE   the city's quay (HqPicture.tsx): its doors are the city's places, each with a brass plate and its one figure; her
 //                    fleets moor at the jetty. A door or a berth opens a FOLD DIRECTLY UNDER THE PICTURE, in the page.
 //   2. THE DESK      figures with no boxes (HqDesk.tsx): the hero figure (her coin an hour), her fleets' rows with their income, her rank.
-//   3. ONE PAPER     the best move, its route on a small chart inside it, and the one brass button (board/BestMovePaper.tsx).
+//   3. ONE PAPER     My route: her week's route, one row a fleet (route/MyRoute.tsx; owner row 411 took Best move away).
 // Under them, the company's books (corp/HqCompany.tsx): choices at sea, While away, Storage, Ledger, the race; and the two books' doors.
 // The city's name and flag are the top bar's place (BarPlace): said once, on the bar.
 //
@@ -251,7 +250,6 @@ function CityFrame({ port }: { port: SnapshotPort }) {
   // THE BOARD IS READ ONCE (useBoard: one world.hq_board question) and handed to the desk, the paper and the books; the money once
   const board = useBoard()
   const money = useMoney(board)
-  const wide = useWide()
   const [hqList, setHqList] = useState(false)
   // HQ keeps its place while she is on another tab (app/keptScroll.ts; HQ stands in its own shell, so it asks for itself)
   const [main, setMain] = useState<HTMLElement | null>(null)
@@ -308,12 +306,6 @@ function CityFrame({ port }: { port: SnapshotPort }) {
                 )}
               </nav>
             </FoldArea>
-            )}
-            {/* a phone's More: the board's next moves at the foot of the page (the wide desk has them in its third column, HqDesk.tsx) */}
-            {!wide && (
-              <FoldArea>
-                <MoreMoves board={board} />
-              </FoldArea>
             )}
           </div>
         </div>

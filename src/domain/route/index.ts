@@ -221,3 +221,5 @@ export function skippedWords(
 export { AWAY_MS, awayLand, awayReport, parseSeenMark, routeStuck, seenMark, type AwayLand, type AwayReport, type AwayRoute, type SeenMark } from './away'
 // A launched hull's own fleet (2026-11-23, the roadmap's slice 6): her best route from the harbour it lies in.
 export { bestRouteAt } from './best'
+// Her week's route (owner row 411, the My route card): the lines at each stop, her plan's figures at seen prices, and the job that repeats it.
+export { NO_DEAL, planFigures, repeatJob, stopLines, type KnownPrice, type PlanFigures, type StopDeal } from './weekPlan'

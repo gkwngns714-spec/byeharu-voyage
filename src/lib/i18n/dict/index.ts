@@ -44,6 +44,7 @@ import { townDict } from './town'
 import { tradeDict } from './trade'
 import { uiDict } from './ui'
 import { watchDict } from './watch'
+import { weekDict } from './week'
 import { yardDict } from './yard'
 import { youDict } from './you'
 
@@ -92,6 +93,7 @@ export const DICT = {
   trade: tradeDict,
   ui: uiDict,
   watch: watchDict,
+  week: weekDict,
   yard: yardDict,
   you: youDict,
 } as const

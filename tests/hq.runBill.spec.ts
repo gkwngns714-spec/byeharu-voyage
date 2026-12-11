@@ -11,8 +11,7 @@ import { serveWorldImage } from './worldImage.fixture'
 // At 320 x 640, 390 x 844, 1280 x 800 and 1440 x 900, English, in the corp world with the stored courses lit (a fresh company, one barca
 // at Lisbon). ONE BLOCK says a run wherever HQ says one: the good and its units, Buy (where, each, total), Sell (where, each, total),
 // Upkeep (with its served parts), Profit (and the coin an hour where one is served):
-//   * the Best move's paper, when its move is a trade;
-//   * each trade card of Best moves (More);
+//   (Best move's paper and its cards were two more places: owner row 411 took them away.)
 //   * Assign's foot for the run picked (Sea trade), and for the sale the Best run would take now;
 //   * a fleet's own sheet once she is on the run (in port: her run's quote; under way: her cargo's bill, tests/hq.fleetSheet.spec.ts).
 // THE LAW: every figure drawn is the served one (the block's own data, which is the read's); the price each is the total over the
@@ -95,7 +94,7 @@ function whole(b: Awaited<ReturnType<typeof read>>, where: string) {
 }
 
 for (const size of SIZES)
-  test(`HQ @${size.width}: a run's bill on the paper, a card, Assign (Sea trade, Best run) and her sheet`, async ({ page, request, baseURL }) => {
+  test(`HQ @${size.width}: a run's bill in Assign (Sea trade, Best run) and her sheet`, async ({ page, request, baseURL }) => {
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await corpWorld({ courses: true }))
@@ -103,52 +102,15 @@ for (const size of SIZES)
     await page.goto('city')
     await ready(page)
 
-    // THE PAPER: the board's first move is a trade in this world, and its bill stands under its chart
-    await expect(page.locator('[data-testid="hq-board"][data-paper-source="served"]')).toBeVisible({ timeout: 300_000 })
-    const paper = page.getByTestId('hq-best')
-    await expect(paper.locator('[data-kind="trade"]'), "the corp world's first move is a trade").toBeVisible()
-    const onPaper = await read(paper.getByTestId('hq-best-bill'))
-    whole(onPaper, 'paper')
-    expect(onPaper.said.rate, 'the paper says no coin an hour').toBe(Math.round(onPaper.served.perHour!))
-    // the paper says what the cargo is bought for once, in its bill
-    await expect(paper).not.toContainText('Cost')
-    expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
-    await paper.scrollIntoViewIfNeeded()
-    await page.screenshot({ path: `${OUT}/paper-${size.width}.png` })
-
-    // BEST MOVES: every trade card holds its bill, with the tax and the fees the board serves (0539)
-    await page.getByTestId('hq-moves-more').click()
-    const board = page.getByTestId('hq-moves-all')
-    const cards = board.locator('[data-testid="hq-move"][data-kind="trade"]')
-    await expect(cards.first()).toBeVisible({ timeout: 60_000 })
-    const n = await cards.count()
-    for (let i = 0; i < n; i++) {
-      const onCard = await read(cards.nth(i).getByTestId('hq-move-bill'))
-      whole(onCard, `card ${i}`)
-      expect(onCard.served.profit, 'the card bill profit is not the card profit').toBe(num(await cards.nth(i).getAttribute('data-profit')))
-      const parts = cards.nth(i).getByTestId('run-bill-parts')
-      expect(num(await parts.getAttribute('data-tax'))! + num(await parts.getAttribute('data-fees'))!, 'the tax and the fees are not the upkeep').toBe(onCard.served.upkeep)
-      await expect(parts).toHaveText(/Tax (?:[\d.]+% )?[\d,]+ · Fees [\d,]+/)
-      // 0565: a tax on a profit says its share of it, "Tax 12% 300"
-      if (num(await parts.getAttribute('data-tax'))! > 0 && onCard.served.sale! > onCard.served.buy!) await expect(parts).toHaveText(/Tax [\d.]+% [\d,]+ · /)
-    }
-    // no card stands over another (at 1,280 three columns by the glass's width stood them over each other in HQ's middle column)
-    const over = await cards.evaluateAll((els) => {
-      const r = els.map((e) => e.getBoundingClientRect())
-      const bad: string[] = []
-      for (let a = 0; a < r.length; a++) for (let b = a + 1; b < r.length; b++) if (r[a].left < r[b].right - 1 && r[b].left < r[a].right - 1 && r[a].top < r[b].bottom - 1 && r[b].top < r[a].bottom - 1) bad.push(`${a} over ${b}`)
-      for (const [i, e] of els.entries()) if (e.scrollWidth > e.clientWidth + 1) bad.push(`card ${i} is wider than its box`)
-      return bad
-    })
-    expect(over, 'cards stand over each other').toEqual([])
-    expect(await sideways(page), 'Best moves scrolls sideways').toBe(false)
-    await cards.first().scrollIntoViewIfNeeded()
-    await page.screenshot({ path: `${OUT}/cards-${size.width}.png` })
-
+    // ASSIGN, from her fleet's row (the standing jobs lit in this world): Sea trade, its first run picked
+    const row = page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first()
+    await expect(row).toHaveAttribute('data-state', 'idle', { timeout: 300_000 })
+    await row.click()
     // ASSIGN, SEA TRADE: the foot's bill is the picked option's own figures
-    await cards.first().click()
     const sheet = page.getByTestId('hq-sheet-assign')
     await expect(sheet).toBeVisible({ timeout: 60_000 })
+    await sheet.getByText('Sea trade', { exact: true }).first().click()
+    await sheet.getByTestId('corp-assign-run').first().click({ timeout: 180_000 })
     const quote = sheet.getByTestId('corp-assign-quote')
     await expect(quote).toBeVisible({ timeout: 180_000 })
     const inFoot = await read(quote.getByTestId('run-bill'))

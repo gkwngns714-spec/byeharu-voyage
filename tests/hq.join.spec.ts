@@ -3,22 +3,21 @@ import { readdirSync } from 'node:fs'
 import { ready, reachable } from './appReady.fixture'
 import { assignRunsShown, corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
-import { openMoves } from './hqMoves.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ, JOINED INTO ONE PAGE (2026-11-24; docs/design/hq-corp-2026-11-24.md C1, C3; the join of H1, H2 and 0492's client)
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // THE LAW, at 390 x 844 and 1440 x 900, English:
-//   * THE ORDER (2026-12-03, HQ is a place): the picture and its plates, the hero (net per hour), the paper (the best move), the workers,
+//   * THE ORDER (2026-12-03, HQ is a place): the picture and its plates, the hero (net per hour), the paper (My route), the workers,
 //     Storage, the Ledger;
-//   * EVERYTHING IS SAID ONCE, for a company of one fleet: her fleet's name stands once on the page outside her berth's plate and the
-//     paper's Send (the picture and its one button name her by design); no figure stands in two areas
-//     (the strip, While away, the workers, the best moves, Storage, the Ledger); there is ONE per-hour figure of the company (the
+//   * EVERYTHING IS SAID ONCE, for a company of one fleet: her fleet's name stands once on the page outside her berth's plate (the
+//     picture names her by design; My route names a fleet only for a company of two or more); no figure stands in two areas
+//     (the strip, While away, the workers, My route, Storage, the Ledger); there is ONE per-hour figure of the company (the
 //     strip's), ONE While away, and no second Fleets section; checked while she lies idle and again once she works;
-//   * THE BOARD IS READ ONCE: one world.hq_board request by the time the page stands;
-//   * ASSIGN IS world.actions' ANSWER (0496), asked once for each opening: a card opens it on the card's own run where the server
-//     offers that run; every run is within her purse; the runs stand in the order of the served coin an hour;
+//   * THE RATE IS READ ONCE: one world.company_rate request by the time the page stands (HQ asks world.hq_board no more);
+//   * ASSIGN IS world.actions' ANSWER (0496), asked once for each opening: her fleet's row opens it; every run is within her purse;
+//     the runs stand in the order of the served coin an hour;
 //   * 0492, its switch lit: Assign offers Once / Repeat / a count, and Bring home WHERE THE SERVER OFFERS IT (never at home: the
 //     server offers none there); a run bought away and brought home, once, is taken by the server and her row says "... · Store";
 //   * 0492, its switch dark: the first press that asks for a count is refused in the server's words, the two choices leave the
@@ -31,7 +30,7 @@ const SIZES = [
 const OUT = process.env.HQ_SHOTS ?? 'test-results/hq-join'
 
 /** The areas of the company on HQ, each by its test id. */
-const AREAS = ['hq-bridge', 'hq-away', 'corp-workers', 'hq-board', 'corp-warehouse', 'corp-ledger'] as const
+const AREAS = ['hq-bridge', 'hq-away', 'corp-workers', 'hq-route', 'corp-warehouse', 'corp-ledger'] as const
 
 /** Each area's figures as drawn: every number of three digits or more, its sign and its commas dropped. */
 const figuresByArea = (page: Page) =>
@@ -63,20 +62,16 @@ function repeated(by: Record<string, string[]>): string[] {
 const timesOnPage = (page: Page, word: string) => page.evaluate((w) => document.querySelector<HTMLElement>('[data-testid="city-page"]')!.innerText.split(w).length - 1, word)
 
 async function saidOnce(page: Page, fleetName: string, when: string) {
-  // her berth's plate (the picture) and the paper's one button ("Send Gaivota") name her by design; anywhere else, once
+  // her berth's plate (the picture) names her by design; anywhere else, once
   const named = await page.evaluate((w) => {
     const n = (e: Element | null) => (e ? (e as HTMLElement).innerText.split(w).length - 1 : 0)
     const page = document.querySelector('[data-testid="city-page"]')
-    const by = [...document.querySelectorAll('[data-fleet-picture="quay"], [data-testid="hq-best-go"]')]
+    const by = [...document.querySelectorAll('[data-fleet-picture="quay"]')]
     return n(page) - by.reduce((k, e) => k + n(e), 0)
   }, fleetName)
-  expect(named, `${when}: her fleet's name does not stand exactly once on HQ (her berth and the paper's Send aside)`).toBe(1)
+  expect(named, `${when}: her fleet's name does not stand exactly once on HQ (her berth aside)`).toBe(1)
   expect(repeated(await figuresByArea(page)), `${when}: a figure stands in two areas of HQ`).toEqual([])
-  // (one read of the page: the board's cards may change between two)
-  const perHour = await page.evaluate(() => {
-    const said = (e: Element) => (e as HTMLElement).innerText.split('/ hour').length - 1
-    return said(document.querySelector('[data-testid="city-page"]')!) - [...document.querySelectorAll('[data-testid="hq-move"]')].filter((e) => said(e) > 0).length
-  })
+  const perHour = await timesOnPage(page, '/ hour')
   expect(perHour, `${when}: more than one per-hour figure of the company`).toBeLessThanOrEqual(1)
   expect(await timesOnPage(page, 'While away'), `${when}: While away stands more than once`).toBeLessThanOrEqual(1)
   for (const id of ['hq-fleets', 'hq-fleet', 'hq-job-control', 'hq-move-repeat', 'corp-ledger-rate', 'hq-bridge-purse']) await expect(page.getByTestId(id), `${when}: ${id} is drawn`).toHaveCount(0)
@@ -99,7 +94,7 @@ async function open(page: Page, size: { width: number; height: number }, home: b
   await page.goto('city')
   await ready(page)
   await expect(page.getByTestId('corp-worker-list')).toBeVisible({ timeout: 300_000 })
-  await expect(page.getByTestId('hq-board')).toHaveAttribute('data-source', 'served', { timeout: 180_000 })
+  await expect(page.locator('[data-testid="hq-bridge-rate"][data-per-hour]')).toBeVisible({ timeout: 180_000 })
 }
 
 const fleetRow = (page: Page) => page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first()
@@ -119,32 +114,34 @@ async function pressGo(sheet: Locator): Promise<boolean> {
 }
 
 for (const size of SIZES) {
-  test(`HQ @${size.width}: one order, the board read once, and nothing said twice for a company of one fleet`, async ({ page, request, baseURL }) => {
+  test(`HQ @${size.width}: one order, the rate read once, and nothing said twice for a company of one fleet`, async ({ page, request, baseURL }) => {
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     // every ask the page makes prints one debug line (src/lib/rpc/backend.ts): the board's are counted
     let boardAsks = 0
+    let rateAsks = 0
     let actionAsks = 0
     page.on('console', (m) => {
+      if (m.type() === 'debug' && m.text().includes('world.company_rate(')) rateAsks++
       if (m.type() === 'debug' && m.text().includes('world.hq_board(')) boardAsks++
       if (m.type() === 'debug' && m.text().includes('world.actions(')) actionAsks++
     })
     await open(page, size, false)
-    await expect(page.locator('[data-testid="hq-board"][data-paper-source="served"]')).toBeVisible({ timeout: 180_000 })
     await expect(page.getByTestId('hq-bridge-rate')).toBeVisible({ timeout: 180_000 })
 
     // THE ORDER (C1)
     const tops: number[] = []
-    for (const id of ['city-buildings', 'hq-bridge', 'hq-board', 'corp-workers', 'corp-warehouse', 'corp-ledger']) {
+    for (const id of ['city-buildings', 'hq-bridge', 'hq-route', 'corp-workers', 'corp-warehouse', 'corp-ledger']) {
       const el = page.getByTestId(id)
       await expect(el, `${id} is not on HQ`).toBeVisible({ timeout: 120_000 })
       tops.push((await el.boundingBox())!.y)
     }
     expect(tops, 'the areas are not in the order plates, hero, paper, Workers, Storage, Ledger').toEqual([...tops].sort((a, b) => a - b))
 
-    // THE BOARD IS READ ONCE (world.hq_board: the strip, the moves and the Ledger share the one read)
+    // THE RATE IS READ ONCE (world.company_rate: the strip and the Ledger share the one read), and the board (Best move's) not at all
     await expect(page.getByTestId('corp-ledger')).toBeVisible({ timeout: 120_000 })
-    expect(boardAsks, 'the board was asked more than once to draw HQ').toBe(1)
+    expect(rateAsks, 'the rate was not asked exactly once to draw HQ').toBe(1)
+    expect(boardAsks, 'HQ still asks world.hq_board').toBe(0)
     const fleetName = (await fleetRow(page).getByTestId('corp-worker-name').innerText()).trim()
     expect(fleetName.length).toBeGreaterThan(0)
     await expect(page.locator('[data-testid="corp-worker"][data-kind="fleet"]')).toHaveCount(1)
@@ -153,27 +150,13 @@ for (const size of SIZES) {
     await saidOnce(page, fleetName, 'idle')
     await fullShot(page, `${OUT}/hq-idle-${size.width}.png`, size)
 
-    // she takes the top trade card's run through Assign, and works (the cards are More's, unfolded in place)
-    await openMoves(page)
-    const card = page.locator('[data-testid="hq-moves"] [data-testid="hq-move"][data-kind="trade"][data-act="cmd.issue_lines"]')
-    const cards = await card.count()
-    let assigned = false
-    let opened = 0
-    for (let i = 0; i < cards && !assigned; i++) {
-      await openMoves(page)
-      await card.nth(i).click()
-      opened++
-      const sheet = page.getByTestId('hq-sheet-assign')
-      await expect(sheet).toBeVisible({ timeout: 60_000 })
-      await onARun(sheet)
-      expect(actionAsks, 'Assign did not ask world.actions once for each opening').toBe(opened)
-      assigned = await pressGo(sheet)
-      if (!assigned) {
-        await page.keyboard.press('Escape')
-        await expect(sheet).toHaveCount(0)
-      }
-    }
-    expect(assigned, 'no trade card could be assigned').toBe(true)
+    // she takes a run through Assign (her fleet's row), and works
+    await fleetRow(page).click()
+    const sheet = page.getByTestId('hq-sheet-assign')
+    await expect(sheet).toBeVisible({ timeout: 60_000 })
+    await onARun(sheet)
+    expect(actionAsks, 'Assign did not ask world.actions once for its opening').toBe(1)
+    expect(await pressGo(sheet), 'the run could not be assigned').toBe(true)
     await expect(fleetRow(page)).toHaveAttribute('data-state', 'working', { timeout: 120_000 })
     await expect(page.getByTestId('hq-away'), 'While away does not say what her job did').toBeVisible({ timeout: 120_000 })
     await expect(fleetRow(page).locator('[data-figure="runs"], [data-figure="earned"]'), 'her row repeats While away').toHaveCount(0)
@@ -257,10 +240,7 @@ test("Assign: 0492's switch dark: a count is refused in the server's words, leav
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   await open(page, SIZES[0], false)
-  await openMoves(page)
-  const card = page.locator('[data-testid="hq-moves"] [data-testid="hq-move"][data-kind="trade"][data-act="cmd.issue_lines"]').first()
-  await expect(card).toBeVisible({ timeout: 180_000 })
-  await card.click()
+  await fleetRow(page).click()
   const sheet = page.getByTestId('hq-sheet-assign')
   await onARun(sheet)
   await expect(sheet.getByTestId('corp-assign-sea')).toHaveAttribute('data-home-open', 'true')

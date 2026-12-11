@@ -65,6 +65,7 @@ export const cityDict = defineDict({
     contractSend: 'Post',
     contractCancel: 'Take down',
     contractGiveUp: 'Give up',
+    contractDeliver: 'Deliver',
     contractRoute: '{good} ×{n} → {port}',
     contract_open: 'Open',
     contract_taken: 'Carried',

@@ -105,7 +105,7 @@ for (const size of SIZES)
         await page.goto('city')
         await ready(page)
         await expect(page.getByTestId('city-picture')).toBeVisible({ timeout: 300_000 })
-        await expect(page.getByTestId('hq-board')).not.toHaveAttribute('data-paper-source', 'asking', { timeout: 300_000 })
+        await expect(page.getByTestId('hq-route-fleets')).toBeVisible({ timeout: 300_000 })
         await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
         await expect(page.getByTestId('city-office-city'), 'HQ still draws the City door').toHaveCount(0)
 

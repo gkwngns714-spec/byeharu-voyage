@@ -64,7 +64,7 @@ async function openHq(page: Page, width: number, height: number, world: typeof S
   await serveHqLit(page, { served: true, jobs: true, also: world })
   await page.goto('city')
   await ready(page)
-  await expect(page.getByTestId('hq-board')).toBeVisible({ timeout: WORLD_BOOT_MS })
+  await expect(page.getByTestId('hq-route')).toBeVisible({ timeout: WORLD_BOOT_MS })
   await expect(page.getByTestId('hq-away')).toBeVisible({ timeout: 180_000 })
 }
 

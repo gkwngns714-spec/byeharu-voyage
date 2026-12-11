@@ -3,7 +3,6 @@ import { defineDict } from '../define'
 // The Command desk's faces (src/features/command): Trade (the city's goods and the trip card), City, Invest, Report.
 export const deskDict = defineDict({
   en: {
-    tryAgain: 'Try again',
     // when the quay's prices next move (PricesClock)
     prices: 'Prices',
     investSide: 'Tap Invest to buy shares.',
@@ -234,7 +233,6 @@ export const deskDict = defineDict({
     seaZone: '{zone} · {pairs}',
   },
   ko: {
-    tryAgain: '다시 시도',
     investSide: '투자를 눌러 지분을 사세요.',
     holdings: '지분',
     holdingsFailed: '지분을 못 읽음.',

@@ -4,7 +4,7 @@ import { getLocale } from '../../lib/i18n'
 import { whereabouts } from '../../domain/fleet'
 import { proposeCourse, sailTarget } from '../../domain/passage'
 import { routeOfFleet } from '../../domain/route'
-import { worldRouteLegs, type FleetView, type RouteLeg, type RouteLegAsk } from '../../lib/rpc'
+import { worldRouteLegs, type FleetView, type PlanLine, type RouteLeg, type RouteLegAsk } from '../../lib/rpc'
 import { useSailLegs } from '../../live/useSailLegs'
 import { useServedRead } from '../../live/useServedRead'
 import { useWorld } from '../../live/worldStore'
@@ -63,6 +63,7 @@ interface Draft {
 
 const EMPTY: Draft = { fleetId: null, kept: [], next: null, refusal: null }
 const NO_STOPS: readonly string[] = []
+const NO_LINES: readonly never[] = []
 
 /** The route mode of ONE fleet; null when the chart is not in route mode (the hook is then inert and asks nothing). */
 export function useRouteBuilder(fleet: FleetView | null) {
@@ -179,8 +180,10 @@ export function useRouteBuilder(fleet: FleetView | null) {
    *  by the server like a confirmed one; a shut leg holds Final back and says why, and Undo takes it away. */
   const seed = (fleetId: string, stops: readonly string[]) =>
     setDraft({ fleetId, kept: stopMax !== null ? stops.slice(0, stopMax) : [...stops], next: null, refusal: null })
-  /** Every kept stop, one SAIL line each with its proposed course, queued all or none. True when queued. */
-  const final = async (): Promise<boolean> => {
+  /** Every kept stop, one SAIL line each with its proposed course, queued all or none. True when queued. `atStop[i]`: the lines to run
+   *  at kept stop i once she is there (owner row 411: Buy / Sell per stop, the My route card's plan), queued after its SAIL in the same
+   *  all-or-none send; `before`: the lines she runs where she lies, before the first SAIL. */
+  const final = async (atStop: readonly (readonly PlanLine[])[] = NO_LINES, before: readonly PlanLine[] = NO_LINES): Promise<boolean> => {
     if (!fleet || sending || kept.length === 0 || blocked) return false
     const keptLegs = legs.slice(0, kept.length)
     if (keptLegs.length !== kept.length) return false
@@ -188,7 +191,7 @@ export function useRouteBuilder(fleet: FleetView | null) {
     edit(() => ({ refusal: null }))
     const done = await issueLines(
       fleet.id,
-      keptLegs.map((l) => ({ text: `SAIL ${l.to}`, path: l.path })),
+      [...before, ...keptLegs.flatMap((l, i) => [{ text: `SAIL ${l.to}`, path: l.path }, ...(atStop[i] ?? NO_LINES)])],
     )
     setSending(false)
     if (!done) {

@@ -5,7 +5,7 @@ import { properName, useT, type TKey } from '../../lib/i18n'
 import type { CourierContract, SnapshotPort, StoredGood } from '../../lib/rpc'
 import { fold, foldedMatch } from '../../lib/text'
 import { PortFlag } from '../../live/PortFlag'
-import { cancelContract, failContract, litContracts, postContract, useContractEdits, useCourierContracts } from '../../live/useCourierContracts'
+import { cancelContract, deliverContract, failContract, litContracts, postContract, useContractEdits, useCourierContracts } from '../../live/useCourierContracts'
 import { useStorage } from '../../live/useStorage'
 import { portNameOf, useWorld } from '../../live/worldStore'
 
@@ -13,7 +13,7 @@ import { portNameOf, useWorld } from '../../live/worldStore'
 // POST A CONTRACT (0483, docs/design/roadmap-2026-11-23.md slice 14: "the 'Place a request' verb that nobody used becomes 'Post a contract'").
 // Lit (contracts_enabled), the Requests face's door. Three steps on one page, each a list of marks: a good in her shed here → the harbour
 // it goes to → units, reward, collateral, hours → Post. The server is the gate (cmd.post_contract: her goods here, the harbour's shed, the
-// purse, the hours); a refusal stands under Post in its own words. Taking and delivering are HQ's board cards; HER CONTRACTS (posted and
+// purse, the hours); a refusal stands under Post in its own words. Delivering is her carried contract's own press (below); HER CONTRACTS (posted and
 // carried) stand under the Requests face, each with its one press (take down an open post; give up a carried one).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -174,7 +174,15 @@ export function ContractRows() {
     <div className="mt-4" data-testid="city-contracts">
       <div className="text-t-caption text-ink-faint">{t('city.contractsHeading')}</div>
       {rows.map(({ c, mine }) => {
-        const act = mine === 'posted' && c.status === 'open' ? 'cancel' : mine === 'carried' && c.status === 'taken' ? 'fail' : null
+        // a carried contract she can hand over now (served `state` 'deliver', public.courier_state) is delivered; else it may be given up
+        const act =
+          mine === 'posted' && c.status === 'open'
+            ? 'cancel'
+            : mine === 'carried' && c.status === 'taken'
+              ? c.state === 'deliver'
+                ? 'deliver'
+                : 'fail'
+              : null
         const r = refused[c.id] ?? null
         return (
           <div key={`${mine}:${c.id}`} className="py-1" data-testid={`city-contract-${c.id}`} data-status={c.status} data-mine={mine}>
@@ -199,11 +207,12 @@ export function ContractRows() {
               {act && (
                 <Button
                   className="ml-auto"
-                  onClick={() => void (act === 'cancel' ? cancelContract(c.id) : failContract(c.id))}
+                  variant={act === 'deliver' ? 'primary' : undefined}
+                  onClick={() => void (act === 'cancel' ? cancelContract(c.id) : act === 'deliver' ? deliverContract(c.id) : failContract(c.id))}
                   disabled={pending === c.id}
                   data-testid={`city-contract-${act}`}
                 >
-                  {t(act === 'cancel' ? 'city.contractCancel' : 'city.contractGiveUp')}
+                  {t(act === 'cancel' ? 'city.contractCancel' : act === 'deliver' ? 'city.contractDeliver' : 'city.contractGiveUp')}
                 </Button>
               )}
             </div>

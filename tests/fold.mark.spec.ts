@@ -50,8 +50,8 @@ for (const glass of GLASSES) {
     expect(await page.locator('[data-testid^="city-building-"] svg.fold-mark, [data-testid^="hq-filter-"] svg.fold-mark').count()).toBe(0)
     expect(await page.locator('[data-testid^="city-building-"][data-fold-trigger], [data-testid^="hq-filter-"][data-fold-trigger]').count()).toBe(0)
 
-    // OPEN: press a worker's row, the Invest door, More and the Ledger's Report in turn; the control pressed is open and lit while its fold stands
-    for (const id of ['corp-worker', 'city-office-invest', 'hq-moves-more', 'corp-ledger-open']) {
+    // OPEN: press a worker's row, the Invest door, My route's Plan and the Ledger's Report in turn; the control pressed is open and lit while its fold stands
+    for (const id of ['corp-worker', 'city-office-invest', 'hq-route-plan', 'corp-ledger-open']) {
       const trigger = page.getByTestId(id).first()
       if ((await trigger.count()) === 0 || !(await trigger.isEnabled())) continue
       await trigger.scrollIntoViewIfNeeded()

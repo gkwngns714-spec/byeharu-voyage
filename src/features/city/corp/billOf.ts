@@ -1,4 +1,4 @@
-import type { BestSale, FleetHoldRow, HqMove, WorkerAction as ServedAction } from '../../../lib/rpc'
+import type { FleetHoldRow, WorkerAction as ServedAction } from '../../../lib/rpc'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A RUN'S BILL, AS DATA (owner, 2026-12-07: "when best run, or sea trade, i need to see what i buy, what i sell, how much price,
@@ -71,52 +71,6 @@ export function billOfOption(o: ServedAction, perHour: number | null = o.per_hou
     fees: null,
     profit: sells ? o.net : null,
     perHour: sells ? perHour : null,
-  }
-}
-
-/** A trade card of the served board (0480, its costs 0539). Any other kind is no bill. */
-export function billOfMove(m: HqMove): Bill | null {
-  if (m.kind !== 'trade' || !m.needs.good) return null
-  const units = m.needs.units ?? null
-  const buy = m.needs.cost ?? null
-  const costs = m.costs ?? null
-  // a card whose good is her cargo (sold, not bought) names no harbour of purchase: its plan's `buy_at` is null
-  const plan = m.act.rpc === 'cmd.issue_lines' ? m.act.args.plan : null
-  return {
-    good: m.needs.good,
-    units,
-    buyAt: plan ? plan.buy_at : m.at,
-    buy,
-    buyEach: eachOf(buy, units),
-    sellAt: m.needs.to ?? null,
-    sale: costs?.sale ?? null,
-    saleEach: eachOf(costs?.sale, units),
-    upkeep: costs?.upkeep ?? null,
-    tax: costs?.tax ?? null,
-    fees: costs?.fees ?? null,
-    profit: m.profit,
-    perHour: m.score,
-  }
-}
-
-/** A served best sale from where she lies (world.best_sales, 0348): it serves the buy and the profit, no sale and no upkeep. */
-export function billOfSale(sale: BestSale, at: string): Bill {
-  const units = sale.units
-  const buy = sale.cost ?? null
-  return {
-    good: sale.good,
-    units,
-    buyAt: sale.basis === 'on_board' ? null : at,
-    buy,
-    buyEach: eachOf(buy, units),
-    sellAt: sale.port,
-    sale: null,
-    saleEach: null,
-    upkeep: null,
-    tax: null,
-    fees: null,
-    profit: sale.profit,
-    perHour: null,
   }
 }
 

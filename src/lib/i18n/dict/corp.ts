@@ -94,9 +94,7 @@ export const corpDict = defineDict({
     atSea: 'At sea',
     arrivesIn: 'arrives in {t}',
     wagesDay: 'Wages',
-    movesMap: 'Best moves map',
     fleetMap: 'Course map',
-    markOf: 'Harbour {n}',
     noLines: 'Nothing yet',
     // 0518 to 0535: rounds (combat, expedition), their log, wrecks and artifacts
     action: 'Action',

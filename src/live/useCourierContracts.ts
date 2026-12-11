@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import {
   cmdCancelContract,
+  cmdDeliverContract,
   cmdFailContract,
   cmdPostContract,
   worldCourierContracts,
@@ -14,8 +15,10 @@ import { useWorld } from './worldStore'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // COURIER CONTRACTS (0483, docs/design/roadmap-2026-11-23.md slice 14) — world.courier_contracts(): the contracts she posted and those she
 // carries. ONE READ, asked when the Requests face opens, when one of her fleets acts (a new version) and after a press here; never on the
-// beat. Dark it answers {on: false} after one knob read, kept a minute. Taking and delivering are HQ's board cards (servedPress.ts); the
-// three doors here (post, cancel, give up) re-ask the read, and a refusal stands where it was pressed.
+// beat. Dark it answers {on: false} after one knob read, kept a minute. The four doors here (post, cancel, give up, deliver) re-ask the
+// read, and a refusal stands where it was pressed. Delivering was HQ's board card until owner row 411 took Best move and its fold away
+// (2026-12-11): it is her carried contract's own press now, so no contract she carries is left without its door. Taking one had no
+// other door than that fold, and has none now (reported to the lead for the owner).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 const DARK_MS = 60_000
@@ -66,6 +69,11 @@ export function cancelContract(id: string): Promise<boolean> {
 /** Give up a contract she carries. */
 export function failContract(id: string): Promise<boolean> {
   return press(id, () => cmdFailContract(id))
+}
+
+/** Deliver a contract she carries, her fleet lying at its harbour with the goods (the server's rule: cmd.deliver_contract, 0483). */
+export function deliverContract(id: string): Promise<boolean> {
+  return press(id, () => cmdDeliverContract(id))
 }
 
 /** The read, lit for her company; else null (dark, signed out, a merchant, unread). */
