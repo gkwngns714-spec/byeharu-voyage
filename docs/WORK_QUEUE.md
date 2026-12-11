@@ -4,6 +4,15 @@
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
 
+**HAND-OFF 2026-12-11 ~18:30 KST (owner: "push and we will continue ... on a diff computer"). PROD HEAD 0572. Remaster row 413, plan docs/design/remaster-2026-12-11/PLAN.md, page https://claude.ai/artifact/VpPb1ohStt2BryQPnCqZ6P.**
+LIVE: 0570 map squares (DARK, `map_squares_on` false), 0571 quest read, 0572 weekly prices (LIT 07:37 UTC by the owner; +30 clean), raids on companies OFF (owner). Client merged: #981 launch list, #982 founding map, #983 quest bar, #984 My route (Best move gone), #985 CI hidden skips, #986 squares client, #988 main-red fixes (11 of 15).
+OPEN, resume on the next computer (background agents on PC 디폴리스 do not carry over):
+1. #989 (auto-merge): quest line into the top bar on wide/short screens; fixes trade.port, map.marks, map.landfall. Check it merged, then check ONE main Acceptance run; fix what is still red (top of queue).
+2. #987 0573 (R0b, squares become the one rule, dark): read its PR body; when green run its PROD CHECKS, then ~/bin/bv-deploy.sh 987. Light `map_squares_on` only after it lands (owner approved the squares; lighting is his switch, he asked for it: light after +checks, then after-check scripts/ops/harness/map-squares/after-check.sql).
+3. Still to build for the 22 Dec launch: the launch-day fresh world (every company restarts; owner approved), quest steps 5/11/12 into public.quest_chain() now that R2 is in, drop world.hq_board + its builders + 12 proofs.
+4. Then R3 (open a square: coins + Trading level), R4 friends' weekly ranking, R5 feel/speed, R6 friends play it.
+Worktrees on PC 디폴리스 only (~/dev/wt-*): clean after their PRs merge, unlink node_modules first.
+
 **2026-12-11, MAIN RED (top):** #985 merged (acceptance counts launch-list skips as hidden; #981 reds gone). Main run 48732532598 still has 15 real failures from #982 (Shipyard word, FoundingMap cut text, label overlaps, country pick moves paper 380 px), #984 (duplication, WeekPlan imports features/map) and untraced map/trade/cargo specs. Fixer builder on it.
 
 **2026-12-11 07:37 UTC, OWNER LIT ("on now, raids off"):** `week_prices_enabled` true (first list turned 07:37:00, 159,766 rows listed, week open; drift 30 min: 0 failed, mean 3.5 s, max 13.5 s); `raid_companies_enabled` false. Gate before: OK (beat 99 ms, 1,048 MB). +30 after-checks CLEAN (08:07 UTC): list standing (159,766 listed, one open week), drift 30 runs 0 failed mean 3.3 s; gate OK beat 79 ms; raid check: arrivals beat avg 0.09 s p95 0.26 s, its one 'failed' run was the 08:07 run still running at read time (earlier 05:00/06:07/06:24 cancels = deploys). Note: raid/after-check.sh needs BV_REPO=$HOME/byeharu-voyage on this PC. Rollback: set either key back.
