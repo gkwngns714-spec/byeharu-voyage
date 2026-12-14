@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { ready, reachable } from './appReady.fixture'
+import { ready, reachable, openMore } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 // THE FIRST-RUN WELCOME (src/app/WelcomeCard.tsx; P0 of docs/design/playable-2026-11-22.md). A fresh company that has never traded
@@ -24,6 +24,7 @@ test('a new company is welcomed once: who, the goal, the first press; Start clos
   // the goal: the goal card's own line, and a ring that says the same to a screen reader
   await expect(card.getByTestId('welcome-goal')).toHaveText('Second ship · materials 0 / 4', { timeout: 60_000 })
   await expect(card.getByTestId('welcome-bar').getByRole('meter')).toHaveAttribute('aria-label', 'Second ship · materials 0 / 4')
+  await openMore(page)
   await expect(page.getByTestId('goal-second-ship')).toHaveText('Second ship · materials 0 / 4')
   await expect(card.getByTestId('welcome-first')).toHaveText('First: pick a good, then press Buy & sell.')
   // an overlay: out of the flow (fixed), and the page does not scroll sideways
@@ -36,6 +37,7 @@ test('a new company is welcomed once: who, the goal, the first press; Start clos
   expect(await page.evaluate(() => localStorage.getItem('bv:welcome-seen'))).toBe('1')
   await page.reload()
   await ready(page)
+  await openMore(page)
   await expect(page.getByTestId('goal-card')).toBeVisible({ timeout: 120_000 })
   await expect(page.getByTestId('welcome-card')).toHaveCount(0)
 })
@@ -64,6 +66,7 @@ for (const glass of [
       await expect(card).toBeVisible({ timeout: 120_000 })
       await expect(card.getByTestId('welcome-who')).toHaveText(/^Your trading house · Lisbon, 1[5-6]\d\d$/)
       // the goal stays: the goal card's own line, with its bar
+      await openMore(page)
       const goal = await page.getByTestId('goal-second-ship').innerText()
       await expect(card.getByTestId('welcome-goal')).toHaveText(goal)
       await expect(card.getByTestId('welcome-bar').getByRole('meter')).toHaveAttribute('aria-label', goal)

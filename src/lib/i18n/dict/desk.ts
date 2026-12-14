@@ -4,7 +4,7 @@ import { defineDict } from '../define'
 export const deskDict = defineDict({
   en: {
     // when the quay's prices next move (PricesClock)
-    prices: 'Prices',
+    prices: 'New prices in',
     investSide: 'Tap Invest to buy shares.',
     holdings: 'Shares',
     holdingsFailed: 'Shares not loaded.',

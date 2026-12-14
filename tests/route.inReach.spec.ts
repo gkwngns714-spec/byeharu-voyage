@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { ready, reachable } from './appReady.fixture'
+import { ready, reachable, openMore } from './appReady.fixture'
 import { openGood } from './deskMap.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
@@ -207,6 +207,7 @@ for (const run of RUNS) {
         await expect(strip).toBeVisible({ timeout: 60_000 })
         await expect.poll(async () => (await page.getByTestId('trade-status-route').count()) > 0, { timeout: 60_000 }).toBe(true)
       }
+      await openMore(page)
       await expect(page.getByTestId('route-row')).toContainText(run.lang === 'ko' ? '항로 ·' : 'Route ·', { timeout: 60_000 })
       expect(await noSideways(page)).toBe(true)
       await page.screenshot({ path: `${OUT}/trade-on-route-${tag}.png` })

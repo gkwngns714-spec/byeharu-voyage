@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { ready, reachable } from './appReady.fixture'
+import { openMore, ready, reachable, settled } from './appReady.fixture'
 import { shown } from '../src/app/launchList'
 
 // THE GOAL CARD (remaster S6, src/features/command/GoalCard.tsx): one line on the Trade screen with the next Title and the
@@ -33,18 +33,27 @@ for (const size of SIZES) {
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await page.goto('command')
-      // the card's place exists from the first paint: the hold, then the card, at one height and one top edge
-      const hold = page.locator('[data-testid="goal-card-hold"], [data-testid="goal-card"]').first()
+      // the status place exists from the first paint (buysell/TradeStrips.tsx: ONE strip stands over the More row): the hold, then the
+      // goal card or, when the first voyage or a world event outranks it, that strip, at one top edge and one height once the goods stand. The goal card
+      // itself then stands behind More, still at its 44-px height.
+      const slot = page.getByTestId('trade-strip')
       await ready(page)
-      await expect(hold).toBeVisible({ timeout: 120_000 })
-      // whichever stood first (the hold while the read is out, or the card if it had landed) is the box to keep
-      const first = await box(page, '[data-testid="goal-card-hold"], [data-testid="goal-card"]')
+      await expect(slot).toBeVisible({ timeout: 120_000 })
+      const edge = async () => {
+        const b = await slot.boundingBox()
+        return { y: b!.y, h: b!.height }
+      }
+      // (on a phone the strip stands under the goods, so the goods land first)
+      await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
+      await settled(page.getByTestId('desk-trade'))
+      const first = await edge()
+      await page.waitForTimeout(4000)
+      expect(await edge(), 'the strip moved when the reads landed').toEqual(first)
+      await openMore(page)
       const card = page.getByTestId('goal-card')
       await expect(card).toBeVisible({ timeout: 120_000 })
-      await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
       const loaded = await box(page, '[data-testid="goal-card"]')
       expect(loaded!.h, 'the card is not a fixed two-line height').toBe(44)
-      expect(loaded, 'the card moved when the read landed').toEqual(first)
 
       // the card's text, read before the press
       const text = (await card.innerText()).replace(/\s+/g, ' ')
