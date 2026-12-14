@@ -35,3 +35,4 @@ scripts/db/.proof-courses.json
 
 # The ops harness's working data (prod-state exports, sim worlds). Never commit it.
 .arrwork/
+!public/icons/*.png

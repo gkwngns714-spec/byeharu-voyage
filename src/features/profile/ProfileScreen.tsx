@@ -13,6 +13,8 @@ import { properName, useLocale, useT } from '../../lib/i18n'
 import { RenameCompany } from './RenameCompany'
 import { RestartCompany } from './RestartCompany'
 import { SignOutPress } from '../../app/SignOutPress'
+import { ChangePassword } from './ChangePassword'
+import { ReportProblem } from '../support/ReportProblem'
 
 // THE ACCOUNT (redrawn 2026-12-04 in the port's language): the company's line (its flag, its name in the name face, its country
 // and founding day, and the one rename), the country, and beside them the language, the sign-in and the restart. Blocks of the
@@ -88,6 +90,14 @@ export function ProfileScreen() {
                 />
               )}
             </DeskBlock>
+
+            {authMode === 'cloud' && (
+              <DeskBlock data-testid="profile-password">
+                <ChangePassword />
+              </DeskBlock>
+            )}
+
+            <ReportProblem />
 
             {player?.restart && <RestartCompany name={player.company_name} card={player.restart} />}
           </>

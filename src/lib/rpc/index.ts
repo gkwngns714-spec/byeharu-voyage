@@ -204,6 +204,7 @@ import type {
   LandDone,
   FleetRenamed,
   CompanyRenamed,
+  ProblemReported,
   CompanyRestarted,
   HqOpenView,
   HqOpened,
@@ -1458,6 +1459,11 @@ export function cmdLandRepeat(on: boolean): Promise<RpcResult<LandDone>> {
  *  first rename is free and a later one is refused in plain words until the owner decides the payment. */
 export function cmdRenameCompany(name: string): Promise<RpcResult<CompanyRenamed>> {
   return call<CompanyRenamed>('cmdRenameCompany', [name])
+}
+
+/** Report a problem (0575), signed in or out: the text, and an optional name and email. The rate limit and the words of a refusal are the server's. */
+export function cmdReportProblem(text: string, name: string | null, email: string | null): Promise<RpcResult<ProblemReported>> {
+  return call<ProblemReported>('cmdReportProblem', [text, name, email])
 }
 
 /** What opening your next HQ in a city asks, and why not now (0512). */

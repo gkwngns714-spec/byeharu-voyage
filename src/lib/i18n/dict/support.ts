@@ -1,0 +1,22 @@
+import { defineDict } from '../define'
+
+// Support (src/features/support): report a problem (Account, and the sign-in screen) and the password. English only for now (owner 2026-11-24).
+export const supportDict = defineDict({
+  en: {
+    report: 'Report a problem',
+    reportWhat: 'What went wrong?',
+    reportName: 'Name (optional)',
+    reportEmail: 'Email (optional)',
+    reportSend: 'Send',
+    reportSent: 'Sent. Thank you.',
+    // the sign-in screen: there is no email sender, so a forgotten password is a report and the owner resets it by hand
+    forgot: 'Forgot your password? Report it below and it will be reset by hand.',
+    password: 'Change password',
+    passwordNew: 'New password',
+    passwordAgain: 'New password again',
+    passwordSave: 'Save',
+    passwordShort: 'Use 6 characters or more.',
+    passwordDiffer: 'The two do not match.',
+    passwordDone: 'Password changed.',
+  },  ko: {},
+})
