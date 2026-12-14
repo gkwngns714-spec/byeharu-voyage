@@ -15,14 +15,15 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 test.use({ locale: 'en-US', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })
 
+// The default cap stands (no knob is touched): after the first list one Lisbon row's listed price is set a quarter under the live
+// expression, so the second list moves it +33% (inside 10-60%); every other pair moves 0.
 const NEWS_WORLD = `
   update public.world_config set value = 'true'::jsonb where key = 'week_prices_enabled';
-  update public.world_config set value = '100000'::jsonb where key = 'week_news_cap_pct';
   select public.week_turn(now() - interval '7 days');
-  update public.port_goods pg set stock = 1, drift = pg.drift + 0.5
+  update public.port_goods pg set list_mid = pg.list_mid * 0.75
    where pg.port_id = (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR')
-     and pg.good_id in (select x.good_id from public.port_goods x
-                         where x.port_id = pg.port_id and public.port_offers(x.port_id, x.good_id) order by x.good_id limit 3);
+     and pg.good_id = (select x.good_id from public.port_goods x
+                        where x.port_id = pg.port_id and public.port_offers(x.port_id, x.good_id) and x.stock > 0 order by x.good_id limit 1);
   select public.week_turn(now());`
 
 const sideways = (page: import('@playwright/test').Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
@@ -40,7 +41,7 @@ test('HQ tells the week\'s news; Trade tells the one at its city; the week-end c
   const lines = card.getByTestId('week-news-line')
   await expect(lines.first()).toBeVisible({ timeout: 120_000 })
   expect(await lines.count()).toBeLessThanOrEqual(2)
-  await expect(lines.first()).toContainText(/(dear|cheap) in Lisbon \([+-]\d+%\)/)
+  await expect(lines.first()).toContainText(/dear in Lisbon \(\+33%\)/)   // inside the 60% cap, the one rule
   expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
 
   // THE WEEK-END CARD: last week's plan, kept on this device, over this week's turn
