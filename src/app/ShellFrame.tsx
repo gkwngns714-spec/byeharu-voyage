@@ -6,6 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { Find } from './Find'
 import { NavBar } from './NavBar'
 import { QuestBar } from './QuestBar'
+import { useQuestInBar } from './questPlace'
 import { TopBar } from './TopBar'
 
 // THE SHELL'S FRAME — the one spelling of "status strip, page, nav" (2026-11-11, the remaster's S9).
@@ -41,6 +42,8 @@ export function ShellFrame({
   const { pathname } = useLocation()
   // the top bar's place slot, handed to every screen under it (BarPlace, Sheet)
   const [place, setPlace] = useState<HTMLElement | null>(null)
+  // the quest line's one place (questPlace.ts): in the top bar, or above the tab bar
+  const questInBar = useQuestInBar()
   return (
     <BarPlaceContext.Provider value={place}>
     <div className={`bv-sea text-ink ${shellFrameClass()}`} {...rest}>
@@ -60,15 +63,16 @@ export function ShellFrame({
       <div className={shellColumnClass()}>
         {/* The persistent game chrome: a 32-px STATUS STRIP — the purse, the clocks, and the market countdown on a trade screen
             (TopBar.tsx carries what it dropped and why). */}
-        <TopBar placeRef={setPlace} />
+        <TopBar placeRef={setPlace} quest={nav && questInBar} />
         {/* THE PAGE, and its net: a screen that throws is a plain refusal HERE, with the bar above and the nav beside it still
             alive (ErrorBoundary.tsx). Another tab pressed clears it (`resetKey`). */}
         <div id="page" tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none" data-shell-page="">
           <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
         </div>
-        {/* THE QUEST BAR (0571, the guided first week): the column's foot, so on a phone it stands just above the tab bar, and
-            beside the rail it closes the page. Only where there is a nav to point along (not the register door). */}
-        {nav && <QuestBar />}
+        {/* THE QUEST BAR (0571, the guided first week): the column's foot, so on a phone held upright it stands just above the tab
+            bar; beside the rail and on a phone on its side it stands in the top bar instead (questPlace.ts). Only
+            where there is a nav to point along (not the register door). */}
+        {nav && !questInBar && <QuestBar />}
       </div>
       {nav && (
         <div className={railSlotClass()} data-testid={navTestId}>
