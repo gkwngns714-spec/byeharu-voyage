@@ -18,7 +18,6 @@ const LIT = [
   'regard_enabled',
   'levels_bite',
   'land_enabled',
-  'hq_board_enabled',
   'fleet_jobs_enabled',
 ]
 

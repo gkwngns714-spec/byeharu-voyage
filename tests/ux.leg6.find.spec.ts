@@ -30,7 +30,7 @@ const SHOTS = 'test-results/ux-leg6'
 const BUYABLE = '[data-testid="trade-good"][data-buy]'
 
 async function world(page: Page, to: string) {
-  await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
+  await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
   await page.goto(to)
   await ready(page)
 }

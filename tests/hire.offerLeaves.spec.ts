@@ -23,7 +23,7 @@ const sideScroll = (page: Page) =>
 test('the Inn on HQ → hire: her tile leaves the room', async ({ page, request, baseURL }) => {
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
-  await serveHqLit(page, { served: true })
+  await serveHqLit(page)
   await page.goto('city')
   // The room turns over on the quarter hour (0119): a press across the edge is refused E_NOT_IN_THE_ROOM (captains.roster.spec.ts).
   await ready(page, { quietMs: 60_000 })

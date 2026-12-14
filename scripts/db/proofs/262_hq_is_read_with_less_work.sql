@@ -2,27 +2,23 @@
 -- PROOF 262 - HQ IS READ WITH LESS WORK  (migration 0559; docs/dev-log/2026-12-07-hq-fast.md)
 --
 --   A company where a new house founds (Lisbon), manned, with a planted history of every kind public.player_progress reads; the switches as prod
---   has them; the board's clock and world.best_sales' clock off. The calls are counted with pg_stat_xact_user_functions (this transaction alone).
+--   has them. The calls are counted with pg_stat_xact_user_functions (this transaction alone).
 --   Its own company; rolled back by proof.mjs.
 --
--- @pass HF_LINES     one HQ read draws its trade cards and asks public.sale_lines once a card (twice before 0559), each card with its lines
 -- @pass HF_RULE      public.sea_judge asks the rule (public.sea_refusal) once a sea, shut or open, with floors and without; with no floor its answer is the rule's own, to the letter
 -- @pass HF_PROGRESS  public.player_progress says the planted figures (turnover, given, a mayor's day, the ports, the miles) and what five separate reads of her rows say
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 do $p$
 declare
   c_uid constant uuid := '00000000-0559-4000-8000-0000000002a1';
-  v_a uuid; v_fa uuid; v_ev uuid; v_def text; v_b jsonb; v_kc int; v_c0 bigint; v_c1 bigint; v_j0 bigint; v_j1 bigint; v_n int; v_shut int; v_p jsonb;
+  v_a uuid; v_fa uuid; v_ev uuid;  v_c0 bigint; v_c1 bigint; v_j0 bigint; v_j1 bigint; v_n int; v_shut int; v_p jsonb;
   v_turn numeric; v_given numeric; v_ports int; v_nm numeric; v_md int;
   fn_calls constant text := $q$select coalesce(sum(f.calls), 0) from pg_stat_xact_user_functions f where f.schemaname = 'public' and f.funcname = $1$q$;
 begin
   perform set_config('track_functions', 'all', true);
   update public.world_config set value = 'true'::jsonb
-   where key in ('sea_conditions_bite', 'sea_courses_enabled', 'hq_board_enabled', 'fleet_jobs_enabled', 'levels_bite', 'jobs_wait_enabled');
+   where key in ('sea_conditions_bite', 'sea_courses_enabled', 'fleet_jobs_enabled', 'levels_bite', 'jobs_wait_enabled');
   update public.world_config set value = '1'::jsonb where key = 'seas_open_rung';
-  update public.world_config set value = '3600000'::jsonb where key = 'hq_board_budget_ms';
-  v_def := replace(pg_get_functiondef('world.best_sales(uuid,uuid)'::regprocedure), E'\r', '');
-  execute replace(v_def, $b$c_budget  constant interval := interval '2.5 seconds';$b$, $b$c_budget  constant interval := interval '1 hour';$b$);
   v_a := public.new_house(c_uid, 'Casa Menos 262', 'PRT');
   select f.id into v_fa from public.fleets f where f.player_id = v_a;
   update public.ships s set crew = c.crew_required from public.ship_classes c where c.id = s.class_id and s.fleet_id = v_fa;
@@ -39,17 +35,6 @@ begin
   perform public.emit_event(v_a, 'MAYOR_DAY', '{}'::jsonb);
   perform cmd.assume_identity(c_uid);
   perform world.fleets();
-
-  -- HF_LINES
-  execute fn_calls into v_c0 using 'sale_lines';
-  v_b := public.hq_board_for(v_a);
-  execute fn_calls into v_c1 using 'sale_lines';
-  select count(*) into v_kc from jsonb_array_elements(v_b->'moves') m where m->>'kind' = 'trade';
-  if v_kc < 1 or v_c1 - v_c0 <> v_kc
-     or exists (select 1 from jsonb_array_elements(v_b->'moves') m where m->>'kind' = 'trade' and jsonb_typeof(m #> '{act,args,lines}') is distinct from 'array') then
-    raise exception 'HF_LINES: % trade cards, public.sale_lines asked % times, or a card without its lines: %', v_kc, v_c1 - v_c0, left((v_b->'moves')::text, 900);
-  end if;
-  raise notice 'PASS: HF_LINES — % trade cards, each with its lines; public.sale_lines asked % times', v_kc, v_c1 - v_c0;
 
   -- HF_RULE: every sea alone, with floors (title 3, hull 20; lying in a sea of rank 2, home rank 1) and with none
   select count(*) into v_n from public.sea_zones;

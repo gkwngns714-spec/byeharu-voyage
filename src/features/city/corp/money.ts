@@ -11,7 +11,7 @@ import type { Board } from '../board/useBoard'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // ONE reading, which the desk's hero figure and the Ledger's lines both draw, so they never disagree:
-//   hour    the board's served rate (0493, `world.hq_board().rate`: her ledger's last 24 hours over 24) with its running lines;
+//   hour    the board's served rate (0493, `world.company_rate()`: her ledger's last 24 hours over 24) with its running lines;
 //   today   otherwise (the board dark, or a server that serves no lines): `world.report('day')`, today's ledger by section, which is the
 //           same ledger History lists, summed by the server. Its net is the Report's served total.
 // Nothing is divided or ranked here.

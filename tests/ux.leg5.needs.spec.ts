@@ -154,7 +154,7 @@ async function open(page: Page, route: string, also: { name: string; sql: string
     const key = Object.keys(localStorage).find((k) => k.startsWith('bv:last-seen:'))
     if (key) localStorage.setItem(key, m)
   })
-  await serveHqLit(page, { served: true, jobs: true, also })
+  await serveHqLit(page, { jobs: true, also })
   await page.goto(route)
   await ready(page)
 }

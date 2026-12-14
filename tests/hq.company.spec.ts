@@ -7,7 +7,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // showing your incomes, your labor force, your captains at hand, your idle ships, crews etc. - so that i can assign them").
 //
 // The per-hour press opens ONE page over HQ: Money (the plus lines under Income, the minus ones under Costs, then the server's Total),
-// Workers (HQ's own list), Captains (the You screen's roster) and Ships (a line a fleet, a row a ship). The world: the board served, the
+// Workers (HQ's own list), Captains (the You screen's roster) and Ships (a line a fleet, a row a ship). The world: the
 // jobs and the Land lit, and every new company handed a day of ledger rows (a sale, a dividend, wages, a tow, one investment); a probe
 // row squares her purse. No row in 24 hours: the spec's second test.
 //   - the blocks stand in the owner's order (Money, Workers, Captains, Ships; from 1,024 px Money left, Captains and Ships right,
@@ -20,8 +20,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 const DAY = `
-  update public.world_config set value = 'true'::jsonb where key in ('hq_board_enabled', 'fleet_jobs_enabled', 'land_enabled');
-  update public.world_config set value = to_jsonb(0) where key = 'hq_board_fleets';
+  update public.world_config set value = 'true'::jsonb where key in ('fleet_jobs_enabled', 'land_enabled');
   create function public.spec_company_day() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
   begin
     if not new.is_npc then
@@ -38,8 +37,7 @@ const DAY = `
   create trigger spec_company_day after insert on public.players for each row execute function public.spec_company_day();`
 
 const EMPTY_DAY = `
-  update public.world_config set value = 'true'::jsonb where key in ('hq_board_enabled', 'fleet_jobs_enabled', 'land_enabled');
-  update public.world_config set value = to_jsonb(0) where key = 'hq_board_fleets';
+  update public.world_config set value = 'true'::jsonb where key in ('fleet_jobs_enabled', 'land_enabled');
   create function public.spec_company_day() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
   begin
     if not new.is_npc then

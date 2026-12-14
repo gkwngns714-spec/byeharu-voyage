@@ -15,7 +15,7 @@ import { serveWorldImage } from './worldImage.fixture'
 //     picture names her by design; My route names a fleet only for a company of two or more); no figure stands in two areas
 //     (the strip, While away, the workers, My route, Storage, the Ledger); there is ONE per-hour figure of the company (the
 //     strip's), ONE While away, and no second Fleets section; checked while she lies idle and again once she works;
-//   * THE RATE IS READ ONCE: one world.company_rate request by the time the page stands (HQ asks world.hq_board no more);
+//   * THE RATE IS READ ONCE: one world.company_rate request by the time the page stands;
 //   * ASSIGN IS world.actions' ANSWER (0496), asked once for each opening: her fleet's row opens it; every run is within her purse;
 //     the runs stand in the order of the served coin an hour;
 //   * 0492, its switch lit: Assign offers Once / Repeat / a count, and Bring home WHERE THE SERVER OFFERS IT (never at home: the
@@ -117,13 +117,11 @@ for (const size of SIZES) {
   test(`HQ @${size.width}: one order, the rate read once, and nothing said twice for a company of one fleet`, async ({ page, request, baseURL }) => {
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-    // every ask the page makes prints one debug line (src/lib/rpc/backend.ts): the board's are counted
-    let boardAsks = 0
+    // every ask the page makes prints one debug line (src/lib/rpc/backend.ts): the rate's are counted
     let rateAsks = 0
     let actionAsks = 0
     page.on('console', (m) => {
       if (m.type() === 'debug' && m.text().includes('world.company_rate(')) rateAsks++
-      if (m.type() === 'debug' && m.text().includes('world.hq_board(')) boardAsks++
       if (m.type() === 'debug' && m.text().includes('world.actions(')) actionAsks++
     })
     await open(page, size, false)
@@ -138,10 +136,9 @@ for (const size of SIZES) {
     }
     expect(tops, 'the areas are not in the order plates, hero, paper, Workers, Storage, Ledger').toEqual([...tops].sort((a, b) => a - b))
 
-    // THE RATE IS READ ONCE (world.company_rate: the strip and the Ledger share the one read), and the board (Best move's) not at all
+    // THE RATE IS READ ONCE (world.company_rate: the strip and the Ledger share the one read)
     await expect(page.getByTestId('corp-ledger')).toBeVisible({ timeout: 120_000 })
     expect(rateAsks, 'the rate was not asked exactly once to draw HQ').toBe(1)
-    expect(boardAsks, 'HQ still asks world.hq_board').toBe(0)
     const fleetName = (await fleetRow(page).getByTestId('corp-worker-name').innerText()).trim()
     expect(fleetName.length).toBeGreaterThan(0)
     await expect(page.locator('[data-testid="corp-worker"][data-kind="fleet"]')).toHaveCount(1)

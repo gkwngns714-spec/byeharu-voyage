@@ -61,7 +61,7 @@ const HAUL = seed(
 
 async function openHq(page: Page, width: number, height: number, world: typeof SALES) {
   await page.setViewportSize({ width, height })
-  await serveHqLit(page, { served: true, jobs: true, also: world })
+  await serveHqLit(page, { jobs: true, also: world })
   await page.goto('city')
   await ready(page)
   await expect(page.getByTestId('hq-route')).toBeVisible({ timeout: WORLD_BOOT_MS })

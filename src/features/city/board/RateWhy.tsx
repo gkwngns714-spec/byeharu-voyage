@@ -8,7 +8,7 @@ import type { Board } from './useBoard'
 import type { Money } from '../corp/money'
 
 // THE RATE SAYS WHY (owner, 2026-11-24: "i am -19.649 / hour. it should say why"; then "why investing causes les money? wtf?").
-// 0493's one authority (public.company_rate_for, served as world.hq_board().rate) groups her last 24 hours of ledger into plain lines.
+// 0493's one authority (public.company_rate_for, served by world.company_rate) groups her last 24 hours of ledger into plain lines.
 // The headline is her RUNNING income and costs only; a purchase made once (investing, a hull, hiring) stands under it in a neutral
 // tone, never as an hourly loss. Under the figure: one fixed-height line naming the biggest causes (the server's `top`). A press on
 // the figure opens, over HQ, the sheet of every line in two groups, Running and One time.

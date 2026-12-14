@@ -82,7 +82,7 @@ for (const size of SIZES) {
     test('S1: Send from a fleet row: city chosen on the sheet, the trip said, Sail', async ({ page, request, baseURL }) => {
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveHqLit(page, { served: true, jobs: true, also: NO_CREW })
+      await serveHqLit(page, { jobs: true, also: NO_CREW })
       await page.goto('fleets')
       await ready(page)
       const open = page.getByTestId('fleet-send-open').first()
@@ -147,7 +147,7 @@ for (const size of SIZES) {
     test('S2: Send from the Map: the same sheet, the city named; a fleet short of crew is made ready there', async ({ page, request, baseURL }) => {
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveHqLit(page, { served: true, jobs: true, also: NO_CREW })
+      await serveHqLit(page, { jobs: true, also: NO_CREW })
       await page.goto('map')
       await ready(page)
       const chart = page.locator('[aria-label^="Chart of the world"]')
@@ -205,7 +205,7 @@ for (const size of SIZES) {
     test('R1: Make ready for every fleet in port: one press, one bill', async ({ page, request, baseURL }) => {
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveHqLit(page, { served: true, jobs: true, also: NO_CREW })
+      await serveHqLit(page, { jobs: true, also: NO_CREW })
       await page.goto('fleets')
       await ready(page)
       const open = page.getByTestId('fleets-ready-open')

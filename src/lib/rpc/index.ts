@@ -100,7 +100,6 @@ import type {
   LogbookView,
   ChartFogView,
   GoodsMasteryView,
-  HqBoardView,
   NationRaceView,
   ShipRolesView,
   SeaChoicesView,
@@ -917,11 +916,6 @@ export function worldGoodsMastery(): Promise<RpcResult<GoodsMasteryView>> {
   return call<GoodsMasteryView>('worldGoodsMastery', [])
 }
 
-/** 0480: the HQ board, served: every move open to her now, ranked by the server, each with the command that commits it. Dark: `{on: false}`. */
-export function worldHqBoard(): Promise<RpcResult<HqBoardView>> {
-  return call<HqBoardView>('worldHqBoard', [])
-}
-
 /** 0484: the country race: this week's countries and contested cities, her points, place and title. Dark: `{on: false}`. */
 export function worldNationRace(): Promise<RpcResult<NationRaceView>> {
   return call<NationRaceView>('worldNationRace', [])
@@ -1002,7 +996,7 @@ export function worldPortPrices(port: string): Promise<RpcResult<PortPrices>> {
 }
 
 /** 0572: her company's rate (0493's one authority, public.company_rate_for): per hour over her ledger's last 24 hours, with its lines.
- *  Null signed out or a merchant. HQ's hero reads it alone (owner row 411 took Best move, and with it world.hq_board's moves, away). */
+ *  Null signed out or a merchant. HQ's hero reads it (owner row 411 took Best move away). */
 export function worldCompanyRate(): Promise<RpcResult<HqRate | null>> {
   return call<HqRate | null>('worldCompanyRate', [])
 }

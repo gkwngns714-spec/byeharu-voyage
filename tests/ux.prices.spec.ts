@@ -73,7 +73,7 @@ for (const size of SIZES) {
     test('Prices on a good: the table, the sorts, the place, the pin on Trade and the Map, and her hold', async ({ page, request, baseURL }) => {
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveHqLit(page, { served: true, jobs: true, also: LIT })
+      await serveHqLit(page, { jobs: true, also: LIT })
       await page.goto('command')
       await ready(page)
       const face = page.getByTestId('desk-trade')

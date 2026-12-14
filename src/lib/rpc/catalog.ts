@@ -454,8 +454,6 @@ const TABLE = {
   worldChart: { schema: 'world', fn: 'chart', args: [] },
   // 0479 (roadmap 2026-11-23 slice 11): goods mastery's one read. Dark {on: false}.
   worldGoodsMastery: { schema: 'world', fn: 'goods_mastery', args: [] },
-  // 0480 (docs/design/hq-command-2026-11-23.md v2): the HQ board's one read, ranked by the server. Dark {on: false}.
-  worldHqBoard: { schema: 'world', fn: 'hq_board', args: [] },
   // 0484 — THE COUNTRY RACE (dark: {on: false}): this week's countries and contested cities, her points, place and title.
   worldNationRace: { schema: 'world', fn: 'nation_race', args: [] },
   // 0485 — A HULL'S ROLE (dark: the door E_NOT_IN_USE, the read {on: false}): her hulls' roles, slots and the ladder, and the one press.
@@ -530,7 +528,7 @@ const TABLE = {
   worldWeekNews: { schema: 'world', fn: 'week_news', args: [] },
   // 0572: one city's prices she knows (live in her light, else as her fleets last saw them, with their age). Dark {on: false}.
   worldPortPrices: { schema: 'world', fn: 'port_prices', args: [{ name: 'p_port', type: 'uuid' }] },
-  // 0572: her company's rate alone (0493's authority, granted to the client now): HQ's hero, without world.hq_board's moves. Null signed out.
+  // 0572: her company's rate alone (0493's authority, granted to the client now): HQ's hero. Null signed out.
   worldCompanyRate: { schema: 'world', fn: 'company_rate', args: [] },
   cmdSetFleetJob: {
     schema: 'cmd',

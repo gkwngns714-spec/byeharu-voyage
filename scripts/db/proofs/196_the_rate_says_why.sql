@@ -3,7 +3,7 @@
 --
 --   The owner, 2026-11-24: "i am -19.649 / hour. it should say why", then "why investing causes les money? wtf?". Her figure was
 --   -471,566 over 24 hours: SHARE -461,384 in two rows, TOW -6,932, OFFICER_WAGE -3,250 (the lead's prod read). This proof plants
---   exactly those rows on a fresh company and reads the one authority (public.company_rate_for) and the board that serves it.
+--   exactly those rows on a fresh company and reads the one authority (public.company_rate_for) and the read that serves it (world.company_rate).
 --   Rolled back by proof.mjs.
 --
 -- @pass RW_OWNER_DAY    her day: the old figure was -19,649 an hour; now the headline is the tow alone (-289 an hour), investing
@@ -11,7 +11,7 @@
 -- @pass RW_SUMS         the running lines sum to net_24h, the one-time lines to one_time_24h, all lines to 0480's old sum
 -- @pass RW_WINDOW       a row a minute outside the 24 hours, a PROBE_ row and her FOUNDING row are left out, as 0480 left them
 -- @pass RW_EVERY_KIND   every ledger kind a function of the chain writes by name maps to a named line (none falls to Other)
--- @pass RW_BOARD        world.hq_board() lit serves the authority's own object as `rate`, with per_hour, net_24h and since kept
+-- @pass RW_RATE         world.company_rate() serves the authority's own object, with per_hour, net_24h, since and lines kept
 -- ════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $p$
@@ -93,15 +93,13 @@ begin
   end if;
   raise notice 'PASS: RW_EVERY_KIND - % ledger kinds written by name in the chain, each on a named line', v_n;
 
-  -- ── RW_BOARD ──
-  update public.world_config set value = 'true'::jsonb where key = 'hq_board_enabled';
-  update public.world_config set value = to_jsonb(0) where key = 'hq_board_fleets';
+  -- ── RW_RATE ──
   perform cmd.assume_identity(c_a);
-  select world.hq_board(), public.company_rate_for(v_a) into v_b, v_r;
-  if (v_b->>'company')::boolean is not true or v_b->'rate' is distinct from v_r or world.company_rate() is distinct from v_r
-     or not (v_b->'rate' ? 'per_hour' and v_b->'rate' ? 'net_24h' and v_b->'rate' ? 'since' and v_b->'rate' ? 'lines') then
-    raise exception 'PROOF 196 FAILED: the board does not serve the one authority: % / %', left(v_b::text, 600), v_r;
+  select world.company_rate(), public.company_rate_for(v_a) into v_b, v_r;
+  if v_b is distinct from v_r
+     or not (v_b ? 'per_hour' and v_b ? 'net_24h' and v_b ? 'since' and v_b ? 'lines') then
+    raise exception 'PROOF 196 FAILED: the read does not serve the one authority: % / %', left(v_b::text, 600), v_r;
   end if;
-  raise notice 'PASS: RW_BOARD - world.hq_board().rate is public.company_rate_for''s object (% lines), and world.company_rate() is hers',
-    jsonb_array_length(v_b->'rate'->'lines');
+  raise notice 'PASS: RW_RATE - world.company_rate() is public.company_rate_for''s object (% lines)',
+    jsonb_array_length(v_b->'lines');
 end $p$;

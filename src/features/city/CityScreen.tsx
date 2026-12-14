@@ -247,7 +247,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
   const locale = useLocale()
   const gate = useLevelGate()
   const doors = HQ_DOORS.filter((d) => gate.offers(d.id))
-  // THE BOARD IS READ ONCE (useBoard: one world.hq_board question) and handed to the desk, the paper and the books; the money once
+  // THE BOARD IS READ ONCE (useBoard: one world.company_rate question) and handed to the desk, the paper and the books; the money once
   const board = useBoard()
   const money = useMoney(board)
   const [hqList, setHqList] = useState(false)

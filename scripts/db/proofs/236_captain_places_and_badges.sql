@@ -4,7 +4,6 @@
 -- @pass CP_DARK   dark: a founding signs nobody and the Inn hires a third
 -- @pass CP_LIGHT  the light step tops every player's company to two and leaves the one with four at four; again, nobody; no purse moves
 -- @pass CP_INN    lit, full: the Inn's own door refuses in plain words and takes nothing; one let go, the same door hires; a merchant's signing asks no place
--- @pass CP_BOARD  lit, full: the HQ board offers no captain to hire
 -- @pass CP_OPEN   a priced third place opens for its level, Reputation and coin: the coin is the home city's, the Reputation is booked, and a third is hired
 -- @pass HB_BOOK   badges earned, spent and refused past their balance; not Reputation, not coin
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -13,7 +12,7 @@ do $p$
 declare
   v_a uuid; v_b uuid; v_lis uuid; v_r jsonb; v_c text; v_d0 numeric; v_p bigint; v_t0 bigint; v_t1 bigint; v_rep int; v_np uuid; v_n int; v_tl int; v_k jsonb;
 begin
-  update public.world_config set value = 'true'::jsonb where key in ('reputation_on', 'hq_board_enabled');
+  update public.world_config set value = 'true'::jsonb where key = 'reputation_on';
   v_a := public.new_house('00000000-0529-4000-8000-0000000002a1', 'Casa Lugar 236', 'PRT');
   v_b := public.new_house('00000000-0529-4000-8000-0000000002b1', 'Casa Quatro 236', 'PRT');
   select f.port_id into v_lis from public.fleets f where f.player_id = v_a;
@@ -32,10 +31,6 @@ begin
   end loop;
   raise notice 'PASS: CP_DARK — nobody at the founding; the Inn at Lisbon hired % of % asked', v_n, v_n;
 
-  -- CP_BOARD, first dark: the board offers one
-  if not exists (select 1 from jsonb_array_elements(coalesce(public.hq_board_for(v_a)->'moves', '[]'::jsonb)) m where m->>'kind' = 'crew') then
-    raise exception 'CP_BOARD: dark, no captain is offered: the scene proves nothing';
-  end if;
   -- CP_LIGHT
   select sum(ducats) into v_d0 from public.players where id in (v_a, v_b);
   v_r := public.captain_places_light();
@@ -54,11 +49,6 @@ begin
   select ducats into v_p from public.players where id = v_a;
   v_r := cmd.hire_officer(v_c, null);
   if v_r->>'error_code' is distinct from 'E_CAPTAIN_ROOM' or (select ducats from public.players where id = v_a) <> v_p then raise exception 'CP_INN: full, %', v_r; end if;
-  -- CP_BOARD
-  if exists (select 1 from jsonb_array_elements(coalesce(public.hq_board_for(v_a)->'moves', '[]'::jsonb)) m where m->>'kind' = 'crew') then
-    raise exception 'CP_BOARD: the board offers a captain she cannot hire';
-  end if;
-  raise notice 'PASS: CP_BOARD — no captain offered';
   v_k := cmd.captain_dismiss((select o.code from public.player_officers po join public.officers o on o.id = po.officer_id where po.player_id = v_a order by o.code limit 1));
   if not (v_k->>'ok')::boolean then raise exception 'CP_INN: %', v_k; end if;
   v_k := cmd.hire_officer(v_c, null);

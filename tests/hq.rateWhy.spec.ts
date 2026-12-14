@@ -5,8 +5,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE RATE SAYS WHY (0493; owner 2026-11-24: "i am -19.649 / hour. it should say why", then "why investing causes les money? wtf?").
 //
-// The world: the shipped image with the board served (hq_board_enabled) and no trade run priced (hq_board_fleets 0: the board answers
-// at once), and every new company handed the owner's own day as ledger rows: she invested twice (SHARE -461,384), was towed (-6,932),
+// The world: the shipped image, and every new company handed the owner's own day as ledger rows: she invested twice (SHARE -461,384), was towed (-6,932),
 // signed a captain (-3,250) and paid wages (-480); a probe row, which the rate leaves out, squares her purse.
 //   - the headline is her running costs only (the tow and the wages), never the investment;
 //   - under it one fixed-height line names the biggest causes, and a neutral line says "Invested 461,384 · one time";
@@ -17,8 +16,6 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 const OWNERS_DAY = `
-  update public.world_config set value = 'true'::jsonb where key = 'hq_board_enabled';
-  update public.world_config set value = to_jsonb(0) where key = 'hq_board_fleets';
   create function public.spec_rate_why_day() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
   begin
     if not new.is_npc then

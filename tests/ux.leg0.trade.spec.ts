@@ -66,7 +66,7 @@ for (const size of SIZES) {
     test('the count: typed live, clamps said, raised again, remembered after a buy', async ({ page, request, baseURL }) => {
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
+      await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
       await page.goto('command')
       await ready(page)
       const code = await openFirstGood(page)
@@ -143,7 +143,7 @@ for (const size of SIZES) {
     test('another fleet chosen: the board is the city she lies in', async ({ page, request, baseURL }) => {
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
+      await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
       await page.goto('command')
       await ready(page)
       const face = page.getByTestId('desk-trade')
@@ -165,7 +165,7 @@ for (const size of SIZES) {
       test('phone: amount and button under the name; Sell opens on her hold; no dead end after a sale', async ({ page, request, baseURL }) => {
         test.setTimeout(300_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-        await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
+        await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
         await page.goto('command')
         await ready(page)
         const face = page.getByTestId('desk-trade')
