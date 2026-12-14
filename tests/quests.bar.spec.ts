@@ -3,7 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 
 // THE GUIDED FIRST WEEK (0571; owner rows 412 slice 5 and 413 R1b; docs/design/open-world-start-2026-12-08/PLAN.md §7).
 // A new company, on a phone (390×844, DPR 2) and a desk (1440×900):
-//   Q1  THE BAR stands above the tab bar on every shell screen: "Quest 2/10 · Look at your port" (found is done), Show me and Skip;
+//   Q1  THE BAR stands above the tab bar on every shell screen: "Quest 2/13 · Look at your port" (found is done), Show me and Skip;
 //       nothing scrolls sideways.
 //   Q2  SHOW ME goes to HQ and rings the Market's plate; it presses nothing (the plate is not open). Her own press on the plate
 //       passes the look step: the bar says "Read the prices".
@@ -26,7 +26,7 @@ for (const size of [
       await expect(bar).toBeVisible({ timeout: 120_000 })
 
       // Q1
-      await expect(bar.getByTestId('quest-count')).toHaveText('Quest 2/10')
+      await expect(bar.getByTestId('quest-count')).toHaveText('Quest 2/13')
       await expect(bar.getByTestId('quest-title')).toHaveText('Look at your port')
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sideways').toBe(true)
       if (size.width < 1024) {

@@ -22,7 +22,8 @@ function shown(el: HTMLElement): boolean {
   return r.width > 0 && r.height > 0
 }
 
-function ring(testid: string, onPress?: () => void): void {
+function ring(testids: string | readonly string[], onPress?: () => void): void {
+  const wanted = typeof testids === 'string' ? [testids] : testids
   stop?.()
   let el: HTMLElement | null = null
   let finder: number | null = null
@@ -46,7 +47,12 @@ function ring(testid: string, onPress?: () => void): void {
     onPress?.()
   }
   const find = () => {
-    const found = [...document.querySelectorAll<HTMLElement>(`[data-testid="${CSS.escape(testid)}"]`)].find(shown) ?? null
+    // the first test id of the list that is SHOWN (a step whose button waits behind a fold lists the press that opens it last)
+    let found: HTMLElement | null = null
+    for (const testid of wanted) {
+      found = [...document.querySelectorAll<HTMLElement>(`[data-testid="${CSS.escape(testid)}"]`)].find(shown) ?? null
+      if (found) break
+    }
     if (found) {
       if (finder !== null) window.clearInterval(finder)
       finder = null
@@ -65,11 +71,11 @@ function ring(testid: string, onPress?: () => void): void {
 }
 
 /** The ring, as a hook: `show(to, testid, onPress?)` goes to the tab and rings the button there. */
-export function useRingButton(): (to: string, testid: string, onPress?: () => void) => void {
+export function useRingButton(): (to: string, testid: string | readonly string[], onPress?: () => void) => void {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   return useCallback(
-    (to: string, testid: string, onPress?: () => void) => {
+    (to: string, testid: string | readonly string[], onPress?: () => void) => {
       if (pathname !== to) navigate(to)
       ring(testid, onPress)
     },

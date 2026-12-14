@@ -7,7 +7,7 @@ import { passQuest, useQuests, useQuestsWatch } from '../live/useQuests'
 import { useWorld } from '../live/worldStore'
 
 // THE QUEST BAR (0571; owner rows 412 slice 5 and 413 R1b; docs/design/open-world-start-2026-12-08/PLAN.md §7). A slim line above the
-// tab bar on every screen of the shell (ShellFrame draws it): `Quest 3/10 · Read the prices` with Show me and Skip.
+// tab bar on every screen of the shell (ShellFrame draws it): `Quest 3/13 · Read the prices` with Show me and Skip.
 //   Show me   goes to the step's tab and rings its button (live/questRing.ts). It presses nothing. Pressing the ringed button of a
 //             LOOK step passes it (she looked); an act step waits for the server to say she did it.
 //   Skip      passes the step on this device; the next one shows.
