@@ -227,6 +227,7 @@ $h$              and p.oid in (select e.fn::oid from public.client_rpc_entry_poi
     end if;
     -- signed out: no account in the claim; the key is the address (none here: one shared key)
     perform set_config('request.jwt.claim.sub', '', true);
+    perform set_config('request.jwt.claims', '{}', true);   -- Supabase's auth.uid() reads this too
     v_r := cmd.report_problem('I forgot my password.', 'Ben', 'ben@example.com');
     if (v_r ->> 'ok')::boolean is not true
        or (select count(*) from public.problem_reports r where r.auth_uid is null and r.company is null and r.body = 'I forgot my password.'
