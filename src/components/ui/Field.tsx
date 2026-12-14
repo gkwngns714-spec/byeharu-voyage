@@ -1,5 +1,5 @@
 import { Clip } from './Clip'
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react'
 import { Icon } from './Icon'
 import { useT } from '../../lib/i18n'
 
@@ -60,6 +60,20 @@ export function Field({
         </button>
       )}
     </div>
+  )
+}
+
+/** The Field's box for more than a line (a report of a problem): the same tone, ring and touch floor, no mark, no clear. */
+export function TextArea({ className = '', ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={[
+        'min-h-24 w-full resize-y rounded-control bg-surface-2 px-3 py-2 text-t-body text-ink',
+        'placeholder:text-ink-faint outline-none transition focus:ring-1 focus:ring-accent',
+        className,
+      ].join(' ')}
+      {...rest}
+    />
   )
 }
 

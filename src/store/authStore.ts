@@ -27,6 +27,8 @@ interface AuthState {
   signUp: (email: string, password: string) => Promise<{ error: string | null; signedIn: boolean }>
   signIn: (email: string, password: string) => Promise<{ error: string | null; signedIn: boolean }>
   signOut: () => Promise<void>
+  /** Change the signed-in account's password (Account). */
+  changePassword: (password: string) => Promise<{ error: string | null }>
   /** Wire up auth listening. Call once on app mount. */
   init: () => () => void
 }
@@ -64,6 +66,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (!supabase) return { error: NO_CLOUD, signedIn: false }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: error?.message ?? null, signedIn: !error }
+  },
+
+  changePassword: async (password) => {
+    if (!supabase) return { error: NO_CLOUD }
+    const { error } = await supabase.auth.updateUser({ password })
+    return { error: error?.message ?? null }
   },
 
   /**

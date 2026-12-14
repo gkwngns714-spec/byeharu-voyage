@@ -4,6 +4,7 @@ import { useAuthStore } from '../../store/authStore'
 import { Button, Field, HarbourScene, LanguageSwitch, Note, Paper, useWide } from '../../components/ui'
 import { HOME_TAB } from '../../app/navTabs'
 import { useT } from '../../lib/i18n'
+import { ReportProblemPress } from '../../live/ReportProblem'
 
 // THE FRONT OF THE GAME (2026-12-04, the renewal's direction B: "the port is a place"). The first thing anyone sees is a place:
 // a harbour at dawn with a fleet at anchor, the game's name over it, and ONE paper lying on it with the one act (sign in, or
@@ -119,6 +120,11 @@ export function AuthPage() {
             </div>
           </Paper>
         </form>
+        {/* no email can be sent, so a forgotten password is a report, reset by hand */}
+        <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
+          {mode === 'signin' && <p className="text-t-caption text-ink-muted" data-testid="auth-forgot">{t('support.forgot')}</p>}
+          <ReportProblemPress />
+        </div>
       </div>
     </div>
   )

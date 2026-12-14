@@ -146,7 +146,7 @@ export { Button, type ButtonTone } from './Button'
 
 // 10. FIELD / STEPPER — the text field (and the field that opens a tray), and "how much", with the
 //     owner's gauge: the slider spans the STOCK and the server's ceiling is a tick on it.
-export { Field, FieldButton } from './Field'
+export { Field, FieldButton, TextArea } from './Field'
 export { Stepper } from './Stepper'
 export { quantityOf, useQuantityMode, useRememberedQuantity, type QuantityMode } from './quantityMode'
 

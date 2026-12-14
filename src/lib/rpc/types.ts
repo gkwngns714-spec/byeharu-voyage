@@ -4823,6 +4823,11 @@ export interface CompanyRenamed {
   rename_free: boolean
 }
 
+/** 0577: `cmd.report_problem`. Refusals: E_REPORT_EMPTY, E_REPORT_LONG, E_REPORT_EMAIL, E_REPORT_SLOW (the rate limit). */
+export interface ProblemReported {
+  ok: true
+}
+
 /** 0354: `cmd.rename_fleet`. `changed` false: the same name again, nothing written. */
 export interface FleetRenamed {
   fleet_id: string

@@ -510,6 +510,16 @@ const TABLE = {
   // 0571 (owner rows 412 s5 / 413 R1b): the guided first week, each step's done read from what she did (no progress kept), and her one
   // flag (hide it in Menu, bring it back). Asked by live/useQuests.ts alone.
   worldQuests: { schema: 'world', fn: 'quests', args: [] },
+  // 0577: a player reports a problem, signed in or out (the sign-in screen). Not a change to the game's world: nothing to drop.
+  cmdReportProblem: {
+    schema: 'cmd',
+    fn: 'report_problem',
+    args: [
+      { name: 'p_text', type: 'text' },
+      { name: 'p_name', type: 'text' },
+      { name: 'p_email', type: 'text' },
+    ],
+  },
   cmdHideQuests: { schema: 'cmd', fn: 'hide_quests', mutates: true, args: [{ name: 'p_hidden', type: 'boolean' }] },
   // 0569 (the gameplay plan of 2026-12-07, "First cargo, not a quest"): a new company's first cargo, bought for her at the founding.
   // No argument, no player id; dark {on: false}. Trade asks it once, to open on that good's best sale.
