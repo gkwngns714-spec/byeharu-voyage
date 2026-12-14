@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Figure, Note, Skeleton } from '../components/ui'
 import { formatDucats, formatInt } from '../lib/format'
 import { useT, type TKey } from '../lib/i18n'
@@ -23,11 +23,17 @@ const FIX_WORD: Record<ReadyFix, TKey> = { crew: 'fleets.crew', supplies: 'fleet
 export function MakeReady({
   fleetId,
   onDone,
+  want,
+  onTotal,
   className = '',
 }: {
   fleetId: string | null
   /** After a press went through (the world is read again first): the caller's own re-ask. */
   onDone?: () => void
+  /** Which due lines this place bills (the Send sheet leaves out stores she already has enough of). The press pays for exactly these. */
+  want?: (line: ReadyLine) => boolean
+  /** What the press costs, as the button states it: the ONE figure, for the caller's own bill. */
+  onTotal?: (total: number) => void
   className?: string
 }) {
   const t = useT()
@@ -50,7 +56,14 @@ export function MakeReady({
     cache: false,
   })
   const bill = read.view
-  const due = bill?.lines ?? []
+  const due = (bill?.lines ?? []).filter((l) => want === undefined || want(l))
+  const payable = due.filter((l) => l.ok)
+  const total = payable.reduce((n, l) => n + (l.cost ?? 0), 0)
+  const fixes = want === undefined ? null : [...new Set(payable.map((l) => l.fix))]
+  useEffect(() => {
+    onTotal?.(total)
+    return () => onTotal?.(0)
+  }, [total, onTotal])
   const many = fleetId === null
   const go = (lineFleet: string | null, fixes: ReadyFix[] | null) =>
     press.run(async () => {
@@ -66,9 +79,8 @@ export function MakeReady({
   if (subject === null) return null
   if (bill === null) return read.loading && many ? <Skeleton className={`h-24 w-full ${className}`} data-testid="make-ready-loading" /> : null
   if (due.length === 0 && !many && refusal === null) return null
-  const payable = due.filter((l) => l.ok)
   return (
-    <section className={`flex min-w-0 flex-col gap-2 ${className}`} data-testid="make-ready" data-fleets={bill.fleets} data-lines={due.length} data-total={bill.total}>
+    <section className={`flex min-w-0 flex-col gap-2 ${className}`} data-testid="make-ready" data-fleets={bill.fleets} data-lines={due.length} data-total={total}>
       {due.length === 0 ? (
         <p className="text-t-body text-ink-muted" data-testid="make-ready-none" data-done={answer !== null || undefined}>
           {t('fleets.readyNone')}
@@ -86,8 +98,8 @@ export function MakeReady({
         </Note>
       )}
       {payable.length > 0 && (
-        <Button variant="primary" className="w-full" busy={press.pending} onClick={() => void go(fleetId, null)} data-testid="make-ready-go" data-total={bill.total}>
-          {t('fleets.readyFor', { n: formatDucats(bill.total) })}
+        <Button variant="primary" className="w-full" busy={press.pending} onClick={() => void go(fleetId, fixes)} data-testid="make-ready-go" data-total={total}>
+          {t('fleets.readyFor', { n: formatDucats(total) })}
         </Button>
       )}
     </section>

@@ -50,6 +50,17 @@ export function dangerLabel(tier: number): string {
   }
 }
 
+/** The three plain bands of the five tiers, cut where `dangerTone` cuts its three colours (1-2 green, 3 amber, 4-5 red): ONE mapping. */
+export function dangerBand(tier: number): 'low' | 'medium' | 'high' {
+  return tier <= 2 ? 'low' : tier === 3 ? 'medium' : 'high'
+}
+
+/** The band's word, for a place that has no room for the five tier names (the Send sheet): Low, Medium, High. */
+export function dangerBandLabel(tier: number): string {
+  const band = dangerBand(tier)
+  return band === 'low' ? t('ui.dangerLow') : band === 'medium' ? t('ui.dangerMedium') : t('ui.dangerHigh')
+}
+
 /**
  * THE COLOUR LANGUAGE, unchanged from docs/UI_DIRECTION.md rule 7: green = safe, amber = caution,
  * red = danger. Three tones over five tiers on purpose — inventing a five-step ramp would mean two
