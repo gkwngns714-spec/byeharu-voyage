@@ -1,7 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GoToLink, PlaceLine, SmallChart, portFogState, type PathStop } from '../chart'
-import { Bar, Button, ChoiceRows, Field, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, SheetSection, Skeleton, type ChoiceOption } from '../components/ui'
+import { Bar, Button, dangerBandLabel, ChoiceRows, Field, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, SheetSection, Skeleton, type ChoiceOption } from '../components/ui'
 import { fleetCargo, fleetHoldTotal, fleetHoldUsed, whereabouts, whereParts } from '../domain/fleet'
 import { sailEstimate, verbWord } from '../domain/order'
 import { fleetNow } from '../domain/passage'
@@ -9,11 +9,11 @@ import { SendArmadaRow } from '../features/map/SendArmadaRow'
 import { SendInsurance } from '../features/map/SendInsurance'
 import { canGo, type Fix, type SailDest, type Standing } from '../features/map/sendRules'
 import { useSendFleet } from '../features/map/useSendFleet'
-import { formatDucats, formatDucatsDelta, formatFixed, formatOfTotal, formatPriceDelta, formatRealShort, formatTripTime, voyageDaysToRealMs } from '../lib/format'
+import { formatDucats, formatDucatsDelta, formatOfTotal, formatPriceDelta, formatRealShort, formatTripTime, voyageDaysToRealMs } from '../lib/format'
 import { haversineNm } from '../lib/geo'
 import { useT } from '../lib/i18n'
 import { properName } from '../lib/i18n/names'
-import { seaWallOf, worldCourseRisk, type FleetJobParams, type FleetView, type HqRisk, type Refusal, type WorkerAction } from '../lib/rpc'
+import { seaWallOf, worldCourseRisk, type FleetJobParams, type FleetView, type HqRisk, type ReadyLine, type Refusal, type WorkerAction } from '../lib/rpc'
 import { useArmadas } from '../live/armadas'
 import { MakeReady } from '../live/MakeReady'
 import { PortFlag } from '../live/PortFlag'
@@ -200,6 +200,9 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
   const picked = fleets.find((f) => f.id === flow.picked) ?? null
   const name = (code: string | null) => (code === null ? '' : portNameOf(portByCode, code))
   const [repeatOpen, setRepeatOpen] = useState(run !== null)
+  // what Make ready's press costs, as its button states it: the ONE figure, billed once in the Cost block below
+  const [readyTotal, setReadyTotal] = useState(0)
+  const onReadyTotal = useCallback((n: number) => setReadyTotal(n), [])
 
   const standing = picked ? flow.standingOf(picked) : null
   const pressable = standing !== null && canGo(standing)
@@ -211,10 +214,11 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
   const sailDays = !sails ? null : (trip?.sail_days ?? (v?.kind === 'chain' ? v.plan.days : days))
   const supplies = !sails ? null : (trip?.supplies ?? (plan?.kind === 'open' ? plan.cost : null))
   const costs: { id: string; label: string; amount: number; strong?: boolean }[] = []
-  if (supplies !== null) costs.push({ id: 'supplies', label: t('desk.supplies'), amount: supplies })
+  if (supplies !== null && supplies > 0) costs.push({ id: 'supplies', label: t('map.sendRestock'), amount: supplies })
   if (trip && trip.wages !== null) costs.push({ id: 'wages', label: t('desk.wages'), amount: trip.wages })
   if (trip && trip.dock_fee !== null) costs.push({ id: 'dock', label: t('desk.dockFee'), amount: trip.dock_fee })
-  if (trip && trip.total !== null) costs.push({ id: 'total', label: t('desk.total'), amount: trip.total, strong: true })
+  if (readyTotal > 0) costs.push({ id: 'ready', label: t('fleets.ready'), amount: readyTotal })
+  if (trip && trip.total !== null) costs.push({ id: 'total', label: t('desk.total'), amount: trip.total + readyTotal, strong: true })
   const via = pressable && v?.kind === 'chain' ? v.plan.stops : null
   const firstRun = !pressable ? null : v?.kind === 'ok' ? v.result : v?.kind === 'chain' ? v.first : null
   const onCredit = firstRun ? (sailEstimate(firstRun.estimate).onCredit ?? 0) : 0
@@ -267,6 +271,9 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
   const hold = picked ? { used: fleetHoldUsed(picked), total: fleetHoldTotal(picked) } : null
   const have = picked?.endurance_days ?? null
   const short = have !== null && sailDays !== null && have < sailDays
+  // Make ready bills stores only when she lacks them for this trip; crew and repair are billed whenever due
+  const storesNeeded = !sails || short
+  const wantReady = useCallback((l: ReadyLine) => l.fix !== 'supplies' || storesNeeded, [storesNeeded])
 
   const destWord =
     dest.kind === 'port' ? (
@@ -378,7 +385,7 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
                 tone={short ? 'warning' : undefined}
                 value={
                   <span data-have={have} data-need={sailDays}>
-                    {t('map.sendDays', { have: formatFixed(have, 1), need: formatFixed(sailDays, 1) })}
+                    {short ? t('map.sendSuppliesShort') : t('map.sendSuppliesOk')}
                   </span>
                 }
               />
@@ -391,7 +398,7 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
                 tone={risk.bounty !== null || risk.danger >= 3 ? 'warning' : undefined}
                 value={
                   <span data-danger={risk.danger} data-bounty={risk.bounty ?? undefined}>
-                    {risk.bounty !== null ? `${risk.pirate ?? t('hq.pirateHaunt')} · ${formatDucats(risk.bounty)}` : t('hq.danger', { n: risk.danger })}
+                    {risk.bounty !== null ? `${risk.pirate ?? t('hq.pirateHaunt')} · ${formatDucats(risk.bounty)}` : dangerBandLabel(risk.danger)}
                   </span>
                 }
               />
@@ -420,7 +427,7 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
               {t('map.silent')}
             </Note>
           )}
-          {standing === 'send' && picked.port !== null && <MakeReady fleetId={picked.id} onDone={() => flow.recheck(picked)} />}
+          {standing === 'send' && picked.port !== null && <MakeReady fleetId={picked.id} onDone={() => flow.recheck(picked)} want={wantReady} onTotal={onReadyTotal} />}
 
           {/* HER OPTIONS for this passage: insurance, her order when raiders close, her answers at sea */}
           <div className="flex min-w-0 flex-col">
