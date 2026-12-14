@@ -8,7 +8,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //
 // A world whose weekly list is lit and turned twice, with Lisbon's hidden market moved between the two lists, so the week carries news
 // (world.week_news). At 390 x 844, dpr 3:
-//   * HQ tells the week's lines under My route, worded as a news headline ("This week: Good +N% · Lisbon");
+//   * HQ tells the week's lines under My route, worded as a news headline ("Good dear in Lisbon (+N%)");
 //   * Trade tells the one at the city in hand, and the desk never stands more than two status lines;
 //   * the week-end card shows once a week has turned over a plan of last week: planned against earned, from her ledger (the card the
 //     quest step "Week's end" rings); closed, it does not come back.
@@ -17,6 +17,7 @@ test.use({ locale: 'en-US', viewport: { width: 390, height: 844 }, deviceScaleFa
 
 const NEWS_WORLD = `
   update public.world_config set value = 'true'::jsonb where key = 'week_prices_enabled';
+  update public.world_config set value = '100000'::jsonb where key = 'week_news_cap_pct';
   select public.week_turn(now() - interval '7 days');
   update public.port_goods pg set stock = 1, drift = pg.drift + 0.5
    where pg.port_id = (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR')
@@ -39,8 +40,7 @@ test('HQ tells the week\'s news; Trade tells the one at its city; the week-end c
   const lines = card.getByTestId('week-news-line')
   await expect(lines.first()).toBeVisible({ timeout: 120_000 })
   expect(await lines.count()).toBeLessThanOrEqual(2)
-  await expect(lines.first()).toContainText('This week:')
-  await expect(lines.first()).toContainText('Lisbon')
+  await expect(lines.first()).toContainText(/(dear|cheap) in Lisbon \([+-]\d+%\)/)
   expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
 
   // THE WEEK-END CARD: last week's plan, kept on this device, over this week's turn

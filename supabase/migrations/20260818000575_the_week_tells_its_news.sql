@@ -14,7 +14,15 @@
 --   week with no previous list (the first turn): items []. No second place says what moved: the lines are the turn's own rows.
 -- DECIDED BY DEFAULT (the owner may reverse): the lines are the two biggest moves of the list, as 0572 chose them (a cause is not
 --   guessed: "Plum +763% · Portsmouth" is the list's own figure); HQ shows both, Trade shows the one at the city in hand.
--- THE HUNKS: public.client_rpc_entry_points x1 (one row for world.week_news).
+-- CORRECTION 2026-12-14 (the coordinator): lines name only ports in OPEN squares, and read plainly, not as single-pair outliers.
+--   WRITER (public.week_turn, hunks): a candidate pair is a good a harbour in an OPEN square lists and has in stock
+--   (not public.square_shut(public.harbour_square(port)): the squares are the one rule, 0570/0573, not re-derived), and its list move is
+--   between world_config week_news_min_pct (10) and week_news_cap_pct (60), decided by default: a bigger jump is a single pair gone wild
+--   ("Plum +763%") and is left out, never clamped, so every figure told is the list's own. The biggest rise and the biggest fall of what
+--   is left are the two lines, in two new kinds: WEEK_UP "{good} dear in {city} ({p})" and WEEK_DOWN "{good} cheap in {city} ({p})".
+--   READER (world.week_news): the same two tests again at read time (a square can shut after a line was posted; the one standing week's two
+--   lines from 0572 are the old kind WEEK_PRICE with outliers, and are left out by the cap), so none of them shows.
+-- THE HUNKS: public.client_rpc_entry_points x1 (one row for world.week_news); public.week_turn x4 (the open squares, the cap, the kinds).
 -- ROWS: none written, ever. LOAD: a read of one price_weeks row and at most two world_news rows by id; asked when the game opens and
 --   when the week turns (never on the beat). budget: none (no table, job, index, fillfactor or autovacuum setting). retention: none.
 -- LOCKS: CREATE FUNCTION x1, CREATE OR REPLACE x1 (lock_timeout 5 s). TIME: a second. BUDGET: statement_timeout 30 s.
@@ -28,7 +36,8 @@
 
 do $m$
 declare
-  c_hunked constant text[] := array['public.client_rpc_entry_points()'];
+  c_hunked constant text[] := array['public.client_rpc_entry_points()', 'public.week_turn(timestamp with time zone)'];
+  c_knobs  constant text[] := array['week_news_min_pct', 'week_news_cap_pct'];
   v_t0         timestamptz := clock_timestamp();
   x            record;
   v_def        text;
@@ -46,17 +55,21 @@ declare
   v_r     jsonb;
   v_id1   bigint;
   v_id2   bigint;
+  v_id3   bigint;
 begin
   perform set_config('statement_timeout', '30s', true);
   perform set_config('lock_timeout', '5s', true);
 
   -- ── 0. GUARD ──
-  if to_regprocedure('world.week_news()') is not null then
+  if to_regprocedure('world.week_news()') is not null or exists (select 1 from public.world_config c where c.key = any(c_knobs))
+     or exists (select 1 from public.news_kinds k where k.kind in ('WEEK_UP', 'WEEK_DOWN')) then
     raise exception '0575 refuses: it has been applied once';
   end if;
   if to_regprocedure('public.week_prices_on()') is null or to_regclass('public.price_weeks') is null
      or to_regprocedure('public.news_item(public.world_news)') is null
      or to_regprocedure('public.news_post(text,uuid,uuid,uuid,text,text,jsonb)') is null
+     or to_regprocedure('public.week_turn(timestamp with time zone)') is null or to_regprocedure('public.square_shut(text)') is null
+     or to_regprocedure('public.harbour_square(uuid)') is null or to_regclass('public.map_squares') is null
      or not exists (select 1 from public.news_kinds k where k.kind = 'WEEK_PRICE') or v_lis is null then
     raise exception '0575 refuses: the weekly list (0572), the news (0347) or Lisbon is not in this world';
   end if;
@@ -75,7 +88,13 @@ begin
   select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key))
     into v_cfg_before from public.world_config c;
 
-  -- ── 2. THE NEW FUNCTION ──
+  -- ── 2. THE KNOBS, THE KINDS, THE NEW FUNCTION ──
+  insert into public.world_config (key, value, description) values
+    ('week_news_min_pct', '10'::jsonb, '0575: the smallest weekly list move (percent) that is news. Decided by default; the owner''s to change.'),
+    ('week_news_cap_pct', '60'::jsonb, '0575: the biggest weekly list move (percent) that is told as news; a bigger jump of one pair is left out, never clamped. Decided by default; the owner''s to change.');
+  insert into public.news_kinds (kind, importance, scope, en, ko) values
+    ('WEEK_UP', 3, 'world', '{good} dear in {city} ({p})', '{good} dear in {city} ({p})'),
+    ('WEEK_DOWN', 3, 'world', '{good} cheap in {city} ({p})', '{good} cheap in {city} ({p})');
   execute $f$
 create function world.week_news()
 returns jsonb
@@ -84,8 +103,8 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
-  -- 0575: THE WEEK'S NEWS: the WEEK_PRICE lines the turn posted (public.week_turn, 0572) for the list standing now, in the one shape of a
-  -- news item. {on (the weekly list is lit), week (the list's week, null with none), items (at most two, the bigger rise first)}.
+  -- 0575: THE WEEK'S NEWS: the WEEK_UP / WEEK_DOWN lines the turn posted (public.week_turn, 0572) for the list standing now, in the one shape of a
+  -- news item, and only those in an open square within the cap (the writer's own two tests, asked again: a square can shut later). {on (the weekly list is lit), week (the list's week, null with none), items (at most two, the bigger rise first)}.
   -- Dark, or no list standing, or the first list (no previous one to move from): items []. Reads; writes nothing.
   select jsonb_build_object('on', public.week_prices_on(), 'week', w.week_start, 'items', coalesce(w.items, '[]'::jsonb))
     from (select 1) o
@@ -93,7 +112,9 @@ as $body$
       select pw.week_start,
              (select jsonb_agg(public.news_item(n) order by n.id)
                 from public.world_news n
-               where n.kind = 'WEEK_PRICE' and n.id in (select e::bigint from jsonb_array_elements_text(pw.news) e)) as items
+               where n.kind in ('WEEK_UP', 'WEEK_DOWN', 'WEEK_PRICE') and n.id in (select e::bigint from jsonb_array_elements_text(pw.news) e)
+                 and not public.square_shut(public.harbour_square(n.port_id))
+                 and abs(coalesce((n.detail ->> 'pct')::numeric, 0)) <= public.wc_num('week_news_cap_pct')) as items
         from public.price_weeks pw
        where pw.ended_at is null and public.week_prices_on()
        order by pw.week_start desc limit 1) w on true
@@ -102,11 +123,28 @@ $body$
   revoke all on function world.week_news() from public, anon;
   grant execute on function world.week_news() to authenticated;
   comment on function world.week_news() is
-    '0575: the news lines of the weekly price turn standing now (kind WEEK_PRICE, the turn''s own rows, at most two), in the shape of a news item: {on, week, items}. A read; authenticated; asked when the game opens and when the week turns.';
+    '0575: the news lines of the weekly price turn standing now (kinds WEEK_UP / WEEK_DOWN, the turn''s own rows, at most two; open squares, within the cap), in the shape of a news item: {on, week, items}. A read; authenticated; asked when the game opens and when the week turns.';
 
   -- ── 3. THE HUNK ──
   create temp table hunks_0575 (fn text, ord int, old text, new text) on commit drop;
   insert into hunks_0575 values
+  ('public.week_turn(timestamp with time zone)', 1,
+$h$       where pr.offered and pg.list_mid > 0$h$,
+$h$       where pr.offered and pg.list_mid > 0 and pg.stock > 0
+         and not public.square_shut(public.harbour_square(pr.port_id))$h$),
+  ('public.week_turn(timestamp with time zone)', 2,
+$h$    (select 'up' as dir, m.* from m where m.now > m.was order by m.now / m.was desc, m.port_id, m.good_id limit 1)$h$,
+$h$    (select 'up' as dir, m.* from m where m.now > m.was
+        and m.now / m.was - 1 between public.wc_num('week_news_min_pct') / 100 and public.wc_num('week_news_cap_pct') / 100
+      order by m.now / m.was desc, m.port_id, m.good_id limit 1)$h$),
+  ('public.week_turn(timestamp with time zone)', 3,
+$h$    (select 'down', m.* from m where m.now < m.was order by m.now / m.was, m.port_id, m.good_id limit 1)$h$,
+$h$    (select 'down', m.* from m where m.now < m.was
+        and 1 - m.now / m.was between public.wc_num('week_news_min_pct') / 100 and public.wc_num('week_news_cap_pct') / 100
+      order by m.now / m.was, m.port_id, m.good_id limit 1)$h$),
+  ('public.week_turn(timestamp with time zone)', 4,
+$h$    v_id := public.news_post('WEEK_PRICE', x.port_id,$h$,
+$h$    v_id := public.news_post(case when x.dir = 'up' then 'WEEK_UP' else 'WEEK_DOWN' end, x.port_id,$h$),
   ('public.client_rpc_entry_points()', 1,
 $h$      ('world',       'company_rate',        ''),$h$,
 $h$      ('world',       'company_rate',        ''),
@@ -145,30 +183,46 @@ $h$      ('world',       'company_rate',        ''),
       raise exception '0575 self-assert FAIL: dark, the read is not {on: false, items: []}: %', v_r;
     end if;
 
-    -- LIT with a list standing whose news is two posted lines (the standing list's row, if the world has one, is made to say so here)
+    -- LIT with a list standing whose news is three posted lines: a rise and a fall within the cap, and one single-pair jump above it
     update public.world_config set value = 'true'::jsonb where key = 'week_prices_enabled';
-    v_id1 := public.news_post('WEEK_PRICE', v_lis, v_good, null, null, 'probe0575:up',
+    v_id1 := public.news_post('WEEK_UP', v_lis, v_good, null, null, 'probe0575:up',
                jsonb_build_object('words', jsonb_build_object('good', public.news_good(v_good), 'city', public.news_place(v_lis), 'p', '+38%'),
                                   'before', 10, 'after', 13.8, 'pct', 38));
-    v_id2 := public.news_post('WEEK_PRICE', v_lis, v_good, null, null, 'probe0575:down',
+    v_id2 := public.news_post('WEEK_DOWN', v_lis, v_good, null, null, 'probe0575:down',
                jsonb_build_object('words', jsonb_build_object('good', public.news_good(v_good), 'city', public.news_place(v_lis), 'p', '-20%'),
                                   'before', 10, 'after', 8, 'pct', -20));
-    if v_id1 is null or v_id2 is null then
+    v_id3 := public.news_post('WEEK_UP', v_lis, v_good, null, null, 'probe0575:big',
+               jsonb_build_object('words', jsonb_build_object('good', public.news_good(v_good), 'city', public.news_place(v_lis), 'p', '+763%'),
+                                  'before', 10, 'after', 86.3, 'pct', 763));
+    if v_id1 is null or v_id2 is null or v_id3 is null then
       raise exception '0575 self-assert FAIL: the probe could not post its news';
     end if;
     if exists (select 1 from public.price_weeks w where w.ended_at is null) then
-      update public.price_weeks w set news = jsonb_build_array(v_id1, v_id2) where w.ended_at is null;
+      update public.price_weeks w set news = jsonb_build_array(v_id1, v_id2, v_id3) where w.ended_at is null;
     else
       insert into public.price_weeks (week_start, turned_at, ended_at, pairs, news)
-      values (public.week_start(now()), now(), null, 1, jsonb_build_array(v_id1, v_id2));
+      values (public.week_start(now()), now(), null, 1, jsonb_build_array(v_id1, v_id2, v_id3));
     end if;
     v_r := world.week_news();
     if (v_r ->> 'on')::boolean is not true or jsonb_array_length(v_r -> 'items') <> 2
        or (v_r -> 'items' -> 0 ->> 'id')::bigint <> v_id1 or (v_r -> 'items' -> 1 ->> 'id')::bigint <> v_id2
-       or v_r -> 'items' -> 0 ->> 'kind' <> 'WEEK_PRICE' or v_r -> 'items' -> 0 ->> 'en' <> 'This week: {good} {p} · {city}'
+       or v_r -> 'items' -> 0 ->> 'kind' <> 'WEEK_UP' or v_r -> 'items' -> 0 ->> 'en' <> '{good} dear in {city} ({p})'
+       or v_r -> 'items' -> 1 ->> 'en' <> '{good} cheap in {city} ({p})'
        or v_r #>> '{items,0,detail,words,p}' <> '+38%' or v_r #>> '{items,1,detail,words,p}' <> '-20%'
        or (v_r ->> 'week')::timestamptz <> (select w.week_start from public.price_weeks w where w.ended_at is null) then
-      raise exception '0575 self-assert FAIL: lit, the read does not carry the standing list''s two lines: %', v_r;
+      raise exception '0575 self-assert FAIL: lit, the read does not carry the two lines within the cap (and not the jump above it): %', v_r;
+    end if;
+
+    -- a line at a harbour in a shut square is not told (the squares' own test)
+    update public.world_config set value = 'true'::jsonb where key = 'map_squares_on';
+    update public.map_squares set open = false where id = public.harbour_square(v_lis);
+    v_r := world.week_news();
+    if jsonb_array_length(v_r -> 'items') <> 0 then
+      raise exception '0575 self-assert FAIL: a line at a harbour in a shut square is told: %', v_r;
+    end if;
+    update public.map_squares set open = true where id = public.harbour_square(v_lis);
+    if jsonb_array_length(world.week_news() -> 'items') <> 2 then
+      raise exception '0575 self-assert FAIL: an open square hides its lines';
     end if;
 
     -- the list's news empty: no lines
@@ -177,7 +231,7 @@ $h$      ('world',       'company_rate',        ''),
     if (v_r ->> 'on')::boolean is not true or jsonb_array_length(v_r -> 'items') <> 0 then
       raise exception '0575 self-assert FAIL: a list with no news reads lines: %', v_r;
     end if;
-    v_note := 'dark {on: false, items: []}; lit with a list standing, its two posted lines in the news shape with their words; an empty week none';
+    v_note := 'dark {on: false, items: []}; lit, two lines within the cap in the news shape and the jump above it left out; a shut square hides its line; an empty week none';
     raise exception using errcode = 'ZX575', message = 'PROBE_ROLLBACK_0575';
   exception when sqlstate 'ZX575' then
     v_lived := true;
@@ -204,7 +258,9 @@ $h$      ('world',       'company_rate',        ''),
      or (select count(*) from public.client_write_grants()) <> 0 then
     raise exception '0575 self-assert FAIL: world.week_news is not authenticated alone, registered and stable';
   end if;
-  if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c) <> v_cfg_before then
+  if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c
+       where c.key <> all(c_knobs)) <> v_cfg_before
+     or (select count(*) from public.world_config c where c.key = any(c_knobs)) <> 2 then
     raise exception '0575 self-assert FAIL: a knob moved';
   end if;
   if clock_timestamp() - v_t0 > interval '20 seconds' then
