@@ -6,8 +6,7 @@ import { hqHref } from '../app/hqPlace'
 import { yardHref } from './cityFaces'
 import { formatInt, formatRealShort } from '../lib/format'
 import { properName, useT } from '../lib/i18n'
-import { worldFirstVoyages, type FirstVoyages } from '../lib/rpc'
-import { useServedRead } from './useServedRead'
+import { firstVoyageStands, useFirstVoyages } from './useFirstVoyages'
 import { portNameOf, useWorld } from './worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -29,13 +28,10 @@ export function FirstVoyageLine() {
   const t = useT()
   const wide = useWide()
   const navigate = useNavigate()
-  const purse = useWorld((s) => s.ducats)
   const fleets = useWorld((s) => s.fleets)
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
-  // asked again when her purse moves: every step's progress comes with a coin moving (and a paid step moves it too)
-  const read = useServedRead<FirstVoyages>('first-voyages', worldFirstVoyages, { name: 'worldFirstVoyages', trigger: purse ?? 0 })
-  const v = read.view
+  const v = useFirstVoyages()
 
   // a step just paid: the shell's purse read again, and "Done +2,000" shown for a few seconds over the next step
   const [paid, setPaid] = useState<number | null>(null)
@@ -52,7 +48,7 @@ export function FirstVoyageLine() {
     return () => window.clearTimeout(timer)
   }, [v])
 
-  if (!v || !v.on || !v.open || !v.code || v.step == null || v.of == null) return null
+  if (!firstVoyageStands(v)) return null
 
   const job = v.code === 'deliver' ? (v.job ?? null) : null
   const fleet = job ? (fleets.find((f) => f.port === job.from.code) ?? fleets[0] ?? null) : null

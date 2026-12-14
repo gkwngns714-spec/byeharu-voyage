@@ -30,7 +30,10 @@ import { usePortMarket } from '../../../live/usePortMarket'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { WorldEventsLine } from '../../../live/WorldEventLine'
 import { useNearEvent } from '../../../live/eventReach'
+import { useWorldEvents } from '../../../live/useWorldEvents'
 import { FirstVoyageLine } from '../../../live/FirstVoyageLine'
+import { firstVoyageStands, useFirstVoyages } from '../../../live/useFirstVoyages'
+import { WeekNewsLine } from '../../../live/WeekNewsLine'
 import { useShellState } from '../../../app/shellState'
 import type { BestSale, FleetView } from '../../../lib/rpc'
 import { useDeskGood } from '../../../store/deskGood'
@@ -125,6 +128,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const quay = usePortMarket(cityPort?.id ?? null)
   const aboard = useMemo(() => fleetCargoByCode(fleet), [fleet])
   const nearEvent = useNearEvent(home, fleet.speed_kn)
+  const eventsHere = useWorldEvents().some(nearEvent)
+  const firstVoyage = firstVoyageStands(useFirstVoyages())
 
   // THE BEST SALES (0348): one read for the market — per city in hand, at the market's edge, never on the beat
   const best = useBestSales(fleet.id, fleet.version, cityPort?.id ?? null)
@@ -539,6 +544,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
       {routeRow}
       {orders}
       <WorldEventsLine city={city} onCity={pressCity} near={nearEvent} />
+      {/* THE WEEK'S NEWS at this city: one line, and never a third status line (owner 2026-12-14: at most two). The goal stands always;
+          a running event or the starter chain's line has the second place, and the news waits for a quiet desk. */}
+      {!eventsHere && !firstVoyage && <WeekNewsLine port={city} />}
       <GoalCard />
       <FirstVoyageLine />
     </div>

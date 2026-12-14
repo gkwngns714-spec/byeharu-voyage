@@ -1659,6 +1659,9 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // argument, no player id; the week, the next turn, her ledger by fleet this week and last; lit the list standing. A READ. The My route card.
       // and world.port_prices(port) - a harbour's id, no player id; dark {on: false}; one city's prices she knows. A READ (the card's Buy / Sell).
       'worldWeekPrices', 'worldPortPrices',
+      // Pin moved deliberately 2026-12-14 with migration 0575 (the week tells its news; owner row 413 R2): world.week_news() - no argument, no
+      // player id; the weekly turn's WEEK_PRICE lines (at most two) in the news shape, dark {on: false, items: []}. A READ. HQ's My route and Trade.
+      'worldWeekNews',
       // and world.company_rate() (0493's, granted to the client by 0572) - no argument, no player id; her rate with its lines, null signed out.
       // A READ: HQ's hero, asked alone now that Best move (world.hq_board's moves) is gone.
       'worldCompanyRate',
