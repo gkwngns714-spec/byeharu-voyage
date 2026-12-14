@@ -37,14 +37,14 @@ export function AuthPage() {
     setBusy(true)
 
     const action = mode === 'signin' ? signIn : signUp
-    const { error } = await action(email, password)
+    const { error, signedIn } = await action(email, password)
     setBusy(false)
 
     if (error) {
       setError(error)
       return
     }
-    if (mode === 'signup') {
+    if (mode === 'signup' && !signedIn) {
       setNotice(t('shell.signedUp'))
       setMode('signin')
       return

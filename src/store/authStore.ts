@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Session, User } from '@supabase/supabase-js'
 import { hasCloud, supabase } from '../lib/supabase'
+import { signedInBySignUp } from './signUpResult'
 
 /**
  * Where this session's authority lives.
@@ -22,8 +23,9 @@ interface AuthState {
   authed: boolean
   /** True until the initial session check completes. Guards routing. */
   loading: boolean
-  signUp: (email: string, password: string) => Promise<{ error: string | null }>
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>
+  /** `signedIn` is true when the sign-up itself opened a session (the account is ready and the gate opens). */
+  signUp: (email: string, password: string) => Promise<{ error: string | null; signedIn: boolean }>
+  signIn: (email: string, password: string) => Promise<{ error: string | null; signedIn: boolean }>
   signOut: () => Promise<void>
   /** Wire up auth listening. Call once on app mount. */
   init: () => () => void
@@ -53,15 +55,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   loading: true,
 
   signUp: async (email, password) => {
-    if (!supabase) return { error: NO_CLOUD }
-    const { error } = await supabase.auth.signUp({ email, password })
-    return { error: error?.message ?? null }
+    if (!supabase) return { error: NO_CLOUD, signedIn: false }
+    const { data, error } = await supabase.auth.signUp({ email, password })
+    return { error: error?.message ?? null, signedIn: !error && signedInBySignUp(data.session) }
   },
 
   signIn: async (email, password) => {
-    if (!supabase) return { error: NO_CLOUD }
+    if (!supabase) return { error: NO_CLOUD, signedIn: false }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
-    return { error: error?.message ?? null }
+    return { error: error?.message ?? null, signedIn: !error }
   },
 
   /**
