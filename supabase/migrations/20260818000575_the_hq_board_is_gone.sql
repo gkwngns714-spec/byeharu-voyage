@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════
 -- news: none (a removal: nothing a player sees moves; no client has asked the board since #984)
--- 0574 - THE HQ BOARD IS GONE  (owner row 411, 2026-12-08: "Best move is REMOVED"; remaster row 413, R2; owner order 2026-12-14)
+-- 0575 - THE HQ BOARD IS GONE  (owner row 411, 2026-12-08: "Best move is REMOVED"; remaster row 413, R2; owner order 2026-12-14)
 --   world.hq_board() (0480) and everything only it called are dropped; its eight knobs (hq_board_*) are deleted. #984 (My route) put
 --   Best move out of the client, 0572 gave HQ's hero its rate alone (world.company_rate), and nothing live asks the board.
 -- ═════════════════════════════════════════════════════════════════════
@@ -27,7 +27,7 @@
 -- SELF-ASSERT: the seven are gone and no other function body (comments cut) names them; the entry-point registry lists no hq_board and is
 --   otherwise what it was (hunks reversing to the pre-image); no other function moved (bodies and grants), no world_config row moved but
 --   the eight; no client write grant appeared.
--- VERSION: 0574 (prod head 0572; 0573 is #987, deployed first: renumber to prod head + 1 at deploy).
+-- VERSION: 0575 (prod head 0572; 0573 is #987 and 0574 is #991 (quest steps), deployed first: renumber to prod head + 1 at deploy).
 -- ═════════════════════════════════════════════════════════════════════
 
 do $m$
@@ -59,7 +59,7 @@ begin
   if exists (select 1 from unnest(c_drop) d where to_regprocedure(d) is null)
      or exists (select 1 from unnest(c_kept) k where to_regprocedure(k) is null)
      or (select count(*) from public.world_config where key = any(c_keys)) <> 8 then
-    raise exception '0574 refuses: the board, a function it must leave, or its eight knobs are not as measured (applied once already?)';
+    raise exception '0575 refuses: the board, a function it must leave, or its eight knobs are not as measured (applied once already?)';
   end if;
 
   -- 1. THE PRE-IMAGES
@@ -76,7 +76,7 @@ begin
   -- 2. THE REGISTRY: two hunks, each once
   if (length(v_pre) - length(replace(v_pre, c_old1, ''))) / length(c_old1) <> 1
      or (length(v_pre) - length(replace(v_pre, c_old2, ''))) / length(c_old2) <> 1 then
-    raise exception '0574 self-assert FAIL: a hunk of public.client_rpc_entry_points does not occur once: the deployed body is not what this file was written against';
+    raise exception '0575 self-assert FAIL: a hunk of public.client_rpc_entry_points does not occur once: the deployed body is not what this file was written against';
   end if;
   v_def := replace(replace(v_pre, c_old1, ''), c_old2, c_new2);
   execute v_def;
@@ -89,44 +89,44 @@ begin
 
   -- 4. SELF-ASSERT
   if exists (select 1 from unnest(c_drop) d where to_regprocedure(d) is not null) then
-    raise exception '0574 self-assert FAIL: a dropped function is still there';
+    raise exception '0575 self-assert FAIL: a dropped function is still there';
   end if;
   select string_agg(p.oid::regprocedure::text, ', ') into v_bad
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname not in ('pg_catalog', 'information_schema', 'extensions', 'pg_toast') and p.prokind in ('f', 'p')
      and regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~ v_pat;
   if v_bad is not null then
-    raise exception '0574 self-assert FAIL: a function body still names the board or a builder: %', v_bad;
+    raise exception '0575 self-assert FAIL: a function body still names the board or a builder: %', v_bad;
   end if;
   if exists (select 1 from public.client_rpc_entry_points() e where e.function_name = 'hq_board') then
-    raise exception '0574 self-assert FAIL: the registry still lists hq_board';
+    raise exception '0575 self-assert FAIL: the registry still lists hq_board';
   end if;
   v_def := replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '');
   if (length(v_def) - length(replace(v_def, c_new2, ''))) / length(c_new2) <> 1 then
-    raise exception '0574 self-assert FAIL: hunk 2 is not in the new registry once';
+    raise exception '0575 self-assert FAIL: hunk 2 is not in the new registry once';
   end if;
   v_def := replace(v_def, c_new2, c_old2);
   -- reverse hunk 1: it stood between the goods mastery row and the away report row
   if (select count(*) from regexp_matches(v_def, E'\\(''world'',\\s+''goods_mastery'',\\s*''''\\),\n', 'g')) <> 1 then
-    raise exception '0574 self-assert FAIL: the registry has no single goods_mastery row to put hunk 1 back after';
+    raise exception '0575 self-assert FAIL: the registry has no single goods_mastery row to put hunk 1 back after';
   end if;
   v_def := regexp_replace(v_def, E'(\\(''world'',\\s+''goods_mastery'',\\s*''''\\),\n)', E'\\1' || replace(c_old1, '\', '\\'));
   if v_def <> v_pre then
-    raise exception '0574 self-assert FAIL: public.client_rpc_entry_points does not reverse to its pre-image';
+    raise exception '0575 self-assert FAIL: public.client_rpc_entry_points does not reverse to its pre-image';
   end if;
   if (select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text))
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
          and p.oid <> 'public.client_rpc_entry_points()'::regprocedure) <> v_fn_before then
-    raise exception '0574 self-assert FAIL: another function moved';
+    raise exception '0575 self-assert FAIL: another function moved';
   end if;
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c) <> v_cfg_before
      or exists (select 1 from public.world_config c where c.key like 'hq\_board%') then
-    raise exception '0574 self-assert FAIL: a world_config row other than the eight moved, or one of the eight is left';
+    raise exception '0575 self-assert FAIL: a world_config row other than the eight moved, or one of the eight is left';
   end if;
   if (select count(*) from public.client_write_grants()) <> 0 then
-    raise exception '0574 self-assert FAIL: a client write grant appeared';
+    raise exception '0575 self-assert FAIL: a client write grant appeared';
   end if;
-  raise notice '0574 self-assert ok: the HQ board and its six builders are gone, its eight knobs deleted, nothing else moved';
+  raise notice '0575 self-assert ok: the HQ board and its six builders are gone, its eight knobs deleted, nothing else moved';
 end
 $m$;
