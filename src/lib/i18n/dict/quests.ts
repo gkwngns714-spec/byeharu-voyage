@@ -4,7 +4,7 @@ import { defineDict } from '../define'
 // docs/design/open-world-start-2026-12-08/PLAN.md §7), keyed by the server's step id. Short English words.
 export const questsDict = defineDict({
   en: {
-    // the bar: "Quest 3/10 · Read the prices"
+    // the bar: "Quest 3/13 · Read the prices"
     count: 'Quest {n}/{of}',
     showMe: 'Show me',
     skip: 'Skip',
@@ -17,11 +17,14 @@ export const questsDict = defineDict({
     look_port: 'Look at your port',
     prices: 'Read the prices',
     buy: 'Buy your first cargo',
+    plan_route: "Plan this week's route",
     sail: 'Set sail',
     sell: 'Sell at the next city',
     new_city: 'See what your fleet learned',
     cargo: 'Store and move goods',
     trading2: 'Level up Trading',
+    repeat_route: 'Repeat the route',
+    week_end: "Week's end",
     fleet2: 'Your second fleet',
   },
   ko: {},
