@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { HERE, WATERS_SHOWN, watersView } from '../src/features/map/watersRows'
-import { DANGER_PIPS, DANGER_TIERS, dangerLabel, dangerPips, dangerTone } from '../src/components/ui'
+import { DANGER_PIPS, DANGER_TIERS, dangerBand, dangerBandLabel, dangerLabel, dangerPips, dangerTone } from '../src/components/ui'
 import { mapFleetsOf } from '../src/chart'
 import type { MapWater } from '../src/chart'
 import { sailingFleet, dockedFleet } from './mapWorld.fixture'
@@ -131,6 +131,9 @@ test.describe('the danger mark', () => {
     expect(dangerTone(3)).toBe('text-warning')
     expect([4, 5].map(dangerTone)).toEqual(['text-danger', 'text-danger'])
     expect(new Set(DANGER_TIERS.map(dangerTone)).size).toBe(3)
+    // the Send sheet's three words cut where the three colours cut
+    expect(DANGER_TIERS.map(dangerBand)).toEqual(['low', 'low', 'medium', 'high', 'high'])
+    expect(DANGER_TIERS.map(dangerBandLabel)).toEqual(['Low', 'Low', 'Medium', 'High', 'High'])
   })
 
   test('every tier has a word, and it is a name rather than a sentence', () => {
