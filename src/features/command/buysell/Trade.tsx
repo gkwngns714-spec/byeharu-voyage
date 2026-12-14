@@ -341,6 +341,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     setRouteOpen(true)
   }, [routeAsk, fleet.id, setRouteOpen])
 
+  // THE MORE ROW OPEN OR SHUT (buysell/TradeStrips.tsx), held here so it survives the desk changing shape
+  const [moreOpen, setMoreOpen] = useState(false)
   // THE TOAST after a trade or a trip queued. A trip sent: she has left, the bill goes; a trade where she lies keeps it, for the next lot.
   const [toast, setToast] = useState<string | null>(null)
   // AFTER A SALE FROM THE HOLD (owner row 406, Leg 1): she stays on Sell while cargo is left, and is turned to Buy once the hold is
@@ -517,6 +519,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // and on the wide desk her hold, supplies and crew bars). The prices' clock is the other line.
   const foot = (
     <TradeStrips
+      open={moreOpen}
+      onToggle={() => setMoreOpen((o) => !o)}
       city={city}
       onCity={pressCity}
       near={nearEvent}
@@ -535,6 +539,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     side === 'buy' && goodsState === null ? (
       <SortChips
         data-testid="trade-sort"
+        tight
         label={t('ui.sort')}
         options={TRADE_SORTS.map((id) => ({ id, label: t(id === 'pay' ? 'ui.sortProfit' : id === 'cheap' ? 'ui.sortCheap' : 'ui.sortName') }))}
         value={goodsSort}

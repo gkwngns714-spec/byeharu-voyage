@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Button, FOLD, Figure, FoldMark, Unfolded } from '../../../components/ui'
 import { formatInt } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
@@ -35,6 +35,8 @@ export function TradeStrips({
   near,
   more,
   orders,
+  open,
+  onToggle,
 }: {
   city: string | null
   onCity: (code: string) => void
@@ -43,9 +45,11 @@ export function TradeStrips({
   more: ReactNode
   /** how many orders she has: the figure on the More row */
   orders: number
+  /** Is More open: held by Trade, so it stays open when the desk changes shape (a phone turned, a window widened past 1024 px) */
+  open: boolean
+  onToggle: () => void
 }) {
   const t = useT()
-  const [open, setOpen] = useState(false)
   const events = useWorldEvents().filter(near)
   const voyage = firstVoyageShown(useFirstVoyage())
   const news = useWeekNewsAt(city).length > 0
@@ -72,7 +76,7 @@ export function TradeStrips({
         {draw(first, true)}
       </div>
       <div className="flex flex-col gap-2">
-        <Button {...FOLD} aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="command-queue">
+        <Button {...FOLD} aria-expanded={open} onClick={onToggle} data-testid="command-queue">
           <span className="flex-1 text-left">{t('ui.more')}</span>
           {orders > 0 && <Figure value={formatInt(orders)} />}
           <FoldMark />

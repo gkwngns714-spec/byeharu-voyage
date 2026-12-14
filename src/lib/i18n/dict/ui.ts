@@ -92,7 +92,9 @@ export const uiDict = defineDict({
     hullOf: '{name} hull',
     skillLevel: '{name}, level {level} of {max}',
     readings: '{n} readings, {lo} to {hi}',
-    less: 'Less',
+    // the quantity stepper's two presses: "More" alone is the Trade desk's More row (one label, one control: tests/consistency.spec.ts)
+    stepLess: 'One less',
+    stepMore: 'One more',
     // the trade tray's detail row (S5): what is not quantity, total or the button opens under it
     trayMore: 'More',
     trayLess: 'Less',
@@ -217,7 +219,8 @@ export const uiDict = defineDict({
     hullOf: '{name} 선체',
     skillLevel: '{name}, {max}단계 중 {level}단계',
     readings: '기록 {n}개, {lo}~{hi}',
-    less: '덜',
+    stepLess: '덜',
+    stepMore: '더',
     trayMore: '더보기',
     trayLess: '접기',
     trayMoreSpoken: '자세히 보기',

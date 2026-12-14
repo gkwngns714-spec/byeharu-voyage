@@ -869,11 +869,11 @@ test(`PORT: the Inn's crew face is a figure, a stepper, a served daily cost and 
         .map((n) => `${n.dataset.testid}@${Math.round(n.getBoundingClientRect().left)},${Math.round(n.getBoundingClientRect().top)}`)
     }, 'inn-crew-stepper')
   // the press's own scroll into view is not a re-flow: the button is brought onto the glass before anything is measured
-  await stepper.getByRole('button', { name: 'More' }).scrollIntoViewIfNeeded()
+  await stepper.getByRole('button', { name: 'One more' }).scrollIntoViewIfNeeded()
   await page.waitForTimeout(300)
   const before = await above()
   expect(before.length, 'nothing stands above the stepper — the figure rows are missing').toBeGreaterThanOrEqual(2)
-  await stepper.getByRole('button', { name: 'More' }).click()
+  await stepper.getByRole('button', { name: 'One more' }).click()
   await page.waitForTimeout(900)
   expect(await above(), 'pressing More MOVED a row above the stepper — restructure-on-press, which the owner has refused three times').toEqual(before)
 
@@ -894,7 +894,7 @@ test(`PORT: the Inn's crew face is a figure, a stepper, a served daily cost and 
   await expect(send).toHaveText('No change')
   // …and one step back down from what is now aboard, the word turns over: a dismissal, and the
   // cost is the served figure for the smaller count — the one the hire was quoted against.
-  await stepper.getByRole('button', { name: 'Less' }).click()
+  await stepper.getByRole('button', { name: 'One less' }).click()
   await page.waitForTimeout(900)
   await expect(send).toHaveText('Dismiss 1')
   await expect.poll(figureOf, { timeout: 20_000 }).toBe(costBefore)

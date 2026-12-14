@@ -161,7 +161,7 @@ export function Stepper({
   return (
     <div className={`flex min-w-0 flex-col gap-2 ${className}`} data-stepper data-value={value} data-mode={mode === undefined ? undefined : String(mode)} {...rest}>
       <div className="flex min-w-0 items-center gap-2">
-        <button type="button" aria-label={t('ui.less')} onClick={() => move(value - step)} disabled={value <= floor} className={SQUARE}>
+        <button type="button" aria-label={t('ui.stepLess')} onClick={() => move(value - step)} disabled={value <= floor} className={SQUARE}>
           <Icon name="minus" size={20} strokeWidth={2} />
         </button>
         <div className="flex min-w-0 flex-1 basis-20 items-baseline justify-center gap-1">
@@ -214,7 +214,7 @@ export function Stepper({
           />
           {unit !== undefined && <span className="text-t-caption text-ink-muted">{unit}</span>}
         </div>
-        <button type="button" aria-label={t('ui.more')} onClick={() => move(value + step)} disabled={value >= ceiling} className={SQUARE}>
+        <button type="button" aria-label={t('ui.stepMore')} onClick={() => move(value + step)} disabled={value >= ceiling} className={SQUARE}>
           <Icon name="plus" size={20} strokeWidth={2} />
         </button>
       </div>
