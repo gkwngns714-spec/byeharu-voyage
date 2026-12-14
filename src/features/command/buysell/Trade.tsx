@@ -740,7 +740,7 @@ function GoodRow({ r, side, pinned, sale, bidAt, open, onPress, basket }: { r: T
         type="button"
         aria-expanded={open}
         onClick={onPress}
-        className="flex min-h-15 min-w-0 flex-1 items-start gap-3 py-2 text-left max-[359px]:basis-full"
+        className="flex min-h-15 min-w-0 flex-1 items-start gap-2 py-2 text-left max-[359px]:basis-full"
         data-testid="trade-good"
         data-good={r.code}
         data-buy={r.buy !== null || undefined}
