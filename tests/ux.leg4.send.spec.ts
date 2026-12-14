@@ -121,9 +121,10 @@ for (const size of SIZES) {
       const supplies = sheet.getByTestId('send-fact-supplies').locator('[data-have]')
       await expect(supplies).toBeVisible()
       expect(Number(await supplies.getAttribute('data-need'))).toBeGreaterThan(0)
-      await expect(supplies).toContainText(/ of .* days/)
+      await expect(supplies).toHaveText(/^(Enough|Not enough)$/)
       await expect(sheet.getByTestId('send-fact-hold')).toContainText(/\d+ \/ \d+/)
       await expect(sheet.getByTestId('send-fact-danger')).toBeVisible({ timeout: 60_000 })
+      await expect(sheet.getByTestId('send-fact-danger')).toContainText(/Low|Medium|High|Pirate|haunt/i)
       await expect(sheet.getByTestId('map-send-ratio-send')).toBeEnabled()
       await laws(page, sheet, 'the Send sheet')
       await page.screenshot({ path: `${SHOTS}/leg4-send-${size.width}.png`, fullPage: true })
@@ -186,6 +187,9 @@ for (const size of SIZES) {
       const total = Number(await bill.getAttribute('data-total'))
       const costs = await bill.locator('[data-testid="make-ready-line"][data-ok="true"]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-cost'))))
       expect(costs.reduce((a, b) => a + b, 0)).toBe(total)
+      // the button and the Cost block's Make ready row state the same figure
+      await expect(bill.getByTestId('make-ready-go')).toHaveAttribute('data-total', String(total))
+      await expect(sheet.getByTestId('map-send-cost-ready')).toHaveAttribute('data-amount', String(total))
       await laws(page, sheet, 'the Send sheet with a shortfall')
       await page.screenshot({ path: `${SHOTS}/leg4-send-shortfall-${size.width}.png`, fullPage: true })
 

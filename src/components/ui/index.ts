@@ -298,7 +298,7 @@ export { GOOD_CLASSES, GOOD_CLASS_BARS, goodClassLabel, goodClassRow } from './g
 export { GoodKind } from './GoodKind'
 // The served danger tier's words and thresholds (0040). The PIPS become a `<Bar of={…}>`; the
 // table is data and stays.
-export { dangerLabel, dangerPips, dangerTone, DANGER_PIPS, DANGER_TIERS } from './dangerTiers'
+export { dangerBand, dangerBandLabel, dangerLabel, dangerPips, dangerTone, DANGER_PIPS, DANGER_TIERS } from './dangerTiers'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // WHAT IS LEFT OF THE DEPRECATED HALF — ONE LINE
