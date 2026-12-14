@@ -1,5 +1,12 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
+## HAND-OFF 2026-12-14 (PC shut down by owner; all agents stopped)
+Live: prod head 0577, client 80f9e7a. Open, in this order:
+1. Main Acceptance red (7 specs: command.design:92, consistency:404, fold.reveal:149, layout:232, route.stopface:115, second.ship:187, trade.flow:180). WIP pushed on branch main-red-fix (6df4cbce, UNVERIFIED) - check it, finish, PR.
+2. PR #1004 (branch launch-fix, 0578): three read leaks from the security test (cmd.preview, world.warehouse aboard, voyage.position). CI was re-running after a probe fix. Deploy with ~/bin/bv-deploy.sh 1004 (renumber to prod head + 1).
+3. PR #993 one profit figure, PR #990 drop hq_board: both renumber at deploy, after main is green.
+4. Load test (20 players) result and the stuck Japan/Sakai company report were never received - re-run/read from scripts/ops/harness/launch-checks.
+
 ## Deploy order / current state (written 2026-11-15 ~18:30 UTC = 2026-11-16 Korean time)
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
