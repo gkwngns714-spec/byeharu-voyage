@@ -207,14 +207,13 @@ export { underwayStep, UNDERWAY_SNAP_DEG, type UnderwayLeg } from './underway'
 export { glideShare, UNDERWAY_GLIDE_MS } from './chartView'
 export {
   LABEL_PRIORITY,
-  LABEL_RINGS,
+  LABEL_CLEARANCE_PX,
   LABEL_SIDES,
   mapLabelRequests,
   planLabels,
   type LabelRequest,
   type LabelSide,
   type LabelTone,
-  type Leader,
   type PlacedLabel,
   type Rect,
 } from './labels'

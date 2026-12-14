@@ -277,7 +277,7 @@ async function sunOnTheGlass(page: Page) {
       d: p.getAttribute('d') ?? '',
       cls: p.getAttribute('class') ?? '',
     }))
-    const pct = document.querySelector('[data-testid="map-zoom-percent"]')
+    const pct = document.querySelector('[data-zoom-percent]')
     return {
       sunAt: Number(root?.getAttribute('data-sun-at') ?? Number.NaN),
       sunLat: Number(root?.getAttribute('data-sun-lat') ?? Number.NaN),
