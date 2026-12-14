@@ -1,12 +1,13 @@
 import { armadaMarks } from './armadaMarks'
 import { useArmadas } from '../../live/armadas'
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PointerCoords } from './PointerCoords'
 import { unproject, type LatLon, type Point, type ViewBox } from '../../lib/geo'
 import type { FleetView, PortAllegiance, PortMerchant, SnapshotPort, TrafficFleet } from '../../lib/rpc'
 import type { SeaNav } from '../../lib/sea'
 import { pointToken, snapSeaPoint } from '../../domain/passage'
 import { useShellState } from '../../app/shellState'
+import { setMapReady } from '../../app/mapReady'
 import { portNationOf, useWorld } from '../../live/worldStore'
 import { useShipPath } from '../../live/useShipPath'
 import { useChartFog } from '../../live/useChartFog'
@@ -179,6 +180,14 @@ export function MapScreen() {
   const world = worldLoadSteps(t, boot)
   const ships = { id: 'ships', label: t('map.loadShips'), done: traffic !== null }
   const steps = asked || world.some((s) => !s.done) ? [...world, ships] : world
+
+  // The arrival card waits for this (app/mapReady.ts): the chart is up and every step of the meter is done. A LAYOUT effect, so a card never
+  // draws over the frame before the chart; it reads true again the moment the map leaves the glass.
+  const painted = phase === 'ready' && !!snapshot && !!seaNav && steps.every((x) => x.done)
+  useLayoutEffect(() => {
+    setMapReady(painted)
+    return () => setMapReady(true)
+  }, [painted])
 
   // A FAILURE IS RENDERED, NEVER SPUN ON (DESIGN §F.5); an opening is the sea with the meter on it.
   if (phase === 'failed') return <ChartMessage refusal={fatal} />
