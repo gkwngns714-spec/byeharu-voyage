@@ -1,6 +1,6 @@
 import { defineDict } from '../define'
 
-// Support (src/features/support): report a problem (Account, and the sign-in screen) and the password. English only for now (owner 2026-11-24).
+// Support (src/live/ReportProblem.tsx, features/profile/ChangePassword.tsx): report a problem (Account, and the sign-in screen) and the password. English only for now (owner 2026-11-24).
 export const supportDict = defineDict({
   en: {
     report: 'Report a problem',

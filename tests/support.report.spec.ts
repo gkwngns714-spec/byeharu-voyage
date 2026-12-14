@@ -47,6 +47,8 @@ for (const glass of [PHONE, { width: 1440, height: 900 }]) {
       await page.getByTestId('sign-out').click()
       await expect(page.getByTestId('auth')).toBeVisible()
       await expect(page.getByTestId('auth-forgot')).toContainText('reset by hand')
+      await expect(page.locator('[data-paper]')).toHaveCount(1) // the front keeps its one paper
+      await page.getByTestId('report-open').click()
       await page.getByTestId('report-text').fill('I forgot my password.')
       await page.getByTestId('report-name').fill('Ana')
       await page.getByTestId('report-email').fill('ana@example.com')

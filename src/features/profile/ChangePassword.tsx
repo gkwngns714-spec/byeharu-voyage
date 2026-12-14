@@ -4,7 +4,7 @@ import { useAuthStore } from '../../store/authStore'
 import { useT } from '../../lib/i18n'
 
 // CHANGE PASSWORD while signed in (owner 2026-12-14). The auth store does it (supabase.auth.updateUser); a forgotten password is a report
-// (support/ReportProblem), because no email can be sent. The field stands on a pop-up page, so the press moves nothing behind it.
+// (live/ReportProblem), because no email can be sent. The field stands on a pop-up page, so the press moves nothing behind it.
 
 const MIN = 6
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Button, Field, Note, Paper, TextArea } from '../../components/ui'
-import { cmdReportProblem, type Refusal } from '../../lib/rpc'
-import { useT } from '../../lib/i18n'
+import { Button, DetailPage, Field, Note, Paper, TextArea } from '../components/ui'
+import { cmdReportProblem, type Refusal } from '../lib/rpc'
+import { useT } from '../lib/i18n'
 
 // REPORT A PROBLEM (0575): the one short form, for a signed-in captain (Account) and for anyone at the sign-in screen. The server keeps the
 // report and judges it (length, email, the rate limit); this prints its answer. Signed out, a name and an email are asked for (optional): they
@@ -63,5 +63,23 @@ export function ReportProblem({ signedOut = false }: { signedOut?: boolean }) {
         {sent && <Note tone="success">{t('support.reportSent')}</Note>}
       </div>
     </Paper>
+  )
+}
+
+/** THE SIGN-IN SCREEN'S WAY IN: the front keeps its one paper and one brass button, so the form stands on a pop-up page behind a quiet press. */
+export function ReportProblemPress() {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="quiet" className="w-full" onClick={() => setOpen(true)} data-testid="report-open">
+        {t('support.report')}
+      </Button>
+      {open && (
+        <DetailPage title={t('support.report')} onClose={() => setOpen(false)} data-testid="report-page">
+          <ReportProblem signedOut />
+        </DetailPage>
+      )}
+    </>
   )
 }
