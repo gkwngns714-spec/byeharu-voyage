@@ -581,7 +581,7 @@ export interface WeekPrices {
   news?: number[]
 }
 
-/** 0575 — world.week_news(): the weekly price turn's news lines (kind WEEK_PRICE, the two lists' own biggest rise and fall), for the list
+/** 0576 — world.week_news(): the weekly price turn's news lines (kind WEEK_PRICE, the two lists' own biggest rise and fall), for the list
  *  standing now, in the news shape; `items` empty dark, with no list or on the first list. */
 export interface WeekNews {
   on: boolean

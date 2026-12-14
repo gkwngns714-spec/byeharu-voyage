@@ -990,7 +990,7 @@ export function worldWeekPrices(): Promise<RpcResult<WeekPrices>> {
   return call<WeekPrices>('worldWeekPrices', [])
 }
 
-/** 0575: the week's price news (the turn's own WEEK_PRICE lines, at most two) in the news shape; `{on: false, items: []}` dark. */
+/** 0576: the week's price news (the turn's own WEEK_PRICE lines, at most two) in the news shape; `{on: false, items: []}` dark. */
 export function worldWeekNews(): Promise<RpcResult<WeekNews>> {
   return call<WeekNews>('worldWeekNews', [])
 }

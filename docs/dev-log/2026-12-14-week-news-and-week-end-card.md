@@ -1,4 +1,4 @@
-# 2026-12-14 - The week's news and the week-end card (0575, owner rows 411 / 413 R2)
+# 2026-12-14 - The week's news and the week-end card (0576, owner rows 411 / 413 R2)
 
 The two parts of remaster R2 that were missing (`docs/design/remaster-2026-12-11/PLAN.md`): news lines with each weekly price turn, and the
 week-end card. Launch Tue 22 Dec.
@@ -7,7 +7,7 @@ week-end card. Launch Tue 22 Dec.
 - `public.week_turn` (0572) already posts, at each turn that has a previous list, the recorded pair whose list rose most and the one that
   fell most, as two `WEEK_PRICE` news rows, from the two lists themselves ("This week: Plum +763% · Portsmouth" is prod's first). Their
   ids are in `public.price_weeks.news`. Nothing is invented and nothing is stored a second time.
-- **0575** adds the one read: `world.week_news()` (STABLE, authenticated, registered): `{on, week, items}`, the standing list's rows in the
+- **0576** adds the one read: `world.week_news()` (STABLE, authenticated, registered): `{on, week, items}`, the standing list's rows in the
   news shape. No switch, table, job or knob; it rides `week_prices_enabled` (dark, no list or the first list: `items []`).
 - Client: `src/live/WeekNewsLine.tsx` words an item as every headline (`newsWords.ts`). HQ: both lines at the foot of My route. Trade: only
   the line at the city in hand, in the foot above the goal card.
@@ -28,5 +28,5 @@ week-end card. Launch Tue 22 Dec.
 
 ## Proof
 Proof 276 (WN_DARK, WN_TRUE, WN_WEEK) turns the list twice through the real writer and checks each line is the two lists' own figures;
-0575's own self-assert (probe rolled back). `tests/hq.weekNews.spec.ts` at 390 x 844 dpr 3 on a local world. Prod checks:
+0576's own self-assert (probe rolled back). `tests/hq.weekNews.spec.ts` at 390 x 844 dpr 3 on a local world. Prod checks:
 `scripts/ops/harness/week-news/after-check.sql`.

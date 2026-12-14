@@ -20,7 +20,7 @@ import { stripOrder, type Strip } from './stripOrder'
 // ONE AUTHORITY: `stripOrder` below is the only place that says which strip stands and which go to More, for the phone and the laptop
 // alike. The strips themselves (WorldEventsLine, FirstVoyageLine, GoalCard) are unchanged and each draws itself.
 //   1. A WORLD EVENT near her (famine, festival, blockade): it changes what she buys, so it comes first. One event stands; the rest go to More.
-//   2. Else the week's price news at this city (0575: one line, the turn's own; none at most cities).
+//   2. Else the week's price news at this city (0576: one line, the turn's own; none at most cities).
 //   3. Else the first-voyage step (it pays and tells her what to do next).
 //   4. Else the goal card (the next title, or the second ship).
 // The quest strip is the shell's, not Trade's (it is not here). HQ keeps the week-end card and My route; the standing route and the

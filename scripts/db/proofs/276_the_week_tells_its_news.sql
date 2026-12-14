@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- PROOF 276 - THE WEEK TELLS ITS NEWS  (migration 0575; owner row 413 R2: one or two news lines with each weekly price turn)
+-- PROOF 276 - THE WEEK TELLS ITS NEWS  (migration 0576; owner row 413 R2: one or two news lines with each weekly price turn)
 --
 --   world.week_news() serves the WEEK_UP / WEEK_DOWN lines the weekly turn (public.week_turn, 0572) posted. This proof lights the weekly
 --   list in its own transaction, turns it twice through the real writer with a hidden market that moved in between, and shows the
@@ -24,7 +24,7 @@ declare
   v_ids1 jsonb;
 begin
   if to_regprocedure('world.week_news()') is null then
-    raise exception 'PROOF 276: 0575 is not in this world';
+    raise exception 'PROOF 276: 0576 is not in this world';
   end if;
   select pg.good_id into v_good from public.port_goods pg where pg.port_id = v_lis and public.port_offers(pg.port_id, pg.good_id) and pg.stock >= 100
    order by pg.stock desc, pg.good_id limit 1;

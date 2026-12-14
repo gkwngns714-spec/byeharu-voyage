@@ -3,7 +3,7 @@ import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE WEEK'S NEWS AND THE WEEK-END CARD (0575; owner row 413 R2, 2026-12-14)
+// THE WEEK'S NEWS AND THE WEEK-END CARD (0576; owner row 413 R2, 2026-12-14)
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // A world whose weekly list is lit and turned twice, with Lisbon's hidden market moved between the two lists, so the week carries news

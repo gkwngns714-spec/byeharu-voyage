@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- news: none (it serves the news 0572 already posts: kind WEEK_PRICE)
--- 0575 - THE WEEK TELLS ITS NEWS  (one read; no switch, no knob, no table, no cron job, no column, nothing written)
+-- 0576 - THE WEEK TELLS ITS NEWS  (one read; no switch, no knob, no table, no cron job, no column, nothing written)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE OWNER, 2026-12-14: R2's two missing parts: "with each weekly price turn, one or two short news lines that explain a real price
 --   move of that week", on HQ near My route and on Trade at the port it concerns; and a week-end card (client only: planned against
@@ -31,7 +31,7 @@
 -- SELF-ASSERT: the hunk once and reversing; no other function or knob moved; the read authenticated alone, registered, STABLE.
 --   THE PROBE (rolled back): dark {on: false, items: []}; lit with a list standing whose news is two posted lines, both come
 --   back in the news shape with their words; lit with the list's news empty, items [].
--- VERSION: 0575 (prod head 0574; renumber to the prod head + 1 at deploy time if the order changes).
+-- VERSION: 0576 (prod head 0574; renumber to the prod head + 1 at deploy time if the order changes).
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $m$
@@ -63,7 +63,7 @@ begin
   -- ── 0. GUARD ──
   if to_regprocedure('world.week_news()') is not null or exists (select 1 from public.world_config c where c.key = any(c_knobs))
      or exists (select 1 from public.news_kinds k where k.kind in ('WEEK_UP', 'WEEK_DOWN')) then
-    raise exception '0575 refuses: it has been applied once';
+    raise exception '0576 refuses: it has been applied once';
   end if;
   if to_regprocedure('public.week_prices_on()') is null or to_regclass('public.price_weeks') is null
      or to_regprocedure('public.news_item(public.world_news)') is null
@@ -71,13 +71,13 @@ begin
      or to_regprocedure('public.week_turn(timestamp with time zone)') is null or to_regprocedure('public.square_shut(text)') is null
      or to_regprocedure('public.harbour_square(uuid)') is null or to_regclass('public.map_squares') is null
      or not exists (select 1 from public.news_kinds k where k.kind = 'WEEK_PRICE') or v_lis is null then
-    raise exception '0575 refuses: the weekly list (0572), the news (0347) or Lisbon is not in this world';
+    raise exception '0576 refuses: the weekly list (0572), the news (0347) or Lisbon is not in this world';
   end if;
   select pg.good_id into v_good from public.port_goods pg where pg.port_id = v_lis order by pg.good_id limit 1;
 
   -- ── 1. THE PRE-IMAGE ──
-  create temp table pre_0575 (fn text primary key, def text) on commit drop;
-  insert into pre_0575 select f, replace(pg_get_functiondef(f::regprocedure), E'\r', '') from unnest(c_hunked) f;
+  create temp table pre_0576 (fn text primary key, def text) on commit drop;
+  insert into pre_0576 select f, replace(pg_get_functiondef(f::regprocedure), E'\r', '') from unnest(c_hunked) f;
   select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text))
     into v_fn_before
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -90,8 +90,8 @@ begin
 
   -- ── 2. THE KNOBS, THE KINDS, THE NEW FUNCTION ──
   insert into public.world_config (key, value, description) values
-    ('week_news_min_pct', '10'::jsonb, '0575: the smallest weekly list move (percent) that is news. Decided by default; the owner''s to change.'),
-    ('week_news_cap_pct', '60'::jsonb, '0575: the biggest weekly list move (percent) that is told as news; a bigger jump of one pair is left out, never clamped. Decided by default; the owner''s to change.');
+    ('week_news_min_pct', '10'::jsonb, '0576: the smallest weekly list move (percent) that is news. Decided by default; the owner''s to change.'),
+    ('week_news_cap_pct', '60'::jsonb, '0576: the biggest weekly list move (percent) that is told as news; a bigger jump of one pair is left out, never clamped. Decided by default; the owner''s to change.');
   insert into public.news_kinds (kind, importance, scope, en, ko) values
     ('WEEK_UP', 3, 'world', '{good} dear in {city} ({p})', '{good} dear in {city} ({p})'),
     ('WEEK_DOWN', 3, 'world', '{good} cheap in {city} ({p})', '{good} cheap in {city} ({p})');
@@ -103,7 +103,7 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
-  -- 0575: THE WEEK'S NEWS: the WEEK_UP / WEEK_DOWN lines the turn posted (public.week_turn, 0572) for the list standing now, in the one shape of a
+  -- 0576: THE WEEK'S NEWS: the WEEK_UP / WEEK_DOWN lines the turn posted (public.week_turn, 0572) for the list standing now, in the one shape of a
   -- news item, and only those in an open square within the cap (the writer's own two tests, asked again: a square can shut later). {on (the weekly list is lit), week (the list's week, null with none), items (at most two, the bigger rise first)}.
   -- Dark, or no list standing, or the first list (no previous one to move from): items []. Reads; writes nothing.
   select jsonb_build_object('on', public.week_prices_on(), 'week', w.week_start, 'items', coalesce(w.items, '[]'::jsonb))
@@ -123,11 +123,11 @@ $body$
   revoke all on function world.week_news() from public, anon;
   grant execute on function world.week_news() to authenticated;
   comment on function world.week_news() is
-    '0575: the news lines of the weekly price turn standing now (kinds WEEK_UP / WEEK_DOWN, the turn''s own rows, at most two; open squares, within the cap), in the shape of a news item: {on, week, items}. A read; authenticated; asked when the game opens and when the week turns.';
+    '0576: the news lines of the weekly price turn standing now (kinds WEEK_UP / WEEK_DOWN, the turn''s own rows, at most two; open squares, within the cap), in the shape of a news item: {on, week, items}. A read; authenticated; asked when the game opens and when the week turns.';
 
   -- ── 3. THE HUNK ──
-  create temp table hunks_0575 (fn text, ord int, old text, new text) on commit drop;
-  insert into hunks_0575 values
+  create temp table hunks_0576 (fn text, ord int, old text, new text) on commit drop;
+  insert into hunks_0576 values
   ('public.week_turn(timestamp with time zone)', 1,
 $h$       where pr.offered and pg.list_mid > 0$h$,
 $h$       where pr.offered and pg.list_mid > 0 and pg.stock > 0
@@ -148,29 +148,29 @@ $h$    v_id := public.news_post(case when x.dir = 'up' then 'WEEK_UP' else 'WEEK
   ('public.client_rpc_entry_points()', 1,
 $h$      ('world',       'company_rate',        ''),$h$,
 $h$      ('world',       'company_rate',        ''),
-      -- 0575: the week's price news, the turn's own lines (reads)
+      -- 0576: the week's price news, the turn's own lines (reads)
       ('world',       'week_news',           ''),$h$);
 
-  for x in select distinct h.fn from hunks_0575 h loop
-    v_pre := (select p.def from pre_0575 p where p.fn = x.fn);
+  for x in select distinct h.fn from hunks_0576 h loop
+    v_pre := (select p.def from pre_0576 p where p.fn = x.fn);
     v_def := v_pre;
-    for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0575 h where h.fn = x.fn order by h.ord loop
+    for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0576 h where h.fn = x.fn order by h.ord loop
       if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
-        raise exception '0575 self-assert FAIL: hunk % of % occurs % time(s), not once: the deployed body is not what this file was written against', v_n, x.fn,
+        raise exception '0576 self-assert FAIL: hunk % of % occurs % time(s), not once: the deployed body is not what this file was written against', v_n, x.fn,
           (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old);
       end if;
       v_def := replace(v_def, v_old, v_new);
     end loop;
     execute v_def;
     v_def := replace(pg_get_functiondef(x.fn::regprocedure), E'\r', '');
-    for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0575 h where h.fn = x.fn order by h.ord desc loop
+    for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0576 h where h.fn = x.fn order by h.ord desc loop
       if (length(v_def) - length(replace(v_def, v_new, ''))) / length(v_new) <> 1 then
-        raise exception '0575 self-assert FAIL: hunk % of % is not in the new body once', v_n, x.fn;
+        raise exception '0576 self-assert FAIL: hunk % of % is not in the new body once', v_n, x.fn;
       end if;
       v_def := replace(v_def, v_new, v_old);
     end loop;
     if v_def <> v_pre then
-      raise exception '0575 self-assert FAIL: % does not reverse to its pre-image', x.fn;
+      raise exception '0576 self-assert FAIL: % does not reverse to its pre-image', x.fn;
     end if;
   end loop;
 
@@ -180,22 +180,22 @@ $h$      ('world',       'company_rate',        ''),
     update public.world_config set value = 'false'::jsonb where key = 'week_prices_enabled';
     v_r := world.week_news();
     if v_r <> jsonb_build_object('on', false, 'week', null, 'items', '[]'::jsonb) then
-      raise exception '0575 self-assert FAIL: dark, the read is not {on: false, items: []}: %', v_r;
+      raise exception '0576 self-assert FAIL: dark, the read is not {on: false, items: []}: %', v_r;
     end if;
 
     -- LIT with a list standing whose news is three posted lines: a rise and a fall within the cap, and one single-pair jump above it
     update public.world_config set value = 'true'::jsonb where key = 'week_prices_enabled';
-    v_id1 := public.news_post('WEEK_UP', v_lis, v_good, null, null, 'probe0575:up',
+    v_id1 := public.news_post('WEEK_UP', v_lis, v_good, null, null, 'probe0576:up',
                jsonb_build_object('words', jsonb_build_object('good', public.news_good(v_good), 'city', public.news_place(v_lis), 'p', '+38%'),
                                   'before', 10, 'after', 13.8, 'pct', 38));
-    v_id2 := public.news_post('WEEK_DOWN', v_lis, v_good, null, null, 'probe0575:down',
+    v_id2 := public.news_post('WEEK_DOWN', v_lis, v_good, null, null, 'probe0576:down',
                jsonb_build_object('words', jsonb_build_object('good', public.news_good(v_good), 'city', public.news_place(v_lis), 'p', '-20%'),
                                   'before', 10, 'after', 8, 'pct', -20));
-    v_id3 := public.news_post('WEEK_UP', v_lis, v_good, null, null, 'probe0575:big',
+    v_id3 := public.news_post('WEEK_UP', v_lis, v_good, null, null, 'probe0576:big',
                jsonb_build_object('words', jsonb_build_object('good', public.news_good(v_good), 'city', public.news_place(v_lis), 'p', '+763%'),
                                   'before', 10, 'after', 86.3, 'pct', 763));
     if v_id1 is null or v_id2 is null or v_id3 is null then
-      raise exception '0575 self-assert FAIL: the probe could not post its news';
+      raise exception '0576 self-assert FAIL: the probe could not post its news';
     end if;
     if exists (select 1 from public.price_weeks w where w.ended_at is null) then
       update public.price_weeks w set news = jsonb_build_array(v_id1, v_id2, v_id3) where w.ended_at is null;
@@ -210,7 +210,7 @@ $h$      ('world',       'company_rate',        ''),
        or v_r -> 'items' -> 1 ->> 'en' <> '{good} cheap in {city} ({p})'
        or v_r #>> '{items,0,detail,words,p}' <> '+38%' or v_r #>> '{items,1,detail,words,p}' <> '-20%'
        or (v_r ->> 'week')::timestamptz <> (select w.week_start from public.price_weeks w where w.ended_at is null) then
-      raise exception '0575 self-assert FAIL: lit, the read does not carry the two lines within the cap (and not the jump above it): %', v_r;
+      raise exception '0576 self-assert FAIL: lit, the read does not carry the two lines within the cap (and not the jump above it): %', v_r;
     end if;
 
     -- a line at a harbour in a shut square is not told (the squares' own test)
@@ -218,26 +218,26 @@ $h$      ('world',       'company_rate',        ''),
     update public.map_squares set open = false where id = public.harbour_square(v_lis);
     v_r := world.week_news();
     if jsonb_array_length(v_r -> 'items') <> 0 then
-      raise exception '0575 self-assert FAIL: a line at a harbour in a shut square is told: %', v_r;
+      raise exception '0576 self-assert FAIL: a line at a harbour in a shut square is told: %', v_r;
     end if;
     update public.map_squares set open = true where id = public.harbour_square(v_lis);
     if jsonb_array_length(world.week_news() -> 'items') <> 2 then
-      raise exception '0575 self-assert FAIL: an open square hides its lines';
+      raise exception '0576 self-assert FAIL: an open square hides its lines';
     end if;
 
     -- the list's news empty: no lines
     update public.price_weeks w set news = '[]'::jsonb where w.ended_at is null;
     v_r := world.week_news();
     if (v_r ->> 'on')::boolean is not true or jsonb_array_length(v_r -> 'items') <> 0 then
-      raise exception '0575 self-assert FAIL: a list with no news reads lines: %', v_r;
+      raise exception '0576 self-assert FAIL: a list with no news reads lines: %', v_r;
     end if;
     v_note := 'dark {on: false, items: []}; lit, two lines within the cap in the news shape and the jump above it left out; a shut square hides its line; an empty week none';
-    raise exception using errcode = 'ZX575', message = 'PROBE_ROLLBACK_0575';
+    raise exception using errcode = 'ZX575', message = 'PROBE_ROLLBACK_0576';
   exception when sqlstate 'ZX575' then
     v_lived := true;
   end;
-  if not v_lived or exists (select 1 from public.world_news n where n.key like 'probe0575:%') then
-    raise exception '0575 self-assert FAIL: the probe did not run to its end, or left something behind';
+  if not v_lived or exists (select 1 from public.world_news n where n.key like 'probe0576:%') then
+    raise exception '0576 self-assert FAIL: the probe did not run to its end, or left something behind';
   end if;
 
   -- ── 5. THE SELF-ASSERT: the catalog, the grants, the knobs ──
@@ -246,28 +246,28 @@ $h$      ('world',       'company_rate',        ''),
        where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
          and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)))
          and p.oid <> 'world.week_news()'::regprocedure) <> v_fn_before then
-    raise exception '0575 self-assert FAIL: another function moved';
+    raise exception '0576 self-assert FAIL: another function moved';
   end if;
   if (select md5(string_agg(p.oid::regprocedure::text || ':' || coalesce(p.proacl::text, '') || ':' || p.provolatile::text || p.prosecdef::text || coalesce(p.proconfig::text, '') || ':' || p.proowner::text, ',' order by p.oid::regprocedure::text))
         from pg_proc p where p.oid = any (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)))) <> v_meta then
-    raise exception '0575 self-assert FAIL: the grants, volatility, definer, search path or owner of a cut body moved';
+    raise exception '0576 self-assert FAIL: the grants, volatility, definer, search path or owner of a cut body moved';
   end if;
   if has_function_privilege('anon', 'world.week_news()', 'execute') or not has_function_privilege('authenticated', 'world.week_news()', 'execute')
      or (select count(*) from public.client_rpc_entry_points() e where (e.schema_name, e.function_name) = ('world', 'week_news') and e.fn is not null) <> 1
      or (select p.provolatile from pg_proc p where p.oid = 'world.week_news()'::regprocedure) <> 's'
      or (select count(*) from public.client_write_grants()) <> 0 then
-    raise exception '0575 self-assert FAIL: world.week_news is not authenticated alone, registered and stable';
+    raise exception '0576 self-assert FAIL: world.week_news is not authenticated alone, registered and stable';
   end if;
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c
        where c.key <> all(c_knobs)) <> v_cfg_before
      or (select count(*) from public.world_config c where c.key = any(c_knobs)) <> 2 then
-    raise exception '0575 self-assert FAIL: a knob moved';
+    raise exception '0576 self-assert FAIL: a knob moved';
   end if;
   if clock_timestamp() - v_t0 > interval '20 seconds' then
-    raise exception '0575 self-assert FAIL: the file took % (budget 20 s)', clock_timestamp() - v_t0;
+    raise exception '0576 self-assert FAIL: the file took % (budget 20 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0575 self-assert ok: THE WEEK TELLS ITS NEWS. One hunk once and reversing (public.client_rpc_entry_points); no other function, grant or knob moved. Probe: %. % ms.',
+  raise notice '0576 self-assert ok: THE WEEK TELLS ITS NEWS. One hunk once and reversing (public.client_rpc_entry_points); no other function, grant or knob moved. Probe: %. % ms.',
     v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
-  drop table hunks_0575;
-  drop table pre_0575;
+  drop table hunks_0576;
+  drop table pre_0576;
 end $m$;

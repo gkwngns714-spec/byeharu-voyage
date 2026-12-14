@@ -516,7 +516,7 @@ const TABLE = {
   worldFirstCargo: { schema: 'world', fn: 'first_cargo', args: [] },
   // 0572 (owner row 411, R2): the week's price clock and list. No argument, no player id; dark {on: false}.
   worldWeekPrices: { schema: 'world', fn: 'week_prices', args: [] },
-  // 0575: the week's price news, the turn's own lines (kind WEEK_PRICE) in the news shape. No argument, no player id.
+  // 0576: the week's price news, the turn's own lines (kind WEEK_PRICE) in the news shape. No argument, no player id.
   worldWeekNews: { schema: 'world', fn: 'week_news', args: [] },
   // 0572: one city's prices she knows (live in her light, else as her fleets last saw them, with their age). Dark {on: false}.
   worldPortPrices: { schema: 'world', fn: 'port_prices', args: [{ name: 'p_port', type: 'uuid' }] },

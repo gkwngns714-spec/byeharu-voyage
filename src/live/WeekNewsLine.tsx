@@ -4,7 +4,7 @@ import { newsHeadline } from './newsWords'
 import { useWeekNewsAt } from './useWeek'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE WEEK'S NEWS LINES (0575; owner row 413 R2: "one or two short news lines that explain a real price move of that week")
+// THE WEEK'S NEWS LINES (0576; owner row 413 R2: "one or two short news lines that explain a real price move of that week")
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // The server owns them: public.week_turn posts, at each weekly turn, the pair whose listed price rose most and the one that fell most,
 // from the two lists themselves; world.week_news serves those rows. This prints them, worded as every news headline is (newsWords.ts).

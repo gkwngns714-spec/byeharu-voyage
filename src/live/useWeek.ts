@@ -32,7 +32,7 @@ export function useWeek(): WeekPrices | null {
 
 const NO_NEWS: readonly NewsItem[] = []
 
-/** THE WEEK'S NEWS (world.week_news, 0575): the weekly turn's own lines, at most two, empty dark or before the second list. Asked once, and
+/** THE WEEK'S NEWS (world.week_news, 0576): the weekly turn's own lines, at most two, empty dark or before the second list. Asked once, and
  *  again when the week turns (the trigger is this week's start), never on the beat. */
 export function useWeekNews(): readonly NewsItem[] {
   const company = useWorld((s) => s.player?.id ?? null)

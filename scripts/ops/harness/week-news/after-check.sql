@@ -1,4 +1,4 @@
--- 0575 THE WEEK TELLS ITS NEWS: prod read-only checks, one statement. Run BEFORE the PR merges (the function is not there yet: expect
+-- 0576 THE WEEK TELLS ITS NEWS: prod read-only checks, one statement. Run BEFORE the PR merges (the function is not there yet: expect
 -- week_news null) and at +1 / +30 min after deploy. Reads tables only (no volatile function): the standing list, its news ids and the
 -- WEEK_PRICE rows they name, with each line's figures against the two lists (the old list is not kept, so the check is the line's own
 -- before/after/pct agreeing and `after` equal to the row's list_mid now).
