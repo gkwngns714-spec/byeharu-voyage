@@ -67,7 +67,7 @@ export function ViewControls({
   prices = false,
 }: {
   /** The surface these buttons steer — `zoomIn`, `zoomOut` and `fit`— plus `view`, which they only
-   *  READ, to print how far in the chart is. */
+   *  READ, to put how far in the chart is on the column as a data attribute (never printed). */
   surface: Pick<ChartSurface, 'zoomIn' | 'zoomOut' | 'fit' | 'view'>
   /** What "find" finds ON THIS SURFACE — e.g. "Find your fleets". The frame is the surface's own. */
   findAriaLabel: string
@@ -81,34 +81,19 @@ export function ViewControls({
   prices?: boolean
 }) {
   const t = useT()
+  // NO ZOOM FIGURE ON THE GLASS (owner, before launch 2026-12-14: an unexplained "58%" in the corner). The measure stays as a
+  // data attribute on the column, for the specs that drive the zoom; the player sees only + − find and the filter.
   const zoom = surface.view ? zoomPercent(surface.view.spanX) : 0
   return (
     <div
       {...CHART_CHROME}
       // ON A SHORT GLASS the column turns (a second one to its left): past the box's foot it was cut, and the box could be scrolled
       // inside itself, so a press named the neighbour (Cadiz, Seville at 390x667, 2026-11-25).
-      // ONE RIGHT EDGE (2026-11-14): everything in the column ends on the glass's own inset. The percent used to
-      // stretch to the width of the word under it and the three buttons hung left of both, a ragged stack.
+      // ONE RIGHT EDGE (2026-11-14): everything in the column ends on the glass's own inset.
       className={`pointer-events-auto absolute z-10 ${cornerSlotClass('top-right')} flex max-h-[calc(100%-1rem)] flex-col flex-wrap-reverse content-start items-end gap-1`}
       data-testid={testId}
+      data-zoom-percent={zoom}
     >
-      {/* HOW FAR IN YOU ARE (owner, 2026-10-12: *"show me in map how much i zoomed in and zoomed
-          out in percentage"*). 0% is the whole world, 100% the tightest the chart allows, and the
-          scale is LOGARITHMIC because the zoom is — ./chartView.ts `zoomPercent` carries the
-          reasoning. It sits ABOVE the + and − it describes, in the same column, and it is read-only
-          chrome: a number, never a control, so there is nothing here to mis-tap while zooming.
-
-          `aria-live="polite"` so it is announced when it changes rather than read out of order,
-          and `tabular-nums` so 8% and 86% do not shuffle the column's width as you press. */}
-      <div
-        className="min-w-11 rounded-md bg-surface/90 px-1 py-0.5 text-center text-t-caption tabular-nums text-ink-faint backdrop-blur"
-        data-testid="map-zoom-percent"
-        data-zoom-percent={zoom}
-        aria-live="polite"
-        aria-label={`Zoom ${zoom}%`}
-      >
-        {zoom}%
-      </div>
       <Button
         variant="secondary"
         size="icon"

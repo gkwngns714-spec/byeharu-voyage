@@ -11,9 +11,8 @@ week-end card. Launch Tue 22 Dec.
   news shape. No switch, table, job or knob; it rides `week_prices_enabled` (dark, no list or the first list: `items []`).
 - Client: `src/live/WeekNewsLine.tsx` words an item as every headline (`newsWords.ts`). HQ: both lines at the foot of My route. Trade: only
   the line at the city in hand, in the foot above the goal card.
-- **At most two status lines on Trade (decided by default):** the goal card stands always; the news takes the second place only when no
-  world event runs near and the starter chain's line is not drawn (`useFirstVoyages` / `firstVoyageStands`, now one rule shared by the line
-  and Trade). A busy desk shows the event or the chain, not the news.
+- **At most two status lines on Trade (owner 2026-12-14, TradeStrips):** the news is one of the strips `stripOrder` chooses from (the one authority): event, then the week's news at this city, then the first voyage, then the goal; the clock is the other line. Others go behind More.
+- **Open squares and a plain cap (coordinator correction):** the writer (`week_turn`) and the reader both ask `public.square_shut(public.harbour_square(port))`; a move must be 10-60% (`week_news_min_pct` / `week_news_cap_pct`, decided by default) else it is left out; kinds WEEK_UP/WEEK_DOWN read "Plum dear in Portsmouth (+40%)".
 - **Decided by default:** no cause is guessed ("Plague in Venice" would be invented): the line is the list's own figure. The two lines are
   0572's choice (biggest rise, biggest fall of the recorded pairs). On prod the first week's two are extreme single pairs (+763%, -81%).
 

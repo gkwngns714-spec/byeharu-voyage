@@ -156,7 +156,6 @@ test('past a coast a name is set over or under its own mark, a lesser name gives
   const row = [at('port:A', 'Barcelona', 20, 40, 15), at('port:B', 'Valencia', 20.3, 40, 13), at('port:C', 'Tarragona', 19.7, 40, 12)]
   const wide = planLabels(row, { viewBox: view, unitsPerPx: upp, centredOnMark: true })
   expect(wide.map((l) => l.side).every((s) => s === 'above' || s === 'below'), wide.map((l) => `${l.text}:${l.side}`).join(' ')).toBe(true)
-  expect(wide.every((l) => l.leader === undefined)).toBe(true)
   // the greatest is named, and its name's middle is on its own mark's meridian
   const first = wide.find((l) => l.id === 'port:A')!
   expect(first.side).toBe('above')

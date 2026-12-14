@@ -111,6 +111,16 @@ export async function openDetail(page: import('@playwright/test').Page, testid: 
   await expect(page.getByTestId(`${testid}-page`)).toBeVisible()
 }
 
+/** THE TRADE DESK'S "MORE" ROW (buysell/TradeStrips.tsx, owner 2026-12-14: at most two status lines): her orders, her route, her bars and
+ *  the strips that gave way stand behind it. Opens it once; a second call leaves it open. */
+export async function openMore(page: import('@playwright/test').Page) {
+  const more = page.getByTestId('command-queue')
+  await more.waitFor({ state: 'attached', timeout: 60_000 })
+  // a DOM press: the welcome card is a fixed overlay over the desk, and a pointer press would land on it
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.evaluate((e) => (e as HTMLElement).click())
+  await expect(page.getByTestId('command-queue-page')).toBeVisible()
+}
+
 /** THE PAGE'S BACK PRESS — the one control every DetailPage carries. On HQ a door's own fold (`hq-sheet-*`, HqSheet.tsx) is a fold
  *  page too and stays open under the page closed here (2026-12-03, HQ is a place). */
 export async function closeDetail(page: import('@playwright/test').Page) {

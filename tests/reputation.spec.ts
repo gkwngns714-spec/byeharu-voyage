@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { ready, reachable } from './appReady.fixture'
+import { ready, reachable, openMore } from './appReady.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
 import { LANGS } from './korean.paused'
@@ -98,6 +98,7 @@ for (const size of SIZES) {
         await insideGlass()
 
         // the Trade screen's goal card carries the same served balance on its second line (the phone's place for it)
+        await openMore(page)
         await expect(page.getByTestId('goal-reputation')).toHaveAttribute('data-value', '0')
         await expect(page.getByTestId('goal-reputation')).toHaveText(/^Reputation\s+0$/)
 
@@ -107,7 +108,10 @@ for (const size of SIZES) {
         // 0356: a buy and a departure earn nothing by themselves. The buy is turnover: the Trading level it made (the goal card's
         // own served figure) is paid once at the quay, 10 x each level crossed, and nothing else is.
         // read from the card's own attribute: its second line is the tracks, or the second ship's count while she has one ship (0363)
-        const tradingNow = async () => Number((await page.getByTestId('goal-card').getAttribute('data-trading')) ?? Number.NaN)
+        const tradingNow = async () => {
+          await openMore(page)
+          return Number((await page.getByTestId('goal-card').getAttribute('data-trading')) ?? Number.NaN)
+        }
         await expect
           .poll(async () => Number(await bar.getAttribute('data-value')) - giftsTo(await tradingNow()), { timeout: 60_000, message: 'at the quay the bar is not the gifts of her Trading level' })
           .toBe(0)

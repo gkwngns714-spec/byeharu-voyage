@@ -5,8 +5,7 @@ import { ShellStateContext } from './shellState'
 import { ShellFrame } from './ShellFrame'
 import { RebuildNotice } from './RebuildNotice'
 import { ArrivalCard } from './ArrivalCard'
-import { LevelUpCard } from './LevelUpCard'
-import { MasteryToast } from '../live/MasteryUp'
+import { RewardStrip } from './RewardStrip'
 import { WelcomeCard } from './WelcomeCard'
 import { RouteSheet } from './RouteSheet'
 import { PricesPanel } from '../live/prices/PricesPanel'
@@ -124,10 +123,8 @@ export function AppShell() {
              AwayCard.tsx): overlays over any tab, never in the flow. */
           <>
             <ArrivalCard />
-            {/* a level crossed: its own loud card over the glass's middle, which takes no press (LevelUpCard.tsx, roadmap slice 10) */}
-            <LevelUpCard />
-            {/* a sale raised a good's mastery, with no arrival card to say it (src/live/MasteryUp.tsx, roadmap slice 11) */}
-            <MasteryToast />
+            {/* a level crossed, or a good's mastery risen at the quay: one line in the top bar, from the one queue (RewardStrip.tsx) */}
+            <RewardStrip />
             <AwayCard />
             {/* what needs her: the one asker of the read the badges and the While away card draw (NeedsWatch.tsx), and a job's one line (JobLine.tsx) */}
             <NeedsWatch />

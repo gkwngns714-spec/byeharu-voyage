@@ -1,10 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Bar,
-  Button,
   Crate,
-  FOLD,
-  Figure,
   FoldMark,
   Icon,
   GroupHeading,
@@ -18,7 +15,6 @@ import {
   SortChips,
   scrollRegionClass,
   useSortChoice,
-  Unfolded,
   useBackLayer,
   useWide,
 } from '../../../components/ui'
@@ -28,12 +24,7 @@ import type { PlanDraft } from '../../../domain/plan'
 import { useBestSales, usePriceWhy } from '../../../live/useDesk'
 import { usePortMarket } from '../../../live/usePortMarket'
 import { portNameOf, useWorld } from '../../../live/worldStore'
-import { WorldEventsLine } from '../../../live/WorldEventLine'
 import { useNearEvent } from '../../../live/eventReach'
-import { useWorldEvents } from '../../../live/useWorldEvents'
-import { FirstVoyageLine } from '../../../live/FirstVoyageLine'
-import { firstVoyageStands, useFirstVoyages } from '../../../live/useFirstVoyages'
-import { WeekNewsLine } from '../../../live/WeekNewsLine'
 import { useShellState } from '../../../app/shellState'
 import type { BestSale, FleetView } from '../../../lib/rpc'
 import { useDeskGood } from '../../../store/deskGood'
@@ -41,7 +32,6 @@ import { useDeskHandoff } from '../../../store/deskHandoff'
 import { formatInt, formatOfTotal, formatPriceFigure, MINUS, formatVoyageDays, gameTimeOfDayMs } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { useDeskView } from '../deskView'
-import { GoalCard } from '../GoalCard'
 import { PricesClock } from '../PricesClock'
 import { Queue } from '../Queue'
 import { RouteFold } from '../RouteFold'
@@ -49,6 +39,7 @@ import { InsuredVoyages } from '../plans/InsuredVoyages'
 import { TradeMap, type OrderPick } from '../plans/TradeMap'
 import { useTripPlan } from '../plans/useTripPlan'
 import { Bill } from './Bill'
+import { TradeStrips } from './TradeStrips'
 import { FleetHead, FleetList, MeterMark } from './TradeFleet'
 import { useFleetFold } from './useFleetFold'
 import { passageTime } from './passageTime'
@@ -128,8 +119,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const quay = usePortMarket(cityPort?.id ?? null)
   const aboard = useMemo(() => fleetCargoByCode(fleet), [fleet])
   const nearEvent = useNearEvent(home, fleet.speed_kn)
-  const eventsHere = useWorldEvents().some(nearEvent)
-  const firstVoyage = firstVoyageStands(useFirstVoyages())
 
   // THE BEST SALES (0348): one read for the market — per city in hand, at the market's edge, never on the beat
   const best = useBestSales(fleet.id, fleet.version, cityPort?.id ?? null)
@@ -524,32 +513,22 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // her standing route: only once the routes are open (a door that says "Not open yet" is a dead end, the review's flows finding)
   const routesOpen = useWorld((s) => s.routes?.enabled === true)
   const routeRow = routesOpen ? <RouteFold fleet={fleet} /> : null
-  const [ordersOpen, setOrdersOpen] = useState(false)
-  const orders = (
-    <div className="flex flex-col gap-2">
-      <Button {...FOLD} aria-expanded={ordersOpen} onClick={() => setOrdersOpen((o) => !o)} data-testid="command-queue">
-        <span className="flex-1 text-left">{t('desk.orders')}</span>
-        <Figure value={formatInt(fleet.queue.length)} />
-        <FoldMark />
-      </Button>
-      {ordersOpen && (
-        <Unfolded className="flex min-w-0 flex-col gap-2 border-l-2 border-accent pl-3" data-testid="command-queue-page">
-          <OrdersBody fleet={fleet} />
-        </Unfolded>
-      )}
-    </div>
-  )
+  // THE STATUS STRIPS (buysell/TradeStrips.tsx): one line she can act on, and one More row that holds the rest (her orders, her route,
+  // and on the wide desk her hold, supplies and crew bars). The prices' clock is the other line.
   const foot = (
-    <div className="flex min-w-0 flex-col gap-3" data-testid="trade-foot">
-      {routeRow}
-      {orders}
-      <WorldEventsLine city={city} onCity={pressCity} near={nearEvent} />
-      {/* THE WEEK'S NEWS at this city: one line, and never a third status line (owner 2026-12-14: at most two). The goal stands always;
-          a running event or the starter chain's line has the second place, and the news waits for a quiet desk. */}
-      {!eventsHere && !firstVoyage && <WeekNewsLine port={city} />}
-      <GoalCard />
-      <FirstVoyageLine />
-    </div>
+    <TradeStrips
+      city={city}
+      onCity={pressCity}
+      near={nearEvent}
+      orders={fleet.queue.length}
+      more={
+        <>
+          <OrdersBody fleet={fleet} />
+          {routeRow}
+          {wide && <Meters fleet={fleet} />}
+        </>
+      }
+    />
   )
   // THE BUY FACE'S ORDER, as chips over the goods (SortChips: they wrap, never scroll sideways); the Sell face lists her hold
   const sortChips =
@@ -579,7 +558,6 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
               {fleetList}
               <TradeStatus fleet={fleet} compact board fill />
             </div>
-            <Meters fleet={fleet} />
             <PricesClock className="min-h-6" />
             {foot}
           </section>

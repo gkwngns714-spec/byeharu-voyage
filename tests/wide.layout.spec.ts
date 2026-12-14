@@ -20,7 +20,7 @@ import {
   pageVarsClass,
   trayDockPageClass,
 } from '../src/components/ui/screenLayout'
-import { reachable, ready } from './appReady.fixture'
+import { reachable, ready, openMore } from './appReady.fixture'
 
 /** A readable row, in rem: the gulf between a name and its price stays shut. A law of the desk's panes, not a layout constant. */
 const ROW_MAX_REM = 48
@@ -182,6 +182,7 @@ test.describe('wide glass', () => {
     await page.goto('command')
     await ready(page)
     // the route and the queue are on the desk's trading faces (docs/COMMAND_DESK.md §3.5); Trade since 2026-10-30
+    await openMore(page)
     const row = page.getByTestId('route-row')
     // 2026-12-03 (the port renewal): while routes are DARK (the local build) the row is not drawn at all, a "Not open yet" door being a
     // dead end (as tests/layout.spec.ts holds it); the column law below is held once routes are lit.

@@ -232,9 +232,9 @@ test.describe('a go-to lands inside the readable band (chartView.ts goToSpan)', 
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     })
 
-    /** The zoom readout (ViewControls, `zoomPercent` of the committed span). */
+    /** The zoom measure (ViewControls' `data-zoom-percent`, `zoomPercent` of the committed span; never printed). */
     async function zoomNow(page: Page): Promise<number> {
-      return Number(((await page.getByTestId('map-zoom-percent').textContent()) ?? '').replace(/[^0-9]/g, ''))
+      return Number(((await page.locator('[data-zoom-percent]').first().getAttribute('data-zoom-percent')) ?? ''))
     }
 
     /** Press a zoom button `n` times, then let the glide settle. Pressed through the DOM: on a phone

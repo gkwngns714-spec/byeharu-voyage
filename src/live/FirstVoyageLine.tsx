@@ -6,7 +6,7 @@ import { hqHref } from '../app/hqPlace'
 import { yardHref } from './cityFaces'
 import { formatInt, formatRealShort } from '../lib/format'
 import { properName, useT } from '../lib/i18n'
-import { firstVoyageStands, useFirstVoyages } from './useFirstVoyages'
+import { firstVoyageShown, useFirstVoyage } from './useFirstVoyage'
 import { portNameOf, useWorld } from './worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -31,7 +31,7 @@ export function FirstVoyageLine() {
   const fleets = useWorld((s) => s.fleets)
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
-  const v = useFirstVoyages()
+  const v = useFirstVoyage()
 
   // a step just paid: the shell's purse read again, and "Done +2,000" shown for a few seconds over the next step
   const [paid, setPaid] = useState<number | null>(null)
@@ -48,7 +48,7 @@ export function FirstVoyageLine() {
     return () => window.clearTimeout(timer)
   }, [v])
 
-  if (!firstVoyageStands(v)) return null
+  if (!firstVoyageShown(v) || !v.code || v.step == null || v.of == null) return null
 
   const job = v.code === 'deliver' ? (v.job ?? null) : null
   const fleet = job ? (fleets.find((f) => f.port === job.from.code) ?? fleets[0] ?? null) : null

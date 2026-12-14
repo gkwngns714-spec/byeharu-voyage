@@ -1,8 +1,7 @@
 import { Icon } from '../components/ui'
 import { useLocale, useT } from '../lib/i18n'
 import { newsHeadline } from './newsWords'
-import { useWeekNews } from './useWeek'
-import { useWorld } from './worldStore'
+import { useWeekNewsAt } from './useWeek'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE WEEK'S NEWS LINES (0575; owner row 413 R2: "one or two short news lines that explain a real price move of that week")
@@ -15,8 +14,7 @@ import { useWorld } from './worldStore'
 export function WeekNewsLine({ port = null, className = '' }: { port?: string | null; className?: string }) {
   const t = useT()
   const locale = useLocale()
-  const portById = useWorld((s) => s.portById)
-  const items = useWeekNews().filter((i) => port === null || (i.port_id !== null && portById[i.port_id]?.code === port))
+  const items = useWeekNewsAt(port)
   if (items.length === 0) return null
   return (
     <ul className={`flex min-w-0 flex-col gap-1 ${className}`} aria-label={t('week.news')} data-testid="week-news">

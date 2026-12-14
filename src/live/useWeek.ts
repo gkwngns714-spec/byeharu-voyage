@@ -46,6 +46,12 @@ export function useWeekNews(): readonly NewsItem[] {
   return view?.items ?? NO_NEWS
 }
 
+/** The week's news lines at one city (by its port code; null: all of them). */
+export function useWeekNewsAt(port: string | null): readonly NewsItem[] {
+  const portById = useWorld((s) => s.portById)
+  return useWeekNews().filter((i) => port === null || (i.port_id !== null && portById[i.port_id]?.code === port))
+}
+
 /** One city's prices she knows (by its port id); null until it answers, with no city, or dark (seen prices off: `{on: false}`). */
 export function usePortPrices(portId: string | null): PortPrices | null {
   const { view } = useServedRead<PortPrices>(portId, () => worldPortPrices(portId ?? ''), { name: 'worldPortPrices' })

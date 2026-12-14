@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
+import { ready, reachable, WORLD_BOOT_MS, openMore } from './appReady.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
 import { serveNoBoundary } from './noBoundary.fixture'
 
@@ -298,6 +298,7 @@ async function driveRepeat(page: Page, label: string) {
 
   // THE DESK LISTS THE ROUTE, by the same harbours in the same order
   await page.locator('a[href$="/command"]:visible').first().click()
+  await openMore(page)
   await expect(page.getByTestId('route-row')).toContainText(names.join(' ⇄ '), { timeout: 60_000 })
   await page.screenshot({ path: `test-results/route-builder-${label}-repeat-saved.png` })
 }

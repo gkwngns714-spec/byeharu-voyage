@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { ready, reachable, settled } from './appReady.fixture'
+import { ready, reachable, settled, openMore } from './appReady.fixture'
 import { serveRoutesOnInClearWeather } from './routesOn.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -29,6 +29,7 @@ test('Routes: a two-stop route started on the desk closes a lap by itself, and H
   await ready(page)
   await settled(page.getByTestId('desk-trade'))
 
+  await openMore(page)
   const routeRow = page.getByTestId('route-row')
   await expect(routeRow).toContainText('No route', { timeout: 60_000 })
   await routeRow.click()

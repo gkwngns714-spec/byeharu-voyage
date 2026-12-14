@@ -24,29 +24,12 @@
 //      chart, a fleet at sea — was boxed in on all four sides by the marks for Lisboa and Sevilla
 //      and dropped. Eight positions is what makes the priority table mean anything in a crowd.
 //
-//      2b. AND THEN IT STEPS OUT, ON A LEADER (2026-10-20, the owner: *"some cities aren't shown
-//      their names in certain zoom points. What is the reason? Any way to see the cities all?
-//      Without overlapping?"*). Those eight placements all sit one gap from the mark, so two
-//      harbours a few pixels apart have eight boxes between them and one of the names used to
-//      go. A name that cannot be set beside its mark is now tried again TWICE FURTHER OUT
-//      (`LABEL_RINGS`), and when it is set out there a hairline runs from the mark to the name so
-//      the reader can see whose it is — the chart-maker's leader line, and the only honest way to
-//      name a cluster. MEASURED on the real 214-harbour table: the Mediterranean coast at a phone's
-//      width named 11 of its 14 marks and now names all 14; Iberia 6 of 7 and now 7; the opening
-//      desktop frame 19 of 23 and now 20. The ring order is why nothing moves that fitted before:
-//      every label tries all eight of its snug placements before any label steps out.
-//
-//      WHAT THE RINGS CANNOT DO, said plainly because the owner asked whether all the cities can
-//      be shown. Pulled back to the WHOLE WORLD they gain nothing, and nothing could: of the 24
-//      placements each unnamed great harbour has there, 22 to 24 are already filled by a
-//      neighbour's name (measured one by one: Antwerp 23, Barcelona 24, Bordeaux 24, Lisbon 22,
-//      Lübeck 23, Marseille 24, Seville 23). Ten great harbours stand in Europe's corner of the
-//      globe with names wider than the gaps between their marks. One zoom step in and all of them
-//      are named — which is the honest answer to "any way to see the cities all".
-//
-//      THE LEADER IS HELD TO THE SAME PROMISE AS THE NAME. A hairline drawn through another
-//      harbour's mark or across another name is the overlap the owner asked us to remove, one
-//      line thinner, so a stepped-out placement is rejected if its leader crosses either.
+//      2b. NO STEPPING OUT, NO LEADERS (2026-12-14, the owner's before-launch map order: *"hide crowded labels until
+//      zoom/tap"*). From 2026-10-20 a name with no snug place was set two rings further out on a hairline back to its
+//      mark; on a phone that read as names stranded from their cities (Tangier, Gibraltar under Seville). It is gone:
+//      a name sits beside its own mark or it is not drawn at this zoom, and it comes back as the glass comes in. The
+//      collision test keeps `LABEL_CLEARANCE_PX` of air between two names, so two names never touch. The tapped port
+//      and the player's own ports are the highest priorities (`LABEL_PRIORITY`), and a tapped thing is forced.
 //
 //   3. KEEP OUT. A label may not be placed inside a rectangle the screen has declared opaque —
 //      its zoom column, its corner panels. THE DEFECT, measured at 390×844: the chart drew
@@ -104,15 +87,8 @@ export const LABEL_SIDES = [
  *  name sits on its anchor, and if that does not fit, it is not drawn. */
 export type LabelSide = (typeof LABEL_SIDES)[number] | 'centre'
 
-/**
- * HOW FAR OUT A NAME MAY STEP, in multiples of the gap — the rings of the eight sides above, tried
- * in this order (part 2b of the header). The first is the snug ring every name has always been set
- * on; a name only reaches the second because all eight snug placements were taken, and it then
- * carries a leader back to its mark. Two extra rings and not five: 2.3 and 3.8 gaps out is 21 px
- * and 34 px at the chart's 9 px gap, still inside the mark's own touch reach (glyphs.ts
- * `hitRadius`, 38 px), so a stepped-out name is a name you can still put your thumb on.
- */
-export const LABEL_RINGS = [1, 2.3, 3.8] as const
+/** AIR BETWEEN TWO NAMES, in pixels: the collision test grows every name's box by this much, so names never touch. */
+export const LABEL_CLEARANCE_PX = 4
 
 /** A rectangle in chart units. */
 export interface Rect {
@@ -120,15 +96,6 @@ export interface Rect {
   readonly y: number
   readonly width: number
   readonly height: number
-}
-
-/** The hairline from a mark to a name set away from it, in chart units: from the edge of the
- *  glyph to the nearest point of the name's box. Planned here, drawn by LabelsLayer. */
-export interface Leader {
-  readonly x1: number
-  readonly y1: number
-  readonly x2: number
-  readonly y2: number
 }
 
 export interface LabelRequest {
@@ -209,9 +176,6 @@ export interface PlacedLabel {
   /** How it is set — carried through so the layer draws exactly the box that was planned. */
   readonly sizePx: number
   readonly spacingEm: number
-  /** Set when the name stepped out past its snug ring (`LABEL_RINGS`): the hairline back to its
-   *  mark, so the reader can see whose name it is. Absent for a name set beside its own glyph. */
-  readonly leader?: Leader
   /** The nation code whose flag stands at the name's outer end inside the box (see LabelRequest). */
   readonly flag?: string
   /** The second line (LabelRequest `note`), set centred under the name inside `box`. */
@@ -239,17 +203,10 @@ export interface LabelLayoutOptions {
    */
   readonly keepOut?: readonly Rect[]
   /**
-   * HOW FAR OUT A NAME MAY STEP, in multiples of the gap — `LABEL_RINGS` by default, and the only
-   * reason it is a parameter is that a spec pins it to `[1]` to prove the rule it used to be: the
-   * further rings may only ADD names, never move or lose one that fitted snug (tests/map.labels).
-   */
-  readonly rings?: readonly number[]
-  /**
-   * PAST A COAST, A NAME STANDS OVER OR UNDER ITS OWN MARK, AND NEVER STEPS OUT (2026-11-14, the second look pass). On a phone
+   * PAST A COAST, A NAME STANDS OVER OR UNDER ITS OWN MARK, (2026-11-14, the second look pass). On a phone
    * holding a sea a name is 80 px wide and Iberia is 110: a name set beside its mark ("Bordeaux" to the left, "Genoa" to the
-   * left) lay across another country, and one that had stepped out a ring ("Barcelona", 21 px from its mark, its hairline lost
-   * on the day land) read as a city in Portugal. With this set, the two placements centred on the mark are tried first, then the
-   * sides for a harbour a fleet of yours is using (`route` and up), and there are no further rings: a name with no place at its own
+   * left) lay across another country. With this set, the two placements centred on the mark are tried first, then the
+   * sides for a harbour a fleet of yours is using (`route` and up), and there is no other place: a name with no place at its own
    * mark is not drawn at this zoom, and comes back as the glass comes in. The lower name is the one that goes: a name gives way
    * to the marks of its equals and betters only. A fleet's name keeps the usual order (she is on open water).
    */
@@ -352,48 +309,10 @@ const DEFAULTS = { fontSizePx: 10.5, gapPx: 9, glyphRadiusPx: 7, edgeInsetPx: 4 
 /** One frozen empty list, so a chart with no chrome over it does not allocate one per frame. */
 const EMPTY_KEEP_OUT: readonly Rect[] = []
 
-function intersects(a: Rect, b: Rect): boolean {
+function intersects(a: Rect, b: Rect, air = 0): boolean {
   return (
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    a.x < b.x + b.width + air && b.x < a.x + a.width + air && a.y < b.y + b.height + air && b.y < a.y + a.height + air
   )
-}
-
-/**
- * Does a hairline cross a rectangle? Liang–Barsky, the standard segment-against-box clip, kept to
- * the question it is asked: a leader line may not run through another harbour's mark or across
- * another name (part 2b of the header).
- */
-function segmentHits(line: Leader, r: Rect): boolean {
-  const dx = line.x2 - line.x1
-  const dy = line.y2 - line.y1
-  let t0 = 0
-  let t1 = 1
-  for (const [p, q] of [
-    [-dx, line.x1 - r.x],
-    [dx, r.x + r.width - line.x1],
-    [-dy, line.y1 - r.y],
-    [dy, r.y + r.height - line.y1],
-  ]) {
-    if (p === 0) {
-      // Parallel to this edge: outside it means the segment can never be inside the box.
-      if (q < 0) return false
-      continue
-    }
-    const t = q / p
-    if (p < 0) {
-      if (t > t1) return false
-      if (t > t0) t0 = t
-    } else {
-      if (t < t0) return false
-      if (t < t1) t1 = t
-    }
-  }
-  return true
-}
-
-/** Is this point inside the rectangle? */
-function holds(r: Rect, x: number, y: number): boolean {
-  return x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height
 }
 
 function containedBy(inner: Rect, outer: Rect): boolean {
@@ -405,34 +324,23 @@ function containedBy(inner: Rect, outer: Rect): boolean {
   )
 }
 
-/** One candidate placement: where the text is set, the box it fills, and — on a stepped-out ring
- *  — that it needs a leader back to its mark. */
+/** One candidate placement: where the text is set and the box it fills. */
 interface Candidate {
   side: LabelSide
   x: number
   y: number
   anchor: PlacedLabel['anchor']
   box: Rect
-  /** Set on every ring but the snug one: the name is away from its glyph and must be joined to it. */
-  stepped?: boolean
 }
 
 /**
- * Every placement a label may take, in the order they are tried: the eight sides snug against the
- * glyph, then the same eight on each further ring (`LABEL_RINGS`, header part 2b). A whole ring is
- * exhausted before the next is offered, so a name only steps out when it had nowhere to sit.
+ * Every placement a label may take, in the order they are tried: the eight sides snug against the glyph, or — past a coast
+ * (`centredFirst`) — the two centred on it first.
  */
-function candidates(at: Point, width: number, height: number, gap: number, rings: readonly number[], centredFirst = false, sidesToo = false): Candidate[] {
-  const out: Candidate[] = []
-  for (const [ring, step] of rings.entries()) {
-    const ringSides = sides(at, width, height, gap * step)
-    // over, under, then the two sides and the diagonals (`centredOnMark`)
-    const inOrder = centredFirst ? (sidesToo ? [ringSides[2], ringSides[3], ringSides[0], ringSides[1]] : [ringSides[2], ringSides[3]]) : ringSides
-    for (const candidate of inOrder) {
-      out.push(ring === 0 ? candidate : { ...candidate, stepped: true })
-    }
-  }
-  return out
+function candidates(at: Point, width: number, height: number, gap: number, centredFirst = false, sidesToo = false): Candidate[] {
+  const all = sides(at, width, height, gap)
+  // over, under, then the two sides and the diagonals (`centredOnMark`)
+  return centredFirst ? (sidesToo ? [all[2], all[3], all[0], all[1]] : [all[2], all[3]]) : all
 }
 
 /** Where a label of this size would sit on each side of a glyph, in the order they are tried. */
@@ -515,6 +423,7 @@ export function planLabels(
   const glyph = (options.glyphRadiusPx ?? DEFAULTS.glyphRadiusPx) * u
   const inset = (options.edgeInsetPx ?? DEFAULTS.edgeInsetPx) * u
   const keepOut = options.keepOut ?? EMPTY_KEEP_OUT
+  const clearance = LABEL_CLEARANCE_PX * u
   const vb = options.viewBox
   const frame: Rect = {
     x: vb.x + inset,
@@ -548,55 +457,24 @@ export function planLabels(
   const taken: Rect[] = []
   const placed: PlacedLabel[] = []
 
-  // ── TWO PASSES, AND THE REASON IT IS TWO ──────────────────────────────────────────────────────
-  // The snug ring is offered to EVERY label before any label is allowed to step out. Measured on
-  // the real table when it was one pass over all three rings: the globe named 29 of its 37 marks
-  // where the snug-only rule named 30 — a high-priority name stepping out took the water two
-  // lower ones needed, and the chart lost a name by gaining a ring. Two passes make the stepped
-  // rings strictly an ADDITION: whatever fitted beside its own mark is placed exactly where it
-  // was, and the rings only fill water no snug name wanted — the globe keeps its 30, and the coast
-  // views, where the owner was reading names, go to every mark on the glass.
-  const stranded: LabelRequest[] = []
-  for (const request of ordered) {
-    if (set(request, false)) continue
-    // a capital's flag alone, where its name will not go (`flagOnlyFallback`): still in the first pass, so it keeps its
-    // priority over every lesser name; beside its mark first, then on the further rings with a leader back to it
-    if (request.flagOnlyFallback && request.flag && (set({ ...request, text: '' }, false) || set({ ...request, text: '' }, true))) continue
-    stranded.push(request)
-  }
+  // ── THE PASSES ────────────────────────────────────────────────────────────────────────────────────────────────────────
+  // Best first, each name beside its own mark or not at all. A capital whose name will not go is tried as its flag alone;
+  // then, after every name has had its place, a name whose flag made it too wide is tried without the flag (2026-11-15, the
+  // owner: *"some names aren't showed"*), so it only fills water no name with its flag wanted and nothing placed moves.
   const flagless: LabelRequest[] = []
-  for (const request of stranded) if (!set(request, true) && request.flag && request.text) flagless.push(request)
-  // ── A NAME WITHOUT ITS FLAG, BEFORE NO NAME AT ALL (2026-11-15, the owner: *"some names aren't showed"*) ───────────────
-  // A flag is two em of box in front of the name; where the name with it fits nowhere, the name alone often does (measured
-  // on a phone off Iberia: Sanlucar de Barrameda, Malaga, Nantes, Santander, Bristol and Plymouth were all dropped for the
-  // width of their flags). A THIRD pass, after every flagged name has had all its rings, so it only fills water no name with
-  // its flag wanted: nothing placed before moves, and the flag is only ever given up by a name that would otherwise be gone.
-  for (const request of flagless) {
-    const bare: LabelRequest = { ...request, flag: undefined }
-    if (!set(bare, false)) set(bare, true)
+  for (const request of ordered) {
+    if (set(request)) continue
+    if (request.flagOnlyFallback && request.flag && set({ ...request, text: '' })) continue
+    if (request.flag && request.text) flagless.push(request)
   }
-  // ── A CAPITAL'S FLAG, SOUGHT IN THE GAPS (2026-11-23) ─────────────────────────────────────────────────────────────────
-  // The eight sides on three rings are 24 fixed boxes, and in Europe's corner on a phone held furthest out every one of them
-  // touched a neighbour: Hamburg stands between the lone flags of Amsterdam, Copenhagen, Stockholm, Gdańsk and Genoa, and its
-  // flag was the one capital not set (measured on the running game: free water 33 px by 38 px a little south-west of the
-  // mark, which no ring box fell inside). A FOURTH pass, after every name has had its every place, so it only fills water no
-  // one wanted: a capital still unset searches every box position on a 2 px grid whose nearest edge lies within the
-  // furthest ring's reach, nearest first, held to all the same laws (the frame, the chrome, no name, no better mark, and a
-  // leader that crosses neither). Nothing placed before moves.
-  // (a plan pinned to the snug ring alone, `rings: [1]`, has no reach to search)
-  const setIds = new Set(placed.map((l) => l.id))
-  if (Math.max(...(options.rings ?? LABEL_RINGS)) > 1) for (const request of ordered) {
-    if (request.flagOnlyFallback && request.flag && !setIds.has(request.id)) set({ ...request, text: '' }, 'search')
-  }
+  for (const request of flagless) set({ ...request, flag: undefined })
 
   return placed
 
-  /** Place one label, on its snug ring (`stepOut` false), on the further rings only (true), or — a capital's lone flag
-   *  only — on the fine search inside the furthest ring's reach ('search'). Returns whether it was placed. A CENTRED name
-   *  (a sea's, a region's) has no rings: it is tried once, in the first pass, on its anchor with its own give. */
-  function set(request: LabelRequest, stepOut: boolean | 'search'): boolean {
+  /** Place one label beside its own mark (a CENTRED name — a sea's, a region's — on its anchor with its own give). Returns
+   *  whether it was placed. */
+  function set(request: LabelRequest): boolean {
     const centredName = request.placement === 'centred'
-    if (centredName && stepOut) return false
     const sizePx = request.sizePx ?? options.fontSizePx ?? DEFAULTS.fontSizePx
     const spacingEm = request.spacingEm ?? 0
     const size = sizePx * u
@@ -609,17 +487,11 @@ export function planLabels(
       textEm(request.text, spacingEm) * size + (request.flag ? (request.text ? FLAG_ADVANCE_EM : FLAG_HEIGHT_EM * 1.5) * size : 0),
       request.note ? textEm(request.note) * noteSize : 0,
     )
-    const rings = options.rings ?? LABEL_RINGS
     const options_ = centredName
       ? centredNear(request.at, width, size * NOTE_LINE_EM + (request.note ? noteSize * NOTE_LINE_EM : 0), request.slackLines ?? 0)
-      : stepOut === 'search'
-        ? searched(request.at, width, size * NAME_HEIGHT_EM, gap, gap * Math.max(...rings), u)
-        : candidates(request.at, width, size * NAME_HEIGHT_EM, gap, overMark && request.text !== '' ? [1] : rings, overMark, request.priority >= LABEL_PRIORITY.route || request.text === '').filter(
-          (c) => (c.stepped ?? false) === stepOut,
-        )
+      : candidates(request.at, width, size * NAME_HEIGHT_EM, gap, overMark, request.priority >= LABEL_PRIORITY.route || request.text === '')
 
     let chosen: (typeof options_)[number] | null = null
-    let leader: Leader | null = null
     for (const candidate of options_) {
       if (!containedBy(candidate.box, frame)) continue
       // Keep-out binds EVERY label, forced ones included: `force` overrides tidiness (two names
@@ -636,27 +508,9 @@ export function planLabels(
         // quiet dots boxed in the name of a fleet of yours at Lisbon on a phone holding the Atlantic)
         const wide = options.centredOnMark ?? false
         if (glyphBoxes.some((g) => g.id !== request.id && !(wide && (lone ? g.priority <= request.priority : g.priority < request.priority)) && intersects(candidate.box, g.rect))) continue
-        if (taken.some((t) => intersects(candidate.box, t))) continue
-      }
-      // A STEPPED-OUT NAME IS JOINED TO ITS MARK, and the join is held to the same promise as the
-      // name: a hairline through another harbour's mark or across another name is an overlap too.
-      const line = candidate.stepped ? leaderOf(request.at, candidate.box, glyph) : null
-      if (line && !request.force) {
-        // A MARK STANDING ON TOP OF THIS ONE IS NOT SOMETHING THE LEADER CAN AVOID, and it is the
-        // very case the rings are for: two harbours a few pixels apart. A mark whose box swallows
-        // the line's own starting point — the edge of this label's glyph — is therefore not counted
-        // against it; every other mark, and every name, is.
-        if (glyphBoxes.some((g) => g.id !== request.id && !holds(g.rect, line.x1, line.y1) && segmentHits(line, g.rect))) continue
-        // A FLAG LYING OVER THIS CAPITAL'S OWN MARK IS NOT SOMETHING ITS LEADER CAN AVOID EITHER (2026-12-03). A lone flag may lie
-        // over the mark of an equal (above), so in Europe's corner a capital's mark can end up UNDER its neighbour's flag: on a
-        // 390 × 736 glass held furthest out Marseille's flag covered Venice's mark, every leader out of Venice began inside that
-        // box, and Venice was the one capital not set. On the last pass (`'search'`, a capital still unset) a taken box that
-        // holds the leader's own start is not counted against it; every other name and flag still is.
-        if (taken.some((t) => !(stepOut === 'search' && holds(t, line.x1, line.y1)) && segmentHits(line, t))) continue
-        if (keepOut.some((k) => segmentHits(line, k))) continue
+        if (taken.some((t) => intersects(candidate.box, t, clearance))) continue
       }
       chosen = candidate
-      leader = line
       break
     }
     if (!chosen) return false
@@ -676,50 +530,9 @@ export function planLabels(
       spacingEm,
       ...(request.flag ? { flag: request.flag } : {}),
       ...(request.note ? { note: request.note, noteSizePx } : {}),
-      ...(leader ? { leader } : {}),
     })
     return true
   }
-}
-
-/**
- * THE FINE SEARCH (the fourth pass in `planLabels`): every position of a `width` × `height` box on a 2 px grid whose nearest
- * edge is at least one gap and at most `reach` from the mark, nearest first (then by angle, so the order is fixed). Each is
- * a stepped placement: it carries a leader back to its mark. `u` is chart units per CSS pixel.
- */
-function searched(at: Point, width: number, height: number, gap: number, reach: number, u: number): Candidate[] {
-  const step = 2 * u
-  const out: { candidate: Candidate; d: number; angle: number }[] = []
-  const spanX = Math.ceil((reach + width / 2) / step)
-  const spanY = Math.ceil((reach + height / 2) / step)
-  for (let i = -spanX; i <= spanX; i++) {
-    for (let j = -spanY; j <= spanY; j++) {
-      const cx = at.x + i * step
-      const cy = at.y + j * step
-      const box: Rect = { x: cx - width / 2, y: cy - height / 2, width, height }
-      const dx = Math.min(Math.max(at.x, box.x), box.x + width) - at.x
-      const dy = Math.min(Math.max(at.y, box.y), box.y + height) - at.y
-      const d = Math.sqrt(dx * dx + dy * dy)
-      if (d < gap || d > reach) continue
-      const side: LabelSide = Math.abs(i * width) >= Math.abs(j * height) ? (i >= 0 ? 'right' : 'left') : j < 0 ? 'above' : 'below'
-      out.push({ candidate: { side, x: cx, y: cy, anchor: 'middle', box, stepped: true }, d, angle: Math.atan2(j, i) })
-    }
-  }
-  out.sort((a, b) => a.d - b.d || a.angle - b.angle)
-  return out.map((o) => o.candidate)
-}
-
-/** The hairline from a mark to a name set away from it: from the glyph's edge to the nearest point
- *  of the name's box, in chart units. Null when the box is so close that there is no line to draw
- *  (nothing that would be hidden under the mark itself is ever drawn). */
-function leaderOf(at: Point, box: Rect, glyph: number): Leader | null {
-  const x = Math.min(Math.max(at.x, box.x), box.x + box.width)
-  const y = Math.min(Math.max(at.y, box.y), box.y + box.height)
-  const dx = x - at.x
-  const dy = y - at.y
-  const d = Math.sqrt(dx * dx + dy * dy)
-  if (d <= glyph) return null
-  return { x1: at.x + (dx / d) * glyph, y1: at.y + (dy / d) * glyph, x2: x, y2: y }
 }
 
 /** A centred label's placements: on its anchor, then — with `slackLines` of give — one line up,
