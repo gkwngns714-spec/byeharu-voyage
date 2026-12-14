@@ -10,6 +10,8 @@
 --   the PORT_FEE line it was charged on). A sale with no net (old events) is unchanged: its gross profit, its tax and wages lines.
 --   The client is unchanged: it prints `profit` as it did. HQ's "Trading +N" is the ledger's 24-hour sum of what was bought and sold by
 --   category (company_rate), a statement that stands beside Tax and Wages lines; it is not a profit and is not touched.
+-- THIS SUPERSEDES 0561's world.report_log (a re-cut of its whole body, same signature, same grants), because the sale's profit and the stop's
+--   money must change together in one function. It is a no-op for an event with no trip_net (an event before 0474 reads as 0561 read it).
 -- NOT CHANGED: any other function, grant, table, knob, index or cron job. LOAD: none written; the same read as 0561.
 -- ROLLBACK (forward, owner only): re-create the 0561 body (this file's function with the two 0575 hunks put back).
 -- SELF-ASSERT: no other function moved; the read STABLE, registered, authenticated alone; a rolled-back probe: a sale with a net (profit
