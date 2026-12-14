@@ -92,7 +92,9 @@ export const mapDict = defineDict({
     sendNoCity: 'No city',
     sendRuns: 'Runs',
     sendDanger: 'Danger',
-    sendDays: '{have} of {need} days',
+    sendSuppliesOk: 'Enough',
+    sendSuppliesShort: 'Not enough',
+    sendRestock: 'Restock',
     sendJob: 'Start job',
     // Row 209 (docs/ROUTE_BUILDER.md): the route builder on the chart.
     setRoute: 'Set route',
