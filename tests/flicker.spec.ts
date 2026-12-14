@@ -25,7 +25,7 @@
 import { test, expect } from '@playwright/test'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { PHONE, ready, reachable } from './appReady.fixture'
+import { PHONE, ready, reachable, openMore } from './appReady.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
 
 // ── 1. STATIC ────────────────────────────────────────────────────────────────────────────────────
@@ -112,6 +112,7 @@ test('COMMAND: no button greys and Start route never leaves across three beats',
   await ready(page)
   // the route is on the desk's trading faces (docs/COMMAND_DESK.md §3.5); Trade since 2026-10-30
 
+  await openMore(page)
   const routeRow = page.getByTestId('route-row')
   await expect(routeRow).toContainText('No route', { timeout: 60_000 })
   await routeRow.click()

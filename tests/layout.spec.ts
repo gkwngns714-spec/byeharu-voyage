@@ -39,7 +39,7 @@ import { test, expect, type Page } from '@playwright/test'
 // (tests/appReady.fixture.ts) because a second browser spec — nav.geometry — needs exactly the
 // same three, and two copies of `ready()` would drift apart in silence. The reasoning that used to
 // sit inline here travelled with them; nothing about it changed.
-import { PHONE, reachable, ready, settled } from './appReady.fixture'
+import { PHONE, reachable, ready, settled, openMore } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
 import { routeShown } from '../src/app/navTabs'
 import { hiddenAtLaunch } from './launchList.fixture'
@@ -511,6 +511,7 @@ test(`COMMAND: the route row opens the route page, the queue below it may not mo
   // 2026-10-18: the route and the queue are on the desk's trading faces (docs/COMMAND_DESK.md §3.5); Trade since 2026-10-30
   // the city's goods load after the press; let them land before measuring
   await settled(page.getByTestId('desk-trade'))
+  await openMore(page)
   const row = page.getByTestId('route-row')
   // 2026-12-03 (the port renewal): while routes are DARK (the local build) the row is not drawn at all: a door that says "Not open
   // yet" is a dead end (docs/design/ui-review-2026-12-03.md, flows). The mechanism below is held once routes are lit.

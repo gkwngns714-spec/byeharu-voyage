@@ -25,7 +25,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { copyFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { PHONE, reachable, ready, settled } from './appReady.fixture'
+import { PHONE, reachable, ready, settled, openMore } from './appReady.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
 import { queuedOrderWords, tradeLineWords } from '../src/domain/order'
 import { routeStopLines } from '../src/domain/route'
@@ -128,6 +128,7 @@ test('COMMAND: a route stop is a Sell group above a Buy group, a buy press moves
   // the city's goods load after the press; let them land, so nothing above the route moves later
   await settled(page.getByTestId('desk-trade'))
 
+  await openMore(page)
   const routeRow = page.getByTestId('route-row')
   await expect(routeRow).toContainText('No route', { timeout: 60_000 })
   await routeRow.click()

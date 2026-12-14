@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { openDetail, reachable, ready } from './appReady.fixture'
+import { openDetail, reachable, ready, openMore } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { koreanDescribe } from './korean.paused'
 
@@ -75,6 +75,7 @@ async function wholeWords(root: Locator, what: string) {
 async function goalCard(page: Page, words: RegExp) {
   await page.goto('command')
   await ready(page)
+  await openMore(page)
   const card = page.getByTestId('goal-card')
   await expect(card).toBeVisible({ timeout: 120_000 })
   const line = card.getByTestId('goal-second-ship')
@@ -223,6 +224,7 @@ test.describe('the played flow at 1280×800', () => {
     // hire lands on HQ's Inn sheet, which carries no goal card): the player's press on Trade's own cell
     await page.locator('a[href$="/command"]:visible').first().click()
     await expect(page).toHaveURL(/\/command$/)
+    await openMore(page)
     const card = page.getByTestId('goal-card')
     await expect(card.getByTestId('goal-tracks')).toBeVisible({ timeout: 60_000 })
     await expect(card.getByTestId('goal-second-ship')).toHaveCount(0)
