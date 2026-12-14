@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { reachable, ready } from './appReady.fixture'
+import { reachable, ready, openMore } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { LOCALES, koreanDescribe } from './korean.paused'
 
@@ -189,6 +189,7 @@ for (const [locale, words] of ([
       )
       await page.goto('command')
       await ready(page)
+      await openMore(page)
       const card = page.getByTestId('goal-card')
       await expect(card).toBeVisible({ timeout: 120_000 })
       const line = card.getByTestId('goal-second-ship')

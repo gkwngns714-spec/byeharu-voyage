@@ -197,15 +197,20 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     await expect(via).toHaveText(/^via \S/)
     // THE FINAL TIME: the real wait only, one unit (review 2026-12-06: no voyage-days beside it)
     await expect(row.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h\d\dm)$/)
-    // THE PRICE, SEPARATELY (the owner: "add wages and dock fees to the price too", "but separately"): Supplies, Wages and
-    // Dock fee, named as Trade's Sail & sell names them and in its order, each the server's figure (world.trip_cost, 0360),
-    // and their Total, which is their sum
+    // THE PRICE, SEPARATELY (the owner: "add wages and dock fees to the price too", "but separately"): Wages and Dock fee always,
+    // Restock only while supplies must be bought (the Send sheet's #994: no row for a nil figure) and Make ready while something is
+    // to be made ready, then their Total, each the server's figure (world.trip_cost, 0360).
     const costs = row.getByTestId('map-send-costs')
-    await expect(costs.locator('> span > span:first-child')).toHaveText(['Supplies', 'Wages', 'Dock fee', 'Total'])
-    const amount = async (id: string) => Number(await row.getByTestId(`map-send-cost-${id}`).getAttribute('data-amount'))
-    const price = { supplies: await amount('supplies'), wages: await amount('wages'), dock: await amount('dock'), total: await amount('total') }
+    const labels = await costs.locator('> span > span:first-child').allInnerTexts()
+    expect(labels.filter((l) => !['Restock', 'Make ready'].includes(l)), 'the price rows are not Wages, Dock fee, Total').toEqual(['Wages', 'Dock fee', 'Total'])
+    expect(labels[labels.length - 1], 'the Total is not the last row').toBe('Total')
+    const amount = async (id: string) => {
+      const at = row.getByTestId(`map-send-cost-${id}`)
+      return (await at.count()) === 0 ? 0 : Number(await at.getAttribute('data-amount'))
+    }
+    const price = { supplies: await amount('supplies'), wages: await amount('wages'), dock: await amount('dock'), ready: await amount('ready'), total: await amount('total') }
     for (const [k, v] of Object.entries(price)) expect(Number.isFinite(v) && v >= 0, `${k} is not a figure: ${v}`).toBe(true)
-    expect(price.total, 'the Total is not Supplies + Wages + Dock fee').toBe(price.supplies + price.wages + price.dock)
+    expect(price.total, 'the Total is not Restock + Wages + Dock fee + Make ready').toBe(price.supplies + price.wages + price.dock + price.ready)
     expect(price.wages, 'days at sea with a crew aboard owe wages').toBeGreaterThan(0)
     // THE TIME SHOWN, as the real wait the app prints beside the days (the calls on the way counted, 0360)
     const shownMs = Number(await row.getByTestId('map-send-passage').getAttribute('data-real-ms'))

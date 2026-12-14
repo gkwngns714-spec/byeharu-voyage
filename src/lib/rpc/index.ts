@@ -116,6 +116,7 @@ import type {
   QuestsHidden,
   FirstCargo,
   WeekPrices,
+  WeekNews,
   PortPrices,
   HqRate,
   WorkerActionsView,
@@ -988,6 +989,11 @@ export function worldFirstCargo(): Promise<RpcResult<FirstCargo>> {
 /** 0572: her week: the price clock, the list standing (lit) and her ledger by fleet this week and last (owner row 411). */
 export function worldWeekPrices(): Promise<RpcResult<WeekPrices>> {
   return call<WeekPrices>('worldWeekPrices', [])
+}
+
+/** 0576: the week's price news (the turn's own WEEK_PRICE lines, at most two) in the news shape; `{on: false, items: []}` dark. */
+export function worldWeekNews(): Promise<RpcResult<WeekNews>> {
+  return call<WeekNews>('worldWeekNews', [])
 }
 
 /** 0572: one city's prices she knows, live in her light or as her fleets last saw them (the My route card's Buy / Sell at a stop). */

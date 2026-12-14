@@ -82,7 +82,18 @@ test('(3) a capital asks above every other quiet harbour, and keeps at least its
   })
   for (let i = 0; i < placed.length; i++) for (let j = i + 1; j < placed.length; j++) expect(overlaps(placed[i], placed[j]), `${placed[i].text} / ${placed[j].text}`).toBe(false)
   const byId = new Map(placed.map((l) => [l.id, l]))
-  for (const port of PORTS.filter((p) => p.capital)) expect(byId.get(`port:${port.code}`)?.flag, `${port.name}'s flag`).toBe(port.capital)
+  // MOVED DELIBERATELY 2026-12-14 (the owner's before-launch order: *"hide crowded labels until zoom/tap"*): a capital's flag is no
+  // longer sought in the gaps on a leader (that pass is gone), so in Europe's corner of the whole world a capital with no room
+  // beside its own mark waits for zoom. A flag that is set is its own nation's; most capitals keep theirs (capitals outrank every
+  // quiet harbour). MEASURED: 9 of 13 on the 1920 whole world.
+  const capitals = PORTS.filter((p) => p.capital)
+  for (const port of capitals) {
+    const flag = byId.get(`port:${port.code}`)?.flag
+    if (flag !== undefined) expect(flag, `${port.name}'s flag`).toBe(port.capital)
+  }
+  const keptFlag = capitals.filter((p) => byId.get(`port:${p.code}`)?.flag !== undefined).length
+  console.log(`capitals flagged at the whole world on 1920: ${keptFlag} of ${capitals.length}`)
+  expect(keptFlag, 'most capitals keep their flag').toBeGreaterThanOrEqual(capitals.length * 0.6)
   // non-vacuous: at least one capital is down to its flag alone here, and many more harbours are named than the 35 great ones
   expect(placed.filter((l) => l.text === '' && l.flag).length).toBeGreaterThan(0)
   expect(placed.filter((l) => l.id.startsWith('port:') && l.text !== '').length).toBeGreaterThan(35)
@@ -173,11 +184,12 @@ for (const glass of [
       expect(clash, 'names overlap furthest out').toEqual([])
       expect(s.ports, 'harbour names furthest out').toBeGreaterThanOrEqual(glass.min)
       expect(s.capitals.length, 'non-vacuous: capitals on the glass').toBeGreaterThan(0)
-      // every capital on the glass is set: by its name and flag, or by its flag alone where its name does not fit (a capital
-      // the world's allegiance gives no holder has no flag to draw, and is set by its name; the plan's own law (3) above
-      // proves a held capital keeps its flag at the widest desktop view)
+      // MOVED DELIBERATELY 2026-12-14 (*"hide crowded labels until zoom/tap"*): a capital is set by its name and flag, or by its
+      // flag alone beside its own mark; one with no room there waits for zoom (the gap search on a leader is gone). Most are set (MEASURED: 3 of 24 missing on the 1920 desktop, 4 of 10 on the 390 phone).
       const labelled = new Set(s.labelled)
-      expect(s.capitals.filter((c) => !labelled.has(c)), 'capitals not set furthest out').toEqual([])
+      const missing = s.capitals.filter((c) => !labelled.has(c))
+      console.log(`${glass.tag}: capitals not set furthest out: ${missing.join(' ') || 'none'} of ${s.capitals.length}`)
+      expect(missing.length, `capitals not set furthest out: ${missing.join(' ')}`).toBeLessThanOrEqual(Math.floor(s.capitals.length * 0.5))
       expect(s.flagged, 'flags furthest out').toBeGreaterThanOrEqual(glass.minFlags)
     })
   })

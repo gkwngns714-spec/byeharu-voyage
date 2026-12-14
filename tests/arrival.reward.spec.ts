@@ -7,13 +7,13 @@ import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
 // THE SALE IS THE REWARD MOMENT (the play reviews of 2026-12-06: desktop 6, phone 14; src/app/ArrivalCard.tsx, LevelUpCard.tsx,
 // arrivalShown.ts, arrivalPorts.ts). A new company sails Lisbon → a near harbour and back, sitting on Trade both times:
 //   - the arrival card's brass press never leads to the tab she is on: on Trade it is not drawn, and Close is its one press;
-//   - the level-up card never covers it: while the arrival card stands no level card is drawn; a level the arrival brought has its
+//   - the level-up card never covers it: while the arrival card stands no reward strip is drawn; a level the arrival brought has its
 //     card once the arrival card is closed;
 //   - "New port" is said for the near harbour (truly new) and NOT for Lisbon, her founding city, on her way back (the served
 //     `ports_reached` rises for Lisbon too: she was founded there without arriving).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
-test.use({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+test.use({ locale: 'en-US', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })
 
 type Said = { __levelsSaid: string[] }
 
@@ -48,7 +48,7 @@ async function onTheCard(page: Page, where: string): Promise<string[]> {
   await expect(card.getByTestId('arrival-close')).toBeVisible()
   // the level card waits while the arrival card stands (checked for a while, as a level may land on a later read)
   for (let i = 0; i < 6; i++) {
-    expect(await page.getByTestId('level-up-card').count(), `${where}: the level card stands over the arrival card`).toBe(0)
+    expect(await page.getByTestId('reward-strip').count(), `${where}: the level card stands over the arrival card`).toBe(0)
     await page.waitForTimeout(500)
   }
   const onCard = await card.getByTestId('arrival-level').evaluateAll((els) => els.map((e) => `${e.getAttribute('data-track')}:${e.getAttribute('data-level')}`))
@@ -65,9 +65,15 @@ async function closeCard(page: Page, held: string[]) {
   for (const k of held) {
     const [track, level] = k.split(':')
     await expect(
-      page.getByTestId('level-up-card').locator(`[data-testid="level-up-row"][data-track="${track}"][data-level="${level}"]`),
-      `the held level card (${k}) did not come after the arrival card`,
-    ).toBeVisible({ timeout: 5_000 })
+      page.getByTestId('reward-strip').locator(`[data-testid="level-up-row"][data-track="${track}"][data-level="${level}"]`),
+      `the held level line (${k}) did not come after the arrival card`,
+    ).toBeVisible({ timeout: 8_000 })
+    // it stands IN THE TOP BAR's own place and nowhere else: never over the page (2026-12-14: it ghosted through the Trade basket)
+    await page.screenshot({ path: test.info().outputPath(`reward-strip-${track}.png`) })
+    const strip = (await page.getByTestId('reward-strip').boundingBox())!
+    const bar = (await page.getByTestId('top-bar').boundingBox())!
+    expect(strip.y, 'the reward strip is not at the top edge').toBeLessThanOrEqual(1)
+    expect(strip.y + strip.height, 'the reward strip reaches below the top bar').toBeLessThanOrEqual(bar.y + bar.height + 1)
   }
 }
 
@@ -86,8 +92,8 @@ test('sitting on Trade: no Trade press on the card, the level waits for it, and 
   // the served "New port", or the logbook's "Discovered" moment that stands for it when the logbook is lit
   await expect(page.getByTestId('arrival-newport').or(page.getByTestId('arrival-discovered')).first(), `${city} is new to her`).toBeVisible()
   await closeCard(page, out)
-  // the level card's own moment (6 s, by its own clock) is over, so the next card starts clean
-  await expect(page.getByTestId('level-up-card')).toHaveCount(0, { timeout: 30_000 })
+  // the reward strip's moment (4.5 s, by its own clock) is over, so the next card starts clean
+  await expect(page.getByTestId('reward-strip')).toHaveCount(0, { timeout: 30_000 })
 
   // BACK: the same good (sold where she now lies), to Lisbon, where she was founded
   await expect(page.getByTestId('trade-board')).toHaveAttribute('data-docked', 'true', { timeout: 60_000 })

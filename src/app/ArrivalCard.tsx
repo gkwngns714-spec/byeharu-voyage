@@ -24,6 +24,7 @@ import { ArrivalFound, ArrivalNewGood, ArrivalSetDone } from '../live/ArrivalLog
 import { MasteryUpChip } from '../live/MasteryUp'
 import { HOME_TAB, tabWord } from './navTabs'
 import { setArrivalShown } from './arrivalShown'
+import { useMapReady } from './mapReady'
 import { knownPortsOf, newHarbours } from './arrivalPorts'
 
 // THE ARRIVAL CARD (owner row 307, the remaster's S3): a fleet comes in, sells, and the player was told nothing. One
@@ -46,12 +47,13 @@ import { knownPortsOf, newHarbours } from './arrivalPorts'
 // after a load is the baseline; the "While away" card, AwayCard.tsx, says what the routes and the purse did meanwhile) or a
 // sale made by pressing Sell at the quay (the Trade panel's own toast says that).
 // 2026-12-06 (the play reviews, desktop 6): ITS BRASS PRESS NEVER LEADS TO THE TAB SHE IS ON. On Trade it stood as "Trade" and did
-// nothing but close; there it is not drawn, and Close is the card's one press. The level-up card waits while this card stands
+// nothing but close; there it is not drawn, and Close is the card's one press. The reward strip waits while this card stands
 // (arrivalShown.ts): the sale first, the level next.
 // SLICE B (2026-11-16): a profitable trip between two harbours offers "Repeat" (a standing job; owner row 402) or, where jobs are dark,
 // "Make route" (src/live/ArrivalRepeat.tsx).
 // 0468 (P2, each level opens something): what a level OPENS stood under its line here ("Opens: Ships a fleet +1"). Since roadmap slice 10
-// it stands on the level-up card (LevelUpCard.tsx), the one loud moment a level has; this card keeps the level's line and its gift.
+// it stands on the reward strip (RewardStrip.tsx), the one moment a level has; this card keeps the level's line and its gift.
+// The card is held while she stands on the map and its chart has not painted (app/mapReady.ts).
 // An overlay: fixed, never in the flow, pointer-events only on the card itself; reduced motion is index.css's rule.
 // 0477 (roadmap slice 7): an EARLY_SIGHTING event (a weak pirate's sighting, told at its close) is said on the card of her next arrival
 // (src/live/ArrivalSighting.tsx: what happened, what insurance and guns would have done). Told while her fleet is still at sea it waits for
@@ -229,11 +231,16 @@ export function ArrivalCard() {
     return useWorld.subscribe(read)
   }, [])
 
+  // THE MAP FIRST (2026-12-14, the UI audit: the card opened over a black, unloaded map): while she stands on the map and its chart has not
+  // painted (app/mapReady.ts) the card is held, not drawn, and its clock does not run.
+  const mapReady = useMapReady((s) => s.ready)
+  const waitsForMap = onTab(pathname, '/map') && !mapReady
+
   useEffect(() => {
-    if (card === null || logOpen || repeatHeld) return
+    if (card === null || logOpen || repeatHeld || waitsForMap) return
     const id = window.setTimeout(() => setCard(null), SHOWN_MS)
     return () => window.clearTimeout(id)
-  }, [card, logOpen, repeatHeld])
+  }, [card, logOpen, repeatHeld, waitsForMap])
 
   useEffect(() => {
     open.current = card !== null
@@ -245,7 +252,7 @@ export function ArrivalCard() {
   }, [card])
   useLayoutEffect(() => () => setArrivalShown(false), [])
 
-  if (card === null) return null
+  if (card === null || waitsForMap) return null
   const sales = card.arrivals.flatMap((a) => a.sales)
   const net = sales.reduce((n, s) => n + (s.figure ?? 0), 0)
   const only = card.arrivals.length === 1 ? card.arrivals[0].to : null

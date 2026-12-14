@@ -581,6 +581,14 @@ export interface WeekPrices {
   news?: number[]
 }
 
+/** 0576 — world.week_news(): the weekly price turn's news lines (kind WEEK_PRICE, the two lists' own biggest rise and fall), for the list
+ *  standing now, in the news shape; `items` empty dark, with no list or on the first list. */
+export interface WeekNews {
+  on: boolean
+  week: string | null
+  items: NewsItem[]
+}
+
 /** 0572 — world.port_prices(port): one city's prices she knows. `{on: false}` dark (seen prices off). `live`: the city is in her light
  *  and the rows are its listed prices now; else they are what her fleets last saw there, `age_s` real seconds ago. `buy` null: the city
  *  does not sell the good. */

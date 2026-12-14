@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { worldPortPrices, worldWeekPrices, type PortPrices, type WeekPrices } from '../lib/rpc'
+import { instantMs } from '../lib/format'
+import { worldPortPrices, worldWeekNews, worldWeekPrices, type NewsItem, type PortPrices, type WeekPrices } from '../lib/rpc'
+import { SESSION_MS } from '../store/resourceCache'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
 
@@ -28,6 +30,28 @@ export function useWeek(): WeekPrices | null {
   return view ?? null
 }
 
+const NO_NEWS: readonly NewsItem[] = []
+
+/** THE WEEK'S NEWS (world.week_news, 0576): the weekly turn's own lines, at most two, empty dark or before the second list. Asked once, and
+ *  again when the week turns (the trigger is this week's start), never on the beat. */
+export function useWeekNews(): readonly NewsItem[] {
+  const company = useWorld((s) => s.player?.id ?? null)
+  const week = useWeek()?.week ?? null
+  const { view } = useServedRead<{ items: NewsItem[] }>(company, () => worldWeekNews(), {
+    name: 'worldWeekNews',
+    trigger: instantMs(week) ?? 0,
+    freshMs: SESSION_MS,
+    keep: true,
+  })
+  return view?.items ?? NO_NEWS
+}
+
+/** The week's news lines at one city (by its port code; null: all of them). */
+export function useWeekNewsAt(port: string | null): readonly NewsItem[] {
+  const portById = useWorld((s) => s.portById)
+  return useWeekNews().filter((i) => port === null || (i.port_id !== null && portById[i.port_id]?.code === port))
+}
+
 /** One city's prices she knows (by its port id); null until it answers, with no city, or dark (seen prices off: `{on: false}`). */
 export function usePortPrices(portId: string | null): PortPrices | null {
   const { view } = useServedRead<PortPrices>(portId, () => worldPortPrices(portId ?? ''), { name: 'worldPortPrices' })
@@ -51,7 +75,10 @@ interface WeekPlans {
   plans: Record<string, SentPlan>
   /** The plan she sent before this one, for the week-end card (the last week's, once a new week's is sent). */
   before: Record<string, SentPlan>
+  /** The week whose end card she has closed (world.week_prices `week`): the card stands once a week. */
+  seen: string | null
   save: (p: SentPlan) => void
+  close: (week: string) => void
 }
 
 export const useWeekPlans = create<WeekPlans>()(
@@ -59,6 +86,8 @@ export const useWeekPlans = create<WeekPlans>()(
     (set) => ({
       plans: {},
       before: {},
+      seen: null,
+      close: (week) => set({ seen: week }),
       save: (p) =>
         set((s) => {
           const was = s.plans[p.fleet]
