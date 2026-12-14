@@ -33,6 +33,7 @@ import { IfAttacked } from '../../../live/IfAttacked'
 import { SeaOrders } from '../../../live/SeaOrders'
 import { PortFlag } from '../../../live/PortFlag'
 import { usePriceWhy } from '../../../live/useDesk'
+import { useMapSquares } from '../../../live/useMapSquares'
 import { usePriceSeries } from '../../../live/usePriceSeries'
 import { useTrade } from '../../../live/useTrade'
 import { portNameOf, useWorld } from '../../../live/worldStore'
@@ -221,6 +222,7 @@ function BillPaper({
 }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
+  const { squares } = useMapSquares()   // 0570 (owner row 413): the small chart is framed inside the open squares
   const day = usePriceSeries(portId, good.good_id, '1d')
   const line = dayLine(day.series, side, good.price)
   const aboard = fleetCargoByCode(fleet)[good.code] ?? 0
@@ -238,7 +240,7 @@ function BillPaper({
   const b = place(to)
   const chart =
     a && b && from !== to ? (
-      <SmallPaperChart from={a} to={b} course={course} w={wide ? 180 : 146} h={wide ? 198 : 134} label={t('desk.routeOf', { from: a.name, to: b.name })} data-testid="bill-chart" />
+      <SmallPaperChart from={a} to={b} course={course} w={wide ? 180 : 146} h={wide ? 198 : 134} label={t('desk.routeOf', { from: a.name, to: b.name })} squares={squares} closedWord={t('map.squareClosed')} data-testid="bill-chart" />
     ) : null
 
   const sell = choices && sellAt !== null && onChoose && (

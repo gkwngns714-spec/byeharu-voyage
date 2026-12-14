@@ -2,7 +2,7 @@
 // (src/chart/squares.ts), and the box every chart of this screen is locked to. Null while the server's switch is dark.
 import { useMemo } from 'react'
 import type { GeoBounds } from '../lib/geo'
-import { readMapSquares, squaresLimit, type MapSquares } from '../chart/squares'
+import { readMapSquares, squaresLimit, type MapSquares } from '../chart'
 import { useWorld } from './worldStore'
 
 export function useMapSquares(): { squares: MapSquares | null; limit: GeoBounds | null } {

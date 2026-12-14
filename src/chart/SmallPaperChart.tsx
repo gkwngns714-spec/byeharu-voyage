@@ -1,9 +1,12 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { CHART_INK, PaperChartFrame } from '../components/ui'
-import { boundsOf, fitToViewBox, project, type LatLon } from '../lib/geo'
+import { project, type LatLon } from '../lib/geo'
 import { sheetPieces } from './route'
 import { toPolylineD } from './svgPath'
 import { useBackdrop } from './useBackdrop'
+import type { MapSquares } from './squares'
+import { paperSheetView } from './paperSheet'
+import { SquaresLayer } from './SquaresLayer'
 
 // THE SMALL PAPER CHART (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "a route is shown on a small map where it is chosen").
 //
@@ -19,6 +22,9 @@ import { useBackdrop } from './useBackdrop'
 // A PICTURE, NOT A CONTROL: no zoom, no drag, no press. The big chart is the Map tab's.
 //   kind  `plan` a course being considered (red, dashed) · `sail` a voyage under way (blue, dotted)
 // The names stand in HTML over the sheet, in the name face, at 13 px: the chart has no SVG text to shrink under the floor.
+// THE MAP IN SQUARES (owner row 413, 0570/0573): lit, the sheet is moved inside the open squares' box (./squares.ts `squaresLimit`, the one
+// reading of it) but never shrunk, and a closed square on the sheet is drawn dark with its lock (./SquaresLayer.tsx). Dark (`squares` null),
+// the sheet as it was.
 
 const NO_PORTS = [] as const
 
@@ -113,6 +119,8 @@ export function SmallPaperChart({
   w = 320,
   h = 180,
   label,
+  squares = null,
+  closedWord = '',
   className = '',
   ...rest
 }: {
@@ -126,16 +134,14 @@ export function SmallPaperChart({
   h?: number
   /** the chart's accessible name: "Course, Lisbon to Seville" */
   label: string
+  /** 0570 (owner row 413): the map in squares (the caller hands `useMapSquares().squares`); null, the sheet as it was */
+  squares?: MapSquares | null
+  /** the screen's word for a closed square (`map.squareClosed`) */
+  closedWord?: string
   className?: string
 } & { 'data-testid'?: string }) {
   const { coast } = useBackdrop(NO_PORTS)
-  const view = useMemo(() => {
-    const pts: LatLon[] = course !== undefined && course.length >= 2 ? [...course, from, to] : [from, to]
-    const b = boundsOf(pts)
-    // two harbours a few miles apart would fill the sheet with one bay: never frame less than 3 degrees
-    const span = b === null ? null : { ...b, minLat: Math.min(b.minLat, (b.minLat + b.maxLat) / 2 - 1.5), maxLat: Math.max(b.maxLat, (b.minLat + b.maxLat) / 2 + 1.5) }
-    return span === null ? null : fitToViewBox(span, w / h, 0.22)
-  }, [course, from, to, w, h])
+  const view = useMemo(() => paperSheetView(from, to, course, w / h, squares), [course, from, to, w, h, squares])
   if (view === null) return null
   const k = w / view.width
   const at = (p: LatLon) => {
@@ -177,6 +183,11 @@ export function SmallPaperChart({
           <path d={coast.coastD} fill="none" stroke={CHART_INK.washDeep} strokeWidth={3} strokeLinejoin="round" opacity={0.5} vectorEffect="non-scaling-stroke" />
           <path d={coast.d} fill={CHART_INK.land} fillRule="evenodd" />
           <path d={coast.coastD} fill="none" stroke={CHART_INK.coast} strokeWidth={0.9} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </g>
+      )}
+      {squares !== null && (
+        <g transform={sheet}>
+          <SquaresLayer squares={squares} box={view} unitsPerPx={1 / k} closedWord={closedWord} />
         </g>
       )}
       {d !== null && (
