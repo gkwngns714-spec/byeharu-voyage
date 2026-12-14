@@ -389,7 +389,7 @@ test.describe('the fine coast: on the glass', () => {
         }
         await page.waitForTimeout(800)
       }
-      const zoom = async () => Number(((await page.getByTestId('map-zoom-percent').textContent()) ?? '').replace(/[^0-9]/g, ''))
+      const zoom = async () => Number(((await page.locator('[data-zoom-percent]').first().getAttribute('data-zoom-percent')) ?? ''))
 
       // furthest out: the 110m world, and nothing fetched for it
       await press('Zoom out', 14)

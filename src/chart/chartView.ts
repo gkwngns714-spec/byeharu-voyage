@@ -424,7 +424,7 @@ export const LABEL_SPAN_LIMIT = Number.POSITIVE_INFINITY
 // on the readout, so at 47 % every tier-2 harbour was a bare dot and asked for no name. The rung is
 // now the span the readout calls 47 % (`ALL_NAMES_SPAN`), so from there in every harbour wears its
 // mark and asks for its name and flag; the planner (./labels.ts) still sets each one only where it
-// overlaps nothing, stepping it out on a leader before it would collide. MEASURED with the real
+// overlaps nothing (a name with no place beside its mark waits for more zoom). MEASURED with the real
 // table, a frame centred on each of the 214 harbours at 47 %: on 1280×800, 2,923 of the 2,926 marks
 // inside the frame are named (Middelburg in the Scheldt cluster and Lübeck at the top edge are the 3); on a 390 px phone the same
 // 27° of world is a third the pixels and 806 of 5,702 still cannot be set without overlapping, so a

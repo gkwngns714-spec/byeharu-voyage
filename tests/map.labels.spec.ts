@@ -6,7 +6,7 @@ import {
   buildChartModel,
   GLYPH,
   LABEL_PRIORITY,
-  LABEL_RINGS,
+  LABEL_CLEARANCE_PX,
   LABEL_SPAN_LIMIT,
   fitView,
   mapFleetsOf,
@@ -19,10 +19,9 @@ import {
   viewBoxOf,
   visiblePorts,
   zoomPercent,
-  type Leader,
   type MapSelection,
   type PlacedLabel,
-  type Rect,
+  type LabelRequest,
 } from '../src/chart'
 import { REAL_PORTS, REAL_PORT_COUNT, dockedFleet, sailingFleet } from './mapWorld.fixture'
 
@@ -190,7 +189,7 @@ test.describe('the zoom decides how much world is drawn', () => {
     expect(drawn.map((p) => p.code)).not.toContain('HAV') // Havana
   })
 
-  test('a crowded coast view stays legible — and since the leaders, every mark on it is named', () => {
+  test('a crowded coast view stays legible — a name with no room waits for zoom', () => {
     // The Mediterranean at "a coast" zoom, where every tier is drawn: the densest thing the chart
     // can be asked to do. `unitsPerPx` is the 390 px phone's, so the labels are phone-sized.
     const viewBox: ViewBox = { x: 2, y: -45, width: 12, height: 26 }
@@ -218,22 +217,14 @@ test.describe('the zoom decides how much world is drawn', () => {
     ])
     for (const label of placed) expect(drawable.has(label.id)).toBe(true)
 
-    // AND NOTHING IS DROPPED HERE ANY MORE (2026-10-20, owner request 185: *"some cities aren't
-    // shown their names in certain zoom points … Any way to see the cities all? Without
-    // overlapping?"*). This test was written when it was 11 of these 14 marks: Venice, Naples and
-    // Valletta were boxed in by their neighbours' names and went. They are now set on a further
-    // ring with a leader back to their marks (labels.ts `LABEL_RINGS`), and the three-line check
-    // above still holds — so at a coast zoom the answer to the owner's question is simply "all of
-    // them". The globe is a different frame and still cannot name a cluster; see the test below.
-    //
-    // MOVED DELIBERATELY 2026-11-15 (the owner: "the names of the cities ... should be bigger"): the names are 24 % bigger,
-    // and a bigger name collides sooner. MEASURED: of these 14 marks one goes unnamed now (Venice, boxed in by its
-    // neighbours' bigger names; it keeps its mark and its tap, and one step in names it). The rule that hides it is the
-    // collision rule, never a zoom cut-off.
+    // MOVED DELIBERATELY 2026-12-14 (the owner's before-launch map order: *"hide crowded labels until zoom/tap"*): the leaders
+    // that named every mark here (owner request 185, 2026-10-20) are gone, and two names keep `LABEL_CLEARANCE_PX` of air. MEASURED:
+    // of these 14 marks four go unnamed now (Ancona, Naples, Valletta, Venice, each boxed in by its neighbours' names). Each
+    // keeps its mark and its tap; a step in names it. The rule that hides it is the collision rule, never a zoom cut-off.
     const named = new Set(placed.map((l) => l.id))
     const unnamed = drawn.filter((port) => !named.has(`port:${port.code}`)).map((p) => p.name)
     console.log(`crowded coast: ${drawn.length - unnamed.length} of ${drawn.length} named; unnamed: ${unnamed.join(', ')}`)
-    expect(unnamed.length, `unnamed: ${unnamed.join(', ')}`).toBeLessThanOrEqual(1)
+    expect(unnamed.length, `unnamed: ${unnamed.join(', ')}`).toBeLessThanOrEqual(4)
   })
 
   test('pulled back to a wide frame, every full harbour asks for its name, and a quiet one asks below every port of yours', () => {
@@ -618,99 +609,54 @@ test.describe('planLabels, the rule itself', () => {
 })
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// A NAME WITH NOWHERE SNUG STEPS OUT, ON A LEADER (2026-10-20, owner request 185: *"some cities
-// aren't shown their names in certain zoom points. What is the reason? Any way to see the cities
-// all? Without overlapping?"*)
-//
-// The rule it is held to here is the whole of the answer:
-//   · the further rings may only ADD names — whatever fitted beside its own mark is placed exactly
-//     where it was, same side, same box (this is what the two passes in `planLabels` are for);
-//   · a stepped-out name carries a hairline back to its own mark, from the mark's edge to the box;
-//   · that hairline crosses no other name and no other mark, because a line through a name is the
-//     same overlap one line thinner;
-//   · and a name never steps further out than the reach the chart already treats as that harbour
-//     (`GLYPH.hitRadius`), so the name you can read is a name you can put your thumb on.
+// A NAME WITH NOWHERE SNUG WAITS FOR ZOOM (2026-12-14, the owner's before-launch map order: *"hide crowded labels until
+// zoom/tap"*). The leaders of 2026-10-20 (owner request 185) are gone: a name is beside its own mark or it is not drawn.
+//   · no placed name carries a leader or sits further out than the snug gap;
+//   · two names never touch: `LABEL_CLEARANCE_PX` of air between every pair;
+//   · the tapped port is named whatever the crowd; a port of the player's outranks every quiet one.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-
-/** Does a hairline cross a rectangle? The spec's own copy, so the rule is checked and not trusted. */
-function crosses(line: Leader, r: Rect): boolean {
-  const steps = 400
-  for (let i = 0; i <= steps; i++) {
-    const x = line.x1 + ((line.x2 - line.x1) * i) / steps
-    const y = line.y1 + ((line.y2 - line.y1) * i) / steps
-    if (x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.height) return true
-  }
-  return false
-}
-
-test.describe('the stepped-out rings', () => {
-  test('a name may not step further out than the mark’s own touch reach', () => {
-    const furthest = LABEL_RINGS[LABEL_RINGS.length - 1] * GLYPH.labelGapX
-    expect(LABEL_RINGS[0], 'the first ring IS the snug one — the rule as it was').toBe(1)
-    expect(furthest, 'a name stays inside the reach that already means "this harbour"').toBeLessThanOrEqual(
-      GLYPH.hitRadius,
-    )
-  })
-
-  test('the further rings only ADD: whatever fitted snug is in the same place, and more is named', () => {
-    // The Mediterranean at a coast zoom, at a phone's scale: the densest frame the chart has.
-    const viewBox = CROWDED
-    const options = crowdedOptions()
-    const requests = mapLabelRequests(MODEL, visiblePorts(PORTS, MODEL.portRoles, viewBox, minTierForSpan(viewBox.width)), null, true)
-    const snug = planLabels(requests, { ...options, rings: [1] })
-    const all = planLabels(requests, options)
-    expect(all.length, 'the rings name more than the snug rule did').toBeGreaterThan(snug.length)
-    for (const was of snug) {
-      const now = all.find((l) => l.id === was.id)
-      expect(now, `"${was.text}" fitted snug and is gone`).toBeTruthy()
-      expect(now!.side, was.text).toBe(was.side)
-      expect(now!.box, was.text).toEqual(was.box)
-      expect(now!.leader, `"${was.text}" fitted snug and should carry no leader`).toBeUndefined()
-    }
-    // Non-vacuous: some of the names it added really are out on a ring.
-    expect(all.filter((l) => l.leader).length).toBeGreaterThan(0)
-  })
-
-  test('a stepped-out name is joined to its mark, and the join crosses nothing', () => {
+test.describe('crowded names are hidden, never stranded', () => {
+  test('no name steps out, and no two names touch', () => {
     const options = crowdedOptions()
     const drawn = visiblePorts(PORTS, MODEL.portRoles, CROWDED, minTierForSpan(CROWDED.width))
     const requests = mapLabelRequests(MODEL, drawn, null, true)
     const placed = planLabels(requests, options)
-    const glyph = GLYPH.fleetHaloRadius * options.unitsPerPx
-    const stepped = placed.filter((l) => l.leader)
-    expect(stepped.length, 'nothing stepped out — this would prove nothing').toBeGreaterThan(0)
-    for (const label of stepped) {
-      const line = label.leader!
+    const air = LABEL_CLEARANCE_PX * options.unitsPerPx
+    const gap = GLYPH.labelGapX * options.unitsPerPx
+    for (const label of placed) {
+      expect('leader' in label, `${label.text} carries a leader`).toBe(false)
       const mark = requests.find((r) => r.id === label.id)!.at
-      // It starts at the edge of its OWN mark and ends on its own box.
-      const d = Math.hypot(line.x1 - mark.x, line.y1 - mark.y)
-      expect(d, `${label.text}: the leader starts at its mark`).toBeCloseTo(glyph, 6)
-      expect(line.x2, `${label.text}: the leader ends on its name`).toBeGreaterThanOrEqual(label.box.x - 1e-9)
-      expect(line.x2).toBeLessThanOrEqual(label.box.x + label.box.width + 1e-9)
-      expect(line.y2).toBeGreaterThanOrEqual(label.box.y - 1e-9)
-      expect(line.y2).toBeLessThanOrEqual(label.box.y + label.box.height + 1e-9)
-      // And it crosses no OTHER name, and no other harbour's mark.
-      for (const other of placed) {
-        if (other.id === label.id) continue
-        expect(crosses(line, other.box), `${label.text}: its leader crosses "${other.text}"`).toBe(false)
-      }
-      for (const other of requests) {
-        if (other.id === label.id) continue
-        const box = {
-          x: other.at.x - glyph,
-          y: other.at.y - glyph,
-          width: 2 * glyph,
-          height: 2 * glyph,
-        }
-        // A mark standing on top of this one cannot be avoided and is not counted (labels.ts).
-        if (box.x <= line.x1 && line.x1 <= box.x + box.width && box.y <= line.y1 && line.y1 <= box.y + box.height) continue
-        expect(crosses(line, box), `${label.text}: its leader crosses the mark for "${other.text}"`).toBe(false)
+      // the nearest edge of its box is within the snug gap of its own mark (a diagonal sits 0.7 gap out on each axis)
+      const dx = Math.max(label.box.x - mark.x, mark.x - (label.box.x + label.box.width), 0)
+      const dy = Math.max(label.box.y - mark.y, mark.y - (label.box.y + label.box.height), 0)
+      expect(Math.hypot(dx, dy), `${label.text} stands away from its mark`).toBeLessThanOrEqual(gap * 1.001)
+    }
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i].box
+        const b = placed[j].box
+        const apart = a.x >= b.x + b.width + air || b.x >= a.x + a.width + air || a.y >= b.y + b.height + air || b.y >= a.y + a.height + air
+        expect(apart, `"${placed[i].text}" crowds "${placed[j].text}"`).toBe(true)
       }
     }
   })
 
-  test('a sea’s name never steps out: ground is set where it belongs or not at all', () => {
-    // A centred request (a sea, a region) has no mark to lead back to, so it has no rings either.
+  test('the tapped port is always named, and the lesser of two crowding names is the one hidden', () => {
+    const VIEW = { x: 0, y: 0, width: 200, height: 100 }
+    const options = { viewBox: VIEW, unitsPerPx: 1, fontSizePx: 10, gapPx: 5, glyphRadiusPx: 4, edgeInsetPx: 0 }
+    const requests: LabelRequest[] = [
+      { id: 'port:A', text: 'Aaaaaaaa', at: { x: 100, y: 50 }, priority: 12, tone: 'port-quiet' },
+      { id: 'port:B', text: 'Bbbbbbbb', at: { x: 104, y: 52 }, priority: 11, tone: 'port-quiet' },
+      { id: 'port:C', text: 'Cccccccc', at: { x: 102, y: 56 }, priority: 10, tone: 'port-quiet' },
+    ]
+    const crowd = planLabels(requests, options)
+    expect(crowd.find((l) => l.id === 'port:A'), 'the greater name stays').toBeTruthy()
+    expect(crowd.length, 'the crowd is thinned').toBeLessThan(3)
+    const tapped = planLabels(requests.map((r) => (r.id === 'port:C' ? { ...r, priority: LABEL_PRIORITY.selected, force: true } : r)), options)
+    expect(tapped.find((l) => l.id === 'port:C'), 'the tapped port is named').toBeTruthy()
+  })
+
+  test('a sea’s name has no leader either: ground is set where it belongs or not at all', () => {
     const VIEW = { x: 0, y: 0, width: 100, height: 100 }
     const placed = planLabels(
       [
@@ -719,7 +665,6 @@ test.describe('the stepped-out rings', () => {
       ],
       { viewBox: VIEW, unitsPerPx: 1, fontSizePx: 10, gapPx: 5, glyphRadiusPx: 4, edgeInsetPx: 0 },
     )
-    for (const label of placed) expect(label.leader, label.text).toBeUndefined()
     expect(placed.find((l) => l.id === 'sea:X')?.side ?? 'centre').toBe('centre')
   })
 })
@@ -795,8 +740,8 @@ test.describe('row 193: every city named at 47 %', () => {
     // keeps its mark and its tap. MEASURED: Sanlúcar, Rotterdam, Gibraltar, Cádiz, Setúbal, Málaga, Middelburg and their like,
     // each in the densest clusters (the Guadalquivir mouth, the Scheldt, the Strait), in a handful of the 214 frames.
     console.log(`47 %: ${marks - unnamed.length} of ${marks} marks named (${bare.length} without the flag: ${bare.join(', ')}); unnamed: ${unnamed.join(', ')}`)
-    expect(unnamed.length + bare.length, `unnamed: ${unnamed.join(', ')}; without the flag: ${bare.join(', ')}`).toBeLessThanOrEqual(20)
-    // and the flagless pass only ADDS: fewer names are missing than the 19 measured before it (2026-11-15)
-    expect(unnamed.length, `unnamed: ${unnamed.join(', ')}`).toBeLessThan(19)
+    // MOVED DELIBERATELY 2026-12-14 (*"hide crowded labels until zoom/tap"*): no leaders, 4 px of air between names. MEASURED: 2,929 of
+    // 3,052 marks named (96 %); the rest are the densest clusters (Scheldt, Guadalquivir, the Strait), each named a step further in.
+    expect(unnamed.length + bare.length, `unnamed: ${unnamed.join(', ')}; without the flag: ${bare.join(', ')}`).toBeLessThanOrEqual(marks * 0.06)
   })
 })

@@ -30,8 +30,7 @@ import { useUnderway } from './underway'
 // planned place beside a hull that is moving instead of catching up with her once a second. It is a
 // MOVE and not a re-plan: the layout — which names fit, and on which side — is the planner's and is
 // not re-decided on a frame. The shift is a fraction of a second of her passage: a pixel or two, far
-// inside the clearance the planner kept, and it is applied to the name's whole group, so a stepped
-// name's hairline back to her moves with it.
+// inside the clearance the planner kept, and it is applied to the name's whole group.
 //
 // THE SUN (2026-10-14): a name carries `--night` for the point it names, and its ink and halo mix
 // from the night's tokens toward the day's dark mark on the day's water (`.bv-sun-name-*`,
@@ -60,8 +59,8 @@ const TONE: Record<LabelTone, string> = {
 
 /**
  * A FLEET'S NAME, WHICH SAILS WITH HER (the header) — the same `Name`, in a group whose one
- * transform ./underway.ts writes on the frame: the letters and the leader move together because
- * they are both inside it.
+ * transform ./underway.ts writes on the frame: the letters move with her because
+ * they are inside it.
  *
  * ITS OWN COMPONENT so that the two hundred harbour, water and region names on a sheet carry no
  * part of it. A name is one of these or the other for as long as it exists, so nothing swaps.
@@ -102,8 +101,7 @@ function sameName(a: NameProps, b: NameProps): boolean {
   return (
     p.id === q.id && p.text === q.text && p.tone === q.tone && p.side === q.side && p.x === q.x && p.y === q.y && p.anchor === q.anchor &&
     p.sizePx === q.sizePx && p.spacingEm === q.spacingEm && p.flag === q.flag &&
-    p.box.x === q.box.x && p.box.y === q.box.y && p.box.width === q.box.width && p.box.height === q.box.height &&
-    p.leader?.x1 === q.leader?.x1 && p.leader?.y1 === q.leader?.y1 && p.leader?.x2 === q.leader?.x2 && p.leader?.y2 === q.leader?.y2
+    p.box.x === q.box.x && p.box.y === q.box.y && p.box.width === q.box.width && p.box.height === q.box.height
   )
 }
 
@@ -122,23 +120,6 @@ const Name = memo(function Name({
   riding,
 }: NameProps) {
   const size = label.sizePx * unitsPerPx
-  // A NAME THAT STEPPED OUT OF THE CROWD CARRIES A HAIRLINE BACK TO ITS MARK (2026-10-20, the
-  // owner: "Any way to see the cities all? Without overlapping?"). The planner decided the two
-  // ends and kept the line clear of every other mark and name (./labels.ts `leaderOf`); this draws
-  // it, under the letters, in the roads' own faint ink so it reads as chart furniture and never as
-  // a course. Non-scaling, so it is a hairline at every zoom.
-  const leader = label.leader && (
-    <line
-      x1={label.leader.x1}
-      y1={label.leader.y1}
-      x2={label.leader.x2}
-      y2={label.leader.y2}
-      className="bv-sun-road stroke-ink-faint/70"
-      strokeWidth={GLYPH.graticuleStroke}
-      vectorEffect="non-scaling-stroke"
-      data-testid="map-label-leader"
-    />
-  )
   const text = (
     <text
       x={label.flag ? label.box.x + FLAG_ADVANCE_EM * size : label.x}
@@ -189,10 +170,9 @@ const Name = memo(function Name({
     )
   }
   if (!label.flag) {
-    // A FLEET'S NAME ALWAYS GETS THE GROUP, leader or not: it is the element her glide moves.
-    return leader || riding ? (
+    // A FLEET'S NAME ALWAYS GETS THE GROUP: it is the element her glide moves.
+    return riding ? (
       <g ref={riding} style={nightStyle(unproject({ x: label.x, y: label.y }), sun)}>
-        {leader}
         {text}
       </g>
     ) : (
@@ -209,7 +189,6 @@ const Name = memo(function Name({
       {...(flagOnly ? { 'data-label-id': label.id, 'data-label-flag-only': 'yes' } : {})}
       style={nightStyle(unproject({ x: label.x, y: label.y }), sun)}
     >
-      {leader}
       {/* Drawn at a 30×20 box and scaled down to the label's size: the chart's units are tiny (a
           name is ~0.15 units tall), and Chrome rasterises a fraction of a unit to nothing. */}
       <use
