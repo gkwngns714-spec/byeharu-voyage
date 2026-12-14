@@ -15,8 +15,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        110,
-        190
+        185.25,
+        185.25
       ],
       "note": "Malabar and Sumatra were the great sources; pepper was the bulk cargo that paid for the Carreira da India.",
       "origin": [
@@ -44,8 +44,8 @@
       "category": "spice",
       "valueBand": 5,
       "baseValue": [
-        700,
-        1400
+        251.5,
+        251.5
       ],
       "note": "Grew only on Ternate, Tidore and their neighbouring islets in the northern Moluccas before transplantation.",
       "origin": [
@@ -62,8 +62,8 @@
       "category": "spice",
       "valueBand": 5,
       "baseValue": [
-        800,
-        1600
+        259.1,
+        259.1
       ],
       "note": "The Banda islands were the world's only source; the VOC seized them outright in 1621.",
       "origin": [
@@ -80,8 +80,8 @@
       "category": "spice",
       "valueBand": 5,
       "baseValue": [
-        900,
-        1800
+        253.8,
+        253.8
       ],
       "note": "The scarlet aril of the same Banda nutmeg fruit, scarcer than the nut itself and priced above it.",
       "origin": [
@@ -98,8 +98,8 @@
       "category": "spice",
       "valueBand": 4,
       "baseValue": [
-        400,
-        800
+        211.3,
+        211.3
       ],
       "note": "The true cinnamon of Ceylon's western lowlands; Portugal and then the Dutch fought for the peeling monopoly.",
       "origin": [
@@ -120,8 +120,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        130,
-        240
+        154.25,
+        154.25
       ],
       "note": "Malabar and Bengal, and from the 1520s a transplanted crop on Hispaniola and Jamaica.",
       "origin": [
@@ -141,8 +141,8 @@
       "category": "spice",
       "valueBand": 4,
       "baseValue": [
-        350,
-        650
+        287.85,
+        287.85
       ],
       "note": "The Cardamom Hills of the Western Ghats behind the Malabar pepper ports.",
       "origin": [
@@ -159,8 +159,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        130,
-        240
+        175.55,
+        175.55
       ],
       "note": "The hotter catkin pepper of Bengal, sold beside the round Malabar berry since Roman times.",
       "origin": [
@@ -177,8 +177,8 @@
       "category": "spice",
       "valueBand": 4,
       "baseValue": [
-        280,
-        540
+        210.7,
+        210.7
       ],
       "note": "The tailed pepper of Java, sold by apothecaries as much as by cooks.",
       "origin": [
@@ -195,8 +195,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        150,
-        300
+        210.7,
+        210.7
       ],
       "note": "The pungent seed of the Guinea coast that named the Grain Coast; a cheap stand-in for pepper.",
       "origin": [
@@ -213,8 +213,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        140,
-        260
+        154.25,
+        154.25
       ],
       "note": "The thick cinnamon bark of south China and Tonkin, coarser and cheaper than the Ceylon peel.",
       "origin": [
@@ -232,8 +232,8 @@
       "category": "spice",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        128.5,
+        128.5
       ],
       "note": "The yellow root of India, dye and spice in one; every bazaar of the Indian Ocean priced it.",
       "origin": [
@@ -251,8 +251,8 @@
       "category": "spice",
       "valueBand": 5,
       "baseValue": [
-        1300,
-        2600
+        525.45,
+        525.45
       ],
       "note": "La Mancha and Persian crocus threads, picked by hand; the dearest spice in the world by weight.",
       "origin": [
@@ -270,8 +270,8 @@
       "category": "spice",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        112.9,
+        112.9
       ],
       "note": "The New World pepper the Portuguese carried to Goa, where it conquered every kitchen in a generation.",
       "origin": [
@@ -292,8 +292,8 @@
       "category": "spice",
       "valueBand": 5,
       "baseValue": [
-        900,
-        1800
+        593.85,
+        593.85
       ],
       "note": "The cured orchid pod of the Totonac country behind Veracruz, drunk with chocolate in Mexico and Madrid.",
       "origin": [
@@ -310,8 +310,8 @@
       "category": "spice",
       "valueBand": 2,
       "baseValue": [
-        55,
-        110
+        142.1,
+        142.1
       ],
       "note": "Spanish and Apulian aniseed for comfits, cordials and the still-house.",
       "origin": [
@@ -330,8 +330,8 @@
       "category": "spice",
       "valueBand": 2,
       "baseValue": [
-        65,
-        130
+        142.1,
+        142.1
       ],
       "note": "Egyptian and Gujarati cumin seed, a workhorse spice sold in sacks rather than caskets.",
       "origin": [
@@ -349,8 +349,8 @@
       "category": "spice",
       "valueBand": 2,
       "baseValue": [
-        55,
-        110
+        121,
+        121
       ],
       "note": "Levantine and Spanish coriander seed, ballast-cheap and asked for everywhere.",
       "origin": [
@@ -368,8 +368,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        120,
-        220
+        165.3,
+        165.3
       ],
       "note": "The ginger-like root of Siam and Champa, prized by apothecaries as far away as Europe.",
       "origin": [
@@ -386,8 +386,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        140,
-        260
+        165.3,
+        165.3
       ],
       "note": "The eight-pointed pod of the Tonkin borderlands, sweeter than aniseed and dearer.",
       "origin": [
@@ -405,8 +405,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        160,
-        320
+        194.1,
+        194.1
       ],
       "note": "Jamaica pimento, tasting of clove, cinnamon and nutmeg at once; the island was its only source.",
       "origin": [
@@ -423,8 +423,8 @@
       "category": "spice",
       "valueBand": 3,
       "baseValue": [
-        150,
-        300
+        185.1,
+        185.1
       ],
       "note": "A bitter camphor-scented root of Ceylon and the Indies, sold to European apothecaries as a drug.",
       "origin": [
@@ -587,8 +587,8 @@
       "category": "cloth",
       "valueBand": 4,
       "baseValue": [
-        380,
-        700
+        434.7,
+        434.7
       ],
       "note": "Chinese and Persian filature silk; the Macau-Nagasaki run traded it for Japanese silver.",
       "origin": [
@@ -956,8 +956,8 @@
       "category": "metal",
       "valueBand": 5,
       "baseValue": [
-        1600,
-        2900
+        1078.65,
+        1078.65
       ],
       "note": "Potosi and Zacatecas fed Seville and, via the Manila galleon, China; Japan's Iwami mines fed the same demand.",
       "origin": [
@@ -985,8 +985,8 @@
       "category": "metal",
       "valueBand": 2,
       "baseValue": [
-        90,
-        170
+        154.25,
+        154.25
       ],
       "note": "Swedish Falun and Hungarian copper in Europe; Japanese bar copper became a major VOC export good.",
       "origin": [
@@ -1011,8 +1011,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        140,
-        260
+        135.5,
+        135.5
       ],
       "note": "Cornwall in Europe, and the Malay peninsula and Bangka in Asia, where tin ingots served as money.",
       "origin": [
@@ -1032,8 +1032,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        40,
-        80
+        58.65,
+        58.65
       ],
       "note": "Biscayan and Swedish bar iron, and the trade iron bartered by the bundle on the African and American coasts.",
       "origin": [
@@ -1058,8 +1058,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        35,
-        70
+        56.75,
+        56.75
       ],
       "note": "Derbyshire and Polish lead in pigs and rolls, for shot, roofs and the assay office.",
       "origin": [
@@ -1078,8 +1078,8 @@
       "category": "metal",
       "valueBand": 5,
       "baseValue": [
-        1500,
-        2800
+        210.7,
+        210.7
       ],
       "note": "Mercury of Almaden, Idria and Huancavelica; without it no silver amalgam, so crowns fought over every flask.",
       "origin": [
@@ -1343,8 +1343,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1100,
-        2200
+        2950,
+        2950
       ],
       "note": "The Gulf banks off Bahrain and Julfar, the Gulf of Mannar between India and Ceylon, and Venezuela's Cubagua.",
       "origin": [
@@ -1366,8 +1366,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1800,
-        3600
+        3200,
+        3200
       ],
       "note": "Golconda stones sold through Machilipatnam, and the Landak diamonds of Borneo; cut and set in Antwerp and Goa.",
       "origin": [
@@ -1387,8 +1387,8 @@
       "category": "gems",
       "valueBand": 4,
       "baseValue": [
-        420,
-        850
+        225,
+        225
       ],
       "note": "African elephant ivory from the Guinea, Kongo and Swahili coasts, carved in Lisbon, Dieppe and Gujarat.",
       "origin": [
@@ -1410,8 +1410,8 @@
       "category": "medicine",
       "valueBand": 5,
       "baseValue": [
-        2000,
-        4000
+        1850.45,
+        1850.45
       ],
       "note": "Found washed up on Indian Ocean and Atlantic island shores; a fixative that made perfume scent last.",
       "origin": [
@@ -1433,8 +1433,8 @@
       "category": "medicine",
       "valueBand": 5,
       "baseValue": [
-        1500,
-        3000
+        1673.65,
+        1673.65
       ],
       "note": "Himalayan and Chinese musk pods, carried down to Canton and Macau and sold by the ounce.",
       "origin": [
@@ -1451,8 +1451,8 @@
       "category": "gems",
       "valueBand": 3,
       "baseValue": [
-        230,
-        460
+        700,
+        700
       ],
       "note": "Red coral fished off Sardinia, Corsica and the Barbary coast, worked at Genoa and Livorno and sold into India.",
       "origin": [
@@ -1471,8 +1471,8 @@
       "category": "gems",
       "valueBand": 4,
       "baseValue": [
-        340,
-        680
+        2000,
+        2000
       ],
       "note": "The Samland coast of Prussia held a ducal monopoly; worked at Konigsberg and Gdansk, sold as far as China.",
       "origin": [
@@ -1489,8 +1489,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        200,
-        400
+        210.7,
+        210.7
       ],
       "note": "Dhofar in southern Arabia and the Somali coast behind Berbera, shipped through Aden and Mocha.",
       "origin": [
@@ -1508,8 +1508,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        210,
-        420
+        214.6,
+        214.6
       ],
       "note": "The same Arabian and Somali dry country as frankincense; used as incense, medicine and embalming resin.",
       "origin": [
@@ -1527,8 +1527,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1600,
-        3200
+        3050,
+        3050
       ],
       "note": "The stones of the Mogok mines above Pegu, carried out through the Burma ports sewn into clothing.",
       "origin": [
@@ -1545,8 +1545,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1700,
-        3400
+        3125,
+        3125
       ],
       "note": "Muzo emeralds of New Granada, greener than anything the old world had cut.",
       "origin": [
@@ -1563,8 +1563,8 @@
       "category": "gems",
       "valueBand": 3,
       "baseValue": [
-        200,
-        400
+        1250,
+        1250
       ],
       "note": "The banded stones of Cambay, cut and polished there into beads for three continents.",
       "origin": [
@@ -1623,8 +1623,8 @@
       "category": "gems",
       "valueBand": 4,
       "baseValue": [
-        350,
-        700
+        475,
+        475
       ],
       "note": "Hawksbill shell from the Ryukyus, the Visayas and the Caribbean, worked into combs and inlay.",
       "origin": [
@@ -1643,8 +1643,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        400,
-        780
+        318.25,
+        318.25
       ],
       "note": "The resin tears of Chios, chewed in the harems and guarded by the Ottomans on pain of death.",
       "origin": [
@@ -1661,8 +1661,8 @@
       "category": "medicine",
       "valueBand": 5,
       "baseValue": [
-        1400,
-        2800
+        1470.45,
+        1470.45
       ],
       "note": "Ethiopian civet paste scraped by the ounce, the base note of every great perfume house.",
       "origin": [
@@ -1735,8 +1735,8 @@
       "category": "medicine",
       "valueBand": 5,
       "baseValue": [
-        1200,
-        2400
+        1470.45,
+        1470.45
       ],
       "note": "Stones from the stomachs of goats and porcupines, sworn to defeat any poison; Goa even made its own.",
       "origin": [
@@ -1755,8 +1755,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        450,
-        900
+        747.3,
+        747.3
       ],
       "note": "African and Asian horn, carved into cups that were said to sweat at the touch of poison.",
       "origin": [
@@ -1776,8 +1776,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1300,
-        2600
+        2100,
+        2100
       ],
       "note": "The blue stone of Badakhshan, ground in Europe into ultramarine dearer than gold leaf.",
       "origin": [
@@ -1794,8 +1794,8 @@
       "category": "gems",
       "valueBand": 4,
       "baseValue": [
-        420,
-        840
+        1900,
+        1900
       ],
       "note": "Nishapur turquoise of Persia, the sky-blue stone of daggers and turban jewels.",
       "origin": [
@@ -2019,8 +2019,8 @@
       "category": "animals",
       "valueBand": 3,
       "baseValue": [
-        200,
-        400
+        275,
+        275
       ],
       "note": "Live curiosities of Brazil and Guinea; a talking bird paid a sailor better than his wages.",
       "origin": [
@@ -2038,8 +2038,8 @@
       "category": "animals",
       "valueBand": 5,
       "baseValue": [
-        1500,
-        3000
+        2600,
+        2600
       ],
       "note": "White Iceland falcons, a trade so royal the Danish crown kept it to itself.",
       "origin": [
@@ -2056,8 +2056,8 @@
       "category": "crafts",
       "valueBand": 5,
       "baseValue": [
-        900,
-        1800
+        896.9,
+        896.9
       ],
       "note": "Legless skins from the Aru islands, sold in Europe as birds that lived their whole lives on the wing.",
       "origin": [
@@ -2075,8 +2075,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        25,
-        55
+        43.75,
+        43.75
       ],
       "note": "Sicilian and Egyptian wheat, and the Vistula grain fleets out of Gdansk; the great bulk trade of every sea.",
       "origin": [
@@ -2107,8 +2107,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        28,
-        60
+        62.3,
+        62.3
       ],
       "note": "Bengal, Siam, Java and Kanara fed the rice-deficit ports of the Indian Ocean and the Moluccas.",
       "origin": [
@@ -2165,8 +2165,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        45
+        35.2,
+        35.2
       ],
       "note": "Setubal, the Bay of Bourgneuf and the Punta de Araya pans; without it no fishery or long voyage was possible.",
       "origin": [
@@ -2288,8 +2288,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        45,
-        90
+        40.05,
+        40.05
       ],
       "note": "The North Sea and Baltic fishery, gutted and barrelled at sea by the Dutch buss fleets.",
       "origin": [
@@ -2444,8 +2444,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        22,
-        50
+        38.5,
+        38.5
       ],
       "note": "The black bread grain of the Baltic, floated down the Vistula and sold by the last; Amsterdam lived on it.",
       "origin": [
@@ -2462,8 +2462,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        22,
-        48
+        36.9,
+        36.9
       ],
       "note": "Malting barley of the northern firths and sounds; the brewhouse bought all of it.",
       "origin": [
@@ -2611,8 +2611,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        104,
+        104
       ],
       "note": "Lithuanian forest honey and Barbary honey, the sweetener of everyone the sugar ships passed by.",
       "origin": [
@@ -2632,8 +2632,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        68.85,
+        68.85
       ],
       "note": "Basra and Oman dates pressed into baskets, the cheap sweet cargo of every Gulf and Barbary sailing.",
       "origin": [
@@ -2652,8 +2652,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        55,
-        110
+        65.7,
+        65.7
       ],
       "note": "Smyrna and Malaga figs, drummed and shipped north for winter tables.",
       "origin": [
@@ -2673,8 +2673,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        54.75,
+        54.75
       ],
       "note": "Sicilian and Valencian citrus; ship captains bought them without knowing why they kept crews standing.",
       "origin": [
@@ -2694,8 +2694,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        82.65,
+        82.65
       ],
       "note": "Andalusian, Apulian and Sous almonds, the marzipan and banquet nut of Europe.",
       "origin": [
@@ -2715,8 +2715,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        30,
-        65
+        45.6,
+        45.6
       ],
       "note": "Nut, oil and coir from the same palm; the Indian Ocean’s tree of everything.",
       "origin": [
@@ -2737,8 +2737,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        28,
-        60
+        54.75,
+        54.75
       ],
       "note": "Palm-pith flour of the eastern islands, the bread of the spice country.",
       "origin": [
@@ -2756,8 +2756,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        25,
-        55
+        38.5,
+        38.5
       ],
       "note": "The Indian corn of the Americas, already feeding garrisons and slave ships on both shores.",
       "origin": [
@@ -2913,8 +2913,8 @@
       "category": "food",
       "valueBand": 5,
       "baseValue": [
-        800,
-        1600
+        1673.65,
+        1673.65
       ],
       "note": "Swiftlet nests gathered from cliff caves for the soup kitchens of Canton; worth their weight in silver.",
       "origin": [
@@ -2990,8 +2990,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        25,
-        55
+        36.9,
+        36.9
       ],
       "note": "Kelp and laver of the Korea Strait, dried on every foreshore and eaten in every kitchen.",
       "origin": [
@@ -3049,8 +3049,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        65,
-        130
+        82.65,
+        82.65
       ],
       "note": "The sour pod of India, packed in jars as ship’s physic and kitchen souring both.",
       "origin": [
@@ -3069,8 +3069,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        50,
-        100
+        68.85,
+        68.85
       ],
       "note": "The filbert groves of the Pontic shore behind Trebizond, shipped west since antiquity.",
       "origin": [
@@ -3087,8 +3087,8 @@
       "category": "food",
       "valueBand": 3,
       "baseValue": [
-        120,
-        240
+        104,
+        104
       ],
       "note": "Aleppo and Persian pistachios, the banquet nut of the Ottoman and Safavid courts.",
       "origin": [
@@ -3124,8 +3124,8 @@
       "category": "tobacco",
       "valueBand": 3,
       "baseValue": [
-        170,
-        340
+        210.7,
+        210.7
       ],
       "note": "Virginia from 1614, Trinidad and the Orinoco earlier still, and Ottoman Latakia by the 17th century.",
       "origin": [
@@ -3147,8 +3147,8 @@
       "category": "dye",
       "valueBand": 4,
       "baseValue": [
-        400,
-        780
+        318.25,
+        318.25
       ],
       "note": "Gujarat's Sarkhej and Bengal indigo displaced European woad as the blue dye of the wool trade.",
       "origin": [
@@ -3173,8 +3173,8 @@
       "category": "dye",
       "valueBand": 5,
       "baseValue": [
-        900,
-        1800
+        743.95,
+        743.95
       ],
       "note": "The dried insect of Oaxaca, worth more by weight than most spices and second only to silver in New Spain's exports.",
       "origin": [
@@ -3194,8 +3194,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        160,
-        320
+        142.1,
+        142.1
       ],
       "note": "The red dyewood that named Brazil, cut along the coast the Portuguese found it on.",
       "origin": [
@@ -3212,8 +3212,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        150,
-        300
+        128.5,
+        128.5
       ],
       "note": "Campeche and the Yucatan lagoons; a black and purple dyewood that later drew English cutters and buccaneers.",
       "origin": [
@@ -3230,8 +3230,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        80,
-        160
+        112.9,
+        112.9
       ],
       "note": "The papal alum of Tolfa and the Anatolian alum of the old Phocaea works: the mordant that fixed dye to cloth.",
       "origin": [
@@ -3252,8 +3252,8 @@
       "category": "guns",
       "valueBand": 3,
       "baseValue": [
-        190,
-        380
+        210.7,
+        210.7
       ],
       "note": "Bihar and the Ganges plain; refined at Patna and shipped down the Hugli as the powder trade's key ingredient.",
       "origin": [
@@ -3271,8 +3271,8 @@
       "category": "guns",
       "valueBand": 2,
       "baseValue": [
-        85,
-        170
+        112.9,
+        112.9
       ],
       "note": "Sicily, Iceland and the Japanese and Ryukyuan volcanoes; the other half of gunpowder.",
       "origin": [
@@ -3291,8 +3291,8 @@
       "category": "cloth",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        194.1,
+        194.1
       ],
       "note": "Plata and Hispaniola cattle hides, Irish and Barbary skins; the raw side of every leather trade.",
       "origin": [
@@ -3328,8 +3328,8 @@
       "category": "cloth",
       "valueBand": 4,
       "baseValue": [
-        330,
-        660
+        318.25,
+        318.25
       ],
       "note": "Canadian beaver through Tadoussac and the Hudson, and Russian sable and ermine through Arkhangelsk.",
       "origin": [
@@ -3353,8 +3353,8 @@
       "category": "crafts",
       "valueBand": 2,
       "baseValue": [
-        90,
-        180
+        210.7,
+        210.7
       ],
       "note": "Baltic, Barbary and Guinea beeswax for church candles and seals; a steady cargo on every coast.",
       "origin": [
@@ -3381,8 +3381,8 @@
       "category": "cloth",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        128.5,
+        128.5
       ],
       "note": "Gujarat, western Anatolia, Cyprus and the Levant, spun in India and, increasingly, in Europe.",
       "origin": [
@@ -3407,8 +3407,8 @@
       "category": "cloth",
       "valueBand": 2,
       "baseValue": [
-        65,
-        130
+        154.25,
+        154.25
       ],
       "note": "Castilian merino shipped from Bilbao to Flanders, and English wool before the cloth trade absorbed it.",
       "origin": [
@@ -3434,8 +3434,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        180,
-        360
+        154.25,
+        154.25
       ],
       "note": "Acacia gum of the Senegal river marts, indispensable to dyers, printers and apothecaries.",
       "origin": [
@@ -3454,8 +3454,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        350,
-        700
+        210.7,
+        210.7
       ],
       "note": "The fragrant heartwood of Timor and the lesser Sundas, burned in Chinese temples and carved for the gods.",
       "origin": [
@@ -3476,8 +3476,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        420,
-        840
+        265.15,
+        265.15
       ],
       "note": "Korean mountain root, the highest-value good of the Joseon-Tsushima trade, sold on to Chinese physicians.",
       "origin": [
@@ -3497,8 +3497,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        450,
-        900
+        1300,
+        1300
       ],
       "note": "Arabian, Persian and Barbary horses shipped from Hormuz and Aden to Goa and the Deccan; the Portuguese taxed the trade hard.",
       "origin": [
@@ -3523,8 +3523,8 @@
       "category": "dye",
       "valueBand": 1,
       "baseValue": [
-        35,
-        75
+        94.1,
+        94.1
       ],
       "note": "Forest ash of Poland and Muscovy, burned by the ton for the soap, glass and dye trades.",
       "origin": [
@@ -3542,8 +3542,8 @@
       "category": "crafts",
       "valueBand": 1,
       "baseValue": [
-        30,
-        65
+        94.1,
+        94.1
       ],
       "note": "Rendered fat of the Russian and Plata herds; candles, soap and greased rigging all began here.",
       "origin": [
@@ -3564,8 +3564,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        75,
-        150
+        128.5,
+        128.5
       ],
       "note": "The blue dye balls of Toulouse and the Azores, fighting a losing war against Indian indigo.",
       "origin": [
@@ -3584,8 +3584,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        80,
-        160
+        142.1,
+        142.1
       ],
       "note": "The red root of Anatolia and Zeeland, the everyday scarlet of the cloth trade.",
       "origin": [
@@ -3603,8 +3603,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        150,
-        300
+        175.55,
+        175.55
       ],
       "note": "The insect resin of Pegu and Bengal: scarlet dye, sealing wax and the polish on every cabinet.",
       "origin": [
@@ -3621,8 +3621,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        80,
-        160
+        128.5,
+        128.5
       ],
       "note": "The orange seed paste of the Amazon and the Main, sold to dyers and Dutch cheese makers alike.",
       "origin": [
@@ -3640,8 +3640,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        194.1,
+        194.1
       ],
       "note": "Purple lichen dye scraped from Atlantic island rocks; the reason crowns quarrelled over bare cliffs.",
       "origin": [
@@ -3659,8 +3659,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        112.9,
+        112.9
       ],
       "note": "The leaf dye of the oases, sold through the Barbary ports to half the world’s markets.",
       "origin": [
@@ -3680,8 +3680,8 @@
       "category": "medicine",
       "valueBand": 5,
       "baseValue": [
-        1000,
-        2000
+        896.9,
+        896.9
       ],
       "note": "Crystal camphor of Barus and Borneo, worth many times the Chinese sort; medicine, incense and embalming.",
       "origin": [
@@ -3699,8 +3699,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        350,
-        700
+        210.7,
+        210.7
       ],
       "note": "The sweet resin of Sumatra and Siam, burned as incense from Lisbon to Nagasaki.",
       "origin": [
@@ -3717,8 +3717,8 @@
       "category": "medicine",
       "valueBand": 5,
       "baseValue": [
-        1100,
-        2200
+        747.3,
+        747.3
       ],
       "note": "Agarwood of the Champa hills; a single resinous log could ransom the ship that carried it.",
       "origin": [
@@ -3736,8 +3736,8 @@
       "category": "dye",
       "valueBand": 4,
       "baseValue": [
-        300,
-        600
+        232.95,
+        232.95
       ],
       "note": "The red resin of Socotra’s dragon trees, sold as medicine, varnish and pigment.",
       "origin": [
@@ -3754,8 +3754,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        180,
-        360
+        318.25,
+        318.25
       ],
       "note": "Bitter aloe juice dried on Socotra, the purge in every ship surgeon’s chest.",
       "origin": [
@@ -3772,8 +3772,8 @@
       "category": "medicine",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        142.1,
+        142.1
       ],
       "note": "The tanning and dyeing fruit of India, bought by the bale for leather and ink.",
       "origin": [
@@ -3791,8 +3791,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        90,
-        180
+        128.5,
+        128.5
       ],
       "note": "The red dyewood of Siam; junk after junk carried it to Japan, where it paid for silver.",
       "origin": [
@@ -3812,8 +3812,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        85,
-        170
+        142.1,
+        142.1
       ],
       "note": "The Coromandel red wood, cousin to sappan, cut in the Palakonda hills for the dye vats.",
       "origin": [
@@ -3830,8 +3830,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        80,
-        160
+        128.5,
+        128.5
       ],
       "note": "The red dyewood of the Guinea and Kongo forests, ground to a paste for cloth and skin alike.",
       "origin": [
@@ -3848,8 +3848,8 @@
       "category": "crafts",
       "valueBand": 3,
       "baseValue": [
-        160,
-        320
+        265.15,
+        265.15
       ],
       "note": "The black heartwood of Ceylon and the Mozambique coast, turned into cabinets and crucifixes.",
       "origin": [
@@ -3867,8 +3867,8 @@
       "category": "crafts",
       "valueBand": 1,
       "baseValue": [
-        30,
-        60
+        68.85,
+        68.85
       ],
       "note": "The climbing cane of the Indies: cables, baskets and chairs from one forest vine.",
       "origin": [
@@ -3885,8 +3885,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        400,
-        800
+        318.25,
+        318.25
       ],
       "note": "Malwa and Patna opium, already a staple of the Indian Ocean drug trade the Portuguese taxed at Goa.",
       "origin": [
@@ -3904,8 +3904,8 @@
       "category": "medicine",
       "valueBand": 2,
       "baseValue": [
-        55,
-        110
+        94.1,
+        94.1
       ],
       "note": "The betel nut of Ceylon and Malabar, chewed from Arabia to the Moluccas; a bulk trade in its own right.",
       "origin": [
@@ -3924,8 +3924,8 @@
       "category": "medicine",
       "valueBand": 2,
       "baseValue": [
-        65,
-        130
+        104,
+        104
       ],
       "note": "The bitter caffeine nut of the Guinea forest, traded north by caravan and along the coast by canoe.",
       "origin": [
@@ -3942,8 +3942,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        170,
-        340
+        142.1,
+        142.1
       ],
       "note": "The Honduras root sworn by half of Europe to cure the pox; apothecaries paid whatever was asked.",
       "origin": [
@@ -3960,8 +3960,8 @@
       "category": "medicine",
       "valueBand": 2,
       "baseValue": [
-        90,
-        180
+        154.25,
+        154.25
       ],
       "note": "The ague-tree bark of Virginia and Florida, the first paying cargo the English colonies ever found.",
       "origin": [
@@ -3978,8 +3978,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        150,
-        300
+        165.3,
+        165.3
       ],
       "note": "The purging leaf of the upper Nile country, sold through Cairo to every apothecary in Europe.",
       "origin": [
@@ -3998,8 +3998,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        400,
-        780
+        393.2,
+        393.2
       ],
       "note": "The dried medicinal root of the Chinese northwest, dearer in Europe than cinnamon.",
       "origin": [
@@ -4016,8 +4016,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        170,
-        340
+        128.5,
+        128.5
       ],
       "note": "The smilax root the Portuguese carried from Macau as the new cure for the French disease.",
       "origin": [
@@ -4034,8 +4034,8 @@
       "category": "gems",
       "valueBand": 3,
       "baseValue": [
-        160,
-        320
+        550,
+        550
       ],
       "note": "Nacre shell of the Gulf and Sulu banks, cut for inlay in Gujarat, Canton and Kyoto.",
       "origin": [
@@ -4054,8 +4054,8 @@
       "category": "crafts",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        82.65,
+        82.65
       ],
       "note": "Maldive shells shipped by the ton through Ceylon and Bengal; the small money of three continents.",
       "origin": [
@@ -4073,8 +4073,8 @@
       "category": "crafts",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        128.5,
+        128.5
       ],
       "note": "The sacred conch of the Mannar banks, sawn into bangles for Bengal.",
       "origin": [
@@ -4091,8 +4091,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        30,
-        65
+        82.65,
+        82.65
       ],
       "note": "Coconut husk fibre of Malabar and the isles; the sewn ships of the Indian Ocean are stitched with it.",
       "origin": [
@@ -4111,8 +4111,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        140,
-        280
+        142.1,
+        142.1
       ],
       "note": "Aleppo and Kurdish oak galls, the heart of every good black ink and dye.",
       "origin": [
@@ -4131,8 +4131,8 @@
       "category": "medicine",
       "valueBand": 5,
       "baseValue": [
-        700,
-        1400
+        287.85,
+        287.85
       ],
       "note": "The fever bark of the Peruvian montana, carried to Rome by the Jesuits from the 1630s.",
       "origin": [
@@ -4149,8 +4149,8 @@
       "category": "crafts",
       "valueBand": 3,
       "baseValue": [
-        200,
-        400
+        656.55,
+        656.55
       ],
       "note": "Saharan plumes carried to the coast by caravan, nodding on every helmet and hat in Europe.",
       "origin": [
@@ -4168,8 +4168,8 @@
       "category": "crafts",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        194.1,
+        194.1
       ],
       "note": "Diver-gathered sponges of the Aegean and Lycian coasts, sold from surgeons’ shops to stables.",
       "origin": [
@@ -4187,8 +4187,8 @@
       "category": "crafts",
       "valueBand": 3,
       "baseValue": [
-        180,
-        360
+        265.15,
+        265.15
       ],
       "note": "The springy jaw plates of the Greenland whale: stays, whips and window panes of the north.",
       "origin": [
@@ -4209,8 +4209,8 @@
       "category": "cloth",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        210.7,
+        210.7
       ],
       "note": "Oiled skins of the northern hunt, waterproof before anything else was.",
       "origin": [
@@ -4229,8 +4229,8 @@
       "category": "gems",
       "valueBand": 4,
       "baseValue": [
-        400,
-        800
+        275,
+        275
       ],
       "note": "Morse teeth of the White Sea and Spitsbergen hunts, carved where elephant ivory never reached.",
       "origin": [
@@ -4247,8 +4247,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1800,
-        3600
+        3250,
+        3250
       ],
       "note": "The spiral tusk sold in Europe as unicorn horn, proof against poison and priced like a province.",
       "origin": [
@@ -4265,8 +4265,8 @@
       "category": "crafts",
       "valueBand": 3,
       "baseValue": [
-        200,
-        400
+        547.05,
+        547.05
       ],
       "note": "Nest down of the eider duck, gathered on the skerries; the warmest thing the north ever sold.",
       "origin": [
@@ -4283,8 +4283,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        20,
-        45
+        17.9,
+        17.9
       ],
       "note": "Tyne and Forth coal carried coastwise and across the North Sea; the fuel of salt pans and smithies.",
       "origin": [
@@ -4301,8 +4301,8 @@
       "category": "crafts",
       "valueBand": 2,
       "baseValue": [
-        90,
-        180
+        82.65,
+        82.65
       ],
       "note": "Carrara blocks and sawn slabs, shipped from the Ligurian shore to palaces and altars abroad.",
       "origin": [
@@ -4321,8 +4321,8 @@
       "category": "crafts",
       "valueBand": 1,
       "baseValue": [
-        35,
-        70
+        68.85,
+        68.85
       ],
       "note": "Stripped oak bark of Portugal: floats, soles and the stoppers in every bottle.",
       "origin": [
@@ -4339,8 +4339,8 @@
       "category": "crafts",
       "valueBand": 3,
       "baseValue": [
-        140,
-        280
+        154.25,
+        154.25
       ],
       "note": "Incense and varnish resin, dug fossil on the Swahili coast and tapped fresh in New Spain.",
       "origin": [
@@ -4358,8 +4358,8 @@
       "category": "cloth",
       "valueBand": 4,
       "baseValue": [
-        400,
-        800
+        896.9,
+        896.9
       ],
       "note": "Joseon tiger and leopard skins, the prestige export the Japanese daimyo paid silver for.",
       "origin": [
@@ -4434,8 +4434,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        350,
-        700
+        318.25,
+        318.25
       ],
       "note": "The dark healing balsam of the Guatemalan coast, shipped through New Spain under a misleading name.",
       "origin": [
@@ -4453,8 +4453,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        180,
-        360
+        210.7,
+        210.7
       ],
       "note": "The purging root of the Veracruz hills, a New World drug every European apothecary stocked.",
       "origin": [
@@ -4471,8 +4471,8 @@
       "category": "cloth",
       "valueBand": 5,
       "baseValue": [
-        700,
-        1400
+        593.85,
+        593.85
       ],
       "note": "The finest fleece in the world, combed from wild Andean vicuña and reserved once for the Inca.",
       "origin": [
@@ -4489,8 +4489,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        300,
-        620
+        154.25,
+        154.25
       ],
       "note": "The iron-heavy holy wood of Hispaniola, sold as a pox cure and turned into blocks and mortars.",
       "origin": [
@@ -4525,8 +4525,8 @@
       "category": "dye",
       "valueBand": 4,
       "baseValue": [
-        400,
-        800
+        318.25,
+        318.25
       ],
       "note": "The Persian ore behind Mohammedan blue; Jingdezhen’s best porcelain was painted with it.",
       "origin": [
@@ -4543,8 +4543,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        160,
-        320
+        194.1,
+        194.1
       ],
       "note": "The golden gum of the Cambodian forests, at once a pigment and a violent purge.",
       "origin": [
@@ -4561,8 +4561,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        154.25,
+        154.25
       ],
       "note": "The rouge and dye thistle of Egypt and India, the poor man’s saffron.",
       "origin": [
@@ -4581,8 +4581,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        75,
-        150
+        128.5,
+        128.5
       ],
       "note": "Cutch, the dark tanning extract of Pegu and India, boiled from heartwood and sold in cakes.",
       "origin": [
@@ -4600,8 +4600,8 @@
       "category": "animals",
       "valueBand": 5,
       "baseValue": [
-        2000,
-        4000
+        3100,
+        3100
       ],
       "note": "Ceylon and Pegu elephants, shipped standing to the courts of India; the grandest cargo afloat.",
       "origin": [
@@ -4618,8 +4618,8 @@
       "category": "medicine",
       "valueBand": 4,
       "baseValue": [
-        350,
-        700
+        434.7,
+        434.7
       ],
       "note": "The aromatic root of the high Himalaya, carried down the Ganges as it had been since Rome.",
       "origin": [
@@ -4636,8 +4636,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        180,
-        360
+        128.5,
+        128.5
       ],
       "note": "The foul-smelling gum of Persia and Afghanistan that Indian cooking cannot do without.",
       "origin": [
@@ -4655,8 +4655,8 @@
       "category": "medicine",
       "valueBand": 5,
       "baseValue": [
-        800,
-        1600
+        480.65,
+        480.65
       ],
       "note": "The true balsam of the Hejaz gardens, so scarce that most of what sold under the name was not it.",
       "origin": [
@@ -4673,8 +4673,8 @@
       "category": "crafts",
       "valueBand": 1,
       "baseValue": [
-        30,
-        65
+        94.1,
+        94.1
       ],
       "note": "Baltic flax seed, crushed for the oil that binds every painter’s colour and printer’s ink.",
       "origin": [
@@ -4691,8 +4691,8 @@
       "category": "drink",
       "valueBand": 1,
       "baseValue": [
-        35,
-        75
+        135.5,
+        135.5
       ],
       "note": "The bitter cone that turned ale into beer; grown in Brabant and the Elbe country, sold by the sack.",
       "origin": [
@@ -4750,8 +4750,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        30,
-        65
+        21.45,
+        21.45
       ],
       "note": "Baltic oak and fir, wainscot and clapboard; the planking trade no shipyard could live without.",
       "origin": [
@@ -4785,8 +4785,8 @@
       "category": "ship-supplies",
       "valueBand": 3,
       "baseValue": [
-        170,
-        340
+        68.85,
+        68.85
       ],
       "note": "Riga and Norwegian mast pine, and later New England white pine; a strategic good every navy competed for.",
       "origin": [
@@ -4809,8 +4809,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        55,
-        110
+        45.6,
+        45.6
       ],
       "note": "Finnish and Swedish pine tar through Stockholm and Turku; without it no hull or rigging stayed sound.",
       "origin": [
@@ -4829,8 +4829,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        75,
-        150
+        128.5,
+        128.5
       ],
       "note": "Riga and Russian hemp for European rope-walks; the rigging of every fleet began as this fibre.",
       "origin": [
@@ -4855,8 +4855,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        142.1,
+        142.1
       ],
       "note": "Baltic and Dutch flax woven into the canvas that every ocean-going ship carried in bolts as spare sail.",
       "origin": [
@@ -4878,8 +4878,8 @@
       "category": "ship-supplies",
       "valueBand": 3,
       "baseValue": [
-        160,
-        320
+        94.1,
+        94.1
       ],
       "note": "Basque and later Dutch and English whaling off Spitsbergen; lamp oil, soap stock and cloth dressing.",
       "origin": [
@@ -4903,8 +4903,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        70,
-        140
+        36.9,
+        36.9
       ],
       "note": "The shipbuilding wood of Malabar and Pegu that laughs at worm and weather; every eastern yard ran on it.",
       "origin": [
@@ -4923,8 +4923,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        35,
-        70
+        54.75,
+        54.75
       ],
       "note": "Pine gum of the Landes and the Baltic forests, for caulkers, coopers and fiddlers alike.",
       "origin": [
@@ -4944,8 +4944,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        80,
-        160
+        36.9,
+        36.9
       ],
       "note": "Bermuda cedar built the fastest small hulls afloat; Lebanon’s groves were already legend.",
       "origin": [
@@ -4965,8 +4965,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        28,
-        60
+        17.9,
+        17.9
       ],
       "note": "Boriti poles of the Swahili creeks, the roof timber of every treeless Gulf town.",
       "origin": [
@@ -4984,8 +4984,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        60,
-        120
+        142.1,
+        142.1
       ],
       "note": "Banana-fibre cordage of the Philippines; the galleons rigged themselves with it.",
       "origin": [
@@ -5724,8 +5724,8 @@
       "category": "tobacco",
       "valueBand": 3,
       "baseValue": [
-        197,
-        374
+        194.1,
+        194.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5742,8 +5742,8 @@
       "category": "tobacco",
       "valueBand": 3,
       "baseValue": [
-        121,
-        192
+        185.1,
+        185.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5778,8 +5778,8 @@
       "category": "tobacco",
       "valueBand": 3,
       "baseValue": [
-        210,
-        411
+        265.15,
+        265.15
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5814,8 +5814,8 @@
       "category": "tobacco",
       "valueBand": 3,
       "baseValue": [
-        179,
-        327
+        232.95,
+        232.95
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5832,8 +5832,8 @@
       "category": "tobacco",
       "valueBand": 3,
       "baseValue": [
-        102,
-        154
+        185.1,
+        185.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5904,8 +5904,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        56,
-        98
+        68.85,
+        68.85
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5923,8 +5923,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        71,
-        137
+        60.5,
+        60.5
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5959,8 +5959,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        60,
-        108
+        62.3,
+        62.3
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5977,8 +5977,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        75,
-        149
+        50.4,
+        50.4
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -5995,8 +5995,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        49,
-        82
+        76.15,
+        76.15
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6013,8 +6013,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        65,
-        121
+        42.95,
+        42.95
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6049,8 +6049,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        54,
-        93
+        82.65,
+        82.65
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6067,8 +6067,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        69,
-        132
+        58.65,
+        58.65
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6085,8 +6085,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        43,
-        69
+        40.05,
+        40.05
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6103,8 +6103,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        59,
-        105
+        54.75,
+        54.75
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6121,8 +6121,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        74,
-        146
+        45.6,
+        45.6
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6139,8 +6139,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        48,
-        79
+        40.05,
+        40.05
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6391,8 +6391,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        55,
-        96
+        65.7,
+        65.7
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6409,8 +6409,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        70,
-        135
+        104,
+        104
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6536,8 +6536,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        54,
-        93
+        36.9,
+        36.9
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6554,8 +6554,8 @@
       "category": "food",
       "valueBand": 2,
       "baseValue": [
-        69,
-        132
+        33.4,
+        33.4
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6590,8 +6590,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        19,
-        34
+        40.05,
+        40.05
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6608,8 +6608,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        25,
-        49
+        35.2,
+        35.2
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6626,8 +6626,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        15,
-        25
+        35.2,
+        35.2
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6644,8 +6644,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        21,
-        39
+        34.1,
+        34.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6662,8 +6662,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        11,
-        17
+        36.9,
+        36.9
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6680,8 +6680,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        17,
-        29
+        45.6,
+        45.6
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -6698,8 +6698,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        23,
-        43
+        40.05,
+        40.05
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7076,8 +7076,8 @@
       "category": "cloth",
       "valueBand": 3,
       "baseValue": [
-        167,
-        296
+        194.1,
+        194.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7149,8 +7149,8 @@
       "category": "cloth",
       "valueBand": 3,
       "baseValue": [
-        104,
-        158
+        265.15,
+        265.15
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7185,8 +7185,8 @@
       "category": "cloth",
       "valueBand": 3,
       "baseValue": [
-        193,
-        364
+        232.95,
+        232.95
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7203,8 +7203,8 @@
       "category": "cloth",
       "valueBand": 3,
       "baseValue": [
-        117,
-        184
+        249.7,
+        249.7
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7221,8 +7221,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        162,
-        284
+        135.5,
+        135.5
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7239,8 +7239,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        206,
-        400
+        71.9,
+        71.9
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7257,8 +7257,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        130,
-        211
+        80.15,
+        80.15
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7275,8 +7275,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        175,
-        317
+        154.25,
+        154.25
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7293,8 +7293,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        220,
-        439
+        1078.65,
+        1078.65
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7312,8 +7312,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        144,
-        242
+        1078.65,
+        1078.65
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7330,8 +7330,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        188,
-        351
+        3300,
+        3300
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7349,8 +7349,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        112,
-        174
+        154.25,
+        154.25
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7367,8 +7367,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        157,
-        272
+        142.1,
+        142.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7385,8 +7385,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        202,
-        388
+        58.65,
+        58.65
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7439,8 +7439,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        215,
-        425
+        1076.4,
+        1076.4
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7458,8 +7458,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        139,
-        231
+        82.65,
+        82.65
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7476,8 +7476,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        183,
-        338
+        68.85,
+        68.85
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -7494,8 +7494,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        107,
-        164
+        265.15,
+        265.15
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8358,8 +8358,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1612,
-        3079
+        2800,
+        2800
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8376,8 +8376,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        988,
-        1576
+        3175,
+        3175
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8394,8 +8394,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1354,
-        2410
+        3000,
+        3000
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8412,8 +8412,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1721,
-        3382
+        3100,
+        3100
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8430,8 +8430,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1097,
-        1810
+        2150,
+        2150
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8448,8 +8448,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1463,
-        2685
+        2000,
+        2000
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8466,8 +8466,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        840,
-        1277
+        3150,
+        3150
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8484,8 +8484,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1206,
-        2056
+        2600,
+        2600
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8502,8 +8502,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1572,
-        2971
+        2100,
+        2100
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8520,8 +8520,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        949,
-        1495
+        1500,
+        1500
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8538,8 +8538,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1315,
-        2314
+        1650,
+        1650
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8556,8 +8556,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1681,
-        3270
+        2500,
+        2500
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8574,8 +8574,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1057,
-        1723
+        950,
+        950
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8628,8 +8628,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        145,
-        244
+        265.15,
+        265.15
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8646,8 +8646,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        190,
-        355
+        362.2,
+        362.2
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8664,8 +8664,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        113,
-        176
+        104,
+        104
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8682,8 +8682,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        158,
-        275
+        194.1,
+        194.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8718,8 +8718,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        127,
-        204
+        82.65,
+        82.65
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8736,8 +8736,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        171,
-        307
+        194.1,
+        194.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8754,8 +8754,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        216,
-        428
+        128.5,
+        128.5
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8790,8 +8790,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        185,
-        342
+        194.1,
+        194.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8808,8 +8808,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        108,
-        166
+        154.25,
+        154.25
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8827,8 +8827,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        153,
-        263
+        318.25,
+        318.25
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8845,8 +8845,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        198,
-        377
+        142.1,
+        142.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8899,8 +8899,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        211,
-        414
+        218.45,
+        218.45
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8917,8 +8917,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        135,
-        222
+        232.95,
+        232.95
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8953,8 +8953,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        104,
-        158
+        112.9,
+        112.9
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8971,8 +8971,8 @@
       "category": "medicine",
       "valueBand": 3,
       "baseValue": [
-        148,
-        252
+        112.9,
+        112.9
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -8989,8 +8989,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        193,
-        364
+        318.25,
+        318.25
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9007,8 +9007,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        117,
-        184
+        112.9,
+        112.9
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9025,8 +9025,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        162,
-        284
+        94.1,
+        94.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9043,8 +9043,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        206,
-        400
+        210.7,
+        210.7
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9061,8 +9061,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        130,
-        211
+        135.5,
+        135.5
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9079,8 +9079,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        175,
-        317
+        142.1,
+        142.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9097,8 +9097,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        220,
-        439
+        232.95,
+        232.95
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9115,8 +9115,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        144,
-        242
+        154.25,
+        154.25
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9133,8 +9133,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        188,
-        351
+        112.9,
+        112.9
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9151,8 +9151,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        112,
-        174
+        94.1,
+        94.1
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9205,8 +9205,8 @@
       "category": "dye",
       "valueBand": 3,
       "baseValue": [
-        125,
-        201
+        165.3,
+        165.3
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9259,8 +9259,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        15,
-        25
+        60.5,
+        60.5
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9277,8 +9277,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        21,
-        39
+        24.45,
+        24.45
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9295,8 +9295,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        11,
-        17
+        21.45,
+        21.45
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9313,8 +9313,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        17,
-        29
+        45.6,
+        45.6
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9386,8 +9386,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        25,
-        49
+        33.4,
+        33.4
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9404,8 +9404,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        15,
-        25
+        33.4,
+        33.4
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9422,8 +9422,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        21,
-        38
+        40.05,
+        40.05
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9440,8 +9440,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        10,
-        15
+        112.9,
+        112.9
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9458,8 +9458,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        16,
-        27
+        82.65,
+        82.65
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9872,8 +9872,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        597,
-        1164
+        1900,
+        1900
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9890,8 +9890,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        389,
-        636
+        1700,
+        1700
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9908,8 +9908,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        511,
-        930
+        1000,
+        1000
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9926,8 +9926,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        303,
-        456
+        300,
+        300
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9944,8 +9944,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        425,
-        718
+        175,
+        175
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9962,8 +9962,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        548,
-        1028
+        1400,
+        1400
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9980,8 +9980,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        340,
-        530
+        60,
+        60
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -9998,8 +9998,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        462,
-        806
+        425,
+        425
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -10016,8 +10016,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        584,
-        1127
+        900,
+        900
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -10034,8 +10034,8 @@
       "category": "animals",
       "valueBand": 4,
       "baseValue": [
-        376,
-        607
+        225,
+        225
       ],
       "note": "Added 2026-09-02 with the catalogue growth: the owner asked that no good sit in more than three cities, which needs a bigger catalogue.",
       "origin": [
@@ -10052,8 +10052,8 @@
       "category": "cloth",
       "valueBand": 5,
       "baseValue": [
-        900,
-        1700
+        1225.2,
+        1225.2
       ],
       "note": "The \"soft gold\" of the California and Northwest coast, carried to Canton where a single pelt bought a chest of tea; the trade that first drew ships into Monterey and the Bay.",
       "origin": [
@@ -10070,8 +10070,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        24,
-        48
+        29.35,
+        29.35
       ],
       "note": "Coast redwood from the hills behind the Bay: straight, rot-proof planking and shingles, cut for every house and wharf on the shore.",
       "origin": [
@@ -10088,8 +10088,8 @@
       "category": "cloth",
       "valueBand": 2,
       "baseValue": [
-        55,
-        105
+        210.7,
+        210.7
       ],
       "note": "Dried cattle hides, the \"California banknote\" of the hide-and-tallow trade; Boston ships loaded them by the thousand at San Diego and Monterey.",
       "origin": [
@@ -10106,8 +10106,8 @@
       "category": "crafts",
       "valueBand": 3,
       "baseValue": [
-        120,
-        220
+        170.55,
+        170.55
       ],
       "note": "Red abalone from the Monterey kelp beds, the iridescent shell sought by Chinese and Californian craftsmen for inlay.",
       "origin": [
@@ -10142,8 +10142,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        18,
-        36
+        40.05,
+        40.05
       ],
       "note": "Natural asphalt of the California seeps, dug at the tar pits and sold to ships for caulking and to the missions for roofing.",
       "origin": [
@@ -10160,8 +10160,8 @@
       "category": "gems",
       "valueBand": 5,
       "baseValue": [
-        1100,
-        2000
+        2875,
+        2875
       ],
       "note": "The pearl banks of La Paz and the Gulf of California, fished under Spanish licence from 1533 and sold through the Sinaloa coast.",
       "origin": [
@@ -10250,8 +10250,8 @@
       "category": "dye",
       "valueBand": 4,
       "baseValue": [
-        300,
-        600
+        194.1,
+        194.1
       ],
       "note": "Central American indigo, the anil of Guatemala, Salvador and Nicaragua, the great export of the Pacific lowlands after 1560.",
       "origin": [
@@ -10268,8 +10268,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        20,
-        40
+        45.6,
+        45.6
       ],
       "note": "Pitch boiled from Nicaraguan pine for the Realejo yards, caulking every hull built on the coast.",
       "origin": [
@@ -10304,8 +10304,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        18,
-        36
+        17.9,
+        17.9
       ],
       "note": "The feather-light logs of the Guayas and Chocó coast, lashed into the sailing rafts Pizarro’s pilots met in 1526.",
       "origin": [
@@ -10340,8 +10340,8 @@
       "category": "crafts",
       "valueBand": 2,
       "baseValue": [
-        45,
-        90
+        128.5,
+        128.5
       ],
       "note": "Fine palm straw of Montecristi and Jipijapa, plaited into the hats later miscalled Panama, and sold through Guayaquil.",
       "origin": [
@@ -10358,8 +10358,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        38,
-        72
+        94.1,
+        94.1
       ],
       "note": "Tannin bark stripped in the Guayas mangroves and shipped to the tanneries of Lima.",
       "origin": [
@@ -10394,8 +10394,8 @@
       "category": "cloth",
       "valueBand": 2,
       "baseValue": [
-        50,
-        95
+        142.1,
+        142.1
       ],
       "note": "The cordobanes of Piura: goat leather tanned on the dry northern coast of Peru and shipped from Paita.",
       "origin": [
@@ -10412,8 +10412,8 @@
       "category": "cloth",
       "valueBand": 2,
       "baseValue": [
-        50,
-        95
+        128.5,
+        128.5
       ],
       "note": "The native long-staple cotton of the Piura valleys, spun on the coast since before the Inca and traded up and down the South Sea.",
       "origin": [
@@ -10430,8 +10430,8 @@
       "category": "grain",
       "valueBand": 1,
       "baseValue": [
-        15,
-        30
+        48.1,
+        48.1
       ],
       "note": "Freeze-dried potato of the altiplano, the ration that fed Potosí’s mines and came down to the coast with the silver.",
       "origin": [
@@ -10448,8 +10448,8 @@
       "category": "metal",
       "valueBand": 3,
       "baseValue": [
-        170,
-        310
+        154.25,
+        154.25
       ],
       "note": "Copper of the Norte Chico, smelted at La Serena and shipped from Coquimbo to cast the bronze guns of Lima and Manila.",
       "origin": [
@@ -10484,8 +10484,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        60,
-        115
+        27,
+        27
       ],
       "note": "The rot-proof cypress of Chiloé and the south, split into boards and shingles and shipped to Lima.",
       "origin": [
@@ -10502,8 +10502,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        14,
-        28
+        45.6,
+        45.6
       ],
       "note": "The piñones of the Araucanian forests, the Mapuche winter staple, bartered across the Biobío frontier.",
       "origin": [
@@ -10520,8 +10520,8 @@
       "category": "metal",
       "valueBand": 4,
       "baseValue": [
-        400,
-        760
+        3300,
+        3300
       ],
       "note": "Placer gold of Andacollo above Coquimbo, washed by Indian and later mestizo miners from the 1540s.",
       "origin": [
@@ -10538,8 +10538,8 @@
       "category": "animals",
       "valueBand": 3,
       "baseValue": [
-        150,
-        280
+        700,
+        700
       ],
       "note": "The mule trains of Coquimbo and Tucumán, bred for the Potosí road, where every ounce of silver and every jar of wine went up by mule.",
       "origin": [
@@ -10556,8 +10556,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        60,
-        115
+        33.4,
+        33.4
       ],
       "note": "The slow-grown, rot-proof pine of the Tasmanian rivers, cut for boatbuilding from the 1810s.",
       "origin": [
@@ -10574,8 +10574,8 @@
       "category": "ship-supplies",
       "valueBand": 3,
       "baseValue": [
-        150,
-        280
+        112.9,
+        112.9
       ],
       "note": "Oil of the sperm whale, hunted from the Derwent and the southern grounds; the finest lamp oil and lubricant of its age.",
       "origin": [
@@ -10592,8 +10592,8 @@
       "category": "dye",
       "valueBand": 2,
       "baseValue": [
-        40,
-        80
+        94.1,
+        94.1
       ],
       "note": "Tannin bark of the black wattle, stripped in Van Diemen’s Land for the tanneries of England.",
       "origin": [
@@ -10610,8 +10610,8 @@
       "category": "cloth",
       "valueBand": 2,
       "baseValue": [
-        50,
-        95
+        154.25,
+        154.25
       ],
       "note": "Light, tough hides of the island’s kangaroo, an early export of the Derwent settlement.",
       "origin": [
@@ -10628,8 +10628,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        55,
-        105
+        33.4,
+        33.4
       ],
       "note": "The termite-proof red hardwood of the Swan River country, cut for piles, decks and sleepers from the 1830s.",
       "origin": [
@@ -10646,8 +10646,8 @@
       "category": "ship-supplies",
       "valueBand": 3,
       "baseValue": [
-        140,
-        280
+        54.75,
+        54.75
       ],
       "note": "Straight, knot-free kauri trunks of the northern North Island; navy ships loaded them for topmasts from the 1770s.",
       "origin": [
@@ -10664,8 +10664,8 @@
       "category": "crafts",
       "valueBand": 2,
       "baseValue": [
-        80,
-        160
+        142.1,
+        142.1
       ],
       "note": "The fossil resin dug from old kauri forest, sold for varnish; Maori chewed it and burned it as a torch.",
       "origin": [
@@ -10682,8 +10682,8 @@
       "category": "ship-supplies",
       "valueBand": 2,
       "baseValue": [
-        70,
-        135
+        128.5,
+        128.5
       ],
       "note": "Harakeke fibre, dressed by Maori women; Sydney rope-walks bought it for cordage from the 1810s.",
       "origin": [
@@ -10700,8 +10700,8 @@
       "category": "gems",
       "valueBand": 4,
       "baseValue": [
-        500,
-        950
+        1000,
+        1000
       ],
       "note": "New Zealand greenstone, the nephrite carried north from the West Coast rivers and worked into adzes and taonga.",
       "origin": [
@@ -10718,8 +10718,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        18,
-        40
+        40.05,
+        40.05
       ],
       "note": "The Polynesian sweet potato, stored in pits; the first thing visiting ships bought from Maori gardens.",
       "origin": [
@@ -10736,8 +10736,8 @@
       "category": "ship-supplies",
       "valueBand": 3,
       "baseValue": [
-        150,
-        300
+        60.5,
+        60.5
       ],
       "note": "Eastern white pine of the Maine woods, marked with the King’s broad arrow and floated down to Falmouth for the mast ships.",
       "origin": [
@@ -10754,8 +10754,8 @@
       "category": "cloth",
       "valueBand": 4,
       "baseValue": [
-        400,
-        800
+        345.45,
+        345.45
       ],
       "note": "The fur behind every felt hat in Europe; traded at the Maine trading posts and later at the mouth of the Columbia.",
       "origin": [
@@ -10773,8 +10773,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        20,
-        40
+        24.45,
+        24.45
       ],
       "note": "The tall straight fir of the Columbia woods; Fort George shipped spars and sawn lumber to Hawaii and California.",
       "origin": [
@@ -10791,8 +10791,8 @@
       "category": "crafts",
       "valueBand": 3,
       "baseValue": [
-        200,
-        400
+        232.95,
+        232.95
       ],
       "note": "Tusk shells strung as money along the whole Northwest coast; the Chinook at the Columbia mouth were its middlemen.",
       "origin": [
@@ -10809,8 +10809,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        76.15,
+        76.15
       ],
       "note": "Abalone of the rocky Pacific and East Asian coasts, dried for China.",
       "origin": [
@@ -10832,8 +10832,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        29.35,
+        29.35
       ],
       "note": "Maguey and agave of Mexico, roasted and fermented for pulque and mezcal.",
       "origin": [
@@ -10851,8 +10851,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        33.4,
+        33.4
       ],
       "note": "Orchard apples of northern Europe and the Atlantic colonies, pressed for cider.",
       "origin": [
@@ -10875,8 +10875,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        25,
-        25
+        50.4,
+        50.4
       ],
       "note": "Bamboo culms of East and South Asia, split for fans, frames and mats.",
       "origin": [
@@ -10898,8 +10898,8 @@
       "category": "cloth",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        68.85,
+        68.85
       ],
       "note": "Bark of paper mulberry and tapa trees, beaten into cloth and paper.",
       "origin": [
@@ -10967,8 +10967,8 @@
       "category": "medicine",
       "valueBand": 1,
       "baseValue": [
-        50,
-        50
+        82.65,
+        82.65
       ],
       "note": "Betel pepper leaf of South and Southeast Asia, chewed with areca nut and lime.",
       "origin": [
@@ -11031,8 +11031,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        29.35,
+        29.35
       ],
       "note": "Cabbage and leafy brassicas of northern Europe and East Asia, salted for winter.",
       "origin": [
@@ -11054,8 +11054,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        362.2,
+        362.2
       ],
       "note": "Soconusco, Guayaquil and the Venezuelan coast; the bean drunk as chocolate in New Spain.",
       "origin": [
@@ -11115,8 +11115,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        29.35,
+        29.35
       ],
       "note": "Cassava root of the tropical Americas and West Africa, grated and pressed into flour. Added as the raw input for Cassava Flour (owner 2026-10-30).",
       "origin": [
@@ -11135,8 +11135,8 @@
       "category": "animals",
       "valueBand": 1,
       "baseValue": [
-        40,
-        40
+        350,
+        350
       ],
       "note": "Cattle of the Atlantic, Mediterranean and American grasslands, the source of beef, milk and hides.",
       "origin": [
@@ -11174,8 +11174,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        13.1,
+        13.1
       ],
       "note": "Potter's clay of every coast, the base of earthenware, stoneware and porcelain.",
       "origin": [
@@ -11216,8 +11216,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        1128.7,
+        1128.7
       ],
       "note": "Yemeni highland coffee, shipped through Mocha, the only commercial source before the 1690s.",
       "origin": [
@@ -11277,8 +11277,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        60.5,
+        60.5
       ],
       "note": "River and coastal eels of the North Atlantic and East Asia, smoked for keeping.",
       "origin": [
@@ -11302,8 +11302,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        15,
-        30
+        104,
+        104
       ],
       "note": "NEW — multi-tier chain gap, owner 2026-10-30",
       "origin": [
@@ -11344,8 +11344,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        17.9,
+        17.9
       ],
       "note": "Feldspar rock of Jingdezhen, Korea and Japan, the flux that made true porcelain.",
       "origin": [
@@ -11370,8 +11370,8 @@
       "category": "ship-supplies",
       "valueBand": 1,
       "baseValue": [
-        4,
-        4
+        5,
+        5
       ],
       "note": "Rivers, wells and springs; every habitable port watered ships and refilled casks.",
       "origin": [
@@ -11454,8 +11454,8 @@
       "category": "animals",
       "valueBand": 1,
       "baseValue": [
-        40,
-        40
+        60,
+        60
       ],
       "note": "Goose-wing feathers of the northern farmyards, cut for arrow fletching.",
       "origin": [
@@ -11477,8 +11477,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        42.95,
+        42.95
       ],
       "note": "Mediterranean, Iberian, Rhineland and Andean vineyards; the raw fruit of the wine trade.",
       "origin": [
@@ -11503,8 +11503,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        17.9,
+        17.9
       ],
       "note": "Gypsum of the Mediterranean and Iberian basins, burned for plaster and used to fine wine.",
       "origin": [
@@ -11526,8 +11526,8 @@
       "category": "medicine",
       "valueBand": 1,
       "baseValue": [
-        50,
-        50
+        94.1,
+        94.1
       ],
       "note": "Honeybush leaf of the Cape mountains, dried as a sweet herbal infusion.",
       "origin": [
@@ -11611,8 +11611,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        27,
+        27
       ],
       "note": "Limestone burned for mortar, plaster, soap and the glassmaker's flux.",
       "origin": [
@@ -11653,8 +11653,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        68.85,
+        68.85
       ],
       "note": "Fujian and Tonkin lychees, dried for the China-coast trade.",
       "origin": [
@@ -11756,8 +11756,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        15,
-        35
+        31.45,
+        31.45
       ],
       "note": "NEW — multi-tier chain gap, owner 2026-10-30",
       "origin": [
@@ -11798,8 +11798,8 @@
       "category": "medicine",
       "valueBand": 1,
       "baseValue": [
-        50,
-        50
+        104,
+        104
       ],
       "note": "Garden mint of the Mediterranean and East Asia, dried for tea and medicine.",
       "origin": [
@@ -11824,8 +11824,8 @@
       "category": "cloth",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        68.85,
+        68.85
       ],
       "note": "Nipa palm leaves of the Philippine and Malay coasts, woven into mats.",
       "origin": [
@@ -11884,8 +11884,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        36.9,
+        36.9
       ],
       "note": "Oil-palm fruit of West Africa and the Indies, boiled for red palm oil.",
       "origin": [
@@ -11907,8 +11907,8 @@
       "category": "cloth",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        68.85,
+        68.85
       ],
       "note": "Palm and talipot leaves of the Indian Ocean, dried for manuscripts and thatch.",
       "origin": [
@@ -11929,8 +11929,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        29.35,
+        29.35
       ],
       "note": "Toddy tapped from coconut and palmyra palms, drunk fresh or fermented.",
       "origin": [
@@ -11954,8 +11954,8 @@
       "category": "cloth",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        68.85,
+        68.85
       ],
       "note": "Pandanus leaves of the Pacific and Indian Ocean, split and woven into mats.",
       "origin": [
@@ -11976,8 +11976,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        35.2,
+        35.2
       ],
       "note": "Perry pears of the Atlantic and northern European orchards.",
       "origin": [
@@ -12042,8 +12042,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        36.9,
+        36.9
       ],
       "note": "Plum orchards of East Asia and Europe, dried or pickled in salt.",
       "origin": [
@@ -12066,8 +12066,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        24.45,
+        24.45
       ],
       "note": "Quartz and pegmatite of the porcelain districts, ground for glaze and paste.",
       "origin": [
@@ -12093,8 +12093,8 @@
       "category": "cloth",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        68.85,
+        68.85
       ],
       "note": "Raffia palm fibre of West Africa and the Congo, woven into cloth and mats.",
       "origin": [
@@ -12114,8 +12114,8 @@
       "category": "cloth",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        104,
+        104
       ],
       "note": "Ramie bast of Korea and China, dressed into fine summer cloth.",
       "origin": [
@@ -12178,8 +12178,8 @@
       "category": "medicine",
       "valueBand": 1,
       "baseValue": [
-        50,
-        50
+        194.1,
+        194.1
       ],
       "note": "Damask and Shiraz roses, distilled for rosewater and attar.",
       "origin": [
@@ -12287,8 +12287,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        8.65,
+        8.65
       ],
       "note": "Silica sand of Venice, the Low Countries, England and China, melted for glass.",
       "origin": [
@@ -12329,8 +12329,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        185.1,
+        185.1
       ],
       "note": "Trepang of the reef flats, smoked and dried for Chinese kitchens.",
       "origin": [
@@ -12353,8 +12353,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        68.85,
+        68.85
       ],
       "note": "Sesame seed of India, the Levant and West Africa, pressed for cooking and lamp oil.",
       "origin": [
@@ -12377,8 +12377,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        50.4,
+        50.4
       ],
       "note": "Sharks of the warm seas, their dried fins a Chinese banquet delicacy.",
       "origin": [
@@ -12406,8 +12406,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        36.9,
+        36.9
       ],
       "note": "Shea nuts of the West African savanna, pounded and boiled for shea butter.",
       "origin": [
@@ -12467,8 +12467,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        60.5,
+        60.5
       ],
       "note": "Coastal shrimp of the warm seas, sun-dried or fermented into paste.",
       "origin": [
@@ -12494,8 +12494,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        36.9,
+        36.9
       ],
       "note": "The yellow soybean of north China and Korea, fermented into sauce, miso and jang.",
       "origin": [
@@ -12515,8 +12515,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        48.1,
+        48.1
       ],
       "note": "Squid of the East Asian and Mediterranean coasts, dried in the sun.",
       "origin": [
@@ -12538,8 +12538,8 @@
       "category": "metal",
       "valueBand": 1,
       "baseValue": [
-        30,
-        30
+        16.2,
+        16.2
       ],
       "note": "Building stone, slate and freestone of the Atlantic and Mediterranean coasts.",
       "origin": [
@@ -12575,8 +12575,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        36.9,
+        36.9
       ],
       "note": "Madeira, Sao Tome, Brazil, the Caribbean and the Mediterranean cane fields.",
       "origin": [
@@ -12605,8 +12605,8 @@
       "category": "food",
       "valueBand": 1,
       "baseValue": [
-        20,
-        20
+        1329.95,
+        1329.95
       ],
       "note": "Fujian and Zhejiang leaf, and the Japanese and Korean gardens, dried for the tea trade.",
       "origin": [
@@ -12667,8 +12667,8 @@
       "category": "medicine",
       "valueBand": 1,
       "baseValue": [
-        50,
-        50
+        94.1,
+        94.1
       ],
       "note": "Witch-hazel bark of the northeastern American woods, distilled for astringent medicine.",
       "origin": [

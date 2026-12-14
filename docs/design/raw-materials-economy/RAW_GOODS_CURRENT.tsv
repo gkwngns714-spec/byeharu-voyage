@@ -1,0 +1,343 @@
+code,name,base_value,bulk,category
+gold	Gold	660.00	0.800	metal
+ambergris	Ambergris	600.00	0.300	medicine
+elephants	War Elephants	600.00	1.200	animals
+narwhal-horn	Narwhal Horn	540.00	1.200	gems
+diamonds	Diamonds	540.00	0.300	gems
+burma-rubies	Burma Rubies	510.30	0.200	gems
+emeralds	Emeralds	510.00	0.300	gems
+peridot	Peridot	495.10	0.200	gems
+rubies	Rubies	480.00	0.300	gems
+seed-pearls	Seed Pearls	469.10	0.200	gems
+baltic-amber	Baltic Amber	454.30	0.200	gems
+musk	Musk	450.00	0.300	medicine
+gyrfalcons	Gyrfalcons	450.00	0.300	animals
+silver	Silver	450.00	0.800	metal
+quicksilver	Quicksilver	430.00	0.800	metal
+civet	Civet	420.00	0.300	medicine
+nephrite	Nephrite	414.80	0.200	gems
+lapis-lazuli	Lapis Lazuli	390.00	0.300	gems
+saffron	Saffron	390.00	0.600	spice
+ceylon-sapphires	Ceylon Sapphires	376.40	0.200	gems
+onyx	Onyx	362.90	0.200	gems
+bezoar	Bezoar Stones	360.00	0.300	medicine
+pearls	Pearls	330.00	0.300	gems
+aloeswood	Aloeswood	330.00	1.200	medicine
+opals	Opals	326.20	0.200	gems
+baja-pearls	Baja Pearls	310.00	0.300	gems
+camphor	Borneo Camphor	300.00	1.200	medicine
+jade	Jade	290.70	0.200	gems
+black-coral	Black Coral	278.00	0.200	gems
+cochineal	Cochineal	270.00	1.200	dye
+mace	Mace	270.00	0.600	spice
+paradise-plumes	Bird-of-Paradise Plumes	270.00	0.300	crafts
+vanilla	Vanilla	270.00	0.600	spice
+sea-otter-pelts	Sea Otter Pelts	260.00	1.200	cloth
+golconda-diamonds	Golconda Diamonds	256.40	0.200	gems
+malachite	Malachite	244.40	0.200	gems
+nutmeg	Nutmeg	240.00	0.600	spice
+mecca-balsam	Balm of Mecca	240.00	1.200	medicine
+birds-nests	Edible Birds’ Nests	240.00	1.000	food
+emerald-muzo	Muzo Emeralds	211.70	0.200	gems
+cloves	Cloves	210.00	0.600	spice
+vicuna-wool	Vicuña Wool	210.00	1.200	cloth
+cinchona-bark	Jesuit’s Bark	210.00	1.200	medicine
+arabian-horses	Arabian Horses	176.10	1.500	animals
+civet-cats	Civet Cats	171.10	1.500	animals
+falcons	Hunting Falcons	157.60	1.500	animals
+pounamu	Pounamu	145.00	0.300	gems
+camels	Camels	144.10	1.500	animals
+horses	Horses	135.00	1.200	animals
+rhino-horn	Rhinoceros Horn	135.00	0.300	medicine
+ivory	Ivory	127.00	0.300	gems
+macaws	Macaws	126.80	1.500	animals
+turquoise	Turquoise	126.00	0.300	gems
+ginseng	Ginseng	126.00	1.200	medicine
+cinnamon	Cinnamon	120.00	0.600	spice
+beaver-pelts	Beaver Pelts	120.00	1.200	cloth
+walrus-ivory	Walrus Ivory	120.00	1.200	gems
+opium	Opium	120.00	1.200	medicine
+tiger-skins	Tiger Skins	120.00	1.200	cloth
+cobalt	Cobalt Blue	120.00	1.200	dye
+rhubarb	Chinese Rhubarb	118.00	1.200	medicine
+indigo	Indigo	118.00	1.200	dye
+mastic	Mastic	118.00	0.300	medicine
+andacollo-gold	Andacollo Gold	116.00	0.800	metal
+merino-sheep	Merino Sheep	114.30	1.500	animals
+silk-raw	Raw Silk	108.00	0.900	cloth
+sandalwood	Sandalwood	105.00	1.200	medicine
+benzoin	Benzoin	105.00	1.200	medicine
+spikenard	Spikenard	105.00	1.200	medicine
+tortoiseshell	Tortoiseshell	105.00	0.300	gems
+peru-balsam	Balsam of Peru	105.00	1.200	medicine
+andalusian-horses	Andalusian Horses	102.50	1.500	animals
+amber	Amber	102.00	0.300	gems
+cardamom	Cardamom	100.00	0.600	spice
+furs	Furs	99.00	1.200	cloth
+peacocks	Peacocks	98.30	1.500	animals
+guaiacum	Guaiacum	92.00	1.200	medicine
+anil	Anil	90.00	1.200	dye
+dragons-blood	Dragon’s Blood	90.00	1.200	dye
+songbirds	Songbirds	87.00	1.500	animals
+cubeb	Cubeb	82.00	0.600	spice
+zebu-cattle	Zebu Cattle	75.90	1.500	animals
+coral	Coral	69.00	0.300	gems
+potosi-silver	Potosi Silver	65.90	0.800	metal
+persian-berries	Persian Berries	65.90	0.700	dye
+patchouli	Patchouli	64.40	0.500	medicine
+platinum	Platinum	64.00	0.800	metal
+myrrh	Myrrh	63.00	0.300	medicine
+myrrh-somali	Somali Myrrh	62.50	0.500	medicine
+cuban-leaf	Cuban Leaf	62.10	0.800	tobacco
+archil-lichen	Archil Lichen	60.60	0.700	dye
+swedish-iron	Swedish Iron	60.60	0.800	metal
+ostrich-feathers	Ostrich Feathers	60.00	1.200	crafts
+frankincense	Frankincense	60.00	0.300	medicine
+dentalium	Dentalium Shell	60.00	0.300	crafts
+carnelian	Carnelian & Agate	60.00	0.300	gems
+eiderdown	Eiderdown	60.00	1.200	crafts
+parrots	Parrots & Monkeys	60.00	0.300	animals
+bar-iron	Bar Iron	59.00	0.800	metal
+sassafras-root	Sassafras Root	57.50	0.500	medicine
+virginia-leaf	Virginia Leaf	57.10	0.800	tobacco
+saltpetre	Saltpetre	57.00	1.200	guns
+mohair	Mohair	55.70	0.900	cloth
+kermes	Kermes	55.70	0.700	dye
+ginseng-korea	Korean Ginseng	54.50	0.500	medicine
+gum-arabic	Gum Arabic	54.00	1.200	dye
+socotra-aloes	Socotrine Aloes	54.00	1.200	medicine
+asafoetida	Asafoetida	54.00	1.200	medicine
+baleen	Whalebone	54.00	1.200	crafts
+jalap	Jalap	54.00	1.200	medicine
+gold-dust	Gold Dust	53.90	0.800	metal
+sumac	Sumac	53.90	0.700	dye
+copaiba	Copaiba	52.70	0.500	medicine
+alum-shale	Alum Shale	52.10	0.800	metal
+sarsaparilla	Sarsaparilla	51.00	1.200	medicine
+china-root	China Root	51.00	1.200	medicine
+tobacco	Tobacco	51.00	1.200	tobacco
+naval-timber	Masts & Spars	51.00	1.400	ship-supplies
+turkish-leaf	Turkish Leaf	50.60	0.800	tobacco
+japan-copper	Japan Copper	49.20	0.800	metal
+turmeric-dye	Turmeric Dye	49.20	0.700	dye
+ebony	Ebony	48.00	1.200	crafts
+whale-oil	Whale & Train Oil	48.00	1.400	ship-supplies
+brazilwood	Brazilwood	48.00	1.200	dye
+chilean-copper	Chilean Copper	48.00	0.800	metal
+allspice	Allspice	48.00	0.600	spice
+gamboge	Gamboge	48.00	1.200	dye
+mother-of-pearl	Mother-of-Pearl	48.00	1.200	gems
+kino-gum	Kino Gum	47.80	0.500	medicine
+alpaca-wool	Alpaca Wool	46.30	0.900	cloth
+zedoary	Zedoary	45.00	0.600	spice
+grains-of-paradise	Grains of Paradise	45.00	0.600	spice
+lac	Lac & Shellac	45.00	1.200	dye
+senna	Senna	45.00	1.200	medicine
+logwood	Logwood	45.00	1.200	dye
+mast-pine	Mast Pine	45.00	1.400	ship-supplies
+tin-ingots	Tin Ingots	44.60	0.800	metal
+dyers-broom	Dyer's Broom	44.60	0.700	dye
+kampo-herbs	Kampo Herbs	43.30	0.500	medicine
+sperm-oil	Sperm Oil	43.00	1.400	ship-supplies
+mules	Mules	43.00	1.500	animals
+zinc-spelter	Spelter	42.90	0.800	metal
+copal	Copal	42.00	1.200	crafts
+gallnuts	Gallnuts	42.00	1.200	dye
+kauri-timber	Kauri Spars	42.00	1.400	ship-supplies
+tolu-balsam	Tolu Balsam	41.60	0.500	medicine
+tin	Tin	40.00	0.800	metal
+juniper-berries	Juniper Berries	40.00	0.500	medicine
+cassia	Cassia	40.00	0.600	spice
+star-anise	Star Anise	40.00	0.600	spice
+dragon-bone	Dragon Bone	38.90	0.500	medicine
+saffron-dye	Saffron Dye	38.60	0.700	dye
+zacatecas-silver	Zacatecas Silver	38.60	0.800	metal
+ginger	Ginger	37.00	0.600	spice
+long-pepper	Long Pepper	37.00	0.600	spice
+lodestone	Lodestone	37.00	0.800	metal
+pistachios	Pistachios	36.00	1.000	food
+storax	Storax	35.70	0.500	medicine
+sappan-java	Java Sappan	34.10	0.700	dye
+osmund-iron	Osmund Iron	34.10	0.800	metal
+abalone-shell	Abalone Shell	34.00	0.500	crafts
+galangal	Galangal	34.00	0.600	spice
+neem	Neem	33.10	0.500	medicine
+ochre	Ochre	32.60	0.700	dye
+maryland-leaf	Maryland Leaf	31.30	0.800	tobacco
+angora	Angora Wool	30.10	0.900	cloth
+weld	Weld	30.10	0.700	dye
+black-pepper	Black Pepper	30.00	0.600	spice
+moxa	Moxa	28.90	0.500	medicine
+tannin-bark	Tannin Bark	28.60	0.700	dye
+antimony	Antimony	28.60	0.800	metal
+coca-leaf	Coca Leaf	27.40	0.500	medicine
+cinnabar	Cinnabar	27.10	0.800	metal
+marble	Marble	27.00	1.200	crafts
+wax	Beeswax	27.00	1.200	crafts
+sassafras	Sassafras	27.00	1.200	medicine
+sappanwood	Sappanwood	27.00	1.200	dye
+angelica-root	Angelica Root	26.20	0.500	medicine
+merino-wool	Merino Wool	26.20	0.900	cloth
+copper	Copper	26.00	0.800	metal
+persian-tombak	Persian Tombak	25.60	0.800	tobacco
+sulphur	Sulphur	25.50	1.200	guns
+red-sanders	Red Sanders	25.50	1.200	dye
+madder	Madder	24.00	1.200	dye
+kauri-gum	Kauri Gum	24.00	0.800	crafts
+camwood	Camwood	24.00	1.200	dye
+cedar	Cedar Timber	24.00	1.400	ship-supplies
+alum	Alum	24.00	1.200	dye
+annatto	Annatto	24.00	1.200	dye
+hemp	Hemp & Cordage	22.50	1.400	ship-supplies
+catechu	Catechu	22.50	1.200	dye
+woad	Woad	22.50	1.200	dye
+sardines	Sardines	22.40	1.000	food
+hake	Hake	22.00	1.000	food
+teak	Teak	21.00	1.400	ship-supplies
+sponges	Sponges	21.00	1.200	crafts
+safflower	Safflower	21.00	1.200	dye
+orchil	Orchil	21.00	1.200	dye
+almonds	Almonds	21.00	1.000	food
+myrobalans	Myrobalans	21.00	1.200	medicine
+turmeric	Turmeric	21.00	0.600	spice
+hides	Hides	21.00	1.200	cloth
+flax	Flax & Sailcloth	21.00	1.400	ship-supplies
+cod	Cod	20.80	1.000	food
+harakeke	New Zealand Flax	20.50	1.200	ship-supplies
+capers	Capers	20.50	1.000	food
+bonito	Bonito	20.10	1.000	food
+yams	Yams	20.10	1.000	food
+cumin	Cumin	19.50	0.600	spice
+wool-raw	Raw Wool	19.50	1.200	cloth
+tamarind	Tamarind	19.50	1.000	food
+kola-nuts	Kola Nuts	19.50	1.200	medicine
+mackerel	Mackerel	18.60	1.000	food
+chank-shells	Chank Shells	18.00	1.200	crafts
+abaca	Manila Hemp	18.00	1.400	ship-supplies
+henna	Henna	18.00	1.200	dye
+chillies	Chillies	18.00	0.600	spice
+citrus	Lemons & Oranges	18.00	1.000	food
+cotton-raw	Raw Cotton	18.00	1.200	cloth
+honey	Honey	18.00	1.000	food
+cowries	Cowrie Shells	18.00	1.200	crafts
+dates	Dates	18.00	1.000	food
+sealskins	Sealskins	18.00	1.200	cloth
+alerce-timber	Alerce Timber	17.50	1.400	ship-supplies
+huon-pine	Huon Pine	17.50	1.400	ship-supplies
+tuna	Tuna	16.80	1.000	food
+tar	Tar & Pitch	16.50	1.400	ship-supplies
+anise	Aniseed	16.50	0.600	spice
+areca-nuts	Areca Nuts	16.50	1.200	medicine
+coriander	Coriander	16.50	0.600	spice
+figs	Figs	16.50	1.000	food
+halibut	Halibut	16.40	1.000	food
+jarrah	Jarrah	16.00	1.400	ship-supplies
+california-hides	California Hides	16.00	1.200	cloth
+salmon	Salmon	15.40	1.000	food
+olives	Olives	15.10	1.000	food
+hazelnuts	Hazelnuts	15.00	1.000	food
+sturgeon	Sturgeon	14.70	1.000	food
+plantains	Plantains	14.70	1.000	food
+piura-cotton	Piura Cotton	14.50	1.200	cloth
+kangaroo-skins	Kangaroo Skins	14.50	1.200	cloth
+goatskins	Goatskins	14.50	1.200	cloth
+toquilla-straw	Toquilla Straw	13.50	1.200	crafts
+herring	Herring	13.50	1.000	food
+anchovies	Anchovies	13.10	1.000	food
+pilchards	Pilchards	12.70	1.000	food
+wattle-bark	Wattle Bark	12.00	1.200	dye
+iron	Iron	12.00	0.800	metal
+pollock	Pollock	11.20	1.000	food
+hops	Hops	11.00	1.200	drink
+mangrove-bark	Mangrove Bark	11.00	1.200	dye
+potash	Potash	11.00	1.200	dye
+lead	Lead	10.50	0.800	metal
+cork	Cork	10.50	1.200	crafts
+rosin	Rosin & Turpentine	10.50	1.400	ship-supplies
+betel-leaf	Betel Leaf	10.00	0.500	medicine
+witch-hazel-bark	Witch Hazel Bark	10.00	0.500	medicine
+rose	Rose	10.00	0.500	medicine
+mint	Mint	10.00	0.500	medicine
+honeybush-leaf	Honeybush Leaf	10.00	0.500	medicine
+coir	Coir	9.50	1.200	ship-supplies
+coconuts	Coconuts & Copra	9.50	1.000	food
+tallow	Tallow	9.50	1.200	crafts
+timber	Timber	9.50	1.400	ship-supplies
+linseed	Linseed	9.50	1.200	crafts
+rattan	Rattan	9.00	1.200	crafts
+rice	Rice	8.80	1.000	grain
+sago	Sago	8.80	1.000	grain
+mangrove-poles	Mangrove Poles	8.80	1.400	ship-supplies
+cattle	Cattle	8.00	1.500	animals
+maize	Maize	8.00	1.000	grain
+seaweed	Dried Seaweed	8.00	1.000	food
+wheat	Wheat	8.00	1.000	grain
+goose-feathers	Goose Feathers	8.00	1.500	animals
+millet	Millet	7.40	1.200	grain
+live-oak	Live Oak	7.40	1.400	ship-supplies
+redwood	Redwood	7.20	1.400	ship-supplies
+rye	Rye	7.20	1.000	grain
+barley	Barley	7.00	1.000	grain
+spelt	Spelt	6.60	1.200	grain
+coal	Sea Coal	6.50	1.200	metal
+salt	Salt	6.50	1.000	food
+ramie	Ramie	6.00	0.900	cloth
+douglas-fir	Douglas Fir	6.00	1.400	ship-supplies
+pine-pitch	Pine Pitch	6.00	1.400	ship-supplies
+oats	Oats	6.00	1.200	grain
+memel-fir	Memel Fir	6.00	1.400	ship-supplies
+bark	Bark	6.00	0.900	cloth
+clay	Clay	6.00	0.800	metal
+feldspar	Feldspar	6.00	0.800	metal
+gypsum	Gypsum	6.00	0.800	metal
+lime	Lime	6.00	0.800	metal
+nipa	Nipa Palm	6.00	0.900	cloth
+palm-leaf	Palm Leaf	6.00	0.900	cloth
+pandanus	Pandanus	6.00	0.900	cloth
+quartz	Quartz	6.00	0.800	metal
+raffia	Raffia	6.00	0.900	cloth
+sand	Sand	6.00	0.800	metal
+stone	Stone	6.00	0.800	metal
+lignum-vitae	Lignum Vitae	5.90	1.400	ship-supplies
+kumara	Kumara	5.80	1.000	food
+balsa-wood	Balsa Wood	5.40	1.400	ship-supplies
+brea	Brea	5.40	1.400	ship-supplies
+teff	Teff	5.30	1.200	grain
+bamboo	Bamboo	5.00	1.400	ship-supplies
+milk	Milk	5.00	1.000	food
+quinoa	Quinoa	4.60	1.200	grain
+stockholm-tar	Stockholm Tar	4.60	1.400	ship-supplies
+eggs	Eggs	4.50	1.000	food
+chuno	Chuño	4.50	1.200	grain
+coco-fibre	Coco Fibre	4.30	1.400	ship-supplies
+araucaria-nuts	Araucaria Nuts	4.20	1.000	food
+shrimp	Shrimp	4.00	1.000	food
+palm-fruit	Palm Fruit	4.00	1.000	food
+soybean	Soybean	4.00	1.000	food
+palm-sap	Palm Sap	4.00	1.000	food
+squid	Squid	4.00	1.000	food
+pear	Pear	4.00	1.000	food
+tea-leaf	Tea Leaf	4.00	1.000	food
+sugar-cane	Sugar Cane	4.00	1.000	food
+riga-mast	Riga Mast	4.00	1.400	ship-supplies
+greenheart	Greenheart	4.00	1.400	ship-supplies
+plum	Plum	4.00	1.000	food
+cabbage	Cabbage	4.00	1.000	food
+cacao-bean	Cacao Bean	4.00	1.000	food
+cassava-root	Cassava Root	4.00	1.000	food
+sea-cucumber	Sea Cucumber	4.00	1.000	food
+coffee-bean	Coffee Bean	4.00	1.000	food
+eel	Eel	4.00	1.000	food
+sesame	Sesame	4.00	1.000	food
+grapes	Grapes	4.00	1.000	food
+shark	Shark	4.00	1.000	food
+sorghum	Sorghum	4.00	1.200	grain
+shea-nut	Shea Nut	4.00	1.000	food
+lychee	Lychee	4.00	1.000	food
+abalone	Abalone	4.00	1.000	food
+agave	Agave	4.00	1.000	food
+apple	Apple	4.00	1.000	food
+buckwheat	Buckwheat	2.80	1.200	grain
+norway-spruce	Norway Spruce	2.80	1.400	ship-supplies
+gutta-percha	Gutta-percha	2.50	1.400	ship-supplies
+fresh-water	Fresh Water	0.80	1.000	ship-supplies

@@ -1,0 +1,343 @@
+code	name	old_base_value	new_base_value	basis	note
+gold	Gold	660.00	660.00	SOURCED	gold anchor, unchanged at 660 https://en.wikisource.org/wiki/Page:EB1911_-_Volume_18.djvu/735
+ambergris	Ambergris	600.00	370.09	INFERENCE	many times silver by weight
+elephants	War Elephants	600.00	620.00	INFERENCE	animal rank: war elephant far above a horse
+narwhal-horn	Narwhal Horn	540.00	650.00	INFERENCE	gem rank: sold as unicorn horn, near gold
+diamonds	Diamonds	540.00	640.00	INFERENCE	gem rank: top stone, just under gold
+burma-rubies	Burma Rubies	510.30	620.00	INFERENCE	gem rank: top ruby source
+emeralds	Emeralds	510.00	625.00	INFERENCE	gem rank: emerald
+peridot	Peridot	495.10	500.00	INFERENCE	gem rank: semi-precious
+rubies	Rubies	480.00	610.00	INFERENCE	gem rank: ruby
+seed-pearls	Seed Pearls	469.10	560.00	INFERENCE	gem rank: small pearl
+baltic-amber	Baltic Amber	454.30	420.00	INFERENCE	gem rank: Baltic amber premium
+musk	Musk	450.00	334.73	INFERENCE	musk near gold price by weight
+gyrfalcons	Gyrfalcons	450.00	520.00	INFERENCE	animal rank: royal falcon above a horse
+silver	Silver	450.00	215.73	SOURCED	12:1 gold-silver, c.1550-1600 https://en.wikisource.org/wiki/Page:EB1911_-_Volume_18.djvu/735
+quicksilver	Quicksilver	430.00	42.14	INFERENCE	mercury about 2s/lb
+civet	Civet	420.00	294.09	INFERENCE	civet near musk
+nephrite	Nephrite	414.80	400.00	INFERENCE	gem rank: jade family
+lapis-lazuli	Lapis Lazuli	390.00	420.00	INFERENCE	gem rank: lapis, ultramarine source
+saffron	Saffron	390.00	105.09	SOURCED	182.86d/lb London 1438-39 https://www.economics.utoronto.ca/munro5/SpicePrices15thCentToronto2.pdf
+ceylon-sapphires	Ceylon Sapphires	376.40	600.00	INFERENCE	gem rank: sapphire
+onyx	Onyx	362.90	330.00	INFERENCE	gem rank: hardstone
+bezoar	Bezoar Stones	360.00	294.09	INFERENCE	bezoar stone, royal medicine
+pearls	Pearls	330.00	590.00	INFERENCE	gem rank: fine pearl
+aloeswood	Aloeswood	330.00	149.46	INFERENCE	agarwood, dear
+opals	Opals	326.20	520.00	INFERENCE	gem rank: opal
+baja-pearls	Baja Pearls	310.00	575.00	INFERENCE	gem rank: pearl
+camphor	Borneo Camphor	300.00	179.38	INFERENCE	Borneo camphor, very dear
+jade	Jade	290.70	430.00	INFERENCE	gem rank: jade, dear in China
+black-coral	Black Coral	278.00	190.00	INFERENCE	gem rank: coral
+cochineal	Cochineal	270.00	148.79	INFERENCE	33s/lb London 1626 (secondary report)
+mace	Mace	270.00	50.76	SOURCED	36.29d/lb Oxford 1438-39 https://www.economics.utoronto.ca/munro5/SpicePrices15thCentToronto2.pdf
+paradise-plumes	Bird-of-Paradise Plumes	270.00	179.38	INFERENCE	plumes, extreme luxury
+vanilla	Vanilla	270.00	118.77	INFERENCE	New World pod, dear
+sea-otter-pelts	Sea Otter Pelts	260.00	245.04	INFERENCE	sea otter, China trade
+golconda-diamonds	Golconda Diamonds	256.40	635.00	INFERENCE	gem rank: top stone source
+malachite	Malachite	244.40	300.00	INFERENCE	gem rank: hardstone
+nutmeg	Nutmeg	240.00	51.82	INFERENCE	between cloves and mace; 2.5d/oz in 1577
+mecca-balsam	Balm of Mecca	240.00	96.13	INFERENCE	rare balsam
+birds-nests	Edible Birds’ Nests	240.00	334.73	INFERENCE	edible nests, extreme Chinese luxury
+emerald-muzo	Muzo Emeralds	211.70	630.00	INFERENCE	gem rank: finest emerald source
+cloves	Cloves	210.00	50.30	SOURCED	35.56d/lb London 1438-39 https://www.economics.utoronto.ca/munro5/SpicePrices15thCentToronto2.pdf
+vicuna-wool	Vicuña Wool	210.00	118.77	INFERENCE	vicuna, finest wool, dear
+cinchona-bark	Jesuit’s Bark	210.00	57.57	INFERENCE	Jesuit bark, dear
+arabian-horses	Arabian Horses	176.10	380.00	INFERENCE	animal rank: premium bloodstock
+civet-cats	Civet Cats	171.10	180.00	INFERENCE	animal rank: live civet, musk source
+falcons	Hunting Falcons	157.60	280.00	INFERENCE	animal rank: trained falcon
+pounamu	Pounamu	145.00	200.00	INFERENCE	gem rank: Maori greenstone
+camels	Camels	144.10	200.00	INFERENCE	animal rank: pack animal below a horse
+horses	Horses	135.00	260.00	INFERENCE	animal rank: about 5-10 pounds a head
+rhino-horn	Rhinoceros Horn	135.00	149.46	INFERENCE	dear in Asian medicine
+ivory	Ivory	127.00	45.00	INFERENCE	gem rank: ivory
+macaws	Macaws	126.80	85.00	INFERENCE	animal rank: exotic pet
+turquoise	Turquoise	126.00	380.00	INFERENCE	gem rank: turquoise
+ginseng	Ginseng	126.00	53.03	INFERENCE	ginseng about 3s/lb
+cinnamon	Cinnamon	120.00	42.26	SOURCED	24.15d/lb London 1438-39 https://www.economics.utoronto.ca/munro5/SpicePrices15thCentToronto2.pdf
+beaver-pelts	Beaver Pelts	120.00	69.09	INFERENCE	beaver pelt about 6s
+walrus-ivory	Walrus Ivory	120.00	55.00	INFERENCE	gem rank: ivory
+opium	Opium	120.00	63.65	INFERENCE	opium about 5s/lb
+tiger-skins	Tiger Skins	120.00	179.38	INFERENCE	tiger skin, trophy
+cobalt	Cobalt Blue	120.00	63.65	INFERENCE	smalt blue, dear
+rhubarb	Chinese Rhubarb	118.00	78.64	INFERENCE	Chinese rhubarb, dear
+indigo	Indigo	118.00	63.65	INFERENCE	indigo about 5s/lb
+mastic	Mastic	118.00	63.65	INFERENCE	Chios monopoly, dear
+andacollo-gold	Andacollo Gold	116.00	660.00	SOURCED	gold variant, gold = 660 https://en.wikisource.org/wiki/Page:EB1911_-_Volume_18.djvu/735
+merino-sheep	Merino Sheep	114.30	35.00	INFERENCE	animal rank: sheep about 5s
+silk-raw	Raw Silk	108.00	86.94	INFERENCE	raw silk 7-20s/lb in the 17c
+sandalwood	Sandalwood	105.00	42.14	INFERENCE	aromatic wood
+benzoin	Benzoin	105.00	42.14	INFERENCE	gum
+spikenard	Spikenard	105.00	86.94	INFERENCE	dear aromatic
+tortoiseshell	Tortoiseshell	105.00	95.00	INFERENCE	gem rank: shell, dear
+peru-balsam	Balsam of Peru	105.00	63.65	INFERENCE	balsam, dear
+andalusian-horses	Andalusian Horses	102.50	340.00	INFERENCE	animal rank: premium bloodstock
+amber	Amber	102.00	400.00	INFERENCE	gem rank: fossil resin
+cardamom	Cardamom	100.00	57.57	INFERENCE	dear cardamom, above cinnamon
+furs	Furs	99.00	63.65	INFERENCE	fur pelt
+peacocks	Peacocks	98.30	45.00	INFERENCE	animal rank: ornamental bird
+guaiacum	Guaiacum	92.00	30.85	INFERENCE	cheap wood drug
+anil	Anil	90.00	38.82	INFERENCE	raw indigo, cheaper
+dragons-blood	Dragon’s Blood	90.00	46.59	INFERENCE	red resin
+songbirds	Songbirds	87.00	12.00	INFERENCE	animal rank: cheap cage bird
+cubeb	Cubeb	82.00	42.14	INFERENCE	minor pepper, between pepper and cinnamon
+zebu-cattle	Zebu Cattle	75.90	60.00	INFERENCE	animal rank: regional ox
+coral	Coral	69.00	140.00	INFERENCE	gem rank: coral
+potosi-silver	Potosi Silver	65.90	215.73	SOURCED	silver variant, 12:1 ratio https://en.wikisource.org/wiki/Page:EB1911_-_Volume_18.djvu/735
+persian-berries	Persian Berries	65.90	46.59	INFERENCE	dear yellow berry
+patchouli	Patchouli	64.40	25.70	INFERENCE	cheap herb
+platinum	Platinum	64.00	215.28	INFERENCE	platina valued near or below silver in the 17c
+myrrh	Myrrh	63.00	42.92	INFERENCE	gum
+myrrh-somali	Somali Myrrh	62.50	43.69	INFERENCE	gum
+cuban-leaf	Cuban Leaf	62.10	53.03	INFERENCE	Cuban leaf premium
+archil-lichen	Archil Lichen	60.60	42.14	INFERENCE	lichen dye
+swedish-iron	Swedish Iron	60.60	14.38	INFERENCE	Swedish bar-iron premium
+ostrich-feathers	Ostrich Feathers	60.00	131.31	INFERENCE	dear feather
+frankincense	Frankincense	60.00	42.14	INFERENCE	gum
+dentalium	Dentalium Shell	60.00	46.59	INFERENCE	shell money
+carnelian	Carnelian & Agate	60.00	250.00	INFERENCE	gem rank: agate
+eiderdown	Eiderdown	60.00	109.41	INFERENCE	eiderdown, dear
+parrots	Parrots & Monkeys	60.00	55.00	INFERENCE	animal rank: exotic pet
+bar-iron	Bar Iron	59.00	11.73	INFERENCE	bar iron 10-14 pounds/ton, 1600-50
+sassafras-root	Sassafras Root	57.50	28.42	INFERENCE	cheap root
+virginia-leaf	Virginia Leaf	57.10	38.82	INFERENCE	Virginia leaf
+saltpetre	Saltpetre	57.00	42.14	INFERENCE	saltpetre, strategic
+mohair	Mohair	55.70	46.59	INFERENCE	goat hair
+kermes	Kermes	55.70	63.65	INFERENCE	dear red, rival of cochineal
+ginseng-korea	Korean Ginseng	54.50	72.44	INFERENCE	Korean ginseng premium
+gum-arabic	Gum Arabic	54.00	30.85	INFERENCE	gum
+socotra-aloes	Socotrine Aloes	54.00	63.65	INFERENCE	aloes, dear
+asafoetida	Asafoetida	54.00	25.70	INFERENCE	cheap gum
+baleen	Whalebone	54.00	53.03	INFERENCE	whalebone
+jalap	Jalap	54.00	42.14	INFERENCE	purgative root
+gold-dust	Gold Dust	53.90	660.00	SOURCED	gold variant, gold = 660 https://en.wikisource.org/wiki/Page:EB1911_-_Volume_18.djvu/735
+sumac	Sumac	53.90	22.58	INFERENCE	cheap tannin
+copaiba	Copaiba	52.70	38.82	INFERENCE	gum
+alum-shale	Alum Shale	52.10	13.77	INFERENCE	raw alum ore, cheap
+sarsaparilla	Sarsaparilla	51.00	28.42	INFERENCE	cheap root
+china-root	China Root	51.00	25.70	INFERENCE	cheap root
+tobacco	Tobacco	51.00	42.14	INFERENCE	tobacco about 2s/lb
+naval-timber	Masts & Spars	51.00	13.77	INFERENCE	masts and spars, dear
+turkish-leaf	Turkish Leaf	50.60	46.59	INFERENCE	Turkish leaf
+japan-copper	Japan Copper	49.20	30.85	INFERENCE	copper about 1s/lb
+turmeric-dye	Turmeric Dye	49.20	28.42	INFERENCE	cheap yellow
+ebony	Ebony	48.00	53.03	INFERENCE	ebony, dear wood
+whale-oil	Whale & Train Oil	48.00	18.82	INFERENCE	whale oil
+brazilwood	Brazilwood	48.00	28.42	INFERENCE	wood dye
+chilean-copper	Chilean Copper	48.00	30.85	INFERENCE	copper about 1s/lb
+allspice	Allspice	48.00	38.82	INFERENCE	between pepper and cinnamon
+gamboge	Gamboge	48.00	38.82	INFERENCE	yellow gum
+mother-of-pearl	Mother-of-Pearl	48.00	110.00	INFERENCE	gem rank: shell
+kino-gum	Kino Gum	47.80	38.82	INFERENCE	gum
+alpaca-wool	Alpaca Wool	46.30	38.82	INFERENCE	camelid wool
+zedoary	Zedoary	45.00	37.02	INFERENCE	ginger relative
+grains-of-paradise	Grains of Paradise	45.00	42.14	INFERENCE	West African pepper substitute
+lac	Lac & Shellac	45.00	35.11	INFERENCE	lac and shellac
+senna	Senna	45.00	33.06	INFERENCE	laxative leaf
+logwood	Logwood	45.00	25.70	INFERENCE	cheap wood dye
+mast-pine	Mast Pine	45.00	12.10	INFERENCE	mast timber
+tin-ingots	Tin Ingots	44.60	27.10	INFERENCE	tin 72-102s/cwt, 1605-11
+dyers-broom	Dyer's Broom	44.60	18.82	INFERENCE	cheap
+kampo-herbs	Kampo Herbs	43.30	38.82	INFERENCE	mixed herbs
+sperm-oil	Sperm Oil	43.00	22.58	INFERENCE	sperm oil premium
+mules	Mules	43.00	140.00	INFERENCE	animal rank: pack animal below a horse
+zinc-spelter	Spelter	42.90	28.42	INFERENCE	spelter priced near copper
+copal	Copal	42.00	30.85	INFERENCE	resin
+gallnuts	Gallnuts	42.00	28.42	INFERENCE	tanning and dye
+kauri-timber	Kauri Spars	42.00	10.95	INFERENCE	kauri spar
+tolu-balsam	Tolu Balsam	41.60	63.65	INFERENCE	balsam, dear
+tin	Tin	40.00	27.10	INFERENCE	tin 72-102s/cwt, 1605-11
+juniper-berries	Juniper Berries	40.00	22.58	INFERENCE	cheap berry
+cassia	Cassia	40.00	30.85	INFERENCE	cheap cinnamon substitute
+star-anise	Star Anise	40.00	33.06	INFERENCE	cheap aniseed spice
+dragon-bone	Dragon Bone	38.90	53.03	INFERENCE	Chinese medicinal fossil
+saffron-dye	Saffron Dye	38.60	30.85	INFERENCE	cheap substitute for saffron
+zacatecas-silver	Zacatecas Silver	38.60	215.73	SOURCED	silver variant, 12:1 ratio https://en.wikisource.org/wiki/Page:EB1911_-_Volume_18.djvu/735
+ginger	Ginger	37.00	30.85	SOURCED	12.00d/lb London 1438-39 https://www.economics.utoronto.ca/munro5/SpicePrices15thCentToronto2.pdf
+long-pepper	Long Pepper	37.00	35.11	INFERENCE	slightly below black pepper
+lodestone	Lodestone	37.00	16.53	INFERENCE	iron-ore grade mineral
+pistachios	Pistachios	36.00	20.80	INFERENCE	dear nut
+storax	Storax	35.70	46.59	INFERENCE	gum
+sappan-java	Java Sappan	34.10	27.10	INFERENCE	wood dye
+osmund-iron	Osmund Iron	34.10	16.03	INFERENCE	premium Swedish osmund iron
+abalone-shell	Abalone Shell	34.00	34.11	INFERENCE	shell
+galangal	Galangal	34.00	33.06	INFERENCE	ginger relative
+neem	Neem	33.10	16.53	INFERENCE	cheap herb
+ochre	Ochre	32.60	33.06	INFERENCE	earth pigment, cheap
+maryland-leaf	Maryland Leaf	31.30	37.02	INFERENCE	Maryland leaf
+angora	Angora Wool	30.10	49.94	INFERENCE	rabbit hair
+weld	Weld	30.10	22.58	INFERENCE	cheap dye
+black-pepper	Black Pepper	30.00	37.05	SOURCED	18.03d/lb London 1438-39 https://www.economics.utoronto.ca/munro5/SpicePrices15thCentToronto2.pdf
+moxa	Moxa	28.90	20.80	INFERENCE	cheap herb
+tannin-bark	Tannin Bark	28.60	18.82	INFERENCE	cheap
+antimony	Antimony	28.60	30.85	INFERENCE	antimony near copper
+coca-leaf	Coca Leaf	27.40	30.85	INFERENCE	leaf
+cinnabar	Cinnabar	27.10	53.03	INFERENCE	mercury ore, dear red pigment
+marble	Marble	27.00	16.53	INFERENCE	stone
+wax	Beeswax	27.00	42.14	INFERENCE	beeswax about 2s/lb
+sassafras	Sassafras	27.00	30.85	INFERENCE	cheap wood drug
+sappanwood	Sappanwood	27.00	25.70	INFERENCE	wood dye
+angelica-root	Angelica Root	26.20	22.58	INFERENCE	cheap root
+merino-wool	Merino Wool	26.20	53.03	INFERENCE	fine wool
+copper	Copper	26.00	30.85	INFERENCE	copper about 1s/lb
+persian-tombak	Persian Tombak	25.60	37.02	INFERENCE	Persian leaf
+sulphur	Sulphur	25.50	22.58	INFERENCE	sulphur, cheap
+red-sanders	Red Sanders	25.50	28.42	INFERENCE	wood dye
+madder	Madder	24.00	28.42	INFERENCE	madder root, cheap
+kauri-gum	Kauri Gum	24.00	28.42	INFERENCE	resin
+camwood	Camwood	24.00	25.70	INFERENCE	wood dye
+cedar	Cedar Timber	24.00	7.38	INFERENCE	timber
+alum	Alum	24.00	22.58	INFERENCE	mordant, cheap
+annatto	Annatto	24.00	25.70	INFERENCE	cheap orange
+hemp	Hemp & Cordage	22.50	25.70	INFERENCE	hemp fibre
+catechu	Catechu	22.50	25.70	INFERENCE	cheap tan and dye
+woad	Woad	22.50	25.70	INFERENCE	woad, cheap
+sardines	Sardines	22.40	10.08	INFERENCE	salted/preserved fish
+hake	Hake	22.00	9.12	INFERENCE	cheap fish
+teak	Teak	21.00	7.38	INFERENCE	timber
+sponges	Sponges	21.00	38.82	INFERENCE	sponges
+safflower	Safflower	21.00	30.85	INFERENCE	cheap red
+orchil	Orchil	21.00	38.82	INFERENCE	lichen dye
+almonds	Almonds	21.00	16.53	INFERENCE	dear nut
+myrobalans	Myrobalans	21.00	28.42	INFERENCE	astringent fruit
+turmeric	Turmeric	21.00	25.70	INFERENCE	cheap rhizome
+hides	Hides	21.00	38.82	INFERENCE	raw hide about 1s8d
+flax	Flax & Sailcloth	21.00	28.42	INFERENCE	flax fibre
+cod	Cod	20.80	12.10	INFERENCE	dried and salted cod, dearer
+harakeke	New Zealand Flax	20.50	25.70	INFERENCE	New Zealand flax fibre
+capers	Capers	20.50	20.80	INFERENCE	preserved, dear
+bonito	Bonito	20.10	11.73	INFERENCE	fish
+yams	Yams	20.10	6.68	INFERENCE	staple root
+cumin	Cumin	19.50	28.42	INFERENCE	cheap seed spice
+wool-raw	Raw Wool	19.50	30.85	INFERENCE	English wool about 1s/lb
+tamarind	Tamarind	19.50	16.53	INFERENCE	preserved fruit pulp
+kola-nuts	Kola Nuts	19.50	20.80	INFERENCE	cheap stimulant nut
+mackerel	Mackerel	18.60	8.59	INFERENCE	cheap fish
+chank-shells	Chank Shells	18.00	25.70	INFERENCE	shell
+abaca	Manila Hemp	18.00	28.42	INFERENCE	Manila hemp
+henna	Henna	18.00	22.58	INFERENCE	cheap
+chillies	Chillies	18.00	22.58	INFERENCE	New World pod, cheap in Europe
+citrus	Lemons & Oranges	18.00	10.95	INFERENCE	imported fruit, dear
+cotton-raw	Raw Cotton	18.00	25.70	INFERENCE	raw cotton
+honey	Honey	18.00	20.80	INFERENCE	sweetener, dear
+cowries	Cowrie Shells	18.00	16.53	INFERENCE	shell money, cheap
+dates	Dates	18.00	13.77	INFERENCE	dried fruit, imported
+sealskins	Sealskins	18.00	42.14	INFERENCE	seal hide
+alerce-timber	Alerce Timber	17.50	5.40	INFERENCE	timber
+huon-pine	Huon Pine	17.50	6.68	INFERENCE	timber
+tuna	Tuna	16.80	12.46	INFERENCE	large fish
+tar	Tar & Pitch	16.50	9.12	INFERENCE	naval stores
+anise	Aniseed	16.50	28.42	INFERENCE	cheap seed spice
+areca-nuts	Areca Nuts	16.50	18.82	INFERENCE	cheap nut
+coriander	Coriander	16.50	24.20	INFERENCE	cheap seed spice
+figs	Figs	16.50	13.14	INFERENCE	dried fruit
+halibut	Halibut	16.40	10.95	INFERENCE	fish
+jarrah	Jarrah	16.00	6.68	INFERENCE	timber
+california-hides	California Hides	16.00	42.14	INFERENCE	cattle hide
+salmon	Salmon	15.40	13.77	INFERENCE	prized fish
+olives	Olives	15.10	13.14	INFERENCE	oil fruit
+hazelnuts	Hazelnuts	15.00	13.77	INFERENCE	nut
+sturgeon	Sturgeon	14.70	16.53	INFERENCE	prized fish
+plantains	Plantains	14.70	7.38	INFERENCE	staple fruit
+piura-cotton	Piura Cotton	14.50	25.70	INFERENCE	raw cotton
+kangaroo-skins	Kangaroo Skins	14.50	30.85	INFERENCE	skin
+goatskins	Goatskins	14.50	28.42	INFERENCE	small hide
+toquilla-straw	Toquilla Straw	13.50	25.70	INFERENCE	straw for hats
+herring	Herring	13.50	8.01	INFERENCE	cheap staple fish
+anchovies	Anchovies	13.10	15.23	INFERENCE	salted anchovy, dear
+pilchards	Pilchards	12.70	8.01	INFERENCE	cheap staple fish
+wattle-bark	Wattle Bark	12.00	18.82	INFERENCE	cheap
+iron	Iron	12.00	11.73	INFERENCE	bar iron 10-14 pounds/ton, 1600-50
+pollock	Pollock	11.20	8.01	INFERENCE	cheap fish
+hops	Hops	11.00	27.10	INFERENCE	hops about 9d/lb
+mangrove-bark	Mangrove Bark	11.00	18.82	INFERENCE	cheap
+potash	Potash	11.00	18.82	INFERENCE	cheap alkali
+lead	Lead	10.50	11.35	INFERENCE	lead about 12 pounds/ton, 1620
+cork	Cork	10.50	13.77	INFERENCE	cork bark
+rosin	Rosin & Turpentine	10.50	10.95	INFERENCE	naval stores
+betel-leaf	Betel Leaf	10.00	16.53	INFERENCE	cheap leaf
+witch-hazel-bark	Witch Hazel Bark	10.00	18.82	INFERENCE	cheap bark
+rose	Rose	10.00	38.82	INFERENCE	rose petals, distilled
+mint	Mint	10.00	20.80	INFERENCE	cheap herb
+honeybush-leaf	Honeybush Leaf	10.00	18.82	INFERENCE	cheap herb
+coir	Coir	9.50	16.53	INFERENCE	coconut fibre
+coconuts	Coconuts & Copra	9.50	9.12	INFERENCE	coconuts and copra, cheap oil food
+tallow	Tallow	9.50	18.82	INFERENCE	tallow about 4d/lb
+timber	Timber	9.50	4.29	INFERENCE	squared timber, bulk
+linseed	Linseed	9.50	18.82	INFERENCE	oilseed
+rattan	Rattan	9.00	13.77	INFERENCE	cane
+rice	Rice	8.80	12.46	INFERENCE	imported starch, above wheat
+sago	Sago	8.80	10.95	INFERENCE	starch, above wheat
+mangrove-poles	Mangrove Poles	8.80	3.58	INFERENCE	poles
+cattle	Cattle	8.00	70.00	INFERENCE	animal rank: ox about 2-3 pounds
+maize	Maize	8.00	7.70	INFERENCE	New World grain, cheap
+seaweed	Dried Seaweed	8.00	7.38	INFERENCE	cheap marine
+wheat	Wheat	8.00	8.75	SOURCED	middle wheat 392.9d per 540lb quarter, Windsor 1595-1620 https://en.wikisource.org/wiki/The_Wealth_of_Nations/Book_I/Chapter_11
+goose-feathers	Goose Feathers	8.00	12.00	INFERENCE	animal rank: cheap feather
+millet	Millet	7.40	7.04	INFERENCE	cheap grain
+live-oak	Live Oak	7.40	6.68	INFERENCE	timber
+redwood	Redwood	7.20	5.87	INFERENCE	timber
+rye	Rye	7.20	7.70	INFERENCE	below wheat
+barley	Barley	7.00	7.38	INFERENCE	below wheat
+spelt	Spelt	6.60	8.01	INFERENCE	wheat relative
+coal	Sea Coal	6.50	3.58	INFERENCE	sea coal about 15-20s/ton at London
+salt	Salt	6.50	7.04	INFERENCE	bulk salt about 10-15s/quarter
+ramie	Ramie	6.00	20.80	INFERENCE	cheap fibre
+douglas-fir	Douglas Fir	6.00	4.89	INFERENCE	timber
+pine-pitch	Pine Pitch	6.00	9.12	INFERENCE	naval stores
+oats	Oats	6.00	6.82	INFERENCE	below barley
+memel-fir	Memel Fir	6.00	4.89	INFERENCE	timber
+bark	Bark	6.00	13.77	INFERENCE	cheap fibre and bark
+clay	Clay	6.00	2.62	INFERENCE	common earth, near-free
+feldspar	Feldspar	6.00	3.58	INFERENCE	cheap mineral
+gypsum	Gypsum	6.00	3.58	INFERENCE	cheap mineral
+lime	Lime	6.00	5.40	INFERENCE	burnt lime, cheap
+nipa	Nipa Palm	6.00	13.77	INFERENCE	palm fibre
+palm-leaf	Palm Leaf	6.00	13.77	INFERENCE	palm fibre
+pandanus	Pandanus	6.00	13.77	INFERENCE	palm fibre
+quartz	Quartz	6.00	4.89	INFERENCE	cheap mineral
+raffia	Raffia	6.00	13.77	INFERENCE	palm fibre
+sand	Sand	6.00	1.73	INFERENCE	common earth, near-free
+stone	Stone	6.00	3.24	INFERENCE	quarry stone, cheap
+lignum-vitae	Lignum Vitae	5.90	8.01	INFERENCE	dense timber
+kumara	Kumara	5.80	8.01	INFERENCE	sweet potato
+balsa-wood	Balsa Wood	5.40	3.58	INFERENCE	very light timber
+brea	Brea	5.40	8.01	INFERENCE	tar and pitch
+teff	Teff	5.30	8.01	INFERENCE	millet relative
+bamboo	Bamboo	5.00	10.08	INFERENCE	cheap cane
+milk	Milk	5.00	6.29	INFERENCE	perishable, cheap
+quinoa	Quinoa	4.60	9.12	INFERENCE	Andean grain
+stockholm-tar	Stockholm Tar	4.60	9.12	INFERENCE	naval stores
+eggs	Eggs	4.50	20.80	INFERENCE	per lb, about 8 eggs
+chuno	Chuño	4.50	9.62	INFERENCE	freeze-dried potato, stored
+coco-fibre	Coco Fibre	4.30	16.53	INFERENCE	fibre
+araucaria-nuts	Araucaria Nuts	4.20	9.12	INFERENCE	local nut
+shrimp	Shrimp	4.00	12.10	INFERENCE	shellfish
+palm-fruit	Palm Fruit	4.00	7.38	INFERENCE	cheap fruit
+soybean	Soybean	4.00	7.38	INFERENCE	cheap pulse
+palm-sap	Palm Sap	4.00	5.87	INFERENCE	cheap sap
+squid	Squid	4.00	9.62	INFERENCE	cheap catch
+pear	Pear	4.00	7.04	INFERENCE	cheap fruit
+tea-leaf	Tea Leaf	4.00	265.99	SOURCED	London tea 6-10 pounds/lb c.1660, low end https://archive.org/stream/romanceofmodernc00newluoft/romanceofmodernc00newluoft_djvu.txt
+sugar-cane	Sugar Cane	4.00	7.38	INFERENCE	raw cane at source
+riga-mast	Riga Mast	4.00	12.10	INFERENCE	Riga mast premium
+greenheart	Greenheart	4.00	6.68	INFERENCE	timber
+plum	Plum	4.00	7.38	INFERENCE	cheap fruit
+cabbage	Cabbage	4.00	5.87	INFERENCE	cheapest vegetable
+cacao-bean	Cacao Bean	4.00	72.44	INFERENCE	cacao about 6-8s/lb
+cassava-root	Cassava Root	4.00	5.87	INFERENCE	staple root
+sea-cucumber	Sea Cucumber	4.00	37.02	INFERENCE	trepang, high China demand
+coffee-bean	Coffee Bean	4.00	225.74	INFERENCE	coffee 4-5 guineas/lb in the 1650s, cheaper later
+eel	Eel	4.00	12.10	INFERENCE	fish
+sesame	Sesame	4.00	13.77	INFERENCE	oilseed
+grapes	Grapes	4.00	8.59	INFERENCE	fruit
+shark	Shark	4.00	10.08	INFERENCE	fish
+sorghum	Sorghum	4.00	7.04	INFERENCE	cheap grain
+shea-nut	Shea Nut	4.00	7.38	INFERENCE	oil nut, cheap
+lychee	Lychee	4.00	13.77	INFERENCE	prized fruit
+abalone	Abalone	4.00	15.23	INFERENCE	shellfish, prized
+agave	Agave	4.00	5.87	INFERENCE	cheap plant
+apple	Apple	4.00	6.68	INFERENCE	cheap fruit
+buckwheat	Buckwheat	2.80	7.38	INFERENCE	cheap grain
+norway-spruce	Norway Spruce	2.80	4.29	INFERENCE	timber
+gutta-percha	Gutta-percha	2.50	22.58	INFERENCE	latex
+fresh-water	Fresh Water	0.80	1.00	INFERENCE	free
