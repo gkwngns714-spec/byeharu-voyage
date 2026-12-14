@@ -46,7 +46,7 @@ export const QUEST_FACES: Readonly<Record<string, QuestFace>> = {
   trading2: { to: '/command', ring: 'goal-card' },
   // 11 (0574): the plan's Repeat press when the plan is open, else the press that opens it
   repeat_route: { to: '/city', ring: ['week-repeat', 'hq-route-plan'] },
-  // 12 (0574): the card's last-week figures (planned against earned) once the week has turned, else the card
+  // 12 (0574, 0576): the week-end card (last week's planned against earned: shown once the week has turned, until she closes it), else the card
   week_end: { to: '/city', ring: ['hq-route-last', 'hq-route'] },
   // goal: a second fleet bought on Fleets
   fleet2: { to: '/fleets', ring: 'fleet-new-buy' },

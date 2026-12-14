@@ -7,6 +7,8 @@ import { ready, reachable, settled } from './appReady.fixture'
 // pressing it moves nothing above it (the press law). One priority function (buysell/stripOrder.ts) decides which strip stands.
 
 test('the priority: an event first, then the first voyage, then the goal; the rest go behind More', () => {
+  expect(stripOrder(false, true, true)).toEqual({ first: 'news', rest: ['voyage', 'goal'] })
+  expect(stripOrder(true, false, true)).toEqual({ first: 'event', rest: ['news', 'goal'] })
   expect(stripOrder(true, true)).toEqual({ first: 'event', rest: ['voyage', 'goal'] })
   expect(stripOrder(true, false)).toEqual({ first: 'event', rest: ['goal'] })
   expect(stripOrder(false, true)).toEqual({ first: 'voyage', rest: ['goal'] })

@@ -13,6 +13,7 @@ export const weekDict = defineDict({
     earned: 'Earned',
     lastWeek: 'Last week',
     newWeek: 'New prices',
+    news: 'This week',
     repeat: 'Repeat',
     repeatOn: 'Repeat on',
     tap: 'Tap a city',
