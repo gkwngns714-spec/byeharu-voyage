@@ -3,7 +3,7 @@ import { Button, DetailPage, Field, Note, Paper, TextArea } from '../components/
 import { cmdReportProblem, type Refusal } from '../lib/rpc'
 import { useT } from '../lib/i18n'
 
-// REPORT A PROBLEM (0575): the one short form, for a signed-in captain (Account) and for anyone at the sign-in screen. The server keeps the
+// REPORT A PROBLEM (0577): the one short form, for a signed-in captain (Account) and for anyone at the sign-in screen. The server keeps the
 // report and judges it (length, email, the rate limit); this prints its answer. Signed out, a name and an email are asked for (optional): they
 // are the only way to answer. Signed in, the account is already known.
 

@@ -4815,7 +4815,7 @@ export interface CompanyRenamed {
   rename_free: boolean
 }
 
-/** 0575: `cmd.report_problem`. Refusals: E_REPORT_EMPTY, E_REPORT_LONG, E_REPORT_EMAIL, E_REPORT_SLOW (the rate limit). */
+/** 0577: `cmd.report_problem`. Refusals: E_REPORT_EMPTY, E_REPORT_LONG, E_REPORT_EMAIL, E_REPORT_SLOW (the rate limit). */
 export interface ProblemReported {
   ok: true
 }

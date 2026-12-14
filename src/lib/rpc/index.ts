@@ -1461,7 +1461,7 @@ export function cmdRenameCompany(name: string): Promise<RpcResult<CompanyRenamed
   return call<CompanyRenamed>('cmdRenameCompany', [name])
 }
 
-/** Report a problem (0575), signed in or out: the text, and an optional name and email. The rate limit and the words of a refusal are the server's. */
+/** Report a problem (0577), signed in or out: the text, and an optional name and email. The rate limit and the words of a refusal are the server's. */
 export function cmdReportProblem(text: string, name: string | null, email: string | null): Promise<RpcResult<ProblemReported>> {
   return call<ProblemReported>('cmdReportProblem', [text, name, email])
 }

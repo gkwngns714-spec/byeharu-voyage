@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, PHONE } from './appReady.fixture'
 
-// REPORT A PROBLEM AND THE PASSWORD (0575, owner 2026-12-14). Account holds the report form and the Change password press; the sign-in
+// REPORT A PROBLEM AND THE PASSWORD (0577, owner 2026-12-14). Account holds the report form and the Change password press; the sign-in
 // screen holds the same form (signed out: with a name and an email) and says a forgotten password is reported there. The served build is a
 // LOCAL world (no session), so a captain is signed in through `window.__BV_AUTH_FIXTURE__` (store/authStore.ts); the report goes to the
 // local server's own door, `cmd.report_problem`. Measured at a phone and a desk: nothing runs off the glass.

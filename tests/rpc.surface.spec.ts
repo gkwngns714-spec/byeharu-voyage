@@ -1651,7 +1651,7 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // argument, no player id; each step's done read from what she did. A READ. And cmd.hide_quests(hidden), her one flag. Asked by
       // live/useQuests.ts for the quest bar and the Menu's Quests press.
       'worldQuests', 'cmdHideQuests',
-      // Pin moved deliberately 2026-12-14 with migration 0575 (a player reports a problem): cmd.report_problem(text, name, email), no player id;
+      // Pin moved deliberately 2026-12-14 with migration 0577 (a player reports a problem): cmd.report_problem(text, name, email), no player id;
       // signed in or out (the one door anon may execute). Asked by live/ReportProblem.tsx (Account, and the sign-in screen).
       'cmdReportProblem',
       // Pin moved deliberately 2026-12-08 with migration 0569 (a new company sails with her first cargo): world.first_cargo() - no argument,

@@ -225,7 +225,7 @@ begin
             from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname in ('public', 'world', 'cmd', 'voyage')
              and p.prosecdef and p.provolatile = 'v'
-             -- 0575: the ONE door anon may execute (the sign-in screen's report); it is proved below, not swept
+             -- 0577: the ONE door anon may execute (the sign-in screen's report); it is proved below, not swept
              and p.oid is distinct from to_regprocedure('cmd.report_problem(text,text,text)')
              and p.prorettype <> 'trigger'::regtype) s;
   if array_length(v_calls, 1) < 25 then
@@ -266,7 +266,7 @@ begin
       raise;
     end;
   end loop;
-  -- 0575: THE ONE ANON DOOR answers anon (the sign-in screen's report; refused on its own terms, nothing written), and it is the only one.
+  -- 0577: THE ONE ANON DOOR answers anon (the sign-in screen's report; refused on its own terms, nothing written), and it is the only one.
   if to_regprocedure('cmd.report_problem(text,text,text)') is not null then
     begin
       execute 'set local role anon';

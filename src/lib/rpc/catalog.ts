@@ -510,7 +510,7 @@ const TABLE = {
   // 0571 (owner rows 412 s5 / 413 R1b): the guided first week, each step's done read from what she did (no progress kept), and her one
   // flag (hide it in Menu, bring it back). Asked by live/useQuests.ts alone.
   worldQuests: { schema: 'world', fn: 'quests', args: [] },
-  // 0575: a player reports a problem, signed in or out (the sign-in screen). Not a change to the game's world: nothing to drop.
+  // 0577: a player reports a problem, signed in or out (the sign-in screen). Not a change to the game's world: nothing to drop.
   cmdReportProblem: {
     schema: 'cmd',
     fn: 'report_problem',
