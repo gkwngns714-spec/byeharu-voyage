@@ -53,6 +53,11 @@ const ALLOW: Record<string, { n: number; why: string }> = {
     n: 1,
     why: 'the loading step in hand ("Opening the world"): a status line, not a name',
   },
+  // (2026-12-14, the reward strip: a level's name and a good's word are printed whole; only what a level opened, the strip's second line, is cut)
+  'src/app/RewardStrip.tsx': {
+    n: 1,
+    why: 'what a level opened ("Ships a fleet +1 · +20 Reputation"): a phrase in the reward strip\'s fixed-height line, never a name',
+  },
   // (2026-12-11, #983 the quest bar: its one line stands in a fixed 44-px strip that may never grow, or a press would move the page)
   'src/app/QuestBar.tsx': {
     n: 2,
