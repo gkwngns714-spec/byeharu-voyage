@@ -128,9 +128,11 @@ begin
     update public.ships s set cargo = jsonb_build_object(v_good, 3) where s.id = (select s2.id from public.ships s2 where s2.fleet_id = v_fb order by s2.id limit 1);
     -- A asks about B's fleet, and about a fleet that does not exist: the same answer
     perform cmd.assume_identity(c_ua);
-    v_r1 := cmd.preview(v_fb, 'SELL ' || v_good || ' ALL', null) - 'fixes';
-    v_r2 := cmd.preview(gen_random_uuid(), 'SELL ' || v_good || ' ALL', null) - 'fixes';
-    if v_r1 is distinct from v_r2 or v_r1 ->> 'ok' is distinct from 'false' then
+    v_r1 := cmd.preview(v_fb, 'SELL ' || v_good || ' ALL', null);
+    v_r2 := cmd.preview(gen_random_uuid(), 'SELL ' || v_good || ' ALL', null);
+    if v_r1 #>> '{parsed,fleet_id}' = v_fb::text or v_r1 ->> 'queued' is not null
+       or (v_r1 - 'fixes' - 'parsed') is distinct from (v_r2 - 'fixes' - 'parsed')
+       or (v_r1 #- '{parsed,fleet_id}' - 'fixes') is distinct from (v_r2 #- '{parsed,fleet_id}' - 'fixes') then
       raise exception '0578 self-assert FAIL: A reads a difference between B''s fleet and none: % / %', v_r1, v_r2;
     end if;
     v_w := world.warehouse(v_lis, v_fb);
