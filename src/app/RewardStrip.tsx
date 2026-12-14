@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Icon, glassBesideRailClass, masteredTone } from '../components/ui'
+import { Icon, KEEP_WORDS_CLASS, glassBesideRailClass, masteredTone } from '../components/ui'
 import { formatInt } from '../lib/format'
 import { str } from '../lib/json'
 import { useLocale, useT } from '../lib/i18n'
@@ -97,7 +97,7 @@ function LevelItem({ line }: { line: LevelLine }) {
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="flex items-baseline gap-1.5">
-          <span className="truncate text-t-label text-ink">{name}</span>
+          <span className={`${KEEP_WORDS_CLASS} text-t-label text-ink`}>{name}</span>
           <span className="text-t-card font-semibold tabular-nums text-accent" data-testid="level-up-level">
             {formatInt(line.level)}
           </span>
@@ -117,7 +117,7 @@ function MasteryItem({ m }: { m: MasterySale }) {
   return (
     <div className="flex min-w-0 items-center gap-2" data-testid="mastery-toast" data-good={m.good} data-level={m.level}>
       <MasteryUpChip m={m} className="text-t-label" />
-      <span className={`truncate text-t-label ${masteredTone(m.next === null, 'text-ink')}`}>{goodWordOf(m.good)}</span>
+      <span className={`${KEEP_WORDS_CLASS} text-t-label ${masteredTone(m.next === null, 'text-ink')}`}>{goodWordOf(m.good)}</span>
     </div>
   )
 }
