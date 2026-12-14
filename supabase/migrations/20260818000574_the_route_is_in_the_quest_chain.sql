@@ -26,12 +26,12 @@
 -- NOT CHANGED: any other function, knob, grant, table or column. cmd.hide_quests, players.quests_off_at: as they were.
 -- LOAD: one more statement over her own orders by (fleet_id, seq) via her fleets (a few hundred rows for a human company; NPC orders
 --   are not read). Asked by the client when the game opens, when one of her fleets acts and after a press; NEVER ON THE BEAT.
--- THE HUNKS (public.quest_chain 3, world.quests 2; each once in the live body, each reverses to its pre-image).
+-- THE HUNKS (public.quest_chain 3, world.quests 3; each once in the live body, each reverses to its pre-image).
 -- ROWS: none written at rest. budget: none (no table, no job, no cron, no index, no fillfactor or autovacuum setting). retention: none.
 -- LOCKS: CREATE OR REPLACE x2 (lock_timeout 5 s). TIME: a second (the probe). BUDGET: statement_timeout 60 s; fails above 45 s.
 -- THIS NEEDS A db push BEFORE ITS CLIENT IS MERGED: the client's step table names the three ids; an old server serves ten steps and
 --   the client shows those, and a new server with an old client leaves the three out of the bar (the table is the client's own filter).
--- ROLLBACK (forward): a migration reversing the five hunks. Nothing else depends on them.
+-- ROLLBACK (forward): a migration reversing the six hunks. Nothing else depends on them.
 -- SELF-ASSERT: the hunks once and reversing; no other function or knob moved; the grants, volatility and owner of both bodies
 --   unchanged. THE PROBE (rolled back): a new company reads 13 steps in order with only found done; one sailing alone ticks nothing; a
 --   plan of two sailings ticks plan_route and not repeat_route nor week_end; the same plan again ticks repeat_route (a plan to other
@@ -139,7 +139,10 @@ $h$  -- 0574: HER ROUTE PLANS, read from her orders (they persist; the lines of 
     'found',    true,
     'plan_route',   v_plan is not null,
     'repeat_route', v_repeat,
-    'week_end',     v_plan is not null and public.week_start(now()) > public.week_start(v_plan),$h$);
+    'week_end',     v_plan is not null and public.week_start(now()) > public.week_start(v_plan),$h$),
+  ('world.quests()', 3,
+$h$coalesce((select n.fact from c n where n.ord > c.ord and n.kind <> 'look' order by n.ord limit 1), false)$h$,
+$h$coalesce((select bool_or(n.fact) from c n where n.ord > c.ord and n.kind <> 'look'), false)$h$);
 
   for x in select distinct h.fn from hunks_0574 h loop
     v_pre := (select p.def from pre_0574 p where p.fn = x.fn);
@@ -235,6 +238,14 @@ $h$  -- 0574: HER ROUTE PLANS, read from her orders (they persist; the lines of 
       raise exception '0574 self-assert FAIL: a route plan made a week ago does not tick week_end: %', v_r;
     end if;
 
+    -- (e2) a look step is done once ANY later act step is: a sale with no buy of her own ticks both look steps, not buy
+    perform public.emit_event(v_a, 'SOLD', '{"probe": "0574"}'::jsonb);
+    v_r := world.quests();
+    if not (select bool_and((s->>'done')::boolean) from jsonb_array_elements(v_r->'steps') s where s->>'id' in ('look_port', 'prices'))
+       or (select (s->>'done')::boolean from jsonb_array_elements(v_r->'steps') s where s->>'id' = 'buy') then
+      raise exception '0574 self-assert FAIL: a sale does not tick the look steps (or ticks buy): %', v_r;
+    end if;
+
     -- (f) hidden reads no step; a stranger reads none of hers
     perform cmd.hide_quests(true);
     if jsonb_array_length(world.quests()->'steps') <> 0 then
@@ -274,7 +285,7 @@ $h$  -- 0574: HER ROUTE PLANS, read from her orders (they persist; the lines of 
   if clock_timestamp() - v_t0 > interval '45 seconds' then
     raise exception '0574 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0574 self-assert ok: THE ROUTE IS IN THE QUEST CHAIN. Five hunks once and reversing (public.quest_chain 3, world.quests 2); no other function, grant or knob moved. Probe: %. % ms.',
+  raise notice '0574 self-assert ok: THE ROUTE IS IN THE QUEST CHAIN. Six hunks once and reversing (public.quest_chain 3, world.quests 3); no other function, grant or knob moved. Probe: %. % ms.',
     v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0574;
   drop table pre_0574;
