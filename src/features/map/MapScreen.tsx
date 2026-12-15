@@ -163,7 +163,8 @@ export function MapScreen() {
   // up — the one seam a screen has into the cadence, never a clock of its own.
   const traffic = useWorld((s) => s.traffic)
   const wantTraffic = useWorld((s) => s.wantTraffic)
-  useEffect(() => wantTraffic(), [wantTraffic])
+  // other players' ships: hidden by the launch list, the roster is never asked (B1)
+  useEffect(() => (shown('otherShips') ? wantTraffic() : undefined), [wantTraffic])
 
   // THE LOADING METER (owner row 255, 2026-10-31: *"when reloading, for example opening the city,
   // or loading the map, show percentage of its loading time"*) — the city's meter, composed here
@@ -179,7 +180,7 @@ export function MapScreen() {
   const boot = useWorld((s) => s.boot)
   const asked = useWorld((s) => s.trafficWanted > 0)
   const world = worldLoadSteps(t, boot)
-  const ships = { id: 'ships', label: t('map.loadShips'), done: traffic !== null }
+  const ships = { id: 'ships', label: t('map.loadShips'), done: traffic !== null || !shown('otherShips') }
   const steps = asked || world.some((s) => !s.done) ? [...world, ships] : world
 
   // The arrival card waits for this (app/mapReady.ts): the chart is up and every step of the meter is done. A LAYOUT effect, so a card never
@@ -351,7 +352,7 @@ function Chart({
   const seas = useSeaRows()
   // THE MAP'S FILTER (src/chart/regionsFilter.ts): off, Regions or Seas, one at a time. Seas asks the zone raster (once a session).
   const layer = useMapLayer()
-  const seasOn = layer === 'seas'
+  const seasOn = layer === 'seas' && shown('codex')
   const seaCells = useSeaZoneCells(seasOn)
   const locale = useLocale()
   // a press on the water while Seas is on: the zone under it (set below, once the raster is in hand)
@@ -494,7 +495,7 @@ function Chart({
   const portsByCode = useMemo(() => new Map(allPorts.map((p) => [p.code, p])), [allPorts])
   // THE BATTLES BEING FOUGHT (0364, owner row 321): each is a red ring round its fleets (src/chart/fightRings.ts),
   // and a press on a ring opens the fight (src/live/FightSheet.tsx). Asked only while this screen is mounted.
-  const fightCards = useFights()
+  const fightCards = useFights(shown('combat'))
   const fights = useMemo(() => mapFightsOf(fightCards), [fightCards])
   // 0469: THE WORLD EVENTS (a famine, a festival, a blockade): a ring round each harbour, at the harbour's place on this shore.
   const worldEvents = useWorldEvents()
@@ -732,7 +733,7 @@ function Chart({
   const [viaHarbour, setViaHarbour] = useState<{ id: string; code: string; fleet: string } | null>(null)
   const harbourId = placePortId ?? (merchantId !== null && viaHarbour?.fleet === merchantId ? viaHarbour.id : null)
   const harbourCode = placePortCode ?? (merchantId !== null && viaHarbour?.fleet === merchantId ? viaHarbour.code : null)
-  const merchantsHere = useMerchantsHere(harbourId)
+  const merchantsHere = useMerchantsHere(shown('otherShips') ? harbourId : null)
   // EVERY merchant the harbour concerns goes to the tray, unfiltered (owner, 2026-10-14: *"i press
   // a city and i see no ship info"* — a filter to the ones lying here left almost every city blank
   // once 0116 cut a rest to two minutes). The tray groups them (src/live/merchantGroups.ts).
@@ -903,7 +904,7 @@ function Chart({
           findAriaLabel={t('map.findFleets')}
           findTestId="map-find"
           testId="map-view-controls"
-          seas
+          seas={shown('codex')}
           race={race !== null}
           prices={mapPin !== null}
         />

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { worldWorldEvents, type WorldEvent } from '../lib/rpc'
 import { instantMs } from '../lib/format'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE WORLD EVENTS (0469) — `world.world_events()`, ONE read for every screen that shows them (the Trade line, the quay, the map).
@@ -81,6 +82,8 @@ const on = () => useWorldEventsStore.getState().on
 /** The events running or announced (empty while dark), asked while the calling screen is mounted. */
 export function useWorldEvents(): readonly WorldEvent[] {
   useEffect(() => {
+    // THE LAUNCH LIST FIRST (B1): hidden events are never read
+    if (!shown('events')) return
     users += 1
     if (users === 1) void ask()
     return () => {
@@ -91,5 +94,6 @@ export function useWorldEvents(): readonly WorldEvent[] {
       }
     }
   }, [])
-  return useWorldEventsStore((s) => s.events)
+  const served = useWorldEventsStore((s) => s.events)
+  return shown('events') ? served : NO_EVENTS
 }

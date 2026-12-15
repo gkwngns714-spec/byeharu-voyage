@@ -8,6 +8,7 @@ import { litAway, useAwayReport } from '../../../live/useAwayReport'
 import { useServedRead } from '../../../live/useServedRead'
 import { litWorkers, useWorkersRead } from '../../../live/useWorkers'
 import { portNameOf, useWorld } from '../../../live/worldStore'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE ADAPTER FROM THE SERVED WORKER LIST TO HQ'S ROWS (docs/design/hq-corp-2026-11-24.md A2, C1; 0496)
@@ -306,7 +307,7 @@ export function rateWords(r: WorkerRates | null, t: (key: TKey, vars?: Record<st
 /** The Land's names for HQ (world.land of Mining, the read the Land tab keeps): lit for her company, else null. world.workers and
  *  world.actions serve a land's CODE; its name is this catalogue's. */
 export function useCorpLand(): { land: LitLand | null; loading: boolean } {
-  const read = useServedRead<LandView>('land:mining', () => worldLand('mining'), { name: 'worldLand', keep: true })
+  const read = useServedRead<LandView>(shown('land') ? 'land:mining' : null, () => worldLand('mining'), { name: 'worldLand', keep: true })
   const v = read.view
   return { land: v && v.enabled && v.company ? v : null, loading: read.loading }
 }

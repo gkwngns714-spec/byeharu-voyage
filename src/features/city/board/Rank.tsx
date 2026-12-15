@@ -4,6 +4,7 @@ import { properName, useLocale, useT } from '../../../lib/i18n'
 import { worldLevels, type LevelsView } from '../../../lib/rpc'
 import { levelName, nextOpening } from '../../../live/levelWords'
 import { useServedRead } from '../../../live/useServedRead'
+import { shown } from '../../../app/launchList'
 
 // HER RANK, ON HQ'S DESK (docs/design/hq-corp-2026-11-24.md B5; 2026-12-03, the port's desk: no box, a thick brass bar):
 //   RANK        the Title (`world.levels().title`, the one reader of public.title_level): its name in the name face, its step of the
@@ -20,7 +21,7 @@ export function Rank({ className = '' }: { className?: string }) {
   const t = useT()
   const locale = useLocale()
   // the levels read every levels reader shares (the goal card's, the You page's: one cached read)
-  const read = useServedRead<LevelsView>('levels', () => worldLevels(), { name: 'worldLevels' })
+  const read = useServedRead<LevelsView>(shown('levels') ? 'levels' : null, () => worldLevels(), { name: 'worldLevels' })
   const v: Lit | null = read.view && read.view.company ? read.view : null
   const title = v?.title ?? null
   const next = title?.next ?? null

@@ -9,6 +9,7 @@ import { levelName, levelOpens } from '../live/levelWords'
 import { saleMasteryOf } from '../live/goodsMastery'
 import { MasteryUpChip } from '../live/MasteryUp'
 import { useServedRead } from '../live/useServedRead'
+import { shown } from './launchList'
 import { goodWordOf, useWorld } from '../live/worldStore'
 import { useArrivalShown } from './arrivalShown'
 import { levelLines, type LevelLine } from './levelLines'
@@ -82,7 +83,7 @@ export function RewardStrip() {
 function LevelItem({ line }: { line: LevelLine }) {
   const t = useT()
   const locale = useLocale()
-  const read = useServedRead<LevelsView>('levels', () => worldLevels(), { name: 'worldLevels' })
+  const read = useServedRead<LevelsView>(shown('levels') ? 'levels' : null, () => worldLevels(), { name: 'worldLevels' })
   const v = read.view
   const skill = v && v.company ? (v.level_skills.skills.find((s) => s.code === line.track) ?? null) : null
   const name = levelName(locale, line.track, skill?.word)

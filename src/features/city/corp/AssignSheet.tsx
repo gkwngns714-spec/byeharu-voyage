@@ -72,7 +72,7 @@ const stepBack = () => window.history.back()
 export function AssignSheet({ ask, onClose }: { ask: AssignAsk; onClose: () => void }) {
   const t = useT()
   const fleet = useWorld((s) => s.fleets.find((f) => f.id === ask.worker) ?? null)
-  const landLit = useWorld((s) => s.snapshot?.config.land_enabled === true)
+  const landLit = useWorld((s) => shown('land') && s.snapshot?.config.land_enabled === true)
   const { names, rows } = useWorkers()
   // THE ONE READ OF THE SHEET, asked once when it opens
   const read = useActionsRead(servedId(ask.worker))

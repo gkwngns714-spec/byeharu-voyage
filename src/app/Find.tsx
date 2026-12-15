@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { goTo, useGoTo } from '../chart'
+import { goTo, inOpenSquares, useGoTo } from '../chart'
 import { Crate, DetailPage, Field, Icon, KEEP_WORDS_CLASS, MARK_PLATE_CLASS, PRESS_ROW_CLASS, SHEET_COLUMN_CLASS, categoryLabel, type IconName } from '../components/ui'
 import { fleetCargoByCode, whereabouts, whereLine } from '../domain/fleet'
 import { useCommandDraft } from '../domain/order'
 import { useT } from '../lib/i18n'
+import { useMapSquares } from '../live/useMapSquares'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { useDeskGood } from '../store/deskGood'
 import { findIn } from './findModel'
@@ -49,7 +50,12 @@ function FindPage() {
   const markets = useWorld((s) => s.markets)
   const handId = useCommandDraft((s) => s.fleetId)
 
-  const cities = useMemo(() => (ports ?? []).filter((p) => p.kind !== 'SEA_PLACE').map((p) => ({ key: p.code, name: p.name, sea: p.sea })), [ports])
+  // THE SEARCH LISTS OPEN SQUARES ONLY (B1): a city in a closed square is not named, as the chart does not draw it
+  const { squares } = useMapSquares()
+  const cities = useMemo(
+    () => inOpenSquares((ports ?? []).filter((p) => p.kind !== 'SEA_PLACE'), squares).map((p) => ({ key: p.code, name: p.name, sea: p.sea })),
+    [ports, squares],
+  )
   // the names as the store holds them (already in her language)
   const wares = useMemo(() => (goods ?? []).map((g) => ({ key: g.code, name: goodByCode[g.code]?.name ?? g.name, category: g.category })), [goods, goodByCode])
   const hers = useMemo(() => fleets.map((f) => ({ key: f.id, name: f.name, fleet: f })), [fleets])

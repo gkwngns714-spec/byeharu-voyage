@@ -4,6 +4,7 @@ import { cmdSeaChoose, worldSeaChoices, type Refusal, type SeaChoicesView } from
 import { askNeeds } from './useNeeds'
 import { useServedRead, type ServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // CHOICES AT SEA (0486, docs/design/roadmap-2026-11-23.md slice 16) — world.sea_choices(): her open choices (a storm, a wreck or a strange
@@ -61,7 +62,8 @@ export function litSea(v: SeaChoicesView | null): Extract<SeaChoicesView, { comp
 }
 
 export function useSeaChoices(): ServedRead<SeaChoicesView> {
-  const company = useWorld((s) => s.player?.id ?? null)
+  // THE LAUNCH LIST FIRST (B1): hidden sea orders are never read, nor re-asked each minute
+  const company = useWorld((s) => (shown('seaOrders') ? (s.player?.id ?? null) : null))
   const fleets = useWorld((s) => s.fleets)
   const edits = useSeaPicks((s) => s.edits)
   // a trip under way is asked again each minute (its event is shown a quarter of the way out); otherwise only when a fleet acts

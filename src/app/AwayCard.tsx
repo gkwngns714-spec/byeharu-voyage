@@ -14,6 +14,7 @@ import { portNameOf, useWorld } from '../live/worldStore'
 import { ShipPicture } from '../live/ShipPicture'
 import { hqHref, openHq } from './hqPlace'
 import { goOf, takeGo } from './needGo'
+import { shown } from './launchList'
 
 // WHILE YOU WERE AWAY (2026-11-16, the content plan's slice B; docs/design/content-plan-2026-11.md §5.3 no. 2). The route
 // trades by itself, and when she came back nothing said what it did. One card says it, once, on her return.
@@ -141,7 +142,7 @@ export function AwayCard() {
         const { ducats, routes } = s
         // a return with nothing to report still stands as a card while something needs her (its lines are the needs read's)
         const bare = (): AwayReport => ({ since: then?.at ?? now, routes: [], land: null, money: null })
-        if (then && now - then.at >= AWAY_MS && s.snapshot?.config.land_enabled === true) {
+        if (then && now - then.at >= AWAY_MS && shown('land') && s.snapshot?.config.land_enabled === true) {
           // the land is lit: its line comes from the Land tab's read, asked once for this return
           void worldLand('mining').then((r) => found(s, awayReport(then, now, ducats, routes, r.ok ? awayLand(r.value) : null) ?? bare(), now))
         } else if (then && now - then.at >= AWAY_MS) {

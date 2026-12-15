@@ -9,6 +9,7 @@ import { useT } from '../../lib/i18n'
 import type { SnapshotPort } from '../../lib/rpc'
 import { usePortMarket } from '../../live/usePortMarket'
 import { useTownHall } from '../../live/useTownHall'
+import { shown } from '../../app/launchList'
 import { useWorld } from '../../live/worldStore'
 import { useWorkers, workerAsk } from './corp/workerRows'
 import { PLACE_WORD } from './placeWords'
@@ -68,7 +69,8 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
   const ask = useHqPlace((s) => s.ask)
   const open = ask ? askKey(ask) : null
   const { rows, ready } = useWorkers()
-  const hall = useTownHall(port.id).view?.view ?? null
+  // THE LAUNCH LIST FIRST (B1): the Town hall's plate and its read are `townHall`
+  const hall = useTownHall(shown('townHall') ? port.id : null).view?.view ?? null
   const market = usePortMarket(port.kind === 'HARBOUR' ? port.id : null).market
 
   // THE PLATES' FIGURES: each a served fact already read for this page
@@ -86,7 +88,7 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
     port: { n: `${formatInt(docked.length)} / ${formatInt(fleets.length)}`, unit: t('city.plateFleets') },
     inn: { n: formatInt(crew), unit: t('city.plateCrew', { count: crew }) },
   }
-  const doors: PortDoor[] = DOORS.map((d) => {
+  const doors: PortDoor[] = DOORS.filter((d) => d.id !== 'hall' || shown('townHall')).map((d) => {
     const a: HqAsk = { sheet: 'place', place: d.id, port: port.code }
     const on = open === askKey(a)
     return {

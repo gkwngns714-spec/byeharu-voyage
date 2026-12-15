@@ -13,6 +13,7 @@ import { properName, useLocale, useT } from '../../lib/i18n'
 import { RenameCompany } from './RenameCompany'
 import { RestartCompany } from './RestartCompany'
 import { SignOutPress } from '../../app/SignOutPress'
+import { shown } from '../../app/launchList'
 import { ChangePassword } from './ChangePassword'
 import { ReportProblem } from '../../live/ReportProblem'
 
@@ -67,9 +68,11 @@ export function ProfileScreen() {
         }
         side={
           <>
-            <DeskBlock title={t('common.language')} data-testid="profile-language">
-              <LanguageSwitch className="w-fit" />
-            </DeskBlock>
+            {shown('language') && (
+              <DeskBlock title={t('common.language')} data-testid="profile-language">
+                <LanguageSwitch className="w-fit" />
+              </DeskBlock>
+            )}
 
             <NotifySwitch />
 
