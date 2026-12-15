@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
+import { knownBrowser } from '../../store/knownBrowser'
 import { Button, Field, HarbourScene, LanguageSwitch, Note, Paper, useWide } from '../../components/ui'
 import { HOME_TAB } from '../../app/navTabs'
 import { useT } from '../../lib/i18n'
@@ -8,7 +9,7 @@ import { ReportProblemPress } from '../../live/ReportProblem'
 
 // THE FRONT OF THE GAME (2026-12-04, the renewal's direction B: "the port is a place"). The first thing anyone sees is a place:
 // a harbour at dawn with a fleet at anchor, the game's name over it, and ONE paper lying on it with the one act (sign in, or
-// create the account) on its one brass button. One form, two modes; the auth store does the work and this file only draws.
+// create the account) on its one brass button. A new visitor's opens on Create account, a returning one's on Sign in. One form, two modes; the auth store does the work and this file only draws.
 
 type Mode = 'signin' | 'signup'
 
@@ -20,7 +21,7 @@ const DAWN = 6
 export function AuthPage() {
   const t = useT()
   const wide = useWide()
-  const [mode, setMode] = useState<Mode>('signin')
+  const [mode, setMode] = useState<Mode>(() => (knownBrowser() ? 'signin' : 'signup'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)

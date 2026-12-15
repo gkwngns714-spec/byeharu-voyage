@@ -58,11 +58,6 @@ const ALLOW: Record<string, { n: number; why: string }> = {
     n: 1,
     why: 'what a level opened ("Ships a fleet +1 · +20 Reputation"): a phrase in the reward strip\'s fixed-height line, never a name',
   },
-  // (2026-12-11, #983 the quest bar: its one line stands in a fixed 44-px strip that may never grow, or a press would move the page)
-  'src/app/QuestBar.tsx': {
-    n: 2,
-    why: 'the quest step\'s line ("Quest 3/10 · Read the prices", "Done · Read the prices"): an instruction in a fixed-height strip, never a name',
-  },
 }
 
 function sourceFiles(dir: string): string[] {

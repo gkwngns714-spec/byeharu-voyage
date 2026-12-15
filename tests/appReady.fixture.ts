@@ -116,7 +116,7 @@ export async function openDetail(page: import('@playwright/test').Page, testid: 
 export async function openMore(page: import('@playwright/test').Page) {
   const more = page.getByTestId('command-queue')
   await more.waitFor({ state: 'attached', timeout: 60_000 })
-  // a DOM press: the welcome card is a fixed overlay over the desk, and a pointer press would land on it
+  // a DOM press: it scrolls nothing
   if ((await more.getAttribute('aria-expanded')) !== 'true') await more.evaluate((e) => (e as HTMLElement).click())
   await expect(page.getByTestId('command-queue-page')).toBeVisible()
 }

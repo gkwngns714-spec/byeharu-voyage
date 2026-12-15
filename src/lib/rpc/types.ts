@@ -4087,10 +4087,12 @@ export interface NeedItem {
  *  (done once the next act step is; the client may let her pass it), `goal` is the chain's end. */
 export interface QuestStep {
   id: string
-  /** The plan's number (PLAN §7): a step a later slice brings fills its gap. */
+  /** The step's place in the chain (0581). */
   ord: number
   kind: 'act' | 'look' | 'goal'
   done: boolean
+  /** 0581: on the sail step alone, until she has sailed: the harbour code her first cargo sells at (the game's one free answer). */
+  city?: string
 }
 
 /** `world.quests()` (0571). Signed out or a merchant: `{company: false, steps: []}`; hidden by her: `hidden: true` and no step. */

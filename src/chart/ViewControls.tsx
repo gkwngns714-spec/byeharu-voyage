@@ -65,6 +65,7 @@ export function ViewControls({
   seas = false,
   race = false,
   prices = false,
+  layers = true,
 }: {
   /** The surface these buttons steer — `zoomIn`, `zoomOut` and `fit`— plus `view`, which they only
    *  READ, to put how far in the chart is on the column as a data attribute (never printed). */
@@ -77,6 +78,8 @@ export function ViewControls({
   seas?: boolean
   /** 0484: whether this surface draws the country race (the Map tab, the race lit): the filter then offers Race too. */
   race?: boolean
+  /** Whether the column carries the layer button at all. */
+  layers?: boolean
   /** 0563: whether this surface colours cities by her pinned good's price (the Map tab, a good pinned): the filter then offers Prices too. */
   prices?: boolean
 }) {
@@ -127,7 +130,7 @@ export function ViewControls({
       >
         <Icon name="locate" size={16} />
       </Button>
-      <LayerFilter seas={seas} race={race} prices={prices} />
+      {layers && <LayerFilter seas={seas} race={race} prices={prices} />}
     </div>
   )
 }

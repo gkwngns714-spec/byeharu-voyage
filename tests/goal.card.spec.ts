@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { openMore, ready, reachable, settled } from './appReady.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE GOAL CARD (remaster S6, src/features/command/GoalCard.tsx): one line on the Trade screen with the next Title and the
 // progress toward it, read from the same `world.levels()` the You page's levels read. Pinned on a local build at the phone and the desk:
@@ -11,6 +12,9 @@ import { shown } from '../src/app/launchList'
 // 0363 (S3 of docs/SECOND_SHIP.md): while the company has ONE ship the second line is "Second ship n / of" in place of the two
 // tracks (one line for the other, no height added); a fresh player at Lisbon reads "Second ship · materials 0 / 4". The tracks are then the
 // You page's alone, and come back to the card with the second ship (tests/second.ship.spec.ts plays that).
+
+// the goal card is hidden with the levels (owner's UX plan 2026-12-15 §4: one guide, the quest line)
+hiddenAtLaunch('levels')
 
 const SIZES = [
   { width: 390, height: 844 },

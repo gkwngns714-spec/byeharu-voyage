@@ -1,4 +1,3 @@
-import { WelcomeCard } from '../../app/WelcomeCard'
 import { AwayCard } from '../../app/AwayCard'
 import { JobLine } from '../../app/JobLine'
 import { NeedsWatch } from '../../app/NeedsWatch'
@@ -108,11 +107,8 @@ export function CityScreen({ founding }: { founding: ReactNode }) {
     <ShellStateContext.Provider value={shell}>
       {/* THE SHELL'S FRAME (2026-11-11, S9): the same status strip every tab has over the page, and the nav — a bar on a phone,
           the rail from `lg` — in its slot, named `city-rail`. Every state below draws inside it, so none is a dead end. */}
-      {/* the first-run welcome stands here too (2026-12-06, phone review 24): HQ is the app's landing screen, outside AppShell, so a
-          new player who landed here never met it (src/app/WelcomeCard.tsx) */}
       <ShellFrame data-world={phase} data-testid="city-screen" navTestId="city-rail" nav={!unfounded} overlay={
           <>
-            <WelcomeCard />
             {/* owner row 406, Leg 5: While away on any tab, HQ too; what needs her is asked here as in the shell; a job's one line */}
             <AwayCard />
             <NeedsWatch />

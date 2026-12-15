@@ -19,6 +19,19 @@ const lit = () =>
     await pg.exec(`update public.world_config set value = 'true'::jsonb where key = 'logbook_enabled'`)
   })
 
+/** Tap a capital on the founding map, where its mark stands on the glass. */
+async function tapCapital(page: Page, code: string) {
+  const at = await page.getByTestId('found-map').evaluate((map, port) => {
+    const g = map.querySelector<SVGGElement>(`[data-port-code="${port}"]`)
+    const svg = g?.ownerSVGElement
+    const m = svg?.getScreenCTM()
+    if (!g || !m) return null
+    return { x: m.a * Number(g.dataset.portX) + m.e, y: m.d * Number(g.dataset.portY) + m.f }
+  }, code)
+  expect(at, `${code} is not drawn on the founding map`).not.toBeNull()
+  await page.mouse.click(at!.x, at!.y)
+}
+
 async function noSideways(page: Page, where: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${where}: the page scrolls sideways`).toBe(true)
 }
@@ -47,8 +60,10 @@ for (const glass of GLASSES) {
       expect(before.submit!.height, 'the one brass button is at least 44 px').toBeGreaterThanOrEqual(44)
       // the whole paper stands on the first glass: the button is pressed without scrolling
       expect(before.toggle!.y + before.toggle!.height, 'the paper ends inside the glass').toBeLessThanOrEqual(glass.height)
-      await toggle.click()
+      // a new visitor's paper is Create account (owner's UX plan 2026-12-15 §7); one press turns it to Sign in
       await expect(submit).toHaveText('Create account')
+      await toggle.click()
+      await expect(submit).toHaveText('Sign in')
       expect({ paper: await box(page, 'auth-paper'), submit: await submit.boundingBox(), toggle: await toggle.boundingBox() }, 'the mode press moved the paper').toEqual(before)
       await noSideways(page, 'the front')
     })
@@ -66,14 +81,23 @@ for (const glass of GLASSES) {
       const start = page.getByTestId('found-start')
       await expect(start).toBeDisabled() // no name yet
       expect((await start.boundingBox())!.height, 'Start is at least 44 px').toBeGreaterThanOrEqual(44)
-      // choosing a country only selects: the field, the picker and the button stay where they were. The country is brought onto the
-      // glass first (2026-12-11: the founding map, owner row 412 slice 2, stands over the picker, so at 1440×731 England is under the
-      // fold, and the click's own scroll-into-view moved the paper 380 px; a dispatched press measured nothing moved)
-      await page.getByTestId('nation-ENG').scrollIntoViewIfNeeded()
-      const before = [await box(page, 'nation-picker'), await box(page, 'found-start'), await box(page, 'found-form')]
-      await page.getByTestId('nation-ENG').click()
-      await expect(page.getByTestId('nation-ENG')).toHaveAttribute('aria-checked', 'true')
-      expect([await box(page, 'nation-picker'), await box(page, 'found-start'), await box(page, 'found-form')], 'choosing a country moved the paper').toEqual(before)
+      // the map is the one country control (owner's UX plan 2026-12-15 §7): no list, no Sea or Repair line, no layer button, no language
+      for (const id of ['nation-picker', 'found-capital-sea', 'found-capital-yard', 'found-language', 'map-layer-filter']) await expect(page.getByTestId(id)).toHaveCount(0)
+      await expect(page.getByTestId('found-capital-hq')).toContainText('Lisbon, Portugal')
+      // choosing a country only selects: the map, the button and the paper stay where they were
+      const before = [await box(page, 'found-map'), await box(page, 'found-start'), await box(page, 'found-form')]
+      // every capital is under a finger: each country can be chosen on the map alone
+      const capitals = ((await page.getByTestId('found-map').getAttribute('data-capitals')) ?? '').split(' ')
+      expect(capitals.length).toBe(6)
+      const marks = await page.getByTestId('found-map').locator('[data-port-code]').evaluateAll((gs) => [...new Set(gs.map((g) => g.getAttribute('data-port-code') ?? ''))])
+      expect(marks.length, 'a mark for each capital').toBe(6)
+      for (const port of [...marks.filter((m) => m !== 'LON'), 'LON']) {
+        await tapCapital(page, port)
+        await expect(page.getByTestId('found-capital')).toHaveAttribute('data-port', port)
+      }
+      await expect(page.getByTestId('found-capital')).toHaveAttribute('data-nation', 'ENG')
+      await expect(page.getByTestId('found-capital-hq')).toContainText('London, England')
+      expect([await box(page, 'found-map'), await box(page, 'found-start'), await box(page, 'found-form')], 'choosing a country moved the paper').toEqual(before)
       await page.locator('#house-name').fill('Casa Nova')
       await expect(start).toBeEnabled()
       await noSideways(page, 'the founding')

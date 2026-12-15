@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from 'react'
+import { currentQuest } from '../domain/quests'
+import type { QuestStep } from '../lib/rpc'
+import { stopRing } from '../live/questRing'
+import { useQuests, useQuestsWatch } from '../live/useQuests'
+import { useWorld } from '../live/worldStore'
+
+// WHAT THE QUEST LINE SAYS NOW (0571; owner's UX plan 2026-12-15 §4), read once by the shell's frame (ShellFrame): the frame needs to
+// know whether the line has a row, because the row is part of the top bar's height (`--bar-h`); app/QuestBar.tsx only draws it.
+//
+//   quest   the step she stands at: its place in the chain and the step
+//   done    a step that was on the line has just come back done: said for TICK_MS, then the next
+//   room    nothing to say, the row kept empty (under the bar only; inside the bar it takes no room)
+//   null    no row
+//
+// ITS ROOM NEVER MOVES THE PAGE ON A PRESS (the owner's law: a press never re-flows the page). The row is held from the first frame
+// of the shell, while the world is still opening, and on until the read answers; once a quest has stood on it this visit it stays
+// (empty when she hides the chain or the chain ends) until the next visit. Only a FIRST answer with nothing to show (a merchant, a
+// world without the read, the chain already over or hidden) takes the room back, once, as the game opens.
+
+const TICK_MS = 4_000
+
+export type QuestLine =
+  | { kind: 'quest'; n: number; of: number; step: QuestStep }
+  | { kind: 'done'; id: string }
+  | { kind: 'room' }
+
+export function useQuestLine(): QuestLine | null {
+  useQuestsWatch()
+  const { ready, hidden, steps, passed, company } = useQuests()
+  // the world still opening: her company is not known yet, and the room is already held for it; then her company, as the world says
+  // it (the read's own `company` joins an effect later, and the room must not blink out for that one frame)
+  const opening = useWorld((s) => s.phase === 'idle' || s.phase === 'opening')
+  const known = useWorld((s) => (s.phase === 'ready' ? (s.player?.id ?? null) : null))
+  const quest = ready && !hidden ? currentQuest(steps, passed) : null
+  const id = quest?.step.id ?? null
+  const [held, setHeld] = useState(false)
+  if (quest !== null && !held) setHeld(true)
+  const [tick, setTick] = useState<string | null>(null)
+  const shownId = useRef<string | null>(null)
+
+  // a step that was on the line and is now done on the server: say so once, then the next. Its ring goes with it.
+  useEffect(() => {
+    const was = shownId.current
+    shownId.current = id
+    if (was !== null && was !== id) stopRing()
+    if (was !== null && steps.some((s) => s.id === was && s.done)) setTick(was)
+  }, [steps, id])
+  // its own effect: the read answering again inside TICK_MS must not stop the clock that takes the words away
+  useEffect(() => {
+    if (tick === null) return
+    const timer = window.setTimeout(() => setTick(null), TICK_MS)
+    return () => window.clearTimeout(timer)
+  }, [tick])
+
+  if (tick !== null) return { kind: 'done', id: tick }
+  if (quest !== null) return { kind: 'quest', ...quest }
+  return opening || (known !== null && (company !== known || !ready || held)) ? { kind: 'room' } : null
+}
