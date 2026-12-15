@@ -71,7 +71,6 @@ export const hqDict = defineDict({
     todayUnit: 'today',
     port: '{city} port',
     less: 'Less',
-    pirateHaunt: 'Pirate haunt',
     gate: 'Trading 5',
     onTrip: 'Trip',
     best: 'Best',
@@ -136,7 +135,6 @@ export const hqDict = defineDict({
   ko: {
     rateDay: '24시간 시간당',
     less: '접기',
-    pirateHaunt: '해적 소굴',
     gate: '교역 5',
     onTrip: '항해',
     best: '최선',

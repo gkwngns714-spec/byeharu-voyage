@@ -1,61 +1,33 @@
-// A TRIP HANDED TO THE MAP'S ROUTE BUILDER FROM OUTSIDE THE MAP (S3 of docs/SECOND_SHIP.md, 2026-11-13).
-//
-// The build yard's sheet knows which harbours sell what a hull still lacks (world.yard_sources); the Map's route
-// builder is the one place a trip of several stops is drawn, judged leg by leg by the server and queued
-// (useRouteBuilder.ts). "Plan trip" hands the first to the second: a fleet and a list of harbour codes wait here, and
-// the map screen (the one holder of the route mode) takes them when it is up, as it takes a go-to (chart/goTo.ts).
-// Nothing is sent: the stops arrive as a draft she can undo, and Final is still her press.
-
 import { create } from 'zustand'
 import type { LatLon } from '../../lib/geo'
 
-interface RouteSeedState {
-  /** The trip not yet taken by the map. */
-  readonly request: { readonly fleetId: string; readonly stops: readonly string[] } | null
-  plan: (fleetId: string, stops: readonly string[]) => void
-  take: () => { readonly fleetId: string; readonly stops: readonly string[] } | null
+// WHAT THE ONE SEND WAS ASKED (UX plan 2026-12-15, slice B3: "a fleet gets a route in exactly one place, the Send tray on the Map").
+// A door never writes here itself: it calls `openSend` (src/live/openSend.ts), which puts the asking here and brings the Map up. The
+// Map (useSendRoute.ts) takes it: the stops named stand in the tray as a draft she can undo, and Sail is still her press.
+
+export interface SendAsk {
+  /** Her fleet; null: the one in hand, else the first that can go. */
+  readonly fleetId: string | null
+  /** The cities the press named, port CODES in order; none: she taps them. */
+  readonly stops: readonly string[]
+  /** The point of open sea the press named: the last stop. */
+  readonly at: LatLon | null
+  /** Nothing is sold at the stops named (a delivery, goods fetched for a yard); every other stop sells all. */
+  readonly keep: boolean
+  /** Tells one asking from the next. */
+  readonly n: number
 }
 
-export const useRouteSeed = create<RouteSeedState>((set, get) => ({
-  request: null,
-  plan: (fleetId, stops) => set({ request: stops.length > 0 ? { fleetId, stops: [...stops] } : null }),
-  take: () => {
-    const r = get().request
-    if (r) set({ request: null })
-    return r
-  },
-}))
-
-// THE ROUTE, SHOWN WHERE SHE CHOSE IT (owner, 2026-12-01: *"when assigning things, or doing something, i want to choose, then show on
-// map the route. not go to a different tab. i want going to different tab to be minimum"*). A press that plans a trip ("Plan trip",
-// a request's Deliver, the first voyage's Deliver) asks HERE: the shell's route sheet (src/app/RouteSheet.tsx) opens over the screen
-// she is on, draws the trip on a small map with the server's judgement of each leg, and sails it with the Map's own Final
-// (useRouteBuilder). Only its "Map" press goes on to the Map tab, handing the same stops to the route builder there (`plan` above).
-
-// THE ONE SEND (owner row 406, Leg 4, docs/design/ux-convenience-2026-12-07/PLAN.md "Send sheet"): the same sheet is what a city's
-// name ("Sail here"), a fleet's row (Fleets: Send) and the Map's city panel (Send fleet) open. `send` is that asking: her fleet when
-// the press names one, the city (or the point of open water) when it names one; what is not named is chosen on the sheet. A trip of
-// SEVERAL stops (Plan trip, a Deliver by way of another harbour) is `trip`, the route builder's form of the same sheet; `show` with
-// one stop is a Send to that city.
-
 interface RouteSheetState {
-  /** A trip of several stops on show; null: none. */
-  readonly trip: { readonly fleetId: string; readonly stops: readonly string[] } | null
-  /** The Send on show: the fleet and the place the press named (null: chosen on the sheet). `n` tells one asking from the next. */
-  readonly send: { readonly fleetId: string | null; readonly port: string | null; readonly at: LatLon | null; readonly n: number } | null
-  show: (fleetId: string, stops: readonly string[]) => void
-  /** Open the Send: `port` a harbour's code, `at` a point of open water, `fleetId` her fleet; each may be left out. */
-  open: (ask: { fleetId?: string | null; port?: string | null; at?: LatLon | null }) => void
+  readonly send: SendAsk | null
+  readonly asked: number
+  open: (ask: Omit<SendAsk, 'n'>) => void
   close: () => void
 }
 
-export const useRouteSheet = create<RouteSheetState>((set, get) => ({
-  trip: null,
+export const useRouteSheet = create<RouteSheetState>((set) => ({
   send: null,
-  show: (fleetId, stops) => {
-    if (stops.length === 1) get().open({ fleetId, port: stops[0] })
-    else set({ send: null, trip: stops.length > 0 ? { fleetId, stops: [...stops] } : null })
-  },
-  open: ({ fleetId = null, port = null, at = null }) => set((s) => ({ trip: null, send: { fleetId, port, at, n: (s.send?.n ?? 0) + 1 } })),
-  close: () => set({ trip: null, send: null }),
+  asked: 0,
+  open: (ask) => set((s) => ({ send: { ...ask, n: s.asked + 1 }, asked: s.asked + 1 })),
+  close: () => set({ send: null }),
 }))

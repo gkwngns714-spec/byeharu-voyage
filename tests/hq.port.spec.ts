@@ -103,7 +103,7 @@ for (const glass of SIZES) {
     }
   })
 
-  test(`HQ @${glass.width}: an idle fleet's fold offers Plan week, and her berth pressed again closes it`, async ({ page, request, baseURL }) => {
+  test(`HQ @${glass.width}: an idle fleet's fold offers Send, and her berth pressed again closes it`, async ({ page, request, baseURL }) => {
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     test.setTimeout(600_000)
     await openHq(page, glass)

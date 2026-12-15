@@ -1,4 +1,4 @@
-import { Button, Chip, FOLD, FigurePair, FoldMark, Note, Paper, TEXT_HEAD_CLASS } from '../../../components/ui'
+import { Button, Chip, FigurePair, Note, Paper, TEXT_HEAD_CLASS } from '../../../components/ui'
 import { formatRealShort, instantMs } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import type { FleetView } from '../../../lib/rpc'
@@ -6,7 +6,7 @@ import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayRepo
 import { useWeek, useWeekPlans, type SentPlan } from '../../../live/useWeek'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { WeekNewsLine } from '../../../live/WeekNewsLine'
-import { toggleHq } from '../../../app/hqPlace'
+import { openSend } from '../../../live/openSend'
 import { signed } from '../board/rateLines'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -15,8 +15,8 @@ import { signed } from '../board/rateLines'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // THE GAME NEVER GIVES THE ANSWER. The card shows only what she chose: one row a fleet,
-//   A  no plan this week   "No plan" and Plan week (the plan opens in place: HQ's fold, features/city/route/WeekPlan.tsx)
-//   B  planning            the fold, under the card
+//   A  no plan this week   "No plan" and Send
+//   B  planning            on the Map, in the one Send tray (src/app/RouteSheet.tsx; UX plan 2026-12-15, slice B3)
 //   C  running             her stops, Planned (her plan's figure at the prices she knew, kept on this device: live/useWeek.ts) against
 //                          Earned (her ledger by fleet this week, world.week_prices, 0572); Repeat on while the plan is her fleet's job
 //   D  the week turned     last week's Planned against Earned, and "New prices": keep the plan (Repeat runs on) or plan again
@@ -93,9 +93,8 @@ function FleetRoute({ fleet, named, plan, earned, repeating }: {
         <p className="text-t-body text-ink-muted">{t('week.noPlan')}</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant={plan ? 'secondary' : 'primary'} onClick={() => toggleHq({ sheet: 'route', fleet: fleet.id })} {...FOLD} data-testid="hq-route-plan">
-          {plan ? t('week.edit') : t('week.plan')}
-          <FoldMark size={14} />
+        <Button size="sm" variant={plan ? 'secondary' : 'primary'} onClick={() => openSend({ fleetId: fleet.id })} data-testid="hq-route-plan">
+          {t('map.sendTitle')}
         </Button>
         {repeating && (
           <Chip on onClick={() => void clearFleetJob(fleet.id)} data-testid="hq-route-repeat">

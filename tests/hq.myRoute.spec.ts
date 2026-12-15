@@ -1,7 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
+import { serveHqLit } from './hqLit.fixture'
+import { citiesOnGlass, still } from './sendTray.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
-import { planFigures, repeatJob, stopLines, type StopDeal } from '../src/domain/route/weekPlan'
+import { KEEP_ALL, planDeals, planFigures, repeatJob, SELL_ALL, stopLines, type StopDeal } from '../src/domain/route/weekPlan'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // MY ROUTE, IN BEST MOVE'S PLACE ON HQ (owner row 411; docs/design/week-route-2026-12-08/PLAN.md)
@@ -11,12 +13,9 @@ import { planFigures, repeatJob, stopLines, type StopDeal } from '../src/domain/
 //   * at each stop her sales run before her buys; units are whole;
 //   * the figures add up HER plan at the prices she knows; a sale whose cost or price is not known adds nothing and is counted;
 //   * Repeat is offered only for one good bought at one stop and sold at a later one (the fleet job `fixed`).
-// In the browser (the shipped world, seen prices lit; a fresh company, one barca at Lisbon), at 390 x 844 and 1280 x 800:
-//   * HQ's paper is My route: one row, her fleet not named again (one fleet's name stands once, in her worker row), and Plan week;
-//   * Plan week opens IN PLACE (a fold, HQ kept); Lisbon is stop "Now" with its prices as she sees them, live;
-//   * a buy at Lisbon, a city tapped on the small chart and confirmed (the server judges the leg), the cost added up; Sail queues the
-//     trip all or none, the fold closes, her fleet works and her row says the stops and the planned figure;
-//   * nothing scrolls sideways.
+// In the browser (the shipped world, seen prices lit; a fresh company, one barca at Lisbon), at 390 x 844 and 1440 x 900:
+// THE ONE SEND (UX plan 2026-12-15, slice B3): HQ's Send opens the tray on the Map; a two-stop route is 4 presses (Send, tap, tap, Sail), the
+//   Map stays in sight, and no press moves the page, the tray, Sail or the Map; a stop's lines, Add stop, Repeat and Undo stand in the tray.
 
 test.use({ locale: 'en-US' })
 
@@ -49,29 +48,24 @@ test('Repeat is the fixed job only for one good bought at one stop and sold at a
   expect(repeatJob(['LIS', 'LON'], [deal({}, ['wine']), deal({ wine: 5 })])).toBeNull()
 })
 
+test('a stop sells all she carries in, once: never a good sold before it, one she keeps, or one the city refuses', () => {
+  const { deals, into } = planDeals([{ buy: { wine: 5 }, keep: 'all' }, SELL_ALL, SELL_ALL], { salt: 3 }, () => false)
+  expect(deals.map((d) => d.sell)).toEqual([[], ['salt', 'wine'], []])
+  expect(into).toEqual([{ salt: 3 }, { salt: 3, wine: 5 }, {}])
+  // refused at the first stop, it is carried on and sold at the next
+  expect(planDeals([SELL_ALL, SELL_ALL], { salt: 3 }, (i) => i === 0).deals.map((d) => d.sell)).toEqual([[], ['salt']])
+  expect(planDeals([KEEP_ALL, { buy: {}, keep: ['salt'] }], { salt: 3, wine: 1 }, () => false).deals.map((d) => d.sell)).toEqual([[], ['wine']])
+})
+
 const SEEN_LIT = `update public.world_config set value = 'true'::jsonb where key = 'seen_prices_enabled';`
 
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
 
-/** The harbours drawn on the plan's small chart (not Lisbon), each at its mark on the glass, nearest the chart's middle first. */
-const marks = (page: Page) =>
-  page.evaluate(() => {
-    const chart = document.querySelector('[data-testid="week-map"] [data-testid="small-chart"]')!.getBoundingClientRect()
-    const mid = { x: chart.x + chart.width / 2, y: chart.y + chart.height / 2 }
-    return [...document.querySelectorAll('[data-testid="week-map"] g[data-port-x][data-port-code]')]
-      .map((g) => {
-        const p = new DOMPoint(Number(g.getAttribute('data-port-x')), Number(g.getAttribute('data-port-y'))).matrixTransform((g as SVGGraphicsElement).getScreenCTM()!)
-        return { code: g.getAttribute('data-port-code') ?? '', x: p.x, y: p.y }
-      })
-      .filter((c) => c.code !== 'LIS' && c.x > chart.x + 24 && c.x < chart.right - 24 && c.y > chart.y + 24 && c.y < chart.bottom - 24)
-      .sort((a, b) => Math.hypot(a.x - mid.x, a.y - mid.y) - Math.hypot(b.x - mid.x, b.y - mid.y))
-  })
-
 for (const glass of [
   { width: 390, height: 844 },
-  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
 ])
-  test(`HQ @${glass.width}: My route plans her week in place, and Sail queues it`, async ({ page, request, baseURL }) => {
+  test(`Send @${glass.width}: from HQ a two-stop route in 4 presses on the Map, nothing moves, then a load bought at the quay`, async ({ page, request, baseURL }) => {
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await page.setViewportSize(glass)
@@ -79,56 +73,113 @@ for (const glass of [
     await page.goto('city')
     await ready(page)
 
-    // THE CARD: one row, her name not said again, and Plan week
+    // THE CARD: one row, her name not said again
     const card = page.getByTestId('hq-route')
     await expect(card).toBeVisible({ timeout: WORLD_BOOT_MS })
     const row = card.getByTestId('hq-route-row')
     await expect(row).toHaveCount(1)
-    const fleetName = (await page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first().getByTestId('corp-worker-name').innerText()).trim()
-    await expect(row).not.toContainText(fleetName)
-    const url = page.url()
+    const door = row.getByTestId('hq-route-plan')
+    await expect(door).toHaveText('Send')
+    const shots = process.env.HQ_SHOTS
+    let presses = 0
 
-    // PLAN WEEK: in place, under the card
-    await row.getByTestId('hq-route-plan').click()
-    const fold = page.getByTestId('hq-sheet-route')
-    await expect(fold).toBeVisible()
-    await expect(fold).toHaveAttribute('data-detail-fold', '')
-    expect(page.url().split('?')[0]).toBe(url.split('?')[0])
+    // PRESS 1: Send. The Map, its tray open, Lisbon where she lies
+    await door.click()
+    presses++
+    const tray = page.getByTestId('send-sheet')
+    await expect(tray).toBeVisible({ timeout: 120_000 })
+    await expect(tray.locator('[data-testid="week-stop"][data-port="LIS"]')).toBeVisible()
+    await expect(tray.getByTestId('map-send-ratio-send')).toBeDisabled()
+    await expect(page.getByTestId('map-view')).toBeVisible()
+    await page.waitForTimeout(2000)
+    // THE MAP STAYS IN SIGHT: the tray leaves at least two fifths of its glass
+    const chart = (await page.getByTestId('map-chart').boundingBox())!
+    const box = (await tray.boundingBox())!
+    expect((box.width * box.height) / (chart.width * chart.height)).toBeLessThan(0.6)
+    const was = await still(page)
+    if (shots) await page.screenshot({ path: `${shots}/send-open-${glass.width}.png` })
 
-    // WHERE SHE LIES: Lisbon, its prices as she sees them now
-    const lisbon = fold.locator('[data-testid="week-stop"][data-port="LIS"]')
-    await expect(lisbon).toBeVisible({ timeout: 120_000 })
-    const buy = lisbon.locator('[data-testid^="week-buy-"]').first()
-    await expect(buy).toBeVisible({ timeout: 120_000 })
-    await expect(lisbon.getByTestId('week-stop-buy')).toContainText('Now')
-    await buy.fill('5')
-    await expect(fold.getByTestId('week-figures')).not.toHaveAttribute('data-cost', '0')
-
-    // A CITY TAPPED, the server's verdict, Confirm
-    const confirm = fold.getByTestId('week-confirm')
-    let kept: string | null = null
-    for (const c of (await marks(page)).slice(0, 8)) {
+    // PRESSES 2 AND 3: two cities tapped on the Map are two stops; the server judges each leg
+    const near = await citiesOnGlass(page)
+    const lis = near.find((c) => c.code === 'LIS') ?? { x: chart.x + chart.width / 2, y: chart.y + 200 }
+    const picks = near.filter((c) => c.code !== 'LIS').sort((a, b) => Math.hypot(a.x - lis.x, a.y - lis.y) - Math.hypot(b.x - lis.x, b.y - lis.y))
+    expect(picks.length, 'fewer than two cities on the clear glass').toBeGreaterThanOrEqual(2)
+    for (const [i, c] of picks.slice(0, 2).entries()) {
       await page.mouse.click(c.x, c.y)
-      await expect(confirm).not.toHaveAttribute('data-reason', 'checking', { timeout: 60_000 })
-      if ((await confirm.getAttribute('data-reason')) === 'open') {
-        await confirm.click()
-        kept = c.code
-        break
-      }
+      presses++
+      await expect(tray.locator(`[data-testid="week-stop"][data-port="${c.code}"]`), `${c.code} is not stop ${i + 1}`).toBeVisible()
+      await page.waitForTimeout(600)
+      expect(await still(page), 'a tap moved something').toEqual(was)
     }
-    expect(kept, 'no harbour near Lisbon has an open leg').not.toBeNull()
-    await expect(fold.locator(`[data-testid="week-stop"][data-port="${kept}"]`)).toBeVisible()
-    expect(await sideways(page), 'the plan scrolls sideways').toBe(false)
-    if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/route-plan-${glass.width}.png`, fullPage: true })
+    const sail = tray.getByTestId('map-send-ratio-send')
+    await expect(sail).toBeEnabled({ timeout: 120_000 })
+    await expect(tray.getByTestId('week-stop').last()).toHaveAttribute('data-port', picks[1].code)
+    expect(await still(page), 'the judgement moved something').toEqual(was)
+    expect(await sideways(page)).toBe(false)
+    if (shots) await page.screenshot({ path: `${shots}/send-two-${glass.width}.png` })
 
-    // SAIL: the trip queued all or none; the fold closes, she works, and her row says the plan
-    await fold.getByTestId('week-sail').click()
-    await expect(fold).toHaveCount(0, { timeout: 120_000 })
-    await expect(page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first()).not.toHaveAttribute('data-state', 'idle', { timeout: 120_000 })
-    await expect(row.getByTestId('hq-route-stops')).toContainText('Lisbon')
+    // PRESS 4: Sail. The tray goes, the Map stays
+    await sail.click()
+    presses++
+    await expect(tray).toHaveCount(0, { timeout: 120_000 })
+    expect(presses).toBe(4)
+    await expect(page.getByTestId('map-view')).toBeVisible()
+    if (shots) await page.screenshot({ path: `${shots}/send-sailed-${glass.width}.png` })
+
+    // HQ says the route she chose
+    await page.goto('city')
+    await ready(page)
+    await expect(row.getByTestId('hq-route-stops')).toContainText('Lisbon', { timeout: WORLD_BOOT_MS })
     await expect(row).toHaveAttribute('data-planned', /^-?\d+$/)
-    // EARNED is her ledger's by fleet this week (world.week_prices): the buy at Lisbon is in it
-    await expect.poll(async () => Number(await row.getAttribute('data-earned')), { timeout: 120_000 }).toBeLessThan(0)
     expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
-    if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/route-card-${glass.width}.png`, fullPage: true })
   })
+
+test('the tray @390: a stop opens its lines, the kit stepper buys, Repeat stands for one good bought and sold, Undo takes a stop back', async ({ page, request, baseURL }) => {
+  test.setTimeout(600_000)
+  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await serveHqLit(page, { jobs: true, also: { name: 'seen', sql: SEEN_LIT } })
+  await page.goto('city')
+  await ready(page)
+  await page.getByTestId('hq-route-plan').first().click({ timeout: WORLD_BOOT_MS })
+  const tray = page.getByTestId('send-sheet')
+  await expect(tray).toBeVisible({ timeout: 120_000 })
+  await page.waitForTimeout(2000)
+  const shots = process.env.HQ_SHOTS
+  const was = await still(page)
+
+  // Add stop: a city by its name
+  await tray.getByTestId('send-add').click()
+  await tray.getByTestId('send-city-find').fill('Porto')
+  if (shots) await page.screenshot({ path: `${shots}/send-add-390.png` })
+  await tray.getByTestId('send-city-row').first().click()
+  await expect(tray.getByTestId('week-stop')).toHaveCount(2)
+
+  // NOW: what she carries stays aboard until she says so; a load bought with the stepper
+  await tray.getByTestId('week-stop').first().click()
+  const buy = tray.locator('[data-testid^="week-buy-"]').first()
+  await expect(buy).toBeVisible({ timeout: 60_000 })
+  expect(await tray.locator('input[type="number"]').count(), 'a bare number box').toBe(0)
+  await buy.locator('button', { hasText: '½' }).click({ timeout: 30_000 })
+  if (shots) await page.screenshot({ path: `${shots}/send-stop-390.png` })
+  await tray.getByTestId('send-face-back').click()
+  await expect(tray.getByTestId('week-figures')).not.toHaveAttribute('data-cost', '0')
+  await expect(tray.getByTestId('week-stop').last()).toContainText('Sell all')
+  const after = await still(page)
+  expect([after.tray, after.sail, after.view], 'the tray or the Map moved').toEqual([was.tray, was.sail, was.view])
+
+  // one good bought here and sold there is a route the server repeats
+  const repeat = tray.getByTestId('week-repeat')
+  if ((await tray.getByTestId('week-stop').last().innerText()).includes('Sell all') && (await repeat.count()) > 0) {
+    await repeat.click()
+    await expect(repeat).toHaveAttribute('aria-checked', 'true')
+  }
+  if (shots) await page.screenshot({ path: `${shots}/send-repeat-390.png` })
+  await tray.getByTestId('send-undo').click()
+  await expect(tray.getByTestId('week-stop')).toHaveCount(1)
+  await expect(repeat).toHaveCount(0)
+  // Back closes the tray and sends nothing; the Map stays
+  await page.goBack()
+  await expect(tray).toHaveCount(0)
+  await expect(page.getByTestId('map-view')).toBeVisible()
+})

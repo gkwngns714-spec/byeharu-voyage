@@ -188,6 +188,22 @@ export function traySideEdgeClass(): string {
   return 'fixed top-[var(--bar-h)] bottom-[var(--nav-h)] right-0 w-full lg:w-[var(--page-side)] lg:rounded-l-sheet bv-slide-in-right'
 }
 
+/** THE SEND TRAY OVER THE LIVE MAP (UX plan 2026-12-15 §3: "bottom on a phone, at the side on wide"). On a phone it stands on the bar and
+ *  takes under half the glass, so the chart above it is still seen and tapped; on a phone held sideways it is the right half. From `lg`
+ *  it is the side panel's own place and width. ITS HEIGHT NEVER FOLLOWS WHAT IT HOLDS: its list scrolls inside, its foot stays put. */
+export function trayOverMapClass(): string {
+  return [
+    'fixed inset-x-0 bottom-[var(--nav-h)] h-[46dvh] min-h-[19rem] max-lg:landscape:top-[var(--bar-h)] max-lg:landscape:left-1/2 max-lg:landscape:h-auto max-lg:landscape:min-h-0',
+    'lg:left-auto lg:right-0 lg:top-[var(--bar-h)] lg:h-auto lg:min-h-0 lg:w-[var(--page-side)] lg:rounded-l-sheet bv-slide-in-right',
+  ].join(' ')
+}
+
+/** A TAPPED PLACE'S SHORT STRIP over the map: its name and its one press, on the bar on a phone and at the foot of the side from `lg`. It
+ *  slides in from the window's edge, as every panel of the map does (owner, 2026-11-05). */
+export function trayStripClass(): string {
+  return 'fixed inset-x-0 bottom-[var(--nav-h)] lg:left-auto lg:right-0 lg:w-[var(--page-side)] lg:rounded-l-sheet bv-slide-in-right'
+}
+
 /** THE SECOND PANEL, SLID OUT FROM THE FIRST (owner, 2026-10-15: *"i want it to show by sliding
  *  further, a new slide from the sliding panel"*): a ship opened from a fleet's or a merchant's
  *  panel stands to that panel's LEFT, `--page-side` wide, one layer below it so it comes out

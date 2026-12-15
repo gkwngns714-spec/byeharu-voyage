@@ -2,7 +2,7 @@
 // HER WEEK'S ROUTE, IN THE GRAMMAR'S OWN WORDS (owner row 411; docs/design/week-route-2026-12-08/PLAN.md) — pure: no React, no store.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
-// The My route card plans one fleet's week: the stops (the route builder's, each leg judged by the server) and, at each stop, what she
+// The Send tray on the Map (src/app/SendBody.tsx) plans one fleet's route: the stops (the route builder's, each leg judged by the server) and, at each stop, what she
 // sells there and what she buys there. THE GAME NEVER GIVES THE ANSWER: nothing here suggests, ranks or names a best; it only adds up
 // HER plan at the prices her fleets have seen (world.port_prices, 0572: live in her light, else as last seen, with their age).
 //
@@ -27,6 +27,37 @@ export interface StopDeal {
 }
 
 export const NO_DEAL: StopDeal = { buy: {}, sell: [] }
+
+/** WHAT SHE CHOSE AT A STOP (the Send tray, UX plan B3): every good she carries into it is sold there unless she keeps it. */
+export interface StopChoice {
+  buy: Readonly<Record<string, number>>
+  /** The goods (by CODE) she keeps aboard here; 'all': nothing is sold here (a call on the way, a trip that delivers). */
+  keep: 'all' | readonly string[]
+}
+
+export const SELL_ALL: StopChoice = { buy: {}, keep: [] }
+export const KEEP_ALL: StopChoice = { buy: {}, keep: 'all' }
+
+/** Her choices as each stop's deal, in order, with the goods (units by CODE) she carries into each. A good sold at a stop is not aboard at
+ *  the next one: `SELL <good> ALL` of a good she no longer carries is refused by the server (E_NO_CARGO) and takes the rest of the plan
+ *  with it, so a stop's sales name only what she will have aboard. `refuses`: the city does not trade that good at all. */
+export function planDeals(
+  choices: readonly StopChoice[],
+  aboard: Readonly<Record<string, number>>,
+  refuses: (stop: number, good: string) => boolean,
+): { deals: StopDeal[]; into: Record<string, number>[] } {
+  let held: Record<string, number> = Object.fromEntries(Object.entries(aboard).filter(([, n]) => n > 0))
+  const into: Record<string, number>[] = []
+  const deals = choices.map((c, i) => {
+    into.push(held)
+    const goods = Object.keys(held).sort()
+    const sell = c.keep === 'all' ? [] : goods.filter((g) => !c.keep.includes(g) && !refuses(i, g))
+    held = Object.fromEntries(Object.entries(held).filter(([g]) => !sell.includes(g)))
+    for (const [g, n] of Object.entries(c.buy)) if (n > 0) held[g] = (held[g] ?? 0) + n
+    return { buy: c.buy, sell }
+  })
+  return { deals, into }
+}
 
 /** A price she knows at a city (world.port_prices' row, by good CODE). */
 export interface KnownPrice {

@@ -5,6 +5,7 @@ import { openCities } from '../src/domain/passage'
 import { haversineNm } from '../src/lib/geo'
 import type { RouteLeg } from '../src/lib/rpc'
 import { REAL_PORTS } from './mapWorld.fixture'
+import { answered } from './sendTray.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE CITIES SHE CAN SAIL TO IN ONE LEG ARE MARKED (the owner, 2026-12-01: "in map, i want to see the cities that i can go, marked in a
@@ -78,20 +79,17 @@ for (const glass of [
 
       // SENT TO FROM THE MAP: press a ringed city (leftmost first, clear of the tray at the right edge), press Send fleet, and the
       // row is never refused for the length of the leg
-      const boxes = await rings.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } }))
-      const inView = boxes.filter((b) => b.x > 0 && b.x < glass.width * 0.6 && b.y > 60 && b.y < glass.height - 80).sort((a, b) => a.x - b.x).slice(0, 2)
-      expect(inView.length, 'a ringed city is on the glass to press').toBeGreaterThan(0)
-      for (const b of inView) {
+      // read anew before each press: opening Send may bring a city from under its tray
+      const tried = new Set<string>()
+      for (let i = 0; i < 2; i++) {
+        const boxes = await rings.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { code: e.getAttribute('data-reach-port') ?? '', x: r.x + r.width / 2, y: r.y + r.height / 2 } }))
+        const b = boxes.filter((b) => !tried.has(b.code) && b.x > 0 && b.x < glass.width * 0.6 && b.y > 60 && b.y < glass.height - 80).sort((a, b) => a.x - b.x)[0]
+        if (i === 0) expect(b, 'a ringed city is on the glass to press').toBeDefined()
+        if (!b) break
+        tried.add(b.code)
         await page.mouse.click(b.x, b.y)
-        const tray = page.getByTestId('map-detail-tray')
-        await expect(tray).toBeVisible()
-        // a city pressed while the tray already stands at half has no `Send fleet` press: its fleets are open
-        if ((await page.getByTestId('map-send-fleet').count()) > 0) await page.getByTestId('map-send-fleet').click()
-        const row = page.getByTestId('map-send-row-head').first()
-        await expect(row).toBeVisible()
-        await expect(row).not.toContainText('checking…', { timeout: 120_000 })
-        // the verdict is on the Send sheet (owner row 406, Leg 4): wait for it, read the whole sheet, then Back to the chart
-        await expect(page.getByTestId('map-send-checking')).toHaveCount(0, { timeout: 120_000 })
+        await page.getByTestId('map-send-fleet').click({ timeout: 20_000 })
+        await answered(page)
         const said = await page.getByTestId('send-sheet').innerText()
         expect(said, 'a ringed city is never refused for the length of the leg').not.toMatch(/too far|carries you|navigation/i)
         await page.goBack()

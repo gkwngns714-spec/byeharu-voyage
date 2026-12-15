@@ -10,7 +10,7 @@
 // `cmd.issue` — so it cannot stand beside `Stepper`. Its one caller is PORT: the Inn asks it for
 // HIRE, the Shipyard for REPAIR, the quay for PROVISION. The MAP is NOT a second caller — it runs
 // a fix that is already complete (`PROVISION … FULL`) through `issue` with no stepper and no
-// picker (useSendFleet.ts), and a distant harbour cannot host any of these three because every one
+// picker (useSendRoute.ts), and a distant harbour cannot host any of these three because every one
 // needs her alongside. Until this slice the same state lived in CommandScreen (the debounced
 // preview, the `checked` pair, `issuing`); it moved with the doorways rather than being copied.
 //

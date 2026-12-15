@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Clip, Icon, useWide } from '../components/ui'
-import { useRouteSheet } from '../features/map/routeSeed'
+import { openSend } from './openSend'
 import { hqHref } from '../app/hqPlace'
 import { yardHref } from './cityFaces'
 import { formatInt, formatRealShort } from '../lib/format'
@@ -79,8 +79,8 @@ export function FirstVoyageLine() {
     v.code === 'deliver'
       ? job && fleet
         ? () => {
-            // drawn where she pressed it, on a small map (app/RouteSheet.tsx; owner 2026-12-01: no tab change)
-            useRouteSheet.getState().show(fleet.id, fleet.port === job.from.code ? [job.port.code] : [job.from.code, job.port.code])
+            // the one Send, on the Map; the goods are the delivery's, so nothing is sold on the way
+            openSend({ fleetId: fleet.id, stops: fleet.port === job.from.code ? [job.port.code] : [job.from.code, job.port.code], keep: true })
           }
         : null
       : v.code === 'trading'

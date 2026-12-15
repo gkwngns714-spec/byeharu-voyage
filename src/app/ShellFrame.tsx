@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useGoTo } from '../chart'
 import { BarPlaceContext, railSlotClass, shellColumnClass, shellFrameClass } from '../components/ui'
 import { useT } from '../lib/i18n'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -40,6 +41,14 @@ export function ShellFrame({
 }) {
   const t = useT()
   const { pathname } = useLocation()
+  // GO TO (src/chart/goTo.ts) and THE ONE SEND (src/live/openSend.ts) bring the Map tab up from any screen, HQ too: the one navigator
+  // both use, registered here because this frame stands round every screen, inside the router.
+  const navigate = useNavigate()
+  useEffect(() => {
+    const openMap = () => navigate('/map')
+    useGoTo.setState({ openMap })
+    return () => useGoTo.setState((s) => (s.openMap === openMap ? { openMap: null } : s))
+  }, [navigate])
   // the top bar's place slot, handed to every screen under it (BarPlace, Sheet)
   const [place, setPlace] = useState<HTMLElement | null>(null)
   // THE QUEST LINE (0571, the guided first week), in the top bar on every screen: what it says (questLine.ts) and whether it is the

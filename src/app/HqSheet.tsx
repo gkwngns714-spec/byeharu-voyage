@@ -37,7 +37,7 @@ import { useTripBoard } from '../features/command/plans/useTripBoard'
 import { AssignSheet, WorkerSheet } from '../features/city/corp/AssignSheet'
 import { PlaceFace } from '../features/city/PlaceFace'
 import { PLACE_WORD } from '../features/city/placeWords'
-import { WeekPlan } from '../features/city/route/WeekPlan'
+import { openSend } from '../live/openSend'
 import { AwayRecords } from './AwayRecords'
 import { askKey, askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } from './hqPlace'
 
@@ -156,8 +156,6 @@ function AskSheet({ ask, onClose, onDone, onBought }: { ask: HqAsk; onClose: () 
       )
     case 'away':
       return <AwayRecords onClose={onClose} />
-    case 'route':
-      return <WeekPlan fleetId={ask.fleet} onClose={onClose} />
     case 'yard':
       return port ? <YardSheet port={port} fleet={fleet} hull={ask.hull ?? null} onClose={onClose} /> : null
     case 'craft':
@@ -268,10 +266,10 @@ function FleetSheet({ fleet, route, onClose }: { fleet: FleetView; route: boolea
   return (
     <DetailPage title={fleet.name} onClose={onClose} data-testid="hq-sheet-fleet">
       <PageBody>
-        {/* an idle fleet's fold is never a dead end: plan her week (owner row 411: the game never gives the answer, so no best sale here) */}
+        {/* an idle fleet's fold is never a dead end: Send (owner row 411: the game never gives the answer, so no best sale here) */}
         {idle && (
-          <Button variant="primary" className="mb-4 w-full" onClick={() => openHq({ sheet: 'route', fleet: fleet.id })} data-testid="hq-sheet-fleet-plan">
-            {t('week.plan')}
+          <Button variant="primary" className="mb-4 w-full" onClick={() => openSend({ fleetId: fleet.id })} data-testid="hq-sheet-fleet-plan">
+            {t('map.sendTitle')}
           </Button>
         )}
         {route && routeRow}

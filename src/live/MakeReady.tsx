@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button, Figure, Note, Skeleton } from '../components/ui'
 import { formatDucats, formatInt } from '../lib/format'
 import { useT, type TKey } from '../lib/i18n'
@@ -24,7 +24,7 @@ export function MakeReady({
   fleetId,
   onDone,
   want,
-  onTotal,
+  quiet = false,
   className = '',
 }: {
   fleetId: string | null
@@ -32,8 +32,8 @@ export function MakeReady({
   onDone?: () => void
   /** Which due lines this place bills (the Send sheet leaves out stores she already has enough of). The press pays for exactly these. */
   want?: (line: ReadyLine) => boolean
-  /** What the press costs, as the button states it: the ONE figure, for the caller's own bill. */
-  onTotal?: (total: number) => void
+  /** Not the brass press: the place it stands in has its own (the Send tray's Sail). */
+  quiet?: boolean
   className?: string
 }) {
   const t = useT()
@@ -60,10 +60,6 @@ export function MakeReady({
   const payable = due.filter((l) => l.ok)
   const total = payable.reduce((n, l) => n + (l.cost ?? 0), 0)
   const fixes = want === undefined ? null : [...new Set(payable.map((l) => l.fix))]
-  useEffect(() => {
-    onTotal?.(total)
-    return () => onTotal?.(0)
-  }, [total, onTotal])
   const many = fleetId === null
   const go = (lineFleet: string | null, fixes: ReadyFix[] | null) =>
     press.run(async () => {
@@ -98,7 +94,7 @@ export function MakeReady({
         </Note>
       )}
       {payable.length > 0 && (
-        <Button variant="primary" className="w-full" busy={press.pending} onClick={() => void go(fleetId, fixes)} data-testid="make-ready-go" data-total={total}>
+        <Button variant={quiet ? 'secondary' : 'primary'} className="w-full" busy={press.pending} onClick={() => void go(fleetId, fixes)} data-testid="make-ready-go" data-total={total}>
           {t('fleets.readyFor', { n: formatDucats(total) })}
         </Button>
       )}

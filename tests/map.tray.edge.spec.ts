@@ -7,7 +7,7 @@ import { arrivedAtEdge, reachable, ready } from './appReady.fixture'
 // want it to slide from the right slide from the edge of the page"*).
 //
 // Measured off the running app, never off a class: at 1440, 1280, 1024 and a phone the tray's right
-// edge IS window.innerWidth; its first painted frame is off the page (left >= innerWidth) and it
+// edge IS window.innerWidth (a tapped city's strip, UX plan 2026-12-15 B3, and the Send tray slide the same way); its first painted frame is off the page (left >= innerWidth) and it
 // then travels in; closing it travels back out before it leaves the DOM; the page never gains a
 // horizontal scroll; the map (chart box + viewBox) does not move under it.
 //
@@ -81,7 +81,7 @@ for (const size of SIZES) {
     await pressAPort(page)
     const tray = page.getByTestId('map-detail-tray')
     await expect(tray).toBeVisible()
-    await expect(tray).toHaveAttribute('data-tray-mode', 'side')
+    await expect(tray).toHaveAttribute('data-tray-mode', 'strip')
     const win = await page.evaluate(() => window.innerWidth)
     // Not a sleep (see arrivedAtEdge): the slide's start follows the runner's speed. The assertions below stay the verdict.
     await arrivedAtEdge(tray, win)

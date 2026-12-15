@@ -17,15 +17,15 @@ export function useHeldFleet(fleet: FleetView | null): FleetView | null {
 
 const NONE: readonly PlanLeg[] = []
 
-/** A queued trip's legs: through its SAILs' harbours, in order, from where she is now (`sailLegs`). */
-export function useSailLegs(fleet: FleetView | null, codes: readonly string[]): readonly PlanLeg[] {
+/** A queued trip's legs: through its SAILs' harbours, in order, from where she is now (`sailLegs`; `turn`: she turns at sea for the first). */
+export function useSailLegs(fleet: FleetView | null, codes: readonly string[], turn = false): readonly PlanLeg[] {
   const navOf = useFleetNav()
   const portByCode = useWorld((s) => s.portByCode)
   const held = useHeldFleet(fleet)
   const seaNav = navOf(held?.id)
   const key = codes.join(' ')
   return useMemo(
-    () => (seaNav && held && key ? sailLegs(held, seaNav, portByCode, key.split(' ')) : NONE),
-    [seaNav, held, portByCode, key],
+    () => (seaNav && held && key ? sailLegs(held, seaNav, portByCode, key.split(' '), turn) : NONE),
+    [seaNav, held, portByCode, key, turn],
   )
 }
