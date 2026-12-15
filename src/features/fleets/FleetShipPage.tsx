@@ -9,6 +9,7 @@ import { MoveShip } from './MoveShip'
 import { useShipMoves } from './useShipMoves'
 import { ShipPicture } from '../../live/ShipPicture'
 import { properName, useT } from '../../lib/i18n'
+import { shown } from '../../app/launchList'
 
 // ONE SHIP'S PAGE: HER CARGO AND HER SUPPLIES — the owner, 2026-11-14: *"in fleets, when pressed a fleet, show only ships, then when i
 // press the ship, show cargo and supplies."*
@@ -75,11 +76,13 @@ function ShipPage({ fleet, ship, onOpenStats, onClose }: { fleet: FleetView; shi
           </SheetSection>
         </div>
         {/* owner row 288: the five figures a fight reads, the line her tile carried; Stats under it opens the sheet they come from */}
-        <ShipPowerLine power={ship} className="mt-6" />
+        {shown('shipStats') && <ShipPowerLine power={ship} className="mt-6" />}
         <div className="mt-3 flex flex-wrap gap-3">
-          <Button variant="secondary" className="flex-1" onClick={onOpenStats} data-testid="ship-stats">
-            {t('fleets.shipStats')}
-          </Button>
+          {shown('shipStats') && (
+            <Button variant="secondary" className="flex-1" onClick={onOpenStats} data-testid="ship-stats">
+              {t('fleets.shipStats')}
+            </Button>
+          )}
           <MoveShip moves={moves} fleet={fleet} ship={ship} />
         </div>
       </div>

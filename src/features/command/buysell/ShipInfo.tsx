@@ -8,6 +8,7 @@ import type { FleetView, SkillEffect } from '../../../lib/rpc'
 import { useCrewCost } from '../../../live/useCrewCost'
 import { useWorld } from '../../../live/worldStore'
 import { CrewHint } from '../../../live/CrewHint'
+import { shown } from '../../../app/launchList'
 
 // THE SHIP, UNDER THE ORDERS ON BUY (owner row 233, 2026-10-27: *"in command buy, below orders i want there to be a
 // ship info - cargo. crews, provision, buying related skills?"*).
@@ -36,13 +37,14 @@ export function ShipInfo({ fleet, aside = false }: { fleet: FleetView; aside?: b
   const book = useWorld((s) => s.skills)
   const loadSkills = useWorld((s) => s.loadSkills)
   useEffect(() => {
-    if (!book) void loadSkills()
+    // the skills read is asked only while the launch list shows `skills` (B1)
+    if (!book && shown('skills')) void loadSkills()
   }, [book, loadSkills])
 
   const crew = fleetCrew(fleet)
   const wages = useCrewCost(fleet.id, null).cost
   const hold = fleetHoldBreakdown(fleet)
-  const skills = book ? book.skills.filter((s) => BUYING.includes(s.effect) && s.takes_effect) : []
+  const skills = book && shown('skills') ? book.skills.filter((s) => BUYING.includes(s.effect) && s.takes_effect) : []
   const cargo = fleetCargo(fleet)
 
   return (

@@ -106,7 +106,8 @@ function SendCity({ fleetId, onPick, onPoint }: { fleetId: string | null; onPick
   const [typed, setTyped] = useState('')
   // HER RUNS, as the server offers them (world.actions, the read HQ's Assign asks), best coin an hour first: a run's city is a city to
   // send her to, and Repeat on the sheet sets that run. Asked only while standing jobs are lit and she lies in a harbour.
-  const jobs = litAway(useAwayReport().view) !== null
+  // the Runs list is the game's answer (`answers`, launch list B1): hidden, and its read (world.actions) is not asked
+  const jobs = litAway(useAwayReport().view) !== null && partShown('answers')
   const read = useActionsRead(jobs && fleet && fleet.port ? `fleet:${fleet.id}` : null)
   const view = litActions(read.view)
   const runs = useMemo(
@@ -443,10 +444,10 @@ function SendTo({ dest, first, run, onChange, onClose }: { dest: SailDest; first
 
           {/* HER OPTIONS for this passage: insurance, her order when raiders close, her answers at sea */}
           <div className="flex min-w-0 flex-col">
-            <SendInsurance fleet={picked} flow={flow} />
+            {partShown('insurance') && <SendInsurance fleet={picked} flow={flow} />}
             {/* the order when raiders close: combat, hidden by the launch list (app/launchList.ts) */}
             {partShown('combat') && <RaidOrder fleetId={picked.id} />}
-            <SeaOrders fleetId={picked.id} className="pb-2" />
+            {partShown('seaOrders') && <SeaOrders fleetId={picked.id} className="pb-2" />}
           </div>
 
           {busy && (

@@ -2,6 +2,7 @@ import { FactsLine } from '../../components/ui'
 import { formatDucats, formatInt, formatKnots, formatOfTotal } from '../../lib/format'
 import type { FleetView } from '../../lib/rpc'
 import { useT } from '../../lib/i18n'
+import { shown } from '../../app/launchList'
 
 // THE FLEET'S TOTALS, ONE LINE (0354, docs/FLEETS_AND_SLOTS.md section 2.5; owner row 180: "show stats of individual ship and also as a fleet").
 // Every figure is SERVED (`totals`, public.fleet_totals: the sums of the very ship reads drawn under it, the wage authority's day, the slowest ship). Nothing is added up here.
@@ -13,9 +14,11 @@ export function FleetTotals({ fleet }: { fleet: FleetView }) {
   if (!s || s.ships === 0) return null
   return (
     <FactsLine className="mb-1" data-testid="fleet-totals">
-      <span data-testid="fleet-total-attack">
-        {t('fleets.attack')} <span className="tabular-nums text-ink">{formatInt(s.attack)}</span>
-      </span>
+      {shown('shipStats') && (
+        <span data-testid="fleet-total-attack">
+          {t('fleets.attack')} <span className="tabular-nums text-ink">{formatInt(s.attack)}</span>
+        </span>
+      )}
       <span data-testid="fleet-total-hull">
         {t('fleets.hullSum')} <span className="tabular-nums text-ink">{formatOfTotal(s.hull, s.hull_max)}</span>
       </span>

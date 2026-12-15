@@ -4,6 +4,7 @@ import { formatDucats, formatInt, formatOfTotal } from '../../lib/format'
 import type { RoomLadder } from '../../lib/rpc'
 import { lockedSteps, roomStepWord, useBuyRoom, useHouseRoomRead } from '../../live/houseRoom'
 import { useT } from '../../lib/i18n'
+import { shown } from '../../app/launchList'
 
 // THE ROOM A COMPANY HAS, AND HOW MORE OPENS (0354, docs/FLEETS_AND_SLOTS.md section 2.2; owner row 180: "unlock slots by purchasing with gold, and some with levels").
 // Every row is the server's (`world.house_room`): how many fleets and how many ships a fleet, and each step: a level of a track, or a price, open or locked.
@@ -25,6 +26,20 @@ import { useT } from '../../lib/i18n'
 // with its title, its two bars empty and each kind's two lines held; the answer fills them in place. Dark, the word "Not open yet" stands
 // on the title's line, so dark and lit are the same height.
 export function FleetRoom({ children }: { children?: ReactNode }) {
+  // THE LAUNCH LIST FIRST (B1): the room card and its read are `room`. Hidden, only the New fleet door stands (B8 moves it) and nothing is read.
+  if (!shown('room')) {
+    return children === undefined ? null : (
+      <FoldArea name="fleet-room" className={JETTY_CARD_CLASS}>
+        <section className="flex min-w-0 flex-col p-3 lg:p-4" data-testid="fleet-room">
+          {children}
+        </section>
+      </FoldArea>
+    )
+  }
+  return <RoomCard>{children}</RoomCard>
+}
+
+function RoomCard({ children }: { children?: ReactNode }) {
   const t = useT()
   const { view, loading } = useHouseRoomRead()
   const room = view?.company ? view : null

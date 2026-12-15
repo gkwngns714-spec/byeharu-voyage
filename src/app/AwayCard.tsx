@@ -270,7 +270,7 @@ export function AwayCard() {
                     <span className="flex shrink-0 flex-col items-end gap-1" data-testid="away-need-go">
                       {stale && it.fleet ? (
                         <>
-                          <BestRunButton fleet={it.fleet} />
+                          {shown('answers') && <BestRunButton fleet={it.fleet} />}
                           <Button variant="secondary" size="sm" data-testid="away-go" onClick={() => go(it)}>
                             {t('needs.goChange')}
                           </Button>

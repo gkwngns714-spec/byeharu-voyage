@@ -12,6 +12,7 @@ import { BUY_COUNT, billMoney as money, billSigned as signed, firstBuy, purseMov
 import { BillLine, HoldAfter } from './faceParts'
 import { useBasket, type Basket } from './useBasket'
 import type { SheetDone } from './useSellSheet'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // BUY — A BASKET, ONE BILL, ONE PRESS (owner row 406, Leg 1 "Trade in one visit"; docs/design/ux-convenience-2026-12-07/PLAN.md)
@@ -156,7 +157,7 @@ export function BasketLine({ fleet, r, basket, named = false }: { fleet: FleetVi
           {refusal.sentence}
         </Note>
       )}
-      {r.goodId && qty > 0 && <BargainPress key={r.code} fleet={fleet.id} goodId={r.goodId} code={r.code} side="buy" onTried={basket.again} />}
+      {shown('bargain') && r.goodId && qty > 0 && <BargainPress key={r.code} fleet={fleet.id} goodId={r.goodId} code={r.code} side="buy" onTried={basket.again} />}
       {named && (
         <button type="button" onClick={() => basket.drop(r.code)} className="flex min-h-11 items-center self-start text-t-label font-semibold text-accent" data-testid="basket-drop">
           {t('desk.drop')}

@@ -60,6 +60,7 @@ import { useTradeCity } from './tradeCity'
 import { TradeStatus } from './TradeStatus'
 import { TradeToast } from '../../../live/TradeToast'
 import { useFirstCargo } from '../../../live/useFirstCargo'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE — THE MARKET IS A PLACE (2026-12-03, the port renewal; docs/design/renewal-2026-12-03/b-port.md, b-port.mock.html "Trade")
@@ -92,6 +93,8 @@ const NO_CITY = () => {}
 /** The Buy face's orders (SortChips, owner row 406, Leg 6): the cheapest against its usual price first (Leg 1's order: "Good buys" over
  *  the rest), what pays first, by name. */
 const TRADE_SORTS = ['cheap', 'pay', 'name'] as const
+/** The Profit sort is the game's answer: offered only while `answers` is shown (launch list, B1). */
+const TRADE_SORTS_SHOWN = TRADE_SORTS.filter((s) => s !== 'pay' || shown('answers'))
 
 export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]; fleet: FleetView; onFleet: (id: string) => void }) {
   const t = useT()
@@ -144,7 +147,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   //   pay     what pays first (the best sale's profit from here); it waits for the sales
   //   name    by name
   // A chip pressed re-orders once; the order is then kept.
-  const [goodsSort, setGoodsSort] = useSortChoice('trade.goods', TRADE_SORTS, 'cheap')
+  const [goodsSort, setGoodsSort] = useSortChoice('trade.goods', TRADE_SORTS_SHOWN, 'cheap')
   const orderKey = `${fleet.id}:${city ?? ''}:${goodsSort}:${pinKey}`
   if (listed.some((r) => r.buy !== null) && (goodsSort !== 'pay' || sales !== null) && order?.key !== orderKey) {
     const pin = (r: TradeGoodRow) => (pinnedCodes.has(r.code) ? 0 : 1)
@@ -541,7 +544,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
         data-testid="trade-sort"
         tight
         label={t('ui.sort')}
-        options={TRADE_SORTS.map((id) => ({ id, label: t(id === 'pay' ? 'ui.sortProfit' : id === 'cheap' ? 'ui.sortCheap' : 'ui.sortName') }))}
+        options={TRADE_SORTS_SHOWN.map((id) => ({ id, label: t(id === 'pay' ? 'ui.sortProfit' : id === 'cheap' ? 'ui.sortCheap' : 'ui.sortName') }))}
         value={goodsSort}
         onChange={setGoodsSort}
       />
@@ -719,7 +722,7 @@ function stateOf(f: FleetView): 'idle' | 'loading' | 'sea' {
 
 /** What a good's best sale says on its row and its crate: the profit, the city, the time; "no gain" faint. */
 function saleWords(sale: BestSale | undefined, nameOf: (c: string) => string): { profit: string | null; where: string | null; time: string | null } {
-  if (!sale || sale.port === null || sale.profit === null) return { profit: null, where: null, time: null }
+  if (!shown('answers') || !sale || sale.port === null || sale.profit === null) return { profit: null, where: null, time: null }
   return {
     profit: (sale.profit > 0 ? '+' : sale.profit < 0 ? MINUS : '') + formatPriceFigure(Math.abs(sale.profit)),
     where: nameOf(sale.port),
@@ -930,7 +933,7 @@ function OrdersBody({ fleet }: { fleet: FleetView }) {
         onPick={setPick}
       />
       {pick && <TradeMap fleet={fleet} plan={null} pick={pick} onClose={() => setPick(null)} scrollOnPick={false} city={null} onCity={NO_CITY} />}
-      <InsuredVoyages />
+      {shown('insurance') && <InsuredVoyages />}
       <ShipInfo fleet={fleet} />
     </>
   )

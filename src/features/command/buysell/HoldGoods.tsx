@@ -11,6 +11,7 @@ import { useWorld } from '../../../live/worldStore'
 import { formatInt, formatPriceDelta, formatPriceFigure } from '../../../lib/format'
 import type { FleetView } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
+import { shown } from '../../../app/launchList'
 
 // HER HOLD ON HQ'S FLEET SHEET (Trade's Sell face lists her hold itself, SellFace.tsx, with this file's `HoldBest` and the Prices press) (owner row 231: "make the sell tab more convenient"; owner row 406,
 // the convenience plan's Leg 3: the hold's own list of places is gone, the hold opens THE Prices table).
@@ -104,7 +105,7 @@ function HoldGood({
           <span>{t('desk.aboardN', { n: formatInt(units) })}</span>
         </span>
       </div>
-      <HoldBest fleet={fleet} goodId={good?.id ?? null} />
+      {shown('answers') && <HoldBest fleet={fleet} goodId={good?.id ?? null} />}
       <div className="mt-2 flex min-w-0 flex-wrap gap-2">
         {at !== null && (
           <Button variant="primary" size="sm" onClick={() => onSell(at, code)} data-testid="cargo-sell" data-port={at}>

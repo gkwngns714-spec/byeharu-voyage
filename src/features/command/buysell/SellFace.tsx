@@ -15,6 +15,7 @@ import type { SellSheet } from './useSellSheet'
 import { HoldBest } from './HoldGoods'
 import { PricesPress } from '../../../live/prices/PricesPress'
 import type { PricesAsk } from '../../../live/prices/pricesAsk'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // SELL — THE WHOLE HOLD ON ONE BILL (owner row 406, Leg 1 "Trade in one visit"; docs/design/ux-convenience-2026-12-07/PLAN.md)
@@ -210,9 +211,9 @@ function SellLine({ fleet, r, sheet, onTrade, open, onOpen }: { fleet: FleetView
             unit={t('desk.unitWord', { count: qty })}
             data-testid="sell-line-qty"
           />
-          {r.goodId && <BargainPress key={r.code} fleet={fleet.id} goodId={r.goodId} code={r.code} side="sell" onTried={sheet.again} />}
+          {shown('bargain') && r.goodId && <BargainPress key={r.code} fleet={fleet.id} goodId={r.goodId} code={r.code} side="sell" onTried={sheet.again} />}
           {/* WHERE ELSE IT SELLS (owner row 406, Leg 3): the best of the cities she knows, and the good's Prices table */}
-          <HoldBest fleet={fleet} goodId={r.goodId} className="" />
+          {shown('answers') && <HoldBest fleet={fleet} goodId={r.goodId} className="" />}
           {r.goodId && <PricesPress good={r.goodId} fleet={fleet.id} onTrade={onTrade} className="self-start" data-testid="cargo-prices" />}
         </div>
       )}

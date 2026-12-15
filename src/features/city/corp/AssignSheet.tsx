@@ -67,6 +67,8 @@ import { shown } from '../../../app/launchList'
 type AssignAsk = Extract<HqAsk, { sheet: 'assign' }>
 
 /** The step back that closes the sheet (useBackLayer: the close comes through the one door). */
+/** The Best run is the game's answer: offered only while `answers` is shown (launch list, B1). */
+const ANSWERS = shown('answers')
 const stepBack = () => window.history.back()
 
 export function AssignSheet({ ask, onClose }: { ask: AssignAsk; onClose: () => void }) {
@@ -255,7 +257,7 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
     } else setTried(choice)
   }
   const ready = view.closed === null && (mode === 'haul' || (mode === 'near' ? near !== null : mode === 'best' ? best !== null : option !== null))
-  const modes = (near ? 1 : 0) + 2 + (haul ? 1 : 0)
+  const modes = (near ? 1 : 0) + 1 + (ANSWERS ? 1 : 0) + (haul ? 1 : 0)
   const rate = option && many === 'repeat' && option.per_hour !== null ? option.per_hour : null
   // the bills, each the served option's own figures (billOf.ts): the run picked, and the sale the Best run would take now
   const optionBill = option ? billOfOption(option, rate) : null
@@ -276,13 +278,13 @@ function SeaAssign({ ask, fleet, view, names, haul }: { ask: AssignAsk; fleet: F
               segments={[
                 ...(near ? [{ id: 'near' as const, label: t('corp.near') }] : []),
                 { id: 'fixed', label: t('corp.trade') },
-                { id: 'best', label: t('corp.bestRun') },
+                ...(ANSWERS ? [{ id: 'best' as const, label: t('corp.bestRun') }] : []),
                 ...(haul ? [{ id: 'haul' as const, label: t('corp.haul') }] : []),
               ]}
               value={mode}
               onChange={setMode}
               label={t('corp.work')}
-              columns={modes > 3 ? 2 : (modes as 2 | 3)}
+              columns={modes > 3 ? 2 : (Math.max(2, modes) as 2 | 3)}
             />
           </Step>
           {mode === 'fixed' && (
