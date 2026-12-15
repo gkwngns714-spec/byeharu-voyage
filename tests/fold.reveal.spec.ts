@@ -66,11 +66,26 @@ async function place(control: Locator, where: 'start' | 'end') {
   return restingScroll(control)
 }
 
+/** A glass tall enough that the fold opens on it wherever the page stands: the page's own height, and the room for a fold under its foot.
+ *  (A fixed 2400 held on a developer's page and not on CI's, whose goods list stood 50 px longer: the fold's head then opened under the
+ *  glass and the page was rightly brought to it. The law is about a glass that is tall enough, so the glass is made so.) */
+async function tallGlass(control: Locator): Promise<number> {
+  const page = control.page()
+  const content = await control.evaluate((el) => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const y = getComputedStyle(p).overflowY
+      if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) return p.scrollHeight
+    }
+    return document.documentElement.scrollHeight
+  })
+  return Math.max(2400, content + (page.viewportSize()?.height ?? 0) + 400)
+}
+
 /** Press `control` at the glass's head: nothing moves. Then at its foot: the fold's head comes onto the glass and the control stays. */
 async function law(page: Page, what: string, control: Locator, fold: Locator, close: () => Promise<void>) {
   // IN SIGHT: on a glass tall enough that the control's fold opens on it wherever the page stands, nothing moves
   const size = page.viewportSize()!
-  await page.setViewportSize({ width: size.width, height: 2400 })
+  await page.setViewportSize({ width: size.width, height: await tallGlass(control) })
   await atHead(what, control, fold, close)
   // OUT OF SIGHT: on the review's own glass, at its foot
   await page.setViewportSize(size)
