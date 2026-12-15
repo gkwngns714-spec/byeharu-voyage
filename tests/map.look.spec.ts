@@ -9,6 +9,7 @@ import type { MapFleet, MapPort, MapTraffic } from '../src/chart/mapTypes'
 import { shipMarks, stableSlot, THIN_DENSITY, THIN_MOD } from '../src/chart/shipMarks'
 import { CHART_HEIGHT, type ViewBox } from '../src/lib/geo'
 import { LANGS } from './korean.paused'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE MAP AS ONE PICTURE (2026-11-14; docs/dev-log/2026-11-14-map-look.md)
@@ -359,13 +360,16 @@ for (const lang of LANGS) {
         await press(page, 'out', 2)
         await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
         await expect(page.getByTestId('map-fleet-row').first()).toBeVisible()
-        await expect(page.getByTestId('map-minimap')).toBeVisible()
-        const chrome = await page.evaluate(() =>
-          ['map-fleets-corner', 'map-view-controls', 'map-minimap'].map((id) => {
+        // the minimap is a map tool, hidden at launch (`mapTools`, UX plan s.7 Map table): its chrome is measured only while it is shown
+        const chromeIds = shown('mapTools') ? ['map-fleets-corner', 'map-view-controls', 'map-minimap'] : ['map-fleets-corner', 'map-view-controls']
+        if (shown('mapTools')) await expect(page.getByTestId('map-minimap')).toBeVisible()
+        else await expect(page.getByTestId('map-minimap')).toHaveCount(0)
+        const chrome = await page.evaluate((ids) =>
+          ids.map((id) => {
             const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
             return { x: r.x, y: r.y, w: r.width, h: r.height, name: id }
           }),
-        )
+        chromeIds)
         const covered: string[] = []
         for (let i = 0; i < chrome.length; i++) for (let j = i + 1; j < chrome.length; j++) if (hits(chrome[i], chrome[j])) covered.push(`${chrome[i].name} / ${chrome[j].name}`)
         expect(covered, `chrome covers chrome at ${glass.tag} ${lang}`).toEqual([])
