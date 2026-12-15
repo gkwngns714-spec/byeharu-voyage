@@ -80,6 +80,7 @@ for (const glass of GLASSES) {
       })
 
       test('the Town Hall: Relationship reads her band at home', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('townHall')  // the town hall door is hidden at launch (UX plan s.7: town hall)
         test.setTimeout(600_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await serveWorldImage(page, await pursesLit())

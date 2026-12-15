@@ -8,6 +8,7 @@ import { litAway, useAwayReport } from '../../../live/useAwayReport'
 import { useServedRead } from '../../../live/useServedRead'
 import { litWorkers, useWorkersRead } from '../../../live/useWorkers'
 import { portNameOf, useWorld } from '../../../live/worldStore'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE ADAPTER FROM THE SERVED WORKER LIST TO HQ'S ROWS (docs/design/hq-corp-2026-11-24.md A2, C1; 0496)
@@ -293,7 +294,7 @@ export function figureWord(f: WorkerFigure): { word: TKey; text: string } {
  *  WORK THAT BRINGS GOODS TO STORAGE AND MOVES NO COIN (the land party: net 0, basis terms) HAS NO COIN FIGURE: it is said in goods an
  *  hour (the served `items_per_hour`) and XP an hour, never "0 / h". The figures are the server's: only their words are made here. */
 export function rateWords(r: WorkerRates | null, t: (key: TKey, vars?: Record<string, string | number>) => string): { coin: string | null; goods: string | null; xp: string | null } {
-  if (!r || r.basis === 'none') return { coin: null, goods: null, xp: null }
+  if (!shown('perHour') || !r || r.basis === 'none') return { coin: null, goods: null, xp: null }
   const goods = r.itemsPerHour !== null && r.itemsPerHour > 0 ? r.itemsPerHour : null
   const noCoin = r.perHour === null || (r.perHour === 0 && (goods !== null || r.basis === 'terms'))
   return {

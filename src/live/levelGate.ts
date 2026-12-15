@@ -55,6 +55,7 @@ export function gateOf(v: LevelsView | null | undefined): LevelGate {
 
 export function useLevelGate(): LevelGate {
   const level = useWorld((s) => s.player?.levels?.trading?.level ?? 0)
-  const read = useServedRead<LevelsView>('levels', () => worldLevels(), { name: 'worldLevels', trigger: level })
+  // THE LAUNCH LIST FIRST (B1): no read while `levels` is hidden or none of the three places is offered
+  const read = useServedRead<LevelsView>(shown('levels') && OFFERED.length > 0 ? 'levels' : null, () => worldLevels(), { name: 'worldLevels', trigger: level })
   return gateOf(read.view)
 }

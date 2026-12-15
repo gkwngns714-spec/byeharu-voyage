@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { routeShown } from '../src/app/navTabs'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // ONE PAGE — the owner's law, measured on every main tab, every face and every pop-up page
@@ -243,7 +244,8 @@ for (const size of SIZES) {
     }
 
     // NON-VACUITY: choice grids on several screens, and many summary pages actually opened.
-    expect(gridsMeasured, 'the walk met almost no choice grids — did the screens render?').toBeGreaterThan(3)
+    // (the language switch and the Trade sort chips are hidden at launch, so the walk meets fewer grids than before: still more than none)
+    expect(gridsMeasured, 'the walk met almost no choice grids — did the screens render?').toBeGreaterThan(shown('language') && shown('answers') ? 3 : 1)
     // The summary pages this walk opened were the Office's (Invest, Report, City); with the Office gone (renewal slice 3, 2026-12-05) no
     // walked tab draws a summary row (measured on main's own build: 0 outside the Office), so the count is printed, not required.
     console.log(`ONEPAGE @${size.width}: ${pagesMeasured} summary pages opened`)

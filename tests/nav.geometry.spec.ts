@@ -3,6 +3,7 @@ import { PHONE, ready, reachable } from './appReady.fixture'
 import { GLASSES } from './trayLaw.fixture'
 import { navCells } from '../src/app/navTabs'
 import { WIDE_QUERY } from '../src/components/ui/screenLayout'
+import { shown } from '../src/app/launchList'
 
 // NAV BAR GEOMETRY — the pin that stops the tab rail growing a second row again.
 //
@@ -423,8 +424,11 @@ test('nav: HQ leads, Trade follows; the City rail is the shell rail (HQ · Trade
   await expect(page.getByTestId('city-market-buy'), 'the market face did not stand').toBeVisible({
     timeout: 60_000,
   })
-  await page.getByTestId('city-building-hall').click()
-  await expect(page.getByTestId('city-face-panel')).toHaveCount(0)
+  // the hall's door is hidden at launch (UX plan s.7: town hall); the Market's face is left by the next place pressed
+  if (shown('townHall')) {
+    await page.getByTestId('city-building-hall').click()
+    await expect(page.getByTestId('city-face-panel')).toHaveCount(0)
+  }
 
   // HQ → MAP → HQ: a destination outside the shell, then home again.
   await page.getByTestId('nav-cell-/map').click()

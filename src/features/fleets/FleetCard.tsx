@@ -10,6 +10,7 @@ import { berthOf, canSend, hullTone, workFraction } from './fleetBerth'
 import { fleetDue } from './fleetLine'
 import { openSend } from '../../live/openSend'
 import { FleetShips, HEAD_SHIPS } from './FleetShips'
+import { shown } from '../../app/launchList'
 
 // ONE FLEET, ONE CARD (renewal 2026-12-03, b-port.md "Fleets"; the owner: "it is fleet - multiple ships").
 //
@@ -230,7 +231,7 @@ function Foot({ fleet, worker }: { fleet: FleetView; worker: WorkerRow | null })
         </span>
       )}
       {/* her coin an hour only while one is served: an idle fleet earns nothing, and a lone dash is not a figure */}
-      {perHour !== null && (
+      {perHour !== null && shown('perHour') && (
         <span className="ml-auto flex shrink-0 flex-col items-end" title={t('fleets.income')}>
           <span className="text-t-caption text-ink-muted">{t('fleets.income')}</span>
           <span className={`text-t-body font-bold tabular-nums ${perHour < 0 ? 'text-danger' : 'text-success'}`} data-testid="fleet-income-rate" data-per-hour={perHour}>

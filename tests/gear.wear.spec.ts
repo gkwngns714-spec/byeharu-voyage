@@ -6,6 +6,7 @@ import { serveGearWearWorld, WORN_SHIP } from './gearWear.fixture'
 import { translate } from '../src/lib/i18n'
 import { wornFittings } from '../src/domain/fleet'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════════
 // GEAR WEAR ON THE GLASS (0158, the switch gear_wear_bite), lit and dark, at 390 and 320 wide, in English and Korean.
@@ -67,6 +68,7 @@ for (const locale of LOCALES) {
       test.use({ locale, viewport: { width, height: width === 390 ? 844 : 640 } })
 
       test('the sheet shows the wear, the yard counts it, a repair mends it', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('shipStats')  // the ship's power and stat tiles are hidden at launch (UX plan s.7 Fleets table: ship stats)
         test.setTimeout(600_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
         await serveGearWearWorld(page, true)
@@ -139,6 +141,7 @@ test.describe('gear wear dark, as the world ships', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
   test('the same worn ship: no bar on the sheet, no row at the yard', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('shipStats')  // the ship's power and stat tiles are hidden at launch (UX plan s.7 Fleets table: ship stats)
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await serveGearWearWorld(page, false)

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { openGood, toFace } from './deskMap.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // FRIENDLIER PLAY, SLICE 2 (the owner, 2026-12-06, row 395: "the playful experience is somewhat unfriendly"; the two play reviews in
 // docs/design/review-2026-12-06/). Driven on the served build, at the desk's narrowest glass (1280) and on a phone:
@@ -41,6 +42,7 @@ for (const glass of GLASSES) {
     test.use({ viewport: glass })
 
     test('one clock, the hold in tons, the amount whole, the bar names where she is, the carried crate priced', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       const phone = glass.width < 600

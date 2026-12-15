@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable, PHONE } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE CITY PAGE IS LIVE LIKE STATS (owner, 2026-11-05: "the HQ, city hall, population and gold
@@ -15,6 +16,7 @@ import { ready, reachable, PHONE } from './appReady.fixture'
 test.use({ viewport: PHONE })
 
 test('the City page asks town_hall once a second, in place, and stops while hidden', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('townHall')  // the town hall door is hidden at launch (UX plan s.7: town hall)
   test.setTimeout(480_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
 

@@ -311,7 +311,7 @@ function BillPaper({
           )}
         </div>
         {wide && route}
-        {warn && (
+        {warn && shown('answers') && (
           <Note tone="warning" data-testid="trade-no-gain">
             {t('desk.noGainWarn')}
           </Note>
@@ -563,7 +563,7 @@ function QuayAct({ fleet, portId, city, market: good, head = false, wide = false
           <Row label={t('desk.units')} tone="muted" value={t('desk.holdEmpty')} hairline={false} data-testid="trade-units-none" />
         )
       }
-      deal={chosen > 0 ? <BargainPress key={`${good.code}:sell`} fleet={fleet.id} goodId={good.good_id} code={good.code} side="sell" /> : undefined}
+      deal={chosen > 0 && shown('bargain') ? <BargainPress key={`${good.code}:sell`} fleet={fleet.id} goodId={good.good_id} code={good.code} side="sell" /> : undefined}
       button={
         <Brass
           act="sell"
@@ -795,15 +795,15 @@ function TripAct({
           {sellAt !== null && mine?.also && mine.units === mine.also.with && (
             <AlsoLine also={mine.also} onToggle={() => mine.also && set({ also: { ...mine.also, on: !mine.also.on } })} />
           )}
-          <div className="mt-2 flex items-center gap-3">
+          {shown('insurance') && <div className="mt-2 flex items-center gap-3">
             <Chip on={mine?.insure === true} onClick={() => set({ insure: !mine?.insure })} className="shrink-0 whitespace-nowrap" data-testid="plan-insure">
               {t('desk.insure')}
             </Chip>
-          </div>
+          </div>}
           {/* 0477: her standing order when raiders close (drawn only while the early sighting is lit) */}
           {shown('combat') && <IfAttacked fleetId={fleet.id} />}
           {/* 0554: her standing answers at sea (a storm, a wreck, a strange sail), with their coin at this plan's stake. Dark: nothing. */}
-          {sells && <SeaOrders fleetId={fleet.id} cargo={side === 'buy' && total !== null ? -total : 0} />}
+          {sells && shown('seaOrders') && <SeaOrders fleetId={fleet.id} cargo={side === 'buy' && total !== null ? -total : 0} />}
           {fleet.ready_at && !fleet.voyage && <ReadyIn at={fleet.ready_at} />}
           {mine && <PlanVoyage fleet={fleet} board={b} buyRow={go.buyRow} sellRow={go.sellRow} />}
         </div>

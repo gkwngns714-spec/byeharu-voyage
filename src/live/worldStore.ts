@@ -47,6 +47,7 @@
 // functions over an already-selected value for exactly that reason — they are not selectors.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
+import { shown } from '../app/launchList'
 import { cutRosterRow, onFightCut } from './fightCuts'
 import { create } from 'zustand'
 import { useEffect } from 'react'
@@ -892,7 +893,7 @@ export const useWorld = create<LiveWorld>((set, get) => {
     // all and the last book stands.
     await readRoutes()
     // 0367: HER ARMADAS ride the same beat, after the routes (the one order). A company of one fleet has none to read and asks nothing; a failed read keeps none.
-    const armadas = fleets.value.length >= 2 ? await worldArmadas() : null
+    const armadas = shown('armadas') && fleets.value.length >= 2 ? await worldArmadas() : null
     // 0143: THE FLAGS — a read that takes no lock and changes once a day. The cache keeps the
     // answer for the hour (loadAllegiance's lifetime), so this call is a memory read on 59 beats
     // out of 60; the hour now lives with the answer it describes, not in a second counter here.

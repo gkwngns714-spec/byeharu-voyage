@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { reachable, ready, openMore } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { koreanDescribe } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -118,6 +119,7 @@ for (const glass of PHONES) {
     test.use({ viewport: glass, deviceScaleFactor: 2 })
 
     test('the goal card counts it, the Barca takes four goods and no part, and Plan trip opens the route with the four sellers', async ({ page, request, baseURL }, info) => {
+      hiddenAtLaunch('levels')  // the levels read and the goal card are hidden at launch (UX plan s.7: levels)
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
 

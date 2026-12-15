@@ -18,6 +18,7 @@ import { useWorld } from './worldStore'
 import { worldLand, type LandView } from '../lib/rpc'
 import { GoodRow } from '../components/goods'
 import { routeShown } from '../app/navTabs'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE GOOD PANEL: Sell · Move · Prices · Info (owner row 406, Leg 2; PLAN.md "Where each new concept lives")
@@ -564,7 +565,7 @@ function MoveGood({
  *  HQ's "Haul home") given to one of her fleets for this good. Drawn only while the Land and the standing jobs are lit; elsewhere no
  *  job brings a Storage's goods away, and nothing is offered. */
 function HaulHome({ storage, line }: { storage: CargoStorage; line: CargoLine }) {
-  const landLit = useWorld((s) => s.snapshot?.config.land_enabled === true)
+  const landLit = useWorld((s) => shown('land') && s.snapshot?.config.land_enabled === true)
   return landLit ? <HaulHomeLit storage={storage} line={line} /> : null
 }
 

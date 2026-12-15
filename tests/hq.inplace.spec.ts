@@ -118,7 +118,7 @@ for (const size of SIZES)
         await inPlace(page, 'report', page.getByTestId('corp-ledger-open'), page.getByTestId('hq-sheet-report'), size)
 
         // THE PLATES: each opens its panel where it stands (the URL unmoved); a building's own page opens over HQ
-        for (const plate of ['hall', 'market', 'port', 'inn'] as const) {
+        for (const plate of (['hall', 'market', 'port', 'inn'] as const).filter((p) => p !== 'hall' || shown('townHall'))) {
           const url = page.url()
           await page.getByTestId(`city-building-${plate}`).click()
           await expect(page.getByTestId(`city-building-${plate}`)).toHaveAttribute('aria-pressed', 'true')

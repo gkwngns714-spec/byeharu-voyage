@@ -1,0 +1,97 @@
+import { test, expect, type Page } from '@playwright/test'
+import { ready, reachable } from './appReady.fixture'
+import { serveHqLit } from './hqLit.fixture'
+import { SECOND_FLEET_SQL } from './twoFleets.fixture'
+import { shown, type LaunchPart } from '../src/app/launchList'
+import { rpcLabel, type RpcName } from '../src/lib/rpc/catalog'
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// UX PLAN 2026-12-15, SLICE B1 "NAME EVERY PART AND HIDE IT" (docs/design/ux-review-2026-12-15/PLAN.md section 11)
+// ═══════════════════════════════════════════════════════════════════════════════
+// On the world with every production switch lit and two fleets, on a phone (390) and a desk (1440), walk the five screens (HQ, Trade,
+// Cargo, Fleets, Map) and prove, for each launch-list name that is hidden:
+//   · none of its doors' test ids is on the glass, and
+//   · none of its reads was asked (the `[rpc]` line backend.ts prints per ask).
+// A name that is shown (a `true` in src/app/launchList.ts) is not asked about: the row skips itself the day its part comes back.
+
+const SIZES = [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+] as const
+
+/** Each hidden part: the test ids of its doors, and the reads that must not be asked while it is hidden. */
+const HIDDEN: readonly { part: LaunchPart; ids: readonly string[]; reads: readonly RpcName[] }[] = [
+  { part: 'answers', ids: ['price-row-best', 'price-row-profit', 'trade-no-gain', 'fleet-send-runs'], reads: [] },
+  { part: 'insurance', ids: ['plan-insure', 'desk-insurance', 'map-send-insurance'], reads: ['worldInsurance'] },
+  { part: 'bargain', ids: ['bargain', 'bargain-press'], reads: [] },
+  { part: 'seaOrders', ids: ['sea-orders', 'sea-order'], reads: ['worldSeaChoices'] },
+  { part: 'townHall', ids: ['city-building-hall'], reads: ['worldTownHall'] },
+  { part: 'room', ids: ['fleet-room-have', 'fleet-room-buy'], reads: [] },
+  { part: 'shipStats', ids: ['ship-stats', 'fleet-total-attack'], reads: [] },
+  { part: 'perHour', ids: ['hq-bridge', 'hq-bridge-rate', 'fleet-income-hour'], reads: [] },
+  { part: 'skills', ids: ['buy-ship-skills'], reads: ['worldSkills'] },
+  { part: 'events', ids: ['world-events', 'world-event'], reads: ['worldWorldEvents'] },
+  { part: 'fog', ids: [], reads: ['worldChart'] },
+  { part: 'levels', ids: ['reputation'], reads: ['worldLevels'] },
+  // `land`: world.land is NOT listed. Cargo's Bring home and HQ's Storage bar take the HOME CITY from it (live/useBringHome.ts useHomeCode,
+  // corp/workerRows.ts useCorpLand): the one read that names it, and Bring home (owner row 408) is not hidden.
+  { part: 'combat', ids: [], reads: ['worldFights'] },
+  { part: 'armadas', ids: [], reads: ['worldArmadas'] },
+  { part: 'rank', ids: ['hq-rank-block'], reads: ['worldNationRace'] },
+  { part: 'otherShips', ids: [], reads: ['worldPortMerchants'] },  // the roster (world.sea_roster) stays asked: the ships stay drawn, only their sheets are hidden
+  { part: 'mapTools', ids: ['map-layer-filter', 'map-layer-menu', 'map-pointer-coords', 'map-minimap', 'map-minimap-tab'], reads: [] },
+]
+
+const labelOf = (name: RpcName) => rpcLabel(name).replace(/\(.*$/, '')
+
+async function wrapRpcLog(page: Page) {
+  await page.addInitScript(() => {
+    const log: string[] = []
+    const debug = console.debug.bind(console)
+    console.debug = (...args: unknown[]) => {
+      if (args[0] === '[rpc]' && typeof args[1] === 'string') log.push(args[1].replace(/\(.*$/, ''))
+      debug(...args)
+    }
+    ;(window as unknown as { __rpcLog: string[] }).__rpcLog = log
+  })
+}
+
+for (const size of SIZES) {
+  test(`hidden parts: no door and no read on the five screens at ${size.width}`, async ({ page, request, baseURL }) => {
+    test.setTimeout(600_000)
+    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+    const hidden = HIDDEN.filter((h) => !shown(h.part))
+    test.skip(hidden.length === 0, 'every named part is shown')
+    await page.setViewportSize(size)
+    await wrapRpcLog(page)
+    await serveHqLit(page, { jobs: true, race: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
+    await page.goto('city')
+    await ready(page)
+
+    const doors: string[] = []
+    const seen = async (where: string) => {
+      for (const h of hidden) {
+        for (const id of h.ids) {
+          if ((await page.getByTestId(id).count()) > 0) doors.push(`${h.part}: ${id} on ${where}`)
+        }
+      }
+    }
+    const go = async (path: string, marker: string) => {
+      await page.getByTestId('nav-bar').getByTestId(`nav-cell-${path}`).click()
+      await expect(page.getByTestId(marker).first()).toBeVisible({ timeout: 120_000 })
+      await page.waitForTimeout(3_000)
+      await seen(path)
+    }
+    await seen('/city')
+    await go('/command', 'desk-trade')
+    await go('/cargo', 'cargo')
+    await go('/fleets', 'fleets')
+    await go('/map', 'map-chart')
+    await go('/city', 'hq-desk')
+
+    expect(doors, 'a hidden part still has a door on the glass').toEqual([])
+    const asked = await page.evaluate(() => (window as unknown as { __rpcLog: string[] }).__rpcLog)
+    const wrong = hidden.flatMap((h) => h.reads.filter((r) => asked.includes(labelOf(r))).map((r) => `${h.part}: ${labelOf(r)}`))
+    expect(wrong, 'a hidden part still asks its read').toEqual([])
+  })
+}

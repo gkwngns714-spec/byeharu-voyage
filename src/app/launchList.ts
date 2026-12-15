@@ -37,6 +37,23 @@ export const LAUNCH = {
   crafting: false,
   gear: false,
   requests: false,
+  // PARTS OF THE FIVE SCREENS, NAMED SO THEY CAN BE HIDDEN (UX plan 2026-12-15, slice B1: docs/design/ux-review-2026-12-15/PLAN.md).
+  // Each is a piece drawn today inside HQ, Trade, Cargo, Map or Fleets; its door asks `shown()` BEFORE its read.
+  jobs: false, // standing jobs: Assign, the worker sheet and rows, standing-route row and editor, the Map's route bar (hidden by B4)
+  answers: false, // every place the game names the best sale / profit / run (PLAN section 6; true puts all eight back)
+  insurance: false, // Insure (Trade bill, Send, Map send, insured-voyages list) and its reads
+  bargain: false, // Trade's Bargain press
+  seaOrders: false, // sea orders (the chips and tray that say what a fleet does at sea)
+  townHall: false, // HQ's City hall plate and sheet (the nation race and its reads)
+  room: false, // Fleets' room card ("Buy Fleets", "Ships each", level lines)
+  shipStats: false, // Attack / Accuracy / Reach, the Stats tray, "Lv N" on a ship
+  otherShips: false, // other players' ships' SHEETS (merchant, cargo, navy, pirate) and the city tray's list of them; the ships stay drawn on the chart
+  perHour: false, // income, XP and goods per hour
+  skills: false, // skill lines inside Trade's good tray
+  events: false, // the world-event line
+  language: false, // the language switch (Korean is parked)
+  mapTools: false, // the Map's filter menu (Prices stays as one press), the minimap and the pointer coordinates
+  fog: false, // the black fog drawn over a square's open water
 } as const satisfies Record<string, boolean>
 
 export type LaunchPart = keyof typeof LAUNCH

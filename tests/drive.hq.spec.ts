@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { tradeOnDesk } from './desk.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE DRIVE AUDIT, 2026-11-08 — THE HQ, DRIVEN AS THE OWNER WOULD
@@ -50,6 +51,7 @@ async function litWorld(): Promise<Buffer> {
 }
 
 test('HQ: with the purses lit, a purchase at the Market shows on the hall\'s Gold within seconds, with no reload (row 277)', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('townHall')  // the town hall door is hidden at launch (UX plan s.7: town hall)
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await serveWorldImage(page, await litWorld())

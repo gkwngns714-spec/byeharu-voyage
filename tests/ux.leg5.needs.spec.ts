@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // OWNER ROW 406, LEG 5 "NEEDS YOU" (docs/design/ux-convenience-2026-12-07/PLAN.md; migration 0567, world.needs_me)
@@ -377,6 +378,7 @@ for (const size of SIZES) {
     test.use({ viewport: size })
 
     test('badges Fleets, one plain line on While away with Best run and Change', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
       test.setTimeout(900_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await open(page, 'fleets', STALE)

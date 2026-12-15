@@ -5,6 +5,7 @@ import { MAP_LAYER_KEY, readMapLayer, REGIONS_FILTER_KEY, zoneAnchors, zoneOutli
 import type { ZoneCells } from '../src/domain/seas'
 import { LANGS } from './korean.paused'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE MAP'S FILTER: OFF, REGIONS, SEAS (owner, 2026-11-15: "also in map, make filter, like regions, no in regions,
@@ -112,6 +113,7 @@ for (const glass of ([
     test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }))
 
     test('off, regions, seas: one at a time; seas names each zone, with no ask and none closed, and is kept', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('mapTools')  // the map's filter, minimap and pointer coordinates are hidden at launch (UX plan s.7 Map table)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
       await openMap(page, glass.lang)

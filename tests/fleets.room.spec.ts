@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { PHONE, ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE FLEET'S TOTALS, THE RENAME DOOR AND THE ROOM ROWS, ON THE PAGE (0354). The shipped world is LIT since 0370. A world set dark: the room card says "Not open yet" and draws no Buy, the fleet's page
 // carries her totals line and Rename, and a rename shows on the row. A world with the room lit offers one Buy, and a press raises the ships a fleet may hold.
@@ -24,6 +25,7 @@ async function openFleets(page: Page) {
 test.use({ viewport: PHONE })
 
 test('dark: the room says it is not open and offers no press; the fleet shows her totals and takes a new name', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('room')  // the Room card is hidden at launch (UX plan s.7 Fleets table: room)
   test.setTimeout(480_000)
   test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
   await serveWorldImage(page, await dark())
@@ -78,6 +80,7 @@ test('dark: the room says it is not open and offers no press; the fleet shows he
 })
 
 test('lit: a Buy stands on each price she can pay, and two presses open room for a third ship', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('room')  // the Room card is hidden at launch (UX plan s.7 Fleets table: room)
   test.setTimeout(480_000)
   test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
   await serveWorldImage(page, await lit())
@@ -116,6 +119,7 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1280, height: 800 }])
       test.use({ viewport: glass, locale: lang === 'ko' ? 'ko-KR' : 'en-US' })
 
       test('lit: the fleet room says what she has, the most, and the next place by level or price; a Buy on each price she can pay, nothing cut', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('room')  // the Room card is hidden at launch (UX plan s.7 Fleets table: room)
         test.setTimeout(480_000)
         test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
         await openFleets(page)

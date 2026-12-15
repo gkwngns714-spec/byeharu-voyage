@@ -7,6 +7,7 @@ import { holdGood } from './seenPrices.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { firstSort, isBest, priceTiers, sortPriceRows } from '../src/live/prices/priceRows'
 import type { GoodPriceRow } from '../src/lib/rpc'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // OWNER ROW 406, LEG 3 "PRICES" (docs/design/ux-convenience-2026-12-07/PLAN.md; the server is 0563, tests/rpc.goodPrices.spec.ts)
@@ -71,6 +72,7 @@ for (const size of SIZES) {
     test.use({ viewport: size, locale: 'en-US' })
 
     test('Prices on a good: the table, the sorts, the place, the pin on Trade and the Map, and her hold', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveHqLit(page, { jobs: true, also: LIT })

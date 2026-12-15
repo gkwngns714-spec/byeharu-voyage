@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { PHONE, ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // A SHIP CHANGES FLEETS, ON THE PAGE (0321): a world set dark draws no Move (the shipped world is lit since 0370), and a world with the room lit moves the founding ship into a new fleet. The fleet she leaves is
 // empty: it still has its row and its page, offers no Command, and the map, the desk and the list all survive it.
@@ -27,6 +28,7 @@ async function openFirstFleet(page: Page) {
 test.use({ viewport: PHONE })
 
 test('dark: no Move on a ship', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('shipStats')  // the ship's power and stat tiles are hidden at launch (UX plan s.7 Fleets table: ship stats)
   test.setTimeout(480_000)
   test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
   await serveWorldImage(page, await dark())

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE COMPANY PAGE (docs/design/hq-board-2026-12-01.md slice 1; the owner, 2026-12-01: "income per hour ... more info when clicked ...
@@ -82,6 +83,7 @@ for (const glass of [
   { width: 1280, height: 800 },
 ]) {
   test(`the per-hour press opens the company: money, workers, captains, ships (${glass.width})`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     test.setTimeout(900_000)
     await openHq(page, glass, 'hq-company-day')
@@ -199,6 +201,7 @@ for (const glass of [
 }
 
 test('with no coin moved in 24 hours the money says so and the other blocks still stand (390)', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   test.setTimeout(900_000)
   await openHq(page, { width: 390, height: 844 }, 'hq-company-empty')

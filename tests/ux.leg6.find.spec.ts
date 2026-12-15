@@ -210,7 +210,9 @@ for (const size of SIZES) {
         )
       const sort = page.getByTestId('trade-sort')
       await expect(sort).toHaveAttribute('data-sort', 'cheap')
-      await expect(sort.getByTestId('sort-pay')).toHaveText('Profit')
+      // the Profit chip is an answer, hidden at launch (UX plan s.6 and s.7: sort chips go): the sorts left are Cheap and Name
+      if (shown('answers')) await expect(sort.getByTestId('sort-pay')).toHaveText('Profit')
+      else await expect(sort.getByTestId('sort-pay')).toHaveCount(0)
       await expect(sort.getByTestId('sort-cheap')).toHaveText('Cheap')
       await chipsWrap(page, 'trade-sort')
       await expect.poll(async () => { const p = (await shares()).filter((v) => !Number.isNaN(v)); return p.every((v, i) => i === 0 || p[i - 1] <= v) }, { timeout: 30_000 }).toBe(true)
@@ -218,8 +220,8 @@ for (const size of SIZES) {
       await expect(sort.getByTestId('sort-name')).toHaveAttribute('aria-pressed', 'true')
       await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(sorted(await names())), { timeout: 30_000 }).toBe(true)
       expect((await names()).length).toBeGreaterThan(2)
-      await sort.getByTestId('sort-pay').click()
-      await expect
+      if (shown('answers')) await sort.getByTestId('sort-pay').click()
+      if (shown('answers')) await expect
         .poll(
           async () => {
             const p = await profits()
@@ -246,7 +248,7 @@ for (const size of SIZES) {
       await page.reload()
       await ready(page)
       await expect(page.getByTestId('fleet-head').first()).toHaveAttribute('data-fleet', secondId!, { timeout: 120_000 })
-      await expect(page.getByTestId('trade-sort')).toHaveAttribute('data-sort', 'pay', { timeout: 120_000 })
+      await expect(page.getByTestId('trade-sort')).toHaveAttribute('data-sort', shown('answers') ? 'pay' : 'name', { timeout: 120_000 })
 
       // FLEETS: idle first as it stood; by name; kept across a reload
       await page.getByTestId('nav-bar').getByTestId('nav-cell-/fleets').click()

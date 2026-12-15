@@ -47,6 +47,7 @@ test.describe('the Rank strip (H2)', () => {
     { width: 1440, height: 900 },
   ]) {
     test(`her rank, the next opening and the served net per hour at ${glass.width}`, async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
       await openHq(page, glass.width, glass.height)
@@ -134,6 +135,7 @@ test.describe('a stopped job (owner row 381)', () => {
     { width: 1440, height: 900 },
   ]) {
     test(`its chip and its line are plain words, and no code is printed on the board at ${glass.width}`, async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
       await page.setViewportSize(glass)

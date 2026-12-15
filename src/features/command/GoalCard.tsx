@@ -16,6 +16,7 @@ import { litRoles, useShipRoles } from '../../live/useShipRoles'
 import type { IconName } from '../../components/ui'
 import type { LadderStep } from '../../lib/rpc'
 import type { TKey } from '../../lib/i18n'
+import { shown } from '../../app/launchList'
 
 // THE GOAL CARD (remaster S6): one line on the Trade face saying what to aim for: the next Title and how far along you are.
 // NOT a quest: it reads the SAME served read the You page's levels read (`world.levels()`, 0325, the same cached `worldLevels` read) and
@@ -84,7 +85,7 @@ export function GoalCard() {
   const place = wide ? WIDE : PHONE
   const navigate = useNavigate()
   const showOnMap = useShowOnMap()
-  const read = useServedRead<LevelsView>('levels', () => worldLevels(), { name: 'worldLevels' })
+  const read = useServedRead<LevelsView>(shown('levels') ? 'levels' : null, () => worldLevels(), { name: 'worldLevels' })
   const v = read.view
   const reputation = useWorld((s) => s.player?.reputation?.balance ?? null)
   const { nowMs } = useShellState()

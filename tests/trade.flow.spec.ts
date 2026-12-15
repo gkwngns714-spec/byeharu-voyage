@@ -11,6 +11,7 @@ import { awayPorts, closePrices, holdPrices, sellFromHold, serveSeenPrices } fro
 // on 2026-11-15.
 import { LANDING_TEST_TIMEOUT_MS, LANDS_WITHIN_MS } from './arrivalWait.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE'S FLOW, FIVE LAWS (2026-11-11, the trade-flow slice; docs/dev-log/2026-11-11-trade-flow-1.md, SUCCESS_PLAN §A)
@@ -350,6 +351,7 @@ for (const locale of LOCALES) {
       })
 
       test('T3: on a far trip the board, the line and the first chip are her destination, and the line names the next stop', async ({ page }) => {
+        hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
         await serveNoBoundary(page)
         await openTrade(page)
         const where = `${locale} @${glass.width}`

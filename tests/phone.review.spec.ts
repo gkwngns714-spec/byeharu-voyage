@@ -88,6 +88,7 @@ for (const glass of [
     })
 
     test("(3) HQ's rate is one line", async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveWorldImage(page, await corpWorld())

@@ -351,7 +351,7 @@ function Chart({
   const seas = useSeaRows()
   // THE MAP'S FILTER (src/chart/regionsFilter.ts): off, Regions or Seas, one at a time. Seas asks the zone raster (once a session).
   const layer = useMapLayer()
-  const seasOn = layer === 'seas'
+  const seasOn = layer === 'seas' && shown('codex')
   const seaCells = useSeaZoneCells(seasOn)
   const locale = useLocale()
   // a press on the water while Seas is on: the zone under it (set below, once the raster is in hand)
@@ -494,7 +494,7 @@ function Chart({
   const portsByCode = useMemo(() => new Map(allPorts.map((p) => [p.code, p])), [allPorts])
   // THE BATTLES BEING FOUGHT (0364, owner row 321): each is a red ring round its fleets (src/chart/fightRings.ts),
   // and a press on a ring opens the fight (src/live/FightSheet.tsx). Asked only while this screen is mounted.
-  const fightCards = useFights()
+  const fightCards = useFights(shown('combat'))
   const fights = useMemo(() => mapFightsOf(fightCards), [fightCards])
   // 0469: THE WORLD EVENTS (a famine, a festival, a blockade): a ring round each harbour, at the harbour's place on this shore.
   const worldEvents = useWorldEvents()
@@ -588,7 +588,9 @@ function Chart({
       // THE MERCHANTS THE SHEET DREW — the same thinning the picture applied (shipMarks), so a tap
       // can only land on a hull that is actually on the paper.
       const drawn = shipMarks(model.fleets, model.traffic, view, unitsPerPx, inFight)
-      const hit = hitTest(model, tappable, at, GLYPH.hitRadius * unitsPerPx, dots, GLYPH.dotHitRadius * unitsPerPx, drawn.traffic, placedNames())
+      const hitAny = hitTest(model, tappable, at, GLYPH.hitRadius * unitsPerPx, dots, GLYPH.dotHitRadius * unitsPerPx, drawn.traffic, placedNames())
+      // THE SHIPS STAY DRAWN, THEIR SHEETS ARE HIDDEN (`otherShips`, launch list B1): a press on another ship opens and selects nothing
+      const hit = hitAny?.kind === 'merchant' && !shown('otherShips') ? null : hitAny
       // ROUTE MODE: only a harbour answers (no hull, no merchant can steal the tap), and it is the next stop.
       if (routeTap.current) {
         const city = hitTest({ ...model, fleets: [] }, tappable, at, GLYPH.hitRadius * unitsPerPx, dots, GLYPH.dotHitRadius * unitsPerPx, [], placedNames())
@@ -676,7 +678,7 @@ function Chart({
   const zoneRow = zoneCode !== null ? (seas.rows.find((r) => r.zone.code === zoneCode) ?? null) : null
 
   // THE REGIONS FILTER (row 93): off is the map as it was; on hands the tints to the picture.
-  const regionsOn = layer === 'regions'
+  const regionsOn = layer === 'regions' && shown('mapTools')
   // 0143 (D14) asked for the flags with Regions on only. The owner, 2026-10-18: "beside the name show
   // flag that are influenced by" — every harbour's name carries the bundled flag of the nation that
   // holds it, at every zoom; measured legible and clean at 1440×900 and 390×844 (PR screenshots).
@@ -732,7 +734,7 @@ function Chart({
   const [viaHarbour, setViaHarbour] = useState<{ id: string; code: string; fleet: string } | null>(null)
   const harbourId = placePortId ?? (merchantId !== null && viaHarbour?.fleet === merchantId ? viaHarbour.id : null)
   const harbourCode = placePortCode ?? (merchantId !== null && viaHarbour?.fleet === merchantId ? viaHarbour.code : null)
-  const merchantsHere = useMerchantsHere(harbourId)
+  const merchantsHere = useMerchantsHere(shown('otherShips') ? harbourId : null)
   // EVERY merchant the harbour concerns goes to the tray, unfiltered (owner, 2026-10-14: *"i press
   // a city and i see no ship info"* — a filter to the ones lying here left almost every city blank
   // once 0116 cut a rest to two minutes). The tray groups them (src/live/merchantGroups.ts).
@@ -903,19 +905,20 @@ function Chart({
           findAriaLabel={t('map.findFleets')}
           findTestId="map-find"
           testId="map-view-controls"
-          seas
+          seas={shown('codex')}
           race={race !== null}
           prices={mapPin !== null}
+          filterMenu={shown('mapTools')}
         />
 
         {/* THE CORNER: where the mouse is (./PointerCoords.tsx), a missing coast, and the minimap. */}
         {(
           <div className="pointer-events-auto absolute bottom-3 left-3 flex flex-col items-start gap-1">
             {pricesOn && mapPin && <PricesKey good={mapPin} known={priceRows ? priceRows.length : null} />}
-            <PointerCoords chart={chartRef} box={box} />
+            {shown('mapTools') && <PointerCoords chart={chartRef} box={box} />}
             {backdrop.error && <p className="text-t-caption text-ink-faint">{t('map.noCoast')}</p>}
             {/* 0526: no overview under the fog: it would draw the whole world's coast */}
-            {!fog && (zoomed || minimapChosen(minimapPrefs)) && surface.width > 0 && (
+            {shown('mapTools') && !fog && (zoomed || minimapChosen(minimapPrefs)) && surface.width > 0 && (
               <Minimap
                 model={model}
                 ports={ports}
@@ -1049,7 +1052,7 @@ function Chart({
               <CityHarbour
                 portCode={place.port.code}
                 merchants={harbourRows}
-                landed={merchantsHere.view !== null && (!merchantsHere.view.enabled || merchantsHere.view.port === harbourCode)}
+                landed={!shown('otherShips') || (merchantsHere.view !== null && (!merchantsHere.view.enabled || merchantsHere.view.port === harbourCode))}
                 here={fleetsAtPort(model, place.port.code)}
                 bound={fleetsBoundFor(model, place.port.code)}
                 portsByCode={portsByCode}

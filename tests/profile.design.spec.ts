@@ -3,6 +3,8 @@ import { reachable, ready } from './appReady.fixture'
 import { phoneLaws, readGlass } from './unfold.fixture'
 import { DESIGN_GLASSES, readDesign } from './design.fixture'
 import { LOCALES } from './korean.paused'
+import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE PROFILE IS A PAGE — the owner's design order, measured at five glasses, in English and Korean (2026-11-05)
@@ -80,7 +82,7 @@ for (const locale of LOCALES) {
         // (e) THE SIDE IS USED
         if (glass.width >= 1024 && d.side === null) failures.push(`${where}: (e) the page has no side column`)
         for (const b of await page.evaluate(IN_SIDE, {
-          ids: ['house-line', 'country', 'profile-language', 'profile-account', 'sign-out'],
+          ids: ['house-line', 'country', ...(shown('language') ? ['profile-language'] : []), 'profile-account', 'sign-out'],
         })) {
           const sideBlock = b.id !== 'house-line' && b.id !== 'country'
           if (!b.found) failures.push(`${where}: (e) the screen has no ${b.id}`)
@@ -139,6 +141,7 @@ test.describe('dark only: a light device and a kept Light choice still get the d
   test.use({ colorScheme: 'light' })
 
   test('the root wears no theme, the ground is the night sea, and the Profile has no Appearance card', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('language')  // the language switch is hidden at launch (UX plan s.7: language)
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await page.addInitScript(() => localStorage.setItem('byeharu-voyage.appearance', 'light'))

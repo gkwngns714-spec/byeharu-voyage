@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE RATE SAYS WHY (0493; owner 2026-11-24: "i am -19.649 / hour. it should say why", then "why investing causes les money? wtf?").
@@ -72,6 +73,7 @@ for (const glass of [
   { width: 1440, height: 900 },
 ]) {
   test(`the per-hour figure says why, and its sheet opens and closes (${glass.width})`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     test.setTimeout(600_000)
     await openHq(page, glass.width, glass.height)
@@ -137,6 +139,7 @@ for (const glass of [
   { width: 1440, height: 900 },
 ]) {
   test(`cargo bought and held is shown at cost, neutral, and the sheet adds up (${glass.width})`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     test.setTimeout(600_000)
     await openHq(page, glass.width, glass.height, 'hq-rate-cargo')

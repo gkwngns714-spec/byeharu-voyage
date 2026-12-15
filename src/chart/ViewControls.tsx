@@ -66,6 +66,7 @@ export function ViewControls({
   race = false,
   prices = false,
   layers = true,
+  filterMenu = true,
 }: {
   /** The surface these buttons steer — `zoomIn`, `zoomOut` and `fit`— plus `view`, which they only
    *  READ, to put how far in the chart is on the column as a data attribute (never printed). */
@@ -82,6 +83,8 @@ export function ViewControls({
   layers?: boolean
   /** 0563: whether this surface colours cities by her pinned good's price (the Map tab, a good pinned): the filter then offers Prices too. */
   prices?: boolean
+  /** Whether the filter MENU is offered (launch list `mapTools`, the caller's to say). Off, only the Prices layer stays, as one press. */
+  filterMenu?: boolean
 }) {
   const t = useT()
   // NO ZOOM FIGURE ON THE GLASS (owner, before launch 2026-12-14: an unexplained "58%" in the corner). The measure stays as a
@@ -130,8 +133,28 @@ export function ViewControls({
       >
         <Icon name="locate" size={16} />
       </Button>
-      {layers && <LayerFilter seas={seas} race={race} prices={prices} />}
+      {/* THE FILTER MENU IS A MAP TOOL (`mapTools`, launch list B1): hidden, only the Prices layer stays, one press, while a good is pinned */}
+      {layers && (filterMenu ? <LayerFilter seas={seas} race={race} prices={prices} /> : prices ? <PricesToggle /> : null)}
     </div>
+  )
+}
+
+/** The Prices layer as one press (the filter's menu is hidden): lit while the pinned good colours the map. */
+function PricesToggle() {
+  const t = useT()
+  const on = useMapLayer() === 'prices'
+  return (
+    <Button
+      variant="secondary"
+      size="icon"
+      aria-label={t('chart.prices')}
+      aria-pressed={on}
+      onClick={() => setMapLayer(on ? 'off' : 'prices')}
+      className={`bg-surface/90 backdrop-blur ${on ? 'border-accent text-accent' : ''}`}
+      data-testid="map-layer-prices-toggle"
+    >
+      <Icon name={LAYER_GLYPH.prices} size={18} />
+    </Button>
   )
 }
 

@@ -3,6 +3,7 @@ import { ready, reachable, settled } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
 import { GLASSES, phoneLaws as defects, readGlass, type Glass } from './unfold.fixture'
 import { koreanDescribe } from './korean.paused'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE HQ ON A PHONE — the law that keeps every building's face legible (2026-11-02)
@@ -32,7 +33,7 @@ import { koreanDescribe } from './korean.paused'
 // THE PANEL AT 1280×800 IS HELD TOO: the wide look must not change, and a defect that only the phone showed is a
 // defect that the wide glass proves it did not cause.
 
-const TILES = ['hall', 'market', 'production', 'port', 'inn'] as const
+const TILES = (['hall', 'market', 'production', 'port', 'inn'] as const).filter((tile) => tile !== 'hall' || shown('townHall'))
 type Tile = (typeof TILES)[number]
 
 /** Press one building tile and wait until its panel has been drawn and its first read has landed. */

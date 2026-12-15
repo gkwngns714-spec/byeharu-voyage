@@ -1,6 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test'
 import { ready } from './appReady.fixture'
 import { openGood } from './deskMap.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // EVERY CARD NAMES ITS BEST SALE (0348, owner row 307 — the remaster: "make it playable, make it fun").
@@ -48,6 +49,7 @@ for (const size of SIZES) {
     test.use({ viewport: size, deviceScaleFactor: 2 })
 
     test('a good names its best sale, opens that trip at the same figure, and a loss is marked before buying', async ({ page }) => {
+      hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
       test.setTimeout(600_000)
       await page.goto('command')
       await ready(page)

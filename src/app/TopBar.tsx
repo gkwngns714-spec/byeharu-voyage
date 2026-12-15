@@ -5,6 +5,7 @@ import { useLocation } from 'react-router-dom'
 import { BAR_PLACE_CLASS, Figure, ICON_BUTTON_CLASS, Icon, TOP_BAR_CLASS, TOP_BAR_ROW_CLASS, Wait } from '../components/ui'
 import { useWorld } from '../live/worldStore'
 import { tabWord } from './navTabs'
+import { shown } from './launchList'
 import { useShellState } from './shellState'
 import { useFind } from './findOpen'
 import { COIN, formatDucatsDelta, formatGameClock, formatGameToday, formatInt, gameClockDays, instantMs } from '../lib/format'
@@ -123,7 +124,7 @@ function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => voi
           </span>
         )}
         {/* 0352: Reputation, from `sm` up; on a phone it stands on the You tab and on the arrival card. */}
-        {reputation !== null && (
+        {shown('levels') && reputation !== null && (
           <span data-testid="reputation" data-value={reputation} className="hidden shrink-0 sm:inline">
             <Figure value={formatInt(reputation)} unit={t('shell.reputation')} />
           </span>

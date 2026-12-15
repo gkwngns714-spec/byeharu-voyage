@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { haversineNm } from '../src/lib/geo/greatCircle'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // TRADE NAMES THE CITIES IN HER LIGHT (owner 2026-12-01: "in trade, there are cities nearby, but i want the cities that are shown by light
 // (the location where i am at) are shown. the light radius should be bigger by skill ... navigation skill perhaps").
@@ -74,6 +75,7 @@ function expectLit(sight: number, chips: string[]) {
 
 for (const width of [390, 1280]) {
   test(`Trade's cities are the cities in her light @${width}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('fog')  // the fog of unseen water is hidden at launch (UX plan s.7: fog)
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
     await page.setViewportSize({ width, height: 800 })
@@ -89,6 +91,7 @@ for (const width of [390, 1280]) {
   })
 
   test(`a higher NAVIGATION lights more cities on Trade @${width}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('fog')  // the fog of unseen water is hidden at launch (UX plan s.7: fog)
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
     await page.setViewportSize({ width, height: 800 })

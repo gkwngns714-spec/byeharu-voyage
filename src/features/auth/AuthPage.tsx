@@ -6,6 +6,7 @@ import { Button, Field, HarbourScene, LanguageSwitch, Note, Paper, useWide } fro
 import { HOME_TAB } from '../../app/navTabs'
 import { useT } from '../../lib/i18n'
 import { ReportProblemPress } from '../../live/ReportProblem'
+import { shown } from '../../app/launchList'
 
 // THE FRONT OF THE GAME (2026-12-04, the renewal's direction B: "the port is a place"). The first thing anyone sees is a place:
 // a harbour at dawn with a fleet at anchor, the game's name over it, and ONE paper lying on it with the one act (sign in, or
@@ -59,7 +60,7 @@ export function AuthPage() {
       <div className="flex w-full max-w-5xl flex-col gap-3">
         <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
           <h1 className="min-w-0 font-name text-t-hero font-bold break-words text-ink lg:text-t-grand">Byeharu Voyage</h1>
-          <LanguageSwitch />
+          {shown('language') && <LanguageSwitch />}
         </header>
         <HarbourScene
           hour={DAWN}

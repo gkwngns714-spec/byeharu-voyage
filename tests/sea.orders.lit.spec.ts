@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // HER FLEET'S STANDING ANSWERS AT SEA, LIT (0554, owner row 402: "Answer sea choices before leaving. One standing answer per fleet per kind,
 // shown on the Go sheet with its cost"). The shipped world is dark (sea_orders_enabled false: src/live/SeaOrders.tsx draws nothing, and
@@ -54,6 +55,7 @@ for (const glass of GLASSES) {
     test.use({ viewport: glass, locale: 'en-US' })
 
     test('the Send tray: three kinds with the safe answer and its coin; a press is kept and moves nothing; no guns is Pay', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('seaOrders')  // standing sea answers are hidden at launch (UX plan s.6: sea orders)
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveWorldImage(page, await litWorld())

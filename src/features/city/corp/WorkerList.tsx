@@ -8,6 +8,7 @@ import { useT } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
 import { FixableRow } from './WorkerFix'
 import { sortWorkers, useWorkers, workerAsk, type WorkerRow as Row } from './workerRows'
+import { shown } from '../../../app/launchList'
 
 // THE ONE WORKER LIST (docs/design/hq-corp-2026-11-24.md A2, C1; slice H1; the owner, 2026-11-24: *"it is like madevor's rs3 jagex game
 // idle game, but instead of doing with only 1 player, i do it with multiple"*): every worker of hers on one screen, one row each, each
@@ -29,7 +30,7 @@ export function WorkerList({ bare = false }: { bare?: boolean } = {}) {
   // the row's own fixed height, and the answer fills them in place. It was one skeleton row, then every row: on a first visit with
   // the Land lit the list grew by the party's row (112 px) and pushed Best moves, the Storage and the plates down.
   const fleets = useWorld((s) => s.fleets.length)
-  const party = useWorld((s) => s.snapshot?.config.land_enabled === true && s.player !== null)
+  const party = useWorld((s) => shown('land') && s.snapshot?.config.land_enabled === true && s.player !== null)
   const expected = fleets + (party ? 1 : 0)
   const selectFleet = useCommandDraft((s) => s.selectFleet)
   const [order, setOrder] = useState<readonly string[]>([])

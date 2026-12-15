@@ -5,6 +5,7 @@ import { worldChart, type ChartFogView } from '../lib/rpc'
 import type { LatLon } from '../lib/geo'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
+import { shown } from '../app/launchList'
 
 /** Her newest arrival (its instant): her served chart can only have moved when one lands. */
 const lastArrivalAt = (s: ReturnType<typeof useWorld.getState>): number =>
@@ -19,7 +20,7 @@ const lastArrivalAt = (s: ReturnType<typeof useWorld.getState>): number =>
  */
 export function useChartFog(fleets: readonly FleetOnChart[], enabled = true): ChartFog | null {
   const trigger = useWorld(lastArrivalAt)
-  const view = useServedRead<ChartFogView>(enabled ? 'chart' : null, () => worldChart(), { name: 'worldChart', trigger, freshMs: 10 * 60_000 }).view
+  const view = useServedRead<ChartFogView>(enabled && shown('fog') ? 'chart' : null, () => worldChart(), { name: 'worldChart', trigger, freshMs: 10 * 60_000 }).view
   const lit = view && view.on && view.company ? view : null
   const b64 = lit?.cells ?? null
   const served = useMemo(() => decodeFogCells(b64), [b64])

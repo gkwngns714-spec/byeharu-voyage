@@ -135,6 +135,7 @@ for (const glass of GLASSES) {
   })
 
   test(`a hull's tile carries the Power line, five words and five numbers, and the page has its way back — ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('shipStats')  // the ship's power and stat tiles are hidden at launch (UX plan s.7 Fleets table: ship stats)
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), NOT_SERVED(baseURL))
     const { fleetPage, tile, line, text } = await openPower(page, glass)
@@ -162,6 +163,7 @@ for (const glass of GLASSES) {
 }
 
 test('the Power line is the five figures her own panel prints in its Spec — 390×844', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('shipStats')  // the ship's power and stat tiles are hidden at launch (UX plan s.7 Fleets table: ship stats)
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), NOT_SERVED(baseURL))
   const { text } = await openPower(page, PHONE)

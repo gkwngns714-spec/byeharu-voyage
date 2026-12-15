@@ -34,6 +34,7 @@ for (const size of SIZES) {
     test.use({ viewport: size, deviceScaleFactor: 2 })
 
     test('shows the next title with the You page level figures, holds its height, and opens the yard', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('levels')  // the levels read and the goal card are hidden at launch (UX plan s.7: levels)
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await page.goto('command')

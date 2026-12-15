@@ -1,6 +1,7 @@
 import { worldNationRace, type NationRaceView } from '../lib/rpc'
 import { useServedRead, type ServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE COUNTRY RACE (0484, docs/design/roadmap-2026-11-23.md slice 15) — world.nation_race(): this week's countries (the contested cities
@@ -18,7 +19,8 @@ export function litRace(v: NationRaceView | null): Extract<NationRaceView, { com
 }
 
 export function useNationRace(): ServedRead<NationRaceView> {
-  const company = useWorld((s) => s.player?.id ?? null)
+  // THE LAUNCH LIST FIRST (B1): a hidden race is never read
+  const company = useWorld((s) => (shown('rank') ? (s.player?.id ?? null) : null))
   const fleets = useWorld((s) => s.fleets)
   const question = company === null ? null : `${company}:${fleets.map((f) => `${f.id}.${f.version}`).join(',')}`
   return useServedRead<NationRaceView>(company, () => worldNationRace(), {

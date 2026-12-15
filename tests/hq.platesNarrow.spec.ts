@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { arrivedAtEdge, reachable, ready } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // OWNER, 2026-12-06 (row 396): "i want to press storage and make it slide open to right, right now the words are outside the boxes".
 //   1. On a phone the five harbour plates (City hall, Market, Production, Port, Inn) are sized to their words; at 320-430 px they are wider
@@ -20,6 +21,7 @@ for (const size of [
     request,
     baseURL,
   }) => {
+    hiddenAtLaunch('townHall')  // HQ's town hall plate is hidden at launch (UX plan s.7/B1); the plates test returns with the slice that rebuilds the five
     test.setTimeout(420_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await page.setViewportSize(size)

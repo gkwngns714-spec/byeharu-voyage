@@ -3,6 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
 import { corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ CORP: THE ONE WORKER LIST AND THE ONE ASSIGN SHEET (2026-11-24, docs/design/hq-corp-2026-11-24.md A2, B3, C; slice H1)
@@ -189,7 +190,8 @@ for (const size of SIZES)
         await expect(sheet.getByTestId('corp-assign-trip')).not.toHaveText('')
         const xpServed = String(await sheet.getByTestId('corp-assign-terms').getAttribute('data-xp-hour'))
         expect(Number(xpServed), 'the job serves no XP an hour').toBeGreaterThan(0)
-        expect(digits(await sheet.getByTestId('corp-assign-xp').innerText()), 'the XP an hour drawn is not the served one').toBe(xpServed)
+        // the XP an hour is a per-hour figure, hidden at launch (UX plan s.5: per hour goes from every place)
+        if (shown('perHour')) expect(digits(await sheet.getByTestId('corp-assign-xp').innerText()), 'the XP an hour drawn is not the served one').toBe(xpServed)
         expect(actionAsks, 'the Assign of the party did not ask world.actions once').toBe(2)
         expect(await sideways(page), 'the Land Assign scrolls sideways').toBe(false)
         await page.screenshot({ path: `${OUT}/assign-land-${size.width}.png` })
@@ -201,12 +203,12 @@ for (const size of SIZES)
         // HER ROW'S RATES ARE world.workers()': the job's XP an hour as Assign served it, and no coin an hour (the Land moves no coin)
         await expect(party.getByTestId('corp-worker-figures')).toHaveAttribute('data-basis', 'terms')
         await expect(party.getByTestId('corp-worker-figures')).toHaveAttribute('data-xp-hour', xpServed)
-        expect(digits(await party.getByTestId('corp-worker-xp').innerText()), 'the XP an hour on her row is not the served one').toBe(xpServed)
+        if (shown('perHour')) expect(digits(await party.getByTestId('corp-worker-xp').innerText()), 'the XP an hour on her row is not the served one').toBe(xpServed)
         await expect(party.getByTestId('corp-worker-rate'), 'the party is shown a coin figure: it digs goods for Storage and moves no coin').toHaveCount(0)
         // GOODS AN HOUR, as served (A2.1 items_per_hour), to one decimal: never "0 / h"
         const goodsServed = Number(await party.getByTestId('corp-worker-figures').getAttribute('data-items-hour'))
         expect(goodsServed, 'the party serves no goods an hour').toBeGreaterThan(0)
-        expect(Number((await party.getByTestId('corp-worker-goods').innerText()).replace(/[^0-9.]/g, '')), 'the goods an hour drawn are not the served ones').toBeCloseTo(goodsServed, 1)
+        if (shown('perHour')) expect(Number((await party.getByTestId('corp-worker-goods').innerText()).replace(/[^0-9.]/g, '')), 'the goods an hour drawn are not the served ones').toBeCloseTo(goodsServed, 1)
         await expect(party).not.toContainText(/(^|[^0-9.,])0 \/ h/)
         expect(page.url(), 'the Land assignment left HQ').toBe(url)
 

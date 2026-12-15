@@ -301,7 +301,8 @@ const CARGO_ROWS = (name: string | null) => {
     const n = cell.getBoundingClientRect()
     const bottoms: number[] = []
     for (const id of ['price-row-buy', 'price-row-sell', 'price-row-profit']) {
-      const c = row.querySelector(`[data-testid="${id}"]`) as HTMLElement
+      const c = row.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
+      if (!c) continue // the Profit cell is an answer, hidden at launch (UX plan s.6)
       const q = c.getBoundingClientRect()
       if (q.width === 0 || (c.textContent ?? '').trim() === '') continue
       bottoms.push(q.bottom)
@@ -420,7 +421,7 @@ for (const locale of LOCALES) {
 
         // THE CITY PAGE (its market chart names the good in hand) AND THE HQ's PRODUCTION
         await open('city')
-        for (const tile of ['hall', 'market', 'production', 'port', 'inn']) {
+        for (const tile of ['hall', 'market', 'production', 'port', 'inn'].filter((t) => t !== 'hall' || shown('townHall'))) {
           await page.getByTestId(`city-building-${tile}`).click()
           await page.waitForTimeout(400)
           if (tile === 'market') await expect(page.getByTestId('city-market-chart-good')).toBeVisible({ timeout: 120_000 })

@@ -11,6 +11,7 @@ import { useGoodPrices } from '../useGoodPrices'
 import { usePlace, usePlaceName } from '../usePlace'
 import { useWorld } from '../worldStore'
 import { firstSort, isBest, sortPriceRows } from './priceRows'
+import { shown } from '../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // PRICES — ONE GOOD ACROSS EVERY CITY SHE KNOWS A PRICE OF (owner row 406, the convenience plan's Leg 3; the mock "Prices: one good
@@ -56,8 +57,10 @@ export function PriceTable({
   const view = read.view && read.view.on ? read.view : null
   const held = (view?.held ?? 0) > 0
   const [chosen, setChosen] = useState<GoodPricesSort | null>(null)
-  const sort = chosen ?? firstSort(held)
+  const answers = shown('answers')
+  const sort = chosen ?? (answers ? firstSort(held) : 'price')
   const rows = useMemo(() => (view ? sortPriceRows(view.rows, sort, held) : []), [view, sort, held])
+  // the Best tag, the Profit column and the Profit sort are the game's answer: hidden with `answers` (launch list, B1)
   const [pressed, setPressed] = useState<string | null>(null)
   const picked = rows.find((r) => r.port === pressed) ?? rows[0] ?? null
 
@@ -123,7 +126,7 @@ export function PriceTable({
 
       {/* THE SORT: three chips, wrapping */}
       <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label={t('prices.sortBy')} data-testid="price-sorts">
-        {SORTS.map((s) => (
+        {SORTS.filter((s) => answers || s !== 'profit').map((s) => (
           <Chip key={s} on={sort === s} onClick={() => setChosen(s)} data-testid={`price-sort-${s}`}>
             {t(`prices.${s}`)}
           </Chip>
@@ -149,24 +152,24 @@ export function PriceTable({
         <>
           {/* ONE GRID, its three figure columns as wide as their widest figure: every row is a line of it (subgrid), so the figures stand
               in columns and a long name turns inside its own cell. Nothing scrolls sideways. */}
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-x-3" data-testid="price-rows">
-            <div className="col-span-4 grid grid-cols-subgrid px-2 pb-1 text-t-caption text-ink-faint" aria-hidden="true">
+          <div className={`grid min-w-0 ${answers ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]' : 'grid-cols-[minmax(0,1fr)_auto_auto]'} gap-x-3`} data-testid="price-rows">
+            <div className={`${answers ? 'col-span-4' : 'col-span-3'} grid grid-cols-subgrid px-2 pb-1 text-t-caption text-ink-faint`} aria-hidden="true">
               <span>{t('prices.city')}</span>
               <span className="text-right">{t('prices.buy')}</span>
               <span className="text-right">{t('prices.sell')}</span>
-              <span className="text-right">{t('prices.profit')}</span>
+              {answers && <span className="text-right">{t('prices.profit')}</span>}
             </div>
             {rows.map((r) => {
               const on = picked?.port === r.port
               const away = awayOf(r)
-              const best = isBest(r, held)
+              const best = answers && isBest(r, held)
               return (
                 <button
                   key={r.port}
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPressed(r.port)}
-                  className={`col-span-4 grid min-h-11 grid-cols-subgrid items-baseline gap-y-0.5 rounded px-2 py-2 text-left transition ${on ? 'bg-accent-soft ring-1 ring-accent' : 'hover:bg-surface-2'}`}
+                  className={`${answers ? 'col-span-4' : 'col-span-3'} grid min-h-11 grid-cols-subgrid items-baseline gap-y-0.5 rounded px-2 py-2 text-left transition ${on ? 'bg-accent-soft ring-1 ring-accent' : 'hover:bg-surface-2'}`}
                   data-testid="price-row"
                   data-port={r.port}
                   data-live={r.live ? 'true' : 'false'}
@@ -175,7 +178,7 @@ export function PriceTable({
                 >
                   {/* THE NAME HAS THE ROW'S WHOLE WIDTH (it is printed whole, and turns at a space); its figures stand under it, in the
                       table's columns, beside how far and how old */}
-                  <span className="col-span-4 flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  <span className={`${answers ? 'col-span-4' : 'col-span-3'} flex min-w-0 flex-wrap items-baseline gap-x-2`}>
                     <RowName code={r.port} />
                     {best && (
                       <span className="rounded-chip border border-success px-1.5 text-t-caption font-semibold text-success" data-testid="price-row-best">
@@ -193,12 +196,14 @@ export function PriceTable({
                   <span className={`text-right text-t-label tabular-nums ${r.best_sell ? 'font-semibold text-success' : 'text-ink'}`} data-testid="price-row-sell">
                     {r.sell !== null ? formatPriceFigure(r.sell) : ''}
                   </span>
-                  <span
-                    className={`text-right text-t-label tabular-nums ${r.profit === null ? '' : r.profit >= 0 ? 'text-success' : 'text-danger'}`}
-                    data-testid="price-row-profit"
-                  >
-                    {r.profit !== null ? formatPriceDelta(r.profit) : ''}
-                  </span>
+                  {answers && (
+                    <span
+                      className={`text-right text-t-label tabular-nums ${r.profit === null ? '' : r.profit >= 0 ? 'text-success' : 'text-danger'}`}
+                      data-testid="price-row-profit"
+                    >
+                      {r.profit !== null ? formatPriceDelta(r.profit) : ''}
+                    </span>
+                  )}
                 </button>
               )
             })}

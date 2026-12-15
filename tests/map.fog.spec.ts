@@ -3,6 +3,7 @@ import path from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
 import { PHONE, ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE FOG (0526, owner 2026-11-25: "The MAP itself will be black, and your fleet will provide a radius ... the location you've visited
 // will show like a grey map, where you can tab on that city to not see the info, but to go there"). The shipped world is DARK
@@ -117,6 +118,7 @@ test('dark: the map is drawn whole and carries no fog', async ({ page, request, 
 })
 
 test('lit: black, grey where she has been, clear round her fleet; a known city is named and sailed to, with no information', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('fog')  // the fog of unseen water is hidden at launch (UX plan s.7: fog)
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
   await serveWorldImage(page, await lit())

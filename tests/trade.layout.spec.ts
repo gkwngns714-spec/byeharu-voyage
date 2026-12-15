@@ -4,6 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { KO_PORTS } from '../src/lib/i18n/names/ports'
 import { ready } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE'S LAYOUT, MEASURED (2026-11-11, the trade-layout slice; docs/dev-log/2026-11-11-trade-layout.md)
@@ -274,6 +275,7 @@ for (const locale of LOCALES) {
       })
 
       test("no best sale's city is cut on a good, for every port the world has", async ({ page }) => {
+        hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
         await openTrade(page)
         await expect(page.locator('[data-testid="desk-trade"] [data-testid="trade-good-sale"]').first(), 'no best sale landed').toBeVisible({ timeout: 180_000 })
         const names = [...new Set(SEEDED.map((n) => shown(n, ko)))].sort((a, b) => b.length - a.length)

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { reachable, ready } from './appReady.fixture'
 import { FIGHT_OTHER_COMPANY, FIGHT_OTHER_FLEET, serveFightWorld, serveInstantFightWorld } from './fightWorld.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A FIGHT ON THE MAP (0364, owner row 321: "i want a fight to be visible in map. in red circle surrounding all fleets
@@ -76,6 +77,7 @@ for (const size of [PHONE, WIDE]) {
     test.use({ viewport: size, locale: 'en-US' })
 
     test('the ring is on the map round the fleets; a press opens the fight; the log grows a round; the ring goes when it ends', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('combat')  // the fights poll is stopped at launch, so no ring is drawn (UX plan s.7 Map table: fight sheet; B1 reads: fights poll)
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`)
       const ring = await openMap(page)
@@ -172,6 +174,7 @@ test.describe('the ring moves no name', () => {
   test.use({ viewport: WIDE, locale: 'en-US' })
 
   test('every name on the sheet stands where it stood before the ring was there', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('combat')  // the fights poll is stopped at launch, so no ring is drawn (UX plan s.7 Map table: fight sheet; B1 reads: fights poll)
     test.setTimeout(300_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveFightWorld(page)
@@ -209,6 +212,7 @@ for (const size of [PHONE, WIDE]) {
     test.use({ viewport: size, locale: 'en-US' })
 
     test('the ring goes round her fleet and says it is hers; a press opens her own card with the stance buttons', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('combat')  // the fights poll is stopped at launch, so no ring is drawn (UX plan s.7 Map table: fight sheet; B1 reads: fights poll)
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       const ring = await openMap(page, true)
@@ -255,6 +259,7 @@ for (const lang of LOCALES) {
       test.use({ viewport: size, locale: lang })
 
       test('the ring and the open fight hold their width: nothing cut, nothing sideways', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('combat')  // the fights poll is stopped at launch, so no ring is drawn (UX plan s.7 Map table: fight sheet; B1 reads: fights poll)
         test.setTimeout(300_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await openMap(page)
