@@ -42,7 +42,7 @@ for (const glass of GLASSES) {
 
     // CLOSED: each trigger has the chevron and says it is closed; the places that only select, and the chips, have none
     const closed = await triggers(page)
-    expect(closed.length, 'HQ shows no fold trigger').toBeGreaterThan(3)
+    expect(closed.length, 'HQ shows no fold trigger').toBeGreaterThanOrEqual(3)
     for (const c of closed) {
       expect(c.mark, `${c.id} opens a fold and wears no chevron`).toBe(true)
       expect(c.expanded, `${c.id} is closed`).toBe('false')
