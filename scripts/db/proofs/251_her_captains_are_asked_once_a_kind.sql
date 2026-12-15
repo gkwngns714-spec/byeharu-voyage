@@ -17,7 +17,7 @@ declare
   v_other uuid;   -- a good Lisbon sells that no trader of hers plies
 begin
   perform set_config('track_functions', 'all', true);
-  update public.world_config set value = 'true'::jsonb where key in ('sea_conditions_bite', 'sea_courses_enabled', 'hq_board_enabled', 'fleet_jobs_enabled', 'levels_bite', 'crew_bite');
+  update public.world_config set value = 'true'::jsonb where key in ('sea_conditions_bite', 'sea_courses_enabled', 'fleet_jobs_enabled', 'levels_bite', 'crew_bite');
   update public.world_config set value = '1'::jsonb where key = 'seas_open_rung';
   v_def := replace(pg_get_functiondef('world.best_sales(uuid,uuid)'::regprocedure), E'\r', '');
   execute replace(v_def, $b$c_budget  constant interval := interval '2.5 seconds';$b$, $b$c_budget  constant interval := interval '1 hour';$b$);

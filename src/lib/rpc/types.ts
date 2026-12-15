@@ -3623,114 +3623,12 @@ export type GoodsMasteryView =
       cap_step: number
     }
 
-/** 0480: a served HQ move's kind (world.hq_board). */
-export type HqMoveKind = 'trade' | 'request' | 'yard' | 'land' | 'crew' | 'invest' | 'contract' | 'role'
-
 /** 0480: a trade run's risk: the highest danger level (1-5) of the waters of the harbours it calls at, and the richest bounty pirate
  *  whose home or sea is on it (null with none). */
 export interface HqRisk {
   danger: number
   bounty: number | null
   pirate: string | null
-}
-
-/** 0480: the trip a trade card commits: the desk's own plan (planLines over it, the course from the chart) sent by cmd.issue_lines. */
-export interface HqTripPlan {
-  good: string
-  /** Her port's code, or null when the good is her cargo (sold, not bought). */
-  buy_at: string | null
-  sell_at: string
-  units: number | null
-  /** The harbours called at on the way to the sale (world.board_passages' passage). */
-  stops: string[]
-}
-
-/** 0480: the command a card commits in one press: an existing door, with its arguments. */
-export type HqAct =
-  | {
-      rpc: 'cmd.issue_lines'
-      /** 0482 (sea_courses_enabled): `lines`, the trip's lines whole as the server wrote them (each SAIL with its stored course). */
-      args: { fleet: string; version: number; plan: HqTripPlan; lines?: PlanLine[] }
-    }
-  | { rpc: 'cmd.fulfil'; args: { fleet: string; contract: string; version: number } }
-  | { rpc: 'cmd.order_hull'; args: { port: string; class: string } }
-  | { rpc: 'cmd.hire_officer'; args: { code: string; fleet: string } }
-  | { rpc: 'cmd.invest'; args: { port: string; kind: WorkKind; shares: number } }
-  | { rpc: 'cmd.land_collect'; args: Record<string, never> }
-  /** 0483: take a courier contract with this fleet (the collateral, the goods, one plan on stored courses). */
-  | { rpc: 'cmd.take_contract'; args: { fleet: string; contract: string; version: number } }
-  /** 0483: deliver a contract she carries, her fleet lying at its harbour with the goods. */
-  | { rpc: 'cmd.deliver_contract'; args: { contract: string } }
-  /** 0485: give her hull a role (one press). */
-  | { rpc: 'cmd.set_ship_role'; args: { ship: string; role: ShipRole } }
-
-/** 0480: what a card needs, as served (each kind fills its own). */
-export interface HqNeeds {
-  good?: string
-  units?: number
-  cost?: number | null
-  /** A trade run's harbour of sale. */
-  to?: string
-  bonus?: number
-  hull?: string
-  officer?: string
-  name?: string
-  wage?: number
-  work?: WorkKind
-  shares?: number
-  idle?: number
-  /** 0483: a contract's harbours (A, B), its collateral, its window (s) or deadline, who posted it. */
-  from?: string
-  collateral?: number
-  window?: number
-  deliver_by?: string
-  poster?: CourierPoster
-  poster_name?: string | null
-  /** 0485: a role card's hull (id, name), the role, why it is the pick (and the count), what it gives, her slots. */
-  ship?: string
-  ship_name?: string
-  role?: ShipRole
-  why?: ShipRoleWhy
-  n?: number
-  gain?: number
-  slots?: number
-  used?: number
-}
-
-/** 0539: what a trade card's run costs, whole coin, from Assign's own figures: the sale (the quote of its units), the profit tax, `upkeep` (the sale
- *  less the buy less the card's `profit`: the trip there, as `profit` is) and `fees`, what of the upkeep the tax leaves (wages, supplies, dock fees). */
-export interface HqCosts {
-  sale: number
-  tax: number
-  fees: number
-  upkeep: number
-}
-
-/** 0480: one move on the served board, in the server's order. */
-export interface HqMove {
-  id: string
-  kind: HqMoveKind
-  band: number
-  fleet: string | null
-  fleet_name: string | null
-  /** The harbour it happens at (code). */
-  at: string | null
-  /** Coin a REAL hour, the ranking's figure; null for a move with no time. 0552: a trade card's is its own `profit` x 3600 over its own
-   *  `seconds` (the trip; she buys where she lies), a contract's its reward over the whole trip (the empty leg to its harbour counted). */
-  score: number | null
-  /** Coin gained (a trade's profit, a request's net, a day's coupon); null for none. */
-  profit: number | null
-  seconds: number | null
-  risk: HqRisk | null
-  needs: HqNeeds
-  act: HqAct
-  /** 0539: a trade card's costs (absent on every other kind; null when the card served no sale). */
-  costs?: HqCosts | null
-  /** 0484 (nation_race_enabled): a trade or request in a contested harbour: the points it adds for her country, and who leads there this
-   *  week ('mine', 'rival', or 'open' when nobody has scored). Absent otherwise. */
-  race?: HqRace
-  /** 0485 (ship_roles_enabled): the yard's card: the role the next hull should fill. Absent otherwise. */
-  role?: ShipRole
 }
 
 /** 0485: a hull's role (a tag on the hull). */
@@ -3864,12 +3762,6 @@ export interface ShipRoleSet {
   was: ShipRole | null
 }
 
-/** 0484: what a board card adds to her country's weekly race. */
-export interface HqRace {
-  points: number
-  lead: 'mine' | 'rival' | 'open'
-}
-
 /** 0484: one racing country this week: the contested cities it leads, its points, its place. */
 export interface NationRaceRow {
   nation: string
@@ -3911,7 +3803,7 @@ export interface HqRateLine {
   one_time: boolean
 }
 
-/** `world.hq_board().rate` (0480; 0493 `public.company_rate_for`, the one rate authority). `per_hour` and `net_24h` are her running
+/** `world.company_rate()` (0493 `public.company_rate_for`, the one rate authority). `per_hour` and `net_24h` are her running
  *  lines only; the keys after `since` are absent from a server before 0493. */
 export interface HqRate {
   per_hour: number
@@ -3942,40 +3834,6 @@ export interface HqRateCargo {
   exact_since: string
   exact: boolean
 }
-
-/** 0552: a fleet of hers the board prices no trip for, because the sail would be refused now: the sail's own refusal, and where she lies. */
-export interface HqUnfit {
-  fleet: string
-  fleet_name: string
-  /** The harbour she lies in (code). */
-  at: string
-  /** E_CREW_SHORT (with `figures`: the crew aboard the short ships and what they need) or E_FLAGSHIP_DISABLED. */
-  code: string
-  sentence: string
-  figures?: { have: number; need: number; unit: string }
-}
-
-/** `world.hq_board()` (0480). Dark `{on: false}`; lit with no company `{on, company: false}`; lit her board, ranked by the server. */
-export type HqBoardView =
-  | { on: false }
-  | { on: true; company: false }
-  | {
-      on: true
-      company: true
-      moves: HqMove[]
-      /** Her ledger's last 24 hours, and over 24. 0493: the figure is her RUNNING income and costs; one-time purchases stand beside it. */
-      rate: HqRate | null
-      next: { what: 'arrives' | 'ship' | 'training' | 'lap'; at: string; name: string | null } | null
-      /** Her voyages under way in dangerous waters or with a bounty pirate on them. */
-      threats: number
-      /** Idle fleets past the board's fleet count or budget: no trade run priced for them this read. */
-      unpriced: string[]
-      /** 0552: her idle fleets in harbour that cannot sail now (public.fleet_unfit, the sail's own fitness: crew, then the flagship's hull):
-       *  each with the sail's own refusal. Such a fleet is offered no trip and no contract to take. Absent from a server before 0552. */
-      unfit?: HqUnfit[]
-      clock: { now: string; next_change_at: string }
-      ms: number
-    }
 
 /** 0483: who posted a courier contract. */
 export type CourierPoster = 'house' | 'city' | 'company'

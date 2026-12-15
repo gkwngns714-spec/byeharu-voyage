@@ -10,7 +10,7 @@ import type { FleetHoldRow, WorkerAction as ServedAction } from '../../../lib/rp
 // a figure its source does not serve is null and is left out (no dash, no zero, no guess):
 //   world.actions (Assign, a docked fleet's sheet)   units, the buy (`inputs.coin`), the sale (`outputs.coin`), the upkeep (`cost.total`:
 //                                                    tax, wages, stores, dock fees, the sail back), the net, the coin an hour
-//   world.hq_board (the paper, Best moves' cards)    units, the buy (`needs.cost`), the sale, the tax, the fees and the upkeep (`costs`,
+//   (Best moves' cards, gone with the HQ board, 0574)  units, the buy (`needs.cost`), the sale, the tax, the fees and the upkeep (`costs`,
 //                                                    0539), the profit, the coin an hour (`score`)
 //   world.best_sales (the paper, the board dark)     units, the buy (`cost`), the profit; NO sale and NO upkeep are served
 //   world.fleet_hold (her cargo, on her sheet; 0560) each good aboard: its units, what she paid a unit and in all, the harbour it is

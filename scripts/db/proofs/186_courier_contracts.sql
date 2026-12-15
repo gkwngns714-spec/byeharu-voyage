@@ -2,21 +2,19 @@
 -- PROOF 186 - COURIER CONTRACTS  (migration 0483; docs/design/roadmap-2026-11-23.md slice 14; docs/dev-log/2026-11-23-contracts.md)
 --
 --   The migration's self-assert places every arrival by hand and posts one house contract through the tick. This proof plays contracts
---   as a company lives them: the houses post to their cap over several runs; HQ's board offers one with its risk and act; one press takes
+--   as a company lives them: the houses post to their cap over several runs; one press takes
 --   it; her voyage is settled by the game's own read (proof 184's way: the voyage's clock moved back) and she delivers it by the door; a
 --   contract taken far from A sails SAIL A / TAKE / SAIL B and the tick delivers it; a company posts and takes her post down; the cost of
---   a run and of her cards. Rolled back by proof.mjs.
---   NO TIME-BUDGETED READ IS COMPARED WITH ANOTHER: world.hq_board (world.best_sales inside) is asked once, for its contract cards alone.
+--   a run. Rolled back by proof.mjs.
 --   THE DAY: proof.mjs runs this file in ONE transaction (now() is one instant); every clock is set from now() or from 00:00 UTC of the
 --   day it runs, so no scene straddles a UTC midnight.
 --
--- @pass CC_DARK      dark: the tick writes nothing, the read is {"on": false} and no card shows
+-- @pass CC_DARK      dark: the tick writes nothing and the read is {"on": false}
 -- @pass CC_POST      lit: three runs post as houses (and only houses: the city purses dark), never past the cap, each lot sane and escrowed
--- @pass CC_BOARD     HQ's served board offers a house contract at Lisbon as a `contract` card: reward, coin an hour, risk, the take act
 -- @pass CC_DELIVER   one press takes it; the game's read brings her in; the deliver door pays the reward and returns the collateral
 -- @pass CC_REMOTE    taken away from A: SAIL A / TAKE / SAIL B; she sails it all and the tick delivers it
 -- @pass CC_CANCEL    a company posts from her Storage and takes it down: the reward and her goods come back
--- @pass CC_COST      one lit run of the tick and one read of her cards, timed
+-- @pass CC_COST      one lit run of the tick, timed
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $p$
@@ -34,15 +32,12 @@ declare
   v_house uuid;
   v_c     uuid;
   v_r     jsonb;
-  v_hq    jsonb;
-  v_card  jsonb;
   v_tick  jsonb;
   v_texts text;
   v_p0    bigint;
   v_n     int;
   v_t     timestamptz;
   v_ms    numeric;
-  v_ms2   numeric;
   k       int;
 begin
   -- THE SEA IS CALMED for this transaction (hazard_p_max 0, as proofs 04, 11, 157 and 184): a voyage's days are rolled on its own id, new
@@ -71,13 +66,13 @@ begin
   -- CC_DARK
   perform cmd.assume_identity(c_b);
   if public.tick_courier_contracts() is distinct from '{"on": false}'::jsonb or world.courier_contracts() is distinct from '{"on": false}'::jsonb
-     or public.courier_moves(v_b, 200000) <> '[]'::jsonb or exists (select 1 from public.courier_contracts) then
-    raise exception 'CC_DARK: dark, the tick, the read or the cards moved';
+     or exists (select 1 from public.courier_contracts) then
+    raise exception 'CC_DARK: dark, the tick or the read moved';
   end if;
-  raise notice 'PASS: CC_DARK — dark: the tick wrote nothing, the read {"on": false}, no card';
+  raise notice 'PASS: CC_DARK — dark: the tick wrote nothing, the read {"on": false}';
 
   -- CC_POST: three runs, three posts a run at most, never past the cap; each lot sane and escrowed to the ducat
-  update public.world_config set value = 'true'::jsonb where key in ('contracts_enabled', 'sea_courses_enabled', 'hq_board_enabled');
+  update public.world_config set value = 'true'::jsonb where key in ('contracts_enabled', 'sea_courses_enabled');
   for k in 1 .. 3 loop
     v_tick := public.tick_courier_contracts(now() + make_interval(mins => k));
     if (v_tick->>'posted')::int > 3 or (v_tick->>'open')::int > (v_tick->>'cap')::int then
@@ -99,22 +94,12 @@ begin
   raise notice 'PASS: CC_POST — three runs posted % house contracts (cap %), each its house''s home harbour to a harbour %..% miles away, collateral over the value, escrowed', v_n,
     v_tick->>'cap', public.wc_num('contracts_nm_min'), public.wc_num('contracts_nm_max');
 
-  -- CC_BOARD: a house contract from Lisbon; her served board offers it to her idle fleet there
+  -- a house contract from Lisbon, for her idle fleet there
   v_c := public.courier_post('house', v_house, v_lis, v_to, v_good, 10, 800, 4000, 7200, now());
-  v_hq := world.hq_board();
-  select e into v_card from jsonb_array_elements(v_hq->'moves') e
-   where e->>'kind' = 'contract' and (e #>> '{act,args,contract}')::uuid = v_c and (e #>> '{act,args,fleet}')::uuid = v_fb;
-  if v_card is null or v_card #>> '{act,rpc}' <> 'cmd.take_contract' or (v_card->>'profit')::bigint <> 800 or (v_card->>'band')::int <> 1
-     or (v_card->>'score')::numeric <= 0 or (v_card->>'seconds')::numeric <= 0 or v_card #>> '{needs,from}' <> 'LIS' or v_card #>> '{needs,to}' <> v_tocode
-     or (v_card #>> '{needs,collateral}')::bigint <> 4000 or (v_card #>> '{risk,danger}')::int is null then
-    raise exception 'CC_BOARD: her board does not offer the Lisbon contract: %', left((v_hq->'moves')::text, 800);
-  end if;
-  raise notice 'PASS: CC_BOARD — the board''s card: % % LIS->%, +% in % s (% an hour), collateral %, danger %', v_card #>> '{needs,units}', v_gcode, v_tocode,
-    v_card->>'profit', v_card->>'seconds', v_card->>'score', v_card #>> '{needs,collateral}', v_card #>> '{risk,danger}';
 
-  -- CC_DELIVER: the card's act in one press; she sails, the game's read brings her in, the deliver door pays
+  -- CC_DELIVER: the take door in one press; she sails, the game's read brings her in, the deliver door pays
   v_p0 := (select p.ducats from public.players p where p.id = v_b);
-  v_r := cmd.take_contract((v_card #>> '{act,args,fleet}')::uuid, (v_card #>> '{act,args,contract}')::uuid, (v_card #>> '{act,args,version}')::int);
+  v_r := cmd.take_contract(v_fb, v_c, (select f.version from public.fleets f where f.id = v_fb));
   if (v_r->>'ok')::boolean is not true or (select f.status from public.fleets f where f.id = v_fb) <> 'SAILING' or public.fleet_cargo_qty(v_fb, v_gcode) <> 10 then
     raise exception 'CC_DELIVER: the one press did not take it and sail: %', v_r;
   end if;
@@ -127,9 +112,6 @@ begin
   if public.courier_state(v_c) <> 'deliver' then
     raise exception 'CC_DELIVER: she did not come in to % with the goods: % at %, % aboard', v_tocode, (select f.status from public.fleets f where f.id = v_fb),
       (select p.code from public.fleets f join public.ports p on p.id = f.port_id where f.id = v_fb), public.fleet_cargo_qty(v_fb, v_gcode);
-  end if;
-  if not exists (select 1 from jsonb_array_elements(public.courier_moves(v_b, 200000)) e where e #>> '{act,rpc}' = 'cmd.deliver_contract') then
-    raise exception 'CC_DELIVER: lying at % with the goods, her board offers no Deliver card', v_tocode;
   end if;
   v_r := cmd.deliver_contract(v_c);
   if (v_r->>'ok')::boolean is not true or (select c.status from public.courier_contracts c where c.id = v_c) <> 'delivered'
@@ -180,17 +162,13 @@ begin
   end if;
   raise notice 'PASS: CC_CANCEL — posted 12 % for 600, taken down: 600 and the 12 back in her shed', v_gcode;
 
-  -- CC_COST: one lit run (the open contracts to their cap, none to settle) and one read of her cards at Lisbon
+  -- CC_COST: one lit run (the open contracts to their cap, none to settle)
   update public.fleets set status = 'DOCKED', port_id = v_lis where id = v_fb;
   update public.orders set status = 'cancelled' where fleet_id = v_fb and status in ('pending', 'active');
   v_t := clock_timestamp();
   v_tick := public.tick_courier_contracts(now() + interval '10 minutes');
   v_ms := round(extract(epoch from clock_timestamp() - v_t) * 1000, 1);
-  perform cmd.assume_identity(c_b);
-  v_t := clock_timestamp();
-  v_r := public.courier_moves(v_b, 200000);
-  v_ms2 := round(extract(epoch from clock_timestamp() - v_t) * 1000, 1);
-  raise notice 'PASS: CC_COST — one run % ms (%); her cards % ms (% cards, % open contracts)', v_ms, v_tick, v_ms2, jsonb_array_length(v_r),
+  raise notice 'PASS: CC_COST — one run % ms (%); % open contracts', v_ms, v_tick,
     (select count(*) from public.courier_contracts c where c.status = 'open');
 end
 $p$;

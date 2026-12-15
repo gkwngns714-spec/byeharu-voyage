@@ -49,7 +49,7 @@ for (const size of SIZES) {
     test('Assign: its foot covers nothing, the job is said, her row is the view; her sheet and Change', async ({ page, request, baseURL }) => {
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
+      await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
       await page.goto('city')
       await ready(page)
       const hers = page.locator('[data-testid="corp-worker"]').filter({ hasText: 'Gaivota' })
@@ -117,7 +117,7 @@ for (const size of SIZES) {
     test('a tab keeps its place; History is dated by the game clock; the Inn names the fleet', async ({ page, request, baseURL }) => {
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
+      await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
       await page.goto('city')
       await ready(page)
       await expect(page.getByTestId('corp-worker').first()).toBeVisible({ timeout: 120_000 })
@@ -156,7 +156,7 @@ for (const size of SIZES) {
       test('phone: a fleet pressed: her picture stands still, its mark turns, her fold opens under her card', async ({ page, request, baseURL }) => {
         test.setTimeout(300_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-        await serveHqLit(page, { served: true, jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
+        await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
         await page.goto('fleets')
         await ready(page)
         const card = page.getByTestId('fleet-card').nth(1)

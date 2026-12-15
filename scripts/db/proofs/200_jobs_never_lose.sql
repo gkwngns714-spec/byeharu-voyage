@@ -2,18 +2,16 @@
 -- PROOF 200 - JOBS NEVER LOSE  (migration 0498, dark: jobs_wait_enabled; docs/dev-log/2026-11-25-jobs-never-lose.md)
 --
 --   A fixed job that sells, and the Best job, start a run only when the server's own quote of it leaves a profit; otherwise the job
---   waits (not stopped) and is asked again 10 minutes on. A card is priced for the units its sale's harbour takes today. The HQ board
---   ranks a trade card by its day's coin an hour. Rolled back by proof.mjs. (198 is left free for 0495.)
+--   waits (not stopped) and is asked again 10 minutes on. A card is priced for the units its sale's harbour takes today. Rolled back by proof.mjs. (198 is left free for 0495.)
 --
--- @pass JW_DARK     dark: the cards pass untouched, a losing fixed run is still planned BUY ALL, the board's score is the trip's
+-- @pass JW_DARK     dark: the cards pass untouched, a losing fixed run is still planned BUY ALL
 -- @pass JW_WAIT     lit: a fixed run whose sale has fallen is not started by the tick: no order, not stopped, asked again 600 s on, her row says "prices low" and when
 -- @pass JW_NO_LOOP  a waiting job is not due and not quoted again by the next tick: its last word and its next_at stand
 -- @pass JW_RESUME   the price back and her time come, the tick starts her by itself; her row waits no more
 -- @pass JW_THERE    a run whose sale turned bad after she sailed still sells on arrival: nothing stays aboard
 -- @pass JW_HOME     a bring-home is exempt: with the sale's harbour glutted its plan still buys and stores
--- @pass JW_OSAKA    a card for more units than its sale's harbour takes today (5,000,000 coin at Setubal: armillary spheres to Osaka) is cut to that allowance for the Best plan, the board and world.actions; its profit is the smaller load's
--- @pass JW_BOARD    lit: a trade card's coin an hour is its day's (public.run_day), never above the one trip's rate; its profit is still the trip's; the moves are ranked by it
--- @pass JW_COST     the board dark and lit, and the cut of twelve cards, in ms (printed; fails only if the lit board is over 1 s slower than the dark)
+-- @pass JW_OSAKA    a card for more units than its sale's harbour takes today (5,000,000 coin at Setubal: armillary spheres to Osaka) is cut to that allowance for the Best plan and world.actions; its profit is the smaller load's
+-- @pass JW_COST     the cut of twelve cards, in ms (printed)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $p$
@@ -29,8 +27,6 @@ declare
   v_fit  jsonb;
   v_p    jsonb;
   v_w    jsonb;
-  v_b    jsonb;
-  v_b0   jsonb;
   v_o    jsonb;
   v_r    jsonb;
   v_j    public.fleet_jobs%rowtype;
@@ -40,8 +36,6 @@ declare
   v_left numeric;
   v_at   timestamptz;
   v_t    timestamptz;
-  v_ms0  numeric;
-  v_ms1  numeric;
   v_ms2  numeric;
   k      int;
 begin
@@ -59,7 +53,7 @@ begin
   select f.id, f.port_id into v_fa, v_lis from public.fleets f where f.player_id = v_a;
   v_set := (select p.id from public.ports p where p.code = 'SET');
   update public.players p set ducats = 5000000 where p.id = v_a;
-  update public.world_config set value = 'true'::jsonb where key in ('fleet_jobs_enabled', 'sea_courses_enabled', 'hq_board_enabled', 'assign_home_enabled');
+  update public.world_config set value = 'true'::jsonb where key in ('fleet_jobs_enabled', 'sea_courses_enabled', 'assign_home_enabled');
   perform cmd.assume_identity(c_a);
   v_bs := world.best_sales(v_fa, v_lis);
   select g.e into v_c from jsonb_array_elements(v_bs->'goods') g(e)
@@ -71,21 +65,14 @@ begin
   select pg.stock into v_stock from public.port_goods pg where pg.port_id = v_dest and pg.good_id = v_gid;
 
   -- ── JW_DARK ──
-  v_t := clock_timestamp();
-  v_b0 := public.hq_board_for(v_a);
-  v_ms0 := round(extract(epoch from clock_timestamp() - v_t)::numeric * 1000);
   perform cmd.set_fleet_job(v_fa, 'fixed', jsonb_build_object('good', v_c->>'good', 'buy', 'LIS', 'sell', v_c->>'port'));
   update public.port_goods pg set stock = pg.stock_target * 4 where pg.port_id = v_dest and pg.good_id = v_gid;
   v_p := public.fleet_job_plan(v_fa);
   if public.jobs_wait_on() or public.cards_fit(v_a, v_fa, v_lis, v_bs->'goods', 3, true) is distinct from v_bs->'goods'
-     or v_p #>> '{lines,0,text}' is distinct from format('BUY %s ALL', v_c->>'good')
-     or exists (select 1 from jsonb_array_elements(v_b0->'moves') m where m->>'kind' = 'trade'
-                 and (m->>'score')::numeric <> round((select (g.e->>'profit')::numeric * 3600 / greatest((g.e->>'seconds')::numeric, 1)
-                                                         from jsonb_array_elements(v_bs->'goods') g(e)
-                                                        where g.e->>'good' = m #>> '{needs,good}' and g.e->>'port' = m #>> '{needs,to}'))) then
-    raise exception 'JW_DARK: dark, the cards, a losing plan or the board''s score moved: plan % / board %', left(v_p::text, 300), left((v_b0->'moves')::text, 600);
+     or v_p #>> '{lines,0,text}' is distinct from format('BUY %s ALL', v_c->>'good') then
+    raise exception 'JW_DARK: dark, the cards or a losing plan moved: plan %', left(v_p::text, 300);
   end if;
-  raise notice 'PASS: JW_DARK — dark: the cards untouched, a run to a glutted harbour still planned (%), the board''s score the trip''s', v_p #>> '{lines,0,text}';
+  raise notice 'PASS: JW_DARK — dark: the cards untouched, a run to a glutted harbour still planned (%)', v_p #>> '{lines,0,text}';
 
   -- ── JW_WAIT ──
   update public.world_config set value = 'true'::jsonb where key = 'jobs_wait_enabled';
@@ -175,7 +162,7 @@ begin
                             or (v_fit->>'profit')::numeric >= (v_big->>'profit')::numeric or (v_fit->>'cut')::boolean is not true) then
     raise exception 'JW_OSAKA: the card is not cut to the % units its sale''s harbour takes: % from %', v_left, v_fit, v_big;
   end if;
-  -- no card any reader uses is for more than its sale's harbour takes: the Best plan, world.actions, the board
+  -- no card any reader uses is for more than its sale's harbour takes: the Best plan, world.actions
   if exists (select 1 from jsonb_array_elements(public.cards_fit(v_a, v_fa, v_set, v_bs->'goods', 12, false)) e
               join public.ports p on p.code = e->>'port' join public.goods gd on gd.code = e->>'good'
              where e->>'basis' is distinct from 'on_board' and (e->>'units')::numeric > world.daily_cap_remaining(v_a, p.id, gd.id)) then
@@ -200,33 +187,10 @@ begin
   delete from public.fleet_jobs where fleet_id = v_fa;
   update public.fleets set port_id = v_lis where id = v_fa;
 
-  -- ── JW_BOARD + JW_COST ──
+  -- ── JW_COST ──
   v_bs := world.best_sales(v_fa, v_lis);
-  v_t := clock_timestamp();
-  v_b := public.hq_board_for(v_a);
-  v_ms1 := round(extract(epoch from clock_timestamp() - v_t)::numeric * 1000);
   v_t := clock_timestamp();
   perform public.cards_fit(v_a, v_fa, v_lis, v_bs->'goods', 12, false);
   v_ms2 := round(extract(epoch from clock_timestamp() - v_t)::numeric * 1000);
-  if not exists (select 1 from jsonb_array_elements(v_b->'moves') m where m->>'kind' = 'trade')
-     or exists (select 1 from jsonb_array_elements(v_b->'moves') m
-                 where m->>'kind' = 'trade' and m #>> '{needs,basis}' is distinct from 'on_board'
-                   and (jsonb_typeof(m->'score') <> 'number'
-                        or (m->>'score')::numeric > round((m->>'profit')::numeric * 3600 / greatest((m->>'seconds')::numeric, 1))
-                        or (m->>'profit')::numeric <= 0))
-     -- ranked by it: inside a band the scores do not rise
-     or exists (select 1 from (select (m.e->>'band')::int as b, (m.e->>'score')::numeric as s, lag((m.e->>'band')::int) over (order by m.k) as pb,
-                                      lag((m.e->>'score')::numeric) over (order by m.k) as ps
-                                 from jsonb_array_elements(v_b->'moves') with ordinality m(e, k)) z
-                 where z.b = z.pb and z.s > z.ps) then
-    raise exception 'JW_BOARD: a trade card has no day''s coin an hour, reads above its one trip, or the moves are not ranked by it: %', left((v_b->'moves')::text, 1500);
-  end if;
-  raise notice 'PASS: JW_BOARD — % trade cards: %', (select count(*) from jsonb_array_elements(v_b->'moves') m where m->>'kind' = 'trade'),
-    (select string_agg(format('%s to %s: the trip +%s (that is %s an hour once), its day %s an hour', m #>> '{needs,good}', m #>> '{needs,to}', m->>'profit',
-                              round((m->>'profit')::numeric * 3600 / greatest((m->>'seconds')::numeric, 1)), m->>'score'), '; ')
-       from jsonb_array_elements(v_b->'moves') m where m->>'kind' = 'trade');
-  if v_ms1 - v_ms0 > 1000 then
-    raise exception 'JW_COST: the lit board took % ms against % ms dark', v_ms1, v_ms0;
-  end if;
-  raise notice 'PASS: JW_COST — the board % ms dark, % ms lit; the cut of twelve cards % ms', v_ms0, v_ms1, v_ms2;
+  raise notice 'PASS: JW_COST — the cut of twelve cards % ms', v_ms2;
 end $p$;

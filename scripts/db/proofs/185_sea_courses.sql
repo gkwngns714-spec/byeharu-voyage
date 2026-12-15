@@ -4,8 +4,8 @@
 --   The migration's self-assert decodes three courses, asks the door of the courses from Lisbon to every fourth harbour, compares the
 --   Lisbon read's pieces with and without the change, and sails one fixed job by a stored course. This proof plays the rest: the table
 --   against every harbour pair, the door both ways from two harbours, the kept matrix from several harbours and caps, the pieces from a
---   second harbour and a fleet with a captain, a `best` run and an HQ card's served lines, and the cost.
---   NO TIME-BUDGETED READ IS COMPARED WITH ANOTHER: world.best_sales and world.hq_board are each checked for their own shape, never against
+--   second harbour and a fleet with a captain, a `best` run, and the cost.
+--   NO TIME-BUDGETED READ IS COMPARED WITH ANOTHER: world.best_sales is checked for its own shape, never against
 --   a second answer; the sameness of the read is proved on its pieces (voyage.reach_passage, world.board_legs, world.board_trips,
 --   world.board_sell: none of them budgeted). THE DAY: proof.mjs runs this file in ONE transaction (now() is one instant); every scene
 --   starts at 00:00 UTC of the day it runs (before 23:30 UTC), so none straddles a UTC midnight.
@@ -14,9 +14,8 @@
 -- @pass SC_DOOR      the door (voyage.path_refusal, cmd.do_sail's question) takes every stored course from Lisbon and from a second harbour, both ways
 -- @pass SC_MATRIX    voyage.reach_passage answers the same with the kept matrix and without it, from five harbours at three caps; the trigger keeps it
 -- @pass SC_SAME      the Lisbon read's pieces (board_legs, board_trips, board_sell for every good) are the same with the hoisted context, at Seville and with a captain
--- @pass SC_DARK      dark, a best job finds no course where no lane runs, and the board's card carries no lines
+-- @pass SC_DARK      dark, a best job finds no course where no lane runs
 -- @pass SC_BEST      lit, every paying sale from Lisbon has its lines; a best job sails her best one by its course and she departs
--- @pass SC_BOARD     lit, an HQ trade card carries its lines whole (each SAIL with a course); sent as they are, she departs
 -- @pass SC_COST      the costs, timed: world.best_sales at Lisbon; reach_passage with the kept matrix and without; a stored course decoded
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -40,8 +39,6 @@ declare
   v_rv    jsonb;
   v_r     jsonb;
   v_bs    jsonb;
-  v_board jsonb;
-  v_move  jsonb;
   v_o     jsonb;
   v_ctx   jsonb;
   v_hoist jsonb;
@@ -191,18 +188,17 @@ begin
   end if;
   raise notice 'PASS: SC_SAME — board_legs, board_trips and board_sell the same with the hoisted context for % goods (Seville; Lisbon with a captain seated)', v_n;
 
-  -- SC_DARK: a best job's courses and the board's card, dark
+  -- SC_DARK: a best job's courses, dark
   perform cmd.assume_identity(c_a);
-  update public.world_config set value = 'true'::jsonb where key in ('fleet_jobs_enabled', 'hq_board_enabled');
+  update public.world_config set value = 'true'::jsonb where key = 'fleet_jobs_enabled';
   update public.world_config set value = 'false'::jsonb where key = 'sea_courses_enabled';
   select p.id into v_at from public.ports p join public.sea_reaches sr on sr.port_id = v_lis
    where p.kind = 'HARBOUR' and p.id <> v_lis and public.fleet_job_course(v_fa, v_lis, p.id) is null and public.sea_course(v_lis, p.id) is not null
    order by (sr.reaches->>p.code)::numeric, p.code limit 1;
-  v_board := world.hq_board();
-  if v_at is null or exists (select 1 from jsonb_array_elements(v_board->'moves') m where m->>'kind' = 'trade' and m->'act'->'args' ? 'lines') then
-    raise exception 'SC_DARK: no harbour lacks a remembered course, or a dark card carries lines: %', left(v_board::text, 300);
+  if v_at is null then
+    raise exception 'SC_DARK: no harbour lacks a remembered course';
   end if;
-  raise notice 'PASS: SC_DARK — dark, % has no course a job sails from Lisbon, and no trade card carries lines', (select p.code from public.ports p where p.id = v_at);
+  raise notice 'PASS: SC_DARK — dark, % has no course a job sails from Lisbon', (select p.code from public.ports p where p.id = v_at);
 
   -- SC_BEST: lit, every paying sale from Lisbon has its lines; the best job sails her best by its course
   update public.world_config set value = 'true'::jsonb where key = 'sea_courses_enabled';
@@ -229,21 +225,6 @@ begin
   end if;
   raise notice 'PASS: SC_BEST — lit, % of % paying sales from Lisbon have their lines; the best job sent % and she departs',
     v_m, v_n, (select string_agg(o.raw_text, ' / ' order by o.seq) from public.orders o where o.plan_id = v_first);
-
-  -- SC_BOARD: lit, a card's lines whole; sent as they are (C at Lisbon, idle)
-  perform cmd.assume_identity(c_c);
-  v_board := world.hq_board();
-  select m into v_move from jsonb_array_elements(v_board->'moves') m where m->>'kind' = 'trade' and m->'act'->'args' ? 'lines' limit 1;
-  if v_move is null or exists (select 1 from jsonb_array_elements(v_move #> '{act,args,lines}') l where l->>'text' like 'SAIL %' and jsonb_typeof(l->'path') <> 'array') then
-    raise exception 'SC_BOARD: lit, no trade card carries its lines with courses: %', left(v_board::text, 400);
-  end if;
-  v_r := cmd.issue_lines(v_fc, v_move #> '{act,args,lines}', (v_move #>> '{act,args,version}')::int);
-  if (v_r->>'ok')::boolean is not true or (select f.status from public.fleets f where f.id = v_fc) <> 'SAILING' then
-    raise exception 'SC_BOARD: the card''s lines were refused or she did not sail: % / %', v_r,
-      (select jsonb_agg(jsonb_build_object('t', o.raw_text, 's', o.status, 'e', o.error_code) order by o.seq) from public.orders o where o.fleet_id = v_fc);
-  end if;
-  raise notice 'PASS: SC_BOARD — lit, the card % carries %; sent as they are, she departs', v_move->>'id',
-    (select string_agg(l->>'text', ' / ') from jsonb_array_elements(v_move #> '{act,args,lines}') l);
 
   -- SC_COST: timed, for the dev-log (never compared)
   perform cmd.assume_identity(c_b);

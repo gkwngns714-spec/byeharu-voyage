@@ -2,18 +2,15 @@
 -- PROOF 187 - THE COUNTRY RACE  (migration 0484; docs/design/roadmap-2026-11-23.md slice 15; docs/dev-log/2026-11-23-country-race.md)
 --
 --   The migration's self-assert counts each door by its function and settles a week written by hand. This proof plays the race as
---   companies live it: a Portuguese company sells in a contested harbour, fulfils its request (a job: the bonus x3) from HQ's served card,
---   which says what it adds and who leads, and gives to the city; a Castilian company outscores her in a second harbour; her home harbour
+--   companies live it: a Portuguese company sells in a contested harbour, fulfils its request (a job: the bonus x3), and gives to the city; a Castilian company outscores her in a second harbour; her home harbour
 --   charges her half the dock fee; the hourly job settles the week at next Monday's clock (the winner, the champions' Reputation once) and
---   the read names it all; the cost of a lit sale's hook, the marks, the read and the tick. Rolled back by proof.mjs.
---   NO TIME-BUDGETED READ IS COMPARED WITH ANOTHER: world.hq_board (world.best_sales inside) is asked once, for its request card alone.
+--   the read names it all; the cost of a lit sale's hook, the read and the tick. Rolled back by proof.mjs.
 --   THE WEEK: proof.mjs runs this file in ONE transaction (now() is one instant), so every book row falls in one race week; the settle's
 --   clock is named (next Monday 01:00 UTC), so no scene straddles a Monday.
 --
 -- @pass NR_DARK      dark: a sale, a gift and the board add nothing; the read and the tick are {"on": false}
 -- @pass NR_SALE      lit: her sale in a contested harbour counts floor(total / 100) for Portugal, on the SOLD event and in the book
--- @pass NR_BOARD     HQ's served request card in that harbour says what it adds (the sale's part + the bonus x3) and that Portugal leads
--- @pass NR_JOB       one press fulfils it: the book grows by exactly the card's points
+-- @pass NR_JOB       one press fulfils it: the book grows by the sale's part + the bonus x3
 -- @pass NR_GIFT      a gift into the city's purse counts x10; into her home city nothing
 -- @pass NR_FEE       her dock fee at a Portuguese harbour is half the dark fee; a Castilian's there, and hers elsewhere, as dark
 -- @pass NR_SETTLE    next Monday's run settles the week once: the winner by cities led, its champion paid Reputation once
@@ -40,14 +37,12 @@ declare
   v_k     uuid;
   v_r     jsonb;
   v_hq    jsonb;
-  v_card  jsonb;
   v_sold  jsonb;
   v_p0    bigint;
   v_p1    bigint;
   v_f     record;
   v_t     timestamptz;
   v_ms    numeric;
-  v_ms2   numeric;
   v_ms3   numeric;
   v_ms4   numeric;
   k       int;
@@ -89,7 +84,7 @@ begin
   raise notice 'PASS: NR_DARK — dark: a sale at % and a gift wrote nothing; the read and the tick {"on": false}', v_c1code;
 
   -- NR_SALE
-  update public.world_config set value = 'true'::jsonb where key in ('nation_race_enabled', 'hq_board_enabled');
+  update public.world_config set value = 'true'::jsonb where key = 'nation_race_enabled';
   v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_good, 'qty', 10));
   select e.payload into v_sold from public.events e where e.player_id = v_a and e.kind = 'SOLD' and e.payload ? 'race' limit 1;
   v_p0 := (select coalesce(sum(b.points), 0) from public.nation_race_book b where b.player_id = v_a);
@@ -99,27 +94,19 @@ begin
   end if;
   raise notice 'PASS: NR_SALE — % % sold at % for %: +% for Portugal (SOLD race %)', v_sold->>'qty', v_gcode, v_c1code, v_sold->>'total', v_p0, v_sold->'race';
 
-  -- NR_BOARD: a request for her good at C1; her served board's card carries race {points, lead}
+  -- a request for her good at C1
   insert into public.trade_contracts (port_id, good_id, posted_day, seq, qty, premium_pct, mid_at_post, premium_per_unit, premium_ducats, expires_day, status, escrow, size)
   values (v_c1, v_good, world.game_day(), 98, 40, 20, 100, 40, 800, world.game_day() + 3, 'open', 800, 'city') returning id into v_k;
-  v_hq := world.hq_board();
-  select e into v_card from jsonb_array_elements(v_hq->'moves') e where e->>'kind' = 'request' and (e #>> '{act,args,contract}')::uuid = v_k;
-  if v_card is null or v_card->'race' is null or v_card #>> '{race,lead}' <> 'mine'
-     or (v_card #>> '{race,points}')::bigint <> floor(((v_card->>'profit')::numeric - (v_card #>> '{needs,bonus}')::numeric) / 100)
-                                              + floor((v_card #>> '{needs,bonus}')::numeric * 3 / 100) then
-    raise exception 'NR_BOARD: her request card does not say what it adds: %', coalesce(v_card, v_hq->'moves');
-  end if;
-  raise notice 'PASS: NR_BOARD — the card "Fulfil % at %": net %, bonus %, race %', v_gcode, v_c1code, v_card->>'profit', v_card #>> '{needs,bonus}', v_card->'race';
 
-  -- NR_JOB: one press (the card's act)
-  v_r := cmd.fulfil((v_card #>> '{act,args,fleet}')::uuid, v_k, (v_card #>> '{act,args,version}')::int);
+  -- NR_JOB: one press
+  v_r := cmd.fulfil(v_fa, v_k, (select f.version from public.fleets f where f.id = v_fa));
   v_p1 := (select coalesce(sum(b.points), 0) from public.nation_race_book b where b.player_id = v_a);
   if (v_r->>'ok')::boolean is false or v_r ? 'error_code'
      or v_p1 - v_p0 <> floor((v_r #>> '{lines,0,total}')::numeric / 100) + floor((v_r #>> '{contract,premium}')::numeric * 3 / 100) then
     raise exception 'NR_JOB: the fulfil did not add the sale''s and the job''s points: % (% -> %)', v_r, v_p0, v_p1;
   end if;
-  raise notice 'PASS: NR_JOB — fulfilled % for % (bonus %): +% for Portugal (card said %)', v_r #>> '{contract,qty}', v_r #>> '{lines,0,total}',
-    v_r #>> '{contract,premium}', v_p1 - v_p0, v_card #>> '{race,points}';
+  raise notice 'PASS: NR_JOB — fulfilled % for % (bonus %): +% for Portugal', v_r #>> '{contract,qty}', v_r #>> '{lines,0,total}',
+    v_r #>> '{contract,premium}', v_p1 - v_p0;
 
   -- NR_GIFT
   v_p0 := v_p1;
@@ -181,15 +168,12 @@ begin
   end loop;
   v_ms := round(extract(epoch from clock_timestamp() - v_t) * 1000 / 100, 3);
   v_t := clock_timestamp();
-  perform public.nation_race_marks(v_a, jsonb_build_array(v_card, v_card, v_card));
-  v_ms2 := round(extract(epoch from clock_timestamp() - v_t) * 1000, 2);
-  v_t := clock_timestamp();
   perform world.nation_race();
   v_ms3 := round(extract(epoch from clock_timestamp() - v_t) * 1000, 2);
   v_t := clock_timestamp();
   perform public.tick_nation_race(public.nation_race_week_start(v_w0 + 1) + interval '3 hours');
   v_ms4 := round(extract(epoch from clock_timestamp() - v_t) * 1000, 2);
-  raise notice 'PASS: NR_COST — a lit sale''s hook % ms; the marks % ms; the read % ms; a run with nothing to settle % ms (% book rows)',
-    v_ms, v_ms2, v_ms3, v_ms4, (select count(*) from public.nation_race_book);
+  raise notice 'PASS: NR_COST — a lit sale''s hook % ms; the read % ms; a run with nothing to settle % ms (% book rows)',
+    v_ms, v_ms3, v_ms4, (select count(*) from public.nation_race_book);
 end
 $p$;

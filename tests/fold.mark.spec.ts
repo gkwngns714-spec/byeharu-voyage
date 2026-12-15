@@ -33,7 +33,7 @@ for (const glass of GLASSES) {
   test(`HQ at ${glass.name}: every fold trigger wears the mark and aria-expanded, the open one is lit, the rest wear none`, async ({ page }) => {
     test.setTimeout(600_000)
     await page.setViewportSize({ width: glass.width, height: glass.height })
-    await serveHqLit(page, { served: true, jobs: true, roles: true })
+    await serveHqLit(page, { jobs: true, roles: true })
     await page.goto('city')
     await ready(page)
     await expect(page.getByTestId('corp-worker').first()).toBeVisible()

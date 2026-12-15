@@ -1,10 +1,6 @@
 import type { IconName, NeedTone } from '../../../components/ui'
-import type { MoveKind } from '../../../domain/hq'
 import type { TKey } from '../../../lib/i18n'
 import type { FleetJobKind, FleetJobRow, ShipRole } from '../../../lib/rpc'
-
-/** Each kind of move's glyph (the card's disc and its filter chip). */
-export const KIND_ICON: Record<MoveKind, IconName> = { trade: 'scales', request: 'crate', contract: 'pact', yard: 'mallet', role: 'helm', land: 'pick', crew: 'captain', invest: 'invest' }
 
 // 0481: A STANDING JOB AS A MARK: its kind's glyph (the best run a trophy, a fixed route the route, the Land haul the pick), in the tone of
 // its state (working green, waiting muted, stopped red). One table for While away.

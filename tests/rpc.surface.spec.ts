@@ -1635,9 +1635,6 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // {on: false}; lit her ladder per good and her specialty. A read. Landed WITH the faces (the logbook's Goods rings, You's plate,
       // the gold names, the arrival card's level chip and the level-up toast).
       'worldGoodsMastery',
-      // Pin moved deliberately 2026-11-23 with migration 0480 (the HQ board from the server): world.hq_board() - no argument, no player id;
-      // dark {on: false}; lit her moves ranked, each with the command it commits. A read. Landed WITH the face (HQ's board reads it lit).
-      'worldHqBoard',
       // Pin moved deliberately 2026-11-23 with migration 0481 (standing fleet jobs): world.away_report() - no argument, no player id; dark
       // {on: false}; lit her fleets' jobs and what each did since she last read it. A read. And its three doors, none taking a player id:
       // cmd.set_fleet_job(fleet, kind, params), cmd.clear_fleet_job(fleet), cmd.fleet_jobs_seen(); a fleet not hers refused; dark
@@ -1666,7 +1663,7 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // player id; the weekly turn's WEEK_PRICE lines (at most two) in the news shape, dark {on: false, items: []}. A READ. HQ's My route and Trade.
       'worldWeekNews',
       // and world.company_rate() (0493's, granted to the client by 0572) - no argument, no player id; her rate with its lines, null signed out.
-      // A READ: HQ's hero, asked alone now that Best move (world.hq_board's moves) is gone.
+      // A READ: HQ's hero, asked alone now that Best move is gone.
       'worldCompanyRate',
       // Pin moved deliberately 2026-12-04 with migration 0544 (a job starts when pressed): cmd.start_fleet_job(fleet), no player id; a fleet not hers
       // refused; dark E_NOT_IN_USE. Called by the press that set the job (src/live/useAwayReport.ts).

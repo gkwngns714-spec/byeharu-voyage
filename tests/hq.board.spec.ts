@@ -9,7 +9,7 @@ import { hiddenAtLaunch } from './launchList.fixture'
 // HQ'S COMMAND BOARD (owner, 2026-11-23: "all the work (activities) are done in HQ … choosing best options available, finding best
 // options"; docs/design/hq-command-2026-11-23.md), and its RANK STRIP (docs/design/hq-corp-2026-11-24.md, slice H2).
 //
-// THE RATE IS THE SERVER'S (world.company_rate, 0493; world.hq_board's moves left with Best move, owner row 411). The client's own
+// THE RATE IS THE SERVER'S (world.company_rate, 0493; Best move left, owner row 411; the board's server functions went in 0574). The client's own
 // rate (v1) is deleted.
 // Browser (the shipped world with production's switches lit, the sea limits dark; a fresh company, one barca at Lisbon):
 //   - the Rank strip: her rank and its bar, what the next level opens, the net per hour as served; no purse figure on the board
@@ -18,9 +18,9 @@ import { hiddenAtLaunch } from './launchList.fixture'
 //   - no sideways scroll at 320, 390 and 1280
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
-async function openHq(page: Page, width: number, height: number, served = true, jobs = false, contracts = false, race = false, roles = false) {
+async function openHq(page: Page, width: number, height: number, jobs = false, contracts = false, race = false, roles = false) {
   await page.setViewportSize({ width, height })
-  await serveHqLit(page, { served, jobs, contracts, race, roles })
+  await serveHqLit(page, { jobs, contracts, race, roles })
   await page.goto('city')
   await ready(page)
   await expect(page.getByTestId('hq-route')).toBeVisible({ timeout: WORLD_BOOT_MS })
@@ -123,7 +123,7 @@ test.describe('the Rank strip (H2)', () => {
 // sets a job (Assign, Best run); While away then lists it stopped: the chip is the code's label ("Range"), its sentence stands under
 // it, and no code is printed anywhere on HQ.
 const STOP_EVERY_JOB = `
-  update public.world_config set value = 'true'::jsonb where key in ('hq_board_enabled', 'fleet_jobs_enabled', 'standing_routes_enabled', 'land_enabled', 'level_unlocks_enabled');
+  update public.world_config set value = 'true'::jsonb where key in ('fleet_jobs_enabled', 'standing_routes_enabled', 'land_enabled', 'level_unlocks_enabled');
   update public.world_config set value = 'false'::jsonb where key = 'sea_conditions_bite';
   create function public.spec_stop_job() returns trigger language plpgsql as $$ begin new.paused_reason := 'E_LEG_TOO_FAR'; return new; end $$;
   create trigger spec_stop_job before insert or update on public.fleet_jobs for each row execute function public.spec_stop_job();`
@@ -163,7 +163,7 @@ test.describe('a stopped job (owner row 381)', () => {
   }
 })
 
-// 0484: THE COUNTRY RACE (nation_race_enabled lit, the board served, Castile leading three contested harbours): under the bridge her
+// 0484: THE COUNTRY RACE (nation_race_enabled lit, Castile leading three contested harbours): under the bridge her
 // country's flag and place, the countries as bars of the cities they lead, her influence and the week's clock; nothing leaves the glass.
 // The map's filter offers Race, and with it on each led city is ringed (a rival's: amber).
 test.describe('the country race (0484, lit)', () => {
@@ -175,7 +175,7 @@ test.describe('the country race (0484, lit)', () => {
       hiddenAtLaunch('rank')
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
-      await openHq(page, glass.width, glass.height, true, false, false, true)
+      await openHq(page, glass.width, glass.height, false, false, true)
       const strip = page.getByTestId('hq-race')
       await expect(strip).toBeVisible({ timeout: 180_000 })
       await expect(strip).toHaveAttribute('data-nation', 'PRT')
@@ -205,7 +205,7 @@ test.describe("a hull's role (0485, lit)", () => {
     test(`her sheet's role chips at ${glass.width}`, async ({ page, request, baseURL }) => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
-      await openHq(page, glass.width, glass.height, true, true, false, false, true)
+      await openHq(page, glass.width, glass.height, true, false, false, true)
       await page.locator('[data-testid="corp-worker"][data-kind="fleet"]').first().click()
       const hull = page.getByTestId('hq-sheet-assign').getByTestId('hq-role-hull').first()
       await expect(hull.getByTestId('hq-role-set-guard')).toBeVisible({ timeout: 180_000 })
