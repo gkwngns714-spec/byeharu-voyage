@@ -18,6 +18,8 @@ import type { QuestLine } from './questLine'
 const ROW = 'flex h-11 items-center gap-2 px-gutter text-t-label'
 /** On the bar's line: it gives way before the date and the purse (its words turn onto a second line). */
 const IN_BAR = 'flex h-full min-w-0 shrink items-center gap-2 text-t-label'
+/** The bar's own line is 36 px: its button stands inside it, never out over the page. */
+const IN_BAR_BUTTON = 'h-8 !min-h-0'
 const WORDS = 'min-w-0 leading-tight break-words'
 
 export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boolean }) {
@@ -51,7 +53,7 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
           <Button
             variant="tonal"
             size="sm"
-            className="shrink-0 whitespace-nowrap"
+            className={`shrink-0 whitespace-nowrap ${inBar ? IN_BAR_BUTTON : ''}`}
             data-testid="quest-show"
             onClick={() => {
               const face = QUEST_FACES[id]
