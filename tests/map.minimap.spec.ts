@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { MINIMAP_ASPECT, MINIMAP_MIN_WIDTH, MINIMAP_PREFS_KEY, minimapMaxWidth, minimapWidth, readMinimapPrefs } from '../src/chart/minimapPrefs'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE MINIMAP'S SIZE AND FOLD ARE THE PLAYER'S (owner, 2026-11-14: "enable me to change the size of the minimap,
 // and fold"): the grip resizes it in its one shape, a drag on the grip never moves the chart, the fold button
@@ -81,6 +82,7 @@ for (const glass of [
     test.use({ viewport: { width: glass.width, height: glass.height } })
 
     test('resize, fold, and a reload keeps both; a drag on the grip does not move the chart', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('mapTools')  // the minimap is hidden at launch (UX plan s.7 Map table)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
       const shot = async (name: string) => {

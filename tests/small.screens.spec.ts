@@ -205,6 +205,7 @@ for (const locale of LOCALES) {
       test.use({ locale, viewport: glass })
 
       test("no column of the Trade desk scrolls by itself, the goods never scroll sideways, and the page reaches the last crate", async ({ page }) => {
+        hiddenAtLaunch('answers')  // the crate's best-sale line is an answer, hidden at launch (UX plan s.6)
         await open(page, 'command')
         await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
         const right = page.getByTestId('desk-pane-ticket')

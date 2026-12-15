@@ -4,7 +4,6 @@ import { zoomPercent } from './chartView'
 import { MAP_LAYERS, setMapLayer, useMapLayer, type MapLayer } from './regionsFilter'
 import { CHART_CHROME, type ChartSurface } from './useChartSurface'
 import { useT } from '../lib/i18n'
-import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE VIEW CONTROLS — the one +/−/find column every chart surface wears.
@@ -66,6 +65,7 @@ export function ViewControls({
   seas = false,
   race = false,
   prices = false,
+  filterMenu = true,
 }: {
   /** The surface these buttons steer — `zoomIn`, `zoomOut` and `fit`— plus `view`, which they only
    *  READ, to put how far in the chart is on the column as a data attribute (never printed). */
@@ -80,6 +80,8 @@ export function ViewControls({
   race?: boolean
   /** 0563: whether this surface colours cities by her pinned good's price (the Map tab, a good pinned): the filter then offers Prices too. */
   prices?: boolean
+  /** Whether the filter MENU is offered (launch list `mapTools`, the caller's to say). Off, only the Prices layer stays, as one press. */
+  filterMenu?: boolean
 }) {
   const t = useT()
   // NO ZOOM FIGURE ON THE GLASS (owner, before launch 2026-12-14: an unexplained "58%" in the corner). The measure stays as a
@@ -129,7 +131,7 @@ export function ViewControls({
         <Icon name="locate" size={16} />
       </Button>
       {/* THE FILTER IS A MAP TOOL (`mapTools`, launch list B1): hidden, only the Prices layer stays, one press, while a good is pinned */}
-      {shown('mapTools') ? <LayerFilter seas={seas} race={race} prices={prices} /> : prices ? <PricesToggle /> : null}
+      {filterMenu ? <LayerFilter seas={seas} race={race} prices={prices} /> : prices ? <PricesToggle /> : null}
     </div>
   )
 }

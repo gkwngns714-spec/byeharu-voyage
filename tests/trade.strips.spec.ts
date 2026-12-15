@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { stripOrder } from '../src/features/command/buysell/stripOrder'
 import { ready, reachable, settled } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE TRADE DESK'S STATUS STRIPS (owner 2026-12-14): at most TWO status lines, on the phone and in the laptop's left column alike:
 // the prices' clock (it says what it counts to) and ONE strip she can act on. Everything else is behind the one "More" row, and
@@ -23,6 +24,7 @@ const STRIPS = '[data-testid="goal-card"], [data-testid="first-voyage"], [data-t
 
 for (const size of SIZES) {
   test(`Trade at ${size.width}×${size.height}: one strip, the prices' clock with its word, and a More row that moves nothing`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('levels', 'events')  // the levels read and the goal card are hidden at launch (UX plan s.7: levels); world events are hidden at launch (UX plan s.7: events)
     test.setTimeout(240_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await page.setViewportSize(size)

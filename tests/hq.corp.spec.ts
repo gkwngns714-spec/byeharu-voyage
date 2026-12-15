@@ -3,6 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
 import { corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ CORP: THE ONE WORKER LIST AND THE ONE ASSIGN SHEET (2026-11-24, docs/design/hq-corp-2026-11-24.md A2, B3, C; slice H1)
@@ -189,7 +190,8 @@ for (const size of SIZES)
         await expect(sheet.getByTestId('corp-assign-trip')).not.toHaveText('')
         const xpServed = String(await sheet.getByTestId('corp-assign-terms').getAttribute('data-xp-hour'))
         expect(Number(xpServed), 'the job serves no XP an hour').toBeGreaterThan(0)
-        expect(digits(await sheet.getByTestId('corp-assign-xp').innerText()), 'the XP an hour drawn is not the served one').toBe(xpServed)
+        // the XP an hour is a per-hour figure, hidden at launch (UX plan s.5: per hour goes from every place)
+        if (shown('perHour')) expect(digits(await sheet.getByTestId('corp-assign-xp').innerText()), 'the XP an hour drawn is not the served one').toBe(xpServed)
         expect(actionAsks, 'the Assign of the party did not ask world.actions once').toBe(2)
         expect(await sideways(page), 'the Land Assign scrolls sideways').toBe(false)
         await page.screenshot({ path: `${OUT}/assign-land-${size.width}.png` })

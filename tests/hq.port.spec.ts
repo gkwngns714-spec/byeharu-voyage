@@ -51,7 +51,7 @@ for (const glass of SIZES) {
     await openHq(page, glass)
 
     // the picture: five doors, each a plate with its word and one figure; her fleet moored as her ships
-    for (const door of ['hall', 'market', 'production', 'port', 'inn']) await expect(page.getByTestId(`city-building-${door}`)).toBeVisible()
+    for (const door of ['hall', 'market', 'production', 'port', 'inn'].filter((d) => d !== 'hall' || shown('townHall'))) await expect(page.getByTestId(`city-building-${door}`)).toBeVisible()
     await expect(page.locator('[data-fleet-picture="quay"]').first()).toBeAttached()
     expect(await sideways(page), 'nothing scrolls sideways').toBeNull()
 

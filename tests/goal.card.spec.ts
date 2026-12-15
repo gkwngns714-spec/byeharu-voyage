@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { openMore, ready, reachable, settled } from './appReady.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE GOAL CARD (remaster S6, src/features/command/GoalCard.tsx): one line on the Trade screen with the next Title and the
 // progress toward it, read from the same `world.levels()` the You page's levels read. Pinned on a local build at the phone and the desk:
@@ -30,6 +31,7 @@ for (const size of SIZES) {
     test.use({ viewport: size, deviceScaleFactor: 2 })
 
     test('shows the next title with the You page level figures, holds its height, and opens the yard', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('levels')  // the levels read and the goal card are hidden at launch (UX plan s.7: levels)
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await page.goto('command')

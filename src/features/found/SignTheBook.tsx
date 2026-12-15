@@ -8,6 +8,7 @@ import { FoundingMap } from './FoundingMap'
 import { useT } from '../../lib/i18n'
 import { COIN } from '../../lib/format'
 import { COMPANY_NAME_MAX, companyNameToSend } from '../../domain/company'
+import { shown } from '../../app/launchList'
 
 // FOUNDING THE COMPANY (2026-12-04, the renewal's direction B). The first screen of a new player's game is a place: the harbour
 // she will sail from at dawn, her one ship at anchor in it, and ONE paper on the desk: the company's name, its country, and the
@@ -124,9 +125,11 @@ export function SignTheBook() {
             <DeskBlock icon="ship" title={t('found.moreTitle')} data-testid="found-begin">
               <p className="text-t-title tabular-nums break-words text-ink">{t('found.more', { coin: COIN, capital: capital ?? t('found.yourCapital') })}</p>
             </DeskBlock>
-            <DeskBlock title={t('common.language')} data-testid="found-language">
-              <LanguageSwitch className="w-fit" />
-            </DeskBlock>
+            {shown('language') && (
+              <DeskBlock title={t('common.language')} data-testid="found-language">
+                <LanguageSwitch className="w-fit" />
+              </DeskBlock>
+            )}
           </>
         }
       />

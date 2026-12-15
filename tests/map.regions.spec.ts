@@ -14,6 +14,7 @@ import {
 } from '../src/chart'
 import { buildRegionTint, regionTintText } from '../scripts/lib/region-tint.mjs'
 import { ready, reachable, zoomStepMs } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE REGIONS — owner row 93 (2026-09-14): "i told you to create regions on map, show it using
@@ -234,6 +235,7 @@ for (const scheme of ['dark'] as const) {
         request,
         baseURL,
       }) => {
+        hiddenAtLaunch('mapTools')  // the map's filter, minimap and pointer coordinates are hidden at launch (UX plan s.7 Map table)
         test.setTimeout(420_000)
         test.skip(
           !(await reachable(request, baseURL ?? '')),

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { ready, reachable } from './appReady.fixture'
 import { SECOND_SHIP, serveLitTwoShipsLaden } from './fleetsPage.fixture'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // A FLEET IS HER SHIPS; A SHIP IS HER CARGO AND SUPPLIES (owner, 2026-11-14; docs/dev-log/2026-11-14-fleet-ships.md).
 //
@@ -70,6 +71,7 @@ for (const glass of GLASSES) {
       test.use({ viewport: { width: glass.width, height: glass.height }, locale: lang === 'ko' ? 'ko-KR' : 'en-US' })
 
       test('press a fleet: only ships; press a ship: her cargo and supplies', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('shipStats')  // the ship's power and stat tiles are hidden at launch (UX plan s.7 Fleets table: ship stats)
         expect(await reachable(request, baseURL ?? ''), `nothing is served at ${baseURL}: run a preview of this build first`).toBe(true)
         const w = WORDS[lang]
         await serveLitTwoShipsLaden(page)

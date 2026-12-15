@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE CHART SHOWS HER HQ (0540, owner 2026-12-01: "i want the map to be visible around the HQ city - for me it is lisbon"). The fog is
 // lit and NO chart is seeded: a new company has charted nothing, so whatever is uncovered round her HQ city is the server's own
@@ -39,6 +40,7 @@ async function hqOnTheGlass(page: Page) {
 
 for (const width of [320, 390, 1280]) {
   test(`her HQ city is uncovered under the fog, uncharted otherwise @${width}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('fog')  // the fog of unseen water is hidden at launch (UX plan s.7: fog)
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
     await page.setViewportSize({ width, height: width < 600 ? 700 : 800 })

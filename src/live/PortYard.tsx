@@ -174,8 +174,8 @@ export function PortYard({
   // S1: which parts stand unfolded (a part opens below itself), and whether a hull was laid down from this sheet
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
   const [laid, setLaid] = useState(false)
-  // the fleet's room: the same cached read the You page's levels ask (world.levels, 0325)
-  const levels = useServedRead<LevelsView>(shown('levels') ? 'levels' : null, () => worldLevels(), { name: 'worldLevels' })
+  // the fleet's room: the same cached read the You page's levels ask (world.levels, 0325). NOT behind the launch list's `levels`: the yard's "Fleet full" guard (S1) stands on it
+  const levels = useServedRead<LevelsView>('levels', () => worldLevels(), { name: 'worldLevels' })
   // 0465: the yard's order (absent dark), the quote of the hull in hand, and the order's countdown
   const order = view?.order
   const refresh = useWorld((s) => s.refresh)

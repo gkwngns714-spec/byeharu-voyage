@@ -5,6 +5,7 @@ import { ready, reachable } from './appReady.fixture'
 import { EXTRA_PURSE, SECOND_SHIP, serveDarkTwoShips, serveLitOneShip, serveLitTwoShips } from './fleetsPage.fixture'
 import { LOCALES } from './korean.paused'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE FLEETS PAGE A PLAYER CAN BUILD FLEETS WITH (F5, 2026-11-11; owner rows 180 and 316; docs/dev-log/2026-11-11-fleets-page.md).
 //
@@ -168,6 +169,7 @@ for (const glass of GLASSES) {
       test.use({ viewport: glass, locale })
 
       test(`lit: New fleet, a bought ship place, a ship's sheet, the move back, the empty fleet, a bought fleet — ${tag}`, async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('room')  // the Room card is hidden at launch (UX plan s.7 Fleets table: room)
         test.setTimeout(900_000)
         await served(request, baseURL)
         await serveLitTwoShips(page)
@@ -377,6 +379,7 @@ for (const glass of GLASSES) {
       })
 
       test(`dark: "Not open yet", and no New fleet, no Buy, no Move — ${tag}`, async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('room')  // the Room card is hidden at launch (UX plan s.7 Fleets table: room)
         test.setTimeout(600_000)
         await served(request, baseURL)
         await serveDarkTwoShips(page)

@@ -7,6 +7,7 @@ import { awayLand, awayReport, AWAY_MS, parseSeenMark, seenMark, type SeenMark }
 import { tripRoute } from '../src/live/standingRouteDraft'
 import type { LandView, LedgerEvent, SnapshotGood, StandingRoute, StandingRouteBook } from '../src/lib/rpc'
 import { LANGS } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A ROUTE IN REACH, AND A REPORT ON RETURN (2026-11-16, the content plan's slice B; docs/design/content-plan-2026-11.md
@@ -135,6 +136,7 @@ for (const run of RUNS) {
     test.use({ viewport: run.size, deviceScaleFactor: 2, locale: run.lang === 'ko' ? 'ko-KR' : 'en-US' })
 
     test('a profitable trip offers Make route; one press runs it; on return the While away card says what History says', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
       test.setTimeout(LANDING_TEST_TIMEOUT_MS + 1_800_000)
       expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL}: run a preview (or set PLAYWRIGHT_BASE_URL)`).toBe(true)
       await page.addInitScript((l) => localStorage.setItem('bv.locale', l), run.lang)

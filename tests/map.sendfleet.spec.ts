@@ -6,6 +6,7 @@ import { FIT_PADDING, openingBounds } from '../src/chart'
 import { sailOrigin, sailTarget } from '../src/domain/passage'
 import { REAL_PORTS, dockedFleet, portAt } from './mapWorld.fixture'
 import { ready, reachable } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE MAP'S ONE ACT, DRIVEN — three defects found in a real browser on the running game, each one
@@ -197,6 +198,7 @@ test.describe('the whole send, driven on a phone', () => {
     request,
     baseURL,
   }) => {
+    hiddenAtLaunch('insurance')  // insurance is hidden at launch (UX plan s.6: insurance)
     // THE ONE "IS THE APP UP" APPARATUS — tests/appReady.fixture.ts. This file used to carry its
     // own copy: its own served-probe and its own boot wait keyed on the PORT MARKS. That copy could not
     // do the one thing it had an /auth guard for. On a cloud build every route redirects to /auth,

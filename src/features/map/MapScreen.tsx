@@ -908,6 +908,7 @@ function Chart({
           seas={shown('codex')}
           race={race !== null}
           prices={mapPin !== null}
+          filterMenu={shown('mapTools')}
         />
 
         {/* THE CORNER: where the mouse is (./PointerCoords.tsx), a missing coast, and the minimap. */}

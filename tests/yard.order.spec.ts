@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { reachable, ready, openMore } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { LOCALES, koreanDescribe } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE YARD TAKES AN ORDER (migration 0465; docs/design/content-plan-2026-11.md 5.3 item 3, slice C)
@@ -179,6 +180,7 @@ for (const [locale, words] of ([
     test.use({ viewport: PHONE, deviceScaleFactor: 2, locale })
 
     test('reads purse / price with a bar, holds its height, and opens the Barca\'s sheet', async ({ page, request, baseURL }, info) => {
+      hiddenAtLaunch('levels')  // the levels read and the goal card are hidden at launch (UX plan s.7: levels)
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await serveWorldImage(

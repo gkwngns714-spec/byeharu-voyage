@@ -6,6 +6,7 @@ import { openGood } from './deskMap.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 import { tripJob, tripJobParams } from '../src/live/tripJob'
 import type { LedgerEvent, SnapshotGood } from '../src/lib/rpc'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // REPEAT, ON THE ARRIVAL CARD (owner row 402, Leg 1; docs/design/gameplay-2026-12-07/systems-audit.md change 3). Two halves:
@@ -64,6 +65,7 @@ test.describe('the drive', () => {
   test.use({ locale: 'en-US', viewport: { width: 390, height: 844 } })
 
   test('a profitable trip offers Repeat; one press sets her job with the trip limits and starts her first run; HQ stops it', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
     test.setTimeout(LANDING_TEST_TIMEOUT_MS + 900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}: run a preview (or set PLAYWRIGHT_BASE_URL)`)
     await serveWorldImage(page, await corpWorld({ courses: true, settings: true, clear: true }))

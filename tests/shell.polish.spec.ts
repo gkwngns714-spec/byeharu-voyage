@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { buyHere } from './deskMap.fixture'
 import { RAIL_REM } from '../src/components/ui/screenLayout'
 import { ready } from './appReady.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE SHELL'S TWO LEFTOVERS (2026-11-11, after S9: docs/dev-log/2026-11-11-shell-polish.md)
@@ -82,7 +83,7 @@ for (const glass of GLASSES) {
       const figure = (await purse.innerText()).replace(/[^\d]/g, '')
       console.log(`HQ @${glass.width}: the strip's purse reads "${(await purse.innerText()).replace(/\s+/g, ' ')}"`)
       // on every place of the HQ: no earnings card, no earnings word, and the purse's figure stands nowhere under the strip
-      for (const place of ['hall', 'market', 'port', 'inn', 'production']) {
+      for (const place of ['hall', 'market', 'port', 'inn', 'production'].filter((p) => p !== 'hall' || shown('townHall'))) {
         await page.getByTestId(`city-building-${place}`).click()
         await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
         await expect(page.getByTestId('city-summary'), `${place}: the earnings card stands`).toHaveCount(0)

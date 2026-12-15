@@ -38,6 +38,7 @@ test('Fleets: the room read lands two seconds late and the fleets card and its r
 // in Best moves' place, and its own read (world.week_prices) is late here too: its rows are drawn from the first frame (her fleets), and what the read brings fills places already there. Boxes are read from the company block's own corner: the hall's loading meter stands over that block and
 // leaves by design when the hall is read, which is another matter than this read.
 test('HQ: the rate and week reads land two seconds late and the Rank strip, My route and the Storage stay where they stood', async ({ page }) => {
+  hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveLateWorld(page, ['world.company_rate', 'world.week_prices'])
@@ -62,6 +63,7 @@ test('HQ: the rate and week reads land two seconds late and the Rank strip, My r
 // name that turns, so the long name is on the glass every run: the profit stands whole above the city's first line (never beside
 // it, never against its second line), and the city stands inside its crate.
 test("the desk at 1280: a harbour name that turns onto two lines keeps its sale's profit above it, inside its crate", async ({ page }) => {
+  hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
   test.setTimeout(600_000)
   await page.setViewportSize({ width: 1280, height: 800 })
   await serveWorldImage(
@@ -102,6 +104,7 @@ test("the desk at 1280: a harbour name that turns onto two lines keeps its sale'
 // THE HALL'S LOADING METER stood in the page's flow over the company block and left when `world.town_hall` answered: the Rank
 // strip and everything under it went up 44 px. It stands over the top of that block now, and takes no room to give back.
 test('HQ: the hall read lands two seconds late and nothing goes up when the loading meter leaves', async ({ page }) => {
+  hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveLateWorld(page, ['world.town_hall'])
@@ -132,6 +135,7 @@ async function secondVisit(page: Page, settled: () => Promise<void>): Promise<vo
 // second run: on a first visit the list waited as one row and the party's row landed 321 ms later, 112 px. Judged on a FIRST visit
 // (nothing remembered), with the Land's read late.
 test('HQ, the Land lit, a first visit: the Land read lands late and the party row fills a place that was already there', async ({ page }) => {
+  hiddenAtLaunch('land')  // the Land is hidden at launch (UX plan s.7: land)
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveHqLit(page, { late: ['world.land'] })
@@ -189,6 +193,7 @@ const SEA = (() => {
 })()
 
 test('HQ, a choice open at sea and news from away: on a second visit their room is held while both reads are late, and the workers under them stand still', async ({ page }) => {
+  hiddenAtLaunch('seaOrders')  // standing sea answers are hidden at launch (UX plan s.6: sea orders)
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveWorldImage(

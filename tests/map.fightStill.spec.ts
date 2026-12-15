@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { reachable, ready } from './appReady.fixture'
 import { RAID_PIRATE_FLEET, serveRaidTickWorld } from './fightWorld.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A FIGHT ON THE MAP: ITS SHIPS ARE AT IT AND STAND STILL, ITS CARD COMES FIRST, ITS RING GOES WITH IT (owner 2026-11-15:
@@ -68,6 +69,7 @@ for (const size of [
     test.use({ viewport: size, locale: 'en-US' })
 
     test('both fleets stand in the ring; the ring opens the card, Watch the battle; the ring goes when the fight ends', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('combat')  // the fights poll is stopped at launch, so no ring is drawn (UX plan s.7 Map table: fight sheet; B1 reads: fights poll)
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`)
       await serveRaidTickWorld(page)

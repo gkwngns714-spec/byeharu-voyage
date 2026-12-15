@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, settled } from './appReady.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE CITY AUDIT ROWS + THE 2026-10-31 OWNER INSTRUCTIONS, RE-MEASURED AND HELD
@@ -209,7 +210,7 @@ for (const size of SIZES) {
         expect(m.inner.sh, `${m.id} panel's inner scroller scrolls at ${size.width}: ${m.inner.sh} > ${m.inner.ch}`).toBeLessThanOrEqual(m.inner.ch + 1)
       }
     }
-    await press(page, 'hall')
+    if (shown('townHall')) await press(page, 'hall')
   })
 }
 
