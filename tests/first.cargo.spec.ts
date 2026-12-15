@@ -16,11 +16,12 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //   DARK, as shipped: Trade opens as it always did, on Buy at Lisbon, and her hold is empty.
 // The server half: proof 272 and the migration's own self-assert.
 
-const LIT = `update public.world_config set value = 'true'::jsonb where key = 'first_cargo_enabled'`
+// as production: the week's prices stand (0572), so the sale chosen at her founding is the sale she is shown
+const LIT = `update public.world_config set value = 'true'::jsonb where key in ('first_cargo_enabled', 'week_prices_enabled')`
 const START = 40_000
 
 function lit(): Promise<Buffer> {
-  return patchedWorldImage('first-cargo-lit', async (pg) => {
+  return patchedWorldImage('first-cargo-week', async (pg) => {
     await pg.exec(LIT)
   })
 }

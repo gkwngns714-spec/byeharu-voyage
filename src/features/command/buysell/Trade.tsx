@@ -640,7 +640,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           {sortChips}
         </div>
         {faces}
-        <section className="flex min-w-0 flex-col gap-3" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
+        <section className="flex min-w-0 flex-col gap-2" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
           {goodsState ??
             (sellHere ? (
               // THE HOLD ON ONE BILL: the bill and its one press at the head, the lines under it (each with its Prices press)
@@ -662,7 +662,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                 <div className="flex min-w-0 flex-col" data-testid="trade-goods">
                   {groups.map((g) => (
                     <Fragment key={g.key}>
-                      {g.word && <GroupHeading className="mt-2 mb-0!">{g.word}</GroupHeading>}
+                      {g.word && <GroupHeading className="mt-2 mb-0! first:mt-0">{g.word}</GroupHeading>}
                       {g.rows.map((r) => (
                         <Unfold
                           key={r.code}
