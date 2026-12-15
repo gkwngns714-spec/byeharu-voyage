@@ -10,6 +10,7 @@ import { saveAndStartRoute } from '../live/startRoute'
 import { servedGoods, useWorld } from '../live/worldStore'
 import { ShipPicture } from '../live/ShipPicture'
 import { useShipMoves } from '../features/fleets/useShipMoves'
+import { shown } from './launchList'
 
 // THE SECOND HULL EARNS WHILE SHE IS AWAY (2026-11-23, the roadmap's slice 6, docs/design/roadmap-2026-11-23.md; play-test 3
 // finding 26: "Andorinha launched" joined Gaivota's fleet and sailed empty beside her). The moment a hull joins her fleet, one card
@@ -82,7 +83,8 @@ function lastTripFrom(port: string, fleetName: string, events: readonly LedgerEv
 function routeToRepeat(launch: Launch): RouteStopDraft[] | null {
   const s = useWorld.getState()
   const book = s.routes
-  if (!book?.enabled || book.routes.length >= book.max) return null
+  // the offer is only ever a standing route's (saved and started on the new fleet): hidden with the jobs (launch list `jobs`, UX plan B4)
+  if (!shown('jobs') || !book?.enabled || book.routes.length >= book.max) return null
   const best = bestRouteAt(book, launch.port)
   if (best) return draftOfRoute(best)
   return lastTripFrom(launch.port, launch.fleetName, s.events)

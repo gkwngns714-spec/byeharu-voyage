@@ -4,6 +4,10 @@ import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { assignRunsShown, corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// Assign, the worker sheet and the standing-route row are a standing job's doors: hidden at launch (UX plan B4, s.3; launch list `jobs`)
+hiddenAtLaunch('jobs')
 
 // A CLOSED SEA ON HER COURSE IS SAILED AROUND (0545). Torshavn lies in Europe, but its stored course from Lisbon crosses Iceland's waters,
 // which 0541's boundary closes. Before 0545 a fixed job to Torshavn (offered on Assign: CI 2026-12-05, PR #929's run 47565851489, hq.corp

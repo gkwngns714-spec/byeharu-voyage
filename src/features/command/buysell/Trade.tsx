@@ -515,8 +515,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   )
   const noCargo = side === 'sell' && !sellHere && rows.length === 0 && <Hint data-testid="sell-empty">{t('desk.holdEmpty')}</Hint>
 
-  // her standing route: only once the routes are open (a door that says "Not open yet" is a dead end, the review's flows finding)
-  const routesOpen = useWorld((s) => s.routes?.enabled === true)
+  // her standing route: only once the routes are open and shown (launch list `jobs`) (a door that says "Not open yet" is a dead end, the review's flows finding)
+  const routesOpen = useWorld((s) => shown('jobs') && s.routes?.enabled === true)
   const routeRow = routesOpen ? <RouteFold fleet={fleet} /> : null
   // THE STATUS STRIPS (buysell/TradeStrips.tsx): one line she can act on, and one More row that holds the rest (her orders, her route,
   // and on the wide desk her hold, supplies and crew bars). The prices' clock is the other line.

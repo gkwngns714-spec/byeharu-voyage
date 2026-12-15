@@ -7,6 +7,7 @@ import { RepairNow, type RepairQuote } from './PortShipyard'
 import { fixPressOf, isPaidFix, useFixWord, useWreckWord, type PaidFix } from './fixPress'
 import { WreckNow } from './WreckFix'
 import { useWorld } from './worldStore'
+import { shown } from '../app/launchList'
 
 // THE ONE PRESS THAT MENDS A REFUSAL (0499; the lead, 2026-11-25: "a worker row / stopped job whose code has a fix shows ONE button that
 // does it in place"). Which press a code has is domain/fleet `fixOf`'s, and nothing here reads a code:
@@ -82,6 +83,8 @@ export function WorkerFixButton({ fix, worker, className }: { fix: WorkerFix | n
   const word = useFixWord()
   const fleet = useWorld((s) => s.fleets.find((f) => f.id === worker) ?? null)
   if (fix === null) return null
+  // Assign is the standing jobs' door: hidden with them (launch list `jobs`, UX plan B4)
+  if (fix === 'assign' && !shown('jobs')) return null
   if (fix === 'wreck') return fleet ? <WreckButton fleet={fleet} className={className} /> : null
   if (isPaidFix(fix)) return fleet && fleet.status === 'DOCKED' ? <PaidButton fix={fix} fleet={fleet} className={className} /> : null
   return (

@@ -163,3 +163,36 @@ test('every building face is one component in src/live, and HQ composes each one
   )
   expect(portFaces.map(rel), 'a building face lives in a screen again').toEqual([])
 })
+
+// ONE HOME FOR THE SEND VERB (UX plan 2026-12-15, slice B4): a fleet gets a route in the one Send tray. Every remaining door that says "Send"
+// is a file that calls `openSend` (src/live/openSend.ts); the doors of the standing jobs (Assign, Set route, the route fold, the arrival
+// Repeat, the launch offer's route) are asked of the launch list's `jobs` before they are drawn.
+test('every send door calls openSend, and every standing-job door asks the launch list', () => {
+  const read = (...p: string[]) => readFileSync(path.join(SRC, ...p), 'utf8')
+  const SEND_DOORS = [
+    ['features', 'city', 'route', 'MyRoute.tsx'],
+    ['features', 'fleets', 'FleetCard.tsx'],
+    ['features', 'map', 'SendFleet.tsx'],
+    ['features', 'map', 'VoyageTray.tsx'],
+    ['live', 'usePlace.tsx'],
+    ['app', 'HqSheet.tsx'],
+    ['app', 'needGo.ts'],
+  ]
+  const noHome = SEND_DOORS.filter((p) => !/\bopenSend\(/.test(read(...p))).map((p) => p.join('/'))
+  expect(noHome, 'a send door does not call openSend').toEqual([])
+  const JOB_DOORS = [
+    ['app', 'ArrivalCard.tsx'],
+    ['app', 'LaunchOffer.tsx'],
+    ['app', 'AwayCard.tsx'],
+    ['app', 'HqSheet.tsx'],
+    ['features', 'map', 'VoyageTray.tsx'],
+    ['features', 'command', 'buysell', 'Trade.tsx'],
+    ['features', 'city', 'corp', 'workerRows.ts'],
+    ['live', 'FixButton.tsx'],
+  ]
+  const unasked = JOB_DOORS.filter((p) => !/shown\('jobs'\)/.test(read(...p))).map((p) => p.join('/'))
+  expect(unasked, 'a standing-job door does not ask shown("jobs")').toEqual([])
+  expect(read('app', 'hqPlace.ts')).toMatch(/assign: 'jobs'/)
+  // the one word: the Prices table's door and the tray's say Send
+  expect(read('lib', 'i18n', 'dict', 'prices.ts')).toMatch(/sail: 'Send'/)
+})

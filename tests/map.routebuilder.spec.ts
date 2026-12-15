@@ -2,6 +2,10 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, WORLD_BOOT_MS, openMore } from './appReady.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
 import { serveNoBoundary } from './noBoundary.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// the route bar is reached from Set route, a standing job's door: hidden at launch (UX plan B4, s.3; launch list `jobs`)
+hiddenAtLaunch('jobs')
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ROUTE BUILDER ON THE MAP, DRIVEN (owner row 209, docs/ROUTE_BUILDER.md B2)

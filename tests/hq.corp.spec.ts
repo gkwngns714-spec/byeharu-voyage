@@ -4,6 +4,10 @@ import { LOCALES } from './korean.paused'
 import { corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// Assign, the worker sheet and the standing-route row are a standing job's doors: hidden at launch (UX plan B4, s.3; launch list `jobs`)
+hiddenAtLaunch('jobs')
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ CORP: THE ONE WORKER LIST AND THE ONE ASSIGN SHEET (2026-11-24, docs/design/hq-corp-2026-11-24.md A2, B3, C; slice H1)

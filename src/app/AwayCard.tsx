@@ -4,7 +4,7 @@ import { Button, Dot, FLOAT_CARD_CLASS, glassBesideRailClass } from '../componen
 import { BEST_RUN_JOB, needFix, needKey, staleFor } from '../domain/needs'
 import { AWAY_MS, awayLand, awayReport, parseSeenMark, routeCaption, routeTitle, seenMark, type AwayReport } from '../domain/route'
 import { formatDucatsDelta, formatInt, formatRealShort } from '../lib/format'
-import { properName, translateMaybe, useLocale, useT } from '../lib/i18n'
+import { properName, translateMaybe, useLocale, useT, type TKey } from '../lib/i18n'
 import { worldLand, type NeedItem } from '../lib/rpc'
 import { WorkerFixButton } from '../live/FixButton'
 import { levelName } from '../live/levelWords'
@@ -271,25 +271,18 @@ export function AwayCard() {
                       {stale && it.fleet ? (
                         <>
                           {shown('answers') && <BestRunButton fleet={it.fleet} />}
-                          <Button variant="secondary" size="sm" data-testid="away-go" onClick={() => go(it)}>
-                            {t('needs.goChange')}
-                          </Button>
+                          {/* Change opens Assign: a standing job's door, hidden with the jobs (launch list `jobs`) */}
+                          {shown('jobs') && (
+                            <Button variant="secondary" size="sm" data-testid="away-go" onClick={() => go(it)}>
+                              {t('needs.goChange')}
+                            </Button>
+                          )}
                         </>
                       ) : mendHere ? (
                         <WorkerFixButton fix={fix} worker={it.fleet!} />
                       ) : (
                         <Button variant="secondary" size="sm" data-testid="away-go" onClick={() => go(it)}>
-                          {t(
-                            it.kind === 'idle' || fix === 'assign'
-                              ? 'needs.goAssign'
-                              : it.kind === 'cargo'
-                                ? 'needs.goSell'
-                                : it.kind === 'choice'
-                                  ? 'needs.goChoose'
-                                  : it.kind === 'collect'
-                                    ? 'needs.goCollect'
-                                    : 'needs.goOpen',
-                          )}
+                          {t(goWord(it.kind, fix))}
                         </Button>
                       )}
                     </span>
@@ -352,6 +345,13 @@ export function AwayCard() {
 function waitedWords(t: ReturnType<typeof useT>, ms: number): string {
   const min = Math.floor(ms / 60_000)
   return min >= 60 ? t('format.hours', { n: formatInt(Math.floor(min / 60)) }) : t('format.minutes', { n: formatInt(min) })
+}
+
+/** The word on a need's Go. An idle fleet's is Send (the one Send); Assign is a standing job's and is drawn with the jobs. */
+function goWord(kind: NeedItem['kind'], fix: ReturnType<typeof needFix>): TKey {
+  if (kind === 'idle') return shown('jobs') ? 'needs.goAssign' : 'map.sendTitle'
+  if (fix === 'assign' && shown('jobs')) return 'needs.goAssign'
+  return kind === 'cargo' ? 'needs.goSell' : kind === 'choice' ? 'needs.goChoose' : kind === 'collect' ? 'needs.goCollect' : 'needs.goOpen'
 }
 
 /** A stale job's mend in place: her job becomes the Best run (the job Assign's Best run sets), started at once and said in one line

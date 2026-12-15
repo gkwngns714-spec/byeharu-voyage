@@ -17,7 +17,7 @@ import { hiddenAtLaunch } from './launchList.fixture'
 //   T1  "PRICES" ON A GOOD OPENS ONE TABLE, in from the right, between the top bar and the tab bar: every known city with its whole
 //       name, a price, how far ("Here" where she lies) and the price's age ("live" or "seen ..."); one row marked Best.
 //   T2  THE SORT CHIPS wrap, order the rows, and move nothing else; a row pressed only selects (no row moves) and names the city
-//       under the table with its presses: Sail here opens the route sheet for that city.
+//       under the table with its presses: Send opens the route sheet for that city.
 //   T3  THE LAWS: no text under 13 px, no "—", nothing scrolls sideways.
 //   P1  A PIN: the good stands first on Trade, marked; the Map's Prices layer is on for it and rings the known cities; its key names
 //       the good. Unpinned, the mark is gone.
@@ -171,7 +171,7 @@ for (const size of SIZES) {
       await expect(place.getByTestId('place')).toHaveAttribute('data-port', to)
       await expect(place.getByTestId('place-name')).toHaveText(/\S/)
       await expect(place.getByTestId('place-note')).toHaveText(/ away$/)
-      await expect(place.getByTestId('place-sail')).toHaveText('Sail here')
+      await expect(place.getByTestId('place-sail')).toHaveText('Send')
       await expect(place.getByTestId('place-map')).toHaveText('Show on map')
       await expect(place.getByTestId('price-place-trade')).toHaveText('Sail & sell')
       await place.scrollIntoViewIfNeeded()
@@ -264,7 +264,7 @@ for (const size of SIZES) {
       await table.locator('[data-testid="price-row"][data-here]').click()
       const sellHere = table.getByTestId('price-place-trade')
       await expect(sellHere).toHaveText('Sell')
-      await expect(table.getByTestId('place-sail'), 'no Sail here where she lies').toHaveCount(0)
+      await expect(table.getByTestId('place-sail'), 'no Send where she lies').toHaveCount(0)
       await sellHere.click()
       await expect(panel).toHaveCount(0)
       // where she lies a sale is the Sell face's (owner row 406, Leg 1): Lisbon in hand, on Sell, the good's line on it

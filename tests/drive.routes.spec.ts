@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable, settled, openMore } from './appReady.fixture'
 import { serveRoutesOnInClearWeather } from './routesOn.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// Assign, the worker sheet and the standing-route row are a standing job's doors: hidden at launch (UX plan B4, s.3; launch list `jobs`)
+hiddenAtLaunch('jobs')
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE DRIVE AUDIT, 2026-11-08 — A ROUTE THAT SAILS BY ITSELF, DRIVEN AS THE OWNER WOULD
