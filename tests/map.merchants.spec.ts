@@ -581,7 +581,6 @@ async function closeOpenTray(page: Page): Promise<void> {
 }
 
 test('the merchants sail on the chart, and a tap opens a read-only sheet', async ({ page, request, baseURL }) => {
-  hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   mkdirSync(SHOTS, { recursive: true })
@@ -703,7 +702,6 @@ test('the merchants sail on the chart, and a tap opens a read-only sheet', async
 test.describe('wide', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
   test('the merchants at 1280 × 800, with one open', async ({ page, request, baseURL }) => {
-    hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     mkdirSync(SHOTS, { recursive: true })
@@ -1031,7 +1029,7 @@ test('Porto lists every merchant it concerns, grouped — the fixture\'s resting
   request,
   baseURL,
 }) => {
-  hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
+  hiddenAtLaunch('otherShips')  // a test of the other ships' sheets / the city tray's list of them: hidden (UX plan s.7 Map table)
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   mkdirSync(SHOTS, { recursive: true })
@@ -1084,7 +1082,7 @@ test('Porto lists every merchant it concerns, grouped — the fixture\'s resting
 // of merchants all at sea is still a list. The at-sea shot is taken if the frame offers one — a
 // screenshot is a record, not an assertion.)
 test('every named harbour with merchants lists them all, grouped, never blank', async ({ page, request, baseURL }) => {
-  hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
+  hiddenAtLaunch('otherShips')  // a test of the other ships' sheets / the city tray's list of them: hidden (UX plan s.7 Map table)
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   mkdirSync(SHOTS, { recursive: true })
@@ -1113,7 +1111,7 @@ test('every named harbour with merchants lists them all, grouped, never blank', 
 test.describe('wide city tray', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
   test('the city tray at 1440 × 900 lists the merchants in their groups', async ({ page, request, baseURL }) => {
-    hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
+    hiddenAtLaunch('otherShips')  // a test of the other ships' sheets / the city tray's list of them: hidden (UX plan s.7 Map table)
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     mkdirSync(SHOTS, { recursive: true })

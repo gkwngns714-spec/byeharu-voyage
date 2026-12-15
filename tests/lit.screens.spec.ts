@@ -252,7 +252,7 @@ for (const locale of LOCALES) {
     })
 
     test("a harbour's merchants: no company is turned inside a word, and the figures do not stand on the name", async ({ page }) => {
-      hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
+      hiddenAtLaunch('otherShips')  // a test of the other ships' sheets / the city tray's list of them: hidden (UX plan s.7 Map table)
       await serveNpcOn(page)
       await open(page, 'map')
       await pressHarbour(page, true)

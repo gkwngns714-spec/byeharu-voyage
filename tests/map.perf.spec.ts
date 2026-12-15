@@ -19,7 +19,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { PHONE, reachable, ready, zoomStepMs } from './appReady.fixture'
 import { serveNpcOn } from './npcOn.fixture'
-import { hiddenAtLaunch } from './launchList.fixture'
 
 /** rAF intervals over `ms`, measured inside the page. */
 async function frameIntervals(page: Page, ms: number): Promise<{ mean: number; p95: number; max: number; frames: number }> {
@@ -99,7 +98,6 @@ async function panFrames(page: Page): Promise<{ mean: number; p95: number; max: 
 }
 
 test('the frame cost of the chart, printed at the globe and at the opening frame', async ({ page, request, baseURL }) => {
-  hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
   test.setTimeout(1_200_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await serveNpcOn(page)

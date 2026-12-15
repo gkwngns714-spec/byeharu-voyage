@@ -47,11 +47,12 @@ export const LAUNCH = {
   townHall: false, // HQ's City hall plate and sheet (the nation race and its reads)
   room: false, // Fleets' room card ("Buy Fleets", "Ships each", level lines)
   shipStats: false, // Attack / Accuracy / Reach, the Stats tray, "Lv N" on a ship
-  otherShips: false, // other players' ships on the Map, and their sheets
+  otherShips: false, // other players' ships' SHEETS (merchant, cargo, navy, pirate) and the city tray's list of them; the ships stay drawn on the chart
   perHour: false, // income, XP and goods per hour
   skills: false, // skill lines inside Trade's good tray
   events: false, // the world-event line
   language: false, // the language switch (Korean is parked)
+  mapTools: false, // the Map's filter menu (Prices stays as one press), the minimap and the pointer coordinates
   fog: false, // the black fog drawn over a square's open water
 } as const satisfies Record<string, boolean>
 

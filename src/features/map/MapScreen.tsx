@@ -163,8 +163,7 @@ export function MapScreen() {
   // up — the one seam a screen has into the cadence, never a clock of its own.
   const traffic = useWorld((s) => s.traffic)
   const wantTraffic = useWorld((s) => s.wantTraffic)
-  // other players' ships: hidden by the launch list, the roster is never asked (B1)
-  useEffect(() => (shown('otherShips') ? wantTraffic() : undefined), [wantTraffic])
+  useEffect(() => wantTraffic(), [wantTraffic])
 
   // THE LOADING METER (owner row 255, 2026-10-31: *"when reloading, for example opening the city,
   // or loading the map, show percentage of its loading time"*) — the city's meter, composed here
@@ -180,7 +179,7 @@ export function MapScreen() {
   const boot = useWorld((s) => s.boot)
   const asked = useWorld((s) => s.trafficWanted > 0)
   const world = worldLoadSteps(t, boot)
-  const ships = { id: 'ships', label: t('map.loadShips'), done: traffic !== null || !shown('otherShips') }
+  const ships = { id: 'ships', label: t('map.loadShips'), done: traffic !== null }
   const steps = asked || world.some((s) => !s.done) ? [...world, ships] : world
 
   // The arrival card waits for this (app/mapReady.ts): the chart is up and every step of the meter is done. A LAYOUT effect, so a card never
@@ -589,7 +588,9 @@ function Chart({
       // THE MERCHANTS THE SHEET DREW — the same thinning the picture applied (shipMarks), so a tap
       // can only land on a hull that is actually on the paper.
       const drawn = shipMarks(model.fleets, model.traffic, view, unitsPerPx, inFight)
-      const hit = hitTest(model, tappable, at, GLYPH.hitRadius * unitsPerPx, dots, GLYPH.dotHitRadius * unitsPerPx, drawn.traffic, placedNames())
+      const hitAny = hitTest(model, tappable, at, GLYPH.hitRadius * unitsPerPx, dots, GLYPH.dotHitRadius * unitsPerPx, drawn.traffic, placedNames())
+      // THE SHIPS STAY DRAWN, THEIR SHEETS ARE HIDDEN (`otherShips`, launch list B1): a press on another ship opens and selects nothing
+      const hit = hitAny?.kind === 'merchant' && !shown('otherShips') ? null : hitAny
       // ROUTE MODE: only a harbour answers (no hull, no merchant can steal the tap), and it is the next stop.
       if (routeTap.current) {
         const city = hitTest({ ...model, fleets: [] }, tappable, at, GLYPH.hitRadius * unitsPerPx, dots, GLYPH.dotHitRadius * unitsPerPx, [], placedNames())
@@ -677,7 +678,7 @@ function Chart({
   const zoneRow = zoneCode !== null ? (seas.rows.find((r) => r.zone.code === zoneCode) ?? null) : null
 
   // THE REGIONS FILTER (row 93): off is the map as it was; on hands the tints to the picture.
-  const regionsOn = layer === 'regions'
+  const regionsOn = layer === 'regions' && shown('mapTools')
   // 0143 (D14) asked for the flags with Regions on only. The owner, 2026-10-18: "beside the name show
   // flag that are influenced by" — every harbour's name carries the bundled flag of the nation that
   // holds it, at every zoom; measured legible and clean at 1440×900 and 390×844 (PR screenshots).
@@ -913,10 +914,10 @@ function Chart({
         {(
           <div className="pointer-events-auto absolute bottom-3 left-3 flex flex-col items-start gap-1">
             {pricesOn && mapPin && <PricesKey good={mapPin} known={priceRows ? priceRows.length : null} />}
-            <PointerCoords chart={chartRef} box={box} />
+            {shown('mapTools') && <PointerCoords chart={chartRef} box={box} />}
             {backdrop.error && <p className="text-t-caption text-ink-faint">{t('map.noCoast')}</p>}
             {/* 0526: no overview under the fog: it would draw the whole world's coast */}
-            {!fog && (zoomed || minimapChosen(minimapPrefs)) && surface.width > 0 && (
+            {shown('mapTools') && !fog && (zoomed || minimapChosen(minimapPrefs)) && surface.width > 0 && (
               <Minimap
                 model={model}
                 ports={ports}
@@ -1050,7 +1051,7 @@ function Chart({
               <CityHarbour
                 portCode={place.port.code}
                 merchants={harbourRows}
-                landed={merchantsHere.view !== null && (!merchantsHere.view.enabled || merchantsHere.view.port === harbourCode)}
+                landed={!shown('otherShips') || (merchantsHere.view !== null && (!merchantsHere.view.enabled || merchantsHere.view.port === harbourCode))}
                 here={fleetsAtPort(model, place.port.code)}
                 bound={fleetsBoundFor(model, place.port.code)}
                 portsByCode={portsByCode}

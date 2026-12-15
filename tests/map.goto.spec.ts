@@ -350,7 +350,7 @@ test.describe('a go-to link opens nothing (no trade history, no other panel)', (
   }
 
   test('wide, a mouse', async ({ page }) => {
-    hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
+    hiddenAtLaunch('otherShips')  // a test of the other ships' sheets / the city tray's list of them: hidden (UX plan s.7 Map table)
     test.setTimeout(1_200_000)
     await pressEveryLinkInAMerchantSheet(page, WIDE, false)
   })
@@ -358,7 +358,7 @@ test.describe('a go-to link opens nothing (no trade history, no other panel)', (
   test.describe('a phone, a finger', () => {
     test.use({ hasTouch: true, isMobile: true })
     test('phone, a tap', async ({ page }) => {
-      hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
+      hiddenAtLaunch('otherShips')  // a test of the other ships' sheets / the city tray's list of them: hidden (UX plan s.7 Map table)
       test.setTimeout(1_200_000)
       await pressEveryLinkInAMerchantSheet(page, PHONE, true)
     })

@@ -4,6 +4,7 @@ import { zoomPercent } from './chartView'
 import { MAP_LAYERS, setMapLayer, useMapLayer, type MapLayer } from './regionsFilter'
 import { CHART_CHROME, type ChartSurface } from './useChartSurface'
 import { useT } from '../lib/i18n'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE VIEW CONTROLS — the one +/−/find column every chart surface wears.
@@ -127,8 +128,28 @@ export function ViewControls({
       >
         <Icon name="locate" size={16} />
       </Button>
-      <LayerFilter seas={seas} race={race} prices={prices} />
+      {/* THE FILTER IS A MAP TOOL (`mapTools`, launch list B1): hidden, only the Prices layer stays, one press, while a good is pinned */}
+      {shown('mapTools') ? <LayerFilter seas={seas} race={race} prices={prices} /> : prices ? <PricesToggle /> : null}
     </div>
+  )
+}
+
+/** The Prices layer as one press (the filter's menu is hidden): lit while the pinned good colours the map. */
+function PricesToggle() {
+  const t = useT()
+  const on = useMapLayer() === 'prices'
+  return (
+    <Button
+      variant="secondary"
+      size="icon"
+      aria-label={t('chart.prices')}
+      aria-pressed={on}
+      onClick={() => setMapLayer(on ? 'off' : 'prices')}
+      className={`bg-surface/90 backdrop-blur ${on ? 'border-accent text-accent' : ''}`}
+      data-testid="map-layer-prices-toggle"
+    >
+      <Icon name={LAYER_GLYPH.prices} size={18} />
+    </Button>
   )
 }
 
