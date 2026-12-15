@@ -3,13 +3,15 @@
 ## HAND-OFF 2026-12-14 (PC shut down by owner; all agents stopped)
 Live: prod head 0577, client 80f9e7a. Open, in this order:
 1. Main Acceptance red (7 specs: command.design:92, consistency:404, fold.reveal:149, layout:232, route.stopface:115, second.ship:187, trade.flow:180). WIP pushed on branch main-red-fix (6df4cbce, UNVERIFIED) - check it, finish, PR.
-2. PR #1004 (branch launch-fix, 0578): three read leaks from the security test (cmd.preview, world.warehouse aboard, voyage.position). CI was re-running after a probe fix. Deploy with ~/bin/bv-deploy.sh 1004 (renumber to prod head + 1).
+2. DONE 2026-12-15 (0578 live, see below). PR #1004 (branch launch-fix, 0578): three read leaks from the security test (cmd.preview, world.warehouse aboard, voyage.position). CI was re-running after a probe fix. Deploy with ~/bin/bv-deploy.sh 1004 (renumber to prod head + 1).
 3. PR #993 one profit figure, PR #990 drop hq_board: both renumber at deploy, after main is green.
 4. Load test (20 players) result and the stuck Japan/Sakai company report were never received - re-run/read from scripts/ops/harness/launch-checks.
 
 ## Deploy order / current state (written 2026-11-15 ~18:30 UTC = 2026-11-16 Korean time)
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
+
+**2026-12-15 00:44 UTC, PROD HEAD 0578 (#1004): A COMPANY READS ONLY ITS OWN FLEET (LIVE).** Closes the three read leaks from the launch security test: cmd.preview answers another company's fleet as a fleet that does not exist; world.warehouse 'aboard' lists only her own fleet's cargo; voyage.position EXECUTE revoked from authenticated and anon (the definer doors world.fights / world.npc_fleet_card unaffected). Server callers (no JWT) unchanged. CI had been all red: the probe's `v_r1 #- '{parsed,fleet_id}' - 'fixes'` parsed as `#- ('{..}' - 'fixes')` (operator is not unique: unknown - unknown); parenthesised, rebased on main. PR reds were only main's known second.ship:187 and layout:232. Verified on prod (read-only): head 0578, both guards in the bodies, position not executable by authenticated/anon, volatility unchanged (preview v, warehouse s, position s), probe left nothing; as a signed-in player world.warehouse on a stranger's loaded fleet returns aboard [] (as server: 1). +1 after-check (gate) clean: beat 94 ms, 1,195 MB. +30 due ~01:14 UTC. Rollback: forward migration reversing the two hunks + grant execute on voyage.position to authenticated. Next migration: 0579 (#993, #990 renumber at deploy).
 
 **2026-12-14, STUCK COMPANY FIXED (0575, #995 LIVE).** Of six human companies one lay outside the lit squares: "123123" (Japan, Sakai, fleet Gaivota docked there). New server-only public.company_unstick: nearest open founding country (Japan -> Ottoman Empire, Istanbul), HQ slot 1 and every fleet via company_bring_home; run once; verified on prod: all six inside, it is at Istanbul. Also cmd.change_country now refuses a country whose capital is in a shut square (it could pick Japan, Joseon, Ming, Mughal, pirates). Founding/Restart were Europe-only already. Load and security tests on a local copy: scripts in the agent worktree ~/dev/wt-launch-tests (results in the lead's report). Decided by default: Ottoman Empire as her country.
 
