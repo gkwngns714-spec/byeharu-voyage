@@ -12,7 +12,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //
 //   LIT (a copy of the shipped world with the switch lit; the local world founds her at its boot, as the sign-up door does on a real
 //     server): her purse is under 40,000 by what she paid; Trade opens on the Sell face at another city, on that good's bill, its one
-//     press "Sail & sell"; the good is aboard. One press sends her; she lands and sells it; her purse ends above her 40,000.
+//     press "Sail & sell"; the good is aboard. The quest line's first open step is the same act, naming that city (0581). One press sends her; she lands and sells it; her purse ends above her 40,000.
 //   DARK, as shipped: Trade opens as it always did, on Buy at Lisbon, and her hold is empty.
 // The server half: proof 272 and the migration's own self-assert.
 
@@ -57,6 +57,11 @@ for (const glass of [
       await expect(board).not.toHaveAttribute('data-city', 'LIS', { timeout: 60_000 })
       await expect(board).toHaveAttribute('data-docked', 'false')
       const city = (await board.getAttribute('data-city')) ?? ''
+      // one voice: the quest line's step is the sail step, and it names the city Trade opened on
+      const quest = page.getByTestId('quest-title')
+      await expect(page.getByTestId('quest-count')).toHaveText('Quest 2/9', { timeout: 60_000 })
+      await expect(quest).toHaveText(/^Sail your first cargo to \S/)
+      await expect(quest).toHaveAttribute('data-city', city)
       const bill = page.getByTestId('good-detail')
       await expect(bill).toBeVisible({ timeout: 60_000 })
       await expect(bill).toHaveAttribute('data-side', 'sell')
@@ -82,6 +87,8 @@ for (const glass of [
       await expect(page.getByTestId('arrival-sale').first()).toContainText(/^Sold \d/)
       await page.screenshot({ path: info.outputPath('2-sold.png') })
       await expect.poll(() => purse(page), { timeout: 120_000 }).toBeGreaterThan(START)
+      // sailed: the step is done by the server's fact, whichever button sent her
+      await expect(quest).toHaveText('Read the prices', { timeout: 60_000 })
       console.log(`first cargo: ${code} for ${paid}, sold at ${city}: purse ${await purse(page)}`)
 
       // once: a reload does not hand Trade a sale again (her hold is empty, and the device has opened on it): the city in hand is hers

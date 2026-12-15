@@ -63,6 +63,8 @@ export interface SegmentSpec<T extends string> {
   /** THE FACE'S MARK (2026-11-23, visual pass 3: "the tabs are words only"): its glyph over its word, the word kept short under it. The
    *  glyph is decorative (the word is the tab's name), and the cell stays the 44-px line. */
   icon?: IconName
+  /** The segment's own test id (the quest ring finds a face by it). */
+  testid?: string
 }
 
 // THE SET OF FACES STAND ON THE CHOICE GRID (owner, 2026-10-31: *"make it into square and allign
@@ -118,6 +120,7 @@ export function Segmented<T extends string>({
             role="tab"
             type="button"
             aria-selected={on}
+            data-testid={s.testid}
             onClick={() => onChange(s.id)}
             className={`${tileCellClass()} min-w-11 ${s.icon ? 'flex-col gap-0.5 py-1' : ''} ${on ? 'bg-accent-soft text-ink ring-1 ring-inset ring-plate-edge' : 'text-ink-muted hover:text-ink'}`}
             data-face-mark={s.icon}

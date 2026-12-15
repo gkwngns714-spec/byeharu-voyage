@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { shown } from '../../../app/launchList'
 import { Button, FOLD, Figure, FoldMark, Unfolded } from '../../../components/ui'
 import { formatInt } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
@@ -23,6 +24,8 @@ import { stripOrder, type Strip } from './stripOrder'
 //   2. Else the week's price news at this city (0576: one line, the turn's own; none at most cities).
 //   3. Else the first-voyage step (it pays and tells her what to do next).
 //   4. Else the goal card (the next title, or the second ship).
+// 3 and 4 are guides of their own, and at launch there is ONE guide, the quest line (owner's UX plan 2026-12-15 §4): both are hidden with
+// the levels (`levels`, app/launchList.ts), and their reads are not asked. With nothing to say no strip stands.
 // The quest strip is the shell's, not Trade's (it is not here). HQ keeps the week-end card and My route; the standing route and the
 // orders, with the ship's own bars, are behind More.
 //
@@ -51,9 +54,10 @@ export function TradeStrips({
 }) {
   const t = useT()
   const events = useWorldEvents().filter(near)
-  const voyage = firstVoyageShown(useFirstVoyage())
   const news = useWeekNewsAt(city).length > 0
-  const { first, rest } = stripOrder(events.length > 0, voyage, news)
+  const guides = shown('levels')
+  const voyage = firstVoyageShown(useFirstVoyage(guides))
+  const { first, rest } = stripOrder({ event: events.length > 0, news, voyage, goal: guides })
   const lead = events[0]?.id
   // one event stands; with the first strip an event, the others are behind More
   const onlyLead = (e: WorldEvent) => near(e) && e.id === lead
@@ -73,7 +77,7 @@ export function TradeStrips({
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="trade-foot">
       <div className="flex min-w-0 flex-col" data-testid="trade-strip">
-        {draw(first, true)}
+        {first && draw(first, true)}
       </div>
       <div className="flex flex-col gap-2">
         <Button {...FOLD} aria-expanded={open} onClick={onToggle} data-testid="command-queue">

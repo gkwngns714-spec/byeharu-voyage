@@ -67,7 +67,7 @@ export function RewardStrip() {
   if (front === null || held) return null
   return (
     <div
-      className={`pointer-events-none ${glassBesideRailClass()} top-0 z-60 flex h-[var(--bar-h)] items-center bg-surface-2 px-4 shadow-float`}
+      className={`pointer-events-none ${glassBesideRailClass()} top-0 z-60 flex h-[var(--bar-row)] items-center bg-surface-2 px-4 shadow-float`}
       data-testid="reward-strip"
       role="status"
       aria-live="polite"

@@ -3,11 +3,12 @@ import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
 
 /** THE CHAIN'S READ: the ONE read behind the line AND behind the Trade desk's choice of which strip stands
- *  (buysell/TradeStrips.tsx). The same cached served read, so two callers cost one ask. */
-export function useFirstVoyage(): FirstVoyages | null {
+ *  (buysell/TradeStrips.tsx). The same cached served read, so two callers cost one ask.
+ *  `ask` false (the line is hidden at launch): not asked. */
+export function useFirstVoyage(ask = true): FirstVoyages | null {
   const purse = useWorld((s) => s.ducats)
   // asked again when her purse moves: every step's progress comes with a coin moving (and a paid step moves it too)
-  const read = useServedRead<FirstVoyages>('first-voyages', worldFirstVoyages, { name: 'worldFirstVoyages', trigger: purse ?? 0 })
+  const read = useServedRead<FirstVoyages>(ask ? 'first-voyages' : null, worldFirstVoyages, { name: 'worldFirstVoyages', trigger: purse ?? 0 })
   return read.view
 }
 

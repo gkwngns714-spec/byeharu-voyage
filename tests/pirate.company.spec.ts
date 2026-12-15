@@ -64,11 +64,13 @@ for (const lang of LANGS) {
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await open(page, lang, size, serveBrethrenOpen, 'ui/gates/found')
-      const picker = page.getByTestId('nation-picker')
-      // 0512 (the owner: "your home COUNTRY (EUROPE)"): the served `foundable`; the skull and the four of Asia are for a change of country
-      for (const c of ['PRT', 'ESP', 'FRA', 'ENG', 'NLD', 'OTT']) await expect(picker.getByTestId(`nation-${c}`)).toBeVisible({ timeout: 60_000 })
-      await expect(picker.locator('[data-testid^="nation-"]')).toHaveCount(6)
-      await expect(picker.getByTestId(`nation-${PIRATE_POWER}`)).toHaveCount(0)
+      // the map is the one country control (owner's UX plan 2026-12-15 §7). 0512 (the owner: "your home COUNTRY (EUROPE)"): its capitals are
+      // the served `foundable`, six; the skull and the four of Asia are for a change of country
+      const map = page.getByTestId('found-map')
+      await expect(map).toHaveAttribute('data-capitals', /\S/, { timeout: 60_000 })
+      const offered = ((await map.getAttribute('data-capitals')) ?? '').split(' ').sort()
+      expect(offered).toEqual(['ENG', 'ESP', 'FRA', 'NLD', 'OTT', 'PRT'])
+      expect(offered).not.toContain(PIRATE_POWER)
       await fits(page, 'Start')
       await shot(page, `picker-europe-${lang}-${size.width}`)
     })

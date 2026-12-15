@@ -6,7 +6,6 @@ import { ShellFrame } from './ShellFrame'
 import { RebuildNotice } from './RebuildNotice'
 import { ArrivalCard } from './ArrivalCard'
 import { RewardStrip } from './RewardStrip'
-import { WelcomeCard } from './WelcomeCard'
 import { RouteSheet } from './RouteSheet'
 import { PricesPanel } from '../live/prices/PricesPanel'
 import { AwayCard } from './AwayCard'
@@ -131,7 +130,6 @@ export function AppShell() {
             <JobLine />
             {/* a hull joined her fleet: its own fleet on her best route, or stay (LaunchOffer.tsx, the roadmap's slice 6) */}
             <LaunchOffer />
-            <WelcomeCard />
             {/* a trip planned off the map, drawn on a small map where it was chosen (RouteSheet.tsx; owner 2026-12-01: no tab change) */}
             <RouteSheet />
             {/* "Prices" pressed on a good: the one Prices table, in from the right (live/prices/PricesPanel.tsx; owner row 406, Leg 3) */}

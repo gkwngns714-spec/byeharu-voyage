@@ -9,7 +9,7 @@ import { useWorld } from './worldStore'
 //
 // The quest bar (app/QuestBar.tsx) and the Menu's hide press read `useQuests`. Nothing else asks the read. Her progress is the
 // server's (each step's done, read from what she did); this store keeps only its last answer and what she PASSED on this device
-// (a look step she looked at, a step she skipped: domain/quests says why that is not progress).
+// (a look step she looked at: domain/quests says why that is not progress).
 //
 // WHEN IT IS ASKED (never on the world's beat): once the world is up; when the game comes back into view; when one of her fleets
 // acts (a new version in world.fleets: a buy, a sale, a sailing, an arrival, a move); after her hide press; else every SLOW_MS while
@@ -26,7 +26,7 @@ interface QuestsState {
   served: boolean
   hidden: boolean
   steps: readonly QuestStep[]
-  /** Steps she passed on this device (look steps looked at, steps skipped), by id. */
+  /** Steps she passed on this device (look steps looked at; steps skipped before Skip went, 2026-12-15), by id. */
   passed: ReadonlySet<string>
   company: string | null
 }
@@ -45,7 +45,7 @@ function loadPassed(company: string): Set<string> {
   }
 }
 
-/** She passed a step on this device (looked at it, or skipped it). */
+/** She passed a look step on this device (she looked at it). */
 export function passQuest(id: string): void {
   const { company, passed } = useQuests.getState()
   if (company === null || passed.has(id)) return
@@ -59,7 +59,7 @@ export function passQuest(id: string): void {
   }
 }
 
-/** Her one flag: hide the chain (Menu), or bring it back. Bringing it back also forgets what she skipped on this device. */
+/** Her one flag: hide the chain (Menu), or bring it back. Bringing it back also forgets what she passed on this device. */
 export async function hideQuests(hidden: boolean): Promise<boolean> {
   const r = await cmdHideQuests(hidden)
   if (!r.ok) return false
@@ -77,7 +77,7 @@ export async function hideQuests(hidden: boolean): Promise<boolean> {
   return true
 }
 
-/** THE ONE ASKER. Mounted once by each shell (app/QuestBar.tsx). */
+/** THE ONE ASKER. Mounted once by each shell (app/questLine.ts). */
 export function useQuestsWatch(): void {
   const company = useWorld((s) => (s.phase === 'ready' ? (s.player?.id ?? null) : null))
   const moved = useWorld((s) => s.fleets.map((f) => `${f.id}.${f.version}`).join(','))

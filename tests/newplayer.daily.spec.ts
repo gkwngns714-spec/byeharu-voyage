@@ -12,7 +12,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // ═════════════════════════════════════════════════════════════════════════════════════════════════
 //
 // A brand-new company's first ten minutes, on a phone (390×844), in the LOCAL world (the served build, its PGlite image):
-//   1 found     the local world founds her at its boot, as the sign-up door does on a real server; the welcome card greets her and names Sail & sell
+//   1 found     the local world founds her at its boot, as the sign-up door does on a real server; the quest line names her first step and its city
 //   2 cargo     her first cargo (0569): one good of Lisbon aboard, paid out of her 40,000
 //   3 trade     Trade opens on its sale: the Sell face, another city, that good's bill, the one press "Sail & sell"
 //   4 sell      one press sails her there and sells it; her purse ends above 40,000
@@ -63,10 +63,10 @@ async function purse(page: Page): Promise<number> {
   return Number((await p.innerText()).replace(/[^\d]/g, ''))
 }
 
-function write(steps: Step[], began: number, failed: string | null, lit: string[], welcome: boolean | null) {
+function write(steps: Step[], began: number, failed: string | null, lit: string[], guided: boolean | null) {
   mkdirSync(OUT, { recursive: true })
   const total = Date.now() - began
-  writeFileSync(path.join(OUT, 'run.json'), JSON.stringify({ ok: failed === null, failed, welcome, totalMs: total, start: START, steps, lit }, null, 2))
+  writeFileSync(path.join(OUT, 'run.json'), JSON.stringify({ ok: failed === null, failed, guided, totalMs: total, start: START, steps, lit }, null, 2))
   const s = (ms: number) => `${(ms / 1000).toFixed(1)} s`
   const coin = (n: number | null) => (n === null ? 'not read' : n.toLocaleString('en-US'))
   const lines = [
@@ -108,7 +108,7 @@ if (DAILY) {
       const began = Date.now()
       let failed: string | null = null
       let note: string | undefined
-      let welcome: boolean | null = null
+      let guided: boolean | null = null
       const step = async (name: string, what: string, body: () => Promise<void>) => {
         const t0 = Date.now()
         note = undefined
@@ -129,21 +129,16 @@ if (DAILY) {
         const face = page.getByTestId('desk-trade')
         const board = face.getByTestId('trade-board')
 
-        await step('found', 'a company is founded and welcomed', async () => {
+        await step('found', 'a company is founded and told her first step', async () => {
           await page.goto('command')
           await ready(page)
           // she exists: her purse, and Trade on a city
           await expect(page.getByTestId('purse').first()).toContainText(/\d/, { timeout: 120_000 })
           await expect(board).toHaveAttribute('data-city', /\S/, { timeout: 120_000 })
-          // the welcome card greets her, and its first press is the one Trade opens on for her
-          const card = page.getByTestId('welcome-card')
-          welcome = await card.waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false)
-          expect(welcome, 'the new company was not welcomed').toBe(true)
-          await expect(card.getByTestId('welcome-who')).toHaveText(/^Your trading house · \S.*, 1[5-6]\d\d$/)
-          await expect(card.getByTestId('welcome-first')).toHaveText('First: your cargo is on board. Press Sail & sell.')
-          await card.getByTestId('welcome-start').click()
-          await expect(card).toHaveCount(0)
-          note = 'welcomed'
+          // the one guide: the quest line names her first step and the city (0581)
+          guided = await page.getByTestId('quest-title').filter({ hasText: /^Sail your first cargo to \S/ }).waitFor({ state: 'visible', timeout: 60_000 }).then(() => true, () => false)
+          expect(guided, 'the quest line does not name her first step').toBe(true)
+          note = 'guided'
         })
 
         await step('first cargo', 'her first cargo is aboard, paid from 40,000', async () => {
@@ -182,13 +177,8 @@ if (DAILY) {
           note = `profit ${((await purse(page)) - START).toLocaleString('en-US')} over 40,000`
           await page.getByTestId('arrival-close').click()
           await expect(page.getByTestId('arrival-card')).toHaveCount(0, { timeout: 30_000 })
-          // her first sale ends the welcome: without the mark, a fresh load does not greet her again
-          await page.evaluate(() => localStorage.removeItem('bv:welcome-seen'))
-          await page.reload()
-          await ready(page)
-          await expect(page.getByTestId('trade-face')).toBeVisible({ timeout: 120_000 })
-          await page.waitForTimeout(5_000)
-          await expect(page.getByTestId('welcome-card'), 'the welcome came back after her first sale').toHaveCount(0)
+          // she sailed: the line has moved on, by the server's fact
+          await expect(page.getByTestId('quest-title')).toHaveText('Read the prices', { timeout: 60_000 })
         })
 
         await step('basket', 'two goods in the Buy basket, one press', async () => {
@@ -271,7 +261,7 @@ if (DAILY) {
           note = `${await log.getByTestId('log-stop').count()} stops`
         })
       } finally {
-        write(steps, began, failed, lit, welcome)
+        write(steps, began, failed, lit, guided)
       }
     })
   })

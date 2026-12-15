@@ -136,6 +136,7 @@ export function SmallChart({
   fog = null,
   squares = null,
   goTo = null,
+  layers = true,
   ariaLabel,
   findAriaLabel,
   className = 'aspect-[3/2] w-full',
@@ -190,6 +191,8 @@ export function SmallChart({
   /** Row 231: a city PRESSED (on the map, the chip strip or the cargo list) — `n` counts the presses, so pressing
    *  the same city again glides back to it. The chart glides it to the middle at the reader's zoom. Absent: none. */
   goTo?: { code: string; n: number } | null
+  /** Whether the controls carry the layer button (Regions); the founding map has none. */
+  layers?: boolean
   ariaLabel: string
   findAriaLabel?: string
   className?: string
@@ -372,6 +375,7 @@ export function SmallChart({
           surface={surface}
           findAriaLabel={findAriaLabel ?? t('chart.findOrder')}
           testId="small-chart-controls"
+          layers={layers}
         />
       )}
     </div>

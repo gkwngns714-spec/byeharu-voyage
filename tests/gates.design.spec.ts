@@ -19,7 +19,7 @@ import { LOCALES } from './korean.paused'
 // second block standing in the side column · (f) no scroll trap · (g) on a phone the door's first block begins on the first glass.
 
 const DOORS = [
-  { state: 'found', main: 'found-form', side: ['found-begin', 'found-language'], ids: ['#house-name', '[data-testid="nation-picker"]'] },
+  { state: 'found', main: 'found-form', side: ['found-begin'], ids: ['#house-name', '[data-testid="found-map"]', '[data-testid="found-capital-hq"]'] },
   { state: 'loading', main: 'gate-loading', side: ['gate-loading-side'], ids: [] },
   { state: 'failed', main: 'gate-failed', side: ['gate-detail'], ids: [] },
 ] as const

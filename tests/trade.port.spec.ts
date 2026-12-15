@@ -18,13 +18,6 @@ const PHONE = { width: 390, height: 844 }
 const DESK = { width: 1440, height: 731 }
 
 async function open(page: Page) {
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem('bv:welcome-seen', '1')
-    } catch {
-      /* a blocked store only means the welcome card may stand */
-    }
-  })
   await page.goto('command')
   await ready(page)
   await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
