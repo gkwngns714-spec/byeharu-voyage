@@ -26,16 +26,9 @@ import { shown } from '../../app/launchList'
 // with its title, its two bars empty and each kind's two lines held; the answer fills them in place. Dark, the word "Not open yet" stands
 // on the title's line, so dark and lit are the same height.
 export function FleetRoom({ children }: { children?: ReactNode }) {
-  // THE LAUNCH LIST FIRST (B1): the room card and its read are `room`. Hidden, only the New fleet door stands (B8 moves it) and nothing is read.
-  if (!shown('room')) {
-    return children === undefined ? null : (
-      <FoldArea name="fleet-room" className={JETTY_CARD_CLASS}>
-        <section className="flex min-w-0 flex-col p-3 lg:p-4" data-testid="fleet-room">
-          {children}
-        </section>
-      </FoldArea>
-    )
-  }
+  // THE LAUNCH LIST FIRST (B1, B8): the room card, its read and the New fleet door that stood in it are `room`. Hidden, nothing is drawn
+  // and nothing is read; the one door to a second fleet is the starter offer (live/StarterFleet.tsx, mounted by FleetsScreen).
+  if (!shown('room')) return null
   return <RoomCard>{children}</RoomCard>
 }
 

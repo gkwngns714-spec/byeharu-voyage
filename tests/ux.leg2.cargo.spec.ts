@@ -5,6 +5,7 @@ import { SECOND_FLEET, serveTwoFleets } from './twoFleets.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { shown } from '../src/app/launchList'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { goodActions } from '../src/live/goodActions'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // OWNER ROW 406, LEG 2 "CARGO": THE CARGO TAB AND THE ONE GOOD PANEL (docs/design/ux-convenience-2026-12-07/PLAN.md)
@@ -94,6 +95,12 @@ const landLit = (waits: boolean) =>
         for each row when (new.is_flagship) execute function public.spec_land_waits();`)
   })
 
+// B8: a fleet AT SEA sells nothing and moves nothing, so her good's tray offers Prices only; in port, and in a Storage, all four
+test('the good tray offers Prices only on a fleet at sea, and Sell, Move, Prices, Info in port', () => {
+  expect(goodActions(true)).toEqual(['prices'])
+  expect(goodActions(false)).toEqual(['sell', 'move', 'prices', 'info'])
+})
+
 const count = async (page: Page, sel: string) => Number(await page.locator(sel).first().getAttribute('data-units'))
 
 for (const size of SIZES) {
@@ -139,6 +146,12 @@ for (const size of SIZES) {
       await expect(line).toHaveAttribute('data-units', '5')
       await expect(line).toContainText(/5 units · paid \d/)
       await expect(second.getByTestId('cargo-line')).toHaveCount(0)
+      // B8: her home Storage is listed while it is empty (the quest's Store goods step needs a place to put goods); no sort chips
+      const home = page.getByTestId('cargo-storage')
+      await expect(home).toHaveCount(1, { timeout: 60_000 })
+      await expect(home).toContainText('Lisbon storage')
+      await expect(home.getByTestId('cargo-line')).toHaveCount(0)
+      await expect(page.getByTestId('cargo-sort')).toHaveCount(0)
       await laws(page, '[data-testid="cargo"]', 'the Cargo tab')
       await noSideways(page, 'the Cargo tab')
       await page.screenshot({ path: `${SHOTS}/${size.width}-1-by-place.png` })

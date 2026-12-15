@@ -185,19 +185,15 @@ for (const size of SIZES) {
         const glass = await glassOf(page)
         const m = await boxOf(mark)
         expect(m.y >= glass.top && m.y + m.height <= glass.bottom, 'the turned mark is not on the glass').toBe(true)
-        // HER SHIPS' SHORT HEAD (owner row 408): her first ship stands right under her picture, inside her card, on the glass; it is the
-        // first of her list under the card, and a press on it opens her page
-        const head = card.getByTestId('fleet-head-ships')
-        await expect(head).toBeVisible()
-        const h = await boxOf(head)
-        expect(Math.abs(h.y - (at.y + at.height)), 'the short head is not right under her picture').toBeLessThanOrEqual(1)
-        const first = head.getByTestId('fleet-head-ship').first()
-        const f = await boxOf(first)
-        expect(f.y >= glass.top && f.y + f.height <= glass.bottom, 'her first ship is not on the glass').toBe(true)
-        expect(await head.getByTestId('fleet-head-ship').count()).toBeLessThanOrEqual(3)
-        await expect(first.getByTestId('fleet-ship-name')).toHaveText((await fold.getByTestId('fleet-ship-name').first().innerText()).trim())
-        await first.click()
-        await expect(page.getByTestId('fleet-ship-page')).toBeVisible({ timeout: 30_000 })
+        // UX plan B8: her ships are NOT on her card (no short head, no ship rows); they stand in her tray, name, hull and hold, and a press on a
+        // ship opens no page while `fleetPages` is hidden
+        await expect(card.getByTestId('fleet-head-ships'), 'her card carries ship rows').toHaveCount(0)
+        const rows = fold.getByTestId('fleet-ship-row')
+        await expect(rows.first()).toBeVisible()
+        await expect(rows.first().getByTestId('fleet-ship-name')).toBeVisible()
+        await expect(rows.first().getByTestId('fleet-ship-row-bars')).toBeVisible()
+        await rows.first().click({ force: true })
+        await expect(page.getByTestId('fleet-ship-page')).toHaveCount(0)
       })
     }
   })

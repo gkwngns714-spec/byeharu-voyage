@@ -11,6 +11,7 @@
 // constants, so the tray's edge and the page's edge cannot drift apart. The BROWSER ones hold Fleets and the route page wide.
 
 import { test, expect } from '@playwright/test'
+import { hiddenAtLaunch } from './launchList.fixture'
 import {
   PAGE_REM,
   RAIL_REM,
@@ -84,6 +85,7 @@ test.describe('wide glass', () => {
     request,
     baseURL,
   }) => {
+    hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
     test.setTimeout(420_000)
     test.skip(
       !(await reachable(request, baseURL ?? '')),

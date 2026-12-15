@@ -268,7 +268,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
               <HqPicture port={port} />
               <div data-fold-slot="top" />
             </div>
-            <HqDesk port={port} board={board} money={money} />
+            <HqDesk board={board} money={money} />
             <HqCompany port={port} money={money} />
             {/* THE BOOKS' DOOR: Invest, a line button that folds open under this row (the Report's is the Ledger's) */}
             {/* a door the launch list hides is not drawn (live/levelGate.ts `offers`); with none left, the row is not drawn */}

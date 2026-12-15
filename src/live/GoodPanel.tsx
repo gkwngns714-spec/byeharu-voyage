@@ -19,6 +19,7 @@ import { worldLand, type LandView } from '../lib/rpc'
 import { GoodRow } from '../components/goods'
 import { routeShown } from '../app/navTabs'
 import { shown } from '../app/launchList'
+import { goodActions, type GoodAction } from './goodActions'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE GOOD PANEL: Sell · Move · Prices · Info (owner row 406, Leg 2; PLAN.md "Where each new concept lives")
@@ -48,7 +49,7 @@ import { shown } from '../app/launchList'
 /** Where a good lies: one of her fleets, or her Storage in one city. */
 export type GoodAt = { kind: 'fleet'; fleetId: string } | { kind: 'storage'; portId: string }
 
-export type GoodAction = 'sell' | 'move' | 'prices' | 'info'
+export type { GoodAction } from './goodActions'
 
 /** What was pressed: the good (its code), where it lies, and, from a face that knows it, the action and the place to open on. */
 export interface GoodAsk {
@@ -58,8 +59,6 @@ export interface GoodAsk {
   /** The destination to open Move on: a fleet's id, or 'storage'. */
   to?: string
 }
-
-const ACTIONS: readonly GoodAction[] = ['sell', 'move', 'prices', 'info']
 
 type Source = { kind: 'fleet'; fleet: CargoFleet } | { kind: 'storage'; storage: CargoStorage }
 
@@ -83,7 +82,7 @@ export interface GoodMoved {
 export function GoodPanel({ ask, onMoved, onClose }: { ask: GoodAsk; onMoved?: (moved: GoodMoved) => void; onClose: () => void }) {
   const t = useT()
   const [detent, setDetent] = useState<TrayDetent>('half')
-  const [action, setAction] = useState<GoodAction>(ask.action ?? 'move')
+  const [chosen, setAction] = useState<GoodAction>(ask.action ?? 'move')
   // WHAT WAS JUST SOLD stands in the panel itself, so it is still said when the sale emptied the line (and its Sell body with it).
   const [sold, setSold] = useState<Sold | null>(null)
   const read = useCargo()
@@ -92,12 +91,15 @@ export function GoodPanel({ ask, onMoved, onClose }: { ask: GoodAsk; onMoved?: (
   const line = (source?.kind === 'fleet' ? source.fleet.goods : source?.storage.goods)?.find((g) => g.good === ask.code) ?? null
   const name = line ? properName('good', line.good, line.name) : properName('good', ask.code, goods[ask.code]?.name ?? ask.code)
   const place = source === null ? '' : source.kind === 'fleet' ? source.fleet.name : t('cargo.storageOf', { city: source.storage.name })
+  // A FLEET AT SEA sells nothing and moves nothing (owner row 401): her good's tray offers Prices only (UX plan B8); in port, all four
+  const actions = goodActions(source?.kind === 'fleet' && !source.fleet.alongside)
+  const action: GoodAction = actions.includes(chosen) ? chosen : actions[0]
 
   const frame = (body: ReactNode, pinned?: ReactNode) => (
     <Tray
       detent={detent}
       onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
-      title={name}
+      title={place || name}
       mode="side"
       action={pinned}
       data-testid="good-panel"
@@ -107,7 +109,7 @@ export function GoodPanel({ ask, onMoved, onClose }: { ask: GoodAsk; onMoved?: (
       {line && (
         <GoodRow
           good={{ code: line.good, name, category: line.category, goodClass: goods[line.good]?.class }}
-          sub={<span className="block text-t-caption text-ink-faint">{t('cargo.in', { units: formatUnits(Math.floor(line.qty)), place })}</span>}
+          sub={<span className="block text-t-caption text-ink-faint">{formatUnits(Math.floor(line.qty))}</span>}
           value={<Figure value={formatPrice(Math.round(line.value))} />}
           hairline={false}
           end
@@ -117,7 +119,7 @@ export function GoodPanel({ ask, onMoved, onClose }: { ask: GoodAsk; onMoved?: (
       )}
       {/* THE FOUR ACTIONS: the same four, in the same order, wherever a good is pressed. The chips wrap; nothing scrolls sideways. */}
       <div className="flex flex-wrap gap-2 pb-3 pt-1" role="group" aria-label={t('cargo.actions')} data-testid="good-actions">
-        {ACTIONS.map((a) => (
+        {actions.map((a) => (
           <Chip
             key={a}
             on={a === action}

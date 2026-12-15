@@ -1,12 +1,9 @@
 import { FoldArea, useWide } from '../../components/ui'
-import type { SnapshotPort } from '../../lib/rpc'
 import { Rank } from './board/Rank'
 import { RateWhy } from './board/RateWhy'
 import type { Board } from './board/useBoard'
 import type { Money } from './corp/money'
 import { WorkerList } from './corp/WorkerList'
-import { hasBuilding } from '../../domain/port'
-import { StarterFleet } from '../../live/StarterFleet'
 import { shown } from '../../app/launchList'
 import { MyRoute } from './route/MyRoute'
 
@@ -16,14 +13,13 @@ import { MyRoute } from './route/MyRoute'
 //
 //   THE HERO     her coin an hour, 44 px (HQ's ONE hero figure, corp/money.ts's one reading); pressed, the company page of its lines
 //   HER FLEETS   one row each, her income an hour on it (the C graft: income by fleet), parted by brass hairlines; a row opens its fold
-//   0556         under them, while the server offers it here: "Second fleet · 25,000 · Buy" (live/StarterFleet.tsx)
 //   THE PAPER    My route (owner row 411): her week's route, one row a fleet, planned against earned (route/MyRoute.tsx); Best move
 //                and its More are gone (the game never gives the answer)
 //   HER RANK     her title, a thick bar to the next one, and what the next level opens
 // Phone: the hero beside the rank, then the paper, then her fleets. From 1,024 px three columns built for a 731-px glass: the hero
 // over her fleets | the paper | the rank. No card holds any of them.
 
-export function HqDesk({ port, board, money }: { port: SnapshotPort; board: Board; money: Money }) {
+export function HqDesk({ board, money }: { board: Board; money: Money }) {
   const wide = useWide()
   // the hero and her rank; the desk's first row is one height on a desk before its reads land and after: the hero's figure with its
   // two held lines (the served rate's causes and a one-time purchase, 56 + 18 + 18 px), which the rank fits in too
@@ -62,8 +58,6 @@ export function HqDesk({ port, board, money }: { port: SnapshotPort; board: Boar
         </div>
         <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-1 lg:row-start-2">
           <WorkerList bare />
-          {/* 0556: her second fleet for coin alone, under her fleets, where its row then stands (dark, shut or no yard here: nothing) */}
-          <StarterFleet portId={hasBuilding(port, 'building_yard') ? port.id : null} className="border-t border-hairline" />
         </div>
       </section>
     </FoldArea>

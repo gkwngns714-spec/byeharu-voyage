@@ -43,8 +43,8 @@ export const QUEST_FACES: Readonly<Record<string, QuestFace>> = {
   repeat_route: { to: '/city', ring: 'hq-route-plan' },
   // the week-end card (last week's planned against earned: shown once the week has turned, until she closes it), else her fleet's week
   week_end: { to: '/city', ring: ['hq-route-last', 'hq-route-row'], needs: 'plan_route' },
-  // the second fleet's offer, on HQ's desk
-  fleet2: { to: '/city', ring: 'starter-fleet-buy' },
+  // the second fleet's offer: the New fleet row on Fleets, the one door to it (UX plan B8)
+  fleet2: { to: '/fleets', ring: 'starter-fleet-buy' },
 }
 
 /** The steps the line shows: the server's, in its order, that this table knows. */

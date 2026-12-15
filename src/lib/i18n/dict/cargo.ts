@@ -22,7 +22,6 @@ export const cargoDict = defineDict({
     move: 'Move',
     prices: 'Prices',
     info: 'Info',
-    in: '{units} in {place}',
     moveTo: 'Move to',
     free: '{tons} free',
     after: '{name} after',

@@ -14,7 +14,7 @@ import { shown } from '../src/app/launchList'
 //       scrolls sideways, no text under 13 px, every name whole.
 //   S2  A RESULT LANDS ON THE THING: a city on the Map; a fleet on her page in Fleets (and Back closes it, the tab stays); a good
 //       the market sells on its bill in Trade; a good it does not sell on its Prices (Stats > Markets, its tray open).
-//   O1  SORT CHIPS on Trade's goods, Fleets and Stats > Markets: they wrap, the lit one is the order, and the order is hers.
+//   O1  SORT CHIPS on Trade's goods and Stats > Markets: they wrap, the lit one is the order, and the order is hers. (Fleets and Cargo have none: B8.)
 //   R1  REMEMBERED ACROSS A RELOAD: each sort, the fleet in hand (in a tab with no selection of its own), a tab's scroll.
 //   K1  THE KEYS: 1 to 6 are the nav's cells, `/` opens the search (and is only a letter inside a box), Escape closes the thing
 //       opened last, Enter presses the bill's one button.
@@ -250,23 +250,10 @@ for (const size of SIZES) {
       await expect(page.getByTestId('fleet-head').first()).toHaveAttribute('data-fleet', secondId!, { timeout: 120_000 })
       await expect(page.getByTestId('trade-sort')).toHaveAttribute('data-sort', shown('answers') ? 'pay' : 'name', { timeout: 120_000 })
 
-      // FLEETS: idle first as it stood; by name; kept across a reload
+      // FLEETS: no sort chips (UX plan B8: the lists are short; the fleets stand in the order the server serves them)
       await page.getByTestId('nav-bar').getByTestId('nav-cell-/fleets').click()
-      const fsort = page.getByTestId('fleets-sort')
-      await expect(fsort).toHaveAttribute('data-sort', 'idle', { timeout: 120_000 })
-      await chipsWrap(page, 'fleets-sort')
-      const fleetNames = () => page.getByTestId('fleet-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-fleet-name') ?? ''))
-      const before = await fleetNames()
-      expect(before).toHaveLength(2)
-      await fsort.getByTestId('sort-name').click()
-      await expect.poll(async () => JSON.stringify(await fleetNames())).toBe(JSON.stringify(sorted(before)))
-      await fsort.getByTestId('sort-place').click()
-      await expect(fsort).toHaveAttribute('data-sort', 'place')
-      await page.screenshot({ path: `${SHOTS}/sort-fleets-${tag}.png` })
-      await page.reload()
-      await ready(page)
-      await expect(page.getByTestId('fleets-sort')).toHaveAttribute('data-sort', 'place', { timeout: 120_000 })
-      await soundBox(page, 'fleets-sort')
+      await expect(page.getByTestId('fleet-card')).toHaveCount(2, { timeout: 120_000 })
+      await expect(page.getByTestId('fleets-sort')).toHaveCount(0)
 
       // Stats > Markets, while the launch list shows Stats (src/app/launchList.ts, owner row 410)
       if (shown('stats')) {
@@ -335,13 +322,9 @@ for (const size of SIZES) {
       expect(cells.slice(0, 4)).toEqual(['/city', '/command', '/cargo', '/fleets'])
       await page.keyboard.press('3')
       await expect(page).toHaveURL(/\/cargo$/)
-      // the Cargo tab's sort chips (S: the dearest first, by name), the same chips as Trade's and Fleets'
-      const csort = page.getByTestId('cargo-sort')
-      await expect(csort).toHaveAttribute('data-sort', 'value', { timeout: 120_000 })
-      await csort.getByTestId('sort-name').click()
-      await expect(csort).toHaveAttribute('data-sort', 'name')
-      await csort.getByTestId('sort-value').click()
-      await expect(csort).toHaveAttribute('data-sort', 'value')
+      // the Cargo tab has no sort chips either (UX plan B8): the dearest first, always
+      await expect(page.getByTestId('cargo')).toBeVisible({ timeout: 120_000 })
+      await expect(page.getByTestId('cargo-sort')).toHaveCount(0)
       await page.keyboard.press('4')
       await expect(page).toHaveURL(/\/fleets$/)
       await page.keyboard.press('1')

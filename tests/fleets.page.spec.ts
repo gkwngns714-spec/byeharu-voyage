@@ -445,6 +445,7 @@ for (const glass of GLASSES) {
       })
 
       test(`lit, one ship: New fleet says a second ship comes from a build yard, and goes there — ${tag}`, async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
         test.setTimeout(600_000)
         await served(request, baseURL)
         await serveLitOneShip(page)
