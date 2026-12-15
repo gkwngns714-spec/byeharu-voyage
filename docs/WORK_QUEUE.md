@@ -1,7 +1,7 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
 ## HAND-OFF 2026-12-14 (PC shut down by owner; all agents stopped)
-Live (2026-12-15): prod head 0581, client 1a7e385. Open, in this order:
+Live (2026-12-15): prod head 0581, client 63425f1. Open, in this order:
 1. DONE 2026-12-15 (#1006/#1007; main Acceptance green on 94d867ac, becbb8d and 65b2c2b). Was: main Acceptance red (7 specs: command.design:92, consistency:404, fold.reveal:149, layout:232, route.stopface:115, second.ship:187, trade.flow:180). WIP pushed on branch main-red-fix (6df4cbce, UNVERIFIED) - check it, finish, PR.
 2. DONE 2026-12-15 (0578 live, see below). PR #1004 (branch launch-fix, 0578): three read leaks from the security test (cmd.preview, world.warehouse aboard, voyage.position). CI was re-running after a probe fix. Deploy with ~/bin/bv-deploy.sh 1004 (renumber to prod head + 1).
 3. DONE 2026-12-15 (#993 = 0579, #990 = 0580, both live, see below). Was: PR #993 one profit figure, PR #990 drop hq_board: both renumber at deploy, after main is green.
@@ -10,6 +10,8 @@ Live (2026-12-15): prod head 0581, client 1a7e385. Open, in this order:
 ## Deploy order / current state (written 2026-11-15 ~18:30 UTC = 2026-11-16 Korean time)
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
+
+**2026-12-15, UX B3, ONE SEND ON THE MAP (#1011 LIVE, client 63425f1, no migration).** Every send door of HQ, Fleets and the Map calls `openSend`; a tap on a city adds a stop, stops sell all by default, one Sail. Sea point = last stop only (`world.route_legs` refuses a leg that does not end at a harbour). All PR checks green; main Acceptance on 63425f1 running when written. Building: B4 (ux-b4-doors), B5 (ux-b5-trade, with the starter coins), B8 (#1012, sent back once: tray not fold, one home authority). Then B6 + B7.
 
 **2026-12-15 ~08:05 UTC, UX B1, LEFTOVERS HIDDEN (#1009 LIVE, client 1a7e385, no migration).** Every part named in `src/app/launchList.ts` and false: no door, no read. Other ships stay drawn (only their sheets hide); `mapTools` hides the filter, minimap and pointer coordinates. Main Acceptance on 1a7e385 green. Open: B3 (#1011, rebased, in checks), B8 (branch ux-b8-fleets, merges after B3). Then B4 + B5, then B6 + B7.
 
