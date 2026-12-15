@@ -132,7 +132,7 @@ begin
     v_r2 := cmd.preview(gen_random_uuid(), 'SELL ' || v_good || ' ALL', null);
     if v_r1 #>> '{parsed,fleet_id}' = v_fb::text or v_r1 ->> 'queued' is not null
        or (v_r1 - 'fixes' - 'parsed') is distinct from (v_r2 - 'fixes' - 'parsed')
-       or (v_r1 #- '{parsed,fleet_id}' - 'fixes') is distinct from (v_r2 #- '{parsed,fleet_id}' - 'fixes') then
+       or ((v_r1 #- '{parsed,fleet_id}') - 'fixes') is distinct from ((v_r2 #- '{parsed,fleet_id}') - 'fixes') then
       raise exception '0578 self-assert FAIL: A reads a difference between B''s fleet and none: % / %', v_r1, v_r2;
     end if;
     v_w := world.warehouse(v_lis, v_fb);
