@@ -77,6 +77,19 @@ export const mapDict = defineDict({
     // 0570 (owner row 413): a closed square of the map, drawn dark with a lock.
     squareClosed: 'Closed',
     openSea: 'Open sea',
+    // owner 2026-12-15: a fleet sent to any point of open sea (features/map/seaPoint.ts): a double press on the Map, or the
+    // Send sheet's Sea point typed in degrees. Land or a closed square says why and sends nothing.
+    seaLand: 'That is land',
+    seaShut: 'That sea is not open yet',
+    seaPoint: 'Sea point',
+    seaLat: 'Latitude',
+    seaLon: 'Longitude',
+    seaN: 'N',
+    seaS: 'S',
+    seaE: 'E',
+    seaW: 'W',
+    seaGo: 'Go',
+    seaBad: 'Not on the map',
     fogKnown: 'Out of sight',
     allSeas: 'All seas',
     yourFleets: 'Fleets',

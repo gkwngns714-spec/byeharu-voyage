@@ -4,13 +4,14 @@ import { GoToLink, PlaceLine, SmallChart, portFogState, type PathStop } from '..
 import { Bar, Button, dangerBandLabel, ChoiceRows, Field, Figure, Icon, KEEP_WORDS_CLASS, Note, Row, SheetSection, Skeleton, type ChoiceOption } from '../components/ui'
 import { fleetCargo, fleetHoldTotal, fleetHoldUsed, whereabouts, whereParts } from '../domain/fleet'
 import { sailEstimate, verbWord } from '../domain/order'
-import { fleetNow } from '../domain/passage'
+import { fleetNow, pointToken } from '../domain/passage'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
+import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendInsurance } from '../features/map/SendInsurance'
 import { canGo, type Fix, type SailDest, type Standing } from '../features/map/sendRules'
 import { useSendFleet } from '../features/map/useSendFleet'
 import { formatDucats, formatDucatsDelta, formatOfTotal, formatPriceDelta, formatRealShort, formatTripTime, voyageDaysToRealMs } from '../lib/format'
-import { haversineNm } from '../lib/geo'
+import { haversineNm, type LatLon } from '../lib/geo'
 import { useT } from '../lib/i18n'
 import { properName } from '../lib/i18n/names'
 import { seaWallOf, worldCourseRisk, type FleetJobParams, type FleetView, type HqRisk, type ReadyLine, type Refusal, type WorkerAction } from '../lib/rpc'
@@ -63,18 +64,28 @@ const LISTED = 6
 export function SendBody({ fleetId, port, at, onClose }: { fleetId: string | null; port: string | null; at: { lat: number; lon: number } | null; onClose: () => void }) {
   const portByCode = useWorld((s) => s.portByCode)
   const [chosen, setChosen] = useState<{ port: string; run: string | null } | null>(port ? { port, run: null } : null)
+  // 2026-12-15: a point of open sea typed on this sheet (Sea point); one named by the press (`at`, the Map's double press) wins
+  const [point, setPoint] = useState<{ lat: number; lon: number } | null>(null)
+  const sea = at ?? point
   const dest = useMemo<SailDest | null>(
-    () => (at ? { kind: 'sea', at } : chosen ? { kind: 'port', code: chosen.port, name: portNameOf(portByCode, chosen.port) } : null),
-    [at, chosen, portByCode],
+    () => (sea ? { kind: 'sea', at: sea } : chosen ? { kind: 'port', code: chosen.port, name: portNameOf(portByCode, chosen.port) } : null),
+    [sea, chosen, portByCode],
   )
-  if (!dest) return <SendCity fleetId={fleetId} onPick={(code, run) => setChosen({ port: code, run })} />
+  if (!dest) return <SendCity fleetId={fleetId} onPick={(code, run) => setChosen({ port: code, run })} onPoint={setPoint} />
   return (
     <SendTo
-      key={dest.kind === 'port' ? dest.code : 'sea'}
+      key={dest.kind === 'port' ? dest.code : `sea ${pointToken(dest.at)}`}
       dest={dest}
       first={fleetId}
       run={chosen?.run ?? null}
-      onChange={at ? undefined : () => setChosen(null)}
+      onChange={
+        at
+          ? undefined
+          : () => {
+              setChosen(null)
+              setPoint(null)
+            }
+      }
       onClose={onClose}
     />
   )
@@ -82,7 +93,7 @@ export function SendBody({ fleetId, port, at, onClose }: { fleetId: string | nul
 
 // ── WHERE TO: no city was named by the press (a fleet's Send) ─────────────────────────────────────────────────────────────────────
 
-function SendCity({ fleetId, onPick }: { fleetId: string | null; onPick: (port: string, run: string | null) => void }) {
+function SendCity({ fleetId, onPick, onPoint }: { fleetId: string | null; onPick: (port: string, run: string | null) => void; onPoint: (at: LatLon) => void }) {
   const t = useT()
   const navigate = useNavigate()
   const fleets = useWorld((s) => s.fleets)
@@ -178,6 +189,7 @@ function SendCity({ fleetId, onPick }: { fleetId: string | null; onPick: (port: 
           <Row key={p.code} mark={<PortFlag code={p.code} />} label={p.name} wholeName chevron onClick={() => onPick(p.code, null)} data-testid="send-city-row" data-port={p.code} />
         ))}
       </SheetSection>
+      <SeaPointEntry onPoint={onPoint} />
     </div>
   )
 }

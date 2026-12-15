@@ -289,8 +289,9 @@ export type MapSelection =
   | { readonly kind: 'fleet'; readonly id: string }
   | { readonly kind: 'port'; readonly code: string }
   /** A pinpointed spot of open water (0039) — already SNAPPED to sailable sea by the screen that
-   *  made it, so what the panel offers to sail to is water by construction. */
-  | { readonly kind: 'sea'; readonly at: LatLon }
+   *  made it, so what the panel offers to sail to is water by construction. `refused` (2026-12-15): a double
+   *  press on land or in a closed square, shown with its plain reason and nothing to send (features/map/seaPoint.ts). */
+  | { readonly kind: 'sea'; readonly at: LatLon; readonly refused?: 'land' | 'shut' }
   /** A merchant fleet (0099) — read-only: selecting one never touches the command draft. */
   | { readonly kind: 'merchant'; readonly id: string }
   /** A battle's ring (0364) — read-only: it opens the fight to watch. */
