@@ -1,5 +1,5 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════
--- 0575 - THE REPORT TELLS THE ONE PROFIT  (world.report_log: a sale's "profit" is the server's trip_net; no table, knob, job or write)
+-- 0579 - THE REPORT TELLS THE ONE PROFIT  (world.report_log: a sale's "profit" is the server's trip_net; no table, knob, job or write)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE OWNER, 2026-12-14 (play audit): one sale showed +4,136 on the arrival card and +4,322 on the Report.
 -- WHY: 0474 made `trip_net` (profit - tax - wages - dock fee: what her purse moved for the trip) the ONE profit: the Buy & sell sheet, the
@@ -13,7 +13,7 @@
 -- THIS SUPERSEDES 0561's world.report_log (a re-cut of its whole body, same signature, same grants), because the sale's profit and the stop's
 --   money must change together in one function. It is a no-op for an event with no trip_net (an event before 0474 reads as 0561 read it).
 -- NOT CHANGED: any other function, grant, table, knob, index or cron job. LOAD: none written; the same read as 0561.
--- ROLLBACK (forward, owner only): re-create the 0561 body (this file's function with the two 0575 hunks put back).
+-- ROLLBACK (forward, owner only): re-create the 0561 body (this file's function with the two 0579 hunks put back).
 -- SELF-ASSERT: no other function moved; the read STABLE, registered, authenticated alone; a rolled-back probe: a sale with a net (profit
 --   40, tax 4, wages 3, dock fee 7, net 26) reads profit 26 and tells no tax, wages or fee; an old sale (no net) keeps its profit and lines.
 -- news: none
@@ -25,9 +25,9 @@ set local lock_timeout = '5s';
 do $g$
 begin
   if to_regprocedure('world.report_log(timestamp with time zone,integer)') is null then
-    raise exception '0575 refuses: 0561 (world.report_log) is not in this world';
+    raise exception '0579 refuses: 0561 (world.report_log) is not in this world';
   end if;
-  create temp table pre_0575 on commit drop as
+  create temp table pre_0579 on commit drop as
     select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text)) as fns
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
@@ -126,7 +126,7 @@ begin
     select r.key, r.kind, r.payload ->> 'good' as good,
            sum((r.payload ->> 'qty')::numeric) as qty,
            sum(abs(r.ducats_delta)) as total,
-           -- 0575: THE ONE PROFIT. A sale's profit is the server's `trip_net` (0474: its profit less its tax, wages and dock fee: what her
+           -- 0579: THE ONE PROFIT. A sale's profit is the server's `trip_net` (0474: its profit less its tax, wages and dock fee: what her
            -- purse moved for the trip, the figure of the Buy & sell sheet and of the arrival card), else the event's own `profit` (an event
            -- before 0474 has no net). A sale whose net is told has its tax, wages and dock fee INSIDE it, so they are not told again below.
            sum(case when jsonb_typeof(r.payload -> 'trip_net') = 'number' then (r.payload ->> 'trip_net')::numeric
@@ -205,13 +205,13 @@ $fn$;
 revoke all on function world.report_log(timestamptz, int) from public, anon, service_role;
 grant execute on function world.report_log(timestamptz, int) to authenticated;
 comment on function world.report_log(timestamptz, int) is
-  '0561/0575: the voyage log (owner row 405): her fleets'' last stops, newest first, each with what was bought and sold there (a sale''s profit is its trip_net, the one profit) and the other money of that stop. A read. Client door.';
+  '0561/0579: the voyage log (owner row 405): her fleets'' last stops, newest first, each with what was bought and sold there (a sale''s profit is its trip_net, the one profit) and the other money of that stop. A read. Client door.';
 
 
 do $m$
 declare
   c_new  constant text := 'world.report_log(timestamp with time zone,integer)';
-  c_ua   constant uuid := '00000000-0575-4000-8000-0000000000a1';
+  c_ua   constant uuid := '00000000-0579-4000-8000-0000000000a1';
   v_t0     timestamptz := clock_timestamp();
   v_lived  boolean := false;
   v_a      uuid;
@@ -227,8 +227,8 @@ begin
   if (select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text))
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
-         and p.oid <> c_new::regprocedure) is distinct from (select pre.fns from pre_0575 pre) then
-    raise exception '0575 self-assert FAIL: another function moved';
+         and p.oid <> c_new::regprocedure) is distinct from (select pre.fns from pre_0579 pre) then
+    raise exception '0579 self-assert FAIL: another function moved';
   end if;
   if (select p.provolatile from pg_proc p where p.oid = c_new::regprocedure) <> 's'
      or not (select p.prosecdef from pg_proc p where p.oid = c_new::regprocedure)
@@ -236,13 +236,13 @@ begin
           where (e.schema_name, e.function_name, e.arg_types) = ('world', 'report_log', 'timestamptz, int')
             and e.fn = c_new::regprocedure and has_function_privilege('authenticated', e.fn, 'execute')
             and not has_function_privilege('anon', e.fn, 'execute') and not has_function_privilege('service_role', e.fn, 'execute')) <> 1 then
-    raise exception '0575 self-assert FAIL: the read is not STABLE, or is not registered for authenticated alone';
+    raise exception '0579 self-assert FAIL: the read is not STABLE, or is not registered for authenticated alone';
   end if;
 
   begin
     select p.id into v_lis from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR';
     select p.id, p.code into v_to, v_to_code from public.ports p where p.kind = 'HARBOUR' and p.code <> 'LIS' order by p.code limit 1;
-    v_a := public.new_house(c_ua, 'Casa do Lucro 0575', 'PRT');
+    v_a := public.new_house(c_ua, 'Casa do Lucro 0579', 'PRT');
     select f.id, f.name into v_fa, v_name from public.fleets f where f.player_id = v_a;
     update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null, created_at = now() - interval '3 hours' where id = v_fa;
     insert into public.voyages (id, fleet_id, player_id, path, total_nm, speed_profile, departed_at, eta, status, origin_port_id, dest_port_id, created_at)
@@ -264,15 +264,15 @@ begin
     v_s := world.report_log() #> '{stops,0}';
     if v_s -> 'sold' <> '[{"good": "Salt", "qty": 10, "each": 9.00, "total": 90, "profit": 26}, {"good": "Wool", "qty": 2, "each": 10.00, "total": 20, "profit": 5}]'::jsonb
        or v_s -> 'money' <> '[{"kind": "TAX", "word": "Tax", "ducats": -1}, {"kind": "WAGES", "word": "Wages", "ducats": -1}, {"kind": "PROVISION", "word": "Provision", "ducats": -2}]'::jsonb then
-      raise exception '0575 self-assert FAIL: the stop does not tell the one profit as written: %', v_s;
+      raise exception '0579 self-assert FAIL: the stop does not tell the one profit as written: %', v_s;
     end if;
-    raise exception using errcode = 'ZX575', message = 'PROBE_ROLLBACK_0575';
+    raise exception using errcode = 'ZX575', message = 'PROBE_ROLLBACK_0579';
   exception when sqlstate 'ZX575' then
     v_lived := true;
   end;
-  if not v_lived or exists (select 1 from public.players p where p.company_name = 'Casa do Lucro 0575') then
-    raise exception '0575 self-assert FAIL: the probe did not run to its end, or left something behind';
+  if not v_lived or exists (select 1 from public.players p where p.company_name = 'Casa do Lucro 0579') then
+    raise exception '0579 self-assert FAIL: the probe did not run to its end, or left something behind';
   end if;
-  raise notice '0575 self-assert ok: THE REPORT TELLS THE ONE PROFIT (a sale with a net reads its net and tells no tax, wages or fee again; an old sale is unchanged). %', clock_timestamp() - v_t0;
+  raise notice '0579 self-assert ok: THE REPORT TELLS THE ONE PROFIT (a sale with a net reads its net and tells no tax, wages or fee again; an old sale is unchanged). %', clock_timestamp() - v_t0;
 end
 $m$;
