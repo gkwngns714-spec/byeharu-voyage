@@ -33,6 +33,7 @@ export function SendFleet({
   line,
   harbour,
   unseen = false,
+  sendable = true,
   onClose,
 }: {
   dest: SailDest
@@ -45,6 +46,8 @@ export function SendFleet({
   harbour: ReactNode
   /** 0526 — a city she knows but does not have in sight (src/chart/fog.ts): its name and the sending, and nothing about it. */
   unseen?: boolean
+  /** 2026-12-15 — false for a double press on land or in a closed square: the line says why, and there is nothing to send. */
+  sendable?: boolean
   onClose: () => void
 }) {
   const t = useT()
@@ -83,9 +86,11 @@ export function SendFleet({
           testId="map-place-name"
           trailing={
             <span className="flex shrink-0 items-center gap-1.5">
-              <Button variant="primary" size="sm" onClick={send} data-testid="map-send-fleet">
-                {t('map.sendFleet')}
-              </Button>
+              {sendable && (
+                <Button variant="primary" size="sm" onClick={send} data-testid="map-send-fleet">
+                  {t('map.sendFleet')}
+                </Button>
+              )}
               {dest.kind === 'port' && !unseen && (
                 <Button variant="secondary" size="sm" onClick={() => navigate(`/city?port=${dest.code}`)} data-testid="map-hq-here">
                   {t('map.hqHere')}

@@ -5,7 +5,8 @@ import { PointerCoords } from './PointerCoords'
 import { unproject, type LatLon, type Point, type ViewBox } from '../../lib/geo'
 import type { FleetView, PortAllegiance, PortMerchant, SnapshotPort, TrafficFleet } from '../../lib/rpc'
 import type { SeaNav } from '../../lib/sea'
-import { pointToken, snapSeaPoint } from '../../domain/passage'
+import { pointToken } from '../../domain/passage'
+import { pickSeaPoint } from './seaPoint'
 import { useShellState } from '../../app/shellState'
 import { setMapReady } from '../../app/mapReady'
 import { portNationOf, useWorld } from '../../live/worldStore'
@@ -572,9 +573,10 @@ function Chart({
   // only on the SECOND press (row 172, below).
   const onTap = useCallback(
     (at: Point, unitsPerPx: number, view: ViewBox, presses: number) => {
-      // 0570: a press in a closed square answers nothing but the dismiss: nothing in one is on the chart.
+      // 0570: a press in a closed square answers nothing but the dismiss: nothing in one is on the chart. A DOUBLE press there
+      // (2026-12-15) says why nothing can be sent: the sea is not open yet (features/map/seaPoint.ts, the one rule of both doors).
       if (squares && !pointOpen(squares, unproject(at))) {
-        setSelection(null)
+        setSelection(presses < 2 ? null : { kind: 'sea', at: unproject(at), refused: 'shut' })
         return
       }
       // The FULL marks answer at the full reach; the DOTS at half a touch, behind a mark as
@@ -634,8 +636,10 @@ function Chart({
         setSelection((current) => (zone ? toggleSelection(current, { kind: 'zone', code: zone }) : null))
         return
       }
-      const sea = snapSeaPoint(seaNav, unproject(at))
-      setSelection(sea ? { kind: 'sea', at: sea } : null)
+      // THE ONE PICK of a point of open sea (features/map/seaPoint.ts), the Send sheet's typed Sea point asks it too: water opens
+      // the place with Send fleet; land or a closed square opens it with its reason and nothing to send (owner 2026-12-15).
+      const pick = pickSeaPoint(seaNav, squares, unproject(at))
+      setSelection(pick.kind === 'water' ? { kind: 'sea', at: pick.at } : { kind: 'sea', at: pick.at, refused: pick.kind })
     },
     [model, ports, selectFleet, seaNav, fights, inFight, squares],
   )
@@ -705,9 +709,9 @@ function Chart({
   const place = useMemo(() => {
     if (selection?.kind === 'port') {
       const port = portsByCode.get(selection.code)
-      return port ? { dest: { kind: 'port' as const, code: port.code, name: port.name }, port } : null
+      return port ? { dest: { kind: 'port' as const, code: port.code, name: port.name }, port, refused: null } : null
     }
-    if (selection?.kind === 'sea') return { dest: { kind: 'sea' as const, at: selection.at }, port: null }
+    if (selection?.kind === 'sea') return { dest: { kind: 'sea' as const, at: selection.at }, port: null, refused: selection.refused ?? null }
     return null
   }, [selection, portsByCode])
   const placeGrey = fog !== null && place?.port != null && portFogState(fog, place.port) !== 'sight'
@@ -1028,7 +1032,18 @@ function Chart({
           sea={placeSea}
           unseen={placeGrey}
           // 0526: a city she knows but does not have in sight can be sailed to, and nothing about it is shown
-          line={place.port ? (placeGrey ? t('map.fogKnown') : portLine(model, place.port, harbourRows, portNationOf(allegiance, place.port.code))) : t('map.openSea')}
+          line={
+            place.port
+              ? placeGrey
+                ? t('map.fogKnown')
+                : portLine(model, place.port, harbourRows, portNationOf(allegiance, place.port.code))
+              : place.refused === 'land'
+                ? t('map.seaLand')
+                : place.refused === 'shut'
+                  ? t('map.seaShut')
+                  : t('map.openSea')
+          }
+          sendable={place.refused === null}
           harbour={
             place.port && !placeGrey && (
               <CityHarbour
