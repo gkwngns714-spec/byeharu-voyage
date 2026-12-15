@@ -18,8 +18,8 @@ import type { QuestLine } from './questLine'
 const ROW = 'flex h-11 items-center gap-2 px-gutter text-t-label'
 /** On the bar's line: it gives way before the date and the purse (its words turn onto a second line). */
 const IN_BAR = 'flex h-full min-w-0 shrink items-center gap-2 text-t-label'
-/** The bar's own line is 36 px: its button stands inside it, never out over the page. */
-const IN_BAR_BUTTON = 'h-8 !min-h-0'
+/** The bar's own line is 36 px: there the press keeps its 44 px and draws no plate, so nothing of it stands out over the page. */
+const IN_BAR_BUTTON = 'border-transparent! bg-transparent!'
 const WORDS = 'min-w-0 leading-tight break-words'
 
 export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boolean }) {

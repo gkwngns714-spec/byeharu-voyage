@@ -62,8 +62,12 @@ for (const size of [
         const out: string[] = []
         const bar = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect()
         const words = document.querySelector<HTMLElement>('[data-testid="quest-words"]')!
-        const show = document.querySelector('[data-testid="quest-show"]')!.getBoundingClientRect()
+        // beside the rail the press keeps its 44 px in the 36 px bar and draws no plate: what is DRAWN of it is its words
+        const press = document.querySelector('[data-testid="quest-show"]')!
+        const plate = getComputedStyle(press).backgroundColor !== 'rgba(0, 0, 0, 0)'
         const r = document.createRange()
+        r.selectNodeContents(press)
+        const show = plate ? press.getBoundingClientRect() : r.getBoundingClientRect()
         r.selectNodeContents(words)
         for (const b of [...r.getClientRects(), show]) {
           if (b.left < bar.left - 0.5 || b.right > bar.right + 0.5 || b.top < bar.top - 0.5 || b.bottom > bar.bottom + 0.5) out.push(`outside the bar: ${JSON.stringify(b)}`)
