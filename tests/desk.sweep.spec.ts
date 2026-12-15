@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { openHqPlace, openHqSheet, tradeOnDesk } from './desk.fixture'
 import { shown as launched } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // NOTHING WAS LOST — every act PORT carried, reached from HQ (docs/COMMAND_DESK.md §2.2, slice D8; renewal slice 3, 2026-12-05)
@@ -42,6 +43,7 @@ for (const size of SIZES) {
     test.use({ viewport: size })
 
     test('the sweep', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('townHall')  // the town hall door is hidden at launch (UX plan s.7: town hall)
       test.setTimeout(600_000)
       test.skip(
         !(await reachable(request, baseURL ?? '')),

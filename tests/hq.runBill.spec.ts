@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A RUN'S BILL ON HQ (owner, 2026-12-07: "when best run, or sea trade, i need to see what i buy, what i sell, how much price, how
@@ -95,6 +96,7 @@ function whole(b: Awaited<ReturnType<typeof read>>, where: string) {
 
 for (const size of SIZES)
   test(`HQ @${size.width}: a run's bill in Assign (Sea trade, Best run) and her sheet`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await corpWorld({ courses: true }))

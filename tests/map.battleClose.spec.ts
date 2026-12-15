@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { reachable, ready } from './appReady.fixture'
 import { serveFightWorld } from './fightWorld.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE BATTLE SCREEN, OPENED FROM THE MAP, CLOSES (owner 2026-11-15: "after i press combat to view, i can't close it").
@@ -59,6 +60,7 @@ for (const size of [PHONE, WIDE]) {
     test.use({ viewport: size, locale: 'en-US', hasTouch: phone })
 
     test('the ring opens the card and Watch the screen; ✕, Escape, the backdrop and Back each close it, and it stays closed', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('combat')  // the fights poll is stopped at launch, so no ring is drawn (UX plan s.7 Map table: fight sheet; B1 reads: fights poll)
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`)
       const ring = await openMap(page)
@@ -137,6 +139,7 @@ for (const size of [PHONE, WIDE]) {
     })
 
     test('her own battle: the action bar is there, and ✕ still closes it', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('combat')  // the fights poll is stopped at launch, so no ring is drawn (UX plan s.7 Map table: fight sheet; B1 reads: fights poll)
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`)
       const ring = await openMap(page, true)

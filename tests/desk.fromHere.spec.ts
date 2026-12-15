@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { PHONE, ready, reachable } from './appReady.fixture'
 import { openGood } from './deskMap.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE BEST SALE FROM HERE, ON EACH GOOD (2026-12-03, the port renewal) AND THE ROUTES TAB FOLDED IN (X3).
 //
@@ -20,6 +21,7 @@ test.beforeEach(async ({ request, baseURL }) => {
 
 for (const size of [PHONE, { width: 1280, height: 800 }]) {
   test(`the best sale from here at ${size.width}: named on each good, best first by Profit, pressed opens that trip at its profit`, async ({ page }) => {
+    hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
     test.setTimeout(420_000)
     await page.setViewportSize(size)
     await page.goto('command')

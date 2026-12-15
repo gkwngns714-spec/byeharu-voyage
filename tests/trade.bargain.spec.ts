@@ -89,6 +89,7 @@ const openSell = async (page: Page, code: string) => {
 
 for (const size of SIZES) {
   testBargain(`a won bargain lowers the buy and raises the sale @${size.width}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('bargain')  // bargaining is hidden at launch (UX plan s.6: bargain)
     test.setTimeout(400_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await bargainWorld(1))
@@ -128,6 +129,7 @@ for (const size of SIZES) {
   })
 
   testBargain(`a sale bargained up; a sale at a loss reads as a loss @${size.width}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('bargain')  // bargaining is hidden at launch (UX plan s.6: bargain)
     test.setTimeout(400_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await bargainWorld(1))
@@ -203,6 +205,7 @@ for (const size of SIZES) {
   })
 
   testRun(`a fresh run's company says Measuring, not a loss an hour @${size.width}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
     test.setTimeout(500_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await corpWorld({ courses: true, home: true }))

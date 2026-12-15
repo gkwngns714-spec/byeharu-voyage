@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
 import { openGood, pressFirstPricedCard, pressNearCity } from './deskMap.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // SAIL & BUY, DRIVEN (owner row 229; the trip's lines since docs/COMMAND_REDESIGN.md §2) — on a local build, at the phone:
@@ -13,6 +14,7 @@ import { openGood, pressFirstPricedCard, pressNearCity } from './deskMap.fixture
 test.use({ viewport: { width: 390, height: 844 }, locale: 'en-US' })
 
 test('a trip from a city she is not at is queued whole and stands on Trade', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
   test.setTimeout(420_000)
   test.skip(
     !(await reachable(request, baseURL ?? '')),

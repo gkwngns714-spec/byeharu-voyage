@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { routeShown } from '../src/app/navTabs'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE DRIVE AUDIT, 2026-11-08 — THE TABS, THE CACHE AND A FLEET OF SEVEN, DRIVEN AS THE OWNER WOULD
@@ -144,6 +145,7 @@ function sevenWorld(): Promise<Buffer> {
 }
 
 test('Fleets: one fleet of seven ships — the company counts 7 hulls, her page lists each ship with its own stats, and the fleet\'s own figures (row 180)', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('shipStats')  // the ship's power and stat tiles are hidden at launch (UX plan s.7 Fleets table: ship stats)
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await serveWorldImage(page, await sevenWorld())

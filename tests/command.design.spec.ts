@@ -3,6 +3,7 @@ import { KO_PORTS } from '../src/lib/i18n/names/ports'
 import { reachable, ready, openMore } from './appReady.fixture'
 import { phoneLaws, readGlass } from './unfold.fixture'
 import { LOCALES } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE TRADE DESK'S LOOK — measured at three wide glasses and a phone (2026-11-05; redrawn 2026-12-03 for the port renewal)
@@ -90,6 +91,7 @@ for (const locale of LOCALES) {
 
     for (const glass of SIZES) {
       test(`the desk at ${glass.width}×${glass.height}: three columns, the type scale, no overlap`, async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
         test.setTimeout(420_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
         await open(page, glass)
