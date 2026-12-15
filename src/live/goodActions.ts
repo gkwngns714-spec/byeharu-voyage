@@ -4,10 +4,10 @@
 
 export type GoodAction = 'sell' | 'move' | 'prices' | 'info'
 
-const ALL: readonly GoodAction[] = ['sell', 'move', 'prices', 'info']
+const IN_PORT: readonly GoodAction[] = ['sell', 'move', 'prices', 'info']
 const AT_SEA: readonly GoodAction[] = ['prices']
 
 /** The actions a good's tray offers: all four in port (or in a Storage), Prices only on a fleet at sea. */
 export function goodActions(fleetAtSea: boolean): readonly GoodAction[] {
-  return fleetAtSea ? AT_SEA : ALL
+  return fleetAtSea ? AT_SEA : IN_PORT
 }
