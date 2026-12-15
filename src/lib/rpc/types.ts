@@ -5675,7 +5675,7 @@ export interface ReportLogTrade {
   /** total / qty, to the hundredth. */
   each: number
   total: number
-  /** A sale's profit (sale less cost) as its own event said it; null when the event said none. Absent on a buy. */
+  /** A sale's profit: the server's trip_net (0579; the one profit, after its tax, wages and dock fee), else the event's own profit (an event before 0474); null when the event said none. Absent on a buy. */
   profit?: number | null
 }
 
