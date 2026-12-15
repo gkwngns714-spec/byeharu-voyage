@@ -1,7 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { arrivedAtEdge, reachable, ready } from './appReady.fixture'
 import { DESIGN_GLASSES } from './design.fixture'
-import { pressCity } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE MAP ON THE PAGE PATTERN — the owner's design order (row 267), 2026-11-04
@@ -23,10 +22,12 @@ import { pressCity } from './deskMap.fixture'
 
 const SIDE = (w: number) => (w >= 1440 ? 416 : w >= 1280 ? 384 : 352)
 
-async function pressLisbon(page: Page) {
+/** Her fleet's panel, from the corner list: a tapped city is a short strip since the UX plan's B3 (2026-12-15), so the side column is hers. */
+async function pressFleet(page: Page) {
   await page.waitForSelector('[data-testid="map-ports"] > g', { timeout: 300_000 })
-  await page.waitForTimeout(1200)
-  await pressCity(page, page.getByTestId('map-chart'), 'LIS')
+  const pill = page.getByTestId('map-fleets-corner').locator('button[aria-expanded]')
+  await pill.click()
+  await page.getByTestId('map-fleet-row').first().click()
 }
 
 for (const glass of DESIGN_GLASSES) {
@@ -39,7 +40,7 @@ for (const glass of DESIGN_GLASSES) {
     const chart = page.getByTestId('map-chart')
     await expect(chart).toBeVisible({ timeout: 300_000 })
     const shut = await chart.boundingBox()
-    await pressLisbon(page)
+    await pressFleet(page)
     const tray = page.locator('[data-tray-mode="side"]')
     await expect(tray).toBeVisible({ timeout: 60_000 })
     // Not a sleep: on a slow runner the slide began late and the tray was read 6 px short (run 42323982968). Below `lg` the tray is the

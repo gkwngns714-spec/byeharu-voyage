@@ -161,6 +161,11 @@ for (const glass of [
       await sail(page)
       await page.waitForTimeout(800)
 
+      // the opening view again: the Send may have brought its point from under the tray
+      await page.goto('map')
+      await ready(page)
+      await expect(page.getByTestId('map-view')).toBeVisible({ timeout: 60_000 })
+      await page.waitForTimeout(1500)
       for (let i = 0; i < 12; i++) await page.getByLabel('Zoom out').click()
       await page.waitForTimeout(1500)
       // a point of closed sea on bare glass: south of 30N, north of 75N, west of 30W or east of 45E

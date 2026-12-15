@@ -96,6 +96,12 @@ for (const glass of [
     const chart = (await page.getByTestId('map-chart').boundingBox())!
     const box = (await tray.boundingBox())!
     expect((box.width * box.height) / (chart.width * chart.height)).toBeLessThan(0.6)
+    // from `lg` it is the page's side column on the window's edge, and the zoom column gives way (tests/map.design.spec.ts holds the fleet's panel to the same)
+    if (glass.width >= 1024) {
+      expect([Math.round(box.width), Math.round(box.x + box.width)]).toEqual([416, glass.width])
+      const zoom = (await page.getByTestId('map-view-controls').boundingBox())!
+      expect(zoom.x + zoom.width).toBeLessThanOrEqual(box.x + 1)
+    }
     const was = await still(page)
     if (shots) await page.screenshot({ path: `${shots}/send-open-${glass.width}.png` })
 
