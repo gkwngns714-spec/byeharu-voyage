@@ -5,6 +5,7 @@ import { ready, reachable } from './appReady.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { openHqSheet } from './desk.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { closeGood, openGood, sailAndSell, typeCount } from './deskMap.fixture'
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════════
 // THE DAILY NEW-COMPANY RUN (plan page row "A daily new-company test run"; owner row 402, the systems audit's
@@ -148,29 +149,23 @@ if (DAILY) {
           note = `paid ${paid.toLocaleString('en-US')}`
         })
 
-        await step('trade', "Trade opens on the cargo's sale", async () => {
+        await step('trade', 'Trade opens on her cargo', async () => {
           await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', 'sell', { timeout: 120_000 })
-          await expect(board).not.toHaveAttribute('data-city', 'LIS', { timeout: 60_000 })
-          city = (await board.getAttribute('data-city')) ?? ''
-          const bill = page.getByTestId('good-detail')
-          await expect(bill).toBeVisible({ timeout: 60_000 })
-          await expect(bill).toHaveAttribute('data-side', 'sell')
-          await expect(bill).toHaveAttribute('data-city', city)
-          code = (await bill.getAttribute('data-good')) ?? ''
-          expect(code, 'the bill names no good').not.toBe('')
-          expect(Number(await face.locator(`[data-testid="trade-good"][data-good="${code}"]`).getAttribute('data-units')), 'the good is not aboard').toBeGreaterThan(0)
-          const act = page.getByTestId('trade-act')
-          await expect(act).toHaveAttribute('data-act', 'sail-sell')
-          await expect(act).toHaveText('Sail & sell', { timeout: 60_000 })
-          await expect(act).toBeEnabled()
+          await expect(board).toHaveAttribute('data-city', 'LIS')
+          const line = page.getByTestId('sell-line').first()
+          await expect(line).toBeVisible({ timeout: 60_000 })
+          code = (await line.getAttribute('data-good')) ?? ''
+          expect(code, 'her cargo names no good').not.toBe('')
+          expect(Number(await line.getAttribute('data-units')), 'the good is not aboard').toBeGreaterThan(0)
+          // where it sells: the one guide names the city
+          city = (await page.getByTestId('quest-title').getAttribute('data-city')) ?? ''
+          expect(city, 'the quest line names no city').not.toBe('')
           await expect(page.locator('body')).not.toContainText('E_')
           note = `${code} to ${city}`
         })
 
-        await step('sell', 'one press sails and sells it at a profit', async () => {
-          const toast = page.getByTestId('trade-toast').filter({ hasText: /^Sailing to/ }).waitFor({ state: 'visible', timeout: 60_000 })
-          await page.getByTestId('trade-act').click()
-          await toast
+        await step('sell', 'sent there, she sells it at a profit', async () => {
+          await sailAndSell(page, code, city)
           await arrivalCard(page, 'the daily new company')
           await expect(page.getByTestId('arrival-sale').first()).toContainText(/^Sold \d/)
           await expect.poll(() => purse(page), { timeout: 120_000, message: 'she did not end above her 40,000' }).toBeGreaterThan(START)
@@ -197,17 +192,15 @@ if (DAILY) {
             const add = page.locator(`[data-testid="basket-add"][data-good="${c}"]`)
             await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
             await add.click()
-            const line = page.locator(`[data-testid="basket-line"][data-good="${c}"]`)
-            const figure = line.getByTestId('stepper-figure')
-            await expect(figure).toBeVisible({ timeout: 60_000 })
-            await figure.click()
-            await figure.fill(String(n))
-            await figure.press('Enter')
-            await expect(line).toHaveAttribute('data-qty', String(n))
+            await expect(add).toHaveAttribute('data-qty', /[1-9]/, { timeout: 60_000 })
+            await openGood(face, c, 'buy')
+            await typeCount(page, n)
+            await expect(add).toHaveAttribute('data-qty', String(n))
+            await closeGood(page)
           }
           const go = page.getByTestId('basket-go')
           await expect(page.getByTestId('basket')).not.toHaveAttribute('data-pending', 'true', { timeout: 60_000 })
-          await expect(go).toHaveText('Buy 2 goods')
+          await expect(go).toHaveText('Buy')
           await expect(go).toBeEnabled({ timeout: 60_000 })
           await go.click()
           await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 2 goods · /, { timeout: 60_000 })

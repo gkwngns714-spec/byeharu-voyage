@@ -245,7 +245,9 @@ function PickedPlace({
 }) {
   const t = useT()
   // the good at that city: her cargo is sold there, else it is bought where the city sells it
-  const side: 'buy' | 'sell' | null = row.units > 0 && row.sell !== null ? 'sell' : row.buy !== null ? 'buy' : null
+  // AT A CITY SHE IS NOT AT its one press is Sail here: the trade waits there (a trip planned from a price is an answer, `answers`; UX plan
+  // 2026-12-15, slice B5)
+  const side: 'buy' | 'sell' | null = !here && !shown('answers') ? null : row.units > 0 && row.sell !== null ? 'sell' : row.buy !== null ? 'buy' : null
   // the place's own Prices (that city's market) is left out: the press before it already is the good at that city
   const place = usePlace(row.port, { fleet: row.fleet, here, prices: false, via })
   return (

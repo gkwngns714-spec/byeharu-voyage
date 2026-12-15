@@ -507,7 +507,7 @@ test('shell: one top bar that never changes shape, a brass bar and aria-current 
     expect(d.h1[0].text, `${to}: the bar's place`).toBe(place)
     expect(d.h1[0].face, `${to}: the place does not wear the name face`).toMatch(/Iowan|Palatino|Georgia/)
     expect(d.clocks, `${to}: a second clock stands in the shell`).toEqual([])
-    expect(d.barCountdown, `${to}: the prices' countdown is in the top bar`).toBe(false)
+    expect(d.barCountdown, `${to}: a countdown of its own for the prices is in the top bar`).toBe(false)
     expect(d.purse && d.date.length > 4, `${to}: the bar lost its date or its purse`).toBe(true)
     expect(d.position, `${to}: the top bar is sticky or fixed inside a scroller`).toBe('static')
     expect(d.wider, `${to}: the page is wider than the glass`).toBe(false)
@@ -515,10 +515,6 @@ test('shell: one top bar that never changes shape, a brass bar and aria-current 
   const shapes = new Set(Object.values(seen).map((d) => d.bar))
   expect([...shapes], 'the top bar changed shape between tabs').toHaveLength(1)
   console.log(`SHELL: the top bar is ${[...shapes][0]} (x,y,w,h) on Trade, Fleets, Map and HQ`)
-
-  // the prices' countdown is Trade's own content now
-  await page.getByTestId('nav-bar').getByTestId('nav-cell-/command').click()
-  await expect(page.getByTestId('prices-clock'), 'Trade does not say when its prices move').toBeVisible({ timeout: 60_000 })
 
   // THE SKIP LINK is the keyboard's first stop, and it lands on the page
   await page.keyboard.press('Tab')

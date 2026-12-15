@@ -1,7 +1,13 @@
-// THE TRADE TAB, DRIVEN AS A PLAYER DRIVES IT (2026-12-03, the port renewal: the market is a place). A harbour is pressed on the chips, a
-// good on its row (phone) or crate (desk), and its bill (features/command/buysell/Bill.tsx) carries the one brass button. `pressCity`
+// THE TRADE TAB, DRIVEN AS A PLAYER DRIVES IT (UX plan 2026-12-15, slice B5). A harbour is pressed on the chips; a good's Add puts it in the
+// basket, its row opens its tray (count, Prices); the bill line carries the one brass button. She is sent from Fleets (the one Send). `pressCity`
 // presses a harbour on a chart (the Map's): on its NAME where one is drawn, else on its mark, through the chart's own tap.
 import { expect, type Locator, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { answered, sail, sendTray } from './sendTray.fixture'
+
+/** Every port the world is seeded with: a city is found on the Send tray by its name. */
+const PORTS = (JSON.parse(readFileSync(path.resolve('data', 'ports.json'), 'utf8')) as { ports: { code: string; name: string }[] }).ports
 
 /** A HARBOUR PRESSED ON A CHART (the Map's, or any `[data-port-code]` chart): the mark's name, else the mark, once the chart is still.
  *  (2026-12-03, the port renewal: Trade carries no chart of its own; a harbour is pressed on its chips there.) */
@@ -65,17 +71,34 @@ export async function toFace(face: Locator, side: 'buy' | 'sell'): Promise<void>
   await expect(tabs).toHaveAttribute('data-face', side)
 }
 
-/** A GOOD PRESSED: its bill opens (a phone's row unfolds; the desk's crate is lit and the bill names it). Pressing the open one on a phone
- *  would fold it, so an open one is left as it is. `side`: the face it is pressed on (Buy: a good the city sells; Sell: a good she
- *  carries, AT A CITY SHE DOES NOT LIE IN: its trip, Sail & sell. Where she lies her hold is sold from the Sell face itself: `sellHere`). */
-export async function openGood(face: Locator, code: string, side?: 'buy' | 'sell'): Promise<void> {
+/** A GOOD PRESSED: its tray opens over the page. Pressing the open one closes it, so an open one is left as it is. `side`: the face it is
+ *  pressed on (Buy: a good the city sells; Sell: a good she carries). */
+export async function openGood(face: Locator, code: string, side?: 'buy' | 'sell'): Promise<Locator> {
   if (side) await toFace(face, side)
-  const good = face.locator(`[data-testid="trade-good"][data-good="${code}"]`)
+  const tray = face.page().getByTestId('good-tray')
+  const good = face.locator(`[data-testid="trade-good"][data-good="${code}"], [data-testid="sell-line"][data-good="${code}"] [data-testid="sell-line-open"]`)
   await expect(good).toBeVisible({ timeout: 60_000 })
-  if ((await good.getAttribute('data-on')) === null) await good.click()
-  const bill = face.page().getByTestId('good-detail')
-  await expect(bill).toHaveAttribute('data-good', code, { timeout: 60_000 })
-  if (side) await expect(bill).toHaveAttribute('data-side', side)
+  if ((await tray.count()) === 0 || (await tray.getAttribute('data-good')) !== code) await good.click()
+  await expect(tray).toHaveAttribute('data-good', code, { timeout: 60_000 })
+  if (side) await expect(tray).toHaveAttribute('data-side', side)
+  return tray
+}
+
+/** The good's tray closed by its own close, and gone (its slide out has ended). */
+export async function closeGood(page: Page): Promise<void> {
+  const tray = page.getByTestId('good-tray')
+  if ((await tray.count()) === 0) return
+  await tray.getByTestId('tray-close').click()
+  await expect(tray).toHaveCount(0)
+}
+
+/** A COUNT TYPED in the open good's tray (Enter commits it). */
+export async function typeCount(page: Page, n: number): Promise<void> {
+  const figure = page.getByTestId('good-tray').getByTestId('stepper-figure')
+  await expect(figure, 'the tray has no count').toBeVisible({ timeout: 60_000 })
+  await figure.click()
+  await figure.fill(String(n))
+  await figure.press('Enter')
 }
 
 /** SELL WHERE SHE LIES (owner row 406, Leg 1): the Sell face on her hold, only `code` ticked (`n` of it; all of it by default), the one
@@ -91,11 +114,10 @@ export async function sellHere(page: Page, code: string, n?: number): Promise<vo
   }
   const line = page.locator(`[data-testid="sell-line"][data-good="${code}"]`)
   if (n !== undefined) {
-    await line.getByTestId('sell-line-open').click()
-    const figure = line.getByTestId('stepper-figure')
-    await figure.fill(String(n))
-    await figure.press('Enter')
+    await openGood(face, code)
+    await typeCount(page, n)
     await expect(line).toHaveAttribute('data-qty', String(n))
+    await closeGood(page)
   }
   const go = page.getByTestId('sell-go')
   await expect(go).toBeEnabled({ timeout: 60_000 })
@@ -146,24 +168,24 @@ export async function findCarry(page: Page, skip: readonly string[] = []): Promi
   throw new Error('no harbour deals in a good sold where she lies')
 }
 
-/** The city → the good she carries → Sail & sell (owner row 229). The bill's words are 1–2 each (row 202). */
+/** SENT TO THAT CITY, WHERE HER CARGO IS SOLD (the one Send, UX plan 2026-12-15 slice B3): Fleets, her Send, the city found by its name,
+ *  Sail; every stop sells all by default. She is left on Trade, where the trip was asked from. */
 export async function sailAndSell(page: Page, code: string, city: string): Promise<void> {
   const face = page.getByTestId('desk-trade')
-  const board = face.getByTestId('trade-board')
-  await face.locator(`[data-testid="city-chip"][data-port="${city}"]`).click()
-  await expect(board).toHaveAttribute('data-city', city)
-  await expect(board).toHaveAttribute('data-docked', 'false')
-  await openGood(face, code, 'sell')
-  const act = page.getByTestId('trade-act')
-  await expect(act).toHaveAttribute('data-act', 'sail-sell')
-  await expect(act).toHaveText('Sail & sell', { timeout: 60_000 })
-  for (const label of await page.getByTestId('bill-figures').locator('[data-figure] > span:first-child').allInnerTexts()) {
-    if (label.trim()) expect(label.trim().split(/\s+/).length, `a label is not 1–2 words: "${label}"`).toBeLessThanOrEqual(2)
-  }
-  // the TRIP's own toast ("Sailing to ..."), never the Buy's, which stays up 3.2 s and would let a fast run move on before the trip was sent
-  const toast = page.getByTestId('trade-toast').filter({ hasText: /^Sailing to/ }).waitFor({ state: 'visible', timeout: 60_000 })
-  await act.click()
-  await toast
+  await closeGood(page)
+  const name = PORTS.find((x) => x.code === city)!.name
+  await page.getByTestId('nav-cell-/fleets').click()
+  await page.getByTestId('fleet-send-open').first().click({ timeout: 120_000 })
+  const tray = sendTray(page)
+  await expect(tray).toBeVisible({ timeout: 120_000 })
+  await tray.getByTestId('send-add').click()
+  await tray.getByTestId('send-city-find').fill(name)
+  await tray.locator(`[data-testid="send-city-row"][data-port="${city}"]`).click()
+  await expect(tray.getByTestId('week-stop').last()).toHaveAttribute('data-port', city)
+  expect(await answered(page), `${city} is refused with ${code} aboard`).toBe(true)
+  await sail(page)
+  await page.getByTestId('nav-cell-/command').click()
+  await expect(face).toBeVisible({ timeout: 60_000 })
 }
 
 /** BUY WHERE SHE LIES (owner row 408, 2026-12-08: "Buy paths = basket only"): the good's Add press on Trade's Buy face, its count
@@ -175,13 +197,12 @@ export async function buyHere(page: Page, code: string, n?: number): Promise<voi
   await expect(add).toBeVisible({ timeout: 60_000 })
   await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
   if ((await add.getAttribute('data-on')) === null) await add.click()
-  const line = page.locator(`[data-testid="basket-line"][data-good="${code}"]`)
-  const figure = line.getByTestId('stepper-figure')
-  await expect(figure, `${code}: its count did not open in the basket`).toBeVisible({ timeout: 60_000 })
+  await expect(add, `${code}: its first count was never served`).toHaveAttribute('data-qty', /[1-9]/, { timeout: 60_000 })
   if (n !== undefined) {
-    await figure.click()
-    await figure.fill(String(n))
-    await figure.press('Enter')
+    await openGood(face, code, 'buy')
+    await typeCount(page, n)
+    await expect(add).toHaveAttribute('data-qty', String(n))
+    await closeGood(page)
   }
   const go = page.getByTestId('basket-go')
   await expect(go).toBeEnabled({ timeout: 60_000 })

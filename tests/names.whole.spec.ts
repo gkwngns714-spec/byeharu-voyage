@@ -383,8 +383,6 @@ for (const locale of LOCALES) {
         await serveVeteranWorld(page, { prices: true })
 
         // TRADE, AND "YOUR CARGO" (the page the owner saw the cut on): buy one unit so the hold has a good and its cities
-        // (2026-12-03, the port renewal: a good's bill opens on a press; a trip's bill has the plain Buy as its outline; her cargo is the
-        // Sell row / crate, unfolded in place)
         await open('command')
         const card = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
         await expect(card).toBeVisible({ timeout: 120_000 })
@@ -394,18 +392,19 @@ for (const locale of LOCALES) {
         await open('command')
         await look('Trade')
         await page.getByTestId('trade-face').getByRole('tab', { name: 'Sell', exact: true }).click()
-        // (owner row 406, Legs 1 and 3) her hold where she lies is the Sell face's lines; a line opened shows where it sells best and
-        // its Prices press
-        const cargo = page.getByTestId('trade-hold-bill').first()
+        // (owner row 406, Legs 1 and 3) her hold where she lies is the Sell face's lines; a line pressed opens
+        // its tray: how many, and Prices
         const line = page.getByTestId('sell-line').first()
         await expect(line).toBeVisible({ timeout: 120_000 })
         await line.getByTestId('sell-line-open').click()
-        await expect(line.getByTestId('sell-line-amount')).toBeVisible()
-        await settled(cargo)
-        // the good's name (and its best city)
+        const tray = page.getByTestId('good-tray')
+        await expect(tray.getByTestId('sell-line-amount')).toBeVisible()
+        await settled(tray)
+        await look('Trade › A good', '[data-testid="good-tray"]', 1)
+        // the good's name
         await look('Trade › Your cargo', '[data-testid="sell-lines"]', 1)
         // ITS PRICES (2026-12-07, owner row 406 Leg 3: the hold's cities are the rows of the one Prices table, in from the right)
-        await line.getByTestId('cargo-prices').click()
+        await tray.getByTestId('good-tray-prices').click()
         const prices = page.getByTestId('prices-panel')
         await expect(prices.getByTestId('price-row').first()).toBeVisible({ timeout: 120_000 })
         await settled(prices)

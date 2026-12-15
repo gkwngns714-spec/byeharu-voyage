@@ -41,13 +41,9 @@ for (const glass of GLASSES) {
       test.setTimeout(480_000)
       await page.goto('command')
       await ready(page)
-      // a good's bill (2026-12-03, the port renewal): its plain Buy (a trip's bill carries it as its brass outline)
       const card = page.getByTestId('desk-trade').getByTestId('trade-board').locator('[data-testid="trade-good"][data-buy]').first()
       await expect(card).toBeVisible({ timeout: 120_000 })
       const code = (await card.getAttribute('data-good'))!
-      if ((await card.getAttribute('data-on')) === null) await card.click()
-      const panel = page.getByTestId('good-detail')
-      await expect(panel).toHaveAttribute('data-good', code, { timeout: 60_000 })
       await buyHere(page, code, 1)
 
       const toast = page.getByTestId('trade-toast')

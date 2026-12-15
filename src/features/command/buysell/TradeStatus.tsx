@@ -36,22 +36,20 @@ import { useTradeCity } from './tradeCity'
 //   wide     a strip at the head of Trade's left pane (40 px in both states, so nothing under it moves when she leaves or lands).
 //   compact  the phone: two small lines at the right of her name, in the 44-px row the fleet picker already has
 //            (CommandScreen.tsx, FleetStrip's `trailing`). The owner's one-page law (tests/onepage.spec.ts: the tab's own
-//            sheet never scrolls) leaves the Trade face 22 px at 390×844, and a strip of its own is 48. With `board` (the
-//            Trade face) the second line also says whose goods the board shows when it is not her port's: "Setubal · Not
-//            docked", the line that used to appear and vanish above the cards, pushing them 30 px.
+//            sheet never scrolls) leaves the Trade face 22 px at 390×844, and a strip of its own is 48. (Whose goods the board
+//            shows is the lit city chip's to say: UX plan 2026-12-15, "Not docked" on the wrong city went.)
 //
 // HER ROUTE, WHERE SHE IS SHOWN (2026-11-16, the content plan's slice B): a fleet that runs a standing route says so here,
 // `On route · Next lap 18:31`, in the route's own words (domain/route `routeStateWord`, as the Route row prints them). The
-// wide strip gives it a line of its own; on a phone it is the second line in port when that line is not taken by the
-// board's city (both stand in the same fixed 40 px, so neither moves anything). At sea on a phone the passage line keeps
+// wide strip gives it a line of its own; on a phone it is the second line in port when there is one (both stand in the same fixed 40 px, so neither moves anything). At sea on a phone the passage line keeps
 // the room; the Route row below says the same.
 
-export function TradeStatus({ fleet, compact = false, board = false, fill = false }: { fleet: FleetView; compact?: boolean; board?: boolean; fill?: boolean }) {
+export function TradeStatus({ fleet, compact = false, fill = false }: { fleet: FleetView; compact?: boolean; fill?: boolean }) {
   const t = useT()
   const { nowMs } = useShellState()
   const portByCode = useWorld((s) => s.portByCode)
   const book = useWorld((s) => s.routes)
-  const { dest, city } = useTradeCity(fleet)
+  const { dest } = useTradeCity(fleet)
   const nameOf = (code: string) => portNameOf(portByCode, code)
   const w = whereabouts(fleet)
   const fraction = voyageFraction(fleet)
@@ -72,8 +70,6 @@ export function TradeStatus({ fleet, compact = false, board = false, fill = fals
       </span>
     ) : null
   if (w.kind !== 'sailing') {
-    // the board shows another city's goods than her port's: say so, here, where it moves nothing
-    const away = compact && board && city !== null && w.kind === 'docked' && city !== w.port ? city : null
     return (
       <div className={box} data-testid="trade-status" data-state={w.kind}>
         <span className={line} data-testid="trade-status-line">
@@ -88,13 +84,7 @@ export function TradeStatus({ fleet, compact = false, board = false, fill = fals
             <span className="font-semibold">{whereLine(w, nameOf)}</span>
           )}
         </span>
-        {away ? (
-          <span className={`${line} text-ink-muted`} data-testid="trade-status-board">
-            {nameOf(away)} · {t('desk.notDocked')}
-          </span>
-        ) : (
-          routeLine(line)
-        )}
+        {routeLine(line)}
       </div>
     )
   }

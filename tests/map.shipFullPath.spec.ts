@@ -1,14 +1,19 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
 import { buyHere, findCarry, openGood, sailAndSell, toFace } from './deskMap.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // PRESS MY SHIP, SEE HER WHOLE PATH (owner row 225, 2026-10-26: *"i want to see the full paths when i press my
 // ship, not the current going city"*). The canary: queue two trips (Sell › a city › Sail & sell, owner row 229), open the Map, press her
 // fleet — the leg she is on AND the queued stop after it are drawn as the planned course, each stop numbered
 // (1, 2 …) with its days; pressing her again clears it. In the in-tab (PGlite) world, desktop and phone.
-// The Trade face is ONE screen now (owner 2026-10-30), so the trips are queued from its chip strip and board.
+// The two trips more are queued by the trip's own press on Trade (`answers`, hidden at launch: UX plan s.7 Trade): with it hidden, the one
+// trip she is sent on is drawn and cleared, and the stop after it is not asked for.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+/** Trade's own trip press (Sail & buy, Sail & sell) queues a trip behind the one she is on. */
+const MORE_TRIPS = shown('answers')
 
 const SIZES = [
   { width: 1440, height: 900 },
@@ -19,7 +24,7 @@ for (const size of SIZES) {
   test.describe(`a pressed ship shows her whole path at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size })
 
-    test('two queued trips: both legs and the stop numbers are drawn; pressed again, gone', async ({ page, request, baseURL }) => {
+    test('her legs and the stop numbers are drawn; pressed again, gone', async ({ page, request, baseURL }) => {
       test.setTimeout(600_000)
       test.skip(
         !(await reachable(request, baseURL ?? '')),
@@ -38,6 +43,7 @@ for (const size of SIZES) {
       const chips = face.getByTestId('city-chip')
       const codes = await chips.evaluateAll((es) => es.map((e) => e.getAttribute('data-port') ?? ''))
       let queuedMore = 0
+      if (MORE_TRIPS)
       for (const other of codes.slice(1)) {
         if (queuedMore >= 2) break
         if (other === city || other === home) continue
@@ -63,10 +69,12 @@ for (const size of SIZES) {
         await toast
         queuedMore++
       }
-      expect(queuedMore, 'two more trips could not be queued').toBe(2)
-      // the queue is inside the folded Orders on a phone (the one-page law)
-      await openDetail(page, 'command-queue')
-      await expect.poll(() => page.getByTestId('queue-row').count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(3)
+      if (MORE_TRIPS) {
+        expect(queuedMore, 'two more trips could not be queued').toBe(2)
+        // the queue is inside the folded Orders on a phone (the one-page law)
+        await openDetail(page, 'command-queue')
+        await expect.poll(() => page.getByTestId('queue-row').count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(3)
+      }
 
       // the Map: press her in the fleets list
       await page.goto('map')
@@ -79,10 +87,12 @@ for (const size of SIZES) {
       await expect(path).toBeAttached({ timeout: 60_000 })
       // the leg she is on + the queued stops after it, in order
       await expect(page.getByTestId('map-path-stop').first()).toHaveAttribute('data-stop', '1')
-      await expect.poll(() => page.getByTestId('map-path-stop').count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
-      await expect(page.locator('[data-testid="map-path-stop"][data-stop="2"]').first()).toBeAttached()
-      // the planned course (the dashed path) is drawn past the current leg
-      await expect(page.getByTestId('map-plan-course').first()).toBeAttached()
+      if (MORE_TRIPS) {
+        await expect.poll(() => page.getByTestId('map-path-stop').count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(2)
+        await expect(page.locator('[data-testid="map-path-stop"][data-stop="2"]').first()).toBeAttached()
+        // the planned course (the dashed path) is drawn past the current leg
+        await expect(page.getByTestId('map-plan-course').first()).toBeAttached()
+      }
       await expect(page.getByTestId('map-path-days').first()).toContainText(/\d/)
 
       // her tray closed (the press ends): cleared

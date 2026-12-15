@@ -11,6 +11,7 @@ import { ready, reachable } from './appReady.fixture'
 import { pressFirstPricedCard } from './deskMap.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { sailFix } from '../src/domain/fleet'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 test.use({ locale: 'en-US' })
 
@@ -56,6 +57,7 @@ for (const size of [
   { width: 390, height: 844 },
 ] as const) {
   test(`at ${size.width}px: one man short, the bill says "Crew 7 / 8" and offers Hire crew where Buy & sell was; hired, Buy & sell is back and she sails`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('answers')  // the bill's trip and its Buy & sell are hidden at launch (UX plan s.7 Trade); the Send tray offers the hire (tests/ux.leg4.send.spec.ts S2)
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`)
     await page.setViewportSize(size)

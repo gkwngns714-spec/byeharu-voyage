@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { buyHere } from './deskMap.fixture'
+import { openHqPlace, tradeOnDesk } from './desk.fixture'
 import { ready, reachable } from './appReady.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -8,9 +8,10 @@ import { ready, reachable } from './appReady.fixture'
 //
 // The owner's remaster: "make it playable, make it fun", "much more simpler, easy to handle". A playtest counted a tray of 18
 // controls where a new player needs the quantity, the total and the button. The tray (TradeTray.tsx, the HQ Market's) is gone: the
-// one trade surface is the BILL (features/command/buysell/Bill.tsx, b-port.md "one paper, one brass button"). THE LAWS, on Trade:
-//   1. the bill is short: the amount (the stepper), its four figures, ONE brass button; the detail (the price's past, why the price,
-//      who bought it, the voyage's reach, the bargain's line or the sale line by line) stands under ONE More;
+// one trade surface is the BILL (features/command/buysell/Bill.tsx, b-port.md "one paper, one brass button"). Since the UX plan 2026-12-15 (slice B5) Trade itself
+// has rows and a tray (tests/trade.port.spec.ts); the bill is the sheet a Buy on HQ's Market opens, over her basket. THE LAWS, there:
+//   1. the bill is short: the detail (the price's past, why the price, who bought it) stands under ONE More, and one brass button
+//      (the basket's Buy) stands on the sheet;
 //   2. opening More moves neither the brass button nor anything above it, and scrolls nothing (a press never re-flows what is
 //      above it); pressed again, More folds and the button stands where it stood;
 //   3. a buy completes through the bill: the count, the button, the toast, the purse moved;
@@ -22,19 +23,17 @@ async function openBill(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size)
   await page.goto('command')
   await ready(page)
-  const good = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
-  await expect(good).toBeVisible({ timeout: 120_000 })
-  if ((await good.getAttribute('data-on')) === null) await good.click()
+  await openHqPlace(page, 'market')
+  await page.locator('[data-testid="trade-buy"]:enabled').first().click()
   await expect(page.getByTestId('good-detail')).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByTestId('good-detail').getByTestId('stepper-figure')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId('basket-go')).toBeEnabled({ timeout: 60_000 })
 }
 
-/** Where a thing stands on the glass, and the page's own scroll. */
+/** Where a thing stands on the glass. */
 async function box(page: Page, testid: string) {
   return page.evaluate((id) => {
     const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect()
-    const scroller = document.querySelector('[data-testid="desk-trade"]') as HTMLElement
-    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), scroll: scroller.scrollTop }
+    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }
   }, testid)
 }
 
@@ -53,7 +52,7 @@ async function noSideways(page: Page, where: string) {
 }
 
 for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-  test(`Trade @${size.width}: a short bill, More moves nothing, and a buy completes through it`, async ({ page, request, baseURL }) => {
+  test(`HQ Market @${size.width}: a short bill, More moves nothing, and a buy completes through it`, async ({ page, request, baseURL }) => {
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await openBill(page, size)
@@ -61,9 +60,9 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     await noSideways(page, 'the bill')
 
     // 1. SHORT: the amount, the figures, one brass button; the detail is under More
-    await expect(bill.getByTestId('trade-tray-qty')).toBeVisible()
-    await expect(bill.getByTestId('bill-figures')).toBeVisible()
-    await expect(page.getByTestId('trade-act')).toHaveCount(1)
+    await expect(page.locator('[data-testid="basket-line"]').first()).toBeVisible()
+    await expect(page.getByTestId('basket-go')).toHaveCount(1)
+    await expect(page.getByTestId('trade-act')).toHaveCount(0)
     await expect(bill.getByTestId('bill-more')).toBeVisible()
     for (const detail of ['trend-row', 'sale-lines', 'plan-voyage', 'city-good-trades']) {
       await expect(bill.getByTestId(detail), `${detail} stands in the short bill — it belongs under More`).toHaveCount(0)
@@ -72,13 +71,13 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     // 2. MORE: the detail reachable, and nothing above it moves (the press brought into view first: the driver's own scroll is not the press)
     await bill.getByTestId('bill-more').evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await page.waitForTimeout(500)
-    const before = { act: await box(page, 'trade-act'), more: await box(page, 'bill-more') }
+    const before = { act: await box(page, 'basket-go'), more: await box(page, 'bill-more') }
     await bill.getByTestId('bill-more').click()
     const layer = bill.getByTestId('bill-more-fold')
     await expect(layer).toBeVisible()
     await expect(layer.getByTestId('trend-row'), 'the price\'s past is not under More').toHaveCount(1)
     await page.waitForTimeout(300)
-    const after = { act: await box(page, 'trade-act'), more: await box(page, 'bill-more') }
+    const after = { act: await box(page, 'basket-go'), more: await box(page, 'bill-more') }
     console.log(`@${size.width}: act ${JSON.stringify(before.act)} → ${JSON.stringify(after.act)}`)
     expect(after.act, 'opening More moved the brass button').toEqual(before.act)
     expect(after.more, 'opening More moved its own press').toEqual(before.more)
@@ -86,11 +85,11 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     await page.screenshot({ path: `test-results/short-bill-more-${size.width}.png` })
     await bill.getByTestId('bill-more').click()
     await expect(layer).toHaveCount(0)
-    expect(await box(page, 'trade-act'), 'closing More moved the button').toEqual(before.act)
+    expect(await box(page, 'basket-go'), 'closing More moved the button').toEqual(before.act)
 
-    // 3. …and a buy of the same good completes beside it, through the basket (owner row 408: buying where she lies is the basket's)
-    const purse = (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' ')
-    await buyHere(page, (await bill.getAttribute('data-good'))!, 1)
-    await expect.poll(async () => (await page.getByTestId('purse').innerText()).replace(/\s+/g, ' '), { timeout: 30_000 }).not.toBe(purse)
+    // 3. …and a buy of one completes through the sheet
+    const purse = (await page.getByTestId('purse').first().innerText()).replace(/\s+/g, ' ')
+    await tradeOnDesk(page, 1)
+    await expect.poll(async () => (await page.getByTestId('purse').first().innerText()).replace(/\s+/g, ' '), { timeout: 30_000 }).not.toBe(purse)
   })
 }

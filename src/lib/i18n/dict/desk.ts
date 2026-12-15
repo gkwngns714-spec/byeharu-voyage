@@ -3,8 +3,6 @@ import { defineDict } from '../define'
 // The Command desk's faces (src/features/command): Trade (the city's goods and the trip card), City, Invest, Report.
 export const deskDict = defineDict({
   en: {
-    // when the quay's prices next move (PricesClock)
-    prices: 'New prices in',
     investSide: 'Tap Invest to buy shares.',
     holdings: 'Shares',
     holdingsFailed: 'Shares not loaded.',
@@ -125,7 +123,8 @@ export const deskDict = defineDict({
     atSea: 'At sea',
     /** review 2026-12-06: the top bar names where she is; under way, where she is bound */
     atSeaTo: 'At sea → {city}',
-    notDocked: 'Not docked',
+    // Trade's bill line at a city she does not lie in: its prices are to read, not to trade on
+    pricesOnly: 'Prices only',
     // THE PLAN'S MINI ROUTE MAP (owner row 191, docs/COMMAND_REDESIGN.md §3)
     now: 'Now',
     seaTagTitle: 'Title {n}',
@@ -318,7 +317,6 @@ export const deskDict = defineDict({
     reachOk: '{port} · 갈 수 있음',
     legLine: '{from} → {to}',
     atSea: '바다 위',
-    notDocked: '정박 중 아님',
     now: '지금',
     seaTagTitle: '작위 {n}',
     seaTagWaves: '내파 {n}',

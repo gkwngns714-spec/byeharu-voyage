@@ -3,6 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { openHqPlace, openHqSheet, tradeOnDesk } from './desk.fixture'
 import { shown as launched } from '../src/app/launchList'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { pressFirstPricedCard } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // NOTHING WAS LOST — every act PORT carried, reached from HQ (docs/COMMAND_DESK.md §2.2, slice D8; renewal slice 3, 2026-12-05)
@@ -111,22 +112,16 @@ for (const size of SIZES) {
         await expect(page.getByTestId('invest-hall')).toBeVisible({ timeout: 30_000 })
       }
 
-      // Trade — its own tab: the docked city's goods, priced, and a good's bill with its plain Buy (2026-12-03, the port renewal: the bill is
-      // in the page — under its row on a phone, the third column on the desk; a trip's bill carries the plain Buy as its brass outline)
+      // Trade — its own tab: the docked city's goods, priced, the one Buy, and a good's tray (UX plan 2026-12-15, slice B5)
       await page.goto('command')
       await ready(page)
       const tradeFace = page.getByTestId('desk-trade')
       const good = tradeFace.locator('[data-testid="trade-good"][data-buy]').first()
       await expect(good).toBeVisible({ timeout: 60_000 })
       await expect(good).toContainText(/\d/)
-      const code = (await good.getAttribute('data-good'))!
-      if ((await good.getAttribute('data-on')) === null) await good.click()
-      const bill = page.getByTestId('good-detail')
-      await expect(bill).toHaveAttribute('data-good', code, { timeout: 60_000 })
-      await expect(bill).toHaveAttribute('data-side', 'buy')
-      // buying where she lies is the basket's (owner row 408): its Add press on the good, and the basket's one press
+      const code = await pressFirstPricedCard(tradeFace)
       await expect(tradeFace.locator(`[data-testid="basket-add"][data-good="${code}"]`)).toBeVisible({ timeout: 30_000 })
-      await expect(page.getByTestId('basket-go')).toHaveCount(size.width < 1024 ? 1 : 0)
+      await expect(page.getByTestId('basket-go')).toHaveCount(1)
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
       await page.screenshot({ path: test.info().outputPath(`sweep-${size.width}.png`) })

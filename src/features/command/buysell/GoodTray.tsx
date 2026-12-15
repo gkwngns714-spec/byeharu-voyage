@@ -1,0 +1,71 @@
+import type { ReactNode } from 'react'
+import { Row, Tray } from '../../../components/ui'
+import { usualShare, type TradeGoodRow } from '../../../domain/market'
+import { PricesPress } from '../../../live/prices/PricesPress'
+import type { PricesAsk } from '../../../live/prices/pricesAsk'
+import type { FleetView } from '../../../lib/rpc'
+import { useT } from '../../../lib/i18n'
+import { shown } from '../../../app/launchList'
+import { HoldBest } from './HoldGoods'
+import { SellPrice } from './SellPrice'
+import { UsualPct } from './UsualPct'
+import type { TradeFace } from './faceParts'
+
+// THE GOOD'S TRAY (UX plan 2026-12-15, slice B5): over the page, so a press on a good moves nothing under it. At the foot on a phone, at
+// the side on a wide glass (Tray `over`, the Send tray's own recipe). Two things stand in it: how many (the caller's stepper, where she
+// can trade the good) and Prices. No press in it buys or sells: that is the bill line's, the page's one brass press. Back, Escape, the ✕
+// and the same row pressed again close it.
+
+export function GoodTray({
+  fleet,
+  r,
+  side,
+  price,
+  amount,
+  trip,
+  onPrices,
+  onClose,
+}: {
+  fleet: FleetView
+  r: TradeGoodRow
+  side: TradeFace
+  /** The side's price at the city in hand; null: no buyer; undefined: on the wire. */
+  price: number | null | undefined
+  /** How many, where she can trade it; null: its price stands alone. */
+  amount: ReactNode
+  /** The good's trip (GoodTrip.tsx), while the launch list shows it. */
+  trip: ReactNode
+  onPrices: PricesAsk['onTrade']
+  /** Its step back (useBackLayer, held by Trade, so the row that opened it takes the same one). */
+  onClose: () => void
+}) {
+  const t = useT()
+  return (
+    <Tray
+      mode="over"
+      detent="half"
+      onDetentChange={(next) => next === 'closed' && onClose()}
+      title={<span data-name="">{r.name}</span>}
+      data-testid="good-tray"
+      data-good={r.code}
+      data-side={side}
+    >
+      <div className="flex min-w-0 flex-col gap-3 pb-3">
+        <Row
+          label={t(side === 'buy' ? 'desk.buy' : 'desk.sell')}
+          value={
+            <span className="flex items-baseline gap-2">
+              <SellPrice sell={price} />
+              <UsualPct share={usualShare(r.row)} side={side} />
+            </span>
+          }
+          data-testid="good-tray-price"
+        />
+        {amount}
+        {side === 'sell' && shown('answers') && <HoldBest fleet={fleet} goodId={r.goodId} className="" />}
+        {r.goodId && <PricesPress good={r.goodId} fleet={fleet.id} onTrade={onPrices} className="w-full" data-testid="good-tray-prices" />}
+        {trip}
+      </div>
+    </Tray>
+  )
+}

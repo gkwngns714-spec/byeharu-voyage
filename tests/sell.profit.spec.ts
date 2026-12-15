@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready } from './appReady.fixture'
 import { openMyMoney } from './desk.fixture'
-import { toFace } from './deskMap.fixture'
+import { closeGood, openGood, toFace, typeCount } from './deskMap.fixture'
 import { formatPriceDelta } from '../src/lib/format'
 import { translate } from '../src/lib/i18n'
 import { LOCALES } from './korean.paused'
@@ -46,7 +46,7 @@ async function reportToday(page: Page): Promise<number> {
 /** The bill's own figure for a sum: signed, bare (2026-12-03, the port renewal: the coin is the purse's mark, not every figure's). */
 const bare = (n: number) => formatPriceDelta(n).split(' ')[0]
 
-/** BUY `n` of the good where she lies: its Add press, its count in the basket (the served ceiling may cut it), the basket's one press
+/** BUY `n` of the good where she lies: its Add press, its count in its tray (the served ceiling may cut it), the basket's one press
  *  (owner row 408: buying where she lies is the basket's). Returns the units. */
 async function buyHereUnits(page: Page, n: number): Promise<number> {
   const face = page.getByTestId('desk-trade')
@@ -54,14 +54,12 @@ async function buyHereUnits(page: Page, n: number): Promise<number> {
   const add = face.locator(`[data-testid="basket-add"][data-good="${GOOD}"]`)
   await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
   if ((await add.getAttribute('data-on')) === null) await add.click()
-  const line = page.locator(`[data-testid="basket-line"][data-good="${GOOD}"]`)
-  const figure = line.getByTestId('stepper-figure')
-  await expect(figure).toBeVisible({ timeout: 60_000 })
-  await figure.click()
-  await figure.fill(String(n))
-  await figure.press('Enter')
-  const units = Number((await figure.inputValue()).replace(/\D/g, ''))
-  expect(units, 'no units on the stepper').toBeGreaterThan(0)
+  await expect(add).toHaveAttribute('data-qty', /[1-9]/, { timeout: 60_000 })
+  await openGood(face, GOOD, 'buy')
+  await typeCount(page, n)
+  const units = Number(await add.getAttribute('data-qty'))
+  expect(units, 'no units in the basket').toBeGreaterThan(0)
+  await closeGood(page)
   const act = page.getByTestId('basket-go')
   await expect(act).toBeEnabled({ timeout: 60_000 })
   const toast = page.getByTestId('trade-toast').waitFor({ state: 'visible', timeout: 60_000 })
@@ -100,7 +98,7 @@ for (const { locale, lang } of LANGS) {
         const units = await buyHereUnits(page, UNITS)
 
         // THE SALE: the Sell face, her hold on one bill (owner row 406, Leg 1): the good ticked at all of it, what she paid a unit on
-        // its line, and the bill's Profit (or Loss), Tax and what she gets, before the press
+        // its line, and the bill's Profit (or Loss) and what she gets, before the press
         await toFace(page.getByTestId('desk-trade'), 'sell')
         const line = page.locator(`[data-testid="sell-line"][data-good="${GOOD}"]`)
         await expect(line).toHaveAttribute('data-qty', String(units), { timeout: 60_000 })
@@ -116,8 +114,6 @@ for (const { locale, lang } of LANGS) {
         // Paid is the cargo's served basis (FleetView.cargo_basis): Your cargo prints the same figure a unit
         const each = Number(await line.getByTestId('sell-line-paid').getAttribute('data-each'))
         expect(each, 'Paid a unit is not a price').toBeGreaterThan(0)
-        // 0565: a tax on the sale says its share of the profit before the press, "Tax 12%"
-        if (/[1-9]/.test(await page.getByTestId('sell-bill-tax').locator('[data-figure]').innerText())) await expect(page.getByTestId('sell-bill-tax')).toContainText(/[\d.]+%/)
         // nothing scrolls sideways
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 

@@ -31,6 +31,7 @@ import { serveRoutesOn } from './routesOn.fixture'
 import { queuedOrderWords, tradeLineWords } from '../src/domain/order'
 import { routeStopLines } from '../src/domain/route'
 import type { QueuedOrder, SnapshotGood, StandingRouteStop } from '../src/lib/rpc'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ── 1. THE WORDS ─────────────────────────────────────────────────────────────────────────────────
 

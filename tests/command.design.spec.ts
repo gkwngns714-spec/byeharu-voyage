@@ -42,7 +42,7 @@ const READ = () => {
     const r = e.getBoundingClientRect()
     return { l: r.left, t: r.top, r: r.right, b: r.bottom }
   }
-  const panes = ['desk-pane-list', 'trade-board', 'desk-pane-ticket'].map((id) => ({ id, box: box(document.querySelector(`[data-testid="${id}"]`)) }))
+  const panes = ['trade-board', 'desk-pane-list'].map((id) => ({ id, box: box(document.querySelector(`[data-testid="${id}"]`)) }))
   const line = document.querySelector('[data-testid="command-line"]')
   // her three meters: the figure over each, and the bar under it
   const figures = [...(line?.querySelectorAll('b.tabular-nums') ?? [])].map(px)
@@ -90,7 +90,7 @@ for (const locale of LOCALES) {
     test.use({ locale })
 
     for (const glass of SIZES) {
-      test(`the desk at ${glass.width}×${glass.height}: three columns, the type scale, no overlap`, async ({ page, request, baseURL }) => {
+      test(`the desk at ${glass.width}×${glass.height}: two columns, the type scale, no overlap`, async ({ page, request, baseURL }) => {
         hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
         test.setTimeout(420_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)

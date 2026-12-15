@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ActCell, Clip, Figure, GoodKind, Icon, Row, goodClassRow, goodIcon } from '../ui'
+import { ActCell, Clip, Crate, Figure, GoodKind, Icon, Row, goodClassRow, goodIcon } from '../ui'
 import { formatPriceFigure, formatUnits } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 
@@ -45,6 +45,11 @@ export function GoodRow({
   selected = false,
   hairline = true,
   mark = true,
+  crate = false,
+  nameClass = '',
+  nameTestid,
+  before,
+  beside,
   end,
   'data-testid': testid,
   ...rest
@@ -62,20 +67,31 @@ export function GoodRow({
   hairline?: boolean
   /** The good's glyph before its name. Off in a column too narrow for it. */
   mark?: boolean
+  /** The good's mark on its wooden crate (Trade: a thing on the quay), in the glyph's place. */
+  crate?: boolean
+  /** The name's own tone, and its test id. */
+  nameClass?: string
+  nameTestid?: string
+  /** A press of its own before the row (Sell's tick) and one after it (Buy's Add): they stand beside the row's press, never inside it. */
+  before?: ReactNode
+  beside?: ReactNode
   /** The right cell stands at the row's right edge, so a list's figures make one straight column. Always so for an `act`. */
   end?: boolean
   'data-testid'?: string
 } & Record<`data-${string}`, string | number | undefined>) {
   const label = (
     <span className="flex min-w-0 items-center gap-x-1.5">
-      <Clip className="text-t-body">{good.name}</Clip>
+      <Clip className={`text-t-body ${nameClass}`} data-testid={nameTestid}>
+        {good.name}
+      </Clip>
       <GoodKind compact goodClass={good.goodClass} />
     </span>
   )
-  return (
+  const flanked = before !== undefined || beside !== undefined
+  const row = (
     <Row
       {...goodClassRow(good.goodClass)}
-      mark={mark ? <Icon name={goodIcon(good.code, good.category)} size={20} /> : undefined}
+      mark={crate ? <Crate code={good.code} category={good.category} size="sm" /> : mark ? <Icon name={goodIcon(good.code, good.category)} size={20} /> : undefined}
       label={label}
       value={
         act ? (
@@ -92,7 +108,7 @@ export function GoodRow({
         )
       }
       onClick={act ? undefined : onPress}
-      hairline={hairline}
+      hairline={hairline && !flanked}
       under={act ? 'label' : 'row'}
       end={end ?? act !== undefined}
       data-testid={testid}
@@ -102,5 +118,13 @@ export function GoodRow({
     >
       {sub}
     </Row>
+  )
+  if (!flanked) return row
+  return (
+    <div className={`flex min-w-0 items-center gap-2 ${hairline ? 'border-b border-edge' : ''} ${selected ? 'bg-accent-soft' : ''}`} data-good-line="">
+      {before}
+      <div className="min-w-0 flex-1">{row}</div>
+      {beside}
+    </div>
   )
 }

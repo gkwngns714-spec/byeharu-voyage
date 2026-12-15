@@ -19,11 +19,14 @@ export interface DeskGoodState {
   focus: string | null
   /** The side the desk's panel opens on for a good handed over (X1: a Sell pressed on the HQ Market opens the desk on Sell). */
   side: 'buy' | 'sell'
+  /** A city or a good was handed over from another screen and Trade has not opened on it yet (Trade takes it once, and clears it). Not
+   *  kept over a reload: Trade then opens as it always does, at the city she lies in. */
+  asked: boolean
   /** From outside the desk: read this good at this city (on Buy unless a side is named). */
   open: (code: string, focus?: string | null, side?: 'buy' | 'sell') => void
   /** A good pressed (null: none). */
   pick: (code: string | null) => void
-  /** A city pressed: the good pressed belongs to the city it was pressed at, so it is let go. */
+  /** From outside the desk: read this city. The good pressed belongs to the city it was pressed at, so it is let go. */
   setFocus: (port: string | null) => void
   close: () => void
 }
@@ -34,9 +37,10 @@ export const useDeskGood = create<DeskGoodState>()(
       code: null,
       focus: null,
       side: 'buy',
-      open: (code, focus = null, side = 'buy') => set({ code, focus, side }),
+      asked: false,
+      open: (code, focus = null, side = 'buy') => set({ code, focus, side, asked: true }),
       pick: (code) => set({ code }),
-      setFocus: (focus) => set((s) => (s.focus === focus ? s : { focus, code: null })),
+      setFocus: (focus) => set((s) => (s.focus === focus ? { asked: true } : { focus, code: null, asked: true })),
       close: () => set({ code: null, focus: null }),
     }),
     {

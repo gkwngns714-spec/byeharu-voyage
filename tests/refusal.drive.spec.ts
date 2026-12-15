@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
-import { pressFirstPricedCard } from './deskMap.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { answered, closeSend, sendTray } from './sendTray.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -58,33 +58,35 @@ for (const size of [
     await page.getByTestId('corp-workers').scrollIntoViewIfNeeded()
     await page.screenshot({ path: `${OUT}/refusal-hq-${size.width}.png` })
 
-    // ON THE TRADE DESK: nothing of hers was refused (the plan asked nothing of a wreck, and since 0555 a run that cannot sail leaves no
-    // order behind), so her queue announces nothing; the reason and Repair at the same price stand where the trip's press was (the bill)
+    // ON TRADE nothing of hers was refused (since 0555 a run that cannot sail leaves no order behind), so nothing is announced there
     await page.goto('command')
     await ready(page)
-    await page.getByTestId('command-queue').click({ timeout: 180_000 })
-    await expect(page.getByTestId('command-queue-page')).toBeVisible({ timeout: 180_000 })
+    await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 180_000 })
     await expect(page.getByTestId('queue-halt'), 'a refusal is announced for a run that never ran').toHaveCount(0)
-    await page.getByTestId('command-queue').click()
-    await pressFirstPricedCard(page.getByTestId('desk-trade'))
-    const cant = page.getByTestId('good-detail').getByTestId('trade-cant-sail')
-    await expect(cant).toBeVisible({ timeout: 60_000 })
-    await expect(cant).toHaveAttribute('data-code', 'E_FLAGSHIP_DISABLED')
-    expect((await cant.innerText()).match(/E_[A-Z_]+/g) ?? [], 'a code is printed').toEqual([])
-    await expect(page.getByTestId('good-detail').getByTestId('trade-act'), 'a trip is offered to a wreck').toHaveCount(0)
-    const fix = cant.getByTestId('corp-fix')
-    await expect(fix).toHaveAttribute('data-fix', 'repair')
-    await expect(fix).toHaveAttribute('data-cost', String(cost), { timeout: 60_000 })
-    const box = (await fix.boundingBox())!
-    expect(box.height, 'Repair is under 44 px').toBeGreaterThanOrEqual(43.5)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), 'the desk scrolls sideways').toBe(false)
-    await cant.scrollIntoViewIfNeeded()
+    await expect(page.getByTestId('trade-act'), 'a trip is offered to a wreck').toHaveCount(0)
+
+    // SENT (UX plan 2026-12-15, B3 and B5: the one way to send her): the Send tray does not sail her, and offers Repair at the same price
+    await page.getByTestId('nav-cell-/fleets').click()
+    await page.getByTestId('fleet-send-open').first().click({ timeout: 120_000 })
+    const tray = sendTray(page)
+    await expect(tray).toBeVisible({ timeout: 120_000 })
+    await tray.getByTestId('send-add').click()
+    await tray.getByTestId('send-city-row').first().click({ timeout: 120_000 })
+    expect(await answered(page), 'a wreck may sail').toBe(false)
+    expect((await tray.innerText()).match(/E_[A-Z_]+/g) ?? [], 'a code is printed').toEqual([])
+    const fix = tray.locator('[data-testid="make-ready-line"][data-fix="repair"]')
+    await expect(fix).toHaveAttribute('data-cost', String(cost), { timeout: 120_000 })
+    const press = fix.getByTestId('make-ready-fix')
+    expect((await press.boundingBox())!.height, 'Repair is under 44 px').toBeGreaterThanOrEqual(43.5)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), 'the page scrolls sideways').toBe(false)
+    await press.scrollIntoViewIfNeeded()
     await page.screenshot({ path: `${OUT}/refusal-fresh-${size.width}.png` })
 
-    // REPAIRED: the reason and its press are gone from the bill
-    await fix.click()
-    await expect(cant, 'the bill still says she cannot sail after the repair').toHaveCount(0, { timeout: 180_000 })
+    // REPAIRED: its press is gone from the tray
+    await press.click()
+    await expect(fix, 'the tray still asks for the repair').toHaveCount(0, { timeout: 180_000 })
     await page.screenshot({ path: `${OUT}/refusal-mended-${size.width}.png` })
+    await closeSend(page)
 
     // and on HQ her row no longer wears Repair; the yard's work done, she goes on with her run by herself: under way, waiting no more
     await page.goto('city')

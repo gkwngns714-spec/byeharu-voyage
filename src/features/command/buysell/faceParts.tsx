@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react'
-import { Bar, Segmented, Skeleton } from '../../../components/ui'
+import { Paper, Segmented, Skeleton, refusalWords } from '../../../components/ui'
 import { fleetHoldTotal, fleetHoldUsed } from '../../../domain/fleet'
-import { formatInt, formatTons } from '../../../lib/format'
-import type { FleetView, ManifestReceipt } from '../../../lib/rpc'
-import { useT } from '../../../lib/i18n'
+import { formatOfTotal } from '../../../lib/format'
+import type { FleetView, ManifestReceipt, Refusal } from '../../../lib/rpc'
+import { useLocale, useT } from '../../../lib/i18n'
 
-// THE PARTS BOTH OF TRADE'S FACES STAND ON (owner row 406, Leg 1 "Trade in one visit"; docs/design/ux-convenience-2026-12-07/PLAN.md):
-// the Buy | Sell switch, her hold as it will stand after the press, and a line of the one bill.
+// THE PARTS BOTH OF TRADE'S FACES STAND ON (owner row 406, Leg 1 "Trade in one visit"; UX plan 2026-12-15, slice B5): the Buy | Sell
+// switch, and the one bill line (her hold as it will stand after the press, the money, the press).
 
 export type TradeFace = 'buy' | 'sell'
+
+type Marks = { 'data-testid'?: string } & Record<`data-${string}`, string | number | boolean | undefined>
 
 /** BUY | SELL: the tab's two faces. A press only changes the face; the city in hand stays. */
 export function FaceTabs({ face, onFace }: { face: TradeFace; onFace: (f: TradeFace) => void }) {
@@ -22,69 +24,102 @@ export function FaceTabs({ face, onFace }: { face: TradeFace; onFace: (f: TradeF
         onChange={onFace}
         segments={[
           { id: 'buy', label: t('desk.buy'), testid: 'trade-face-buy' },
-          { id: 'sell', label: t('desk.sell') },
+          { id: 'sell', label: t('desk.sell'), testid: 'trade-face-sell' },
         ]}
       />
     </div>
   )
 }
 
-/** HER HOLD AFTER THE PRESS: the tons aboard now, solid, and what the lines on the bill add or take, as the bar's wash. Both figures are
- *  served: what she carries (the fleet's own read) and what the lines move it by (the dry run's `hold.tuns_delta`). With no bill yet
- *  the bar is her hold as it is. */
-export function HoldAfter({ fleet, receipt, dim }: { fleet: FleetView; receipt: ManifestReceipt | null; dim: boolean }) {
-  const t = useT()
-  const used = fleetHoldUsed(fleet)
-  const total = fleetHoldTotal(fleet)
-  const delta = receipt?.hold.tuns_delta ?? 0
-  const after = Math.max(0, Math.min(total, Math.round(used + delta)))
-  const pct = (n: number) => (total > 0 ? (n / total) * 100 : 0)
+/** THE ONE BILL LINE: the figures and the one brass press on one line, under the faces, on both of them. IT IS ALWAYS AS HIGH, empty or
+ *  full, waiting or refused, so no press moves the goods under it. `word`: she cannot trade at the city in hand (at sea, or it is another
+ *  city's board), and the word stands where the press would. */
+export function BillBar({
+  label,
+  children,
+  refusal = null,
+  press,
+  word,
+  ...rest
+}: {
+  label: string
+  children: ReactNode
+  /** The server refused the whole press: its reason, in the figures' place. */
+  refusal?: Refusal | null
+  press?: ReactNode
+  word?: string
+} & Marks) {
+  const locale = useLocale()
   return (
-    <div className="flex min-w-0 flex-col gap-1" data-testid="trade-hold" data-after={after} data-total={total} data-now={Math.round(used)}>
-      <span className="flex items-baseline justify-between gap-2 text-t-caption text-ink-muted">
-        <span>{t('desk.holdAfter')}</span>
-        <b className={`text-t-label font-bold tabular-nums text-ink transition-opacity ${dim ? 'opacity-60' : ''}`} data-testid="trade-hold-figure">
-          {t('desk.holdOf', { n: formatInt(after), total: formatTons(total) })}
-        </b>
-      </span>
-      <Bar pct={pct(used)} pending={pct(after) - pct(used)} label={t('desk.holdRoom')} />
-    </div>
+    <Paper label={label} className="h-14 flex-row! items-center gap-3! px-3! py-2!" {...rest}>
+      {refusal ? (
+        <p role="status" className="line-clamp-2 min-w-0 flex-1 text-t-caption text-danger" title={refusal.sentence} data-testid="bill-refusal" data-code={refusal.code}>
+          {refusalWords(locale, refusal.code, refusal.figures, refusal.sentence) || refusal.sentence}
+        </p>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-4 max-[374px]:gap-3">{children}</div>
+      )}
+      {press ?? (
+        <span className="shrink-0 text-t-label font-semibold text-ink-muted" data-testid="trade-prices-only">
+          {word}
+        </span>
+      )}
+    </Paper>
   )
 }
 
-/** ONE LINE OF THE BILL: its word and its figure. The line always stands and is always as high (its place is held, so the press under
- *  the bill never moves); a figure not served yet is a pulse of its own size, never a dash. */
-export function BillLine({
+/** ONE FIGURE OF THE BILL LINE: its word over it. A figure not served yet is a pulse of its own size, never a dash. */
+export function BillCell({
   label,
   value,
   tone = 'ink',
-  total = false,
   waiting = false,
   dim = false,
+  className = '',
   ...rest
 }: {
-  label: ReactNode
-  /** The figure, written; null: none to show (the line keeps its place). */
+  label: string
+  /** The figure, written; null: none to show (the cell keeps its place). */
   value: string | null
   tone?: 'ink' | 'success' | 'danger'
-  /** The bill's last line: heavier, under a rule. */
-  total?: boolean
   waiting?: boolean
   dim?: boolean
-} & { 'data-testid'?: string }) {
+  className?: string
+} & Marks) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 ${total ? 'h-9 border-t border-paper-ink/25 pt-2' : 'h-6'}`} {...rest}>
-      <span className={total ? 'text-t-label font-semibold text-ink' : 'text-t-label text-ink-muted'}>{label}</span>
+    <span className={`flex shrink-0 flex-col whitespace-nowrap ${className}`} {...rest}>
+      <span className="text-t-caption leading-4 text-ink-muted">{label}</span>
       {waiting ? (
-        <Skeleton className="h-4 w-16" />
+        <Skeleton className="my-1 h-4 w-12" />
       ) : (
         <b
-          className={`tabular-nums transition-opacity ${total ? 'text-t-body' : 'text-t-label'} font-bold ${tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : 'text-ink'} ${dim ? 'opacity-60' : ''}`}
+          className={`text-t-body leading-6 font-bold tabular-nums transition-opacity ${tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : 'text-ink'} ${dim ? 'opacity-60' : ''}`}
           data-figure=""
         >
           {value ?? ' '}
         </b>
       )}
-    </div>
+    </span>
+  )
+}
+
+/** HER HOLD AFTER THE PRESS, in tons. Both figures are served: what she carries (the fleet's own read) and what the lines on the bill move
+ *  it by (the dry run's `hold.tuns_delta`). With no bill yet it is her hold as it is. */
+export function HoldCell({ fleet, receipt = null, dim = false, className }: { fleet: FleetView; receipt?: ManifestReceipt | null; dim?: boolean; className?: string }) {
+  const t = useT()
+  const total = fleetHoldTotal(fleet)
+  const used = fleetHoldUsed(fleet)
+  const after = Math.max(0, Math.min(total, Math.round(used + (receipt?.hold.tuns_delta ?? 0))))
+  return (
+    <BillCell
+      label={t('desk.holdAfter')}
+      value={formatOfTotal(after, total)}
+      dim={dim}
+      className={className}
+      data-testid="trade-hold"
+      data-after={after}
+      data-total={total}
+      data-now={Math.round(used)}
+    />
   )
 }

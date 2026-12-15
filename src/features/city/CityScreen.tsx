@@ -1,4 +1,5 @@
 import { AwayCard } from '../../app/AwayCard'
+import { RewardStrip } from '../../app/RewardStrip'
 import { JobLine } from '../../app/JobLine'
 import { NeedsWatch } from '../../app/NeedsWatch'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -112,6 +113,8 @@ export function CityScreen({ founding }: { founding: ReactNode }) {
             <AwayCard />
             <NeedsWatch />
             <JobLine />
+            {/* what was just earned, in the top bar (a starter step's coins may be earned here: the Inn, the Yard) */}
+            <RewardStrip />
           </>
         }
       >

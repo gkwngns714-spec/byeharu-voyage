@@ -8,6 +8,9 @@ import { useT } from '../../../lib/i18n'
 
 /** How many harbours the chips name while the fog is dark — a short row, not a directory. */
 const CHIPS = 8
+/** ON A PHONE five, in or out of the light: two rows of chips at 390 px, so the first good stands over the middle of the glass (UX plan
+ *  2026-12-15, slice B5). The rest are a press away on the Map and in a good's Prices. */
+const PHONE_CHIPS = 5
 
 /** THE HARBOUR CHIPS (2026-12-03, the port renewal: "harbour chips wrap"). Where she lies (under way: the city she is bound for) wears the
  *  anchor, then the harbours nearest it; they WRAP, never scroll sideways, and a long name is whole.
@@ -18,19 +21,22 @@ const CHIPS = 8
  *
  *  A PRESS MOVES NO CHIP (2026-11-11): the order is a fact of HER PLACE alone, and the city in hand is only lit. A city in hand that is
  *  not one of the nearest (a cargo place's far city) takes the LAST chip, so every other chip stays where it was. */
-export function CityChips({ fleet, home, city, onCity }: { fleet: string; home: string | null; city: string | null; onCity: (code: string) => void }) {
+export function CityChips({ fleet, home, city, wide, onCity }: { fleet: string; home: string | null; city: string | null; wide: boolean; onCity: (code: string) => void }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const ports = useWorld((s) => s.snapshot?.ports)
   const sight = useFleetSight(fleet)
   const near = useMemo(() => {
     const harbours = (ports ?? []).filter((p) => p.kind !== 'SEA_PLACE')
-    if (sight) return litAround(sight.eye, sight.sightNm, harbours).map((p) => p.code)
+    if (sight) {
+      const lit = litAround(sight.eye, sight.sightNm, harbours).map((p) => p.code)
+      return wide ? lit : [...new Set([...(home ? [home] : []), ...lit])].slice(0, PHONE_CHIPS)
+    }
     const from = home ? (portByCode[home] ?? null) : null
     const sorted = from ? [...harbours].sort((a, b) => haversineNm(from, a) - haversineNm(from, b)).map((p) => p.code) : harbours.map((p) => p.code)
-    return [...new Set([...(home ? [home] : []), ...sorted])].slice(0, CHIPS)
-  }, [home, portByCode, ports, sight])
-  const chips = city && !near.includes(city) ? (sight ? [...near, city] : [...near.slice(0, CHIPS - 1), city]) : near
+    return [...new Set([...(home ? [home] : []), ...sorted])].slice(0, wide ? CHIPS : PHONE_CHIPS)
+  }, [home, portByCode, ports, sight, wide])
+  const chips = city && !near.includes(city) ? (sight && wide ? [...near, city] : [...near.slice(0, (wide ? CHIPS : PHONE_CHIPS) - 1), city]) : near
   return (
     <div role="group" aria-label={t('desk.cityChips')} className="flex flex-wrap gap-2" data-testid="city-chips" data-lit={sight ? sight.sightNm : undefined}>
       {chips.map((c) => (

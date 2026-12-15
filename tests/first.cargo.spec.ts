@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { sailAndSell } from './deskMap.fixture'
 
 // ═════════════════════════════════════════════════════════════════════════════════════
 // HER FIRST CARGO (migration 0569; the gameplay plan of 2026-12-07, "First cargo, not a quest")
@@ -39,7 +40,7 @@ for (const glass of [
   test.describe(`her first cargo at ${glass.width}×${glass.height}`, () => {
     test.use({ viewport: glass, locale: 'en-US' })
 
-    test('lit: her hold has the good, Trade opens on its sale, and one press sells it at a profit', async ({ page, request, baseURL }, info) => {
+    test('lit: her hold has the good, Trade opens on her hold, and sent where the quest line says it sells at a profit', async ({ page, request, baseURL }, info) => {
       test.setTimeout(LANDING_TEST_TIMEOUT_MS)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await serveWorldImage(page, await lit())
@@ -51,39 +52,30 @@ for (const glass of [
       const paid = START - (await purse(page))
       expect(paid, 'the first cargo costs at most half her purse').toBeLessThanOrEqual(START / 2)
 
-      // Trade opens on the good's sale: the Sell face, another city in hand, that good's bill, its one press
+      // Trade opens on her hold, where she lies (UX plan 2026-12-15, slice B5: Sell with cargo); the sale it opened on until then, in another
+      // city, is an answer (`answers`), and the way there is the one Send
       const face = page.getByTestId('desk-trade')
       const board = face.getByTestId('trade-board')
       await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', 'sell', { timeout: 120_000 })
-      await expect(board).not.toHaveAttribute('data-city', 'LIS', { timeout: 60_000 })
-      await expect(board).toHaveAttribute('data-docked', 'false')
-      const city = (await board.getAttribute('data-city')) ?? ''
-      // one voice: the quest line's step is the sail step, and it names the city Trade opened on
+      await expect(board).toHaveAttribute('data-city', 'LIS')
+      await expect(board).toHaveAttribute('data-docked', 'true')
+      const line = page.getByTestId('sell-line')
+      await expect(line).toHaveCount(1, { timeout: 60_000 })
+      const code = (await line.getAttribute('data-good'))!
+      expect(Number(await line.getAttribute('data-units'))).toBeGreaterThan(0)
+      // one voice: the quest line's step is the sail step, and it names the city her cargo sells at
       const quest = page.getByTestId('quest-title')
       await expect(page.getByTestId('quest-count')).toHaveText('Quest 2/9', { timeout: 60_000 })
       await expect(quest).toHaveText(/^Sail your first cargo to \S/)
-      await expect(quest).toHaveAttribute('data-city', city)
-      const bill = page.getByTestId('good-detail')
-      await expect(bill).toBeVisible({ timeout: 60_000 })
-      await expect(bill).toHaveAttribute('data-side', 'sell')
-      await expect(bill).toHaveAttribute('data-city', city)
-      const code = (await bill.getAttribute('data-good')) ?? ''
-      expect(code).not.toBe('')
-      // the good is aboard (her hold is the Sell face's rows)
-      const row = face.locator(`[data-testid="trade-good"][data-good="${code}"]`)
-      expect(Number(await row.getAttribute('data-units'))).toBeGreaterThan(0)
-      const act = page.getByTestId('trade-act')
-      await expect(act).toHaveAttribute('data-act', 'sail-sell')
-      await expect(act).toHaveText('Sail & sell', { timeout: 60_000 })
-      await expect(act).toBeEnabled()
+      const city = (await quest.getAttribute('data-city')) ?? ''
+      expect(city).not.toBe('')
+      expect(city).not.toBe('LIS')
       await expect(page.locator('body')).not.toContainText('E_')
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-      await page.screenshot({ path: info.outputPath('1-opens-on-sale.png') })
+      await page.screenshot({ path: info.outputPath('1-opens-on-hold.png') })
 
-      // one press sends her; she lands and sells it; her purse ends above her start
-      const toast = page.getByTestId('trade-toast').filter({ hasText: /^Sailing to/ }).waitFor({ state: 'visible', timeout: 60_000 })
-      await act.click()
-      await toast
+      // sent there; she lands and sells it; her purse ends above her start
+      await sailAndSell(page, code, city)
       await arrivalCard(page, `her first cargo at ${glass.width}×${glass.height}`)
       await expect(page.getByTestId('arrival-sale').first()).toContainText(/^Sold \d/)
       await page.screenshot({ path: info.outputPath('2-sold.png') })
@@ -92,7 +84,7 @@ for (const glass of [
       await expect(quest).toHaveText('Read the prices', { timeout: 60_000 })
       console.log(`first cargo: ${code} for ${paid}, sold at ${city}: purse ${await purse(page)}`)
 
-      // once: a reload does not hand Trade a sale again (her hold is empty, and the device has opened on it): the city in hand is hers
+      // a reload opens on Buy (her hold is empty), in the city she lies in
       await page.goto('command')
       await ready(page)
       await expect(page.getByTestId('desk-trade').getByTestId('trade-board')).toHaveAttribute('data-docked', 'true', { timeout: 60_000 })

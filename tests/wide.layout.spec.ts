@@ -22,6 +22,7 @@ import {
   trayDockPageClass,
 } from '../src/components/ui/screenLayout'
 import { reachable, ready, openMore } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 /** A readable row, in rem: the gulf between a name and its price stays shut. A law of the desk's panes, not a layout constant. */
 const ROW_MAX_REM = 48
@@ -176,6 +177,7 @@ test.describe('wide glass', () => {
     request,
     baseURL,
   }) => {
+    hiddenAtLaunch('jobs')  // Trade's whole More fold, the route row in it, is hidden at launch (UX plan s.7 Trade)
     test.setTimeout(420_000)
     test.skip(
       !(await reachable(request, baseURL ?? '')),

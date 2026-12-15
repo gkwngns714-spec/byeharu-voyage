@@ -251,9 +251,7 @@ test('the desk puts complete priced goods above the fold, per K.1 — Trade', as
   // The floor was the measured four. 2026-11-11 (remaster S6): the goal card (command/GoalCard.tsx, one 44-px control, the game's
   // one stated goal) stands on this face and takes the second row, so the floor is the two that stand whole beside the card.
   // (The Office's City › Trade board, measured here until 2026-12-05, went with the Office.)
-  // 2026-12-03 (the port renewal, b-port.md): Trade opens on the market's picture, the harbour chips and the BEST good unfolded into its
-  // bill (the mock's phone artboard): the first good stands whole above the fold with its price, and its bill opens under it. The floor
-  // is that one good (two stood above the fold as cards with no bill open); every good above the fold carries its price.
+  // 2026-12-15 (UX plan, slice B5): short rows under a fixed bill line; the floor is three whole goods, each with its price.
   await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 60_000 })
   const buy = await page.evaluate(() => {
     const nav = document.querySelector('nav')
@@ -263,7 +261,7 @@ test('the desk puts complete priced goods above the fold, per K.1 — Trade', as
     return { complete: above.length, priced: above.filter((r) => /\d/.test(r.querySelector('b + span')?.textContent ?? '')).length }
   })
   console.log(`TRADE fold @${PHONE.width}px: ${JSON.stringify(buy)}`)
-  expect(buy.complete, 'no good whole above the fold on Trade').toBeGreaterThanOrEqual(1)
+  expect(buy.complete, 'no good whole above the fold on Trade').toBeGreaterThanOrEqual(3)
   expect(buy.priced, 'a good above the fold on Trade carries no price').toBe(buy.complete)
 })
 
@@ -502,6 +500,7 @@ test(`COMMAND: the route row opens the route page, the queue below it may not mo
   request,
   baseURL,
 }) => {
+  hiddenAtLaunch('jobs')  // Trade's whole More fold, the route row in it, is hidden at launch (UX plan s.7 Trade)
   test.setTimeout(420_000)
   test.skip(
     !(await reachable(request, baseURL ?? '')),

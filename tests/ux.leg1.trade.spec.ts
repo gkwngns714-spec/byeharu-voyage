@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { reachable, ready } from './appReady.fixture'
+import { closeGood, openGood, typeCount } from './deskMap.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -9,12 +10,12 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // Trade has two faces, on a phone (390×844) and a desk (1440×900):
 //   B1  BUY: every good says its price as a share of its usual price, coloured; the cheap ones first, under "Good buys" when there are any.
 //   B2  BUY IS A BASKET: Add on two goods, a count each; the hold bar previews the purchase; one bill; ONE press buys both.
-//   B3  NOTHING MOVES ABOVE THE GOOD PRESSED: the basket's head is as high empty as full.
-//   S1  SELL OPENS ON THE HOLD: every good ticked at all of it, one bill (profit or loss, tax, what she gets), "Sell all" at the head.
+//   B3  NOTHING MOVES: the bill line is as high empty as full (UX plan 2026-12-15, slice B5; tests/trade.layout.spec.ts (8) measures every press).
+//   S1  SELL OPENS ON THE HOLD: every good ticked at all of it, one bill line (profit or loss, what she gets), "Sell all" on it.
 //   S2  A LINE THAT CANNOT SELL STAYS WITH ITS REASON, the rest go through (a good over the day's allowance, put aboard by the world's patch);
 //       the reason carries its fix: one press sets the line to what the city still takes.
 //   S3  AFTER A SALE: on Sell while cargo is left; on Buy once the hold is empty.
-//   S4  A GOOD HELD BACK: unticked, it is not sold; the press then names the count ("Sell 1 good").
+//   S4  A GOOD HELD BACK: unticked, it is not sold; the press then says "Sell".
 // Nothing here compares a price with a number: only words, boxes, order, and a figure with itself.
 // The pictures of each face are written to SHOTS (the owner looks at them; not compared).
 
@@ -83,18 +84,14 @@ const toFace = async (page: Page, face: 'Buy' | 'Sell') => {
   await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', face.toLowerCase())
 }
 
-/** Add a good to the basket and set its count; the basket's bill is then waited for. */
+/** Add a good to the basket and set its count in its tray. */
 async function addToBasket(page: Page, code: string, n: number): Promise<void> {
   const add = page.locator(`[data-testid="basket-add"][data-good="${code}"]`)
-  await add.evaluate((e) => e.scrollIntoView({ block: 'center' }))
   await add.click()
-  const line = page.locator(`[data-testid="basket-line"][data-good="${code}"]`)
-  const figure = line.getByTestId('stepper-figure')
-  await expect(figure, `${code}: its count did not open`).toBeVisible({ timeout: 60_000 })
-  await figure.click()
-  await figure.fill(String(n))
-  await figure.press('Enter')
-  await expect(line).toHaveAttribute('data-qty', String(n))
+  await openGood(page.getByTestId('desk-trade'), code)
+  await typeCount(page, n)
+  await expect(add).toHaveAttribute('data-qty', String(n))
+  await closeGood(page)
 }
 
 for (const size of SIZES) {
@@ -122,38 +119,38 @@ for (const size of SIZES) {
       const headings = await face.getByTestId('trade-goods').locator('h3').allInnerTexts()
       expect(headings, 'the groups of the Buy face').toEqual(cheap > 0 && cheap < shares.length ? ['Good buys', 'Other goods'] : cheap > 0 ? ['Good buys'] : [])
 
-      // B2 / B3: on a phone the basket's head stands empty over the goods (on the desk an empty basket draws nothing: the bill keeps its
-      // place); two goods added; nothing above the goods moved
+      // B2 / B3: the bill line stands empty over the goods, its press dead; two goods added; nothing moved
       const basket = page.getByTestId('basket')
       const go = page.getByTestId('basket-go')
       const hold = page.getByTestId('trade-hold')
-      if (phone) {
-        await expect(go).toBeDisabled()
-        await expect(go).toHaveText('Buy 0 goods')
-        expect(Number(await hold.getAttribute('data-after'))).toBe(Number(await hold.getAttribute('data-now')))
-      } else {
-        await expect(basket).toHaveCount(0)
-      }
+      await expect(go).toBeDisabled()
+      await expect(go).toHaveText('Buy')
+      expect(Number(await hold.getAttribute('data-after'))).toBe(Number(await hold.getAttribute('data-now')))
       const codes = (await goods.evaluateAll((es) => es.map((e) => e.getAttribute('data-good') ?? ''))).slice(0, 2)
-      const goAt = phone ? (await go.boundingBox())! : null
+      const goAt = (await go.boundingBox())!
       const firstAt = (await goods.first().boundingBox())!
       await addToBasket(page, codes[0], 3)
       await addToBasket(page, codes[1], 2)
       await page.locator('[data-testid="desk-trade"]').evaluate((e) => (e.scrollTop = 0))
       await page.evaluate(() => window.scrollTo(0, 0))
-      if (goAt) expect((await go.boundingBox())!.y, 'the Buy press moved when goods were added').toBeCloseTo(goAt.y, 0)
+      expect((await go.boundingBox())!.y, 'the Buy press moved when goods were added').toBeCloseTo(goAt.y, 0)
       expect((await goods.first().boundingBox())!.y, 'the first good moved when goods were added').toBeCloseTo(firstAt.y, 0)
       const now = Number(await hold.getAttribute('data-now'))
       await expect(basket).toHaveAttribute('data-lines', '2')
       await expect(basket).not.toHaveAttribute('data-pending', 'true', { timeout: 60_000 })
-      await expect(go).toHaveText('Buy 2 goods')
       await expect(go).toBeEnabled({ timeout: 60_000 })
       // the hold bar previews the purchase; the cost is a figure, and is the two lines' own
       await expect.poll(async () => Number(await hold.getAttribute('data-after')), { message: 'the hold bar does not preview the purchase' }).toBeGreaterThan(now)
       const cost = num(await page.getByTestId('basket-cost').locator('[data-figure]').innerText())
       expect(cost).toBeGreaterThan(0)
-      const lineCosts = await page.getByTestId('basket-line-cost').allInnerTexts()
-      expect(lineCosts.map(num).reduce((a, b) => a + b, 0), 'the lines do not add up to the cost').toBeCloseTo(cost, 0)
+      const lineCosts: number[] = []
+      for (const c of codes) {
+        const tray = await openGood(face, c)
+        await expect(tray.getByTestId('basket-line-cost')).toHaveText(/\d/, { timeout: 60_000 })
+        lineCosts.push(num(await tray.getByTestId('basket-line-cost').innerText()))
+        await closeGood(page)
+      }
+      expect(lineCosts.reduce((a, b) => a + b, 0), 'the lines do not add up to the cost').toBeCloseTo(cost, 0)
       if (phone) {
         const nav = (await page.getByTestId('nav-bar').boundingBox())!
         const at = (await go.boundingBox())!
@@ -169,12 +166,8 @@ for (const size of SIZES) {
       await expect(face.locator(`[data-testid="trade-good"][data-good="${codes[0]}"]`)).toHaveAttribute('data-units', '3', { timeout: 60_000 })
       await expect(face.locator(`[data-testid="trade-good"][data-good="${codes[1]}"]`)).toHaveAttribute('data-units', '2', { timeout: 60_000 })
       // what was bought has left the basket
-      if (phone) {
-        await expect(basket).toHaveAttribute('data-goods', '0')
-        await expect(go).toHaveText('Buy 0 goods')
-      } else {
-        await expect(basket).toHaveCount(0)
-      }
+      await expect(basket).toHaveAttribute('data-goods', '0')
+      await expect(go).toBeDisabled()
 
       // S1: Sell opens on the hold, every good ticked at all of it; one bill; "Sell all" at the head
       await toFace(page, 'Sell')
@@ -185,16 +178,13 @@ for (const size of SIZES) {
       await expect(sell).toHaveText('Sell all')
       await expect(sell).toBeEnabled({ timeout: 60_000 })
       await expect(page.getByTestId('sell-bill-total').locator('[data-figure]')).toHaveText(/\d/)
-      await expect(page.getByTestId('sell-bill-tax').locator('[data-figure]')).toHaveText(/\d/)
       await expect(page.getByTestId('sell-bill-profit').locator('[data-figure]')).toHaveText(/\d/)
-      // the bill's profit is the trip's one profit (the sold lines' own `trip_net`, 0564), with what it has paid beside it
-      await expect(page.getByTestId('sell-bill-wages').locator('[data-figure]')).toHaveText(/\d/)
-      await expect(page.getByTestId('sell-bill-dock').locator('[data-figure]')).toHaveText(/\d/)
+      // the bill's profit is the trip's one profit (the sold lines' own `trip_net`, 0564)
       const each = await page.getByTestId('sell-line-profit').evaluateAll((es) => es.map((e) => Number(e.getAttribute('data-profit'))))
       expect(each.length, 'a sold line has no profit of its own').toBe(2)
       expect(Number(await page.getByTestId('sell-bill').getAttribute('data-profit')), "the bill's profit is not its lines'").toBe(each[0] + each[1])
       await expect(page.getByTestId('sell-line-paid').first()).toHaveText(/paid \d/)
-      expect((await sell.boundingBox())!.y, '"Sell all" is not above the hold\'s lines').toBeLessThan(phone ? (await lines.first().boundingBox())!.y : 9e9)
+      expect((await sell.boundingBox())!.y, '"Sell all" is not above the hold\'s lines').toBeLessThan((await lines.first().boundingBox())!.y)
       if (phone) {
         const nav = (await page.getByTestId('nav-bar').boundingBox())!
         const at = (await sell.boundingBox())!
@@ -204,10 +194,10 @@ for (const size of SIZES) {
       await noSideways(page)
       await page.screenshot({ path: `${SHOTS}/sell-hold-${tag}.png` })
 
-      // S4: one good held back; the press names the count, and the bill follows
+      // S4: one good held back; the press says "Sell", and the bill follows
       const total0 = await page.getByTestId('sell-bill-total').locator('[data-figure]').innerText()
       await lines.first().getByTestId('sell-tick').click()
-      await expect(sell).toHaveText('Sell 1 good')
+      await expect(sell).toHaveText('Sell')
       await expect(page.getByTestId('sell-bill')).not.toHaveAttribute('data-pending', 'true', { timeout: 60_000 })
       await expect(page.getByTestId('sell-bill-total').locator('[data-figure]'), 'the bill did not follow the tick').not.toHaveText(total0)
       await page.screenshot({ path: `${SHOTS}/sell-held-back-${tag}.png` })
@@ -244,7 +234,6 @@ for (const size of SIZES) {
       const code = (await goods.first().getAttribute('data-good'))!
       await addToBasket(page, code, 2)
       const go = page.getByTestId('basket-go')
-      await expect(go).toHaveText('Buy 1 good')
       await expect(go).toBeEnabled({ timeout: 60_000 })
       await go.click()
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 2 /, { timeout: 60_000 })
@@ -278,7 +267,7 @@ for (const size of SIZES) {
       await fix.click()
       await expect(capped).toHaveAttribute('data-qty', '2')
       await expect(capped).not.toHaveAttribute('data-refused', /./, { timeout: 60_000 })
-      await expect(sell).toHaveText('Sell 1 good')
+      await expect(sell).toHaveText('Sell')
       await expect(sell).toBeEnabled({ timeout: 60_000 })
       await sell.click()
       await expect(page.getByTestId('trade-toast')).toContainText(/^Sold 2 /, { timeout: 60_000 })

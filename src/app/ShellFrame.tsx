@@ -9,6 +9,7 @@ import { NavBar } from './NavBar'
 import { useQuestInBar } from './questPlace'
 import { useQuestLine } from './questLine'
 import { TopBar } from './TopBar'
+import { useStarterPay } from './useStarterPay'
 
 // THE SHELL'S FRAME — the one spelling of "status strip, page, nav" (2026-11-11, the remaster's S9).
 //
@@ -56,6 +57,7 @@ export function ShellFrame({
   const questInBar = useQuestInBar()
   const said = useQuestLine()
   const quest = nav ? said : null
+  useStarterPay(nav)
   return (
     <BarPlaceContext.Provider value={place}>
     <div className={`bv-sea text-ink ${shellFrameClass(quest !== null && !questInBar)}`} {...rest}>

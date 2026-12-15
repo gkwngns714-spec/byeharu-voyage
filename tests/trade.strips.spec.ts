@@ -4,9 +4,10 @@ import { stripOrder } from '../src/features/command/buysell/stripOrder'
 import { ready, reachable, settled } from './appReady.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
 
-// THE TRADE DESK'S STATUS STRIPS (owner 2026-12-14): at most TWO status lines, on the phone and in the laptop's left column alike:
-// the prices' clock (it says what it counts to) and ONE strip she can act on. Everything else is behind the one "More" row, and
-// pressing it moves nothing above it (the press law). One priority function (buysell/stripOrder.ts) decides which strip stands.
+// THE TRADE DESK'S STATUS STRIPS (owner 2026-12-14; UX plan 2026-12-15, slice B5): at most ONE line she can act on under the goods, and
+// everything else behind the one "More" row; pressing it moves nothing above it (the press law). One priority function
+// (buysell/stripOrder.ts) decides which strip stands. At launch the week's news is the only strip left, and More is not drawn while every
+// part in it is hidden. The prices' countdown left Trade: the clock is the top bar's.
 
 test('the priority: an event first, then the first voyage, then the goal; the rest go behind More', () => {
   const of = (event: boolean, voyage: boolean, news = false, goal = true) => stripOrder({ event, news, voyage, goal })
@@ -28,8 +29,8 @@ const SIZES = [
 const STRIPS = '[data-testid="goal-card"], [data-testid="first-voyage"], [data-testid="world-events"]'
 
 for (const size of SIZES) {
-  test(`Trade at ${size.width}×${size.height}: one strip, the prices' clock with its word, and a More row that moves nothing`, async ({ page, request, baseURL }) => {
-    hiddenAtLaunch('levels', 'events')  // the levels read and the goal card are hidden at launch (UX plan s.7: levels); world events are hidden at launch (UX plan s.7: events)
+  test(`Trade at ${size.width}×${size.height}: one strip, and a More row that moves nothing`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('levels', 'events', 'jobs')  // the goal card (levels), the world events and the whole More fold (jobs) are hidden at launch (UX plan s.7 Trade)
     test.setTimeout(240_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await page.setViewportSize(size)
@@ -38,8 +39,6 @@ for (const size of SIZES) {
     const foot = page.getByTestId('trade-foot')
     await expect(foot).toBeVisible({ timeout: 120_000 })
     await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
-    // the clock says what it counts to
-    await expect(page.getByTestId('prices-clock').first()).toContainText(/^New prices in/)
     // folded: one strip stands at most (the goal card and the first voyage are hidden with the levels), nothing of Orders, Route or the bars
     const guides = shown('levels')
     if (guides) await expect(foot.locator(STRIPS)).toHaveCount(1)
@@ -67,5 +66,19 @@ for (const size of SIZES) {
     await expect(page.getByTestId('goal-card')).toHaveCount(guides ? 1 : 0)
     if (size.width >= 1024) await expect(page.getByTestId('trade-meter-hold')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page scrolls sideways').toBe(true)
+  })
+}
+
+for (const size of SIZES) {
+  test(`at launch, Trade at ${size.width}×${size.height}: no countdown, no sort chips, no More, no guide line`, async ({ page, request, baseURL }) => {
+    test.skip(shown('levels') || shown('events') || shown('jobs') || shown('answers') || shown('insurance') || shown('skills'), 'a part of it is shown again')
+    test.setTimeout(240_000)
+    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+    await page.setViewportSize(size)
+    await page.goto('command')
+    await ready(page)
+    await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
+    await page.waitForTimeout(2_000)
+    for (const id of ['prices-clock', 'trade-sort', 'command-queue', 'goal-card', 'first-voyage', 'world-events', 'trade-good-sale', 'trade-act', 'good-detail']) await expect(page.getByTestId(id), id).toHaveCount(0)
   })
 }

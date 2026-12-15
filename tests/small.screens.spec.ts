@@ -180,17 +180,6 @@ for (const locale of LOCALES) {
           }),
         )
         expect(faults, `${locale} @${glass.width}: a good's head is out of step`).toEqual([])
-
-        if (glass.width < 1024) return
-        // (4) the wide desk's right column: the bill from arrival, one bill whichever crate is pressed; the ship once, in the Orders fold
-        const right = page.getByTestId('desk-pane-ticket')
-        await expect(right.getByTestId('good-detail'), 'the right column is empty on arrival').toBeVisible({ timeout: 60_000 })
-        await page.locator('[data-testid="trade-good"][data-buy]:not([data-on])').first().click()
-        await expect(page.getByTestId('good-detail')).toHaveCount(1)
-        await expect(right.getByTestId('good-detail')).toBeVisible()
-        await page.getByTestId('command-queue').click()
-        await expect(page.getByTestId('command-queue-page')).toBeVisible()
-        await expect(page.getByTestId('buy-ship'), 'two ship blocks on one screen').toHaveCount(1)
       })
     })
   }
@@ -208,12 +197,6 @@ for (const locale of LOCALES) {
         hiddenAtLaunch('answers')  // the crate's best-sale line is an answer, hidden at launch (UX plan s.6)
         await open(page, 'command')
         await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
-        const right = page.getByTestId('desk-pane-ticket')
-        await expect(right.getByTestId('good-detail')).toBeVisible({ timeout: 60_000 })
-        // the bill prints no "No cargo." and no cargo rows
-        await expect(right.getByTestId('buy-ship-cargo')).toHaveCount(0)
-        await expect(right.getByText('No cargo.', { exact: true })).toHaveCount(0)
-
         // PLANTED, so the proof does not depend on which sale the world shows: one that fits, and the worst
         const names = Object.keys(KO_PORTS)
         const pool = locale === 'ko-KR' ? names.map((n) => KO_PORTS[n]) : names
@@ -233,7 +216,7 @@ for (const locale of LOCALES) {
           }, [city, profit, time] as const)
         const columns = () =>
           page.evaluate(() =>
-            ['desk-pane-list', 'trade-board', 'desk-pane-ticket'].map((id) => {
+            ['desk-pane-list', 'trade-board'].map((id) => {
               const e = document.querySelector(`[data-testid="${id}"]`) as HTMLElement
               const scrollers = [e, ...e.querySelectorAll('*')].filter(
                 (x) => x instanceof HTMLElement && /(auto|scroll)/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 1,
