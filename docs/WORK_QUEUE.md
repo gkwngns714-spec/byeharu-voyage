@@ -1,6 +1,30 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
-## HAND-OFF 2026-12-14 (PC shut down by owner; all agents stopped)
+## HAND-OFF 2026-12-15 ~19:40 KST (PC shut down by the owner; all agents stopped)
+**Setup or resume on another PC: `docs/NEW_COMPUTER.md`, "Resume from 2026-12-15".** Live: prod head 0581, client 63425f1 (UX B1, B2, B3). Next migration 0582. No deploy is half done. All unfinished work is on origin. Go in this order:
+
+1. **B8 Fleets and Cargo: PR #1012, branch `ux-b8-fleets`, head 3fb230a9. NOT merged.** Its checks were still running at shutdown.
+   - Read every acceptance shard. Shards 6 and 7 never finished on the earlier head. The one red so far (a duplicate name, `ALL`) is fixed in this head.
+   - `docs/dev-log/2026-12-15-fleets-and-cargo.md` is out of date: it still says in-place fold and `hq.at`. It is now the kit Tray and `useHomeCode()`.
+   - Look at the fleet tray and Cargo at 390 and 1440, and the New fleet row at both. The earlier shots are from before the tray.
+   - Check: with the Land dark no home is named, so no empty home Storage is listed and the quest step "Store goods" has nothing to ring. Find out what production serves before merging.
+   - Then squash-merge without `--auto`.
+2. **B4 close the other send doors: branch `ux-b4-doors`, 4a26d501, WIP, UNVERIFIED, no PR.** All doors are coded (they ask `shown('jobs')` or call `openSend`). The builder read production: 0 rows in `fleet_jobs`, and every standing route belongs to an NPC company, so hiding Assign strands no real player.
+   - Never run: the new checks in `launch.hidden` and `verbHomes`, and the `names.whole` floor.
+   - May still drive hidden doors: `ux.leg5.needs` (:286), `passive.settings(.drive)`, `refusal.drive`, `route.stopface`, `starter.fleet`.
+   - Unexplained red: `hq.myRoute.spec.ts:143` (the Map view drifts slightly after a stop is added at 390). It touches the live One Send: diagnose it.
+   - Then screenshots at both sizes, rebase, PR, all checks, merge.
+3. **B5 Trade + starter coins: branch `ux-b5-trade`, 90904ee9, WIP, UNVERIFIED, no PR.** Every line of the plan's Trade table is coded.
+   - Never run: `tests/starter.pay.spec.ts` (coins paid by `src/app/useStarterPay.ts`), `trade.strips`, `ux.prices`, `ux.leg6.find`.
+   - Not yet checked: `trade.tab`, `consistency`, `desk.fleetpicker`, `ux.leg2.cargo`, `quests.bar`, `launch.hidden`, `reputation`, `arrival.card`, `arrival.reward`, `report.log`, `levels.tiles`, `hq.*`, `drive.market`, `city.goodTrades`.
+   - To do: the arrival case in `trade.home`, eslint, the dev-log, rebase after B8 and B4, PR, all checks, merge.
+4. **Sail must keep the old orders when the new route is refused** (`useRouteBuilder.ts` `replace`): see the B3 entry below. After B4.
+5. **B6 HQ is the week + B7 one score, one clock** (after B4), by PLAN.md section 11. All of B1-B8 must be live before launch, Tue 22 Dec 2026.
+6. **A1 the week on the server** (one migration) must be live before Mon 28 Dec 00:00 KST. Then A2-A9.
+7. Known flake, cause unproven: `ux.leg6.find` K1/W1 (`trade-toast` after Enter). It failed once under load; 4 of 4 passed on main and on B8. The toast stays 3.2 s, which is the suspect.
+8. Two small security findings wait for the owner's word; do not act unasked: an attack refusal confirms that a ship id exists; the money feed shows other companies' names and amounts.
+
+## HAND-OFF 2026-12-14 (DONE, history)
 Live (2026-12-15): prod head 0581, client 63425f1. Open, in this order:
 1. DONE 2026-12-15 (#1006/#1007; main Acceptance green on 94d867ac, becbb8d and 65b2c2b). Was: main Acceptance red (7 specs: command.design:92, consistency:404, fold.reveal:149, layout:232, route.stopface:115, second.ship:187, trade.flow:180). WIP pushed on branch main-red-fix (6df4cbce, UNVERIFIED) - check it, finish, PR.
 2. DONE 2026-12-15 (0578 live, see below). PR #1004 (branch launch-fix, 0578): three read leaks from the security test (cmd.preview, world.warehouse aboard, voyage.position). CI was re-running after a probe fix. Deploy with ~/bin/bv-deploy.sh 1004 (renumber to prod head + 1).

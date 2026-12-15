@@ -38,25 +38,38 @@ Then set up Claude's memory as `claude-memory/SETUP.md` says.
 
 **Start Claude Code from the same folder every time.** The memory folder's name comes from the working folder. On the old PC that is `C:\Windows\System32` → `C--Windows-System32`. Either start from the same path, or clone the memory into the slug of the folder you use.
 
-## Resume from 2026-11-05
+## Resume from 2026-12-15
 
-The old PC was shut down on purpose, with nothing lost: everything is on GitHub. The game runs on Supabase and needs no PC. PRs on auto-merge finish without one.
+The old PC was shut down on purpose. The live game runs on Supabase and GitHub Pages and needs no PC. All unfinished work is on GitHub.
 
-On the next PC, in a Git Bash shell:
+**A new PC:** do "One-time setup" above first, then the memory as `claude-memory/SETUP.md` says. **A PC that has worked on this before:** start here.
+
+1. Update both repos and check the logins (Git Bash; use the folder where the game lies on that PC):
 
 ```bash
-cd ~/byeharu-voyage && git status -sb && git pull     # clone it first if it is a new PC (section above)
-cd ~/claude-memory 2>/dev/null && git pull            # or the memory repo at its project slug: SETUP.md
+cd ~/dev/byeharu-voyage 2>/dev/null || cd ~/byeharu-voyage
+git status -sb && git pull --ff-only && npm ci
 gh auth status
 npx --yes supabase@2.120.0 db query --linked "select max(version) from supabase_migrations.schema_migrations"
-bash ~/byeharu-voyage/scripts/ops/health.sh | tail -5
+gh pr checks 1012
 ```
 
-Expect head 20260818000314 or later. `supabase` is not a command on PATH: always `npx --yes supabase@2.120.0`. Run `~/bin/bv-deploy.sh` from a checkout on `main`, and if `~/bin` is missing copy it from `scripts/ops/`.
+Expect head 20260818000581 or later.
 
-Then tell Claude: **continue byeharu-voyage**. It reads the top of `docs/WORK_QUEUE.md` (the HAND-OFF block lists the exact order) and the memory note `byeharu-voyage-resume-2026-11-05.md`.
+2. Update Claude's memory: `git pull` in the memory folder (`SETUP.md` says where it is). On a PC whose memory folder is not a clone, pull `~/claude-memory` and copy the new files in. Check that `MEMORY.md` names `byeharu-voyage-resume-2026-12-15.md`.
+3. Start Claude Code in the usual folder and say: **continue byeharu-voyage**. It reads the top HAND-OFF block of `docs/WORK_QUEUE.md`, which lists the exact order.
+4. To pick up an unfinished branch, give it its own worktree (the branch is already on GitHub):
 
-If that PC's memory folder is not a git repo, the hooks exit silently and notes never sync: check `git -C <memory folder> status`. This happened on PC 디폴리스: its project memory was not a clone, and `~/claude-memory` lagged behind it.
+```bash
+git fetch origin
+git worktree add ~/dev/wt-ux-b4 ux-b4-doors      # also: ~/dev/wt-ux-b5 ux-b5-trade, ~/dev/wt-ux-b8 ux-b8-fleets
+```
+
+Then link or install `node_modules` there as `CLAUDE.md` says.
+
+**`bv-deploy.sh` expects the game at `~/dev/byeharu-voyage`.** If it lies elsewhere, change that path in your `~/bin` copy.
+
+**Before leaving a PC:** commit and push every branch (unfinished work as "WIP ... UNVERIFIED"), update the HAND-OFF block, push the memory repo, and check `git log --branches --not --remotes` for today's work.
 
 ## Resuming
 
