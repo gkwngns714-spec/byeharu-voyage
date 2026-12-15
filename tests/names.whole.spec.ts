@@ -421,7 +421,7 @@ for (const locale of LOCALES) {
 
         // THE CITY PAGE (its market chart names the good in hand) AND THE HQ's PRODUCTION
         await open('city')
-        for (const tile of ['hall', 'market', 'production', 'port', 'inn']) {
+        for (const tile of ['hall', 'market', 'production', 'port', 'inn'].filter((t) => t !== 'hall' || shown('townHall'))) {
           await page.getByTestId(`city-building-${tile}`).click()
           await page.waitForTimeout(400)
           if (tile === 'market') await expect(page.getByTestId('city-market-chart-good')).toBeVisible({ timeout: 120_000 })

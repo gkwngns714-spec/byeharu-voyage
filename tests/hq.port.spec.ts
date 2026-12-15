@@ -83,6 +83,8 @@ for (const glass of SIZES) {
     await expect.poll(() => page.evaluate(() => history.length === 0 || !(history.state as Record<string, unknown> | null)?.bvLayer)).toBe(true)
 
     // 3. the City hall: its Investors unfold in place (no drawer); Back closes them, then the hall, and HQ stays
+    // (the hall's door is hidden at launch: UX plan s.7, town hall)
+    if (shown('townHall')) {
     await page.getByTestId('city-building-hall').click()
     await expect(page.getByTestId('city-hall-panel')).toBeVisible()
     // the Investors, while the launch list shows investing (src/app/launchList.ts, owner row 410)
@@ -98,6 +100,7 @@ for (const glass of SIZES) {
     await page.goBack()
     await expect(page.getByTestId('hq-sheet-place')).toHaveCount(0)
     expect(new URL(page.url()).pathname).toMatch(/\/city$/)
+    }
   })
 
   test(`HQ @${glass.width}: an idle fleet's fold offers Plan week, and her berth pressed again closes it`, async ({ page, request, baseURL }) => {
