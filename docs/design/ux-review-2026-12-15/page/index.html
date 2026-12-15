@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voyage UX plan</title>
+<meta name="claude:search" content="The UX simplification plan for the trading game, written on 15 December 2026 after a full play-through and a code review. It shows what each of the five screens keeps and loses, how eleven ways to send a fleet become one Send on the map, and how four guides and five profit figures become one each. It ends with the build slices, marked before or after the 22 December launch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3e8cc; --surface: #eddfc0; --raised: #e6d5b0;
+    --ink: #2b2015; --muted: #5c4b35; --line: #b79f6e;
+    --brass: #a87a2c; --brass-fill: #c4933a; --on-brass: #1d1406;
+    --gain: #1c6a3f; --loss: #a3271c; --before: #8d7a5c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0a1220; --surface: #101b2b; --raised: #17263a;
+      --ink: #f1e8d2; --muted: #b8b09c; --line: rgba(226,180,92,.3);
+      --brass: #e2b45c; --brass-fill: #e2b45c; --on-brass: #1d1406;
+      --gain: #5fd39a; --loss: #f0655a; --before: #5d6b80;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0a1220; --surface: #101b2b; --raised: #17263a;
+    --ink: #f1e8d2; --muted: #b8b09c; --line: rgba(226,180,92,.3);
+    --brass: #e2b45c; --brass-fill: #e2b45c; --on-brass: #1d1406;
+    --gain: #5fd39a; --loss: #f0655a; --before: #5d6b80;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    font-size: 17px; line-height: 1.55; overflow-wrap: break-word;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1, h2, h3 { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 700; line-height: 1.15; margin: 0; }
+  h1 { font-size: clamp(36px, 7vw, 52px); }
+  h2 { font-size: clamp(32px, 4.6vw, 38px); margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+  h3 { font-size: 22px; margin-top: 8px; }
+  p { margin: 14px 0 0; }
+  .lead { font-size: 19px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  a { color: var(--brass); }
+  img { max-width: 100%; height: auto; display: block; }
+  ul { margin: 12px 0 0; padding-left: 22px; }
+  li { margin-top: 6px; }
+  .theme { float: right; font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 44px; cursor: pointer; margin-left: 12px; }
+
+  /* the opening pair and each finding: picture beside words */
+  .pair { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 28px; align-items: start; }
+  .pair > * { min-width: 0; }
+  @media (min-width: 660px) {
+    .pair { grid-template-columns: minmax(0, 290px) minmax(0, 1fr); gap: 32px; }
+    .pair.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+  figure { margin: 0; }
+  figure img { width: 100%; max-width: 300px; border: 1px solid var(--line); border-radius: 10px; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; max-width: 300px; }
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .shots > * { min-width: 0; }
+  .fix { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-top: 16px; }
+  .fix p:first-child { margin-top: 0; }
+  .word { font-weight: 700; }
+  .pill { display: inline-block; font-size: 14px; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .pill.go { background: var(--brass-fill); color: var(--on-brass); border-color: transparent; }
+
+  /* before → after bars */
+  .bars { margin-top: 20px; display: grid; gap: 18px; }
+  .bar-row { min-width: 0; }
+  .bar-name { font-weight: 600; }
+  .bar-line { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
+  .bar-line > * { min-width: 0; }
+  .bar-tag { flex: 0 0 52px; font-size: 14px; color: var(--muted); }
+  .bar-track { flex: 1 1 auto; height: 16px; }
+  .bar-fill { height: 16px; border-radius: 4px; min-width: 6px; background: var(--before); }
+  .bar-fill.after { background: var(--brass-fill); }
+  .bar-num { flex: 0 0 auto; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
+  .cols { display: grid; grid-template-columns: 1fr; gap: 8px 40px; }
+  .cols > * { min-width: 0; }
+  @media (min-width: 660px) { .cols { grid-template-columns: 1fr 1fr; } }
+
+  .scroll { overflow-x: auto; margin-top: 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--muted); font-size: 14px; }
+
+  .slice { display: flex; gap: 14px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .slice > * { min-width: 0; }
+  .slice-body { flex: 1 1 320px; }
+  .slice-name { font-weight: 700; }
+
+  /* the drawn mocks: always the game's night palette */
+  .phone { width: 100%; max-width: 300px; background: #0a1220; color: #f1e8d2; border: 1px solid rgba(226,180,92,.7); border-radius: 14px; overflow: hidden; font-size: 14px; line-height: 1.35; }
+  .phone .serif { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; font-weight: 700; }
+  .p-top { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px 4px; }
+  .p-top .serif { font-size: 18px; }
+  .p-quest { display: flex; justify-content: space-between; gap: 8px; padding: 4px 12px 10px; font-size: 13px; border-bottom: 1px solid rgba(226,180,92,.26); }
+  .p-quest b { color: #e2b45c; font-weight: 600; white-space: nowrap; }
+  .p-pic { height: 64px; background: linear-gradient(180deg, #2b2450 0%, #a8563f 62%, #17263a 63%, #0a1220 100%); }
+  .p-map { height: 150px; background: radial-gradient(circle at 42% 48%, #1f4470 0, #173456 34%, #101b2b 70%); position: relative; }
+  .p-dot { position: absolute; font-size: 13px; white-space: nowrap; }
+  .p-dot::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f1e8d2; margin-right: 4px; }
+  .p-dot.on::before { background: #e2b45c; box-shadow: 0 0 0 3px rgba(226,180,92,.35); }
+  .p-paper { margin: 10px; padding: 10px 12px; background: #eddfc0; color: #2b2015; border-radius: 3px; }
+  .p-paper .serif { font-size: 17px; }
+  .p-row { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid rgba(226,180,92,.26); }
+  .p-row > * { min-width: 0; }
+  .p-sub { color: #b8b09c; font-size: 13px; }
+  .p-gain { color: #5fd39a; font-weight: 700; }
+  .p-btn { border: 1px solid rgba(226,180,92,.7); color: #e2b45c; border-radius: 8px; padding: 6px 10px; font-weight: 600; white-space: nowrap; }
+  .p-brass { background: linear-gradient(180deg, #f6d990, #e2b45c); color: #1d1406; border: 0; box-shadow: 0 2px 0 #6b4c15; }
+  .p-nav { display: flex; justify-content: space-around; padding: 9px 4px; border-top: 1px solid rgba(226,180,92,.26); font-size: 13px; color: #b8b09c; }
+  .p-nav b { color: #e2b45c; font-weight: 600; }
+  .p-tray { background: #101b2b; border-top: 1px solid rgba(226,180,92,.7); }
+</style>
+</head>
+<body>
+<main>
+
+<button class="theme" id="theme" type="button">Light / dark</button>
+<h1>One loop, one Send, one score</h1>
+<p class="lead">The trading game becomes one loop on five quiet screens: read the prices, press Send, pick stops on the map, Sail, see what the week earned. HQ shows only the week. Trade shows only goods and prices. Every route is made in one tray on the Map. There is one guide, one score, one word per thing, and nothing tells the player the best route.</p>
+<p class="muted">UX simplification plan, 15 December 2026. Built on a full play-through (phone and desktop, 165 pictures) and a code review of the same build. Nothing here is built yet. Everything removed is hidden through the launch list, not deleted, unless it is a second copy of a living screen.</p>
+
+<div class="pair two">
+  <figure>
+    <img src="shots/16-arrival-hq.png" alt="HQ today: five building plates, a per-hour figure, a route card and a quest bar" width="390" height="844">
+    <figcaption>HQ today, first screen of 11 blocks. Five plates, a per-hour figure, and the route card pushed to the bottom.</figcaption>
+  </figure>
+  <div>
+    <div class="phone" role="img" aria-label="Drawn mock of the new HQ: week left, news, one row per fleet with Earned and Send, and a Last week row">
+      <div class="p-top"><span class="serif">Lisbon</span><span><b>44,261</b> · 5d 13h left</span></div>
+      <div class="p-quest"><span>Quest 5/9 · Plan two stops</span><b>Show me</b></div>
+      <div class="p-pic"></div>
+      <div class="p-paper">
+        <div class="serif">This week</div>
+        <div>Iron dear in Lisbon (+33%)</div>
+        <div>Plum cheap in Porto (−20%)</div>
+      </div>
+      <div class="p-row">
+        <div><div class="serif">Gaivota</div><div class="p-sub">At sea · Porto · 2m</div><div class="p-sub">Setubal → Lisbon → Porto</div></div>
+        <div style="text-align:right"><div class="p-gain">+5,545</div><div class="p-sub">Planned +1,110</div></div>
+        <span class="p-btn">Send</span>
+      </div>
+      <div class="p-row">
+        <div><div class="serif">Andorinha</div><div class="p-sub">Lisbon · no route</div></div>
+        <div style="text-align:right"><div class="p-sub">Earned 0</div></div>
+        <span class="p-btn">Send</span>
+      </div>
+      <div class="p-row"><span>Last week</span><span class="p-sub">+12,300 ›</span></div>
+      <div class="p-nav"><b>HQ</b><span>Trade</span><span>Cargo</span><span>Map</span><span>Fleets</span><span>Menu</span></div>
+    </div>
+    <p class="small muted" style="max-width:300px">HQ after (drawn, not built): the week left, the news, one row per fleet with what it earned, last week's result.</p>
+  </div>
+</div>
+
+<h2>Most of what is on screen is a second or third copy</h2>
+<p>Counted from the two reviews. The grey bar is today, the brass bar is after the plan.</p>
+<div class="cols">
+  <div class="bars">
+    <div class="bar-row"><div class="bar-name">Ways to send a fleet</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">11</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:9%"></div></div><span class="bar-num">1</span></div></div>
+    <div class="bar-row"><div class="bar-name">Sheets behind HQ</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">12</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:1%"></div></div><span class="bar-num">0</span></div></div>
+    <div class="bar-row"><div class="bar-name">Blocks on HQ</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">11</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:36%"></div></div><span class="bar-num">4</span></div></div>
+    <div class="bar-row"><div class="bar-name">Blocks on Trade</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">17</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:35%"></div></div><span class="bar-num">6</span></div></div>
+    <div class="bar-row"><div class="bar-name">Places the best answer is shown</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">8</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:1%"></div></div><span class="bar-num">0</span></div></div>
+  </div>
+  <div class="bars">
+    <div class="bar-row"><div class="bar-name">Guides on screen together</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">4</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:25%"></div></div><span class="bar-num">1</span></div></div>
+    <div class="bar-row"><div class="bar-name">Profit figures on HQ</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">5</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:20%"></div></div><span class="bar-num">1</span></div></div>
+    <div class="bar-row"><div class="bar-name">Kinds of Repeat</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">5</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:20%"></div></div><span class="bar-num">1</span></div></div>
+    <div class="bar-row"><div class="bar-name">Levels deep on Fleets</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">4</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:50%"></div></div><span class="bar-num">2</span></div></div>
+    <div class="bar-row"><div class="bar-name">Layers that can stand over a tab</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">12</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:50%"></div></div><span class="bar-num">6</span></div></div>
+  </div>
+</div>
+
+<h2>The loop gets shorter where it matters: planning the week</h2>
+<p>Presses on a phone. "Now" was counted in the play-through; "After" is the design's and each count is held by a test in its slice.</p>
+<div class="bars">
+  <div class="bar-row"><div class="bar-name">Plan a two-stop week</div>
+    <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">9</span></div>
+    <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:44%"></div></div><span class="bar-num">4</span></div>
+    <div class="small muted">Now also three scrolls. After: Send, tap, tap, Sail.</div></div>
+  <div class="bar-row"><div class="bar-name">Buy two goods</div>
+    <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:44%"></div></div><span class="bar-num">4</span></div>
+    <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:33%"></div></div><span class="bar-num">3</span></div>
+    <div class="small muted">Trade opens on Buy when the hold is empty, and the first good is on the first screen.</div></div>
+  <div class="bar-row"><div class="bar-name">Sell on arrival</div>
+    <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:33%"></div></div><span class="bar-num">3</span></div>
+    <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:22%"></div></div><span class="bar-num">2</span></div>
+    <div class="small muted">None at all when the route's stop sells.</div></div>
+  <div class="bar-row"><div class="bar-name">Send from the Map</div>
+    <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:44%"></div></div><span class="bar-num">4</span></div>
+    <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:33%"></div></div><span class="bar-num">3</span></div>
+    <div class="small muted">And the map stays on screen the whole time.</div></div>
+  <div class="bar-row"><div class="bar-name">Sell the first cargo</div>
+    <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:22%"></div></div><span class="bar-num">2</span></div>
+    <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:33%"></div></div><span class="bar-num">3</span></div>
+    <div class="small muted">One press more. The new player learns Send, the press used for the rest of the game.</div></div>
+</div>
+
+<h2>Eleven ways to send a fleet become one Send, on the map</h2>
+<div class="pair">
+  <div class="shots">
+    <figure><img src="shots/86-fleets-send.png" alt="Fleets Send sheet opening on a list of best runs" width="390" height="844"><figcaption>Fleets: Send opens on "Runs", best first.</figcaption></figure>
+    <figure><img src="shots/73-hq-fleet-assign.png" alt="HQ Assign sheet with jobs" width="390" height="844"><figcaption>HQ: Assign a job that trades by itself.</figcaption></figure>
+    <figure><img src="shots/44-map-send-fleet.png" alt="Map Send page with sea order chips" width="390" height="844"><figcaption>Map: a third layout, with storm and wreck orders.</figcaption></figure>
+    <figure><img src="shots/31-plan-tap-lisbon.png" alt="Plan week on HQ with a small fogged map" width="390" height="844"><figcaption>HQ: Plan week on a 330 px map, Confirm for each stop.</figcaption></figure>
+  </div>
+  <div>
+    <p>Trade, HQ, Fleets, the Map, the Prices panel, the Arrival card and the Away card each send a fleet their own way, under seven different words. The week plan, which is meant to be the game, is the slowest of them.</p>
+    <div class="fix">
+      <p><span class="word">The fix.</span> One tray called Send, standing over the real map. Its doors are a fleet's row on HQ, a fleet's row on Fleets, a tapped city, and a double-tap on open sea.</p>
+      <ul>
+        <li>A tap on a city is a stop. No Confirm; Undo takes it back.</li>
+        <li>One stop is a trip. Two or more is the week's route. "Plan week" is gone.</li>
+        <li>Each stop sells all cargo unless changed. Buy amounts use the same stepper as Trade.</li>
+        <li>A sea point is a stop: double-tap the ocean, or type the coordinates in the tray (shipped today).</li>
+        <li>One Repeat switch. One brass Sail.</li>
+      </ul>
+    </div>
+    <div class="phone" style="margin-top:20px" role="img" aria-label="Drawn mock of the Send tray over the map">
+      <div class="p-top"><span class="serif">Map</span><span><b>44,261</b> · 5d 13h left</span></div>
+      <div class="p-map">
+        <span class="p-dot on" style="left:38%;top:44%">Lisbon</span>
+        <span class="p-dot on" style="left:44%;top:60%">Setubal</span>
+        <span class="p-dot on" style="left:40%;top:16%">Porto</span>
+        <span class="p-dot" style="left:60%;top:80%">Cadiz</span>
+      </div>
+      <div class="p-tray">
+        <div class="p-row" style="border-top:0"><span class="serif">Send · Gaivota</span><span class="p-sub">Undo</span></div>
+        <div class="p-row"><span>Setubal</span><span class="p-sub">Sell all · 12m</span></div>
+        <div class="p-row"><span>Porto</span><span class="p-sub">Sell all · 1h 40m</span></div>
+        <div class="p-row"><span class="p-sub">Planned <b class="p-gain">+1,110</b> · Hold 52 / 184</span><span class="p-btn p-brass">Sail</span></div>
+      </div>
+    </div>
+    <p class="small muted" style="max-width:300px">Send after (drawn, not built). The map stays live behind the tray.</p>
+  </div>
+</div>
+
+<h2>A tap on the map must not hide the map</h2>
+<div class="pair">
+  <div class="shots">
+    <figure><img src="shots/14-map-at-sea.png" alt="Phone map: a small lit patch on a black screen" width="390" height="844"><figcaption>A new player's map: a lit patch on black.</figcaption></figure>
+    <figure><img src="shots/43-map-city-tray.png" alt="Tapping Cadiz replaces the map with a nearly empty full screen sheet" width="390" height="844"><figcaption>Tap a city: the map is replaced by one line.</figcaption></figure>
+  </div>
+  <div>
+    <p>The closed squares, the goal the remaster promises, are not visible on the glass. One tap on a city replaces the whole map with a sheet holding "Cadiz · Out of sight · Send fleet".</p>
+    <div class="fix">
+      <p><span class="word">The fix.</span> The city tray is a short strip over the map: the city's name and Send. Closed squares are dark with a lock and their name. The minimap, the coordinates read-out, the Seas layer, the filter and the sheets for other people's ships are hidden.</p>
+      <p>Decided by default, owner may reverse: the black fog inside open squares is not drawn at launch. The squares already say what is open.</p>
+    </div>
+  </div>
+</div>
+
+<h2>Three voices tell a new player what to do; the quest line becomes the only one</h2>
+<div class="pair">
+  <figure><img src="shots/07-first-screen.png" alt="First screen: welcome card saying Press Sail and sell over a quest bar saying Buy your first cargo" width="390" height="844"><figcaption>First screen. The card says "Press Sail &amp; sell", the bar says "Buy your first c…", and a second-ship meter sits between.</figcaption></figure>
+  <div>
+    <p>The Welcome card, the Quest bar, the First-voyage line and the Goal card all guide at once, and they disagree. After the whole first trip the bar still said "Buy your first cargo". Later it jumped from step 5 to step 9. One "Show me" ringed nothing.</p>
+    <div class="fix">
+      <p><span class="word">The fix.</span> Only the quest line stays, as the top bar's second line on every screen, so it covers no button and its words are never cut.</p>
+      <ul>
+        <li>The chain starts with the cargo already on board: "Sail to Setubal". This is the one answer the game ever gives.</li>
+        <li>Steps that pointed at removed things leave the chain.</li>
+        <li>The ring stays until its button is pressed, and rings one row, never a whole list.</li>
+        <li>The Welcome card, First-voyage line, Goal card, "Voyage 1/5" and both Second-ship meters go.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<h2>One score: what the week earned</h2>
+<div class="pair">
+  <figure><img src="shots/38-hq-after-sail.png" alt="HQ showing plus 178 per hour, Trading plus 4452, Planned plus 1110 and Earned minus 35704" width="390" height="844"><figcaption>Right after pressing Sail: "+178 / hour", "Trading +4,452", "Planned +1,110", "Earned −35,704".</figcaption></figure>
+  <div>
+    <p>HQ carries five profit numbers. The biggest is income per hour, the old idle-job score, drawn in eight places. The week's Planned and Earned, the remaster's score, is a small pair in one card, and Earned goes deeply negative the moment cargo is bought.</p>
+    <div class="fix">
+      <p><span class="word">The fix.</span> Per fleet: <b>Earned</b>, with <b>Planned</b> beside it. Nothing per hour anywhere on the five screens.</p>
+      <ul>
+        <li>Earned is profit, not cash: buying cargo does not make it negative.</li>
+        <li>One clock: the top bar shows the week left. Trade's "133:01:38" and HQ's "132h59m" go.</li>
+        <li>After launch, before the first Monday turn: the week's plan and result are kept on the server, so "Last week" opens again on any device.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<h2>Trade: one row a good, one Buy</h2>
+<div class="pair">
+  <div class="shots">
+    <figure><img src="shots/20-trade-buy-tall-p1.png" alt="Trade Buy face: the first good starts two thirds down the screen under a dead Buy 0 goods button" width="390" height="844"><figcaption>The first good starts two thirds down, under a dead "Buy 0 goods".</figcaption></figure>
+    <figure><img src="shots/25-basket-tall-p3.png" alt="Trade rows each showing the best city and profit, with bargain tries" width="390" height="844"><figcaption>Each row names the best city and profit. "10 / 10 tries · 26% · Bargain".</figcaption></figure>
+    <figure><img src="shots/18-trade-setubal-arrived.png" alt="Trade after a sale: an empty Sell paper and a dead Sell 0 goods button" width="390" height="844"><figcaption>After the first sale: an empty Sell paper and "Sell 0 goods".</figcaption></figure>
+    <figure><img src="shots/22-good-details-p3.png" alt="Good details listing tax, wages, insure and storm orders" width="390" height="844"><figcaption>Details: insure, storm, wreck and strange-sail orders.</figcaption></figure>
+  </div>
+  <div>
+    <p>The Buy face stacks a basket and a bill: two steppers for one good, two Cost figures, two gold buttons. Every row carries the best sale city, profit and time, so the game the remaster calls a puzzle is solved on the row.</p>
+    <div class="fix">
+      <p><span class="word">The fix.</span></p>
+      <ul>
+        <li>A row is crate, name, price, % of usual, Add. Add becomes ×140; pressing that opens a tray with the stepper.</li>
+        <li>One line of fixed height on top: Hold after, Cost, Buy. Nothing moves when it fills.</li>
+        <li>Trade opens on Sell with cargo and on Buy with none.</li>
+        <li>The unfolding bill, Details, Bargain, Insure, sea orders, the More fold, the countdown and the sort chips go.</li>
+      </ul>
+      <p>Decided by default, owner may reverse: no best city, profit or run is shown anywhere. Prices, % of usual, other cities' prices and the Prices table stay; working the trade out from them is the game. One launch-list name, <b>answers</b>, puts all eight places back.</p>
+    </div>
+  </div>
+</div>
+
+<h2>Hidden parts of the game stay hidden</h2>
+<div class="pair">
+  <div class="shots">
+    <figure><img src="shots/71-hq-party-assign.png" alt="HQ Party row opening land jobs with XP per hour" width="390" height="844"><figcaption>HQ: "Party" opens land jobs in Western India.</figcaption></figure>
+    <figure><img src="shots/89-hq-second-fleet-row.png" alt="HQ lower half: Party row, Second fleet offer, Storage bar and History bars" width="390" height="844"><figcaption>HQ, lower half: Storage and History repeat two other screens.</figcaption></figure>
+  </div>
+  <div>
+    <p>Land, combat, captains, crafting and levels are off the launch list, but their doors are still drawn inside the five screens, and their reads still fire on every visit. Parts with no name in the list (town hall, insurance, bargaining, sea orders, jobs) cannot be hidden by it at all.</p>
+    <div class="fix">
+      <p><span class="word">The fix.</span> Every part gets a name in the one launch list, and every door asks it before reading anything. HQ's five plates and their twelve sheets, the Party row, the per-hour page, the Storage bar and the Ledger leave HQ. Repair and crew are already one press in Fleets, Make ready.</p>
+    </div>
+  </div>
+</div>
+
+<h2>A second fleet has one door and one price</h2>
+<div class="pair">
+  <div class="shots">
+    <figure><img src="shots/48-fleets.png" alt="Fleets Room card: Buy Fleets 20,000 under a trading level line" width="390" height="844"><figcaption>Fleets: "Buy Fleets 20,000", "Ships each", "New fleet".</figcaption></figure>
+    <figure><img src="shots/50-fleet-open.png" alt="An open fleet card repeating the name Gaivota four times" width="390" height="844"><figcaption>An open fleet: the name four times, the hold three times.</figcaption></figure>
+  </div>
+  <div>
+    <p>HQ offers a second fleet for 25,000. Fleets sells "room" for 20,000 under a level rule, and a New fleet fold asks for two ships. The Welcome card shows a 52,000 meter. Three doors, three prices, two rules.</p>
+    <div class="fix">
+      <p><span class="word">The fix.</span> One row at the foot of Fleets: New fleet, its ship and crew, its price, Buy. The Room card and the New fleet fold are hidden. No price is changed; only one is shown.</p>
+      <p>A fleet is one row everywhere: name, where, arrives. Fleets adds Hold, Hull, Supplies and Send. Pressing it opens one tray with its ships. Four levels become two; ship stats and Attack figures are hidden.</p>
+    </div>
+  </div>
+</div>
+
+<h2>Cargo is already the simple screen</h2>
+<div class="pair">
+  <figure><img src="shots/39-cargo-at-sea.png" alt="Cargo screen: Worth card and one fleet block" width="390" height="844"><figcaption>Cargo today. It stays almost as it is.</figcaption></figure>
+  <div>
+    <div class="fix" style="margin-top:0">
+      <p><span class="word">Small changes only.</span></p>
+      <ul>
+        <li>Home Storage is listed even when empty, so the quest has a row to ring.</li>
+        <li>At sea the good's tray shows Prices only, not Sell and Move that answer "no".</li>
+        <li>The sort chips go; the lists are short.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<h2>One word for one thing</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Thing</th><th>The word</th><th>Words that go</th></tr></thead>
+  <tbody>
+    <tr><td>Give a fleet a route</td><td><b>Send</b></td><td>Send fleet, Plan week, Set route, Assign, Start, Sail here</td></tr>
+    <tr><td>Commit it</td><td><b>Sail</b></td><td></td></tr>
+    <tr><td>What a fleet is doing</td><td><b>Route</b></td><td>Run, Job, Trip, Orders, Lap, Action, Work</td></tr>
+    <tr><td>A place on a route</td><td><b>Stop</b></td><td>leg, order</td></tr>
+    <tr><td>End a route</td><td><b>Cancel</b></td><td>Stop, Pause, Clear, Clear all</td></tr>
+    <tr><td>The ship's space</td><td><b>Hold</b></td><td>Cargo, used for the space</td></tr>
+    <tr><td>Goods ashore</td><td><b>Storage</b></td><td>Production, warehouse</td></tr>
+    <tr><td>Money this week</td><td><b>Earned</b>, beside <b>Planned</b></td><td>per hour, Trading +n, Income, Net</td></tr>
+    <tr><td>Time left</td><td><b>5d 13h left</b></td><td>133:01:38, 132h59m, 0.2 days</td></tr>
+    <tr><td>The player</td><td><b>you</b></td><td>she, her</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>The kit shrinks so screens stop drifting</h2>
+<p>The rule that fixes the most: a press either acts in place or opens a tray over the page. Folds go. That is what keeps "pressing never re-flows the page" true; today almost every press on HQ opens its answer below the screen.</p>
+<div class="cols">
+  <div class="bars">
+    <div class="bar-row"><div class="bar-name">Kinds of box</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">11</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:27%"></div></div><span class="bar-num">3</span></div></div>
+    <div class="bar-row"><div class="bar-name">Kinds of chip</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">6</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:33%"></div></div><span class="bar-num">2</span></div></div>
+    <div class="bar-row"><div class="bar-name">Ways to show "more about this"</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">5</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:20%"></div></div><span class="bar-num">1</span></div></div>
+  </div>
+  <div class="bars">
+    <div class="bar-row"><div class="bar-name">Hand-built buttons outside the kit</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">52</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:1%"></div></div><span class="bar-num">0</span></div></div>
+    <div class="bar-row"><div class="bar-name">Text sizes</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">17</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:35%"></div></div><span class="bar-num">6</span></div></div>
+    <div class="bar-row"><div class="bar-name">Renderers of one fleet's state</div>
+      <div class="bar-line"><span class="bar-tag">Now</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-num">13</span></div>
+      <div class="bar-line"><span class="bar-tag">After</span><div class="bar-track"><div class="bar-fill after" style="width:8%"></div></div><span class="bar-num">1</span></div></div>
+  </div>
+</div>
+<p>Also: names and figures at 16 px in plain ink, with 13 px kept for units; one brass button per view; every tap target 44 px; only the top bar and the nav are fixed.</p>
+
+<h2>Eight slices before launch, nine after</h2>
+<p>In build order. Each ships alone in about a day, with its own tests. Files and tests for each are in PLAN.md beside this page.</p>
+
+<div class="slice"><span class="pill go">Before 22 Dec</span><div class="slice-body"><span class="slice-name">Name every part and hide it.</span> Every leftover door gets a launch-list name and asks it before reading. The hidden reads stop.</div></div>
+<div class="slice"><span class="pill go">Before 22 Dec</span><div class="slice-body"><span class="slice-name">One guide.</span> The quest line in the top bar; the three other guides removed; the chain starts with the first cargo; simpler sign-up and founding.</div></div>
+<div class="slice"><span class="pill go">Before 22 Dec</span><div class="slice-body"><span class="slice-name">One Send, on the Map.</span> The tray over the live map: tap is a stop, stops sell all, sea point as a stop, one Repeat.</div></div>
+<div class="slice"><span class="pill go">Before 22 Dec</span><div class="slice-body"><span class="slice-name">Close the other doors.</span> Every other way to send either opens Send or is hidden.</div></div>
+<div class="slice"><span class="pill go">Before 22 Dec</span><div class="slice-body"><span class="slice-name">Trade: one row, one Buy, no answers.</span> Built after Send, so the route tool exists before the one-press trip goes.</div></div>
+<div class="slice"><span class="pill go">Before 22 Dec</span><div class="slice-body"><span class="slice-name">HQ is the week.</span> Picture, this week's news, fleet rows, last week. HQ joins the shared shell and is the one home.</div></div>
+<div class="slice"><span class="pill go">Before 22 Dec</span><div class="slice-body"><span class="slice-name">One score, one clock.</span> Earned is profit; nothing per hour; the week left in the top bar; one time format.</div></div>
+<div class="slice"><span class="pill go">Before 22 Dec</span><div class="slice-body"><span class="slice-name">Fleets and Cargo.</span> One fleet row, one fleet tray, the one New fleet offer, Cargo's small changes.</div></div>
+
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">The week on the server.</span> Before Monday 28 Dec: plan and result stored, "Last week" on any device, History by week.</div></div>
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">One fleet line.</span> Thirteen state renderers become one.</div></div>
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">One good row, one hold bar.</span> Nine rows and five bars become one each.</div></div>
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">Delete the second copies.</span> HQ's Market, Trade sheet, Production and Company page are second builds of living screens.</div></div>
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">Words.</span> The word list across the dictionary; common words in one file.</div></div>
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">The kit.</span> One tray, three boxes, two chips, six text sizes, a spacing check.</div></div>
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">The map shows the goal.</span> Closed squares carry lock, name and price on the glass.</div></div>
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">Wide screens.</span> Fleets, Cargo and Trade use the width.</div></div>
+<div class="slice"><span class="pill">After launch</span><div class="slice-body"><span class="slice-name">Arrival is felt.</span> One arrival card on every tab, the coin counted up, plain words.</div></div>
+
+<h2>Ten calls made for you, each reversible</h2>
+<ul>
+  <li>No best city, profit or run is shown anywhere. One launch-list name puts all eight back.</li>
+  <li>The first quest names the city to sail to. It is the only answer the game gives.</li>
+  <li>Every route is made on the Map; Send on HQ and Fleets goes there.</li>
+  <li>A tap is a stop; each stop sells all unless changed.</li>
+  <li>The top bar shows the week left in place of the game date.</li>
+  <li>The only way to a second fleet at launch is the starter offer, on Fleets. Its price is untouched.</li>
+  <li>HQ's five building plates are hidden until a map square brings a building back.</li>
+  <li>The black fog inside open squares is not drawn at launch.</li>
+  <li>Trade keeps its picture, shorter on a phone.</li>
+  <li>"Skip" leaves the quest line; "Hide quests" in the Menu does that job.</li>
+</ul>
+
+<h2>What was not checked</h2>
+<ul>
+  <li>Nothing in this plan is built or run. The "After" counts are the design's.</li>
+  <li>Whether the route builder takes a sea point between two cities. If not, a sea point is offered only as the last stop.</li>
+  <li>The week's end, Repeat and the week-end card were not reached in the play-through; the week is seven real days.</li>
+</ul>
+
+</main>
+<script>
+{
+  const root = document.documentElement;
+  const btn = document.getElementById('theme');
+  btn.addEventListener('click', () => {
+    const now = root.getAttribute('data-theme')
+      || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    root.setAttribute('data-theme', now === 'dark' ? 'light' : 'dark');
+  });
+}
+</script>
+</body>
+</html>
