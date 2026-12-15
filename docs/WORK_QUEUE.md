@@ -5,7 +5,7 @@ Live (2026-12-15): prod head 0580, client 65b2c2b. Open, in this order:
 1. DONE 2026-12-15 (#1006/#1007; main Acceptance green on 94d867ac, becbb8d and 65b2c2b). Was: main Acceptance red (7 specs: command.design:92, consistency:404, fold.reveal:149, layout:232, route.stopface:115, second.ship:187, trade.flow:180). WIP pushed on branch main-red-fix (6df4cbce, UNVERIFIED) - check it, finish, PR.
 2. DONE 2026-12-15 (0578 live, see below). PR #1004 (branch launch-fix, 0578): three read leaks from the security test (cmd.preview, world.warehouse aboard, voyage.position). CI was re-running after a probe fix. Deploy with ~/bin/bv-deploy.sh 1004 (renumber to prod head + 1).
 3. DONE 2026-12-15 (#993 = 0579, #990 = 0580, both live, see below). Was: PR #993 one profit figure, PR #990 drop hq_board: both renumber at deploy, after main is green.
-4. Load test (20 players) result and the stuck Japan/Sakai company report were never received - re-run/read from scripts/ops/harness/launch-checks.
+4. DONE 2026-12-15: 20 players, 900 calls, 0 errors on a local world (world.snapshot slowest: about 0.65 s service p50); no new read leak; scripts merged in #1005; the Sakai company was fixed by 0575. Was: Load test (20 players) result and the stuck Japan/Sakai company report were never received - re-run/read from scripts/ops/harness/launch-checks.
 
 ## Deploy order / current state (written 2026-11-15 ~18:30 UTC = 2026-11-16 Korean time)
 
