@@ -146,14 +146,12 @@ test('lit: black, grey where she has been, clear round her fleet; a known city i
     if (unseen && !known) {
       known = p.code
       await expect(tray).toContainText('Out of sight')
-      await expect(page.getByTestId('map-hq-here')).toHaveCount(0)
-      await expect(page.getByTestId('map-harbour-skyline-band')).toHaveCount(0)
       await expect(page.getByTestId('map-send-fleet')).toBeVisible()
       await page.waitForTimeout(700)
       await shot(page, 'phone-lit-known-city')
     } else if (!unseen && !seen) {
       seen = p.code
-      await expect(page.getByTestId('map-hq-here')).toBeVisible()
+      await expect(page.getByTestId('map-send-fleet')).toBeVisible()
       await page.waitForTimeout(700)
       await shot(page, 'phone-lit-city-in-sight')
     }

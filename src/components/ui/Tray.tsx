@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { createPortal } from 'react-dom'
 import { Icon } from './Icon'
 import { detentHeight, nearestDetent, stepDetent, TRAY_PEEK, type TrayDetent } from './trayDetents'
-import { scrollRegionClass, trayDockPageClass, traySideEdgeClass, traySideNextClass } from './screenLayout'
+import { scrollRegionClass, trayDockPageClass, trayOverMapClass, traySideEdgeClass, traySideNextClass, trayStripClass } from './screenLayout'
 import { InTray, useTraySlot } from './trayContext'
 import { useWide } from './useWide'
 import { ICON_BUTTON_CLASS } from './typography'
@@ -66,8 +66,10 @@ export type { TrayDetent } from './trayDetents'
 
 /** Where a tray stands. 'side-next' slides out beside an open 'side' panel (the map's drill-down).
  *  'pane' fills a pane its caller already laid out (the COMMAND desk's ticket column, 2026-10-18): in
- *  flow, its parent's full height, no handle and no shadow — the pane is the slot, the tray its content. */
-export type TrayMode = 'docked' | 'inline' | 'side' | 'side-next' | 'pane'
+ *  flow, its parent's full height, no handle and no shadow — the pane is the slot, the tray its content.
+ *  'over' and 'strip' stand over the map and leave it in sight (screenLayout.ts): the Send tray, of one height whatever it holds, and a
+ *  tapped place's short strip. Their title and close stand on one line. */
+export type TrayMode = 'docked' | 'inline' | 'side' | 'side-next' | 'pane' | 'over' | 'strip'
 
 const HEIGHT: Record<Exclude<TrayDetent, 'closed'>, string> = {
   peek: `${TRAY_PEEK}px`,
@@ -139,11 +141,12 @@ export function Tray({
   const slot = useTraySlot()
   const slotted = slot !== null && asked === 'docked'
   const mode: TrayMode = slotted ? 'pane' : asked
-  const side = mode === 'side' || mode === 'side-next' || mode === 'pane' || (wide && mode === 'docked')
+  const overMap = mode === 'over' || mode === 'strip'
+  const side = overMap || mode === 'side' || mode === 'side-next' || mode === 'pane' || (wide && mode === 'docked')
 
   if (detent === 'closed') return null
 
-  const isSidePanel = mode === 'side' || mode === 'side-next'
+  const isSidePanel = overMap || mode === 'side' || mode === 'side-next'
   const change = (next: TrayDetent) => {
     if (next === 'closed' && isSidePanel && !leaving) setLeaving(true)
     else if (!leaving) onDetentChange(next)
@@ -206,6 +209,10 @@ export function Tray({
           ? traySideNextClass()
           : mode === 'side'
           ? traySideEdgeClass()
+          : mode === 'over'
+          ? trayOverMapClass()
+          : mode === 'strip'
+          ? trayStripClass()
           : mode === 'docked'
             ? `fixed inset-x-0 bottom-0 ${trayDockPageClass()}`
             : mode === 'pane'
@@ -219,10 +226,12 @@ export function Tray({
       {/* THE HANDLE IS THE DRAG SURFACE AND A REAL CONTROL. A grab bar that only responds to a
           pointer is unreachable from a keyboard, so it is a button: ↑ and ↓ step the detent
           ladder, which is the same ladder the drag snaps to. */}
-      <div className="flex items-center gap-2 px-gutter pt-2">
+      <div className={overMap ? 'flex shrink-0 items-center gap-2 px-gutter py-1' : 'flex items-center gap-2 px-gutter pt-2'}>
         {/* A side panel has nothing to drag: the handle gives way to a spacer and the close button
             keeps its place at the right. */}
-        {side ? (
+        {overMap ? (
+          <h2 className="min-w-0 flex-1 text-t-title">{title}</h2>
+        ) : side ? (
           <span className="flex-1" />
         ) : (
           <button
@@ -259,11 +268,11 @@ export function Tray({
         )}
       </div>
 
-      <h2 className="shrink-0 px-gutter pb-2 text-t-title">{title}</h2>
+      {!overMap && <h2 className="shrink-0 px-gutter pb-2 text-t-title">{title}</h2>}
 
       {/* The one scrolling region. The action below it never enters this box, per §6's sketch:
           "the ONE primary button, always at the bottom edge, never in the scroll". */}
-      <div className={scrollRegionClass}>{children}</div>
+      {(mode !== 'strip' || !!children) && <div className={scrollRegionClass}>{children}</div>}
 
       {action !== undefined && <div className="shrink-0 px-gutter pb-4 pt-2">{action}</div>}
     </section>

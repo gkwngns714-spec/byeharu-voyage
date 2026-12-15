@@ -3,6 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { LANDS_WITHIN_MS } from './arrivalWait.fixture'
 import { chartOpen } from './seaFrame.fixture'
 import { watchMeter, type MeterWindow } from './mapMeter.fixture'
+import { answered, sail } from './sendTray.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE DRIVE AUDIT, 2026-11-08 — THE MAP, DRIVEN AS THE OWNER WOULD
@@ -110,14 +111,11 @@ test('Map: the dotted line and the roadstead ring stand off Lisbon on the glass;
   const placeName = (await page.getByTestId('map-place-name').first().innerText()).trim()
   console.log(`sailing to ${placeName} (${target!.code})`)
   await page.getByTestId('map-send-fleet').click()
-  await expect(page.getByTestId('map-send-row-head').first()).not.toContainText(/checking/i, { timeout: 60_000 })
-  await page.getByTestId('map-send-row-head').first().click()
-  await page.waitForTimeout(1200)
+  await answered(page)
   // review 2026-12-06 (desktop #14): the anchorage sentence is gone from the send tray (b-port.md deletes every sentence on the Map)
   await expect(page.getByTestId('map-send-roads')).toHaveCount(0)
   await shot(page, 'map-send-1280@2x')
-  await page.getByTestId('map-send-ratio-send').click()
-  await page.waitForTimeout(3000)
+  await sail(page)
 
   // SHE COMES TO LIE AT THE HARBOUR: Fleets names the destination as where she is, no longer "to …"
   // The sea may delay any voyage (tests/arrivalWait.fixture.ts): the test's ten minutes kept, with the old 300 s wait replaced by the shared one.

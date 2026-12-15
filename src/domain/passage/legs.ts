@@ -4,7 +4,7 @@
 import { pathLengthNm, type LatLon } from '../../lib/geo'
 import type { SeaNav } from '../../lib/sea'
 import type { FleetView, SnapshotPort } from '../../lib/rpc'
-import { proposeCourse, sailOrigin, sailTarget } from './index'
+import { fleetNow, proposeCourse, sailOrigin, sailTarget } from './index'
 
 /** One SAIL of the plan (owner row 183, the Plans face's chart and leg list): where it leaves from (a port
  *  CODE, or null when the fleet starts at sea), where it goes, its proposed course and that course's miles. */
@@ -43,10 +43,12 @@ export function sailLegs(
   nav: SeaNav,
   portByCode: Record<string, SnapshotPort>,
   codes: readonly string[],
+  /** She TURNS for the first one (the Send tray; cmd.divert): from where she is now, not from where her voyage ends. */
+  turn = false,
 ): PlanLeg[] {
   const legs: PlanLeg[] = []
   let here = fleet.status === 'DOCKED' ? fleet.port : null
-  let from = sailOrigin(fleet, portByCode)
+  let from = turn ? fleetNow(fleet, portByCode) : sailOrigin(fleet, portByCode)
   for (const code of codes) {
     if (code === here) continue
     const next = courseLeg(nav, portByCode, from, here, code)

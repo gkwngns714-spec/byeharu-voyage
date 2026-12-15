@@ -3,7 +3,7 @@ import { useShellState } from '../app/shellState'
 import { formatDucats, formatInt, formatPrice, formatPriceFigure, formatRealShort, formatTimeLeft } from '../lib/format'
 import type { TradeRequest } from '../lib/rpc'
 import { properName, useT } from '../lib/i18n'
-import { useRouteSheet } from '../features/map/routeSeed'
+import { openSend } from './openSend'
 import { useWorld } from './worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -62,8 +62,8 @@ export function RequestBoard({
   const fleet = fleets.find((f) => f.port === at) ?? fleets[0] ?? null
   const planFrom = (from: string) => {
     if (!fleet) return
-    // drawn where she pressed it, on a small map (app/RouteSheet.tsx; owner 2026-12-01: no tab change)
-    useRouteSheet.getState().show(fleet.id, fleet.port === from ? [at] : [from, at])
+    // the one Send, on the Map; the goods are the delivery's, so nothing is sold on the way
+    openSend({ fleetId: fleet.id, stops: fleet.port === from ? [at] : [from, at], keep: true })
   }
   if (requests === null) {
     return <Row label={t(loading ? 'trade.loading' : 'trade.noRequests')} tone="muted" hairline={false} className="mt-3" />

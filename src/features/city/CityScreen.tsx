@@ -24,7 +24,6 @@ import { useBoard } from './board/useBoard'
 import { HqDesk } from './HqDesk'
 import { HqPicture } from './HqPicture'
 import { HqSheet } from '../../app/HqSheet'
-import { RouteSheet } from '../../app/RouteSheet'
 import { PricesPanel } from '../../live/prices/PricesPanel'
 import { openHq, toggleHq, useHqPlace, type HqPlaceId } from '../../app/hqPlace'
 
@@ -156,9 +155,7 @@ export function CityScreen({ founding }: { founding: ReactNode }) {
       <>
         <NoCity fleets={fleets} inHand={draftPort ?? null} />
         <HqSheet />
-        {/* HQ stands outside the shell: a trip planned here is drawn here (RouteSheet.tsx, owner 2026-12-01) */}
-        <RouteSheet />
-        {/* and "Prices" pressed on a good here opens here (live/prices/PricesPanel.tsx) */}
+        {/* "Prices" pressed on a good here opens here (live/prices/PricesPanel.tsx) */}
         <PricesPanel />
       </>,
     )
@@ -167,7 +164,6 @@ export function CityScreen({ founding }: { founding: ReactNode }) {
     <>
       <CityBody port={port} />
       <HqSheet />
-      <RouteSheet />
     </>,
   )
 }

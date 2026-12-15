@@ -26,8 +26,6 @@ export type HqAsk =
   | { sheet: 'report' }
   /** The records of the time away: every entry since she last pressed OK, with the sales as bars (app/AwayRecords.tsx): While away's Records. */
   | { sheet: 'away' }
-  /** A fleet's week planned in place (features/city/route/WeekPlan.tsx): the My route card's Plan week / Edit (owner row 411). */
-  | { sheet: 'route'; fleet: string }
   /** A city's building yard (port CODE), a hull's sheet open when one is named. */
   | { sheet: 'yard'; port: string; hull?: string }
   /** A city's Craft (its workstation): fittings made from trade goods, for her fleet lying there. */
@@ -125,7 +123,7 @@ export function toggleHq(ask: HqAsk): void {
 /** The URL fields a link carries, by the ask's own field (`best` is not one: a link names the good and the side). The sheet's city
  *  rides as `at`, since `port` is HQ's own city. */
 const FIELDS = { sheet: 'sheet', port: 'at', fleet: 'fleet', good: 'good', side: 'side', hull: 'hull', route: 'route', worker: 'worker', buy: 'buy', sell: 'sell' } as const
-const SHEETS: readonly HqAsk['sheet'][] = ['place', 'invest', 'report', 'away', 'route', 'yard', 'craft', 'academy', 'inn', 'requests', 'trade', 'fleet', 'assign', 'worker']
+const SHEETS: readonly HqAsk['sheet'][] = ['place', 'invest', 'report', 'away', 'yard', 'craft', 'academy', 'inn', 'requests', 'trade', 'fleet', 'assign', 'worker']
 
 /** A link to HQ from another screen: on `port` (else the city in hand), the `place` plate open, and `ask`'s sheet over it. */
 export function hqHref({ port, place, ask }: { port?: string; place?: string; ask?: HqAsk } = {}): string {
@@ -156,8 +154,6 @@ export function askOfParams(p: URLSearchParams): HqAsk | null {
     case 'away':
     case 'academy':
       return { sheet }
-    case 'route':
-      return fleet ? { sheet, fleet } : null
     case 'craft':
       return port ? { sheet, port } : null
     case 'yard':

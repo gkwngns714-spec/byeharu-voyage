@@ -47,31 +47,41 @@ for (const size of SIZES) {
     test.use({ viewport: size })
 
     test('Assign: its foot covers nothing, the job is said, her row is the view; her sheet and Change', async ({ page, request, baseURL }) => {
-      test.setTimeout(420_000)
+      test.setTimeout(900_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
       await page.goto('city')
       await ready(page)
       const hers = page.locator('[data-testid="corp-worker"]').filter({ hasText: 'Gaivota' })
       await expect(hers).toBeVisible({ timeout: 120_000 })
-      await hers.evaluate((e) => e.scrollIntoView({ block: 'center' }))
-      await hers.getByTestId('corp-worker-assign').click()
       const sheet = page.getByTestId('corp-assign-sea')
-      await expect(sheet).toBeVisible({ timeout: 120_000 })
-      // the sheet's read may land once more and draw it anew: Sea trade is pressed until its run count stands
       const repeat = sheet.getByText('Repeat', { exact: true }).first()
-      await expect(async () => {
-        await sheet.getByText('Sea trade', { exact: true }).first().click()
-        await expect(repeat).toBeVisible({ timeout: 5_000 })
-      }).toPass({ timeout: 90_000 })
-      // a run that pays, else one that does not (shown on its own press), else the Best run: what this hour's prices offer
       const run = page.getByTestId('corp-assign-run').first()
-      if ((await run.count()) === 0 && (await page.getByTestId('corp-assign-losses').count()) > 0) await page.getByTestId('corp-assign-losses').click()
-      const fixed = (await run.count()) > 0
-      if (fixed) {
-        await run.click()
-        await expect(run).toHaveAttribute('aria-pressed', 'true')
+      const losses = page.getByTestId('corp-assign-losses')
+      const noRun = page.getByTestId('corp-assign-norun')
+      // ON SOME MARKET DAYS NOTHING PAYS: the sheet says "No run" and never asks again by itself (tests/passive.settings.drive.spec.ts keeps
+      // the same rule). The Best run stood in for it until the launch list hid it (`answers`): the sheet is closed and opened again until
+      // a run is served, one that pays or one that does not (shown on its own press).
+      const until = Date.now() + 480_000
+      for (;;) {
+        await hers.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+        await hers.getByTestId('corp-worker-assign').click()
+        await expect(sheet).toBeVisible({ timeout: 120_000 })
+        // the sheet's read may land once more and draw it anew: Sea trade is pressed until its run count stands
+        await expect(async () => {
+          await sheet.getByText('Sea trade', { exact: true }).first().click()
+          await expect(repeat).toBeVisible({ timeout: 5_000 })
+        }).toPass({ timeout: 90_000 })
+        await expect(run.or(losses).or(noRun).first()).toBeVisible({ timeout: 120_000 })
+        if ((await run.count()) > 0 || (await losses.count()) > 0) break
+        if (Date.now() > until) throw new Error('Assign: "No run" on every ask for 8 minutes')
+        await page.goBack()
+        await expect(sheet).toHaveCount(0, { timeout: 30_000 })
+        await page.waitForTimeout(15_000)
       }
+      if ((await run.count()) === 0) await losses.click()
+      await run.click()
+      await expect(run).toHaveAttribute('aria-pressed', 'true')
 
       // H1: the foot is the sheet's end, and the run count takes a press wherever it stands on the glass
       const foot = page.getByTestId('corp-assign-foot')
@@ -81,7 +91,6 @@ for (const size of SIZES) {
       expect((await boxOf(foot)).y, 'the foot is not under the choices').toBeGreaterThanOrEqual((await boxOf(repeat)).y + (await boxOf(repeat)).height)
 
       // H2: the press is said, and her row is on the glass
-      if (!fixed) await sheet.getByText('Best run', { exact: true }).first().click()
       const go = page.getByTestId('corp-assign-go')
       await go.evaluate((e) => e.scrollIntoView({ block: 'center' }))
       await expect(go).toBeEnabled()

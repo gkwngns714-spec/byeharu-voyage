@@ -259,7 +259,7 @@ export interface ChartSurface {
   /** GLIDE a place to a point of the glass (`u`, a fraction of its width; 0.5 the middle) at the
    *  span `spanFor` picks from the current one (./chartView.ts `goToSpan`, the one rule) — the zoom
    *  glide's own loop, aimed (./goTo.ts). The hand still wins. */
-  readonly glideTo: (at: LatLon, spanFor: (currentSpanX: number) => number, u?: number) => void
+  readonly glideTo: (at: LatLon, spanFor: (currentSpanX: number) => number, u?: number, v?: number) => void
   readonly handlers: {
     onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void
     onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => void
@@ -401,14 +401,14 @@ export function useChartSurface(
   // render).
   const committed = useRef<ChartView | null>(null)
   const glideTo = useCallback(
-    (at: LatLon, spanFor: (currentSpanX: number) => number, u = 0.5) => {
+    (at: LatLon, spanFor: (currentSpanX: number) => number, u = 0.5, v = 0.5) => {
       const start = committed.current
       if (!start) return
       stopGlide()
       const g = glide.current
       const span = spanFor(start.spanX)
       const point = project(at)
-      const to = clampView({ cx: point.x + (0.5 - u) * span, cy: point.y, spanX: span }, aspect, limitRef.current)
+      const to = clampView({ cx: point.x + (0.5 - u) * span, cy: point.y + ((0.5 - v) * span) / aspect, spanX: span }, aspect, limitRef.current)
       g.to = to
       g.at = start
       g.last = performance.now()

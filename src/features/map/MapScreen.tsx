@@ -2,11 +2,11 @@ import { armadaMarks } from './armadaMarks'
 import { useArmadas } from '../../live/armadas'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PointerCoords } from './PointerCoords'
-import { unproject, type LatLon, type Point, type ViewBox } from '../../lib/geo'
+import { project, unproject, type LatLon, type Point, type ViewBox } from '../../lib/geo'
 import type { FleetView, PortAllegiance, PortMerchant, SnapshotPort, TrafficFleet } from '../../lib/rpc'
 import type { SeaNav } from '../../lib/sea'
 import { pointToken } from '../../domain/passage'
-import { pickSeaPoint } from './seaPoint'
+import { pickSeaPoint, type SeaPick } from './seaPoint'
 import { useShellState } from '../../app/shellState'
 import { setMapReady } from '../../app/mapReady'
 import { portNationOf, useWorld } from '../../live/worldStore'
@@ -118,7 +118,9 @@ import { zoneAt } from '../../domain/seas'
 import { RouteBar } from './RouteBar'
 import { RouteEditor } from '../../live/RouteEditor'
 import { useRouteBuilder } from '../../live/route/useRouteBuilder'
-import { useRouteSeed } from './routeSeed'
+import { useSendRoute } from './useSendRoute'
+import { RouteSheet } from '../../app/RouteSheet'
+import { openSend } from '../../live/openSend'
 import { CityHarbour } from './CityHarbour'
 import { merchantsCount, merchantsSummary } from '../../live/merchantGroups'
 import { viewLeftFrame } from './frame'
@@ -135,7 +137,7 @@ import { shown } from '../../app/launchList'
 //
 //   NOTHING IN `features/map` MAY PICK AN ARGUMENT, BOUND A QUANTITY, OR JUDGE AN ORDER.
 // One composer, one grammar, one judge (`cmd.preview`, run and rolled back), one issue path. The
-// send flow here (useSendFleet.ts) is a second CALLER of each, never a second authority. Nothing
+// send flow here (useSendRoute.ts) is a second CALLER of each, never a second authority. Nothing
 // is handed off any more (2026-09-09): SAIL's one doorway is this chart, and a refusal's fix that
 // still needs a choice is words in the refusal — the choice is made where its verb lives.
 //
@@ -335,14 +337,19 @@ function Chart({
   const fleets = useMemo(() => armadaMarks(mapFleetsOf(fleetViews), armadaList), [fleetViews, armadaList])
   const [selection, setSelection] = useState<MapSelection>(null)
   const [routeFor, setRouteFor] = useState<string | null>(null)
+  // THE ONE SEND (UX plan B3; app/RouteSheet.tsx): while its tray stands over the chart a tap on a city adds it as a stop, a double tap on
+  // open sea ends the route there, and the chart draws that route. useSendRoute.ts holds it; the tray draws the same one.
+  const send = useSendRoute()
+  const sendOpen = send.ask !== null
+  const sendFleetId = send.fleet?.id ?? null
   // THE CITIES THE FLEET IN HAND CAN SAIL TO (owner 2026-12-01), a green ring: the fleet pressed on the chart, else the one in hand app-wide.
   // The server's verdict (src/live/useReachablePorts.ts: world.route_legs), never a reach worked out here.
   const draftFleetId = useCommandDraft((s) => s.fleetId)
   const reachFleet = useMemo(() => {
-    const id = routeFor ?? (selection?.kind === 'fleet' ? selection.id : null) ?? draftFleetId
+    const id = sendFleetId ?? routeFor ?? (selection?.kind === 'fleet' ? selection.id : null) ?? draftFleetId
     // none in hand yet (the Map opened first): the first one in port, as the desk would take her (DeskShell)
     return (id ? fleetViews.find((f) => f.id === id) : undefined) ?? fleetViews.find((f) => f.status === 'DOCKED') ?? null
-  }, [routeFor, selection, draftFleetId, fleetViews])
+  }, [sendFleetId, routeFor, selection, draftFleetId, fleetViews])
   const reachPorts = useReachablePorts(reachFleet, snapshotPorts)
   const backdrop = useBackdrop(snapshotPorts, capitals, hqPorts, reachPorts)
 
@@ -370,9 +377,19 @@ function Chart({
   const routeView = routeFor !== null ? (fleetViews.find((f) => f.id === routeFor) ?? null) : null
   const route = useRouteBuilder(routeView)
   const routeTap = useRef<((code: string) => void) | null>(null)
+  const sendSea = useRef<((pick: SeaPick) => void) | null>(null)
   useEffect(() => {
-    routeTap.current = routeView ? route.tap : null
+    routeTap.current = sendOpen ? send.tap : routeView ? route.tap : null
+    sendSea.current = sendOpen ? (pick) => (pick.kind === 'water' ? send.route.setSea(pick.at) : send.route.say(pick.kind)) : null
   })
+  // a Send opens over a clear chart: a place or a ship pressed before it is let go, and a route being built on the bar ends
+  const askN = send.ask?.n ?? null
+  const [cleared, setCleared] = useState<number | null>(null)
+  if (askN !== null && cleared !== askN) {
+    setCleared(askN)
+    setSelection(null)
+    setRouteFor(null)
+  }
   // the stop cap is the routes book's served stop_max (the standing-route knob), which the store reads on every beat
   const startRoute = (id: string) => {
     setSelection(null)
@@ -382,31 +399,6 @@ function Chart({
     route.reset()
     setRouteFor(null)
   }
-  // A TRIP HANDED IN (routeSeed.ts; the build yard's "Plan trip"): route mode opens for that fleet with the stops kept.
-  // Taken on the first frame the map is up, and whenever one is handed while it is up, as a go-to is.
-  const takeSeed = useRef<() => void>(() => {})
-  useEffect(() => {
-    takeSeed.current = () => {
-      const waiting = useRouteSeed.getState().request
-      if (!waiting || !fleetViews.some((f) => f.id === waiting.fleetId)) return
-      useRouteSeed.getState().take()
-      setSelection(null)
-      setRouteFor(waiting.fleetId)
-      route.seed(waiting.fleetId, waiting.stops)
-    }
-  })
-  const fleetsRead = fleetViews.length > 0
-  useEffect(() => {
-    if (!fleetsRead) return
-    const frame = requestAnimationFrame(() => takeSeed.current())
-    const unsubscribe = useRouteSeed.subscribe((s) => {
-      if (s.request) takeSeed.current()
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-      unsubscribe()
-    }
-  }, [fleetsRead])
   const finalRoute = async () => {
     const id = routeFor
     if (!(await route.final()) || id === null) return
@@ -576,7 +568,9 @@ function Chart({
       // 0570: a press in a closed square answers nothing but the dismiss: nothing in one is on the chart. A DOUBLE press there
       // (2026-12-15) says why nothing can be sent: the sea is not open yet (features/map/seaPoint.ts, the one rule of both doors).
       if (squares && !pointOpen(squares, unproject(at))) {
-        setSelection(presses < 2 ? null : { kind: 'sea', at: unproject(at), refused: 'shut' })
+        if (sendSea.current) {
+          if (presses >= 2) sendSea.current({ kind: 'shut', at: unproject(at) })
+        } else setSelection(presses < 2 ? null : { kind: 'sea', at: unproject(at), refused: 'shut' })
         return
       }
       // The FULL marks answer at the full reach; the DOTS at half a touch, behind a mark as
@@ -595,6 +589,7 @@ function Chart({
       if (routeTap.current) {
         const city = hitTest({ ...model, fleets: [] }, tappable, at, GLYPH.hitRadius * unitsPerPx, dots, GLYPH.dotHitRadius * unitsPerPx, [], placedNames())
         if (city?.kind === 'port') routeTap.current(city.code)
+        else if (sendSea.current && presses >= 2) sendSea.current(pickSeaPoint(seaNav, squares, unproject(at)))
         return
       }
       // A MERCHANT IS READ, NEVER COMMANDED: her tap selects her and leaves the command draft alone.
@@ -638,10 +633,11 @@ function Chart({
         setSelection((current) => (zone ? toggleSelection(current, { kind: 'zone', code: zone }) : null))
         return
       }
-      // THE ONE PICK of a point of open sea (features/map/seaPoint.ts), the Send sheet's typed Sea point asks it too: water opens
-      // the place with Send fleet; land or a closed square opens it with its reason and nothing to send (owner 2026-12-15).
+      // THE ONE PICK of a point of open sea (features/map/seaPoint.ts), the Send tray's typed Sea point asks it too: water opens the
+      // one Send on that point; land or a closed square says why on the strip, with nothing to send (owner 2026-12-15).
       const pick = pickSeaPoint(seaNav, squares, unproject(at))
-      setSelection(pick.kind === 'water' ? { kind: 'sea', at: pick.at } : { kind: 'sea', at: pick.at, refused: pick.kind })
+      if (pick.kind === 'water') openSend({ at: pick.at })
+      else setSelection({ kind: 'sea', at: pick.at, refused: pick.kind })
     },
     [model, ports, selectFleet, seaNav, fights, inFight, squares],
   )
@@ -751,7 +747,7 @@ function Chart({
   const [keptFight, setKeptFight] = useState(servedFight)
   if (servedFight !== null && servedFight !== keptFight) setKeptFight(servedFight)
   const openFight = fightId !== null ? (servedFight ?? (keptFight?.id === fightId ? keptFight : null)) : null
-  const panelOpen = selectedFleet !== null || selectedMerchant !== null || place !== null || openFight !== null || zoneRow !== null
+  const panelOpen = selectedFleet !== null || selectedMerchant !== null || openFight !== null || zoneRow !== null
 
   // ── GO TO (src/chart/goTo.ts) — this screen is the one taker ──────────────────────────────────
   // A request is resolved to a coordinate through THIS chart's model — `goToPoint`'s rule, handed
@@ -805,6 +801,42 @@ function Chart({
     }
   })
   const measured = surface.view !== null
+  // THE SEND TRAY'S ONE MOVE OF THE MAP, as it opens: her first stop, or she herself, is brought onto the glass the tray leaves clear, unless
+  // it is there already. No tap after that moves the map.
+  const [cameWith] = useState(askN)
+  const sendAt = useRef<() => void>(() => {})
+  useEffect(() => {
+    sendAt.current = () => {
+      const element = chartRef.current
+      if (!element || !surface.view || !box || !send.fleet) return
+      const first = send.route.kept[0]
+      const id = send.fleet.id
+      const at = (first ? portsByCode.get(first) : null) ?? send.route.sea ?? model.fleets.find((f) => f.fleet.id === id)?.at
+      if (!at) return
+      const glass = element.getBoundingClientRect()
+      const tray = element.querySelector('[data-tray-mode="over"]')?.getBoundingClientRect()
+      // beside the tray when it stands at the side, above it when it lies at the foot: told by its width, for it may still be sliding in
+      const beside = tray !== undefined && tray.width < glass.width - 1
+      const w = beside ? glass.width - tray.width : glass.width
+      const h = tray && !beside ? tray.top - glass.top : glass.height
+      const p = project(at)
+      const x = ((p.x - box.x) / box.width) * glass.width
+      const y = ((p.y - box.y) / box.height) * glass.height
+      const edge = 48
+      const seen = x > edge && x < w - edge && y > edge && y < h - edge
+      const share = w / glass.width
+      // sent from this Map, the zoom is hers and stays; come from HQ or Fleets, it is brought close enough to read (goToSpan)
+      const spanFor = (current: number) => (askN === cameWith ? goToSpan(current, share) : current)
+      if (seen && Math.abs(spanFor(surface.view.spanX) - surface.view.spanX) < 1e-6) return
+      surface.glideTo({ lat: at.lat, lon: at.lon }, spanFor, w / 2 / glass.width, h / 2 / glass.height)
+    }
+  })
+  const sendReady = measured && askN !== null && send.fleet !== null
+  useEffect(() => {
+    if (!sendReady) return
+    const frame = requestAnimationFrame(() => sendAt.current())
+    return () => cancelAnimationFrame(frame)
+  }, [sendReady, askN])
   useEffect(() => {
     if (!measured) return
     useGoTo.setState((s) => ({ charts: s.charts + 1 }))
@@ -859,8 +891,8 @@ function Chart({
           squares={squares}
           closedWord={t('map.squareClosed')}
           selection={selection}
-          plannedD={routeView ? routeD : pathD}
-          pathStops={routeView ? routeStops : shipPath.stops}
+          plannedD={sendOpen ? send.plannedD : routeView ? routeD : pathD}
+          pathStops={sendOpen ? send.stops : routeView ? routeStops : shipPath.stops}
           // Every `CHART_CHROME` box, so no harbour's name prints under the pill, the zoom column,
           // the minimap or the tray.
           keepOut={surface.chromeBoxes}
@@ -878,7 +910,7 @@ function Chart({
           panel; below `lg` the panel covers the glass and the chrome keeps its full width under it. */}
       <div
         className={`pointer-events-none absolute inset-0 z-10 ${
-          panelOpen && !folded ? chromeAsideSideTrayClass() : ''
+          (panelOpen && !folded) || sendOpen ? chromeAsideSideTrayClass() : ''
         }`}
       >
         {surface.width > 0 && (
@@ -889,8 +921,8 @@ function Chart({
             nowMs={nowMs}
             // Selecting from the LIST also brings the chart to her — a view change and nothing else.
             onSelect={(id) => {
-              // in route mode the list only brings the chart to her: no tray opens until the route is ended
-              if (routeFor === null) {
+              // in route mode, and while the Send tray stands, the list only brings the chart to her
+              if (routeFor === null && !sendOpen) {
                 selectFleet(id)
                 setSelection((current) => toggleSelection(current, { kind: 'fleet', id }))
               }
@@ -1028,6 +1060,7 @@ function Chart({
           }
         />
       )}
+      <RouteSheet send={send} />
       {place && (
         <SendFleet
           key={place.dest.kind === 'port' ? place.dest.code : pointToken(place.dest.at)}
@@ -1048,7 +1081,7 @@ function Chart({
           }
           sendable={place.refused === null}
           harbour={
-            place.port && !placeGrey && (
+            place.port && !placeGrey && shown('otherShips') && (
               <CityHarbour
                 portCode={place.port.code}
                 merchants={harbourRows}

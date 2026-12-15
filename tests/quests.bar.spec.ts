@@ -89,7 +89,7 @@ for (const size of [
       await line.getByTestId('quest-show').click()
       await expect(page).toHaveURL(/\/fleets$/)
       await expect(page.getByTestId('fleet-send-open').first()).toHaveAttribute('data-quest-ring', '', { timeout: 60_000 })
-      await expect(page.getByTestId('route-sheet')).toHaveCount(0)
+      await expect(page.getByTestId('send-sheet')).toHaveCount(0)
       await page.screenshot({ path: info.outputPath(`quest-ring-${size.width}.png`) })
       await page.waitForTimeout(20_000)
       await expect(ringed(page)).toHaveCount(1)

@@ -221,15 +221,10 @@ for (const [glass, size] of [['1440', WIDE], ['390', PHONE]] as const) {
     await expect(page.getByTestId('city-flag').first()).toContainText('Portugal')
     await page.waitForTimeout(400)
     await page.screenshot({ path: path.join(SHOTS, `city-${glass}.png`) })
-    // S5 (docs/design/simplify-2026-11-24.md): the harbour panel is one face — Send fleet and HQ here, no tab strip — and HQ here
-    // opens HQ on THIS city.
-    await expect(page.getByTestId('map-send-fleet')).toBeVisible()
-    await expect(page.getByTestId('map-hq-here')).toBeVisible()
+    // the city strip (UX plan 2026-12-15, slice B3): its name and Send over the map, nothing else
+    await expect(page.getByTestId('map-send-fleet')).toHaveText('Send')
     await expect(page.getByTestId('map-city-tabs')).toHaveCount(0)
     await expect(page.getByRole('tablist')).toHaveCount(0)
-    await page.getByTestId('map-hq-here').click()
-    await expect(page).toHaveURL(/\/city\?port=LIS/)
-    await expect(page.getByTestId('city-page')).toContainText('Lisbon', { timeout: 60_000 })
 
     // A FLEET PRESSED: your fleet's tray carries your company's flag, and so does her ship's panel.
     await openMap(page)

@@ -35,12 +35,12 @@ export const QUEST_FACES: Readonly<Record<string, QuestFace>> = {
   prices: { to: '/command', ring: ['trade-good', 'trade-face-buy'] },
   // Add on the first good (docked, on Buy); else the switch's Buy
   buy: { to: '/command', ring: ['basket-add', 'trade-face-buy'] },
-  // HQ's My route card, a fleet's Plan press (opens the plan in place)
+  // HQ's My route card, a fleet's Send press (opens the Send tray on the Map)
   plan_route: { to: '/city', ring: 'hq-route-plan' },
   // a good's row on Cargo (opens Store and Move); in the By good view, one place it lies; with nothing aboard, the By place blocks' own fleet
   cargo: { to: '/cargo', ring: ['cargo-line', 'cargo-lie', 'cargo-fleet'] },
-  // the plan's Repeat press when the plan is open, else the press that opens it
-  repeat_route: { to: '/city', ring: ['week-repeat', 'hq-route-plan'] },
+  // the same press: Repeat is in the Send tray it opens
+  repeat_route: { to: '/city', ring: 'hq-route-plan' },
   // the week-end card (last week's planned against earned: shown once the week has turned, until she closes it), else her fleet's week
   week_end: { to: '/city', ring: ['hq-route-last', 'hq-route-row'], needs: 'plan_route' },
   // the second fleet's offer, on HQ's desk

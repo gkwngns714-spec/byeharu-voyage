@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
 import { LANGS } from './korean.paused'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { openSendTo } from './sendTray.fixture'
 
 // THE LAUNCH LIST (owner row 410): this file is about a part hidden at launch; it runs again the day the part is shown.
 hiddenAtLaunch('combat')
@@ -83,39 +84,8 @@ for (const glass of GLASSES) {
         await page.goto('map')
         await ready(page)
         await page.waitForSelector('[data-testid="map-ports"] > g', { timeout: WORLD_BOOT_MS })
-        let open = false
-        for (const code of NEAR) {
-          const at = await page.evaluate((c) => {
-            const g = document.querySelector(`[data-port-code="${c}"]`)
-            if (!g) return null
-            const r = g.getBoundingClientRect()
-            const onGlass = r.width > 0 && r.x > 0 && r.y > 60 && r.x < window.innerWidth && r.y < window.innerHeight - 120
-            return onGlass ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null
-          }, code)
-          if (!at) continue
-          await page.mouse.click(at.x, at.y)
-          if (!(await page.getByTestId('map-detail-tray').isVisible().catch(() => false))) continue
-          if ((await page.getByTestId('map-send-fleet').count()) === 0) {
-            await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
-            continue
-          }
-          await page.getByTestId('map-send-fleet').click()
-          await expect(page.getByTestId('map-send-row').first()).toBeVisible()
-          await expect(page.locator('[data-testid="map-send-passage"], [data-testid="map-send-refusal"]').first()).toBeVisible({ timeout: 180_000 })
-          if ((await page.getByTestId('map-send-passage').count()) > 0) {
-            open = true
-            break
-          }
-          // the Send sheet stands over the panel (owner row 406, Leg 4): Back closes it first
-          await page.goBack()
-          await expect(page.getByTestId('send-sheet')).toHaveCount(0)
-          await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
-        }
-        expect(open, `none of ${NEAR.join(' ')} gave the founding fleet a passage on the opening chart`).toBe(true)
-        // the picker stands under the PICKED fleet: pick her (a press on her passage figure, inside the row's head) unless the tray already has
+        expect(await openSendTo(page, NEAR), `none of ${NEAR.join(' ')} gave the founding fleet a passage on the opening chart`).not.toBeNull()
         const picker = page.getByTestId('raid-order')
-        await expect(page.getByTestId('map-send-row-head').first()).toBeVisible()
-        if ((await picker.count()) === 0) await page.getByTestId('map-send-passage').first().click()
         await expect(picker).toBeVisible({ timeout: 30_000 })
         await picker.scrollIntoViewIfNeeded()
         expect(await words(page)).toEqual([...WORDS[lang].orders])

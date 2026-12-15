@@ -4,6 +4,7 @@ import { GLASSES, phoneLaws, readGlass, type Glass } from './unfold.fixture'
 import { serveTwoFleets } from './twoFleets.fixture'
 import { serveVeteranWorld, VETERAN_CAPTAINS, VETERAN_HULLS } from './manyFleets.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { sail } from './sendTray.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // FLEETS AND YOU GROW WITHOUT SCROLLING THE PAGE — the owner's law, measured with 2 hulls and with 8 (2026-11-02)
@@ -129,11 +130,7 @@ async function sendToSea(page: Page): Promise<void> {
   await page.mouse.click(at!.x, at!.y)
   await page.waitForTimeout(900)
   await page.locator('[data-testid="map-send-fleet"]').click({ timeout: 8000 })
-  await page.waitForTimeout(700)
-  await page.locator('[data-testid="map-send-row-head"]').first().click({ timeout: 6000 })
-  await page.waitForTimeout(1500)
-  // the Sail press waits for the passage's verdict (the cold first dry run takes its seconds)
-  await page.locator('[data-testid="map-send-ratio-send"]').click({ timeout: 120_000 })
+  await sail(page)
   await page.waitForTimeout(3500)
 }
 

@@ -2,8 +2,8 @@ import type { useT } from '../../lib/i18n'
 import type { RouteLeg } from '../../lib/rpc'
 import type { RouteHold } from './useRouteBuilder'
 
-// A shut leg's word and Confirm's word, shared by the Map's route bar (RouteBar.tsx), the route sheet (app/RouteSheet.tsx) and the My
-// route card's plan (features/city/route/WeekPlan.tsx).
+// A shut leg's word and Confirm's word, shared by the Map's route bar (RouteBar.tsx) and the one Send tray
+// (app/SendBody.tsx).
 
 /** A shut leg's reason in one or two words, from the server's code. */
 export function shutWord(t: ReturnType<typeof useT>, leg: RouteLeg): string {

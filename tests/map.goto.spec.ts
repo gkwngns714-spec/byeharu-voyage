@@ -143,7 +143,7 @@ test.describe('a place named in a panel is a link that brings the chart to it', 
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   })
 
-  test('wide: the city glides to the middle of the glass beside the panel, ringed', async ({ page }) => {
+  test('wide: the city glides to the middle of the glass, its strip still up, ringed', async ({ page }) => {
     test.setTimeout(600_000)
     await page.setViewportSize(WIDE)
     await page.goto('map')
@@ -160,11 +160,9 @@ test.describe('a place named in a panel is a link that brings the chart to it', 
 
     // Move the city away (likely under the panel now): drag the open part of the chart.
     await drag(page, { x: glass.x + 450, y: glass.y + glass.height / 2 }, { x: -300, y: -160 })
-    // The panel's edge read once its slide-in has finished (it animates in from the right).
     await page.waitForTimeout(500)
-    const panel = await page.getByTestId('map-detail-tray').boundingBox()
-    if (!panel) throw new Error('no panel')
-    const target = { x: glass.x + (panel.x - glass.x) / 2, y: glass.y + glass.height / 2 }
+    // the city's strip stands over the map's foot (UX plan B3): the whole glass is the go-to's
+    const target = { x: glass.x + glass.width / 2, y: glass.y + glass.height / 2 }
     // NOT VACUOUS: before the press the city is nowhere near where the go-to must put it.
     const name = page.locator(`[data-label-id="port:${code}"]`).first()
     const before = (await name.count()) > 0 ? await name.boundingBox({ timeout: 1000 }) : null
@@ -182,7 +180,7 @@ test.describe('a place named in a panel is a link that brings the chart to it', 
     expect(Math.hypot(label.x + label.width / 2 - at.x, label.y + label.height / 2 - at.y)).toBeLessThan(160)
   })
 
-  test('phone: the panel folds out of the way, the city is centred, the edge tab brings the panel back', async ({ page }) => {
+  test('phone: the city is centred over its strip, which stays', async ({ page }) => {
     test.setTimeout(600_000)
     await page.setViewportSize(PHONE)
     await page.goto('map')
@@ -194,12 +192,7 @@ test.describe('a place named in a panel is a link that brings the chart to it', 
 
     await armGoTo(page)
     await page.getByTestId('map-place-name').getByTestId('goto-link').click()
-    // The marker's record was armed before the press (armGoTo), then the fold.
     await settlesAt(page, { x: glass.x + glass.width / 2, y: glass.y + glass.height / 2 })
-    await expect(page.getByTestId('map-unfold')).toBeVisible()
-    await expect(page.getByTestId('map-detail-tray')).toBeHidden()
-
-    await page.getByTestId('map-unfold').click()
     await expect(page.getByTestId('map-detail-tray')).toBeVisible()
     await expect(page.getByTestId('map-unfold')).toHaveCount(0)
   })
@@ -257,12 +250,8 @@ test.describe('a go-to lands inside the readable band (chartView.ts goToSpan)', 
         await openACity(page, vp.size.width - 120)
         const link = page.getByTestId('map-place-name').getByTestId('goto-link')
 
-        // The band in the readout's own terms. The wide glass keeps the panel open beside the city,
-        // so its floor is the clear share's; the phone folds the panel, so the whole glass is clear.
-        const glass = (await page.getByTestId('map-chart').boundingBox())!
-        const panel = await page.getByTestId('map-detail-tray').boundingBox()
-        const clearShare = vp.name === 'wide' && panel ? (panel.x - glass.x) / glass.width : 1
-        const closest = zoomPercent(goToSpan(MIN_SPAN_X, clearShare))
+        // The band in the readout's own terms: the city's strip leaves the whole width clear.
+        const closest = zoomPercent(goToSpan(MIN_SPAN_X, 1))
         const widest = zoomPercent(GOTO_SPAN_MAX_DEG)
 
         // 1 — zoomed all the way IN (the "only water" case): the go-to brings the reader back out.
@@ -271,7 +260,6 @@ test.describe('a go-to lands inside the readable band (chartView.ts goToSpan)', 
         await link.click()
         await expect.poll(() => zoomNow(page), { timeout: 4000 }).toBeLessThanOrEqual(closest + 1)
         expect(await zoomNow(page)).toBeGreaterThanOrEqual(widest - 1)
-        if (vp.name === 'phone') await page.getByTestId('map-unfold').click()
 
         // 2 — zoomed all the way OUT: the go-to brings the reader in, no further than the band.
         await press(page, 'Zoom out', 12)

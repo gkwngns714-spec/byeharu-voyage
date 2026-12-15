@@ -6,7 +6,7 @@ import { FIT_PADDING, openingBounds } from '../src/chart'
 import { sailOrigin, sailTarget } from '../src/domain/passage'
 import { REAL_PORTS, dockedFleet, portAt } from './mapWorld.fixture'
 import { ready, reachable } from './appReady.fixture'
-import { hiddenAtLaunch } from './launchList.fixture'
+import { answered, citiesOnGlass, closeSend, sail, sailPress, sendFrom, sendTray } from './sendTray.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE MAP'S ONE ACT, DRIVEN — three defects found in a real browser on the running game, each one
@@ -19,7 +19,7 @@ import { hiddenAtLaunch } from './launchList.fixture'
 // throws, none of them logs, and the first two cost the player a voyage.
 //
 //   1. A TAP ON A HARBOUR'S NAME IS A TAP ON THE HARBOUR   (browser, and it was not)
-//   2. THE RATIO IS SET ON THE FOLD, AND SETTING IT SENDS NOTHING   (browser)
+//   2. SEND OPENS THE TRAY AND SENDS NOTHING; SAIL SENDS HER, AND THE MAP STAYS   (browser)
 //   3. THE OPENING FRAME ALWAYS HAS A COAST IN IT   (pure + browser)
 //
 // ── HOW EACH ONE IS PROVEN, AND WHY IT CANNOT PASS VACUOUSLY ───────────────────────────────────
@@ -155,11 +155,11 @@ test.describe('a SAIL begins and ends in the roads, not at the quay', () => {
     // be applied twice on the same afternoon or one screen would have gone on proposing courses
     // the server refuses. They now read `domain/passage`'s `sailTarget`, and every proposal is
     // made with its result.
-    const SRC = path.resolve(process.cwd(), 'src', 'features')
+    const SRC = path.resolve(process.cwd(), 'src')
     // Moved deliberately 2026-09-09: `command/CommandScreen.tsx` left this list when COMMAND stopped
     // composing SAIL (every verb's doorway is at its building or on the chart — tests/verbHomes.spec.ts).
     // The chart is now the ONE screen that proposes a course, and it is held to the one authority.
-    for (const file of ['map/useSendFleet.ts']) {
+    for (const file of ['live/route/useRouteBuilder.ts', 'app/useFirstSail.ts']) {
       const text = readFileSync(path.join(SRC, file), 'utf8')
       const calls = [...text.matchAll(/proposeCourse\(((?:[^()]|\([^()]*\))*)\)/g)]
       expect(calls.length, `${file} proposes no course at all — has it moved?`).toBeGreaterThan(0)
@@ -169,7 +169,8 @@ test.describe('a SAIL begins and ends in the roads, not at the quay', () => {
           args[2],
           `${file} proposes a course to something other than the one authority's answer. Where a ` +
             `SAIL aims is domain/passage's sailTarget, and for a harbour that is her roadstead.`,
-        ).toBe('target')
+          // `to`: the loop's closing leg, sailTarget's too; `sea`: the point of open sea itself, water by the one pick (map/seaPoint.ts)
+        ).toMatch(/^(target|to|sea)$/)
       }
       expect(
         text,
@@ -177,7 +178,7 @@ test.describe('a SAIL begins and ends in the roads, not at the quay', () => {
           `this line came to be written twice in the first place.`,
         // Either spelling of "read it": a bare call, or the memoised one the map's hook uses so
         // its dry-run effect does not restart on every render (the target is one of its deps).
-      ).toMatch(/const target[^=]*=\s*(useMemo\(\(\) => )?sailTarget\(/)
+      ).toMatch(/const target[^\n]*sailTarget\(/)
     }
   })
 })
@@ -193,12 +194,11 @@ test.describe('the whole send, driven on a phone', () => {
   // long clock rather than being split into tests that would each pay for it again.
   test.setTimeout(600_000)
 
-  test('a harbour is tappable by its name, and a ratio can be set without sailing', async ({
+  test('a harbour is tappable by its name, and three presses send her with the map in sight', async ({
     page,
     request,
     baseURL,
   }) => {
-    hiddenAtLaunch('insurance')  // insurance is hidden at launch (UX plan s.6: insurance)
     // THE ONE "IS THE APP UP" APPARATUS — tests/appReady.fixture.ts. This file used to carry its
     // own copy: its own served-probe and its own boot wait keyed on the PORT MARKS. That copy could not
     // do the one thing it had an /auth guard for. On a cloud build every route redirects to /auth,
@@ -295,7 +295,7 @@ test.describe('the whole send, driven on a phone', () => {
         'its name, and missing it silently offers a different destination',
     ).toContainText('Cadiz')
     await expect(tray).toHaveAttribute('data-tray-detent', 'peek')
-    await expect(tray).toHaveAttribute('data-tray-mode', 'side')
+    await expect(tray).toHaveAttribute('data-tray-mode', 'strip')
     await expect(async () => {
       const box = await tray.boundingBox()
       expect(box).not.toBeNull()
@@ -304,146 +304,41 @@ test.describe('the whole send, driven on a phone', () => {
       expect(Math.round(box!.y + box!.height)).toBeLessThan(PHONE.height)
     }).toPass()
 
-    // ── DEFECT 2: the fold can WRITE a ratio, and writing it is not sailing ───────────────────
-    // Step one of the owner's flow: `Send fleet` opens the one Send sheet over the chart, this city named, her fleets listed
-    // (owner row 406, Leg 4: the panel's own list is the sheet's now).
+    // a short strip over the map (UX plan 2026-12-15, B3): the chart above it is still seen
+    expect((await tray.boundingBox())!.height, 'the city strip is a sheet').toBeLessThan(160)
+
+    // ── THE SEND IN THREE PRESSES: the city (pressed above), Send, Sail ────────────────────────
+    // Send opens the one Send tray over the chart, Cadiz its first stop; nothing is sent by that. The first answer is cold (every plan
+    // under the verb is compiled on the wasm engine), so it is waited for on the drive's long clock (tests/sendTray.fixture.ts).
+    if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/strip-390.png` })
     await page.getByTestId('map-send-fleet').click()
-    const sheet = page.getByTestId('send-sheet')
-    await expect(sheet.getByTestId('send-to')).toHaveAttribute('data-dest', 'CAD')
-    const row = page.getByTestId('map-send-row-head').first()
-    await expect(row).toBeVisible()
-    // THE FIRST ROUTE CHECK IS COLD. Each row asks `cmd.preview` (the real SAIL, rolled back), and the
-    // first one in a fresh tab compiles every plan under the verb on the wasm engine: measured
-    // 2026-10-17 on this PC, 6.4-7.0 s at full speed and 34-39 s at 4× CPU throttle — main and 0133 alike
-    // (warm: ~1 s / ~3 s). The engine is single-threaded, so the standing-orders read the next step
-    // waits on queues behind it; on a slow CI runner the old 20 s wait below raced that cold check and
-    // failed with "checking the route…" still on the row (PR #137 shard 2/3; main's own passes of this
-    // drive took 32.5 s to 1.1 min). Wait for the check itself, on the drive's long clock, then assert.
-    // 2026-11-15 owner: shorter words ("checking the route…" is now "checking…")
-    await expect(page.getByTestId('map-send-checking')).toHaveCount(0, { timeout: 120_000 })
-    const her = (await row.innerText()).split('\n')[0]
-    await row.click()
-
-    // 0225 (owner row 203): the keep control is GONE — supplies are the SAIL's own business — so the picked row
-    // unfolds only the send's options (the insurance press, when the dry run quoted one).
-    const keep = page.getByTestId('map-send-options')
-    await expect(keep).toBeVisible()
-    await expect(page.getByTestId('map-send-ratio')).toHaveCount(0)
-
-    // ARMED, NOT FIRED. Three independent readings of "she has not sailed", because this is the
-    // dangerous half: a ratio control one stray tap from dispatching a real voyage would be worse
-    // than no control.
-    await expect(page.getByTestId('map-send-busy')).toHaveCount(0)
-    await expect(page.getByTestId('map-send-sent')).toHaveCount(0)
-    // A fleet that HAS been sent loses her row head (`pressable` flips) and gains a note in its
-    // place, so the head still standing with her own name on it is the world saying she is where
-    // she was.
-    await expect(page.getByTestId('map-send-row-head').first()).toContainText(her)
-
-    // NOTHING WAS COLLAPSED, REPLACED OR DESTROYED — the owner's standing rule. The tray still
-    // stands at half; the list and the options that were open before are
-    // open after it.
-    await expect(page.getByTestId('map-send-fleets')).toBeVisible()
-    await expect(keep).toBeVisible()
-    // And the one control that WILL sail her is present, PINNED to the tray's bottom edge (never
-    // inside the scroll), separate from the steppers, and named for both halves of what it does.
-    const sendPress = page.getByTestId('map-send-ratio-send')
-    await expect(sendPress).toBeEnabled()
-    await expect(sendPress).toHaveText('Sail')
-    await expect(sheet.locator('[data-testid="map-send-row"][data-on]')).toContainText(her)
-
+    const sheet = sendTray(page)
+    await expect(sheet.getByTestId('week-stop').last()).toHaveAttribute('data-port', 'CAD')
+    expect(await answered(page), 'Cadiz is refused').toBe(true)
+    await expect(sailPress(page)).toHaveText('Sail')
+    await page.waitForTimeout(800)
+    // THE MAP STAYS: the chart is on the glass above the tray, and Cadiz on it
+    const glass = (await page.getByTestId('map-chart').boundingBox())!
+    const over = (await sheet.boundingBox())!
+    expect(over.y - glass.y, 'the tray leaves no map').toBeGreaterThan(240)
     await page.screenshot({ path: 'map-fold-ratio-390.png' })
 
-    // ── HOW A HARBOUR IS AIMED AT FROM HERE ON ────────────────────────────────────────────────
-    // By CODE, off the mark, not by the printed word. DEFECT 1 above proves the word is tappable
-    // and that is its own assertion; but the declutterer drops a harbour's NAME when a fleet's
-    // label takes that spot, and the chart re-frames as she sails, so a saved coordinate or a
-    // search by text both go stale. The code does not.
-    const tapHarbour = async (code: string) => {
-      // DISMISS THE TRAY FIRST. Docked over the bottom of the chart, a mark that happens to lie
-      // under it takes the tap as a press on the tray. The player has the same ✕; the drive uses
-      // it — and the tray's own close is the ONE dismiss, so there is no fold state to restore.
-      const close = tray.getByTestId('tray-close')
-      if ((await close.count()) > 0 && (await close.isVisible())) await close.click()
-      const at = await chart.evaluate((svg, want: string) => {
-        const mark = svg.querySelector(`g[data-port-code="${want}"] path`)
-        if (!mark) return null
-        const r = (mark as SVGGeometryElement).getBoundingClientRect()
-        return { cx: r.x + r.width / 2, cy: r.y + r.height / 2 }
-      }, code)
-      if (!at) return false
-      await page.mouse.click(at.cx, at.cy)
-      return true
-    }
-
-    // ── DEFECT 5: THE ACT ITSELF HAD NEVER BEEN PROVEN ────────────────────────────────────────
-    // Everything above this line, in every version of this file, stopped one press short: the
-    // suite asserted that the fold OPENS, that the ratio MOVES, and that nothing sailed. Not once
-    // did it assert that pressing send makes a voyage. That gap is why OWNER_REQUESTS row 49 could
-    // stand for three days against a green suite. It fires now, and the WORLD is asked, twice.
-    await sendPress.click()
-
-    // Reading 1: her row on the sheet flips out of `pressable`, which happens only because the WORLD
-    // now says she has a voyage — the store is re-read from the server, never patched here.
-    await expect(page.getByTestId('map-send-row-note').first()).toContainText('Under way', {
-      timeout: 60_000,
-    })
-    // the sheet is a layer: Back puts her on the chart again
-    await page.goBack()
-    await expect(sheet).toHaveCount(0)
-    // Reading 2, independent of the tray entirely: the corner derives her line from the world
-    // payload, and a fleet at sea reads "to <destination> · <clock>". The side panel is closed
-    // first by its own ✕ (the ONE dismiss) — on a phone it stands over the corner (PR #113).
-    await tray.getByTestId('tray-close').first().click()
-    await expect(tray).toHaveCount(0)
+    // THE ACT ITSELF: pressing Sail makes a voyage, and the WORLD is asked.
+    await sail(page)
+    await expect(chart, 'Sail took the Map away').toBeVisible()
     await pill.click()
     await expect(page.getByTestId('map-fleet-row').first()).toContainText('to Cadiz', { timeout: 60_000 })
     await pill.click()
 
-    // ── DEFECT 4: "i can't send a fleet in map" — the dead end, OWNER_REQUESTS row 49 ──────────
-    // Reported live on production while playing, never reproduced by a test, and reproduced in ten
-    // seconds by driving the real game: tap a harbour where none of your fleets can be sent, press
-    // **Send fleet**, and the list opens with NOTHING pressable in it. A house with one fleet has
-    // pressed SEND and found no send. The state is reached through the harbour she is BOUND for,
-    // which the press above just made true and which lands on the identical branch.
-    expect(await tapHarbour('CAD'), "Cadiz's mark is not on the glass").toBe(true)
-    await expect(tray).toContainText('Cadiz')
-    await page.getByTestId('map-send-fleet').click()
-
-    // THE FIX, MEASURED. Before it, `map-send-nowhere` did not exist and the list held one row
-    // whose whole content was a note.
-    await expect(
-      page.getByTestId('map-send-nowhere'),
-      'the list opened with nothing pressable in it and never said so — this is exactly what ' +
-        '"i cannot send a fleet in map" looks like from the other side of the glass',
-    ).toBeVisible()
-    // And it is the REAL dead end being named, not a line printed beside a working list.
-    await expect(page.getByTestId('map-send-row-head')).toHaveCount(0)
-    await expect(page.getByTestId('map-send-row-note').first()).toHaveText(/Under way|already heading here/)
-    // the sheet is a layer: Back puts her on the chart again
-    await page.goBack()
-    await expect(sheet).toHaveCount(0)
-
-    // POSITIVE CONTROL — the line must be ABSENT wherever a send IS possible, or it says nothing
-    // at all. Any other harbour WEARING ITS MARK on the glass will do: she is at sea and may TURN
-    // for it. Pin moved deliberately 2026-09-14 (owner row 94): every harbour is on the sheet now,
-    // the small ones as DOTS, and a dot is a picture, not a target — the first `g[data-port-code]`
-    // after Cádiz was Agadir's dot, which has no path to aim at. `data-port-mark="full"` is the
-    // harbour a player can tap.
-    const other = await chart.evaluate((svg, taken: string) => {
-      const marks = Array.from(svg.querySelectorAll('g[data-port-code][data-port-mark="full"]'))
-      const hit = marks.find((g) => g.getAttribute('data-port-code') !== taken)
-      return hit ? hit.getAttribute('data-port-code') : null
-    }, 'CAD')
-    expect(
-      other,
-      'only one harbour is marked on the opening frame, so the positive control has nowhere to ' +
-        'aim — without it the assertion above proves only that a string can be rendered',
-    ).not.toBeNull()
-    expect(await tapHarbour(other!), `${other}'s mark went off the glass`).toBe(true)
-    await expect(page.getByTestId('map-send-fleet')).toBeVisible()
-    await page.getByTestId('map-send-fleet').click()
-    await expect(page.getByTestId('map-send-nowhere')).toHaveCount(0)
-    await expect(page.getByTestId('map-send-row-head').first()).toBeVisible()
+    // ── DEFECT 4: "i can't send a fleet in map", OWNER_REQUESTS row 49 ──────────────────────────
+    // Send pressed where the house's one fleet is already bound once opened a list with nothing to press. The tray is always about a
+    // fleet now: she is at sea, the city is a stop, and another city tapped after it is the next one.
+    const onGlass = (await citiesOnGlass(page)).filter((c) => c.code !== 'CAD' && c.code !== 'LIS')
+    expect(onGlass.length, 'no other harbour is named on the glass').toBeGreaterThan(0)
+    expect(await sendFrom(page, onGlass[0])).toBe(true)
+    await expect(sheet.getByTestId('send-now')).toContainText('Cadiz')
+    await expect(sheet.getByTestId('week-stop').last()).toHaveAttribute('data-port', onGlass[0].code)
+    expect(await answered(page), 'she may not turn at sea').toBe(true)
+    await closeSend(page)
   })
 })

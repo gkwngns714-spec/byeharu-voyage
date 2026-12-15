@@ -39,7 +39,7 @@ import { goTo, useGoTo } from '../chart'
 import { useDeskGood } from '../store/deskGood'
 import { useYardAsk } from './yardAsk'
 import { hqHref } from '../app/hqPlace'
-import { useRouteSheet } from '../features/map/routeSeed'
+import { openSend } from './openSend'
 import { properName, useLocale, useT, t as tNow } from '../lib/i18n'
 import { shown } from '../app/launchList'
 
@@ -383,8 +383,8 @@ export function PortYard({
   const trip = hull && plan && hull.buildable && fleet?.port && step === 'wait' ? planStops(plan) : []
   const planTrip = () => {
     if (!fleet?.port || trip.length === 0) return
-    // drawn where she pressed it, on a small map (app/RouteSheet.tsx; owner 2026-12-01: no tab change)
-    useRouteSheet.getState().show(fleet.id, [...trip, fleet.port])
+    // the one Send, on the Map; the goods are the yard's, so nothing is sold on the way
+    openSend({ fleetId: fleet.id, stops: [...trip, fleet.port], keep: true })
   }
 
   // 0465: the order at this yard is ready once its time has passed (the read's `ready`, or the clock since)

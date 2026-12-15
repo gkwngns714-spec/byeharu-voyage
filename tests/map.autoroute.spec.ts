@@ -2,8 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { passageLines, passageOf, shutByReach, type PlanLeg } from '../src/domain/passage'
 import type { RouteLeg } from '../src/lib/rpc'
 import { ready, reachable, WORLD_BOOT_MS } from './appReady.fixture'
-import { koreanDescribe } from './korean.paused'
+import { REAL_PORTS } from './mapWorld.fixture'
 import { serveSteadySea, STEADY_TIME_COMPRESSION, STORM_SCENE } from './steadySea.fixture'
+import { answered, closeSend, sail } from './sendTray.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A FAR CITY IS SENT IN ONE PRESS — the owner, 2026-11-13:
@@ -138,27 +139,23 @@ async function askCity(page: Page, code: string): Promise<boolean> {
   const tray = page.getByTestId('map-detail-tray')
   if (!(await tray.isVisible().catch(() => false))) return false
   await page.getByTestId('map-send-fleet').click()
-  await expect(page.getByTestId('map-send-row').first()).toBeVisible()
-  // the verdict: a passage, or a refusal — the cold first check compiles every plan under the verb (map.sendfleet.spec.ts)
-  await expect(page.locator('[data-testid="map-send-passage"], [data-testid="map-send-refusal"]').first()).toBeVisible({ timeout: 180_000 })
+  // the answer: Sail ready, or why not — the cold first check compiles every plan under the verb (map.sendfleet.spec.ts)
+  await answered(page)
   return true
 }
 
 async function closeTray(page: Page) {
-  // the Send sheet stands over the panel (owner row 406, Leg 4): Back closes it first
-  if ((await page.getByTestId('send-sheet').count()) > 0) {
-    await page.goBack()
-    await expect(page.getByTestId('send-sheet')).toHaveCount(0)
-  }
-  await page.getByTestId('map-detail-tray').getByTestId('tray-close').click()
-  await expect(page.getByTestId('map-detail-tray')).toHaveCount(0)
+  await closeSend(page)
 }
+
+/** The harbours between that the tray took in by itself. */
+const vias = (page: Page) => page.getByTestId('send-sheet').locator('[data-testid="week-stop"]', { hasText: 'Via' })
 
 /** The first of these cities whose row is a chain (harbours between); the tray is left open on it. */
 async function findChain(page: Page, codes: readonly string[]): Promise<string | null> {
   for (const code of codes) {
     if (!(await askCity(page, code))) continue
-    if ((await page.getByTestId('map-send-via').count()) > 0) return code
+    if ((await vias(page).count()) > 0) return code
     await closeTray(page)
   }
   return null
@@ -184,62 +181,33 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     await openWorldChart(page)
     const far = await findChain(page, FAR)
     expect(far, `none of ${FAR.join(' ')} is reached through harbours between — the far send is not planned`).not.toBeNull()
-    const city = (await page.getByTestId('map-place-name').innerText()).split('\n')[0].trim()
-
-    const row = page.getByTestId('send-to')
-    // NO REFUSAL: the leg her navigation cannot make in one go is not the row's answer any more
-    await expect(row.getByTestId('map-send-refusal')).toHaveCount(0)
-    await expect(row.getByTestId('map-send-no-way')).toHaveCount(0)
-    // THE STOPS, small, by name
-    const via = row.getByTestId('map-send-via')
-    const stops = ((await via.getAttribute('data-stops')) ?? '').split(' ').filter(Boolean)
-    expect(stops.length, 'a chain names at least one harbour between').toBeGreaterThanOrEqual(1)
-    await expect(via).toHaveText(/^via \S/)
+    const sheet = page.getByTestId('send-sheet')
+    // NO REFUSAL: the leg her navigation cannot make in one go is broken at harbours between, each a stop marked Via, the city last
+    await expect(sheet.getByTestId('send-status')).not.toHaveAttribute('data-why', '')
+    expect(await vias(page).count(), 'a chain names at least one harbour between').toBeGreaterThanOrEqual(1)
+    const last = sheet.getByTestId('week-stop').last()
+    await expect(last).toHaveAttribute('data-port', far!)
+    const city = REAL_PORTS.find((p) => p.code === far)!.name
     // THE FINAL TIME: the real wait only, one unit (review 2026-12-06: no voyage-days beside it)
-    await expect(row.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h\d\dm)$/)
-    // THE PRICE, SEPARATELY (the owner: "add wages and dock fees to the price too", "but separately"): Wages and Dock fee always,
-    // Restock only while supplies must be bought (the Send sheet's #994: no row for a nil figure) and Make ready while something is
-    // to be made ready, then their Total, each the server's figure (world.trip_cost, 0360).
-    const costs = row.getByTestId('map-send-costs')
-    const labels = await costs.locator('> span > span:first-child').allInnerTexts()
-    expect(labels.filter((l) => !['Restock', 'Make ready'].includes(l)), 'the price rows are not Wages, Dock fee, Total').toEqual(['Wages', 'Dock fee', 'Total'])
-    expect(labels[labels.length - 1], 'the Total is not the last row').toBe('Total')
-    const amount = async (id: string) => {
-      const at = row.getByTestId(`map-send-cost-${id}`)
-      return (await at.count()) === 0 ? 0 : Number(await at.getAttribute('data-amount'))
-    }
-    const price = { supplies: await amount('supplies'), wages: await amount('wages'), dock: await amount('dock'), ready: await amount('ready'), total: await amount('total') }
-    for (const [k, v] of Object.entries(price)) expect(Number.isFinite(v) && v >= 0, `${k} is not a figure: ${v}`).toBe(true)
-    expect(price.total, 'the Total is not Restock + Wages + Dock fee + Make ready').toBe(price.supplies + price.wages + price.dock + price.ready)
-    expect(price.wages, 'days at sea with a crew aboard owe wages').toBeGreaterThan(0)
+    await expect(sheet.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h\d\dm)$/)
     // THE TIME SHOWN, as the real wait the app prints beside the days (the calls on the way counted, 0360)
-    const shownMs = Number(await row.getByTestId('map-send-passage').getAttribute('data-real-ms'))
+    const shownMs = Number(await sheet.getByTestId('map-send-passage').getAttribute('data-real-ms'))
     expect(shownMs).toBeGreaterThan(60_000)
     // The shortest chained trip is ~37 real minutes at the shipped clock (0413) and a fifth of that at this world's 960
     // (`STEADY_TIME_COMPRESSION`); the figure is the server's either way. The test's clock is what it has run so far, the wait for
     // her arrival below, and five minutes for the rest.
     expect(shownMs, `the row's real time is not a trip at ${STEADY_TIME_COMPRESSION}: the steady world was not the one served`).toBeLessThan(900_000)
     test.setTimeout(Math.max(test.info().timeout, Date.now() - began + shownMs * 1.15 + 120_000 + 300_000))
-    const purse = async () => Number((await page.getByTestId('purse').innerText()).replace(/[^\d.-]/g, ''))
-    const purseBefore = await purse()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the tray scrolls sideways at 390').toBe(true)
     await page.screenshot({ path: 'test-results/auto-route-390-row.png' })
 
-    // ONE PRESS: pick her, Send
-    await page.getByTestId('map-send-row-head').first().click()
-    const send = page.getByTestId('map-send-ratio-send')
-    await expect(send).toBeEnabled()
-    await send.click()
+    // ONE PRESS: Sail queues every leg
+    await sail(page)
     const sentAt = Date.now()
-    // SHE IS UNDER WAY TO THE CITY, not to the first harbour between: the leg she is on ends at a stop, so the row can
-    // only say this when every SAIL of the chain is queued behind it (sendRules.ts `standingOf` reads `boundFor`).
-    const note = page.getByTestId('map-send-row-note').first()
-    await expect(note).toHaveText(`Under way to ${city}.`, { timeout: 60_000 })
-    await expect(page.getByTestId('map-send-issue-refusal')).toHaveCount(0)
     await page.screenshot({ path: 'test-results/auto-route-390-sent.png' })
 
     // ── THE WHOLE TRIP, WAITED OUT: the time and the price shown against what the world really did ──
-    // She arrives when her row reads "here" (every SAIL of the chain ran with no second press).
+    // She arrives when her line on the Map's fleets list names the far city and no longer "to" it (every SAIL ran with no second press).
     // TOLERANCE, STATED. Early: 10 s (the figure is rounded to 0.01 day, under a second here; the rest is this drive's
     // own clock). Late: the larger of 45 s and 15 %. In this tab an arrival is settled by the next read of the world
     // (every few seconds) and the next SAIL leaves at that read, a few seconds a call; prod's arrivals job runs every
@@ -248,7 +216,14 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     // (steadySea.fixture.ts), so a late arrival here is the game's own; the storm scene (STEADY_SEA_STORM=1) is the one exception,
     // and it is meant to fail here.
     if (STORM_SCENE) console.log('auto-route drive: THE STORM SCENE, one storm on the first leg; a late arrival is expected')
-    await expect(note, 'she did not arrive at the far city on one press').toHaveText('here', { timeout: shownMs * 1.15 + 120_000 })
+    await page.getByTestId('map-fleets-corner').locator('button[aria-expanded]').click()
+    const line = page.getByTestId('map-fleet-row').first()
+    await expect
+      .poll(async () => {
+        const said = (await line.innerText()).replace(/\s+/g, ' ')
+        return said.includes(city) && !said.includes(`to ${city}`)
+      }, { timeout: shownMs * 1.15 + 120_000, message: 'she did not arrive at the far city on one press' })
+      .toBe(true)
     const tookMs = Date.now() - sentAt
     const late = Math.max(45_000, shownMs * 0.15)
     expect(tookMs, `she arrived ${Math.round((shownMs - tookMs) / 1000)} s before the time shown`).toBeGreaterThan(shownMs - 10_000)
@@ -256,61 +231,40 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
       tookMs,
       `she arrived ${Math.round((tookMs - shownMs) / 1000)} s after the time shown (${Math.round(shownMs / 1000)} s): a sea delay on a leg, or the calls on the way take longer than the server says`,
     ).toBeLessThan(shownMs + late)
-    // THE PURSE: what left it is the supplies and the dock fees shown. Wages are OWED as she sails and paid out of her
-    // next sale's profit (0128): a cost of the trip that the purse does not show at arrival.
-    await expect.poll(purse, { timeout: 20_000 }).toBe(purseBefore - price.supplies - price.dock)
-    console.log(`auto-route drive: shown ${Math.round(shownMs / 1000)} s, took ${Math.round(tookMs / 1000)} s; purse ${purseBefore} -> ${await purse()}; shown ${JSON.stringify(price)}`)
+    console.log(`auto-route drive: shown ${Math.round(shownMs / 1000)} s, took ${Math.round(tookMs / 1000)} s`)
     await page.screenshot({ path: 'test-results/auto-route-390-arrived.png' })
   })
 })
 
-koreanDescribe('a far city and a city past every chain (320 px, Korean)', () => {
-  test.use({ viewport: { width: 320, height: 640 }, locale: 'ko-KR' })
+test.describe('a far city and a city past every chain (320 px)', () => {
+  test.use({ viewport: { width: 320, height: 640 }, locale: 'en-US' })
   test.setTimeout(900_000)
 
-  test('the chained row holds the glass, and a city no chain reaches says why', async ({ page, request, baseURL }) => {
+  test('the chained route holds the glass, and a city no chain reaches says why', async ({ page, request, baseURL }) => {
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run build && npm run preview\` and re-run`)
     await openWorldChart(page)
     const far = await findChain(page, FAR)
     expect(far, `none of ${FAR.join(' ')} is reached through harbours between`).not.toBeNull()
-    const row = page.getByTestId('send-to')
-    await expect(row.getByTestId('map-send-via')).toHaveText(/\S 경유$/)
-    await expect(row.getByTestId('map-send-costs').locator('> span > span:first-child')).toHaveText(['보급', '급여', '입항료', '합계'])
-    // each figure on ONE line, whole: nothing wraps inside a word or a number, nothing overlaps
-    const lines = await row.getByTestId('map-send-costs').locator('> span').evaluateAll((es) =>
-      es.map((e) => {
-        const [a, b] = [e.children[0].getBoundingClientRect(), e.children[1].getBoundingClientRect()]
-        const box = e.getBoundingClientRect()
-        return { oneLine: a.height < 24 && b.height < 24, apart: a.right <= b.left, top: box.top, bottom: box.bottom }
-      }),
-    )
-    expect(lines).toHaveLength(4)
-    for (const [i, l] of lines.entries()) {
-      expect(l.oneLine && l.apart, `cost line ${i} wraps or its label runs into its figure at 320`).toBe(true)
-      if (i > 0) expect(l.top, `cost line ${i} overlaps the one above`).toBeGreaterThanOrEqual(lines[i - 1].bottom - 0.5)
-    }
-    await expect(row.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h\d\dm)$/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the tray scrolls sideways at 320').toBe(true)
-    // NAMES WHOLE: the stops line wraps, it is never cut
-    expect(await row.getByTestId('map-send-via').evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'the stops are cut off').toBe(true)
-    await page.screenshot({ path: 'test-results/auto-route-320-ko-row.png' })
+    // NAMES WHOLE: a stop's row wraps, it is never cut
+    expect(await page.getByTestId('week-stop').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length), 'a stop is cut off').toBe(0)
+    await page.screenshot({ path: 'test-results/auto-route-320-row.png' })
     await closeTray(page)
 
-    // NO CHAIN: the refusal stays, with the plain reason under it
+    // NO CHAIN: Sail stands still and the line beside it names the city and the reason
     let dead: string | null = null
     for (const code of NO_WAY) {
       if (!(await askCity(page, code))) continue
-      if ((await page.getByTestId('map-send-no-way').count()) > 0) {
+      if ((await page.locator('[data-testid="send-status"][data-why]').count()) > 0) {
         dead = code
         break
       }
       await closeTray(page)
     }
     expect(dead, `every one of ${NO_WAY.join(' ')} is reached — pick farther cities`).not.toBeNull()
-    await expect(page.getByTestId('map-send-refusal').first()).toBeVisible()
-    await expect(page.getByTestId('map-send-no-way').first()).toHaveText('도중 항구 없음.')
-    await expect(page.getByTestId('map-send-via')).toHaveCount(0)
+    await expect(page.getByTestId('map-send-ratio-send')).toBeDisabled()
+    await expect(vias(page)).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-    await page.screenshot({ path: 'test-results/auto-route-320-ko-no-way.png' })
+    await page.screenshot({ path: 'test-results/auto-route-320-no-way.png' })
   })
 })

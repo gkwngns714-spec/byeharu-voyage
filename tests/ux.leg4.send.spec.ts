@@ -3,6 +3,8 @@ import { ready, reachable } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { SECOND_FLEET, SECOND_FLEET_SQL } from './twoFleets.fixture'
 
+import { answered, sail, sendFrom } from './sendTray.fixture'
+import { openSend } from '../src/live/openSend'
 import { useRouteSheet } from '../src/features/map/routeSeed'
 import { voyageDaysToRealMs } from '../src/lib/format'
 
@@ -16,12 +18,11 @@ const NO_CREW = {
 // OWNER ROW 406, LEG 4 "ONE SEND, MAKE READY" (docs/design/ux-convenience-2026-12-07/PLAN.md)
 // ══════════════════════════════════════════════════════════════════════════
 // On the lit HQ world with a second fleet (Segunda: one barca, founded with no crew), on a phone (390×844) and a desk (1440×900):
-//   O1  (pure) ONE ASKING: a press that names one stop opens the Send; several stops are a trip; a new asking replaces the last.
-//   S1  FROM A FLEET'S ROW: Send on her card opens the one sheet, her fleet named; she chooses a city there; the sheet then says the
-//       route on a small map, the time in the one time text, the cost, her supplies in days against the days needed, her hold and the
-//       danger. Sail sends her; her row says she is under way.
-//   S2  FROM THE MAP: the city panel's Send fleet opens the SAME sheet with the city named; the panel has no send list of its own.
-//       The fleet short of crew says so with its press: Make ready hires her, with its cost, and the sheet asks the passage again.
+//   O1  (pure) ONE ASKING: every door calls openSend; a new asking replaces the last.
+//   S1  FROM A FLEET'S ROW: Send on her card opens the one Send tray on the Map, her fleet named; Add stop finds a city; the tray says the
+//       time in the one time text and her hold. Sail sends her, the Map stays.
+//   S2  FROM THE MAP: a city's strip has one press, Send, with the city its first stop. The fleet short of crew says so with its press:
+//       Make ready hires her, with its cost, and the passage is asked again.
 //   R1  MAKE READY, ALL IN PORT: one press on the Fleets tab opens one bill for every fleet in port; one press pays it; then "All ready".
 // The laws, on every sheet here: nothing scrolls sideways, no text under 13 px, no "—".
 // Nothing compares a price with a number: only words, boxes, and a figure with itself.
@@ -57,22 +58,19 @@ async function laws(page: Page, sheet: Locator, what: string) {
 
 test('O1 (pure): one asking opens the one Send', () => {
   const s = () => useRouteSheet.getState()
-  s().show('f1', ['LIS'])
-  expect(s().trip).toBeNull()
-  expect(s().send).toMatchObject({ fleetId: 'f1', port: 'LIS', at: null })
+  openSend({ port: 'LIS', fleetId: 'f1' })
+  expect(s().send).toMatchObject({ fleetId: 'f1', stops: ['LIS'], at: null, keep: false })
   const first = s().send!.n
-  s().open({ port: 'CAD' })
-  expect(s().send).toMatchObject({ fleetId: null, port: 'CAD' })
-  expect(s().send!.n).toBeGreaterThan(first)
-  s().show('f1', ['LIS', 'CAD'])
-  expect(s().send).toBeNull()
-  expect(s().trip).toEqual({ fleetId: 'f1', stops: ['LIS', 'CAD'] })
-  s().open({ fleetId: 'f2' })
-  expect(s().trip).toBeNull()
-  expect(s().send).toMatchObject({ fleetId: 'f2', port: null, at: null })
+  openSend({ stops: ['LIS', 'CAD'], keep: true })
+  expect(s().send).toMatchObject({ fleetId: null, stops: ['LIS', 'CAD'], keep: true })
+  openSend({ at: { lat: 36, lon: -12 } })
+  expect(s().send).toMatchObject({ stops: [], at: { lat: 36, lon: -12 } })
   s().close()
   expect(s().send).toBeNull()
-  expect(s().trip).toBeNull()
+  // an asking after a close is a new one
+  openSend({})
+  expect(s().send!.n).toBeGreaterThan(first + 2)
+  s().close()
 })
 
 for (const size of SIZES) {
@@ -91,56 +89,34 @@ for (const size of SIZES) {
       const fleetId = (await card.getAttribute('data-fleet-id'))!
       await open.click()
 
-      // the one sheet, her fleet named, no city yet: she chooses one here
+      // the Map, its tray open, her fleet named, no stop yet: Add stop finds a city by its name
       const sheet = page.getByTestId('send-sheet')
-      await expect(sheet).toBeVisible()
-      await expect(sheet.getByTestId('send-city')).toHaveAttribute('data-fleet-id', fleetId)
+      await expect(sheet).toBeVisible({ timeout: 120_000 })
+      await expect(page.getByTestId('map-view')).toBeVisible()
+      await expect(sheet).toHaveAttribute('data-fleet-id', fleetId)
+      await sheet.getByTestId('send-add').click()
       const city = sheet.getByTestId('send-city-row').first()
       await expect(city).toBeVisible({ timeout: 60_000 })
-      // a typed name narrows the list to it
       const cityName = (await city.innerText()).trim().split('\n')[0]
       await sheet.getByTestId('send-city-find').fill(cityName)
       await expect(sheet.getByTestId('send-city-row').first()).toContainText(cityName)
-      await laws(page, sheet, 'the city list')
-      await page.screenshot({ path: `${SHOTS}/leg4-send-city-${size.width}.png`, fullPage: true })
+      await laws(page, sheet, 'Add stop')
       const code = (await sheet.getByTestId('send-city-row').first().getAttribute('data-port'))!
       await sheet.getByTestId('send-city-row').first().click()
 
-      // the Send to that city: her fleet picked, the route drawn, the facts in the one box
-      const to = sheet.getByTestId('send-to')
-      await expect(to).toHaveAttribute('data-dest', code)
-      await expect(to).toHaveAttribute('data-fleet-id', fleetId)
+      // the stop, its time in THE ONE TIME TEXT ("54s", "11m", "1h04m"): the served days, in its real seconds; hold and planned beside it
+      await expect(sheet.getByTestId('week-stop').last()).toHaveAttribute('data-port', code)
+      expect(await answered(page), 'the nearest city is refused').toBe(true)
       const time = sheet.getByTestId('map-send-passage')
-      await expect(time).toBeVisible({ timeout: 180_000 })
-      // THE ONE TIME TEXT ("54s", "11m", "1h04m"): the served days through the one formatter, in its real seconds
       await expect(time).toHaveText(/^\d+(s|m|h\d\dm)$/)
       expect(Number(await time.getAttribute('data-real-ms'))).toBe(Math.round(voyageDaysToRealMs(Number(await time.getAttribute('data-days')))))
-      await expect(sheet.getByTestId('send-map')).not.toHaveAttribute('data-legs', '0')
-      await expect(sheet.getByTestId('map-send-costs')).toBeVisible()
-      // supplies: the days she carries of the days the trip sails
-      const supplies = sheet.getByTestId('send-fact-supplies').locator('[data-have]')
-      await expect(supplies).toBeVisible()
-      expect(Number(await supplies.getAttribute('data-need'))).toBeGreaterThan(0)
-      await expect(supplies).toHaveText(/^(Enough|Not enough)$/)
-      await expect(sheet.getByTestId('send-fact-hold')).toContainText(/\d+ \/ \d+/)
-      await expect(sheet.getByTestId('send-fact-danger')).toBeVisible({ timeout: 60_000 })
-      await expect(sheet.getByTestId('send-fact-danger')).toContainText(/Low|Medium|High|Pirate|haunt/i)
-      await expect(sheet.getByTestId('map-send-ratio-send')).toBeEnabled()
-      await laws(page, sheet, 'the Send sheet')
-      await page.screenshot({ path: `${SHOTS}/leg4-send-${size.width}.png`, fullPage: true })
+      await expect(sheet.getByTestId('week-figures')).toContainText(/\d+ \/ \d+/)
+      await laws(page, sheet, 'the Send tray')
 
-      // Change puts the choice back; the same city again is the same sheet
-      await sheet.getByTestId('send-dest-change').click()
-      await expect(sheet.getByTestId('send-city')).toBeVisible()
-      await sheet.getByTestId('send-city-find').fill(cityName)
-      await sheet.getByTestId('send-city-row').first().click()
-      await expect(sheet.getByTestId('map-send-passage')).toBeVisible({ timeout: 180_000 })
-
-      // Sail: she is sent; the sheet stays and her row says so (nothing moves by itself); Back, and her card says she is at sea
-      await sheet.getByTestId('map-send-ratio-send').click()
-      await expect(sheet.getByTestId('map-send-row-note').first()).toContainText('Under way', { timeout: 120_000 })
-      await page.goBack()
-      await expect(sheet).toHaveCount(0)
+      // Sail: she is sent, the tray goes, the Map stays; her card says she is at sea
+      await sail(page)
+      await expect(page.getByTestId('map-view')).toBeVisible()
+      await page.getByTestId('nav-cell-/fleets').click()
       await expect(page.locator(`[data-testid="fleet-card"][data-fleet-id="${fleetId}"]`)).toHaveAttribute('data-berth', 'sea', { timeout: 120_000 })
     })
 
@@ -162,22 +138,15 @@ for (const size of SIZES) {
         })
         expect(name).not.toBeNull()
       }).toPass({ timeout: 60_000 })
-      await page.mouse.click(name!.cx, name!.cy)
-      const tray = page.getByTestId('map-detail-tray')
-      await expect(tray).toContainText('Cadiz')
-      // the panel has no send list of its own
-      await expect(tray.getByTestId('map-send-fleets')).toHaveCount(0)
-      await page.getByTestId('map-send-fleet').click()
-
+      expect(await sendFrom(page, { x: name!.cx, y: name!.cy })).toBe(true)
       const sheet = page.getByTestId('send-sheet')
-      await expect(sheet.getByTestId('send-to')).toHaveAttribute('data-dest', 'CAD')
-      await expect(sheet.getByTestId('send-dest')).toContainText('Cadiz')
-      await expect(sheet.getByTestId('map-send-row')).toHaveCount(2)
+      await expect(sheet.getByTestId('week-stop').last()).toHaveAttribute('data-port', 'CAD')
 
-      // SEGUNDA HAS NO CREW: picked, the sheet says why she cannot sail and offers the press
-      const segunda = sheet.locator('[data-testid="map-send-row"]', { hasText: SECOND_FLEET }).getByTestId('map-send-row-head')
-      await segunda.click()
-      await expect(sheet.locator('[data-testid="map-send-row"][data-on]')).toContainText(SECOND_FLEET)
+      // SEGUNDA HAS NO CREW: picked, the same stop stands, the tray says why she cannot sail and offers the press
+      await sheet.getByTestId('map-send-fleets').getByRole('button', { name: SECOND_FLEET }).click()
+      await expect(sheet.getByTestId('week-stop').last()).toHaveAttribute('data-port', 'CAD')
+      expect(await answered(page)).toBe(false)
+      await expect(sheet.getByTestId('map-send-ratio-send')).toBeDisabled()
       const bill = sheet.getByTestId('make-ready')
       await expect(bill).toBeVisible({ timeout: 180_000 })
       const crew = bill.locator('[data-testid="make-ready-line"][data-fix="crew"]')
@@ -187,19 +156,14 @@ for (const size of SIZES) {
       const total = Number(await bill.getAttribute('data-total'))
       const costs = await bill.locator('[data-testid="make-ready-line"][data-ok="true"]').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-cost'))))
       expect(costs.reduce((a, b) => a + b, 0)).toBe(total)
-      // the button and the Cost block's Make ready row state the same figure
       await expect(bill.getByTestId('make-ready-go')).toHaveAttribute('data-total', String(total))
-      await expect(sheet.getByTestId('map-send-cost-ready')).toHaveAttribute('data-amount', String(total))
       await laws(page, sheet, 'the Send sheet with a shortfall')
-      await page.screenshot({ path: `${SHOTS}/leg4-send-shortfall-${size.width}.png`, fullPage: true })
 
       // ONE PRESS: she is crewed, the crew line is gone, and the passage is asked again and answers
       await bill.getByTestId('make-ready-go').click()
-      await expect(sheet.locator('[data-testid="make-ready-line"][data-fix="crew"]')).toHaveCount(0, { timeout: 120_000 })
-      await expect(sheet.getByTestId('map-send-passage')).toBeVisible({ timeout: 180_000 })
-      await expect(sheet.getByTestId('map-send-ratio-send')).toBeEnabled()
+      await expect(sheet.getByTestId('map-send-ratio-send')).toBeEnabled({ timeout: 180_000 })
+      await expect(sheet.locator('[data-testid="make-ready-line"][data-fix="crew"]')).toHaveCount(0)
       await laws(page, sheet, 'the Send sheet made ready')
-      await page.screenshot({ path: `${SHOTS}/leg4-send-ready-${size.width}.png`, fullPage: true })
     })
 
     test('R1: Make ready for every fleet in port: one press, one bill', async ({ page, request, baseURL }) => {
