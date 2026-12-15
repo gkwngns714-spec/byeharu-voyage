@@ -170,6 +170,7 @@ Two pure reads are neither, each tied to the runner that executes it with `db.qu
 - `sea-choices/` is 0486 (docs/dev-log/2026-11-23-sea-choices.md): `after-0486.sql`, `before-0486.sql`.
 - `sea-courses/` is 0482 (docs/dev-log/2026-11-23-sea-courses.md): `after-0482.sql`, `before-0482.sql`.
 - `seas-memo/` is 0442 (docs/dev-log/2026-11-15-seas-memo.md): `after.sql`, `before.sql`, `measure-reaches.mjs`, `rollback-0442.sql`.
+- `quests/chain-0581.sql`: 0581's anchors, and each company's old and new step.
 - `ship-requests/` is 0466 (docs/dev-log/2026-11-22-ship-requests.md): `after-0466.sql`, `before-0466.sql`.
 - `ship-roles/` is 0485 (docs/dev-log/2026-11-23-ship-roles.md): `after-0485.sql`, `before-0485.sql`.
 - `short-server/` is 0433 (docs/dev-log/2026-11-15-short-server.md): `after.sql`, `before.sql`, `rollback-0433.sql`, `rollback.mjs`.

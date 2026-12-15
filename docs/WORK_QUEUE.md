@@ -1,7 +1,7 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
 ## HAND-OFF 2026-12-14 (PC shut down by owner; all agents stopped)
-Live (2026-12-15): prod head 0580, client 65b2c2b. Open, in this order:
+Live (2026-12-15): prod head 0581, client 51f2b02. Open, in this order:
 1. DONE 2026-12-15 (#1006/#1007; main Acceptance green on 94d867ac, becbb8d and 65b2c2b). Was: main Acceptance red (7 specs: command.design:92, consistency:404, fold.reveal:149, layout:232, route.stopface:115, second.ship:187, trade.flow:180). WIP pushed on branch main-red-fix (6df4cbce, UNVERIFIED) - check it, finish, PR.
 2. DONE 2026-12-15 (0578 live, see below). PR #1004 (branch launch-fix, 0578): three read leaks from the security test (cmd.preview, world.warehouse aboard, voyage.position). CI was re-running after a probe fix. Deploy with ~/bin/bv-deploy.sh 1004 (renumber to prod head + 1).
 3. DONE 2026-12-15 (#993 = 0579, #990 = 0580, both live, see below). Was: PR #993 one profit figure, PR #990 drop hq_board: both renumber at deploy, after main is green.
@@ -10,6 +10,8 @@ Live (2026-12-15): prod head 0580, client 65b2c2b. Open, in this order:
 ## Deploy order / current state (written 2026-11-15 ~18:30 UTC = 2026-11-16 Korean time)
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
+
+**2026-12-15 ~05:34 UTC, PROD HEAD 0581 (#1010): UX B2, ONE GUIDE (LIVE, client 51f2b02).** The quest line in the top bar is the only guide; nine steps, each judged by a server fact. Welcome card deleted, first-voyage line and goal card hidden. Head 0581 and the client checked by the lead; Acceptance and the +1/+30 checks as the builder read them. Next migration: 0582. **OPEN, fix with B5 (it owns `buysell/TradeStrips.tsx`), decided by default:** hiding the first-voyage line also stopped its PAY. `world.first_voyages` pays a step only when it is read, `first_voyages_enabled` is true on prod (five steps, 2,000 to 5,000 coins, for a company under 7 days old), and no step has ever been paid. The plan removed the line, not the coins: ask the read without drawing the line, before launch. Ring targets to keep or move: B3 `hq-route-plan`, `week-repeat` (tab in `QUEST_FACES`, `src/domain/quests/index.ts`); B5 keep `trade-good`, `basket-add`, `trade-face-buy`; B6 `hq-route-row`, `hq-route-last`; B8 keep `fleet-send-open`, `cargo-line`, `cargo-lie`, `cargo-fleet`, move `starter-fleet-buy` to Fleets.
 
 **2026-12-15 ~02:17 UTC, PROD HEAD 0580 (#990): THE HQ BOARD IS GONE (LIVE, client 65b2c2b).** world.hq_board, its six builders, its eight hq_board_* knobs and its registry row are dropped, with the client reads and proofs. Verified on prod (read-only): head 0580, 0 of the seven functions, 0 knobs, 0 registry rows. Main Acceptance on 65b2c2b green. After-checks clean: gate OK at 02:19 UTC; at 02:51 UTC, no failed job run since 02:19, beat 85 ms, 1,195 MB. Rollback: forward only (bodies in 0480..0559). Next migration: 0581.
 
