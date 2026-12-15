@@ -19,8 +19,8 @@ const SIZES = [
 ] as const
 
 /** The world: her goods put in the Storage of the nearest city that keeps one, as her house is founded; `lit` the press's switches. */
-const storedAway = (lit: boolean) =>
-  patchedWorldImage(`bring-home-${lit ? 'lit' : 'dark'}`, async (pg) => {
+const storedAway = (lit: boolean, alsoHome = false) =>
+  patchedWorldImage(`bring-home-${lit ? 'lit' : 'dark'}${alsoHome ? '-home' : ''}`, async (pg) => {
     await pg.exec(`
       update public.world_config set value = 'true'::jsonb where key in ('land_enabled', 'fleet_jobs_enabled');
       update public.world_config set value = '${lit}'::jsonb where key = 'bring_home_enabled';
@@ -36,6 +36,7 @@ const storedAway = (lit: boolean) =>
         select k.to_port into v_near from public.npc_known_legs(v_home) k join public.ports p on p.id = k.to_port
          where p.kind = 'HARBOUR' and k.to_port <> v_home and public.storage_cap(k.to_port) > 0 order by k.nm, k.code limit 1;
         perform public.storage_put(new.player_id, v_near, (select g.id from public.goods g where g.bulk > 0 order by g.bulk, g.code limit 1), 4, 10);
+        ${alsoHome ? "perform public.storage_put(new.player_id, v_home, (select g.id from public.goods g where g.bulk > 0 order by g.bulk, g.code limit 1), 4, 10);" : ''}
         return null;
       end $$;
       create trigger spec_stored_away after insert on public.ships
@@ -104,6 +105,26 @@ for (const size of SIZES) {
       await ready(page)
       const row = page.locator(`[data-testid="corp-worker"][data-worker="${fleet}"]`)
       await expect(row.getByTestId('corp-worker-action')).toHaveText(/^Bring home/, { timeout: 120_000 })
+    })
+
+    test('lit: the Storage in her home city has no Bring home press, the one away from it has', async ({ page, request, baseURL }) => {
+      test.setTimeout(600_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      await serveWorldImage(page, await storedAway(true, true))
+      await page.goto('cargo')
+      await ready(page)
+      await expect(page.getByTestId('cargo')).toBeVisible({ timeout: 120_000 })
+      const blocks = page.getByTestId('cargo-storage')
+      await expect(blocks).toHaveCount(2, { timeout: 120_000 })
+      // the press waits for the Land's read to name home: exactly one block carries it, and it is not the home one
+      await expect(page.getByTestId('cargo-bring-act')).toHaveCount(1, { timeout: 60_000 })
+      await page.waitForTimeout(2_000)
+      await expect(page.getByTestId('cargo-bring-act')).toHaveCount(1)
+      const withPress = blocks.filter({ has: page.getByTestId('cargo-bring-act') })
+      const without = blocks.filter({ hasNot: page.getByTestId('cargo-bring-act') })
+      await expect(withPress).toHaveCount(1)
+      await expect(without).toHaveCount(1)
+      expect(await withPress.getAttribute('data-port')).not.toBe(await without.getAttribute('data-port'))
     })
 
     test('dark: the Storage stands with no press', async ({ page, request, baseURL }) => {

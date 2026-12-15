@@ -41,6 +41,7 @@ import {
   type MapPort,
   type MapTraffic,
 } from '../src/chart'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 const SHOTS = path.resolve('docs', 'map-wrap-sun')
 
@@ -281,6 +282,7 @@ test('panned across the antimeridian, the sheet continues: land, harbours and sh
   request,
   baseURL,
 }) => {
+  hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
   test.setTimeout(1_200_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   mkdirSync(SHOTS, { recursive: true })

@@ -1,7 +1,6 @@
 import { cmdBringHome, worldLand, type LandView } from '../lib/rpc'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
-import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // BRING HOME, AS THE CARGO TAB KNOWS IT (0568; owner row 408: "Bring home from any city (one-press job fetching Storage goods to HQ)")
@@ -45,7 +44,7 @@ export function useBringHomeDoor(asking: boolean): BringHomeDoor | null {
 
 /** Her home city's port CODE, as the Land's read names it; null where no read names it. */
 export function useHomeCode(): string | null {
-  const landLit = useWorld((s) => shown('land') && s.snapshot?.config.land_enabled === true)
+  const landLit = useWorld((s) => s.snapshot?.config.land_enabled === true)
   const land = useServedRead<LandView>(landLit ? 'land:mining' : null, () => worldLand('mining'), { name: 'worldLand', keep: true, trigger: 0 }).view
   return land && land.enabled && land.company ? land.home.port : null
 }

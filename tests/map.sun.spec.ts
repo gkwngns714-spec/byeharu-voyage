@@ -49,6 +49,7 @@ import {
   TWILIGHT,
   zoomPercent,
 } from '../src/chart'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 const SHOTS = path.resolve('docs', 'map-wrap-sun')
 
@@ -306,6 +307,7 @@ test('at the globe the ships are hulls, the day picture is on the sheet, and eve
   request,
   baseURL,
 }) => {
+  hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
   // The merchants-on fixture is built once per worker and the first spec pays for it (~9 min
   // measured) — tests/map.hulls.spec.ts carries the same note.
   test.setTimeout(1_200_000)

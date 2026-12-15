@@ -62,6 +62,7 @@ import {
   type MapPort,
 } from '../src/chart'
 import type { FleetShip, FleetView, TrafficFleet } from '../src/lib/rpc'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 const SHOTS = path.resolve('docs', 'npc-traders')
 
@@ -468,6 +469,7 @@ test('the sea shows how many ships each merchant is, and lets go of it when pull
   request,
   baseURL,
 }) => {
+  hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   mkdirSync(SHOTS, { recursive: true })

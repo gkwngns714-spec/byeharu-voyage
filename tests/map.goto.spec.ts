@@ -4,6 +4,7 @@ import { serveNpcOn } from './npcOn.fixture'
 import { GOTO_CLEAR_MIN_DEG, GOTO_SPAN_MAX_DEG, goToSpan, MIN_SPAN_X, MAX_SPAN_X, zoomPercent } from '../src/chart/chartView'
 import { goToPoint, type GoToWorld } from '../src/chart/goTo'
 import { whereabouts } from '../src/domain/fleet'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // GO TO, DRIVEN (src/chart/goTo.ts) — owner, 2026-10-15: *"if i press a city, it will point me to
@@ -349,6 +350,7 @@ test.describe('a go-to link opens nothing (no trade history, no other panel)', (
   }
 
   test('wide, a mouse', async ({ page }) => {
+    hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
     test.setTimeout(1_200_000)
     await pressEveryLinkInAMerchantSheet(page, WIDE, false)
   })
@@ -356,6 +358,7 @@ test.describe('a go-to link opens nothing (no trade history, no other panel)', (
   test.describe('a phone, a finger', () => {
     test.use({ hasTouch: true, isMobile: true })
     test('phone, a tap', async ({ page }) => {
+      hiddenAtLaunch('otherShips')  // the Map draws no other ships (launch list, UX B1)
       test.setTimeout(1_200_000)
       await pressEveryLinkInAMerchantSheet(page, PHONE, true)
     })

@@ -33,7 +33,8 @@ const HIDDEN: readonly { part: LaunchPart; ids: readonly string[]; reads: readon
   { part: 'events', ids: ['world-events', 'world-event'], reads: ['worldWorldEvents'] },
   { part: 'fog', ids: [], reads: ['worldChart'] },
   { part: 'levels', ids: ['reputation'], reads: ['worldLevels'] },
-  { part: 'land', ids: [], reads: ['worldLand'] },
+  // `land`: world.land is NOT listed. Cargo's Bring home and HQ's Storage bar take the HOME CITY from it (live/useBringHome.ts useHomeCode,
+  // corp/workerRows.ts useCorpLand): the one read that names it, and Bring home (owner row 408) is not hidden.
   { part: 'combat', ids: [], reads: ['worldFights'] },
   { part: 'armadas', ids: [], reads: ['worldArmadas'] },
   { part: 'rank', ids: ['hq-rank-block'], reads: ['worldNationRace'] },
