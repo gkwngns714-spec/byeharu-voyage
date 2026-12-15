@@ -19,6 +19,7 @@ export function SortChips<T extends string>({
   value,
   onChange,
   className = '',
+  tight = false,
   ...rest
 }: {
   /** Names the row for assistive tech ("Sort"). Not painted. */
@@ -27,11 +28,14 @@ export function SortChips<T extends string>({
   value: T
   onChange: (id: T) => void
   className?: string
+  /** Narrower chips (10 px of side room, not 14), still 44 px tall: Trade's phone row holds the prices' clock beside them even when the clock
+   *  reads hours ("New prices in 1:11:32"), so the row never wraps as the clock's figure grows. */
+  tight?: boolean
 } & { 'data-testid'?: string }) {
   return (
     <div role="group" aria-label={label} data-sort={value} className={`flex min-w-0 flex-wrap items-center gap-2 ${className}`} data-testid={rest['data-testid'] ?? 'sort-chips'}>
       {options.map((o) => (
-        <Chip key={o.id} on={o.id === value} onClick={() => onChange(o.id)} data-testid={`sort-${o.id}`}>
+        <Chip key={o.id} on={o.id === value} className={tight ? 'px-2.5!' : ''} onClick={() => onChange(o.id)} data-testid={`sort-${o.id}`}>
           {o.label}
         </Chip>
       ))}

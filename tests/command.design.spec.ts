@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { KO_PORTS } from '../src/lib/i18n/names/ports'
-import { reachable, ready } from './appReady.fixture'
+import { reachable, ready, openMore } from './appReady.fixture'
 import { phoneLaws, readGlass } from './unfold.fixture'
 import { LOCALES } from './korean.paused'
 
@@ -96,6 +96,8 @@ for (const locale of LOCALES) {
         const where = `${locale} desk @${glass.width}×${glass.height}`
         const failures: string[] = []
         if (glass.width >= 1024) await plantLongCities(page, locale === 'ko-KR')
+        // her three meters stand behind the Trade desk's More row (buysell/TradeStrips.tsx, owner 2026-12-14: at most two status lines)
+        await openMore(page)
         const d = await page.evaluate(READ)
 
         // (a) THE THREE COLUMNS
