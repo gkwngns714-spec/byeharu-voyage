@@ -1,0 +1,11 @@
+import { setup, asRole, UA } from './sec-lib.mjs'
+const { db, q, A, B } = await setup()
+const as = (sql, p = []) => db.transaction(async (tx) => { await asRole(tx, 'authenticated', UA); return (await tx.query(sql, p)).rows[0].r })
+const hq = await as(`select to_jsonb(world.hq_board()) r`)
+const t = JSON.stringify(hq)
+const i = t.indexOf('Zorblax')
+console.log('hq_board keys', Object.keys(hq), '\n...', t.slice(Math.max(0, i - 400), i + 300))
+const mf = await as(`select to_jsonb(world.money_feed(null,20)) r`)
+const s = JSON.stringify(mf); const j = s.indexOf('Zorblax')
+console.log('\nmoney_feed keys', Object.keys(mf), 'moves', mf.moves?.length, '\n...', s.slice(Math.max(0, j - 600), j + 400))
+await db.close()
