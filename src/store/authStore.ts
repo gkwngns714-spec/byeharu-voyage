@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Session, User } from '@supabase/supabase-js'
 import { hasCloud, supabase } from '../lib/supabase'
 import { signedInBySignUp } from './signUpResult'
+import { markKnownBrowser } from './knownBrowser'
 
 /**
  * Where this session's authority lives.
@@ -102,6 +103,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       // leaving the app on its boot skeleton forever.
       const fx = authFixture()
       if (fx !== undefined) {
+        markKnownBrowser()
         set({ mode: 'cloud', session: null, user: { email: fx.email } as User, authed: true, loading: false })
         return () => {}
       }
@@ -110,6 +112,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
 
     supabase.auth.getSession().then(({ data }) => {
+      if (data.session) markKnownBrowser()
       set({
         session: data.session,
         user: data.session?.user ?? null,
@@ -119,6 +122,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     })
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) markKnownBrowser()
       set({
         session,
         user: session?.user ?? null,

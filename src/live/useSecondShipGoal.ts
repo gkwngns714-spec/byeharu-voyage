@@ -7,7 +7,7 @@ import { portNameOf, useWorld } from './worldStore'
 import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE SECOND SHIP AS A GOAL — its line and how far along it is, the ONE reading the goal card and the welcome card share.
+// THE SECOND SHIP AS A GOAL — its line and how far along it is, the goal card's ONE reading (the welcome card shared it until that went, 2026-12-15).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // Lifted out of features/command/GoalCard.tsx (2026-11-23, the visual overhaul's slice 10) when the welcome card came to draw the

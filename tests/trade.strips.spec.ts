@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { shown } from '../src/app/launchList'
 import { stripOrder } from '../src/features/command/buysell/stripOrder'
 import { ready, reachable, settled } from './appReady.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
@@ -8,12 +9,16 @@ import { hiddenAtLaunch } from './launchList.fixture'
 // pressing it moves nothing above it (the press law). One priority function (buysell/stripOrder.ts) decides which strip stands.
 
 test('the priority: an event first, then the first voyage, then the goal; the rest go behind More', () => {
-  expect(stripOrder(false, true, true)).toEqual({ first: 'news', rest: ['voyage', 'goal'] })
-  expect(stripOrder(true, false, true)).toEqual({ first: 'event', rest: ['news', 'goal'] })
-  expect(stripOrder(true, true)).toEqual({ first: 'event', rest: ['voyage', 'goal'] })
-  expect(stripOrder(true, false)).toEqual({ first: 'event', rest: ['goal'] })
-  expect(stripOrder(false, true)).toEqual({ first: 'voyage', rest: ['goal'] })
-  expect(stripOrder(false, false)).toEqual({ first: 'goal', rest: [] })
+  const of = (event: boolean, voyage: boolean, news = false, goal = true) => stripOrder({ event, news, voyage, goal })
+  expect(of(false, true, true)).toEqual({ first: 'news', rest: ['voyage', 'goal'] })
+  expect(of(true, false, true)).toEqual({ first: 'event', rest: ['news', 'goal'] })
+  expect(of(true, true)).toEqual({ first: 'event', rest: ['voyage', 'goal'] })
+  expect(of(true, false)).toEqual({ first: 'event', rest: ['goal'] })
+  expect(of(false, true)).toEqual({ first: 'voyage', rest: ['goal'] })
+  expect(of(false, false)).toEqual({ first: 'goal', rest: [] })
+  // at launch the first voyage and the goal card are hidden (one guide: the quest line): nothing to say, no strip
+  expect(of(false, false, false, false)).toEqual({ first: null, rest: [] })
+  expect(of(true, false, true, false)).toEqual({ first: 'event', rest: ['news'] })
 })
 
 const SIZES = [
@@ -35,8 +40,10 @@ for (const size of SIZES) {
     await expect(page.getByTestId('trade-good').first()).toBeVisible({ timeout: 120_000 })
     // the clock says what it counts to
     await expect(page.getByTestId('prices-clock').first()).toContainText(/^New prices in/)
-    // folded: one strip stands, and nothing of Orders, Route or the bars
-    await expect(foot.locator(STRIPS)).toHaveCount(1)
+    // folded: one strip stands at most (the goal card and the first voyage are hidden with the levels), nothing of Orders, Route or the bars
+    const guides = shown('levels')
+    if (guides) await expect(foot.locator(STRIPS)).toHaveCount(1)
+    else await expect(page.locator('[data-testid="goal-card"], [data-testid="first-voyage"]')).toHaveCount(0)
     await expect(page.getByTestId('command-queue-page')).toHaveCount(0)
     await expect(page.getByTestId('trade-meter-hold')).toHaveCount(0)
 
@@ -55,9 +62,9 @@ for (const size of SIZES) {
     await expect(page.getByTestId('command-queue-page')).toBeVisible()
     await page.waitForTimeout(600)
     expect(await gap(), 'pressing More re-flowed what stands above or beside it').toEqual(before)
-    // opened: the strips that gave way stand in it, and every one of the three is somewhere on the desk, once
-    await expect(foot.locator(STRIPS).first()).toBeVisible()
-    await expect(page.getByTestId('goal-card')).toHaveCount(1)
+    // opened: the strips that gave way stand in it; the hidden two stand nowhere
+    if (guides) await expect(foot.locator(STRIPS).first()).toBeVisible()
+    await expect(page.getByTestId('goal-card')).toHaveCount(guides ? 1 : 0)
     if (size.width >= 1024) await expect(page.getByTestId('trade-meter-hold')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'the page scrolls sideways').toBe(true)
   })

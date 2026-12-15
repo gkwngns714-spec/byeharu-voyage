@@ -321,8 +321,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pressBest` is rebuilt every render; the fleet and the city are the dependency
   }, [fleet.id, city])
   // HER FIRST CARGO (0569, live/useFirstCargo.ts): a new company's hold holds one good bought for her at her founding; on her first visit
-  // Trade opens ONCE on that good's best sale from her hold (the best sales' own `on_board` row: Sail & sell, its Prices on the bill), as a
-  // place pressed. Gone from her hold, or selling at no gain from here, it is let go and Trade opens as it always does.
+  // Trade opens ONCE on its sale (Sail & sell, its Prices on the bill) at the city the server chose with it, the one the quest line names, as
+  // a place pressed. Gone from her hold, or selling at no gain from here, it is let go and Trade opens as it always does.
   const firstCargo = useFirstCargo(fleet.id)
   const firstWant = firstCargo.want
   useEffect(() => {
@@ -331,7 +331,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     firstCargo.opened(firstWant.key)
     if (!(aboard[firstWant.good] > 0) || !sale || !sale.pays || sale.port === null) return
     // pressed as a place is (as the hand-over from HQ is, above): after this render
-    const to = sale.port
+    const to = firstWant.sellAt ?? sale.port
     queueMicrotask(() => pressPlace(to, sale.good, 'sell'))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `pressPlace` is rebuilt every render; the want, the city and its sales are the dependency
   }, [firstWant, here, city, best.view, aboard])
@@ -625,7 +625,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   return (
     <div ref={page} className={`${scrollRegionClass} px-0!`} data-testid="desk-trade">
       {picture}
-      <div className="flex min-w-0 flex-col gap-3 px-gutter pt-3">
+      {/* 8 px between the parts: the quest line took a row of the head, and the one press ("Sell all", "Buy") stays on the glass at 390 x 844 */}
+      <div className="flex min-w-0 flex-col gap-2 px-gutter pt-2">
         {fleetList}
         {/* AT SEA: where she is bound (her chip is at the picture's foot). On her state, never on the city in hand, so a chip pressed
             moves nothing under it */}
@@ -642,7 +643,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           {sortChips}
         </div>
         {faces}
-        <section className="flex min-w-0 flex-col gap-3" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
+        <section className="flex min-w-0 flex-col gap-2" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
           {goodsState ??
             (sellHere ? (
               // THE HOLD ON ONE BILL: the bill and its one press at the head, the lines under it (each with its Prices press)
@@ -664,7 +665,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                 <div className="flex min-w-0 flex-col" data-testid="trade-goods">
                   {groups.map((g) => (
                     <Fragment key={g.key}>
-                      {g.word && <GroupHeading className="mt-2 mb-0!">{g.word}</GroupHeading>}
+                      {g.word && <GroupHeading className="mt-2 mb-0! first:mt-0">{g.word}</GroupHeading>}
                       {g.rows.map((r) => (
                         <Unfold
                           key={r.code}

@@ -89,8 +89,7 @@ export function GoalCard() {
   const v = read.view
   const reputation = useWorld((s) => s.player?.reputation?.balance ?? null)
   const { nowMs } = useShellState()
-  // the second ship as a goal: its line, and her purse against the Order's price while the yard takes orders (the one reading the
-  // welcome card's ring also draws, live/useSecondShipGoal.ts)
+  // the second ship as a goal: its line, and her purse against the Order's price while the yard takes orders (live/useSecondShipGoal.ts)
   const goal = useSecondShipGoal(nowMs)
   const second = goal?.second ?? null
   const saving = goal?.saving ?? null

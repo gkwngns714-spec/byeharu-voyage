@@ -65,6 +65,7 @@ export function ViewControls({
   seas = false,
   race = false,
   prices = false,
+  layers = true,
   filterMenu = true,
 }: {
   /** The surface these buttons steer — `zoomIn`, `zoomOut` and `fit`— plus `view`, which they only
@@ -78,6 +79,8 @@ export function ViewControls({
   seas?: boolean
   /** 0484: whether this surface draws the country race (the Map tab, the race lit): the filter then offers Race too. */
   race?: boolean
+  /** Whether the column carries the layer button at all. */
+  layers?: boolean
   /** 0563: whether this surface colours cities by her pinned good's price (the Map tab, a good pinned): the filter then offers Prices too. */
   prices?: boolean
   /** Whether the filter MENU is offered (launch list `mapTools`, the caller's to say). Off, only the Prices layer stays, as one press. */
@@ -130,8 +133,8 @@ export function ViewControls({
       >
         <Icon name="locate" size={16} />
       </Button>
-      {/* THE FILTER IS A MAP TOOL (`mapTools`, launch list B1): hidden, only the Prices layer stays, one press, while a good is pinned */}
-      {filterMenu ? <LayerFilter seas={seas} race={race} prices={prices} /> : prices ? <PricesToggle /> : null}
+      {/* THE FILTER MENU IS A MAP TOOL (`mapTools`, launch list B1): hidden, only the Prices layer stays, one press, while a good is pinned */}
+      {layers && (filterMenu ? <LayerFilter seas={seas} race={race} prices={prices} /> : prices ? <PricesToggle /> : null)}
     </div>
   )
 }

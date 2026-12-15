@@ -9,9 +9,9 @@ import { useWorld } from './worldStore'
 // pirates_joinable. The thirteen local rulers, and the pirates until then, are never a choice (cmd.found_house /
 // cmd.change_country refuse them, E_MINOR_POWER). `great` stays the Codex's word for a power; it is not this list. Alphabetical,
 // the flag and the name through HullCountry, as the paper's own choice rows (the renewal, 2026-12-04: `ChoiceRows`, two to a
-// line, three from the desk; it was a grid of boxed tiles). Two callers: Start your company
-// (SignTheBook) and Profile's change of country. It chooses; the server decides (cmd.found_house,
-// cmd.change_country) and its refusal is printed by the caller.
+// line, three from the desk; it was a grid of boxed tiles). One caller: Profile's change
+// of country (Start your company chooses on its map: features/found/FoundingMap.tsx). It chooses; the server decides
+// (cmd.change_country) and its refusal is printed by the caller.
 /** THE COUNTRIES AS ONE CHOICE, drawn once: the picker below (the world's own list) and the restart form (the list its card
  *  serves) both draw this. Alphabetical order is the caller's; a press only selects. */
 export function NationChoice({
@@ -46,19 +46,16 @@ export function NationPicker({
   value,
   onChange,
   label,
-  founding = false,
 }: {
   value: string
   onChange: (code: string) => void
   /** Names the set for assistive tech. Not painted. */
   label: string
-  /** Start your company: the countries a NEW company may choose (`foundable`, 0512: Europe). Else any it may change to. */
-  founding?: boolean
 }) {
   const t = useT()
   const nationByCode = useWorld((s) => s.nationByCode)
   const nations = Object.values(nationByCode)
-    .filter((n) => (founding ? n.foundable : n.joinable))
+    .filter((n) => n.joinable)
     .sort((a, b) => a.name.localeCompare(b.name))
   return (
     <>

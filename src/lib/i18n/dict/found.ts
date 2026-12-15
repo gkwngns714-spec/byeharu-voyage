@@ -16,16 +16,11 @@ export const foundDict = defineDict({
     try: 'Try',
     starting: 'Starting…',
     start: 'Start',
-    // 0380: what the skull costs, said before she picks (the country picker, at Start and in Profile)
+    // 0380: what the skull costs, said before she picks (the country picker in Profile)
     skull: 'At war with all: higher tax and dock fees. Pirate ports: free, no yard.',
     // owner row 412 slice 2: the country chosen on the map, its capital is her HQ (features/found/FoundingMap.tsx)
     mapLabel: 'Capitals you can start in',
     hq: 'Your HQ',
-    sea: 'Sea',
-    // the face's word (docs/WORDS.md: the repairing building is "Repair", never "Shipyard")
-    yard: 'Repair',
-    yardYes: 'Yes',
-    yardNo: 'No',
   },
   ko: {
     title: '시작',

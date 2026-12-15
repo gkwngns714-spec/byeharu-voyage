@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { Button, DeskBlock, Field, HarbourScene, Hint, LanguageSwitch, Note, PageSplit, Paper, Row, Sheet, useWide } from '../../components/ui'
+import { Button, DeskBlock, Field, HarbourScene, Hint, Note, PageSplit, Paper, Row, Sheet, useWide } from '../../components/ui'
 import { cmdFoundHouse } from '../../lib/rpc'
 import type { Refusal } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
-import { NationPicker } from '../../live/NationPicker'
 import { FoundingMap } from './FoundingMap'
 import { useT } from '../../lib/i18n'
 import { COIN } from '../../lib/format'
 import { COMPANY_NAME_MAX, companyNameToSend } from '../../domain/company'
-import { shown } from '../../app/launchList'
 
 // FOUNDING THE COMPANY (2026-12-04, the renewal's direction B). The first screen of a new player's game is a place: the harbour
 // she will sail from at dawn, her one ship at anchor in it, and ONE paper on the desk: the company's name, its country, and the
@@ -18,7 +16,7 @@ import { shown } from '../../app/launchList'
 // PRT is only the first choice shown: the list is the server's foundable nations, and she may pick any.
 //
 // THE ORDER ON THE PAPER (owner row 412 slice 2, 2026-12-08; remaster R1): the country first, ON THE MAP (FoundingMap.tsx: its capital
-// is her HQ, its card under the chart), the list of the same countries under it; then the name; then Start.
+// is her HQ, named under the chart), which is the one country control (owner's UX plan 2026-12-15 §7); then the name; then Start.
 
 /** Her one ship: what a new company is given (the picture's hull; the figures are the server's words in `found.more`). */
 const FIRST_SHIP = ['caravel'] as const
@@ -82,7 +80,6 @@ export function SignTheBook() {
             >
               <p className="text-t-label font-semibold text-ink-muted">{t('found.countryQ')}</p>
               <FoundingMap nations={open} value={nation} onChange={setNation} />
-              <NationPicker value={nation} onChange={setNation} founding label={t('found.country')} />
 
               <label htmlFor="house-name" className="mt-1 block text-t-label font-semibold text-ink-muted">
                 {t('found.nameQ')}
@@ -125,11 +122,6 @@ export function SignTheBook() {
             <DeskBlock icon="ship" title={t('found.moreTitle')} data-testid="found-begin">
               <p className="text-t-title tabular-nums break-words text-ink">{t('found.more', { coin: COIN, capital: capital ?? t('found.yourCapital') })}</p>
             </DeskBlock>
-            {shown('language') && (
-              <DeskBlock title={t('common.language')} data-testid="found-language">
-                <LanguageSwitch className="w-fit" />
-              </DeskBlock>
-            )}
           </>
         }
       />

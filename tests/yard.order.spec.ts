@@ -180,7 +180,7 @@ for (const [locale, words] of ([
     test.use({ viewport: PHONE, deviceScaleFactor: 2, locale })
 
     test('reads purse / price with a bar, holds its height, and opens the Barca\'s sheet', async ({ page, request, baseURL }, info) => {
-      hiddenAtLaunch('levels')  // the levels read and the goal card are hidden at launch (UX plan s.7: levels)
+      hiddenAtLaunch('levels') // the goal card goes with them
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await serveWorldImage(

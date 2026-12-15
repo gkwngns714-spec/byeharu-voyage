@@ -6,7 +6,7 @@
 --   sailing ticks nothing, the same plan sent again ticks repeat_route (that second plan is written as the first one's lines again: a
 --   real second lap needs the voyage to end), and a plan a week old ticks week_end. A stranger reads none of it.
 --
--- @pass QR_ORDER   the chain is 13 steps in the plan's order (found, look_port, prices, buy, plan_route, sail, sell, new_city, cargo, trading2, repeat_route, week_end, fleet2)
+-- @pass QR_ORDER   the chain is 9 steps in 0581's order (found, sail, prices, buy, plan_route, cargo, repeat_route, week_end, fleet2)
 -- @pass QR_PLAN    a plan of two sailings through cmd.issue_lines ticks plan_route and nothing of repeat_route or week_end; one sailing ticks none
 -- @pass QR_REPEAT  the same plan again (the same lines at the same harbours) ticks repeat_route; a plan to other harbours does not
 -- @pass QR_WEEK    the first route plan made before this week's Monday 00:00 Korean time ticks week_end (public.week_start)
@@ -29,8 +29,8 @@ declare
   v_p    uuid;
   v_done text[];
 begin
-  if to_regprocedure('public.week_start(timestamp with time zone)') is null or (select count(*) from public.quest_chain()) <> 13 then
-    raise exception 'PROOF 275: 0574 is not in this world';
+  if to_regprocedure('public.week_start(timestamp with time zone)') is null or (select count(*) from public.quest_chain()) <> 9 then
+    raise exception 'PROOF 275: 0574 or 0581 is not in this world';
   end if;
   -- two harbours with a stored course from Lisbon, and a stored course between them
   select r1.port_id, r2.port_id into v_to, v_far
@@ -56,10 +56,10 @@ begin
   -- ── ORDER ──
   v_q := world.quests();
   if (select array_agg(s->>'id' order by (s->>'ord')::int) from jsonb_array_elements(v_q->'steps') s)
-       <> array['found', 'look_port', 'prices', 'buy', 'plan_route', 'sail', 'sell', 'new_city', 'cargo', 'trading2', 'repeat_route', 'week_end', 'fleet2'] then
+       <> array['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'] then
     raise exception 'QR_ORDER: %', v_q;
   end if;
-  raise notice 'PASS: QR_ORDER — 13 steps, plan_route 5th, repeat_route and week_end before the goal';
+  raise notice 'PASS: QR_ORDER — 9 steps, plan_route 5th, repeat_route and week_end before the goal';
 
   -- ── PLAN: one sailing through the plan door ticks nothing; two ticks plan_route ──
   v_r := cmd.issue_lines(v_fa, jsonb_build_array(jsonb_build_object('text', 'SAIL ' || v_toc, 'path', public.sea_course(v_lis, v_to))), null);

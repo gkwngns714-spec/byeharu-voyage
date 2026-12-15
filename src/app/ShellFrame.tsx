@@ -5,8 +5,8 @@ import { useT } from '../lib/i18n'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Find } from './Find'
 import { NavBar } from './NavBar'
-import { QuestBar } from './QuestBar'
 import { useQuestInBar } from './questPlace'
+import { useQuestLine } from './questLine'
 import { TopBar } from './TopBar'
 
 // THE SHELL'S FRAME — the one spelling of "status strip, page, nav" (2026-11-11, the remaster's S9).
@@ -42,11 +42,14 @@ export function ShellFrame({
   const { pathname } = useLocation()
   // the top bar's place slot, handed to every screen under it (BarPlace, Sheet)
   const [place, setPlace] = useState<HTMLElement | null>(null)
-  // the quest line's one place (questPlace.ts): in the top bar, or above the tab bar
+  // THE QUEST LINE (0571, the guided first week), in the top bar on every screen: what it says (questLine.ts) and whether it is the
+  // bar's second line or stands on its first (questPlace.ts). Only where there is a nav to point along (not the register door).
   const questInBar = useQuestInBar()
+  const said = useQuestLine()
+  const quest = nav ? said : null
   return (
     <BarPlaceContext.Provider value={place}>
-    <div className={`bv-sea text-ink ${shellFrameClass()}`} {...rest}>
+    <div className={`bv-sea text-ink ${shellFrameClass(quest !== null && !questInBar)}`} {...rest}>
       {/* THE SKIP LINK (2026-12-03): the first stop of the keyboard, drawn only when it has the focus. It jumps the bar and
           lands on the page; on a phone the nav is after the page already. */}
       <a
@@ -63,16 +66,12 @@ export function ShellFrame({
       <div className={shellColumnClass()}>
         {/* The persistent game chrome: a 32-px STATUS STRIP — the purse, the clocks, and the market countdown on a trade screen
             (TopBar.tsx carries what it dropped and why). */}
-        <TopBar placeRef={setPlace} quest={nav && questInBar} />
+        <TopBar placeRef={setPlace} quest={quest} questInBar={questInBar} />
         {/* THE PAGE, and its net: a screen that throws is a plain refusal HERE, with the bar above and the nav beside it still
             alive (ErrorBoundary.tsx). Another tab pressed clears it (`resetKey`). */}
         <div id="page" tabIndex={-1} className="flex min-h-0 flex-1 flex-col outline-none" data-shell-page="">
           <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
         </div>
-        {/* THE QUEST BAR (0571, the guided first week): the column's foot, so on a phone held upright it stands just above the tab
-            bar; beside the rail and on a phone on its side it stands in the top bar instead (questPlace.ts). Only
-            where there is a nav to point along (not the register door). */}
-        {nav && !questInBar && <QuestBar />}
       </div>
       {nav && (
         <div className={railSlotClass()} data-testid={navTestId}>

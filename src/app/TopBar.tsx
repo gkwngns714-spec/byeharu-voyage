@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { QuestBar } from './QuestBar'
+import type { QuestLine } from './questLine'
 import { useLocation } from 'react-router-dom'
-import { BAR_PLACE_CLASS, Figure, ICON_BUTTON_CLASS, Icon, TOP_BAR_CLASS, Wait } from '../components/ui'
+import { BAR_PLACE_CLASS, Figure, ICON_BUTTON_CLASS, Icon, TOP_BAR_CLASS, TOP_BAR_ROW_CLASS, Wait } from '../components/ui'
 import { useWorld } from '../live/worldStore'
 import { tabWord } from './navTabs'
 import { shown } from './launchList'
@@ -20,8 +21,9 @@ import { useLocale, useT } from '../lib/i18n'
 //   the PURSE    right, the figure every screen is true of.
 //   the SEARCH   (owner row 406, Leg 6) at the right end, a 44-px button that opens the one search (Find.tsx). It is not drawn
 //                for a captain with no house.
-// Left of the date, only when they are true: what is owed, a gift just received, and (from `sm`) the reputation. And, beside the
-// rail or on a phone on its side, the guided first week's quest line (questPlace.ts), right after the place.
+// Left of the date, only when they are true: what is owed, a gift just received, and (from `sm`) the reputation. And the guided first
+// week's quest line: the bar's SECOND line on a phone held upright; beside the rail or on a phone on its side it stands on this line,
+// right after the place (questPlace.ts).
 //
 // WHAT WAS DELETED, and why (docs/design/ui-review-2026-12-03.md "one clock"; b-port.md "Deleted"):
 //   · the Korea wall clock ("KST 14:02:11"): a second clock beside the game's. The phone's own status bar says the hour.
@@ -51,7 +53,18 @@ const GIFT_SHOW_MS = 2 * 60_000
 /** The site's own name, as index.html wrote it: the tail of every route's title. */
 const SITE = typeof document === 'undefined' ? '' : document.title
 
-export function TopBar({ placeRef, quest = false }: { placeRef: (el: HTMLElement | null) => void; quest?: boolean }) {
+/** `quest`: what the quest line says (questLine.ts; null: no line). `questInBar`: it stands on the bar's own line, not under it. */
+export function TopBar({ placeRef, quest, questInBar }: { placeRef: (el: HTMLElement | null) => void; quest: QuestLine | null; questInBar: boolean }) {
+  return (
+    <header className={TOP_BAR_CLASS} data-testid="top-bar">
+      <BarRow placeRef={placeRef} quest={questInBar ? quest : null} />
+      {quest && !questInBar && <QuestBar line={quest} />}
+    </header>
+  )
+}
+
+/** The bar's first line: the place, the date, the purse, the search. */
+function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => void; quest: QuestLine | null }) {
   const t = useT()
   const locale = useLocale()
   const { pathname } = useLocation()
@@ -82,7 +95,7 @@ export function TopBar({ placeRef, quest = false }: { placeRef: (el: HTMLElement
   }, [word])
 
   return (
-    <header className={TOP_BAR_CLASS} data-testid="top-bar">
+    <div className={TOP_BAR_ROW_CLASS} data-testid="top-bar-row">
       {/* THE PLACE. The slot is where a screen's own <h1> is portalled (BarPlace); only its newest is drawn. Empty, the tab's
           word stands in its place in the same voice, as the <h1> (hidden, it is out of the accessibility tree: a page has ONE <h1>, and it
           is always here in the bar). */}
@@ -93,13 +106,13 @@ export function TopBar({ placeRef, quest = false }: { placeRef: (el: HTMLElement
         </h1>
       </div>
       {/* THE QUEST LINE, where the frame puts it here (ShellFrame, questPlace.ts): after the place, before what is only
-          sometimes true; it gives way (its step's words cut) before the date and the purse, and the extras give way before it */}
-      {quest && <QuestBar inBar />}
+          sometimes true; it gives way (its words turn onto a second line) before the date and the purse, and the extras give way before it */}
+      {quest && <QuestBar line={quest} inBar />}
       <div
-        className="flex h-[var(--bar-h)] min-w-0 flex-1 flex-row-reverse flex-wrap content-start items-center gap-x-3 overflow-hidden"
+        className="flex h-[var(--bar-row)] min-w-0 flex-1 flex-row-reverse flex-wrap content-start items-center gap-x-3 overflow-hidden"
         data-testid="top-bar-extras"
       >
-        <span aria-hidden className="-ml-3 h-[var(--bar-h)] w-0" />
+        <span aria-hidden className="-ml-3 h-[var(--bar-row)] w-0" />
         {owed > 0 && (
           <span data-testid="owed" className="shrink-0 text-t-caption text-warning">
             {t('shell.owed')} {formatInt(owed)}
@@ -153,6 +166,6 @@ export function TopBar({ placeRef, quest = false }: { placeRef: (el: HTMLElement
           <Icon name="search" size={20} />
         </button>
       )}
-    </header>
+    </div>
   )
 }

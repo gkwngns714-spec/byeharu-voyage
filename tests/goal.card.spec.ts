@@ -13,6 +13,9 @@ import { hiddenAtLaunch } from './launchList.fixture'
 // tracks (one line for the other, no height added); a fresh player at Lisbon reads "Second ship · materials 0 / 4". The tracks are then the
 // You page's alone, and come back to the card with the second ship (tests/second.ship.spec.ts plays that).
 
+// the goal card is hidden with the levels (owner's UX plan 2026-12-15 §4: one guide, the quest line)
+hiddenAtLaunch('levels')
+
 const SIZES = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },

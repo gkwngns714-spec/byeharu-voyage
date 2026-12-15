@@ -3,6 +3,7 @@ import { reachable, ready, openMore } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { koreanDescribe } from './korean.paused'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // S2 + S3 — A SECOND SHIP WITHIN REACH (docs/SECOND_SHIP.md; migration 0363; owner rows 180, 305, 316)
@@ -74,6 +75,8 @@ async function wholeWords(root: Locator, what: string) {
 
 /** The goal card on Trade: its second line is the second ship, on one line, at the card's one height. */
 async function goalCard(page: Page, words: RegExp) {
+  // hidden with the levels at launch (owner's UX plan 2026-12-15 §4: one guide): the yard's own count below is read either way
+  if (!shown('levels')) return
   await page.goto('command')
   await ready(page)
   await openMore(page)
@@ -95,7 +98,6 @@ async function goalCard(page: Page, words: RegExp) {
   expect(inside, 'the second ship runs out of the card').toBe(true)
   await wholeWords(card, 'the goal card')
   await noSideways(page, 'Trade')
-  return card
 }
 
 async function barcaSheet(page: Page): Promise<Locator> {
@@ -227,13 +229,15 @@ test.describe('the played flow at 1280×800', () => {
     await page.locator('a[href$="/command"]:visible').first().click()
     await expect(page).toHaveURL(/\/command$/)
     await openMore(page)
-    const card = page.getByTestId('goal-card')
-    await expect(card.getByTestId('goal-tracks')).toBeVisible({ timeout: 60_000 })
-    await expect(card.getByTestId('goal-second-ship')).toHaveCount(0)
-    // a met requirement reads "Trading 7 ✓", an unmet one "Trading 3/4" (2026-11-23, finding 26): never "7/4"
-    await expect(card.getByTestId('goal-tracks')).toContainText(/Trading \d+(\/\d+| ✓) · Exploration \d+(\/\d+| ✓)/)
-    const tracks = await card.getByTestId('goal-tracks').innerText()
-    for (const [, a, n] of tracks.matchAll(/(\d+)\/(\d+)/g)) expect(Number(a), `a met requirement drawn as ${a}/${n}`).toBeLessThan(Number(n))
+    if (shown('levels')) {
+      const card = page.getByTestId('goal-card')
+      await expect(card.getByTestId('goal-tracks')).toBeVisible({ timeout: 60_000 })
+      await expect(card.getByTestId('goal-second-ship')).toHaveCount(0)
+      // a met requirement reads "Trading 7 ✓", an unmet one "Trading 3/4" (2026-11-23, finding 26): never "7/4"
+      await expect(card.getByTestId('goal-tracks')).toContainText(/Trading \d+(\/\d+| ✓) · Exploration \d+(\/\d+| ✓)/)
+      const tracks = await card.getByTestId('goal-tracks').innerText()
+      for (const [, a, n] of tracks.matchAll(/(\d+)\/(\d+)/g)) expect(Number(a), `a met requirement drawn as ${a}/${n}`).toBeLessThan(Number(n))
+    }
     await page.screenshot({ path: info.outputPath('3-two-ships.png') })
 
     // the red crew line says what to do (2026-11-23, finding 26): the hands she lacks, and one press that hires them. Since the port

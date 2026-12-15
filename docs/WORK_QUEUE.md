@@ -1,15 +1,21 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
 ## HAND-OFF 2026-12-14 (PC shut down by owner; all agents stopped)
-Live: prod head 0577, client 80f9e7a. Open, in this order:
-1. Main Acceptance red (7 specs: command.design:92, consistency:404, fold.reveal:149, layout:232, route.stopface:115, second.ship:187, trade.flow:180). WIP pushed on branch main-red-fix (6df4cbce, UNVERIFIED) - check it, finish, PR.
+Live (2026-12-15): prod head 0580, client 65b2c2b. Open, in this order:
+1. DONE 2026-12-15 (#1006/#1007; main Acceptance green on 94d867ac, becbb8d and 65b2c2b). Was: main Acceptance red (7 specs: command.design:92, consistency:404, fold.reveal:149, layout:232, route.stopface:115, second.ship:187, trade.flow:180). WIP pushed on branch main-red-fix (6df4cbce, UNVERIFIED) - check it, finish, PR.
 2. DONE 2026-12-15 (0578 live, see below). PR #1004 (branch launch-fix, 0578): three read leaks from the security test (cmd.preview, world.warehouse aboard, voyage.position). CI was re-running after a probe fix. Deploy with ~/bin/bv-deploy.sh 1004 (renumber to prod head + 1).
-3. PR #993 one profit figure, PR #990 drop hq_board: both renumber at deploy, after main is green.
-4. Load test (20 players) result and the stuck Japan/Sakai company report were never received - re-run/read from scripts/ops/harness/launch-checks.
+3. DONE 2026-12-15 (#993 = 0579, #990 = 0580, both live, see below). Was: PR #993 one profit figure, PR #990 drop hq_board: both renumber at deploy, after main is green.
+4. DONE 2026-12-15: 20 players, 900 calls, 0 errors on a local world (world.snapshot slowest: about 0.65 s service p50); no new read leak; scripts merged in #1005; the Sakai company was fixed by 0575. Was: Load test (20 players) result and the stuck Japan/Sakai company report were never received - re-run/read from scripts/ops/harness/launch-checks.
 
 ## Deploy order / current state (written 2026-11-15 ~18:30 UTC = 2026-11-16 Korean time)
 
 This block is the current state. The hand-off blocks further down (2026-11-13 and older) are history.
+
+**2026-12-15 ~02:17 UTC, PROD HEAD 0580 (#990): THE HQ BOARD IS GONE (LIVE, client 65b2c2b).** world.hq_board, its six builders, its eight hq_board_* knobs and its registry row are dropped, with the client reads and proofs. Verified on prod (read-only): head 0580, 0 of the seven functions, 0 knobs, 0 registry rows. Main Acceptance on 65b2c2b green. After-checks clean: gate OK at 02:19 UTC; at 02:51 UTC, no failed job run since 02:19, beat 85 ms, 1,195 MB. Rollback: forward only (bodies in 0480..0559). Next migration: 0581.
+
+**2026-12-15 ~01:51 UTC, 0579 (#993): THE REPORT TELLS THE ONE PROFIT (LIVE).** A sale's profit in world.report_log is its trip_net, as on the arrival card; tax, wages and dock fee inside it are not told twice. Verified on prod (read-only): head 0579, trip_net in the body, still STABLE, authenticated only. Main Acceptance on becbb8d green. After-checks: gate OK right after the push (beat 111 ms) and at 02:14 UTC (beat 89 ms). Rollback: forward migration with the 0561 body. Also: 0578's second after-check read at 01:12 UTC (about +28 min): gate OK, beat 97 ms. #1005 (launch-check scripts) merged.
+
+**2026-12-15, ROW 414: THE UX PLAN IS APPROVED WHOLE (owner: "do all plan, precisely").** `docs/design/ux-review-2026-12-15/PLAN.md` section 11. Building side by side: B1 hide leftovers (branch ux-b1-hide), B2 one guide (ux-b2-guide, one migration), B3 one Send on the Map (ux-b3-send). Then B4 (after B3), B5 (after B3), B8 beside them, B6 + B7 (after B4). A1 must be live before Mon 28 Dec 00:00 KST; A2-A9 follow.
 
 **2026-12-15 ~02:09 UTC, SEND A FLEET TO ANY POINT OF OPEN SEA (owner order, #1008 LIVE, client e460e71, no migration).** The Map's double press on open water, its Send fleet and both server paths (SAIL TO lat,lon from a quay or anchor, cmd.divert under way; the square rule judges the course) already existed and were proven on a local world. Added: Sea point on the Send sheet's "where to" page (Latitude N/S, Longitude E/W, Go); plain refusals for both doors ("That is land", "That sea is not open yet", "Not on the map"); one rule features/map/seaPoint.ts pickSeaPoint. Decided by default: entry on the Send sheet, longitude defaults to E. Spec tests/map.seaPoint.spec.ts (390+1440, squares lit). Dev-log docs/dev-log/2026-12-15-sea-point.md.
 

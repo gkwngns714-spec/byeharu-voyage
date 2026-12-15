@@ -21,7 +21,7 @@ export function FaceTabs({ face, onFace }: { face: TradeFace; onFace: (f: TradeF
         value={face}
         onChange={onFace}
         segments={[
-          { id: 'buy', label: t('desk.buy') },
+          { id: 'buy', label: t('desk.buy'), testid: 'trade-face-buy' },
           { id: 'sell', label: t('desk.sell') },
         ]}
       />

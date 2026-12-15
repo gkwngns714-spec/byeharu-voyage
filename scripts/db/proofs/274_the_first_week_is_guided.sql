@@ -1,13 +1,14 @@
 -- ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- PROOF 274 - THE FIRST WEEK IS GUIDED  (migration 0571; owner rows 412 slice 5 and 413 R1: the quest chain, read from what she did)
+-- PROOF 274 - THE FIRST WEEK IS GUIDED  (migrations 0571 and 0581; owner rows 412 slice 5 and 413 R1: the quest chain, read from what she did)
 --
 --   world.quests() serves public.quest_chain() with each step's done read from facts she already wrote. This proof founds a company
---   at the real door with the first cargo lit (the game buys for her there), then buys and sells through the real doors, and shows the
+--   at the real door with the first cargo lit (the game buys for her there), then buys through the real door and puts her to sea, and shows the
 --   chain ticks only for what SHE did; hiding it reads nothing; the doors are a signed-in client's alone.
 --
 -- @pass QC_START   a company founded at the door with the first cargo lit reads the chain in order with only found done (the game's buy at her founding is not hers)
--- @pass QC_BUY     her own Buy press (cmd.do_buy) ticks buy and the two look steps before it, and nothing after them
--- @pass QC_SELL    her own Sell press (cmd.do_sell) ticks sell
+-- @pass QC_CITY    the sail step, and no other, names the city her first cargo sells at (0581)
+-- @pass QC_BUY     her own Buy press (cmd.do_buy) ticks buy and the look step before it (Read the prices), and nothing else
+-- @pass QC_SAIL    at sea, sail is done and its city is no longer served
 -- @pass QC_HIDE    cmd.hide_quests(true) hides the chain (no step read); false brings it back with the same steps done
 -- @pass QC_DOORS   anon cannot call the read or the door; nobody but the server the chain; both are client entry points; a stranger reads only her own
 -- ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -37,10 +38,17 @@ begin
   select array_agg(s->>'id' order by (s->>'ord')::int) filter (where (s->>'done')::boolean) into v_done from jsonb_array_elements(v_q->'steps') s;
   if (v_r ->> 'ok')::boolean is not true or (v_q->>'company')::boolean is not true or v_done <> array['found']
      or (select array_agg(s->>'id' order by (s->>'ord')::int) from jsonb_array_elements(v_q->'steps') s)
-        <> array['found', 'look_port', 'prices', 'buy', 'plan_route', 'sail', 'sell', 'new_city', 'cargo', 'trading2', 'repeat_route', 'week_end', 'fleet2'] then
+        <> array['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'] then
     raise exception 'QC_START: % / %', v_r, v_q;
   end if;
   raise notice 'PASS: QC_START — founded with the first cargo (% bought for her): only found done', coalesce((select p.first_cargo ->> 'good' from public.players p where p.id = v_pl), 'none');
+
+  -- ── CITY: the one free answer ──
+  if (select array_agg(s->>'id' || ':' || (s->>'city')) from jsonb_array_elements(v_q->'steps') s where s ? 'city')
+       is distinct from array['sail:' || (select p.first_cargo ->> 'sell_at' from public.players p where p.id = v_pl)] then
+    raise exception 'QC_CITY: % / %', (select p.first_cargo from public.players p where p.id = v_pl), v_q;
+  end if;
+  raise notice 'PASS: QC_CITY — the sail step names %', (select p.first_cargo ->> 'sell_at' from public.players p where p.id = v_pl);
 
   -- ── BUY: her own press ──
   -- a good Lisbon sells: the one the game bought for her there (her first cargo)
@@ -48,18 +56,19 @@ begin
   v_r := cmd.do_buy(v_f, jsonb_build_object('good', v_good, 'qty', 2));
   v_q := world.quests();
   select array_agg(s->>'id' order by (s->>'ord')::int) filter (where (s->>'done')::boolean) into v_done from jsonb_array_elements(v_q->'steps') s;
-  if v_done <> array['found', 'look_port', 'prices', 'buy'] then
+  if v_done <> array['found', 'prices', 'buy'] then
     raise exception 'QC_BUY: % / %', v_r, v_q;
   end if;
-  raise notice 'PASS: QC_BUY — her Buy ticks buy, look_port and prices';
+  raise notice 'PASS: QC_BUY — her Buy ticks buy and prices; she has not sailed, so sail waits';
 
-  -- ── SELL: her own press ──
-  v_r := cmd.do_sell(v_f, jsonb_build_object('good', v_good, 'qty_mode', 'ALL'));
+  -- ── SAIL: she is at sea ──
+  update public.fleets set status = 'SAILING', port_id = null where id = v_f;
   v_q := world.quests();
-  if not (select (s->>'done')::boolean from jsonb_array_elements(v_q->'steps') s where s->>'id' = 'sell') then
-    raise exception 'QC_SELL: % / %', v_r, v_q;
+  if not (select (s->>'done')::boolean from jsonb_array_elements(v_q->'steps') s where s->>'id' = 'sail')
+     or exists (select 1 from jsonb_array_elements(v_q->'steps') s where s ? 'city') then
+    raise exception 'QC_SAIL: %', v_q;
   end if;
-  raise notice 'PASS: QC_SELL — her Sell ticks sell';
+  raise notice 'PASS: QC_SAIL — at sea sail is done and no city is served';
 
   -- ── HIDE ──
   v_r := cmd.hide_quests(true);
@@ -70,7 +79,7 @@ begin
   perform cmd.hide_quests(false);
   v_q := world.quests();
   select array_agg(s->>'id' order by (s->>'ord')::int) filter (where (s->>'done')::boolean) into v_done from jsonb_array_elements(v_q->'steps') s;
-  if (v_q->>'hidden')::boolean is not false or not ('sell' = any (v_done)) or not ('buy' = any (v_done)) then
+  if (v_q->>'hidden')::boolean is not false or not ('sail' = any (v_done)) or not ('buy' = any (v_done)) then
     raise exception 'QC_HIDE: shown again %', v_q;
   end if;
   raise notice 'PASS: QC_HIDE — hidden reads no step; shown again, the same steps done';
@@ -82,7 +91,7 @@ begin
   if has_function_privilege('anon', 'world.quests()', 'execute') or has_function_privilege('anon', 'cmd.hide_quests(boolean)', 'execute')
      or has_function_privilege('authenticated', 'public.quest_chain()', 'execute')
      or (select count(*) from public.client_rpc_entry_points() e where (e.schema_name, e.function_name) in (('world', 'quests'), ('cmd', 'hide_quests'))) <> 2
-     or (select (s->>'done')::boolean from jsonb_array_elements(v_q->'steps') s where s->>'id' = 'sell') then
+     or (select (s->>'done')::boolean from jsonb_array_elements(v_q->'steps') s where s->>'id' = 'buy') then
     raise exception 'QC_DOORS: %', v_q;
   end if;
   raise notice 'PASS: QC_DOORS — anon refused, the chain server only, both registered, a stranger reads her own';

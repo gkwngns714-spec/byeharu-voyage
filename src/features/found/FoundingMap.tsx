@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { legsFrame, SmallChart } from '../../chart'
-import { Clip, Row } from '../../components/ui'
-import { hasBuilding } from '../../domain/port'
+import { Row } from '../../components/ui'
 import { properName, useT } from '../../lib/i18n'
 import type { FleetView, SnapshotNation } from '../../lib/rpc'
 import { PortFlag } from '../../live/PortFlag'
@@ -10,9 +9,8 @@ import { useWorld } from '../../live/worldStore'
 
 // THE COUNTRY, CHOSEN ON THE MAP (owner row 412 slice 2, remaster row 413 R1; docs/design/open-world-start-2026-12-08/PLAN.md §3).
 // The founding page's first step: the chart, each foundable country's CAPITAL on it (only those harbours, framed together), the one
-// chosen lit as her HQ. A tap on a capital chooses its country; the country list under the chart chooses the same value (the list
-// stays for a small glass and for a reader who would rather read a name). Under the chart, the chosen capital's card: the capital (her
-// HQ), its sea, and whether it repairs ships (its Repair face: `hasBuilding(port, 'shipyard')`, the one answer), all three read off `world.snapshot()`: nothing here is invented or kept a second time.
+// chosen lit as her HQ. A tap on a capital chooses its country: the one country control (owner's UX plan 2026-12-15 §7; the list of the
+// same countries under it went). Under the chart, one line: her HQ, the capital and its country, read off `world.snapshot()`.
 //
 // THE FRAME is the chart's own opening rule over the capitals (`considering`), not a clamp of its own: the locked open area (R0, "map
 // in squares") is the chart's, and this chart takes it from there when it lands. No second open-area list is kept here.
@@ -54,8 +52,9 @@ export function FoundingMap({ nations, value, onChange }: { nations: readonly Sn
     if (c) onChange(c.nation)
   }
   const port = chosen ? (portByCode[chosen] ?? null) : null
+  const country = nations.find((n) => n.code === value) ?? null
   return (
-    <div data-testid="found-map" data-chosen={chosen ?? ''}>
+    <div data-testid="found-map" data-chosen={chosen ?? ''} data-capitals={capitals.map((c) => c.nation).join(' ')}>
       {ports ? (
         <SmallChart
           ports={ports}
@@ -69,30 +68,27 @@ export function FoundingMap({ nations, value, onChange }: { nations: readonly Sn
           opening={opening}
           squares={squares}
           onPort={pick}
+          layers={false}
           ariaLabel={t('found.mapLabel')}
           className="aspect-[3/2] w-full overflow-hidden rounded-tile lg:aspect-[16/9]"
         />
       ) : (
         <div className="aspect-[3/2] w-full rounded-tile border border-dashed border-edge lg:aspect-[16/9]" aria-hidden />
       )}
-      {/* THE CHOSEN CAPITAL: three rows of one line each, the same shape for every country, so a choice moves nothing under it */}
-      <div className="mt-2" data-testid="found-capital" data-port={chosen ?? ''}>
+      {/* THE CHOSEN CAPITAL: one line of one height, whatever the country, so a choice moves nothing under it */}
+      <div className="mt-2" data-testid="found-capital" data-port={chosen ?? ''} data-nation={value}>
         <Row
           label={t('found.hq')}
           value={
             <span className="flex min-w-0 items-center justify-end gap-2">
               {chosen && <PortFlag code={chosen} size="body" />}
-              <Clip className="font-semibold">{port?.name ?? '—'}</Clip>
+              <span className="font-semibold">
+                {port && country ? `${properName('port', port.name, port.name)}, ${properName('nation', country.code, country.name)}` : '—'}
+              </span>
             </span>
           }
-          data-testid="found-capital-hq"
-        />
-        <Row label={t('found.sea')} value={<Clip>{port ? properName('sea', port.sea, port.sea) : '—'}</Clip>} data-testid="found-capital-sea" />
-        <Row
-          label={t('found.yard')}
-          value={port ? t(hasBuilding(port, 'shipyard') ? 'found.yardYes' : 'found.yardNo') : '—'}
           hairline={false}
-          data-testid="found-capital-yard"
+          data-testid="found-capital-hq"
         />
       </div>
     </div>

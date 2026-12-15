@@ -27,6 +27,9 @@ export const WIDE_QUERY = '(min-width: 1024px)'
 //              desk's centre pane at 1,280 × 800 was 622 px and its one-line sales 668, 6 px over the 40-px slack of
 //              tests/small.screens.spec.ts; at 36 the pane is 630)
 //              (2026-12-03, the port's one bar; it was a 2-rem strip, written as `top-8` and `2rem` in four places)
+//              Its one line is `--bar-row`; where the quest line is the bar's second line (a phone held upright, while the guided
+//              first week runs: app/questLine.ts) the frame adds its 2.75 rem (44 px) to `--bar-h`, so every layer that stands under
+//              the bar stands under both lines
 //   --rail-w   what the rail takes off the glass's LEFT: 0 on a phone, RAIL_REM from `lg` — inside the shell's frame only
 //              (`shellFrameClass`); a route outside the shell (the /ui gallery) has no rail and reads 0
 // The NavBar stays AFTER the content in the DOM (a phone's reading order, and the order every spec walks) and is drawn first
@@ -37,9 +40,10 @@ export const WIDE_QUERY = '(min-width: 1024px)'
 export const RAIL_REM = 6
 
 /** The shell's root: one column on a phone (strip · page · bar), a row from `lg` (rail | strip over page). */
-export function shellFrameClass(): string {
+export function shellFrameClass(questRow = false): string {
   // 6rem = RAIL_REM: the rail's width exists only inside the frame that draws the rail (pageVarsClass sets 0 for every route)
-  return 'flex h-[100dvh] flex-col overflow-hidden lg:flex-row lg:[--rail-w:6rem]'
+  // 2.75rem = the quest line's row (app/QuestBar.tsx, h-11)
+  return `flex h-[100dvh] flex-col overflow-hidden lg:flex-row lg:[--rail-w:6rem] ${questRow ? '[--bar-h:calc(var(--bar-row)+2.75rem)]' : ''}`
 }
 
 /** The column beside the rail: the status strip over the page. It takes what the rail leaves. */
@@ -128,7 +132,7 @@ export function pageVarsClass(): string {
   // pad: 1rem = 16 · md 1.5rem = 24 · lg 2rem = 32 · xl 2.5rem = 40. side: 22rem · xl 24rem · 90rem (1,440) 26rem = SIDE_REM
   // the shell (THE SHELL above): the bar's 3.5 rem at the foot on a phone and none from `lg`; NO rail here — a route outside the
   // shell (the /ui gallery) has none, so its tray stands where the page's side column is. The shell's frame sets the rail's width.
-  return '[--page-pad:1rem] md:[--page-pad:1.5rem] lg:[--page-pad:2rem] xl:[--page-pad:2.5rem] [--page-side:22rem] xl:[--page-side:24rem] min-[90rem]:[--page-side:26rem] [--nav-h:3.5rem] lg:[--nav-h:0rem] [--rail-w:0rem] [--bar-h:3.25rem] sm:[--bar-h:2.25rem]'
+  return '[--page-pad:1rem] md:[--page-pad:1.5rem] lg:[--page-pad:2rem] xl:[--page-pad:2.5rem] [--page-side:22rem] xl:[--page-side:24rem] min-[90rem]:[--page-side:26rem] [--nav-h:3.5rem] lg:[--nav-h:0rem] [--rail-w:0rem] [--bar-row:3.25rem] sm:[--bar-row:2.25rem] [--bar-h:var(--bar-row)]'
 }
 
 /** The page container: centred, content at most PAGE_REM, margins 16 · 24 · 32 · 40 (`--page-pad`). */
@@ -206,4 +210,6 @@ export function chromeAsideSideTrayClass(): string {
 }
 
 /** THE TOP BAR'S FACE (2026-12-03): the night, a brass hairline under it, the bar's own height. One shape on every tab (app/TopBar.tsx). */
-export const TOP_BAR_CLASS = 'flex h-[var(--bar-h)] shrink-0 items-center gap-3 border-b border-hairline bg-night px-gutter'
+export const TOP_BAR_CLASS = 'flex h-[var(--bar-h)] shrink-0 flex-col border-b border-hairline bg-night'
+/** Its first line: the place, the date, the purse, the search. */
+export const TOP_BAR_ROW_CLASS = 'flex min-h-0 flex-1 items-center gap-3 px-gutter'
