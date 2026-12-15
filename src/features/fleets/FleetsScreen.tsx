@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, DetailFolds, DetailPage, FOLD, FoldArea, JETTY_CARD_CLASS, SHEET_COLUMN_CLASS, Sheet, useWide } from '../../components/ui'
+import { Button, DetailFolds, DetailPage, FOLD, FoldArea, JETTY_CARD_CLASS, SHEET_COLUMN_CLASS, Sheet, Tray, useBackLayer, useWide, type TrayDetent } from '../../components/ui'
 import { gameTimeOfDayMs } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
 import { useWorld } from '../../live/worldStore'
@@ -19,12 +19,13 @@ import { FleetShipPage } from './FleetShipPage'
 import { NewFleet, NewFleetPage } from './NewFleet'
 import { tabWord } from '../../app/navTabs'
 import { useLocale, useT } from '../../lib/i18n'
+import type { FleetView } from '../../lib/rpc'
 import { shown } from '../../app/launchList'
 
 // FLEETS, THE JETTY (renewal 2026-12-03; UX plan 2026-12-15, slice B8: docs/design/ux-review-2026-12-15/PLAN.md section 7, "Fleets: can she sail").
 //
 // ONE ROW A FLEET (components/fleet/FleetRow.tsx, fed by FleetCard.tsx): her picture with her name, where she is, when she arrives,
-// Hold / Hull / Supplies and Send. Pressed, her picture opens her tray under the row: her ships and Rename (FleetFold.tsx).
+// Hold / Hull / Supplies and Send. Pressed, her picture opens her tray (the kit's Tray, over the page): her ships and Rename (FleetFold.tsx).
 // Make ready stays at the top. After the rows stands the ONE door to a second fleet: the starter offer (live/StarterFleet.tsx).
 // Gone from the page: the sort chips, the room card ("Buy Fleets", "Ships each"), the New fleet fold, the ship rows and income on a card.
 //
@@ -32,10 +33,10 @@ import { shown } from '../../app/launchList'
 // A GRID of rows: one column on a phone, two from 768, three from 1,024, four from 1,400. The rows stand at their tops, so a tray in
 // one row moves no row beside it. Nothing rides the scroll: there is no side column and nothing sticky.
 //
-// ── EVERYTHING OPENS IN PLACE (the owner's laws 1 and 4) ──────────────────────────────────────
-// The page mounts `DetailFolds`, so the tray (and the pages behind `fleetPages`) unfolds under the row it was opened from, in that
-// row's slot, not over the glass: the tab bar stays pressable and Back closes the last fold (useBackLayer). Send opens the one Send
-// (src/live/openSend.ts). A press only selects or opens below itself.
+// ── NOTHING MOVES WHEN SHE OPENS (the owner's laws 1 and 4) ───────────────────────────────────
+// Her tray is the kit's Tray, fixed over the page (a bottom sheet on a phone, a side panel on a wide glass), so opening it moves no
+// row and not the page's height. Back, Escape and its close are one step (useBackLayer). Make ready and the pages behind `fleetPages`
+// still unfold through `DetailFolds`. Send opens the one Send (src/live/openSend.ts). A press only selects or opens.
 //
 // ── THE CAPTAINS ARE ON THE YOU TAB (owner row 181) and the numbers are the server's: every figure on a card is served or a fold
 // of served figures in domain/fleet; her state is her served row of world.workers (fleetBerth.ts).
@@ -158,14 +159,23 @@ function FleetsBody({ title }: { title: string }) {
             </div>
           </DetailPage>
         )}
-        {openFleet !== null && (
-          <DetailPage title={openFleet.name} onClose={closeFleet} data-testid="fleet-page">
-            <FleetFold fleet={openFleet} openShipId={openShipId} onOpenShip={setOpenShipId} />
-          </DetailPage>
-        )}
         {openFleet !== null && openShipId !== null && <FleetShipPage fleet={openFleet} shipId={openShipId} onOpenStats={() => setStatsOpen(true)} onClose={closeShip} />}
         {openFleet !== null && openShipId !== null && statsOpen && <FleetShipSheet fleet={openFleet} shipId={openShipId} onClose={() => setStatsOpen(false)} />}
       </DetailFolds>
+      {/* HER TRAY (UX plan B8, PLAN section 7 "Fleet tray"): the kit's Tray over the page, so opening it moves nothing (tests/fleets.design.spec.ts law h) */}
+      {openFleet !== null && <FleetTray fleet={openFleet} openShipId={openShipId} onOpenShip={setOpenShipId} onClose={closeFleet} />}
     </Sheet>
+  )
+}
+
+/** HER TRAY: her name as the title (once: her plate drops it while the tray is open), her ships and Rename. Back, Escape and its close
+ *  are one step (useBackLayer). */
+function FleetTray({ fleet, openShipId, onOpenShip, onClose }: { fleet: FleetView; openShipId: string | null; onOpenShip: (shipId: string) => void; onClose: () => void }) {
+  const [detent, setDetent] = useState<TrayDetent>('half')
+  const back = useBackLayer(onClose)
+  return (
+    <Tray detent={detent} onDetentChange={(next) => (next === 'closed' ? back() : setDetent(next))} title={fleet.name} mode="docked" data-testid="fleet-page">
+      <FleetFold fleet={fleet} openShipId={openShipId} onOpenShip={onOpenShip} />
+    </Tray>
   )
 }

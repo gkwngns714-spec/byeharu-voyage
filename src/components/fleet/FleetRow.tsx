@@ -30,7 +30,8 @@ export interface FleetRowProps {
   state: BerthState
   hour: number
   wide: boolean
-  /** Her tray is open (her picture is the press that opens it; a press again closes it). */
+  /** Her tray is open (her picture is the press that opens it; a press again closes it). Her name is then the tray's title and the
+   *  plate drops it, so it is on the glass once. */
   open: boolean
   onOpen: () => void
   /** Where she lies, drawn as the screen likes (a flag and a city's name), or the sea's words. */
@@ -64,7 +65,7 @@ export function FleetRow(p: FleetRowProps) {
           className="relative block w-full text-left outline-offset-[-3px]"
           data-testid="fleet-row"
         >
-          <FleetPicture place="card" size={p.wide ? 'tall' : 'band'} hour={p.hour} name={p.name} ships={p.ships} state={p.state} data-testid="fleet-picture" />
+          <FleetPicture place="card" size={p.wide ? 'tall' : 'band'} hour={p.hour} name={p.name} ships={p.ships} state={p.state} nameless={p.open} data-testid="fleet-picture" />
           <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-chip bg-night-deep/80 text-ink" data-testid="fleet-row-mark">
             <FoldMark />
           </span>

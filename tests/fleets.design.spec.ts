@@ -112,34 +112,42 @@ for (const locale of LOCALES) {
   })
 }
 
-// (h) A PRESS ON HER PICTURE UNFOLDS HER SHIPS UNDER HER CARD, AND MOVES NOTHING AT OR ABOVE IT
+// (h) A PRESS ON HER PICTURE OPENS HER TRAY OVER THE PAGE, AND MOVES NOTHING: the page's height and every row's box are the same
+// before it is open, while it is open, and after it is closed (UX plan B8: the kit's Tray; the owner's press law)
 for (const glass of [DESIGN_GLASSES[0], DESIGN_GLASSES[3]]) {
-  test(`a press on a fleet unfolds her ships under her card and moves nothing above it, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+  test(`her tray opens over the page and moves nothing, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await open(page, glass)
     await settled(page, '[data-sheet]').catch(() => {})
-    const tops = () => page.evaluate(() => [...document.querySelectorAll('[data-testid="fleet-card"]')].map((e) => Math.round(e.getBoundingClientRect().top)))
-    const before = await tops()
+    const state = () =>
+      page.evaluate(() => ({
+        height: document.documentElement.scrollHeight,
+        scroll: [document.querySelector('[data-testid="fleets"]'), document.scrollingElement].map((e) => e?.scrollTop ?? null),
+        rows: [...document.querySelectorAll('[data-testid="fleet-card"]')].map((e) => JSON.stringify(e.getBoundingClientRect().toJSON())),
+      }))
+    const before = await state()
     const second = page.getByTestId('fleet-row').nth(1)
-    const pressed = await second.boundingBox()
     await second.click()
-    const fold = page.getByTestId('fleet-page')
-    await expect(fold).toBeVisible()
-    // in the page, under her card (a fold, not a layer over the glass)
-    expect(await fold.getAttribute('data-detail-fold'), 'her ships open as a fold in the page').not.toBeNull()
-    const card = page.getByTestId('fleet-card').nth(1)
-    const c = await card.boundingBox()
-    const f = await fold.boundingBox()
-    expect(f && c && f.y >= c.y + c.height - 1, 'the fold stands under her card').toBe(true)
-    expect(await second.boundingBox(), 'the pressed picture moved').toEqual(pressed)
-    // UX plan B8: her ships are in the fold under the card (name, hull, hold), none on the card itself
-    await expect(card.getByTestId('fleet-head-ships'), 'her card carries ship rows').toHaveCount(0)
-    await expect(fold.getByTestId('fleet-ship-row').first().getByTestId('fleet-ship-name')).toBeVisible()
-    expect((await tops()).slice(0, 2), 'a card at or above the press moved').toEqual(before.slice(0, 2))
-    // Back closes the fold, and the page is as it was
+    const tray = page.getByTestId('fleet-page')
+    await expect(tray).toBeVisible()
+    // the kit's Tray, standing over the page: fixed, not in the page's flow
+    expect(await tray.getAttribute('data-tray-mode'), 'her tray is not the kit Tray').not.toBeNull()
+    expect(await tray.evaluate((el) => getComputedStyle(el).position), 'her tray is in the page flow').toBe('fixed')
+    await page.waitForTimeout(800)
+    expect(await state(), 'opening her tray moved the page or a row').toEqual(before)
+    // her name is on the glass once: the tray's title, and her plate has dropped it
+    const name = (await page.getByTestId('fleet-card').nth(1).getAttribute('data-fleet-name'))!
+    await expect(tray.getByRole('heading', { name })).toBeVisible()
+    await expect(page.getByTestId('fleet-card').nth(1).locator('[data-name]'), 'her plate still carries her name').toHaveCount(0)
+    // her ships are in the tray (name, hull, hold), none on the card
+    await expect(page.getByTestId('fleet-card').nth(1).getByTestId('fleet-head-ships')).toHaveCount(0)
+    await expect(tray.getByTestId('fleet-ship-row').first().getByTestId('fleet-ship-name')).toBeVisible()
+    // Back closes it, and the page is as it was; her name is on her plate again
     await page.goBack()
-    await expect(fold).toHaveCount(0)
-    expect(await tops(), 'closing her ships moved the page').toEqual(before)
+    await expect(tray).toHaveCount(0)
+    await page.waitForTimeout(400)
+    expect(await state(), 'closing her tray moved the page or a row').toEqual(before)
+    await expect(page.getByTestId('fleet-card').nth(1).locator('[data-name]')).toHaveCount(1)
   })
 }

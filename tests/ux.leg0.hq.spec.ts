@@ -162,7 +162,7 @@ for (const size of SIZES) {
     })
 
     if (phone) {
-      test('phone: a fleet pressed: her picture stands still, its mark turns, her fold opens under her card', async ({ page, request, baseURL }) => {
+      test('phone: a fleet pressed: her picture stands still, its mark turns, her tray opens under her card', async ({ page, request, baseURL }) => {
         test.setTimeout(300_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
@@ -178,10 +178,9 @@ for (const size of SIZES) {
         const fold = page.getByTestId('fleet-page')
         await expect(fold).toBeVisible({ timeout: 30_000 })
         await expect(row, 'the press is not shown on her picture').toHaveAttribute('aria-expanded', 'true')
-        // the page is not moved for her fold (tests/fleets.design.spec.ts law h), now or a moment later
+        // the page is not moved for her tray (tests/fleets.design.spec.ts law h), now or a moment later
         await page.waitForTimeout(800)
         expect(await boxOf(row), 'the pressed picture moved').toEqual(at)
-        expect((await boxOf(fold)).y, 'her fold is not under her card').toBeGreaterThanOrEqual((await boxOf(card)).y + (await boxOf(card)).height - 1)
         const glass = await glassOf(page)
         const m = await boxOf(mark)
         expect(m.y >= glass.top && m.y + m.height <= glass.bottom, 'the turned mark is not on the glass').toBe(true)

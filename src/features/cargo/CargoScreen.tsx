@@ -47,17 +47,18 @@ export function CargoScreen() {
   const [face, setFace] = useState<Face>('place')
   const [ask, setAsk] = useState<GoodAsk | null>(null)
   const read = useCargo()
-  // HER HOME STORAGE IS LISTED EVEN WHEN EMPTY (UX plan B8: the quest's "Store goods" step needs a place to put goods): the read lists a
-  // Storage only while it holds something, so an empty one at her home city (her HQ city, `world.player().hq`) is drawn from the shed's own read.
-  const homeCity = useWorld((s) => (s.player?.hq?.at ? (s.portByCode[s.player.hq.at] ?? null) : null))
+  // Bring home: a Storage that holds something, away from her home city (where no read names home, every one: the server says "home")
+  const home = useHomeCode()
+  // HER HOME STORAGE IS LISTED EVEN WHEN EMPTY (UX plan B8: the quest's "Store goods" step needs a place to put goods). The read lists a
+  // Storage only while it holds something, so an empty one at HER HOME CITY is drawn from the shed's own read. Home is `useHomeCode()`'s
+  // one answer (the same one Bring home asks); where it names none (the Land's read is dark), no home is guessed and none is added.
+  const homeCity = useWorld((s) => (home === null ? null : (s.portByCode[home] ?? null)))
   const homeListed = read.view !== null && homeCity !== null && read.view.storage.some((s) => s.port_id === homeCity.id)
   const shed = useStorage(read.view !== null && homeCity !== null && !homeListed ? homeCity.id : null, null).view
   const v: CargoRead | null =
     read.view !== null && homeCity !== null && !homeListed && shed !== null && shed.tier !== null
       ? { ...read.view, storage: [{ port_id: homeCity.id, port: homeCity.code, name: homeCity.name, cap: shed.cap, used: shed.used, cost: 0, value: 0, goods: [] }, ...read.view.storage] }
       : read.view
-  // Bring home: a Storage that holds something, away from her home city (where no read names home, every one: the server says "home")
-  const home = useHomeCode()
   const away = (s: CargoStorage) => s.port !== home && s.goods.length > 0
   const door = useBringHomeDoor(v !== null && v.storage.some(away))
   const open = (at: GoodAt, code: string, docked: boolean) => setAsk({ at, code, action: docked ? 'move' : 'prices' })

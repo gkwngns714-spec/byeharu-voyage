@@ -41,6 +41,8 @@ type Common = {
   /** her ships, as served (`FleetView.ships`) */
   ships: readonly FleetPictureShip[]
   state: BerthState
+  /** her plate carries no name line (a screen that shows her name elsewhere, once: Fleets while her tray is open) */
+  nameless?: boolean
   /** her plate becomes a press (opens her fold); `on` lights it */
   onClick?: () => void
   on?: boolean
@@ -58,7 +60,7 @@ export type FleetPictureProps = Common &
 
 /** HER PLATE, the same on every place: her state (glyph and word) and her COUNT on its first line, her name (whole) under it.
  *  `lead` stands before her name (the chart mark's small hulls); `bright` is the chart's brightest edge. */
-function FleetPlate({ name, n, state, onClick, on, lead, bright = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; bright?: boolean }) {
+function FleetPlate({ name, n, state, onClick, on, lead, bright = false, nameless = false }: { name: string; n: number; state: BerthState; onClick?: () => void; on?: boolean; lead?: ReactNode; bright?: boolean; nameless?: boolean }) {
   const t = useT()
   return (
     <Plate
@@ -76,7 +78,7 @@ function FleetPlate({ name, n, state, onClick, on, lead, bright = false }: { nam
       aria-pressed={onClick === undefined ? undefined : on}
       className={bright ? 'border-brass! bg-night-deep!' : ''}
     >
-      {lead === undefined ? (
+      {nameless ? undefined : lead === undefined ? (
         name
       ) : (
         <span className="inline-flex max-w-full flex-wrap items-end gap-x-1.5">
@@ -97,7 +99,7 @@ export function FleetPicture(props: FleetPictureProps) {
   const n = ships.length
   const label = t('ui.fleetPicture', { name, n })
   const sails = state === 'sea' ? 'set' : 'furled'
-  const plate = <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} />
+  const plate = <FleetPlate name={name} n={n} state={state} onClick={onClick} on={on} nameless={props.nameless} />
 
   const hour = props.place === 'card' ? props.hour : 0
   const frame = props.place === 'card' ? CARD[props.size ?? 'band'] : null

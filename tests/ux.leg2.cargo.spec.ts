@@ -146,11 +146,9 @@ for (const size of SIZES) {
       await expect(line).toHaveAttribute('data-units', '5')
       await expect(line).toContainText(/5 units · paid \d/)
       await expect(second.getByTestId('cargo-line')).toHaveCount(0)
-      // B8: her home Storage is listed while it is empty (the quest's Store goods step needs a place to put goods); no sort chips
-      const home = page.getByTestId('cargo-storage')
-      await expect(home).toHaveCount(1, { timeout: 60_000 })
-      await expect(home).toContainText('Lisbon storage')
-      await expect(home.getByTestId('cargo-line')).toHaveCount(0)
+      // B8: no sort chips; and no home is guessed: with the Land dark no read names her home city, so no empty Storage is added
+      // (tests/cargo.bringHome.spec.ts lights the Land and expects her empty home Storage listed)
+      await expect(page.getByTestId('cargo-storage')).toHaveCount(0)
       await expect(page.getByTestId('cargo-sort')).toHaveCount(0)
       await laws(page, '[data-testid="cargo"]', 'the Cargo tab')
       await noSideways(page, 'the Cargo tab')

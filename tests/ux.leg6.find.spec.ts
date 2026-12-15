@@ -142,7 +142,7 @@ for (const size of SIZES) {
       await page.getByTestId('find-box').press('Enter')
       await expect(page).toHaveURL(/\/fleets$/, { timeout: 60_000 })
       await expect(page.getByTestId('fleet-page')).toBeVisible({ timeout: 60_000 })
-      await expect(page.getByTestId('fleet-page').getByTestId('detail-title')).toHaveText(SECOND_FLEET)
+      await expect(page.getByTestId('fleet-page').getByRole('heading', { name: SECOND_FLEET })).toBeVisible()
       await page.screenshot({ path: `${SHOTS}/search-fleet-lands-${tag}.png` })
       await page.keyboard.press('Escape')
       await expect(page.getByTestId('fleet-page')).toHaveCount(0)
