@@ -175,7 +175,7 @@ export function PortYard({
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
   const [laid, setLaid] = useState(false)
   // the fleet's room: the same cached read the You page's levels ask (world.levels, 0325)
-  const levels = useServedRead<LevelsView>('levels', () => worldLevels(), { name: 'worldLevels' })
+  const levels = useServedRead<LevelsView>(shown('levels') ? 'levels' : null, () => worldLevels(), { name: 'worldLevels' })
   // 0465: the yard's order (absent dark), the quote of the hull in hand, and the order's countdown
   const order = view?.order
   const refresh = useWorld((s) => s.refresh)

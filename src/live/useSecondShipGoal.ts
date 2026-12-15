@@ -4,6 +4,7 @@ import { worldHullQuote, worldLevels, type HullQuote, type LevelsView } from '..
 import { useServedRead } from './useServedRead'
 import { useSecondShip, type SecondShip } from './useSecondShip'
 import { portNameOf, useWorld } from './worldStore'
+import { shown } from '../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE SECOND SHIP AS A GOAL — its line and how far along it is, the ONE reading the goal card and the welcome card share.
@@ -35,7 +36,7 @@ export function useSecondShipGoal(nowMs: number): SecondShipGoal | null {
   const purse = useWorld((s) => s.ducats)
   const portByCode = useWorld((s) => s.portByCode)
   // the levels read the goal card asks anyway (the same cached key): her Trading level is what re-asks the quote
-  const levels = useServedRead<LevelsView>('levels', () => worldLevels(), { name: 'worldLevels' })
+  const levels = useServedRead<LevelsView>(shown('levels') ? 'levels' : null, () => worldLevels(), { name: 'worldLevels' })
   const v = levels.view
   const quoteAt = second && second.orderOn && !second.order && second.portId !== null ? second.portId : null
   const quoteHull = second?.hull ?? ''

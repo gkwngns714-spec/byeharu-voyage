@@ -82,8 +82,8 @@ for (const size of SIZES) {
     }
     await seen('/city')
     await go('/command', 'desk-trade')
-    await go('/cargo', 'cargo-screen')
-    await go('/fleets', 'fleets-screen')
+    await go('/cargo', 'cargo')
+    await go('/fleets', 'fleets')
     await go('/map', 'map-chart')
     await go('/city', 'hq-desk')
 
