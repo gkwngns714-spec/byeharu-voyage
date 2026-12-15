@@ -38,7 +38,8 @@ const HIDDEN: readonly { part: LaunchPart; ids: readonly string[]; reads: readon
   { part: 'combat', ids: [], reads: ['worldFights'] },
   { part: 'armadas', ids: [], reads: ['worldArmadas'] },
   { part: 'rank', ids: ['hq-rank-block'], reads: ['worldNationRace'] },
-  { part: 'otherShips', ids: [], reads: ['worldSeaRoster', 'worldPortMerchants'] },
+  { part: 'otherShips', ids: [], reads: ['worldPortMerchants'] },  // the roster (world.sea_roster) stays asked: the ships stay drawn, only their sheets are hidden
+  { part: 'mapTools', ids: ['map-layer-filter', 'map-layer-menu', 'map-pointer-coords', 'map-minimap', 'map-minimap-tab'], reads: [] },
 ]
 
 const labelOf = (name: RpcName) => rpcLabel(name).replace(/\(.*$/, '')

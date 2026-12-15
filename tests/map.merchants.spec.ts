@@ -581,6 +581,7 @@ async function closeOpenTray(page: Page): Promise<void> {
 }
 
 test('the merchants sail on the chart, and a tap opens a read-only sheet', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('otherShips')  // a test of the other ships' sheet: hidden (UX plan s.7 Map table); the ships stay drawn
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   mkdirSync(SHOTS, { recursive: true })
@@ -702,6 +703,7 @@ test('the merchants sail on the chart, and a tap opens a read-only sheet', async
 test.describe('wide', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
   test('the merchants at 1280 × 800, with one open', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('otherShips')  // a test of the other ships' sheet: hidden (UX plan s.7 Map table); the ships stay drawn
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     mkdirSync(SHOTS, { recursive: true })
