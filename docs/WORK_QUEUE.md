@@ -1,6 +1,9 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
-## HAND-OFF 2026-12-15 ~19:40 KST (PC shut down by the owner; all agents stopped)
+## HAND-OFF 2026-12-18 ~16:30 KST (PC 디폴리스 shut down by the owner; all agents stopped)
+**Resume on any PC: `docs/NEW_COMPUTER.md`, "Resume from 2026-12-15" (same steps). Live: prod head 0583, client 3db39e0. B1-B8 ALL LIVE. The ONLY unfinished work is A1 (item 6): PR #1020, NOT deployed. Next migration 0584 (= #1020).**
+
+### Earlier block (2026-12-15), items 1-5 now DONE
 **Setup or resume on another PC: `docs/NEW_COMPUTER.md`, "Resume from 2026-12-15".** Live: prod head 0583, client 3db39e0 (UX B1 to B8 all live, Sail keeps her orders, Earned is profit; B4 to B8, 0582 and 0583 since 2026-12-18). Next migration 0584. No deploy is half done. All unfinished work is on origin. Go in this order:
 
 1. **DONE 2026-12-18: B8 Fleets and Cargo is LIVE (#1012, client 96c0ce9, no migration).** version.json reads 96c0ce9 and the live bundle holds the tray; main Acceptance on 96c0ce90 green (run 50205440841).
@@ -36,7 +39,13 @@
    - What the PR's first run found, all fixed before the merge: battle clocks pinned "0:42" (the one duration text says "42s", "7m"), the bar's clock repeated a kit class recipe, `trade.tab` wanted the toast above 100 px (it stands under the bar now), a banned word in a comment.
    - Decided by default: the week left stands in the top bar and on HQ's paper; a row with no plan says "No plan" and prints no Planned figure (no dash); a moored ship is a picture, not a press, while `plates` is hidden; "Last week" is always on HQ (0 before a week has turned); Earned counts sales only, and a loss on a sale counts; a battle's clock (hidden at launch) shows whole minutes above one minute. Dev-logs `docs/dev-log/2026-12-18-hq-is-the-week-one-score-one-clock.md`, `docs/dev-log/2026-12-18-earned-is-profit.md`.
    - Seen, not fixed: `arrival.card` takes about 29 minutes a size on a local world (the sea's wait), so only its 390 size was run locally; CI ran both. At 1440 the "Last week" row's words touch the row's left edge.
-6. **A1 the week on the server** (one migration) must be live before Mon 28 Dec 00:00 KST. Then A2-A9.
+6. **A1 the week on the server: PR #1020, branch `a1-week-server`, head f201c4e1, migration 0584. NOT DEPLOYED.** Must be live before Mon 28 Dec 00:00 KST. Then A2-A9.
+   - Built: table `public.fleet_weeks` (one row a fleet a week: plan, then Earned when the week closes); `public.week_profit` (0583's profit rule pulled out, shared by read and close); `cmd.plan_week(fleet, stops, planned)` (authenticated only); `public.close_week()` + cron `byeharu-voyage:week-close` `2 15-23 * * 0` UTC (Mon 00:02-08:02 KST, not on the beat); `world.week_prices` re-cut with `plans`, `last_plans`, `last_kept`. Client: localStorage plan store removed; Sail calls `cmd.plan_week`; HQ rows, the Last week tray and History read the served week.
+   - Proven locally: proof 278 5/5; 0584 on a noisy world (40 companies, 8,000 SELL rows, prod grants planted) 364 ms, close 22 ms; touched specs green at 390+1440. Prod pre-check (read only, 12-18): head 0583, no 0584 objects.
+   - CI: first run red `sections.spec` (fixed in f201c4e1); second run 20 pass, shard 6/8 still pending at shutdown.
+   - Never run: 0584 on prod; a real close; `prod-kept-0584.sql`; main Acceptance with this client. `hq.myRoute` "Send @390" race fix (await the plan) passed only once locally.
+   - Next: (1) `gh pr checks 1020`, all must pass; a red is read to its last error, never re-run to green. (2) `scripts/ops/harness/week-on-server/prod-check-0584.sql` read only, expect "before". (3) `~/bin/bv-deploy.sh 1020` alone. (4) same check, expect "after" (head 0584, job active); gate OK; version.json = merge sha; main Acceptance green. (5) after Mon 21 Dec 00:02 KST run `prod-kept-0584.sql` read only: job ran, kept Earned = ledger sum. (6) update this item + row 414, `~/bin/bv-queue-push.sh`. (7) remove worktree `~/dev/wt-a1` (rmdir node_modules junction first) and branch.
+   - Decided by default: plans made before go-live are not carried from the device; History keeps Money/By kind/Biggest; no switch, A1 ships lit; only companies of people are closed, not merchant houses.
 7. Known flake, cause unproven: `ux.leg6.find` K1/W1 (`trade-toast` after Enter). It failed once under load; 4 of 4 passed on main and on B8. The toast stays 3.2 s, which is the suspect.
 8. Two small security findings wait for the owner's word; do not act unasked: an attack refusal confirms that a ship id exists; the money feed shows other companies' names and amounts.
 
