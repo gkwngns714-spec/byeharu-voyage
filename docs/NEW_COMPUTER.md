@@ -51,10 +51,10 @@ cd ~/dev/byeharu-voyage 2>/dev/null || cd ~/byeharu-voyage
 git status -sb && git pull --ff-only && npm ci
 gh auth status
 npx --yes supabase@2.120.0 db query --linked "select max(version) from supabase_migrations.schema_migrations"
-gh pr checks 1012
+gh pr checks 1020
 ```
 
-Expect head 20260818000581 or later.
+Expect head 20260818000583 (0584 once #1020 is deployed).
 
 2. Update Claude's memory: `git pull` in the memory folder (`SETUP.md` says where it is). On a PC whose memory folder is not a clone, pull `~/claude-memory` and copy the new files in. Check that `MEMORY.md` names `byeharu-voyage-resume-2026-12-15.md`.
 3. Start Claude Code in the usual folder and say: **continue byeharu-voyage**. It reads the top HAND-OFF block of `docs/WORK_QUEUE.md`, which lists the exact order.
