@@ -566,8 +566,8 @@ export interface HullLaunched {
  *  buy it here now (her purse is the door's to judge); shut, `why` is the server's code (E_STARTER_TAKEN, E_NOT_FIRST, E_FLEET_MAX,
  *  E_NO_BUILDING_YARD, E_NO_HOUSE). `name` is the hull's class name, `crew` the hands she comes with. */
 /** 0572 — world.week_prices(): her week (owner row 411). `on`: the price list turns weekly (the owner's switch). `week` this week's start
- *  (Monday 00:00 Korean time), `next` the next turn. `earned` / `last`: her ledger by fleet id (coin in less coin out tagged to the fleet:
- *  trades, port fees, stores; wages and tax are the company's) this week and last; served dark too. While a list stands: `list` the week
+ *  (Monday 00:00 Korean time), `next` the next turn. `earned` / `last`: her PROFIT by fleet id this week and last (0583: the sum of her sales'
+ *  `trip_net`, the one profit of 0474; a cargo bought and not sold moves nothing; a fleet with no sale has no key); served dark too. While a list stands: `list` the week
  *  it was taken for, `turned_at`, the week's news ids. */
 export interface WeekPrices {
   on: boolean
