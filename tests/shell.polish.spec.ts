@@ -17,9 +17,13 @@ import { shown } from '../src/app/launchList'
 test.use({ locale: 'en-US' })
 
 const GLASSES = [
+  { width: 1440, height: 900 },
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
 ] as const
+
+/** Where the toast's pictures go (a folder), when the run is asked for them. */
+const SHOTS = process.env.SHELL_POLISH_SHOTS ?? ''
 
 /** The glass the page stands on: what the rail leaves. Read from the nav itself (a rail is taller than wide; a bar takes
  *  nothing off the side), and from the status strip, which spans that glass. Two readings, so neither is taken on trust. */
@@ -63,6 +67,18 @@ for (const glass of GLASSES) {
       // … and it is whole on that glass
       expect(box.x).toBeGreaterThanOrEqual(area.centre * 2 - glass.width)
       expect(box.x + box.width).toBeLessThanOrEqual(glass.width)
+
+      // IT STANDS UNDER THE TOP BAR, OVER NONE OF IT (2026-12-18): at `top-10` it stood over the quest line, the bar's second line on a
+      // phone, for its 3 seconds. A new company's first week is running here, so the quest line is in the bar at every glass.
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/toast-${glass.width}.png` })
+      const quest = page.getByTestId('quest-bar')
+      await expect(quest, 'no quest line to keep clear: the check would measure nothing').toBeVisible()
+      await expect(quest).toHaveAttribute('data-place', glass.width >= 1024 ? 'bar' : 'row')
+      const bar = (await page.getByTestId('top-bar').boundingBox())!
+      const line = (await quest.boundingBox())!
+      expect(line.y + line.height, 'the quest line is not inside the top bar').toBeLessThanOrEqual(bar.y + bar.height + 0.5)
+      expect(box.y, `the toast stands over the top bar (toast top ${box.y}, bar foot ${bar.y + bar.height})`).toBeGreaterThanOrEqual(bar.y + bar.height)
+      await expect(toast, 'the toast went before it was measured').toBeVisible()
     })
 
     test('the HQ prints the purse once, in the status strip: no "Your earnings" card', async ({ page }) => {

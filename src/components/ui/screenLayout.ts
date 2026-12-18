@@ -64,6 +64,13 @@ export function glassBesideRailClass(): string {
   return 'fixed inset-x-0 lg:left-[var(--rail-w)]'
 }
 
+/** A LINE SAID OVER THE GLASS (the trade's toast, the job's line): centred on the glass beside the rail, UNDER THE TOP BAR, taking no
+ *  press. `--bar-h` is the whole bar, the quest line's row with it, so the line covers nothing the bar says: at `top-10` it stood
+ *  over the quest line on a phone for its three seconds (2026-12-18). ONE place for every such line, on every screen and glass. */
+export function floatLineWrapClass(): string {
+  return `pointer-events-none ${glassBesideRailClass()} top-[calc(var(--bar-h)+0.5rem)] flex justify-center px-4`
+}
+
 /** The Menu's tray, anchored to the nav: on a phone it stands on the bar's top edge across the glass (as it always has); from
  *  `lg` it stands beside the rail, `--page-side` wide, on the window's bottom edge — flush with the rail and the glass's foot. */
 export function navTrayAnchorClass(): string {
