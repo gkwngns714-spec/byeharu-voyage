@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { buyHere, openGood, sellHere } from './deskMap.fixture'
+import { buyHere, openGood, sellHere, toFace } from './deskMap.fixture'
 import { SECOND_FLEET, serveTwoFleets } from './twoFleets.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -125,9 +125,13 @@ for (const size of [
       expect(page.url(), 'changing the fleet left the tab').toBe(address)
       expect(await where(), 'changing the fleet moved the desk').toEqual(before)
       await shot(page, `${size.width}${size.height < 800 ? `x${size.height}` : ''}-3-second-fleet`)
+      // back to the fleet with the good aboard: Trade opens on her hold (UX plan 2026-12-15, slice B5: Sell with cargo), nothing moved
       await pickFleet(page, FLAGSHIP)
-      await expect(mine).toHaveAttribute('data-units', '1', { timeout: 60_000 })
+      await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', 'sell', { timeout: 60_000 })
+      await expect(page.locator(`[data-testid="sell-line"][data-good="${code}"]`)).toHaveAttribute('data-units', '1', { timeout: 60_000 })
       expect(await where(), 'changing the fleet back moved the desk').toEqual(before)
+      await toFace(face, 'buy')
+      await expect(mine).toHaveAttribute('data-units', '1', { timeout: 60_000 })
 
       // A HARBOUR PRESSED IS ITS PRICES: its goods, priced, with one market read for the press
       const chips = await page.getByTestId('city-chip').evaluateAll((es) => es.map((e) => e.getAttribute('data-port') ?? ''))

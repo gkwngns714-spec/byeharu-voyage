@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
+import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
+import { buyHere, findCarry, sailAndSell, toFace } from './deskMap.fixture'
 
 // S1 of the remaster (owner, 2026-11-11: "make it playable"): a new captain lands where the buy buttons are.
 // The root opens TRADE (the desk, route /command, `navTabs.HOME_TAB`), the bar's second cell is worded Trade,
@@ -42,3 +44,33 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     await expect(page.getByTestId('profile')).toBeVisible({ timeout: 120_000 })
   })
 }
+
+// AFTER AN ARRIVAL WITH NO CARGO THE BUY FACE IS OPEN (UX plan 2026-12-15, slice B5: "Opens on Sell with cargo, on Buy with none, after
+// every arrival and sale"). She buys, turns Trade to Sell herself and is sent to a near city, where the stop sells her hold. Landed with
+// the hold empty, Trade stands on that city's Buy face with goods to buy: no empty Sell paper and no dead press.
+test('landed with her hold sold, Trade opens on Buy at the city she lies in', async ({ page, request, baseURL }) => {
+  test.setTimeout(LANDING_TEST_TIMEOUT_MS)
+  expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL}`).toBe(true)
+  await page.setViewportSize(PHONE)
+  await page.goto('command')
+  await ready(page)
+  const face = page.getByTestId('desk-trade')
+  const board = page.getByTestId('trade-board')
+  const tabs = page.getByTestId('trade-face')
+
+  const { code, city, home } = await findCarry(page)
+  await buyHere(page, code)
+  // her own choice before she sails: Sell, so the Buy face after the landing is the arrival's doing
+  await toFace(face, 'sell')
+  await sailAndSell(page, code, city)
+  await expect(tabs, 'leaving port turned the face').toHaveAttribute('data-face', 'sell')
+
+  await arrivalCard(page, `${code} from ${home} to ${city}`)
+  await page.getByTestId('arrival-close').click()
+  await expect(board).toHaveAttribute('data-city', city, { timeout: 60_000 })
+  await expect(board).toHaveAttribute('data-docked', 'true')
+  await expect(tabs, 'landed with an empty hold, Trade is not on Buy').toHaveAttribute('data-face', 'buy')
+  await expect(face.locator('[data-testid="trade-good"][data-buy]').first(), 'no good to buy after the landing').toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId('sell-empty'), 'the empty Sell paper is drawn').toHaveCount(0)
+  await expect(page.getByTestId('sell-go'), 'a dead Sell press is drawn').toHaveCount(0)
+})

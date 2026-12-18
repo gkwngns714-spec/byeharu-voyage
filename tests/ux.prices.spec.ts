@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { ready, reachable } from './appReady.fixture'
-import { buyHere, closeGood, openGood } from './deskMap.fixture'
+import { buyHere, closeGood, openGood, toFace } from './deskMap.fixture'
 import { holdGood } from './seenPrices.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { firstSort, isBest, priceTiers, sortPriceRows } from '../src/live/prices/priceRows'
@@ -211,7 +211,10 @@ for (const size of SIZES) {
       await expect(face).toBeVisible()
 
       // ── P1: THE PIN ───────────────────────────────────────────────────────────────────────────
+      // back on Trade with the good aboard, the page opens on Sell (UX plan 2026-12-15, slice B5); the pin is read on the Buy face
+      await toFace(face, 'buy')
       const goods = face.getByTestId('trade-good')
+      await expect(goods.first()).toBeVisible({ timeout: 60_000 })
       expect(await goods.first().getAttribute('data-good'), 'unpinned, the good is not the first on Trade').not.toBe(code)
       await openGood(face, code)
       await page.getByTestId('good-tray-prices').click()
@@ -233,7 +236,11 @@ for (const size of SIZES) {
       // the Map is coloured by it: the Prices layer on, its key naming the good, the known cities ringed
       await page.goto('map')
       await ready(page)
-      await expect(page.getByTestId('map-layer-filter')).toHaveAttribute('data-layer', 'prices', { timeout: 120_000 })
+      // the filter's menu is hidden at launch (`mapTools`): Prices is one press, lit while the pinned good colours the map
+      const TOOLS = shown('mapTools')
+      const toggle = page.getByTestId('map-layer-prices-toggle')
+      if (TOOLS) await expect(page.getByTestId('map-layer-filter')).toHaveAttribute('data-layer', 'prices', { timeout: 120_000 })
+      else await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: 120_000 })
       const key = page.getByTestId('map-prices-key')
       await expect(key).toBeVisible({ timeout: 60_000 })
       await expect(key).toHaveAttribute('data-good', code)
@@ -242,10 +249,15 @@ for (const size of SIZES) {
       await expect(page.locator('[data-testid="map-event-mark"][data-code^="PRICE_"]').first()).toBeAttached({ timeout: 60_000 })
       expect(await page.locator('[data-testid="map-event-mark"][data-code^="PRICE_"]').count()).toBeGreaterThan(1)
       await shot(page, `prices-${size.width}-map`)
-      // the filter offers Prices, and Off gives the chart back
-      await page.getByTestId('map-layer-filter').click()
-      await expect(page.getByTestId('map-layer-prices')).toHaveText('Prices')
-      await page.getByTestId('map-layer-off').click()
+      // the filter offers Prices, and Off (or the one press again) gives the chart back
+      if (TOOLS) {
+        await page.getByTestId('map-layer-filter').click()
+        await expect(page.getByTestId('map-layer-prices')).toHaveText('Prices')
+        await page.getByTestId('map-layer-off').click()
+      } else {
+        await toggle.click()
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      }
       await expect(page.locator('[data-testid="map-event-mark"][data-code^="PRICE_"]')).toHaveCount(0)
       await expect(key).toHaveCount(0)
 

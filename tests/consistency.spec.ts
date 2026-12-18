@@ -238,7 +238,8 @@ async function sparkAbsence(page: Page, where: string): Promise<string[]> {
           .join('')
         if (/^[—–-]$/.test(own)) out.push(`${where}: ${good} prints a dash where a figure is owed`)
       }
-      if (!/\d/.test(card.querySelector('b + span')?.textContent ?? '')) out.push(`${where}: ${good} carries no price`)
+      // the one good row (UX plan 2026-12-15, slice B5): the price is the bold figure after its word, "Buy 361"
+      if (!/\d/.test(card.querySelector('b.tabular-nums')?.textContent ?? '')) out.push(`${where}: ${good} carries no price`)
     }
     return out
   }, where)

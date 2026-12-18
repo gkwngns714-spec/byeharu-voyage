@@ -2,12 +2,17 @@
 // basket, its row opens its tray (count, Prices); the bill line carries the one brass button. She is sent from Fleets (the one Send). `pressCity`
 // presses a harbour on a chart (the Map's): on its NAME where one is drawn, else on its mark, through the chart's own tap.
 import { expect, type Locator, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { answered, sail, sendTray } from './sendTray.fixture'
 
-/** Every port the world is seeded with: a city is found on the Send tray by its name. */
-const PORTS = (JSON.parse(readFileSync(path.resolve('data', 'ports.json'), 'utf8')) as { ports: { code: string; name: string }[] }).ports
+/** A CITY'S NAME, AS THE PAGE SAYS IT (the world's own table is keyed by another id, so no file is read for it): its chip on Trade, else
+ *  the quest line when it names that city. Null: the page does not name it, and it is looked for among the nearest the Send tray lists. */
+async function cityName(page: Page, city: string): Promise<string | null> {
+  const chip = page.locator(`[data-testid="city-chip"][data-port="${city}"]`).first()
+  if (await chip.count()) return (await chip.innerText()).trim()
+  const quest = page.locator(`[data-testid="quest-title"][data-city="${city}"]`).first()
+  if (await quest.count()) return (await quest.innerText()).match(/ to (.+)$/)?.[1].trim() ?? null
+  return null
+}
 
 /** A HARBOUR PRESSED ON A CHART (the Map's, or any `[data-port-code]` chart): the mark's name, else the mark, once the chart is still.
  *  (2026-12-03, the port renewal: Trade carries no chart of its own; a harbour is pressed on its chips there.) */
@@ -173,13 +178,13 @@ export async function findCarry(page: Page, skip: readonly string[] = []): Promi
 export async function sailAndSell(page: Page, code: string, city: string): Promise<void> {
   const face = page.getByTestId('desk-trade')
   await closeGood(page)
-  const name = PORTS.find((x) => x.code === city)!.name
+  const name = await cityName(page, city)
   await page.getByTestId('nav-cell-/fleets').click()
   await page.getByTestId('fleet-send-open').first().click({ timeout: 120_000 })
   const tray = sendTray(page)
   await expect(tray).toBeVisible({ timeout: 120_000 })
   await tray.getByTestId('send-add').click()
-  await tray.getByTestId('send-city-find').fill(name)
+  if (name) await tray.getByTestId('send-city-find').fill(name)
   await tray.locator(`[data-testid="send-city-row"][data-port="${city}"]`).click()
   await expect(tray.getByTestId('week-stop').last()).toHaveAttribute('data-port', city)
   expect(await answered(page), `${city} is refused with ${code} aboard`).toBe(true)
