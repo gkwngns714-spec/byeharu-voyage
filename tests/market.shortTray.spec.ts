@@ -63,7 +63,14 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     await expect(page.locator('[data-testid="basket-line"]').first()).toBeVisible()
     await expect(page.getByTestId('basket-go')).toHaveCount(1)
     await expect(page.getByTestId('trade-act')).toHaveCount(0)
-    await expect(bill.getByTestId('bill-more')).toBeVisible()
+    // this sheet's bill is a bill of facts (the basket holds the press), so it opens on its details (Bill.tsx): each stands inside
+    // the More fold, never loose on the sheet; folded, none is left
+    const more = bill.getByTestId('bill-more')
+    const layer = bill.getByTestId('bill-more-fold')
+    await expect(more).toHaveAttribute('aria-expanded', 'true')
+    await expect(layer.getByTestId('trend-row'), 'the price\'s past is not under More').toHaveCount(1)
+    await more.click()
+    await expect(layer).toHaveCount(0)
     for (const detail of ['trend-row', 'sale-lines', 'plan-voyage', 'city-good-trades']) {
       await expect(bill.getByTestId(detail), `${detail} stands in the short bill — it belongs under More`).toHaveCount(0)
     }
@@ -72,8 +79,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) 
     await bill.getByTestId('bill-more').evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await page.waitForTimeout(500)
     const before = { act: await box(page, 'basket-go'), more: await box(page, 'bill-more') }
-    await bill.getByTestId('bill-more').click()
-    const layer = bill.getByTestId('bill-more-fold')
+    await more.click()
     await expect(layer).toBeVisible()
     await expect(layer.getByTestId('trend-row'), 'the price\'s past is not under More').toHaveCount(1)
     await page.waitForTimeout(300)

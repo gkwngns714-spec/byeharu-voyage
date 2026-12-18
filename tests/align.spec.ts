@@ -128,6 +128,10 @@ function measure(): string[] {
     // cannot say so (a flex item blockifies: the root computes `flex`), so the primitive's own class
     // is the signal; no list row carries it (a Row is a grid, a hand-rolled row a block flex div).
     if (e.classList.contains('inline-flex')) return
+    // THE ONE GOOD ROW WITH ITS OWN PRESSES BESIDE IT (components/goods/GoodRow.tsx `before` / `beside`; UX plan 2026-12-15, slice B5):
+    // Sell's tick and Buy's Add are 44-px presses centred on a row of two lines (the name, its price), not cells of its first line.
+    // The row between them is a Row, and is read by itself above.
+    if (e.hasAttribute('data-good-line')) return
     const sibs = [...(e.parentElement?.children ?? [])].filter((s) => s.tagName === e.tagName && s.className === e.className)
     if (sibs.length < 2) return
     if (!horizontal(e)) return

@@ -276,7 +276,9 @@ for (const glass of [PHONE, WIDE]) {
     // THE BILL'S PRICE CHART (PriceChart, under the bill's More): the sheet a Buy on the Market opens
     await page.locator('[data-testid="trade-buy"]:enabled').first().click()
     await expect(page.getByTestId('good-detail').first()).toBeVisible({ timeout: 60_000 })
-    await page.getByTestId('good-detail').getByTestId('bill-more').click()
+    // this sheet's bill is a bill of facts and opens on its details (Bill.tsx): a press would fold them
+    const billMore = page.getByTestId('good-detail').getByTestId('bill-more')
+    if ((await billMore.getAttribute('aria-expanded')) !== 'true') await billMore.click()
     bad.push(...(await measure(page, at('desk good'), '[data-testid="trend-row"]', all)))
 
     // the Stats charts, while Stats is shown (src/app/launchList.ts, owner row 410)

@@ -214,6 +214,12 @@ test.describe('the played flow at 1280×800', () => {
     // hire lands on HQ's Inn sheet, which carries no goal card): the player's press on Trade's own cell
     await page.locator('a[href$="/command"]:visible').first().click()
     await expect(page).toHaveURL(/\/command$/)
+    // Trade's More fold (the goal card, her ship's lines) is not drawn while every part in it is hidden (UX plan 2026-12-15, slice B5:
+    // the ship's facts are Fleets'): the flow ends at the three presses then
+    if (!(shown('jobs') || shown('insurance') || shown('skills'))) {
+      await expect(page.getByTestId('command-queue')).toHaveCount(0)
+      return
+    }
     await openMore(page)
     if (shown('levels')) {
       const card = page.getByTestId('goal-card')

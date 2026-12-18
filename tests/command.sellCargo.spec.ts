@@ -56,7 +56,7 @@ for (const size of SIZES) {
       const others = await awayPorts(table)
       expect(others.length).toBeGreaterThan(0)
       await table.locator(`[data-testid="price-row"][data-port="${others[0]}"]`).click()
-      await expect(table.getByTestId('price-place').getByTestId('place-sail')).toHaveText('Sail here')
+      await expect(table.getByTestId('price-place').getByTestId('place-sail')).toHaveText('Send')
       await expect(table.getByTestId('price-place-trade')).toHaveCount(0)
       await closePrices(page)
       await closeGood(page)
