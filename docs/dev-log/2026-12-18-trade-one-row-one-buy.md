@@ -42,7 +42,18 @@ Proven on a local world with the switch lit (`tests/starter.pay.spec.ts`): at 39
    `map-layer-prices-toggle`.
 4. **`trade.home`** has the arrival case: she buys, turns to Sell herself, is sent to a near city where the stop sells her hold; landed,
    Trade stands on that city's Buy face with goods to buy, no empty Sell paper, no dead press.
-5. `ux.leg6.find` K1/W1 (the known flake): 6 of 6 passed here. Not seen, so its cause is still unproven.
+5. **Three specs still read the old page**, and now read the plan's: `consistency` looked for a good's price by the old markup
+   (`b + span`; ten "carries no price" at both sizes); `trade.tab` (a fleet with cargo picked back opens on Sell) and `ux.leg1.trade`'s
+   capped sale (she is founded with cargo, so Trade opens on Sell) turn to Buy before they read the Buy rows.
+6. `ux.leg6.find` K1/W1 (the known flake): 6 of 6 passed here. Not seen, so its cause is still unproven.
+
+## Run here (headless, a served local build, 2026-12-18)
+Green: `starter.pay` (3), `trade.strips`, `ux.prices`, `ux.leg6.find`, `trade.home` (4), `trade.tab` (5), `consistency`,
+`desk.fleetpicker`, `ux.leg2.cargo`, `quests.bar`, `launch.hidden`, `arrival.card`, `arrival.reward`, `report.log`, `drive.market`,
+`city.goodTrades`, `hq.*`, `trade.flow`, `command.buySell`, `command.sellCargo`, `trade.layout`, `ux.leg1.trade`, `first.cargo`,
+`trade.loop`, `wide.layout`. `reputation` and `levels.tiles` skip with their hidden parts.
+Red here, not this slice's: `hq.myRoute:143` (the Map's view drifts a little after a stop is added at 390; slice B4 owns it) and
+`ux.leg0.trade` T0 on this PC only (a Korean machine writes "12초"; CI's is English).
 
 ## Looked at (headless, 390×844 at DPR 2 and 1440×900)
 Buy with an empty hold, two goods added, the good's tray, Sell with two goods, another city's board (Prices only), the Prices table
