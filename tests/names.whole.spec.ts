@@ -504,7 +504,8 @@ for (const locale of LOCALES) {
         await info.attach(`names-${locale}-${glass.width}.txt`, { body: [...log, '', ...faults].join('\n'), contentType: 'text/plain' })
         console.log(`${locale} @${glass.width}\n${log.join('\n')}\n${faults.length} faults\n${faults.join('\n')}`)
         // the floor counted You, Stats, Rank, Routes and the Codex, hidden at launch (src/app/launchList.ts): without them the walk is shorter
-        expect(surfaces, 'the walk skipped screens').toBeGreaterThan(shown('stats') ? 12 : 8)
+        // and HQ's plates (four faces, each looked at) are one page while `plates` is hidden: the walk meets 8 surfaces then
+        expect(surfaces, 'the walk skipped screens').toBeGreaterThan(shown('stats') ? 12 : shown('plates') ? 8 : 7)
         expect(faults, `${locale} @${glass.width}: a name is cut, broken or out of its row`).toEqual([])
       })
     })

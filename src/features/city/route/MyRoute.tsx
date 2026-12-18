@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Chip, FigurePair, Note, Paper, Row, Tray, useBackLayer, type TrayDetent } from '../../../components/ui'
+import { Button, Chip, Clip, FigurePair, Note, Paper, Row, Tray, useBackLayer, type TrayDetent } from '../../../components/ui'
 import { useShellState } from '../../../app/shellState'
 import { whereabouts, whereLine } from '../../../domain/fleet'
 import { instantMs } from '../../../lib/format'
@@ -51,7 +51,7 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
     <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan?.planned} data-earned={earned ?? undefined}>
       <div className="flex min-w-0 items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="font-name text-t-heading font-bold break-words text-ink">{fleet.name}</span>
+          <Clip className="font-name text-t-heading font-bold text-ink">{fleet.name}</Clip>
           {/* where she is and, at sea, when she arrives: the one where-rule on the shell's one clock */}
           <span className="min-h-5 text-t-label text-ink-muted" data-testid="hq-route-where">
             {whereLine(whereabouts(fleet), name, nowMs)}
@@ -70,7 +70,8 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
       )}
       <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
         <FigurePair label={t('week.earned')} value={earned === null ? '…' : signed(earned)} size="figure" tone={(earned ?? 0) > 0 ? 'success' : undefined} />
-        <FigurePair label={t('week.planned')} value={plan ? signed(plan.planned) : '—'} />
+        {/* no plan, no Planned: an absent figure is an absence, never a dash (the line above says "No plan") */}
+        {plan && <FigurePair label={t('week.planned')} value={signed(plan.planned)} />}
         {repeating && (
           <Chip on onClick={() => void clearFleetJob(fleet.id)} data-testid="hq-route-repeat">
             {t('week.repeatOn')}
@@ -99,10 +100,10 @@ function LastWeekTray({ rows, onClose }: { rows: readonly LastRow[]; onClose: ()
       <ul className="flex flex-col">
         {rows.map((r) => (
           <li key={r.fleet.id} className="flex flex-col gap-1 border-t border-hairline py-3 first:border-t-0" data-testid="hq-route-last-row" data-fleet={r.fleet.id} data-planned={r.plan?.planned} data-earned={r.earned ?? undefined}>
-            <span className="font-name text-t-body font-bold break-words text-ink">{r.fleet.name}</span>
+            <Clip className="font-name text-t-body font-bold text-ink">{r.fleet.name}</Clip>
             <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
               <FigurePair label={t('week.earned')} value={r.earned === null ? '…' : signed(r.earned)} size="figure" tone={(r.earned ?? 0) > 0 ? 'success' : undefined} />
-              <FigurePair label={t('week.planned')} value={r.plan ? signed(r.plan.planned) : '—'} />
+              {r.plan && <FigurePair label={t('week.planned')} value={signed(r.plan.planned)} />}
             </div>
           </li>
         ))}

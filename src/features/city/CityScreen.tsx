@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BarPlace, DetailFolds, FOLD, FoldArea, FoldMark, Icon, KEEP_WORDS_CLASS, LoadMeter, Note, Row, ScrollPane, type IconName, type LoadStep } from '../../components/ui'
+import { BarPlace, Clip, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, type IconName, type LoadStep } from '../../components/ui'
 import { useShellState } from '../../app/shellState'
 import { fleetPortCode, housePortCode, whereabouts, whereLine } from '../../domain/fleet'
 import { useCommandDraft } from '../../domain/order'
@@ -165,9 +165,7 @@ function CityFrame({ port }: { port: SnapshotPort }) {
           {shown('hqBooks') ? (
             <HqCitySwitch port={port} />
           ) : (
-            <span className={KEEP_WORDS_CLASS} data-testid="city-name">
-              {port.name}
-            </span>
+            <Clip data-testid="city-name">{port.name}</Clip>
           )}
         </span>
       </BarPlace>

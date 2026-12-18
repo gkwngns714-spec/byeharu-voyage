@@ -520,7 +520,10 @@ test('shell: one top bar that never changes shape, a brass bar and aria-current 
   expect([...shapes], 'the top bar changed shape between tabs').toHaveLength(1)
   console.log(`SHELL: the top bar is ${[...shapes][0]} (x,y,w,h) on Trade, Fleets, Map and HQ`)
 
-  // THE SKIP LINK is the keyboard's first stop, and it lands on the page
+  // THE SKIP LINK is the keyboard's first stop, and it lands on the page. From a fresh load: the bar is one bar on every tab now (HQ
+  // stands in the shared shell, UX plan 2026-12-15 slice B6), so the cell just pressed keeps the focus and Tab would go on from it.
+  await page.reload()
+  await ready(page)
   await page.keyboard.press('Tab')
   const skip = page.getByTestId('skip-link')
   await expect(skip).toBeFocused()

@@ -59,7 +59,8 @@ Until it lands Earned is still cash.
 ## Decided by default (the owner may reverse)
 1. The week left stands twice on HQ (top bar and the paper): the plan's HQ table names it on the paper and its section 5 names it in
    the bar. Both read one hook.
-2. A fleet row always shows Earned (0 before a sale) and "—" for Planned with no plan, so the row is one shape.
+2. A fleet row always shows Earned (0 before a sale). With no plan it says "No plan" and prints no Planned figure (no dash: the
+   consistency law). Planned stands beside Earned once she has a plan.
 3. A ship on the quay is a picture, not a press, while the plates are hidden. Send is on her row.
 4. The arrival card's press opens Trade, not the new home.
 5. "Last week" is always on HQ, from the first week on (it reads 0 before a week has turned).

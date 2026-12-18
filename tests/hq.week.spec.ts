@@ -55,7 +55,9 @@ for (const glass of [
       await expect(row.locator('.font-name')).toHaveText(/\S/)
       await expect(row.getByTestId('hq-route-where')).toHaveText(/Lisbon/)
       await expect(row).toContainText('Earned')
-      await expect(row).toContainText('Planned')
+      // no plan yet: the row says so, and prints no Planned figure and no dash for one
+      await expect(row).toContainText('No plan')
+      await expect(row).not.toContainText('—')
       await expect(row, 'Earned is not served').toHaveAttribute('data-earned', /^-?\d+$/, { timeout: 120_000 })
       await expect(row.getByTestId('hq-route-plan')).toHaveText('Send')
       await expect(row.getByText(/per hour|\/ hour/i), 'a per-hour figure is on a fleet row').toHaveCount(0)
