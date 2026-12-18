@@ -132,6 +132,12 @@ function measure(): string[] {
     // Sell's tick and Buy's Add are 44-px presses centred on a row of two lines (the name, its price), not cells of its first line.
     // The row between them is a Row, and is read by itself above.
     if (e.hasAttribute('data-good-line')) return
+    // A GRID OF ROWS IS A LIST, NOT A ROW (2026-12-18, main's run 50232514724 on ae1d6b05: `LINE trade-goods "Cork ... Woollen Cloth ...":
+    // its cells' first lines sit 59.0px apart`). Trade draws a group's goods two to a line on wide glass (Trade.tsx, `xl:grid-cols-2`, B5).
+    // With two groups on the board (Good buys and Other goods: it depends on the day's prices) the two grids are look-alike siblings, and
+    // a group of three or four goods is two grid lines inside 160 px, so the run-of-siblings rule read the whole grid as one row whose
+    // "cells" were its goods. Each good in it is a Row (or a good line) and is read by itself above.
+    if (getComputedStyle(e).display.includes('grid') && e.querySelector(':scope > [data-good-line], :scope > [data-row-line]')) return
     const sibs = [...(e.parentElement?.children ?? [])].filter((s) => s.tagName === e.tagName && s.className === e.className)
     if (sibs.length < 2) return
     if (!horizontal(e)) return
