@@ -65,6 +65,8 @@ Until it lands Earned is still cash.
 4. The arrival card's press opens Trade, not the new home.
 5. "Last week" is always on HQ, from the first week on (it reads 0 before a week has turned).
 6. History keeps the game's dates on its day heads; only the top bar's date went.
+7. A battle's clock (combat is hidden at launch) uses the one duration text too: seconds under a minute, whole minutes above
+   ("In battle 7m", was "7:24").
 
 ## Ring targets (quest table, `src/domain/quests/index.ts`)
 `hq-route` (the rows), `hq-route-plan` (Send), `hq-route-row`, `hq-route-last` (the Last week row) are all still shown buttons or

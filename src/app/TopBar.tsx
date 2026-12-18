@@ -139,8 +139,8 @@ function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => voi
       <div className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-3" data-testid="top-bar-right">
         {/* THE ONE CLOCK: the week left, on one line. Until the week has landed, a moving placeholder as wide as it (owner row 406,
             Leg 6: a wait is not a dash). */}
-        <span className="shrink-0 text-t-caption whitespace-nowrap tabular-nums text-ink-muted" aria-label={t('shell.weekLeft')} data-testid="bar-week">
-          {weekLeft !== null ? t('week.left', { t: weekLeft }) : <Wait ch={11} label={wait} />}
+        <span className="flex shrink-0 items-baseline text-t-caption whitespace-nowrap text-ink-muted" aria-label={t('shell.weekLeft')} data-testid="bar-week">
+          <span className="tabular-nums">{weekLeft !== null ? t('week.left', { t: weekLeft }) : <Wait ch={11} label={wait} />}</span>
         </span>
         {/* The purse. NOT hidden while the world opens: a moving placeholder holds the column, so the bar does not jump when the first read lands. */}
         <span data-testid="purse" className="shrink-0">
