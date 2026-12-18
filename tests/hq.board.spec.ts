@@ -205,6 +205,7 @@ test.describe("a hull's role (0485, lit)", () => {
     { width: 1280, height: 800 },
   ]) {
     test(`her sheet's role chips at ${glass.width}`, async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('jobs') // her hull's role chips stand in the Assign sheet, a standing job's door: hidden at launch (UX plan 2026-12-15, slice B4)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(600_000)
       await openHq(page, glass.width, glass.height, true, false, false, true)

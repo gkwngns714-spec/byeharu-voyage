@@ -26,6 +26,7 @@ import { test, expect } from '@playwright/test'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { PHONE, ready, reachable, openMore } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
 
 // ── 1. STATIC ────────────────────────────────────────────────────────────────────────────────────
@@ -103,6 +104,7 @@ declare global {
 test.use({ viewport: PHONE })
 
 test('COMMAND: no button greys and Start route never leaves across three beats', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('jobs') // the standing-route row and its editor are a standing job's doors: hidden at launch (UX plan 2026-12-15, slice B4)
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await serveRoutesOn(page)

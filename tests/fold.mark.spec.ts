@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
+import { shown } from '../src/app/launchList'
 
 // THE FOLD MARK (owner 2026-12-02: "i can't distinguish which to fold"; components/ui/Fold.tsx `FoldMark`, foldPlace.ts `FOLD`).
 // Every control on HQ that opens a fold wears the one chevron and `aria-expanded`; the one whose fold stands is open (true) and lit;
@@ -42,7 +43,8 @@ for (const glass of GLASSES) {
 
     // CLOSED: each trigger has the chevron and says it is closed; the places that only select, and the chips, have none
     const closed = await triggers(page)
-    expect(closed.length, 'HQ shows no fold trigger').toBeGreaterThanOrEqual(3)
+    // her fleet's row and the Ledger's Report; the party's row is a third, and it is drawn with the standing jobs (launch list `jobs`)
+    expect(closed.length, 'HQ shows no fold trigger').toBeGreaterThanOrEqual(shown('jobs') ? 3 : 2)
     for (const c of closed) {
       expect(c.mark, `${c.id} opens a fold and wears no chevron`).toBe(true)
       expect(c.expanded, `${c.id} is closed`).toBe('false')
