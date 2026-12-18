@@ -10,6 +10,9 @@ export const weekDict = defineDict({
     earned: 'Earned',
     lastWeek: 'Last week',
     news: 'This week',
+    // History's two periods (UX plan step A1): the week running and the one before it, and the name of the choice
+    thisWeek: 'This week',
+    week: 'Week',
     noNews: 'No news',
     repeat: 'Repeat',
     repeatOn: 'Repeat on',

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
+import { KEPT_EARNED, KEPT_PLANNED, LAST_WEEK_KEPT } from './weekKept.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -11,7 +12,8 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //   * HQ tells the week's lines on its "This week" paper, worded as a news headline ("Good dear in Lisbon (+N%)");
 //   * Trade tells the one at the city in hand, and the desk never stands more than two status lines;
 //   * the "Last week" row opens last week's result any time: planned against earned (the row the quest step "Week's end" rings).
-//     It was a card that stood once and was gone when closed (UX plan 2026-12-15, slice B6).
+//     It was a card that stood once and was gone when closed (UX plan 2026-12-15, slice B6). The week is KEPT ON THE SERVER (0584, step A1):
+//     her plan and her result of last week are read from public.fleet_weeks, with nothing of them on the device (weekKept.fixture.ts).
 
 test.use({ locale: 'en-US', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })
 
@@ -31,7 +33,7 @@ const sideways = (page: import('@playwright/test').Page) => page.evaluate(() => 
 test('HQ tells the week\'s news; Trade tells the one at its city; Last week opens its result any time', async ({ page, request, baseURL }) => {
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-  await serveWorldImage(page, await patchedWorldImage('week-news', async (pg) => void (await pg.exec(NEWS_WORLD))))
+  await serveWorldImage(page, await patchedWorldImage('week-news-kept', async (pg) => void (await pg.exec(NEWS_WORLD + LAST_WEEK_KEPT))))
   await page.goto('city')
   await ready(page)
 
@@ -48,29 +50,20 @@ test('HQ tells the week\'s news; Trade tells the one at its city; Last week open
   expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
 
   // LAST WEEK (UX plan 2026-12-15, slice B6): one row, always there; a press opens last week's result, any time. Her plan of last week
-  // is kept on this device; Earned is the server's.
+  // and its Earned are the server's kept week (0584): the device holds neither.
   const last = page.getByTestId('hq-route-last')
   await expect(last).toBeVisible()
   await expect(week).toHaveAttribute('data-week', /.+/, { timeout: 120_000 })
-  const fleet = (await page.getByTestId('hq-route-row').first().getAttribute('data-fleet'))!
-  const thisWeek = (await week.getAttribute('data-week'))!
-  const lastWeek = new Date(Date.parse(thisWeek) - 7 * 86_400_000).toISOString()
-  await page.evaluate(
-    ([f, w]) =>
-      localStorage.setItem('byeharu-voyage.week-plans.v1', JSON.stringify({ state: { plans: { [f]: { fleet: f, week: w, at: w, stops: ['LIS', 'OPO'], planned: 1234 } }, before: {} }, version: 0 })),
-    [fleet, lastWeek],
-  )
-  await page.reload()
-  await ready(page)
-  await expect(last).toBeVisible({ timeout: WORLD_BOOT_MS })
-  await expect(page.getByTestId('hq-route-last-sum')).toHaveText(/\d/, { timeout: 120_000 })
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /week/i.test(k))), 'a week is kept on the device').toEqual([])
+  await expect(page.getByTestId('hq-route-last-sum')).toHaveText(`+${KEPT_EARNED}`, { timeout: 120_000 })
   const tray = page.getByTestId('hq-last-tray')
   for (const again of [false, true]) {
     const before = await page.getByTestId('hq-route-row').first().boundingBox()
     await last.click()
     await expect(tray).toBeVisible()
     const row = tray.getByTestId('hq-route-last-row').first()
-    await expect(row).toHaveAttribute('data-planned', '1234')
+    await expect(row).toHaveAttribute('data-planned', String(KEPT_PLANNED))
+    await expect(row).toHaveAttribute('data-earned', String(KEPT_EARNED))
     await expect(row).toContainText('Planned')
     await expect(row).toContainText('Earned')
     // the result stands in a tray over the page: the page under it did not move

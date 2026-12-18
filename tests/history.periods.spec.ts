@@ -8,14 +8,17 @@
 // a merchant company's are public, another player's are not.
 // THE PAGE: HistoryChart.tsx on Stats and on the Report: Day / Week / Month, one press, EN + KO, nothing moves and nothing scrolls sideways.
 // It names HistoryChart.tsx, Overview.tsx, CityDetail.tsx, GoodTray.tsx, Me.tsx, Merchants.tsx and Report.tsx so CI's rule N selects it.
+// AND THE WEEK ON TOP OF THE HISTORY TAB (0584, UX plan step A1): the last block of this file; it names LedgerScreen.tsx, WeekRows.tsx and useWeek.ts.
 
 import { test, expect } from '@playwright/test'
 import { openLocalDb, type LocalDb } from '../src/lib/db/localDb'
 import { loadChain } from '../src/lib/db/chainSource.node.mjs'
 import { builtWorldImage } from './builtWorld.fixture'
 import { clearBackend, createLocalBackend, setBackend, worldHistory, HISTORY_PERIODS, type HistoryCompanyPoint, type HistoryGoodPoint } from '../src/lib/rpc'
-import { PHONE, reachable, ready } from './appReady.fixture'
+import { PHONE, reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { KEPT_EARNED, KEPT_PLANNED, LAST_WEEK_KEPT } from './weekKept.fixture'
+import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 const WIDE = { width: 1280, height: 707 }
 
@@ -143,4 +146,75 @@ test.describe('the page', () => {
       expect(await flat(page)).toBe(true)
     })
   }
+})
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// HISTORY'S TWO PERIODS: THIS WEEK / LAST WEEK (UX plan 2026-12-15, step A1; migration 0584: the week is kept on the server)
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+//
+// History was ledger-shaped: it had no week. On top of the entries now stands her week in two periods, a row a fleet (Earned beside
+// Planned) and the period's Earned in all, from the same served week as HQ. A fresh company whose last week is KEPT on the server
+// (weekKept.fixture.ts: Planned 1,234, Earned 321, nothing on the device), at 390 x 844 and 1440 x 900:
+//   * This week: her fleet's row, Earned 0 (she has sold nothing), no Planned (she has sent no plan);
+//   * Last week: the kept figures, 321 and 1,234, and HQ's "Last week" row says the same 321;
+//   * a press on a period moves nothing: the card and the entries under it stand where they stood.
+
+test.describe('the week on top of History', () => {
+  test.use({ locale: 'en-US' })
+
+  for (const glass of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ])
+    test(`History @${glass.width}: This week and Last week on top, the kept week read back, a press moves nothing`, async ({ page, request, baseURL }) => {
+      test.setTimeout(600_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      await page.setViewportSize(glass)
+      await serveWorldImage(page, await patchedWorldImage('week-kept', async (pg) => void (await pg.exec(LAST_WEEK_KEPT))))
+      await page.goto('ledger')
+      await ready(page)
+
+      const card = page.getByTestId('ledger-week')
+      await expect(card).toBeVisible({ timeout: WORLD_BOOT_MS })
+      const sum = card.getByTestId('ledger-week-sum')
+      const row = card.getByTestId('ledger-week-row')
+      await expect(row).toHaveCount(1)
+      // the week stands over the entries
+      const list = page.getByTestId('ledger-list')
+      expect((await card.boundingBox())!.y, 'the week is not on top of the entries').toBeLessThan((await list.boundingBox())!.y)
+
+      // THIS WEEK: nothing sold, nothing planned
+      await expect(sum).toHaveAttribute('data-period', 'this')
+      await expect(row).toHaveAttribute('data-earned', '0', { timeout: 120_000 })
+      await expect(sum).toHaveText('0')
+      expect(await row.getAttribute('data-planned'), 'a Planned with no plan sent').toBeNull()
+      await expect(row).not.toContainText('Planned')
+      expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /week/i.test(k))), 'a week is kept on the device').toEqual([])
+
+      // LAST WEEK: the kept week, and the press moved nothing
+      const before = [await card.boundingBox(), await list.boundingBox()]
+      await card.getByTestId('ledger-week-last').click()
+      await expect(sum).toHaveAttribute('data-period', 'last')
+      await expect(card.getByTestId('ledger-week-last')).toHaveText('Last week')
+      await expect(card.getByTestId('ledger-week-this')).toHaveText('This week')
+      await expect(row).toHaveAttribute('data-earned', String(KEPT_EARNED))
+      await expect(row).toHaveAttribute('data-planned', String(KEPT_PLANNED))
+      await expect(row).toContainText('Planned')
+      await expect(sum).toHaveText(`+${KEPT_EARNED}`)
+      const after = [await card.boundingBox(), await list.boundingBox()]
+      expect([after[0]!.y, after[0]!.height, after[1]!.y], 'the press on Last week moved the page').toEqual([before[0]!.y, before[0]!.height, before[1]!.y])
+      if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/history-week-last-${glass.width}.png` })
+
+      // and back
+      await card.getByTestId('ledger-week-this').click()
+      await expect(sum).toHaveText('0')
+      expect((await card.boundingBox())!.height, 'the press on This week moved the page').toBe(before[0]!.height)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1), 'History scrolls sideways').toBe(false)
+      if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/history-week-this-${glass.width}.png` })
+
+      // HQ's "Last week" row tells the same figure from the same kept week
+      await page.goto('city')
+      await ready(page)
+      await expect(page.getByTestId('hq-route-last-sum')).toHaveText(`+${KEPT_EARNED}`, { timeout: 120_000 })
+    })
 })
