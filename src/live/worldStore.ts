@@ -61,6 +61,7 @@ import {
   cmdHireOfficer,
   cmdIssue,
   cmdIssueLines,
+  cmdReplaceLines,
   cmdLevelUp,
   cmdPreview,
   cmdStandingRouteAssign,
@@ -107,6 +108,7 @@ import type {
   LedgerEvent,
   ManifestLine,
   PlanLine,
+  RouteTurn,
   ManifestReceipt,
   TradeEach,
   MarketView,
@@ -321,6 +323,10 @@ export interface LiveWorld {
    *  (naming its line) lands in `refusal` as every verb's does; the world is read back as after `issue`. False too when a line
    *  that ran at once was refused (the lines before it stand): true only when nothing was refused. */
   issueLines: (fleetId: string, lines: readonly PlanLine[]) => Promise<boolean>
+  /** HER NEW ROUTE IN PLACE OF WHAT SHE WAS DOING (0582, `cmd.replace_lines`; the Map's Sail): her waiting orders cleared, or with `turn`
+   *  she turns where she is, and the lines queued, in ONE act. False when the server refused (the refusal lands in `refusal`): then
+   *  nothing of hers moved, her old orders stand. */
+  replaceLines: (fleetId: string, lines: readonly PlanLine[], turn: RouteTurn | null) => Promise<boolean>
   /** THE BASKET WHOSE EVERY LINE ANSWERS ON ITS OWN (0564, `cmd.trade_each`; owner row 406, Leg 1): several buy or sell lines at the
    *  quay she lies at, in one press. A line the server refuses stays out with its reason (`refused`) and the rest go through
    *  (`receipt`). Null when the server refused the whole basket (not hers, stale, busy): that refusal lands in `refusal` as every
@@ -1180,6 +1186,12 @@ export const useWorld = create<LiveWorld>((set, get) => {
       set({ refusal: refused })
     }
     return refused === null
+  },
+
+  replaceLines: async (fleetId, lines, turn) => {
+    await settled
+    const fleet = get().fleets.find((f) => f.id === fleetId)
+    return (await verb(cmdReplaceLines(fleetId, lines, fleet?.version ?? null, turn), () => afterTrade(fleet), { refreshOnStale: true, soon: true })) !== null
   },
 
   tradeEach: async (fleetId, lines) => {

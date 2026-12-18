@@ -174,6 +174,8 @@ import type {
   NewsChart,
   MoneyFeed,
   IssueLinesResult,
+  ReplaceLinesResult,
+  RouteTurn,
   InvestReceipt,
   TowReceipt,
   AttackReceipt,
@@ -1238,6 +1240,18 @@ export function cmdIssueLines(
   expectedVersion: number | null = null,
 ): Promise<RpcResult<IssueLinesResult>> {
   return call<IssueLinesResult>('cmdIssueLines', [fleetId, lines, expectedVersion])
+}
+
+/** HER NEW ROUTE IN PLACE OF WHAT SHE WAS DOING, OR NOTHING (0582, the Map's Sail): her waiting orders are cleared (or, with `turn`,
+ *  she is turned where she is) and the lines are queued, in one act. A refusal, or a line refused as it ran at once, takes all of it
+ *  back: her old orders stand. No lines: only the clear or the turn. */
+export function cmdReplaceLines(
+  fleetId: string,
+  lines: readonly PlanLine[],
+  expectedVersion: number | null = null,
+  turn: RouteTurn | null = null,
+): Promise<RpcResult<ReplaceLinesResult>> {
+  return call<ReplaceLinesResult>('cmdReplaceLines', [fleetId, lines, expectedVersion, turn])
 }
 
 /** 0346 (owner row 209, docs/ROUTE_BUILDER.md B1) — a route's legs judged for your fleet (`world.route_legs`): each leg's

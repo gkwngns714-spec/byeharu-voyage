@@ -1890,6 +1890,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // enqueuer. No player id; the fleet must be yours (E_NO_SUCH_FLEET), as cmd.issue's. Landed WITH
       // the face that presses it (features/command/plans/PlanBuilder.tsx).
       'cmdIssueLines',
+      // Pin moved deliberately 2026-12-18 with migration 0582 (a refused route leaves her orders): cmd.replace_lines(fleet, lines, version,
+      // turn), no player id; the fleet must be hers (E_NO_SUCH_FLEET). The clear or the turn and the plan's lines in one act. Landed WITH
+      // the face that presses it (the Send tray's Sail, src/live/route/useRouteBuilder.ts).
+      'cmdReplaceLines',
       // Pin moved deliberately 2026-11-11 with migration 0346 (owner row 209, docs/ROUTE_BUILDER.md B1): A ROUTE'S LEGS JUDGED, world.route_legs(fleet, legs).
       // A READ; no player id; null for a fleet not yours. Landed WITH the face that reads it (src/features/map/RouteBar.tsx, the map's route mode).
       'worldRouteLegs',
