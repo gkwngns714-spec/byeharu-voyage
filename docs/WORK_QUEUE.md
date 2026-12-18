@@ -1,14 +1,13 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
 ## HAND-OFF 2026-12-15 ~19:40 KST (PC shut down by the owner; all agents stopped)
-**Setup or resume on another PC: `docs/NEW_COMPUTER.md`, "Resume from 2026-12-15".** Live: prod head 0581, client 63425f1 (UX B1, B2, B3). Next migration 0582. No deploy is half done. All unfinished work is on origin. Go in this order:
+**Setup or resume on another PC: `docs/NEW_COMPUTER.md`, "Resume from 2026-12-15".** Live: prod head 0581, client 96c0ce9 (UX B1, B2, B3, B8; B8 since 2026-12-18). Next migration 0582. No deploy is half done. All unfinished work is on origin. Go in this order:
 
-1. **B8 Fleets and Cargo: PR #1012, branch `ux-b8-fleets`, head 3fb230a9. NOT merged.** Its checks were still running at shutdown.
-   - Read every acceptance shard. Shards 6 and 7 never finished on the earlier head. The one red so far (a duplicate name, `ALL`) is fixed in this head.
-   - `docs/dev-log/2026-12-15-fleets-and-cargo.md` is out of date: it still says in-place fold and `hq.at`. It is now the kit Tray and `useHomeCode()`.
-   - Look at the fleet tray and Cargo at 390 and 1440, and the New fleet row at both. The earlier shots are from before the tray.
-   - Check: with the Land dark no home is named, so no empty home Storage is listed and the quest step "Store goods" has nothing to ring. Find out what production serves before merging.
-   - Then squash-merge without `--auto`.
+1. **DONE 2026-12-18: B8 Fleets and Cargo is LIVE (#1012, client 96c0ce9, no migration).** version.json reads 96c0ce9 and the live bundle holds the tray; main Acceptance on 96c0ce90 green (run 50205440841).
+   - Fixed before the merge: `names.whole` (the fleet's name in her tray was not a marked name: it is the kit's `TrayTitle` now) and `pages.standStill` Fleets (it waited for the hidden Room card; the late block is the starter offer now).
+   - "Store goods": production has `land_enabled` TRUE (the Land is hidden by the client's launch list only) and `world.land()` names a home for every company, so her empty home Storage is listed. The step rings a good's row on Cargo either way. Read from the switch and the served definitions; no function was called. Dev-log `docs/dev-log/2026-12-15-fleets-and-cargo.md`.
+   - Looked at 390 and 1440: the fleet tray, Cargo and the New fleet row. At 1440 the open tray stands over the right-hand column of fleet cards (the kit's docked panel).
+   - **OPEN, for B4 (not B8's, NOT fixed):** `ux.leg0.hq:49` "Assign: No run on every ask for 8 minutes". It failed on 2 of 3 runs of #1012 (once at 1440, once at 390) and on B3's branch; one re-run of the shard passed, and main's run on 96c0ce90 passed. The page at the failure: Gaivota idle at Lisbon, the sheet says "No run", no losses press. `public.sea_actions_for` lists only cards that pay and are near, so a world whose week has none from Lisbon says "No run" for the whole test; asking again cannot help. The same day `ux.leg5.needs:286` presses "Best run", which `answers` hides. Both drive Assign, which B4 hides.
 2. **B4 close the other send doors: branch `ux-b4-doors`, 4a26d501, WIP, UNVERIFIED, no PR.** All doors are coded (they ask `shown('jobs')` or call `openSend`). The builder read production: 0 rows in `fleet_jobs`, and every standing route belongs to an NPC company, so hiding Assign strands no real player.
    - Never run: the new checks in `launch.hidden` and `verbHomes`, and the `names.whole` floor.
    - May still drive hidden doors: `ux.leg5.needs` (:286), `passive.settings(.drive)`, `refusal.drive`, `route.stopface`, `starter.fleet`.
