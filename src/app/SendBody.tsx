@@ -14,7 +14,6 @@ import { RaidOrder } from '../live/RaidOrder'
 import { shutWord } from '../live/route/routeWords'
 import type { RouteBuilder } from '../live/route/useRouteBuilder'
 import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
-import { useWeek, useWeekPlans } from '../live/useWeek'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { shown } from './launchList'
 import { FaceOf, FindCity, Refused, SendLines, StopMark, StopRow } from './SendFaces'
@@ -83,8 +82,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const fleets = useWorld((s) => s.fleets)
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
-  const week = useWeek()
-  const save = useWeekPlans((s) => s.save)
+  const planWeek = useWorld((s) => s.planWeek)
   const armadas = useArmadas().armadas
   const jobsLit = litAway(useAwayReport().view) !== null
   const jobRefused = useJobEdits((s) => s.refused[fleet.id] ?? null)
@@ -95,6 +93,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const onRows = useCallback((id: number, r: readonly PortPriceRow[] | null) => setRows((all) => (all[id] === r ? all : { ...all, [id]: r })), [])
   const [repeatOn, setRepeatOn] = useState(false)
   const [setting, setSetting] = useState(false)
+  const [keeping, setKeeping] = useState(false)
   const [tried, setTried] = useState(false)
 
   // HER STOPS: where she lies (what she sells and buys there runs before the first SAIL), then every kept stop
@@ -154,6 +153,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const repeating = repeatOn && job !== null
   const ready = anywhere && judged && !route.blocked && (repeating || sail.first === 'ok')
   const press = async () => {
+    if (keeping) return
     let ok: boolean
     if (repeating && job) {
       setTried(true)
@@ -165,8 +165,14 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       ok = await route.final(lines.slice(lead), lead ? lines[0] : [])
     }
     if (!ok) return
-    const at = new Date().toISOString()
-    if (route.kept.length > 0) save({ fleet: fleet.id, week: week?.week ?? at, at, stops: codes, planned: figures.planned })
+    // HER PLAN IS KEPT ON THE SERVER (0584): her stops and her Planned figure, read back by HQ and "Last week" on any device. She has
+    // sailed either way; a plan the server would not keep says so on the shell's refusal line. The tray goes when it is kept, so a
+    // page left at once does not leave the plan behind.
+    if (route.kept.length > 0) {
+      setKeeping(true)
+      await planWeek(fleet.id, codes, figures.planned)
+      setKeeping(false)
+    }
     onClose()
   }
 
@@ -219,7 +225,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
         ) : (
           <span />
         )}
-        <Button variant="primary" onClick={() => void press()} disabled={!ready} busy={route.sending || setting} data-testid="map-send-ratio-send" data-confirm="">
+        <Button variant="primary" onClick={() => void press()} disabled={!ready} busy={route.sending || setting || keeping} data-testid="map-send-ratio-send" data-confirm="">
           {t('map.routeSail')}
         </Button>
       </div>

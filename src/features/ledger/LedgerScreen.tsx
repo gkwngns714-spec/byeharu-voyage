@@ -29,6 +29,9 @@ import { headline, payloadFights, payloadLines } from './headline'
 import { FightLog } from '../../live/FightLog'
 import { FACES, FACE_OF, biggestOf, byDay, kindsOf, moneyOf, onFace, type Face } from './ledgerFigures'
 import { useLocale, useT } from '../../lib/i18n'
+import { useWeek, weekResult, weekSum, type WeekPeriod } from '../../live/useWeek'
+import { WeekRows } from '../../live/WeekRows'
+import { signed } from '../city/board/rateLines'
 import { tabWord } from '../../app/navTabs'
 
 // LEDGER — the running record, ON THE PAGE.
@@ -53,6 +56,11 @@ import { tabWord } from '../../app/navTabs'
 // ON A PHONE THE LIST COMES FIRST (the Codex's lesson, 2026-11-02): below the split the side's cards stand AFTER the entries,
 // so the first row is on the first glass. The faces are the one `Segmented` under the title — a choice of four is a
 // segmented control, never a drop-down.
+//
+// THE WEEK ON TOP (UX plan 2026-12-15, step A1; migration 0584): above the entries stands HER WEEK in two periods, This week and Last
+// week: a row a fleet, Earned beside Planned, and the period's Earned over all her fleets. It is the same read and the same rows as HQ's
+// fleet rows and its "Last week" tray (live/useWeek.ts `weekResult`, live/WeekRows.tsx), kept on the server, so it opens the same on any
+// device. A press on a period changes the figures and nothing else: both periods hold a row a fleet, so the card keeps its height.
 
 const FACE_ICON: Record<Exclude<Face, 'all'>, IconName> = {
   trade: 'coin',
@@ -124,7 +132,10 @@ function LedgerBody({ title }: { title: string }) {
         data-testid="ledger-page"
         // no `sideFirst`: on a phone the figures stand AFTER the entries — the record's purpose is the entries
         main={
-          <LedgerEntries events={shown} empty={events.length === 0 ? t('codex.nothingYet') : t('codex.nothingHere')} />
+          <>
+            <HistoryWeek />
+            <LedgerEntries events={shown} empty={events.length === 0 ? t('codex.nothingYet') : t('codex.nothingHere')} />
+          </>
         }
         side={
           <>
@@ -153,6 +164,36 @@ function LedgerBody({ title }: { title: string }) {
         }
       />
     </Sheet>
+  )
+}
+
+/** HER WEEK IN TWO PERIODS (step A1): This week / Last week, a row a fleet (Earned beside Planned) and the period's Earned in all. */
+function HistoryWeek() {
+  const t = useT()
+  const fleets = useWorld((s) => s.fleets)
+  const week = useWeek()
+  const [period, setPeriod] = useState<WeekPeriod>('this')
+  const rows = weekResult(week, fleets, period)
+  const sum = weekSum(rows)
+  if (fleets.length === 0) return null
+  return (
+    <Card data-testid="ledger-week">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <Segmented<WeekPeriod>
+          segments={[
+            { id: 'this', label: t('week.thisWeek'), testid: 'ledger-week-this' },
+            { id: 'last', label: t('week.lastWeek'), testid: 'ledger-week-last' },
+          ]}
+          value={period}
+          onChange={setPeriod}
+          label={t('week.week')}
+        />
+        <span className="text-t-heading font-bold tabular-nums text-ink" data-testid="ledger-week-sum" data-period={period}>
+          {sum === null ? '…' : signed(sum)}
+        </span>
+      </div>
+      <WeekRows rows={rows} rowTestId="ledger-week-row" />
+    </Card>
   )
 }
 

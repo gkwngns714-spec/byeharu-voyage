@@ -61,7 +61,9 @@ import {
   cmdHireOfficer,
   cmdIssue,
   cmdIssueLines,
+  cmdPlanWeek,
   cmdReplaceLines,
+  worldWeekPrices,
   cmdLevelUp,
   cmdPreview,
   cmdStandingRouteAssign,
@@ -234,6 +236,8 @@ export interface LiveWorld {
   reading: boolean
   /** The last refusal any command produced, for the screen that issued it to render. */
   refusal: Refusal | null
+  /** Moved by every plan of hers the server kept (`planWeek`): her week (live/useWeek.ts) is asked again at once, not on the next beat. */
+  weekAsk: number
   /** When the last successful read landed (ms since epoch), so a screen can say "as of". */
   readAt: number | null
   /** THE SHELL'S READ CADENCE, in ms (readClock.ts) — AppShell writes it when it arms the beat.
@@ -327,6 +331,10 @@ export interface LiveWorld {
    *  she turns where she is, and the lines queued, in ONE act. False when the server refused (the refusal lands in `refusal`): then
    *  nothing of hers moved, her old orders stand. */
   replaceLines: (fleetId: string, lines: readonly PlanLine[], turn: RouteTurn | null) => Promise<boolean>
+  /** HER PLAN FOR THE WEEK, KEPT ON THE SERVER (0584, `cmd.plan_week`): the stops she sent this fleet to (port codes) and her plan's
+   *  profit at the prices she knew. HQ's rows, "Last week" and History read it back from her week on any device. It moves no ship and
+   *  no coin, so nothing of the world is read back; a refusal lands in `refusal` as every verb's does. */
+  planWeek: (fleetId: string, stops: readonly string[], planned: number) => Promise<boolean>
   /** THE BASKET WHOSE EVERY LINE ANSWERS ON ITS OWN (0564, `cmd.trade_each`; owner row 406, Leg 1): several buy or sell lines at the
    *  quay she lies at, in one press. A line the server refuses stays out with its reason (`refused`) and the rest go through
    *  (`receipt`). Null when the server refused the whole basket (not hers, stale, busy): that refusal lands in `refusal` as every
@@ -768,6 +776,7 @@ export const useWorld = create<LiveWorld>((set, get) => {
   markets: {},
   reading: false,
   refusal: null,
+  weekAsk: 0,
   readAt: null,
   readEveryMs: READ_MAX_MS,
   portByCode: {},
@@ -1186,6 +1195,14 @@ export const useWorld = create<LiveWorld>((set, get) => {
       set({ refusal: refused })
     }
     return refused === null
+  },
+
+  planWeek: async (fleetId, stops, planned) => {
+    // The in-browser world writes its database to the browser's store a moment after a verb (see `verb`): there her week is read back
+    // behind the plan, as every verb's read-back is, so a page left at once still holds it. The cloud needs no read-back: `weekAsk` asks.
+    const kept = (await verb(cmdPlanWeek(fleetId, stops, planned), backendKind() === 'cloud' ? null : () => worldWeekPrices(), { keepRefusal: true })) !== null
+    if (kept) set((s) => ({ weekAsk: s.weekAsk + 1 }))
+    return kept
   },
 
   replaceLines: async (fleetId, lines, turn) => {

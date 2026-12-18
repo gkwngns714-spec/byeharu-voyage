@@ -174,6 +174,7 @@ import type {
   NewsChart,
   MoneyFeed,
   IssueLinesResult,
+  PlanWeekResult,
   ReplaceLinesResult,
   RouteTurn,
   InvestReceipt,
@@ -985,6 +986,12 @@ export function worldFirstCargo(): Promise<RpcResult<FirstCargo>> {
 /** 0572: her week: the price clock, the list standing (lit) and her ledger by fleet this week and last (owner row 411). */
 export function worldWeekPrices(): Promise<RpcResult<WeekPrices>> {
   return call<WeekPrices>('worldWeekPrices', [])
+}
+
+/** HER PLAN FOR THIS FLEET THIS WEEK, KEPT ON THE SERVER (0584): her stops (port codes, in order) and her plan's profit at the prices she
+ *  knew. Sent again in the week, it replaces the one before; world.week_prices reads it back on any device. */
+export function cmdPlanWeek(fleetId: string, stops: readonly string[], planned: number): Promise<RpcResult<PlanWeekResult>> {
+  return call<PlanWeekResult>('cmdPlanWeek', [fleetId, stops, Math.round(planned)])
 }
 
 /** 0576: the week's price news (the turn's own WEEK_PRICE lines, at most two) in the news shape; `{on: false, items: []}` dark. */

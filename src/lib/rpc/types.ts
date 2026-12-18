@@ -568,7 +568,9 @@ export interface HullLaunched {
 /** 0572 — world.week_prices(): her week (owner row 411). `on`: the price list turns weekly (the owner's switch). `week` this week's start
  *  (Monday 00:00 Korean time), `next` the next turn. `earned` / `last`: her PROFIT by fleet id this week and last (0583: the sum of her sales'
  *  `trip_net`, the one profit of 0474; a cargo bought and not sold moves nothing; a fleet with no sale has no key); served dark too. While a list stands: `list` the week
- *  it was taken for, `turned_at`, the week's news ids. */
+ *  it was taken for, `turned_at`, the week's news ids.
+ *  0584, THE WEEK IS KEPT ON THE SERVER: `plans` / `last_plans` are the plan she sent for each fleet this week and last (`cmd.plan_week`),
+ *  the same on every device; `last` is the kept result of last week once the week's close has run (`last_kept`), the same figure. */
 export interface WeekPrices {
   on: boolean
   now: string
@@ -576,9 +578,30 @@ export interface WeekPrices {
   next: string
   earned: Record<string, number>
   last: Record<string, number>
+  last_kept: boolean
+  plans: Record<string, WeekPlan>
+  last_plans: Record<string, WeekPlan>
   list?: string
   turned_at?: string
   news?: number[]
+}
+
+/** A plan she sent for one fleet in one week (0584, `public.fleet_weeks`): her kept stops (port CODES, in order), her plan's profit at the
+ *  prices she knew (her own arithmetic, domain/route `planFigures`; the server keeps it and never judges it), and when she sent it. */
+export interface WeekPlan {
+  stops: string[]
+  planned: number
+  at: string
+}
+
+/** `cmd.plan_week` (0584): her plan for this fleet this week, kept. Sent again in the week, it replaces the one before. */
+export interface PlanWeekResult {
+  ok: true
+  week: string
+  fleet: string
+  stops: string[]
+  planned: number
+  at: string
 }
 
 /** 0576 — world.week_news(): the weekly price turn's news lines (kind WEEK_PRICE, the two lists' own biggest rise and fall), for the list
