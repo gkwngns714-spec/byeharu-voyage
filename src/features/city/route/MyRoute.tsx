@@ -5,10 +5,10 @@ import { whereabouts, whereLine } from '../../../domain/fleet'
 import { useT } from '../../../lib/i18n'
 import type { FleetView, WeekPlan } from '../../../lib/rpc'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
-import { useWeek, useWeekLeft, useWeekNewsAt, weekResult, weekSum, type WeekRow } from '../../../live/useWeek'
+import { useWeek, useWeekLeft, useWeekNewsAt, weekResult, type WeekRow } from '../../../live/useWeek'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { WeekNewsLine } from '../../../live/WeekNewsLine'
-import { WeekRows } from '../../../live/WeekRows'
+import { WeekRows, WeekSum } from '../../../live/WeekRows'
 import { openSend } from '../../../live/openSend'
 import { signed } from '../board/rateLines'
 
@@ -108,7 +108,6 @@ export function HqWeek() {
   // this week and last, a row a fleet: her plan and her Earned, both as the server keeps them (the one week read)
   const rows = weekResult(week, fleets, 'this')
   const last = weekResult(week, fleets, 'last')
-  const lastSum = weekSum(last)
   return (
     <section
       className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-4"
@@ -154,7 +153,7 @@ export function HqWeek() {
         <div className="min-w-0 border-t border-hairline lg:col-start-1 lg:row-start-2">
           <Row
             label={t('week.lastWeek')}
-            value={<span className="tabular-nums" data-testid="hq-route-last-sum">{lastSum === null ? '…' : signed(lastSum)}</span>}
+            value={<WeekSum rows={last} data-testid="hq-route-last-sum" />}
             chevron
             hairline={false}
             onClick={() => setLastOpen(true)}

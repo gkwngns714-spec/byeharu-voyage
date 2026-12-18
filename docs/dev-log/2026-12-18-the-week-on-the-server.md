@@ -63,6 +63,9 @@ stored per company and week; History gets This week / Last week. One migration."
 - I wrote my History test over the existing `tests/history.periods.spec.ts` (0316's Day / Week / Month spec) before I had looked at
   it. Caught at `git status`, before any commit: the file was restored and the week's tests added as its last block.
 
+- The PR's first run: one red, `sections.spec` "no screen imports another screen": History imported the signed figure from HQ's
+  folder. The week's sum is now `WeekSum`, beside `WeekRows` in `src/live/`, and HQ's "Last week" row prints the same one.
+
 ## Decided by default
 - The Planned figure is still her own arithmetic at the prices she knew. The server keeps it and never judges it (as on the device).
 - A stop must be a city's code and a plan holds 1 to 16 stops; anything else is refused (`E_BAD_PLAN`) on the shell's refusal line.

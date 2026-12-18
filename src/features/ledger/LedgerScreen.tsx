@@ -29,9 +29,8 @@ import { headline, payloadFights, payloadLines } from './headline'
 import { FightLog } from '../../live/FightLog'
 import { FACES, FACE_OF, biggestOf, byDay, kindsOf, moneyOf, onFace, type Face } from './ledgerFigures'
 import { useLocale, useT } from '../../lib/i18n'
-import { useWeek, weekResult, weekSum, type WeekPeriod } from '../../live/useWeek'
-import { WeekRows } from '../../live/WeekRows'
-import { signed } from '../city/board/rateLines'
+import { useWeek, weekResult, type WeekPeriod } from '../../live/useWeek'
+import { WeekRows, WeekSum } from '../../live/WeekRows'
 import { tabWord } from '../../app/navTabs'
 
 // LEDGER — the running record, ON THE PAGE.
@@ -174,7 +173,6 @@ function HistoryWeek() {
   const week = useWeek()
   const [period, setPeriod] = useState<WeekPeriod>('this')
   const rows = weekResult(week, fleets, period)
-  const sum = weekSum(rows)
   if (fleets.length === 0) return null
   return (
     <Card data-testid="ledger-week">
@@ -188,9 +186,7 @@ function HistoryWeek() {
           onChange={setPeriod}
           label={t('week.week')}
         />
-        <span className="text-t-heading font-bold tabular-nums text-ink" data-testid="ledger-week-sum" data-period={period}>
-          {sum === null ? '…' : signed(sum)}
-        </span>
+        <WeekSum rows={rows} className="text-t-heading font-bold text-ink" data-testid="ledger-week-sum" data-period={period} />
       </div>
       <WeekRows rows={rows} rowTestId="ledger-week-row" />
     </Card>
