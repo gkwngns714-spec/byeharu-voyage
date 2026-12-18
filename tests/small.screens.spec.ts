@@ -166,8 +166,9 @@ for (const locale of LOCALES) {
         const faults = await page.evaluate(() =>
           ([...document.querySelectorAll('[data-testid="desk-trade"] [data-testid="trade-good"]')] as HTMLElement[]).flatMap((card) => {
             const good = card.getAttribute('data-good')
-            const nameEl = card.querySelector('b')
-            const priceEl = card.querySelector('b + span') as HTMLElement | null
+            // the one good row (UX plan 2026-12-15, slice B5): the name, and under it the line that holds the price's bold figure
+            const nameEl = card.querySelector('[data-testid="trade-good-name"]')
+            const priceEl = (card.querySelector('b.tabular-nums')?.closest('span.block') ?? null) as HTMLElement | null
             const out: string[] = []
             if (!nameEl || !priceEl) return [`${good}: no name or no price line`]
             const name = nameEl.getBoundingClientRect()

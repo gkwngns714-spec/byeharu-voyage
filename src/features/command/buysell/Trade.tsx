@@ -337,18 +337,21 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   }
   return (
     <div className={`${scrollRegionClass} px-0!`} data-testid="desk-trade">
-      {/* THE PICTURE, A SHORT BAND on a phone: its foot (the quay, her ships) shows, the sky is cut */}
+      {/* THE PICTURE, A SHORT BAND on a phone: its foot (the quay, her ships) shows, the sky is cut. The band is as high as her fleet's
+          chip needs (64 px for a name of one line; a long name is printed whole, and the band grows for it, never over the top bar). */}
       <div className="relative">
-        <div className="relative h-16 overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden">
           <div className="absolute inset-x-0 bottom-0">{scene}</div>
         </div>
-        <div className="absolute bottom-2 left-3 flex max-w-[calc(55%-0.75rem)]">{head}</div>
-        {/* under way: where she is bound, on the picture, so it takes no room from the page */}
-        {docked === null && (
-          <div className="absolute right-3 bottom-2 flex min-h-11 max-w-[calc(45%-0.75rem)] items-center rounded-plate bg-night-deep/90 px-2" data-testid="trade-ship-head">
-            <TradeStatus fleet={fleet} compact />
-          </div>
-        )}
+        <div className="relative flex min-h-16 items-end justify-between gap-2 px-3 py-2">
+          <div className={`flex min-w-0 ${docked === null ? 'max-w-[55%]' : ''}`}>{head}</div>
+          {/* under way: where she is bound, on the picture, so it takes no room from the page */}
+          {docked === null && (
+            <div className="flex min-h-11 max-w-[45%] items-center rounded-plate bg-night-deep/90 px-2" data-testid="trade-ship-head">
+              <TradeStatus fleet={fleet} compact />
+            </div>
+          )}
+        </div>
         {fleetList}
       </div>
       <div className="flex min-w-0 flex-col gap-2 px-gutter pt-2 pb-4">

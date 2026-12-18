@@ -258,7 +258,7 @@ test('the desk puts complete priced goods above the fold, per K.1 — Trade', as
     const foldY = nav ? nav.getBoundingClientRect().top : window.innerHeight
     const rows = [...document.querySelectorAll('[data-testid="desk-trade"] [data-testid="trade-good"]')]
     const above = rows.filter((r) => r.getBoundingClientRect().bottom <= foldY)
-    return { complete: above.length, priced: above.filter((r) => /\d/.test(r.querySelector('b + span')?.textContent ?? '')).length }
+    return { complete: above.length, priced: above.filter((r) => /\d/.test(r.querySelector('b.tabular-nums')?.textContent ?? '')).length }
   })
   console.log(`TRADE fold @${PHONE.width}px: ${JSON.stringify(buy)}`)
   expect(buy.complete, 'no good whole above the fold on Trade').toBeGreaterThanOrEqual(3)
