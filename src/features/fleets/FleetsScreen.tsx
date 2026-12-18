@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, DetailFolds, DetailPage, FOLD, FoldArea, SHEET_COLUMN_CLASS, Sheet, SortChips, useSortChoice, useWide } from '../../components/ui'
+import { Button, DetailFolds, DetailPage, FOLD, FoldArea, JETTY_CARD_CLASS, SHEET_COLUMN_CLASS, Sheet, Tray, TrayTitle, useBackLayer, useWide, type TrayDetent } from '../../components/ui'
 import { gameTimeOfDayMs } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
 import { useWorld } from '../../live/worldStore'
@@ -11,39 +11,35 @@ import { FleetShipSheet } from '../../live/FleetShipSheet'
 import { Armadas } from './Armadas'
 import { FleetCard } from './FleetCard'
 import { FleetFold } from './FleetFold'
-import { berthOf } from './fleetBerth'
-import { whereabouts } from '../../domain/fleet'
 import { useCommandDraft } from '../../domain/order'
-import { portNameOf } from '../../live/worldStore'
+import { StarterFleet } from '../../live/StarterFleet'
+import { hasBuilding } from '../../domain/port'
 import { FleetRoom } from './FleetRoom'
 import { FleetShipPage } from './FleetShipPage'
 import { NewFleet, NewFleetPage } from './NewFleet'
 import { tabWord } from '../../app/navTabs'
 import { useLocale, useT } from '../../lib/i18n'
+import type { FleetView } from '../../lib/rpc'
 import { shown } from '../../app/launchList'
 
-// FLEETS, THE JETTY (renewal 2026-12-03, docs/design/renewal-2026-12-03/b-port.md "Fleets"; the owner: "it is fleet - multiple ships").
+// FLEETS, THE JETTY (renewal 2026-12-03; UX plan 2026-12-15, slice B8: docs/design/ux-review-2026-12-15/PLAN.md section 7, "Fleets: can she sail").
 //
-// ── EVERY FLEET IS A PICTURE OF HER SHIPS ─────────────────────────────────────────────────────
-// One card a fleet (FleetCard.tsx): `FleetPicture` (her flagship in front, the rest astern, her count and state on her plate), her task
-// line, her three thick bars (Hold brass, Hull and Supplies green, a voyage blue) and her coin an hour as served (world.workers).
-// The Room card (FleetRoom.tsx) stands after them with the New fleet press; the armadas (Armadas.tsx) under all of them.
+// ONE ROW A FLEET (components/fleet/FleetRow.tsx, fed by FleetCard.tsx): her picture with her name, where she is, when she arrives,
+// Hold / Hull / Supplies and Send. Pressed, her picture opens her tray (the kit's Tray, over the page): her ships and Rename (FleetFold.tsx).
+// Make ready stays at the top. After the rows stands the ONE door to a second fleet: the starter offer (live/StarterFleet.tsx).
+// Gone from the page: the sort chips, the room card ("Buy Fleets", "Ships each"), the New fleet fold, the ship rows and income on a card.
 //
 // ── THE DESKTOP USES ITS WIDTH ────────────────────────────────────────────────────────────────
-// The review of 2026-12-03 found this page a phone layout stretched to 1,440. It is a GRID of cards: one column on a phone, two from
-// 768, three from 1,024, four from 1,400 (the mock's three fleets and the Room across 1,440; at 1,280 four cards were too narrow for a fold). The cards stand at their tops, so a fold
-// in one card moves no card beside it. Nothing rides the scroll: there is no side column and nothing sticky.
+// A GRID of rows: one column on a phone, two from 768, three from 1,024, four from 1,400. The rows stand at their tops, so a tray in
+// one row moves no row beside it. Nothing rides the scroll: there is no side column and nothing sticky.
 //
-// ── EVERYTHING OPENS IN PLACE (the owner's laws 1 and 4) ──────────────────────────────────────
-// The page mounts `DetailFolds`, so every page it opens (her ships, a ship, her whole fleet, New fleet, an armada) unfolds under the card
-// it was opened from, in that card's slot, not over the glass: the tab bar stays pressable and Back closes the last fold
-// (useBackLayer: one history step a fold). Send opens the one Send sheet (src/app/RouteSheet.tsx, owner row 406). A press only selects or opens below itself.
+// ── NOTHING MOVES WHEN SHE OPENS (the owner's laws 1 and 4) ───────────────────────────────────
+// Her tray is the kit's Tray, fixed over the page (a bottom sheet on a phone, a side panel on a wide glass), so opening it moves no
+// row and not the page's height. Back, Escape and its close are one step (useBackLayer). Make ready and the pages behind `fleetPages`
+// still unfold through `DetailFolds`. Send opens the one Send (src/live/openSend.ts). A press only selects or opens.
 //
 // ── THE CAPTAINS ARE ON THE YOU TAB (owner row 181) and the numbers are the server's: every figure on a card is served or a fold
 // of served figures in domain/fleet; her state is her served row of world.workers (fleetBerth.ts).
-
-/** The fleets' orders (SortChips). */
-const FLEET_SORTS = ['idle', 'name', 'place'] as const
 
 export function FleetsScreen() {
   // THE TITLE IS THE TAB'S OWN WORD (navTabs.tabWord) — one authority with the lit nav cell.
@@ -69,6 +65,11 @@ function FleetsBody({ title }: { title: string }) {
   const wide = useWide()
   // THE GAME'S HOUR, whole (the sky changes four times a day; a fraction would redraw every picture every second)
   const hour = Math.floor(gameTimeOfDayMs(nowMs) / 3_600_000)
+  // THE CITY THE STARTER OFFER IS ASKED AT: her HQ city (world.player().hq, 0509), and only one with a build yard (the server's offer
+  // is sold at a harbour with a yard; where there is none, nothing is asked and nothing is drawn)
+  const hqCode = useWorld((s) => s.player?.hq?.at ?? null)
+  const hqPort = useWorld((s) => (hqCode ? (s.portByCode[hqCode] ?? null) : null))
+  const yardPortId = hqPort && hasBuilding(hqPort, 'building_yard') ? hqPort.id : null
   // HER SERVED ROW (0496): her state, her bar's stamps and her coin an hour. Asked once when the tab opens, kept `ask_s`.
   const workers = litWorkers(useWorkersRead().view)
   const workerOf = (id: string) => workers?.workers.find((w) => w.kind === 'fleet' && w.fleet === id) ?? null
@@ -112,41 +113,6 @@ function FleetsBody({ title }: { title: string }) {
     setParams({}, { replace: true })
   }, [asked, askedKnown, setParams])
 
-  // THE ORDER SHE CHOSE (SortChips, kept across reloads): idle first (as her card draws her: idle, loading, at sea), by name, or by
-  // place. THE ORDER IS TAKEN WHEN IT IS CHOSEN and kept while she stays on the tab: a fleet that docks or sails changes her card,
-  // never where her card stands (nothing moves by itself). A fleet made later stands after the ordered ones.
-  const [sort, setSort] = useSortChoice('fleets', FLEET_SORTS, 'idle')
-  const portByCode = useWorld((s) => s.portByCode)
-  const workersKnown = workers !== null
-  const [order, setOrder] = useState<{ key: string; ids: readonly string[] } | null>(null)
-  // "idle first" reads her jobs, so it waits for them (a read that never lands leaves the served order)
-  const orderKey = `${sort}:${sort === 'idle' && workersKnown}`
-  if (order?.key !== orderKey && fleets.length > 0) {
-    const rank = (id: string) => ({ idle: 0, loading: 1, sea: 2 })[berthOf(workerOf(id))]
-    // by place: the ones in port by their city's name, then the ones bound for a city by its name, then the rest
-    const place = (f: (typeof fleets)[number]): [number, string] => {
-      const w = whereabouts(f)
-      return w.kind === 'docked' ? [0, portNameOf(portByCode, w.port)] : w.kind === 'sailing' && w.to ? [1, portNameOf(portByCode, w.to)] : [2, '']
-    }
-    const byPlace = (a: [number, string], b: [number, string]) => a[0] - b[0] || a[1].localeCompare(b[1])
-    const ids = fleets
-      .map((f, i) => ({ f, i }))
-      .sort((a, b) =>
-        sort === 'name'
-          ? a.f.name.localeCompare(b.f.name) || a.i - b.i
-          : sort === 'place'
-            ? byPlace(place(a.f), place(b.f)) || a.i - b.i
-            : rank(a.f.id) - rank(b.f.id) || a.i - b.i,
-      )
-      .map((x) => x.f.id)
-    setOrder({ key: orderKey, ids })
-  }
-  const listed = useMemo(() => {
-    if (!order) return fleets
-    const at = new Map(order.ids.map((id, i) => [id, i]))
-    return fleets.map((f, i) => ({ f, k: at.get(f.id) ?? order.ids.length + i })).sort((a, b) => a.k - b.k).map((x) => x.f)
-  }, [fleets, order])
-
   return (
     <Sheet title={title} layout="page" data-testid="fleets">
       <DetailFolds>
@@ -158,20 +124,9 @@ function FleetsBody({ title }: { title: string }) {
               </Button>
             </FoldArea>
           )}
-          {/* the order, as chips: only where there is something to order */}
-          {fleets.length > 1 && (
-            <SortChips
-              className="pb-3"
-              data-testid="fleets-sort"
-              label={t('ui.sort')}
-              options={FLEET_SORTS.map((id) => ({ id, label: t(id === 'idle' ? 'ui.sortIdle' : id === 'name' ? 'ui.sortName' : 'ui.sortPlace') }))}
-              value={sort}
-              onChange={setSort}
-            />
-          )}
           <div className="grid grid-cols-1 items-start gap-3 md:max-lg:grid-cols-2 md:max-lg:gap-4 lg:max-[1400px]:grid-cols-3 lg:max-[1400px]:gap-5 min-[1400px]:grid-cols-4 min-[1400px]:gap-6" data-testid="fleets-list">
             {fleets.length === 0 && <p className="text-t-body text-ink-muted">{t('fleets.noFleets')}</p>}
-            {listed.map((fleet) => (
+            {fleets.map((fleet) => (
               <FleetCard
                 key={fleet.id}
                 fleet={fleet}
@@ -179,13 +134,13 @@ function FleetsBody({ title }: { title: string }) {
                 hour={hour}
                 wide={wide}
                 nowMs={nowMs}
-                shipsOpen={openFleetId === fleet.id}
-                onShips={() => toggleShips(fleet.id)}
-                onShip={setOpenShipId}
-                openShipId={openFleetId === fleet.id ? openShipId : null}
+                open={openFleetId === fleet.id}
+                onOpen={() => toggleShips(fleet.id)}
               />
             ))}
-            {/* 0354: the room she has and how more opens; F5: a new fleet is made from here */}
+            {/* B8: the ONE door to a second fleet, the starter offer ("New fleet · Barca · 8 crew · price · Buy"): drawn only while the server offers it here */}
+            <StarterFleet portId={yardPortId} className={`${JETTY_CARD_CLASS} p-3 lg:p-4`} />
+            {/* the room card (0354) and the New fleet door in it are `room`: FleetRoom draws nothing while the launch list hides it */}
             <FleetRoom>{fleets.length > 0 ? <NewFleet open={newOpen} onOpen={() => setNewOpen(true)} /> : undefined}</FleetRoom>
           </div>
           {/* 0367: her armadas, and the door to form one. Nothing is drawn while armadas are switched off. */}
@@ -204,14 +159,24 @@ function FleetsBody({ title }: { title: string }) {
             </div>
           </DetailPage>
         )}
-        {openFleet !== null && (
-          <DetailPage title={openFleet.name} onClose={closeFleet} data-testid="fleet-page">
-            <FleetFold fleet={openFleet} openShipId={openShipId} onOpenShip={setOpenShipId} />
-          </DetailPage>
-        )}
         {openFleet !== null && openShipId !== null && <FleetShipPage fleet={openFleet} shipId={openShipId} onOpenStats={() => setStatsOpen(true)} onClose={closeShip} />}
         {openFleet !== null && openShipId !== null && statsOpen && <FleetShipSheet fleet={openFleet} shipId={openShipId} onClose={() => setStatsOpen(false)} />}
       </DetailFolds>
+      {/* HER TRAY (UX plan B8, PLAN section 7 "Fleet tray"): the kit's Tray over the page, so opening it moves nothing (tests/fleets.design.spec.ts law h) */}
+      {openFleet !== null && <FleetTray fleet={openFleet} openShipId={openShipId} onOpenShip={setOpenShipId} onClose={closeFleet} />}
     </Sheet>
+  )
+}
+
+/** HER TRAY: her name as the title (once: her plate drops it while the tray is open), her ships and Rename. Back, Escape and its close
+ *  are one step (useBackLayer). The title is the kit's tray head (TrayTitle): a NAME, printed whole and marked as one, so
+ *  tests/names.whole.spec.ts reads it (a bare string in the tray's title is not marked). */
+function FleetTray({ fleet, openShipId, onOpenShip, onClose }: { fleet: FleetView; openShipId: string | null; onOpenShip: (shipId: string) => void; onClose: () => void }) {
+  const [detent, setDetent] = useState<TrayDetent>('half')
+  const back = useBackLayer(onClose)
+  return (
+    <Tray detent={detent} onDetentChange={(next) => (next === 'closed' ? back() : setDetent(next))} title={<TrayTitle name={fleet.name} testId="fleet-page-name" />} mode="docked" data-testid="fleet-page">
+      <FleetFold fleet={fleet} openShipId={openShipId} onOpenShip={onOpenShip} />
+    </Tray>
   )
 }

@@ -44,6 +44,7 @@ for (const glass of GLASSES) {
       test.use({ viewport: glass, locale: lang === 'ko' ? 'ko-KR' : 'en-US' })
 
       test('the fleet page: Fight / Flee / Pay, a press is kept, nothing cut', async ({ page, request, baseURL }) => {
+        hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
         test.setTimeout(480_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await page.goto('fleets')

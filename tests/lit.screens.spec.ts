@@ -345,6 +345,7 @@ for (const locale of LOCALES) {
     test.use({ locale, viewport: { width: 390, height: 844 } })
 
     test("a fleet's page draws its empty and locked places with its ships: the tile field never grows after its first frame", async ({ page }) => {
+      hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
       await open(page, 'fleets')
       const row = page.getByTestId('fleet-row').first()
       await expect(row).toBeVisible()

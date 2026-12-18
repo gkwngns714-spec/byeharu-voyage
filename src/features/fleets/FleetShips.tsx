@@ -7,42 +7,27 @@ import { HullGauge } from './HullGauge'
 import { ShipPicture } from '../../live/ShipPicture'
 import { properName, useT } from '../../lib/i18n'
 import { useLevels } from '../../live/useLevels'
+import { shown } from '../../app/launchList'
 
-// HER SHIPS, ONE ROW EACH — the owner, 2026-11-14: *"in fleets, when pressed a fleet, show only ships, then when i press the ship, show
-// cargo and supplies."*
+// HER SHIPS, ONE ROW EACH — the owner, 2026-11-14: *"in fleets, when pressed a fleet, show only ships..."*; UX plan 2026-12-15, slice B8:
+// the fleet's tray lists her ships as name, hull and hold, and nothing else (class and "Lv N" are `shipStats`; the press into a ship's page is `fleetPages`).
 //
-// A pressed fleet used to open ships, cargo, supplies, totals, orders and room at once, each ship a tile with eleven figures and two
-// buttons. Now the fleet's page is THIS list and nothing above it: a ship is one `Row` on the pattern her fleet's own row set
-// (FleetsScreen.FleetRow) — her name whole, her class beside it, and the two figures that tell ships apart at a glance: how sound the
-// hull is and how full the hold is. A press opens her own page (FleetShipPage.tsx: cargo, supplies, Stats, Move).
-//
-// ── WHAT LEFT THE ROW, AND WHERE IT WENT ───────────────────────────────────────────────────────
-// Crew, speed, power and what is mounted: her sheet (Stats, on her page) prints all of them. Stats and Move: her page. The empty and
-// locked places: the fleet's More page (`FleetPlaces` below), with the rest of what belongs to the fleet as a whole.
-//
-// ── HER SHORT HEAD (owner row 408, 2026-12-08: "short head in the card") ───────────────────────
-// `head`: the same rows, her first `HEAD_SHIPS` only, drawn by FleetCard right under her picture INSIDE her card while her ships are
-// open, so something opened always stands where she pressed even when the card is low on a phone. Her whole list is the fold under
-// the card, as before. One component draws both, so a ship's row reads alike wherever it stands.
-/** How many of her ships the short head under her picture shows. */
-export const HEAD_SHIPS = 3
+// A ship's row is a plain row. Where the launch list shows `fleetPages`, a press on it opens her own page (FleetShipPage.tsx: cargo,
+// supplies, Stats, Move); hidden at launch, the row is not a press and carries no chevron.
 export function FleetShips({
   fleet,
   openShipId,
   onOpenShip,
-  head = false,
 }: {
   fleet: FleetView
   /** Her page is up: the row reads `accent`. */
   openShipId: string | null
   onOpenShip: (shipId: string) => void
-  /** Her short head in her card: her first ships only, under their own test ids (`fleet-head-ships`, `fleet-head-ship`). */
-  head?: boolean
 }) {
   const t = useT()
-  const ships = head ? fleet.ships.slice(0, HEAD_SHIPS) : fleet.ships
-  // HER LEVEL ON HER ROW (moved here 2026-11-24 from You's ship list, which is gone: a hull is listed once, on Fleets). The served level
-  // (`world.levels().ships`, 0325), and the level it acts as while that is lower (levels not yet in force).
+  const paged = shown('fleetPages')
+  // "Lv N" and her class beside the name are `shipStats` (hidden at launch); the served level, and the level she acts as while that is lower
+  const withStats = shown('shipStats')
   const served = useLevels().view
   const levelOf = new Map(served?.company ? served.ships.map((s) => [s.id, s] as const) : [])
   const levelWord = (id: string): string | null => {
@@ -51,27 +36,29 @@ export function FleetShips({
     return l.in_force < l.level ? `${t('command.lvLevel', { n: l.level })} (${t('command.lvActsAs', { n: l.in_force })})` : t('command.lvLevel', { n: l.level })
   }
   return (
-    <div data-testid={head ? 'fleet-head-ships' : 'fleet-ship-rows'}>
-      {ships.map((ship, i) => (
+    <div data-testid="fleet-ship-rows">
+      {fleet.ships.map((ship, i) => (
         <Row
           key={ship.id}
           /* slice 5 (2026-11-23): her own picture (ShipPicture.tsx), outlined in the accent when she leads the fleet */
           mark={<ShipPicture code={ship.class_code} tone={ship.is_flagship ? 'var(--color-accent)' : undefined} label={ship.is_flagship ? t('ui.flagship') : undefined} />}
-          /* THE NAME IS WHOLE (`Clip` without `cut` turns only at a space and never trims); her class drops under it when the two do not fit one line. */
+          /* THE NAME IS WHOLE (`Clip` without `cut` turns only at a space and never trims) */
           label={
             <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <Clip className="max-w-full text-t-body font-semibold" data-testid="fleet-ship-name">{ship.name}</Clip>
-              <span className="min-w-0 max-w-full text-t-label text-ink-muted">{[properName('hull', ship.class, ship.class), levelWord(ship.id)].filter(Boolean).join(' · ')}</span>
+              <Clip className="max-w-full text-t-body font-semibold" data-testid="fleet-ship-name">
+                {ship.name}
+              </Clip>
+              {withStats && <span className="min-w-0 max-w-full text-t-label text-ink-muted">{[properName('hull', ship.class, ship.class), levelWord(ship.id)].filter(Boolean).join(' · ')}</span>}
             </span>
           }
-          chevron
+          chevron={paged}
           tone={openShipId === ship.id ? 'accent' : 'default'}
-          onClick={() => onOpenShip(ship.id)}
-          hairline={i < ships.length - 1}
-          data-testid={head ? 'fleet-head-ship' : 'fleet-ship-row'}
+          onClick={paged ? () => onOpenShip(ship.id) : undefined}
+          hairline={i < fleet.ships.length - 1}
+          data-testid="fleet-ship-row"
           data-ship={ship.id}
         >
-          {/* the same line her fleet's row draws: the hull gauge, then the one cargo gauge of the game on its own line while her fold is narrow (it stands in her card) */}
+          {/* the hull gauge, then the one cargo gauge of the game on its own line while her tray is narrow */}
           <FactsLine data-testid="fleet-ship-row-bars">
             <HullGauge fraction={hullFraction(ship)} label={t('ui.hullOf', { name: ship.name })} />
             <CargoBar used={shipHoldUsed(ship)} total={ship.hold} free={shipHoldFree(ship)} icon="hold" className="min-w-0 grow basis-full @md:min-w-48 @md:basis-auto" />

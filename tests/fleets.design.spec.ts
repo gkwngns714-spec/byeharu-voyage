@@ -11,8 +11,9 @@ import { LOCALES } from './korean.paused'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // The review of 2026-12-03 (docs/design/ui-review-2026-12-03.md) found desktop Fleets "a phone layout stretched to 1440 px". Every fleet
-// is now a CARD with her picture (`FleetPicture`: her ships, never one), her task, her three bars and her coin an hour; the cards stand
-// in a GRID that uses the width (one column on a phone, up to four at 1,280), the Room card after them. Everything opens in place.
+// is now a CARD with her picture (`FleetPicture`: her ships, never one), her task and her three bars (UX plan 2026-12-15, slice B8: no
+// ship rows, no top cargo, no income on the card; no Room card, no sort chips); the cards stand in a GRID that uses the width (one
+// column on a phone, up to four at 1,280). Everything opens in place.
 //
 // THE LAWS:
 //   (a) USE THE WIDTH. From 1,024 px the content block is centred and from 1,280 it spans at least 80 % of the glass; the first row of
@@ -20,12 +21,11 @@ import { LOCALES } from './korean.paused'
 //   (b) THE DEFECT RULES STAND: no sideways scroll, no two text boxes crossing, no one-letter wrap, no cut text without its full text,
 //       every control at least 44 × 44, the document flat.
 //   (c) EVERY FLEET IS A CARD AND A PICTURE OF HER SHIPS: one card a fleet, each with her picture drawing her real count of hulls.
-//   (e) NO SIDE COLUMN, NOTHING STICKY: the Room card stands after the fleets.
+//   (e) NO SIDE COLUMN, NOTHING STICKY: and no Room card (`room` is hidden at launch).
 //   (f) NO SCROLL TRAP: nothing but the sheet scrolls, however many fleets.
 //   (g) THE FLEETS COME FIRST ON A PHONE: the first card begins on the first glass.
 //   (h) A PRESS ON HER PICTURE unfolds her ships UNDER her card: nothing at or above the card moves, the tab bar is not covered, and
-//       Back closes it with the page as it was. Since owner row 408 (2026-12-08) her first ships (up to three) also stand right under her
-//       picture INSIDE her card, a short head, so the card's own foot and the cards under it go down by the head; her picture does not move.
+//       Back closes it with the page as it was. Her ships are in the fold only (B8: the short head inside the card is gone).
 
 const SHEET = '[data-testid="fleets"]'
 const ROWS = ['fleet-card'] as const
@@ -40,8 +40,6 @@ async function open(page: Page, glass: { width: number; height: number }) {
   await ready(page)
   await expect(page.getByTestId('fleets')).toBeVisible()
   await expect(page.getByTestId('fleet-card')).toHaveCount(VETERAN_HULLS, { timeout: 120_000 })
-  // the Room is a read of its own and lands after the rows: the laws below read the page with it standing
-  await expect(page.getByTestId('fleet-room')).toBeVisible({ timeout: 120_000 })
   await page.waitForFunction(() => document.querySelectorAll('.animate-pulse').length === 0, undefined, { timeout: 120_000 }).catch(() => {})
 }
 
@@ -90,14 +88,9 @@ for (const locale of LOCALES) {
         if (d.side !== null) failures.push(`${where}: (e) the page has a side column`)
         const sticky = await page.evaluate(() => [...document.querySelectorAll('[data-testid="fleets"] *')].filter((e) => ['sticky', 'fixed'].includes(getComputedStyle(e).position)).length)
         if (sticky > 0) failures.push(`${where}: (e) ${sticky} boxes ride the scroll`)
-        for (const b of await page.evaluate(FOUND, { ids: ['fleet-room', 'fleets-list'] })) if (!b.found) failures.push(`${where}: (e) the screen has no ${b.id} block`)
-        const order = await page.evaluate(() => {
-          const r = (e: Element | null) => e?.getBoundingClientRect() ?? null
-          const last = r([...document.querySelectorAll('[data-testid="fleet-card"]')].at(-1) ?? null)
-          const room = r(document.querySelector('[data-testid="fleet-room"]'))
-          return last && room ? { after: room.top > last.top + 1 || (Math.abs(room.top - last.top) < 1 && room.left > last.left) } : null
-        })
-        if (order !== null && !order.after) failures.push(`${where}: (e) the Room does not stand after the fleets`)
+        for (const b of await page.evaluate(FOUND, { ids: ['fleets-list'] })) if (!b.found) failures.push(`${where}: (e) the screen has no ${b.id} block`)
+        if (await page.getByTestId('fleet-room').count()) failures.push(`${where}: (e) the Room card stands on the page (hidden by the launch list: room)`)
+        if (await page.getByTestId('fleets-sort').count()) failures.push(`${where}: (e) the sort chips stand on the page`)
 
         // (f) NO SCROLL TRAP — only the sheet scrolls
         for (const s of d.scrollers) failures.push(`${where}: (f) a box scrolls inside itself — ${s}`)
@@ -108,8 +101,9 @@ for (const locale of LOCALES) {
           if (top === null || top + 52 > glass.height) failures.push(`${where}: (g) the first fleet begins at ${top === null ? '-' : Math.round(top)} px of a ${glass.height}-px glass`)
         }
 
-        // NOTHING WAS REMOVED: every fleet carries her bars
-        for (const id of ['fleet-row-bars', 'fleet-row', 'fleet-income']) if ((await page.getByTestId(id).count()) !== VETERAN_HULLS) failures.push(`${where}: ${id} is not on every fleet`)
+        // EVERY FLEET CARRIES HER BARS and her picture; none carries ship rows, top cargo or income (B8)
+        for (const id of ['fleet-row-bars', 'fleet-row', 'fleet-task']) if ((await page.getByTestId(id).count()) !== VETERAN_HULLS) failures.push(`${where}: ${id} is not on every fleet`)
+        for (const id of ['fleet-income', 'fleet-income-rate', 'fleet-head-ships']) if ((await page.getByTestId(id).count()) !== 0) failures.push(`${where}: ${id} is still on a card`)
 
         if (failures.length > 0) console.log(`LAWS ${where}: ${failures.length} lines\n  ${failures.join('\n  ')}`)
         expect(failures, 'Fleets is not the page the owner asked for').toEqual([])
@@ -118,37 +112,42 @@ for (const locale of LOCALES) {
   })
 }
 
-// (h) A PRESS ON HER PICTURE UNFOLDS HER SHIPS UNDER HER CARD, AND MOVES NOTHING AT OR ABOVE IT
+// (h) A PRESS ON HER PICTURE OPENS HER TRAY OVER THE PAGE, AND MOVES NOTHING: the page's height and every row's box are the same
+// before it is open, while it is open, and after it is closed (UX plan B8: the kit's Tray; the owner's press law)
 for (const glass of [DESIGN_GLASSES[0], DESIGN_GLASSES[3]]) {
-  test(`a press on a fleet unfolds her ships under her card and moves nothing above it, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
+  test(`her tray opens over the page and moves nothing, at ${glass.width}×${glass.height}`, async ({ page, request, baseURL }) => {
     test.setTimeout(600_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await open(page, glass)
     await settled(page, '[data-sheet]').catch(() => {})
-    const tops = () => page.evaluate(() => [...document.querySelectorAll('[data-testid="fleet-card"]')].map((e) => Math.round(e.getBoundingClientRect().top)))
-    const before = await tops()
+    const state = () =>
+      page.evaluate(() => ({
+        height: document.documentElement.scrollHeight,
+        scroll: [document.querySelector('[data-testid="fleets"]'), document.scrollingElement].map((e) => e?.scrollTop ?? null),
+        rows: [...document.querySelectorAll('[data-testid="fleet-card"]')].map((e) => JSON.stringify(e.getBoundingClientRect().toJSON())),
+      }))
+    const before = await state()
     const second = page.getByTestId('fleet-row').nth(1)
-    const pressed = await second.boundingBox()
     await second.click()
-    const fold = page.getByTestId('fleet-page')
-    await expect(fold).toBeVisible()
-    // in the page, under her card (a fold, not a layer over the glass)
-    expect(await fold.getAttribute('data-detail-fold'), 'her ships open as a fold in the page').not.toBeNull()
-    const card = page.getByTestId('fleet-card').nth(1)
-    const c = await card.boundingBox()
-    const f = await fold.boundingBox()
-    expect(f && c && f.y >= c.y + c.height - 1, 'the fold stands under her card').toBe(true)
-    expect(await second.boundingBox(), 'the pressed picture moved').toEqual(pressed)
-    // owner row 408 (2026-12-08): her first ships stand right under her picture, INSIDE her card (a short head: something opened is
-    // always where she pressed); her whole list is the fold under the card, as above
-    const head = card.getByTestId('fleet-head-ships')
-    const h = await head.boundingBox()
-    expect(h && pressed && c && Math.abs(h.y - (pressed.y + pressed.height)) <= 1 && h.y + h.height <= c.y + c.height + 1, 'her short head is not right under her picture, in her card').toBe(true)
-    expect((await tops()).slice(0, 2), 'a card at or above the press moved').toEqual(before.slice(0, 2))
-    // Back closes the fold, and the page is as it was
+    const tray = page.getByTestId('fleet-page')
+    await expect(tray).toBeVisible()
+    // the kit's Tray, standing over the page: fixed, not in the page's flow
+    expect(await tray.getAttribute('data-tray-mode'), 'her tray is not the kit Tray').not.toBeNull()
+    expect(await tray.evaluate((el) => getComputedStyle(el).position), 'her tray is in the page flow').toBe('fixed')
+    await page.waitForTimeout(800)
+    expect(await state(), 'opening her tray moved the page or a row').toEqual(before)
+    // her name is on the glass once: the tray's title, and her plate has dropped it
+    const name = (await page.getByTestId('fleet-card').nth(1).getAttribute('data-fleet-name'))!
+    await expect(tray.getByRole('heading', { name })).toBeVisible()
+    await expect(page.getByTestId('fleet-card').nth(1).locator('[data-name]'), 'her plate still carries her name').toHaveCount(0)
+    // her ships are in the tray (name, hull, hold), none on the card
+    await expect(page.getByTestId('fleet-card').nth(1).getByTestId('fleet-head-ships')).toHaveCount(0)
+    await expect(tray.getByTestId('fleet-ship-row').first().getByTestId('fleet-ship-name')).toBeVisible()
+    // Back closes it, and the page is as it was; her name is on her plate again
     await page.goBack()
-    await expect(fold).toHaveCount(0)
-    await expect(head, 'the short head stayed after her ships closed').toHaveCount(0)
-    expect(await tops(), 'closing her ships moved the page').toEqual(before)
+    await expect(tray).toHaveCount(0)
+    await page.waitForTimeout(400)
+    expect(await state(), 'closing her tray moved the page or a row').toEqual(before)
+    await expect(page.getByTestId('fleet-card').nth(1).locator('[data-name]')).toHaveCount(1)
   })
 }

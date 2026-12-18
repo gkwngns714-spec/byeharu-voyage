@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bar, Button, Card, Figure, Icon, Note, PageSplit, Row, Segmented, Sheet, Skeleton, SortChips, goodIcon, useSortChoice } from '../../components/ui'
+import { Bar, Button, Card, Figure, Icon, Note, PageSplit, Row, Segmented, Sheet, Skeleton, goodIcon } from '../../components/ui'
 import { GoodCount, GoodRow } from '../../components/goods'
 import { GoodPanel, type GoodAsk, type GoodAt } from '../../live/GoodPanel'
 import { tabWord } from '../../app/navTabs'
@@ -10,6 +10,7 @@ import type { CargoFleet, CargoLine, CargoRead, CargoStorage } from '../../lib/r
 import { useCargo } from '../../live/useCargo'
 import { bringHome, useJobEdits } from '../../live/useAwayReport'
 import { useBringHomeDoor, useHomeCode } from '../../live/useBringHome'
+import { useStorage } from '../../live/useStorage'
 import { useWorld } from '../../live/worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -35,10 +36,8 @@ import { useWorld } from '../../live/worldStore'
 
 type Face = 'place' | 'good'
 
-/** THE ORDER SHE CHOSE (owner row 406, Leg 6: sort chips, kept across reloads): the dearest first, or by name. It orders the goods in
- *  each place's block and, By good, the blocks themselves. The places keep the read's order. */
-const CARGO_SORTS = ['value', 'name'] as const
-type CargoSort = (typeof CARGO_SORTS)[number]
+// THE ORDER: the dearest first, in each place's block and, By good, among the blocks. The sort chips are gone (UX plan B8: the lists are
+// short); the places keep the read's order.
 
 const lineLook = (line: CargoLine, cls: number | undefined) => ({ code: line.good, name: properName('good', line.good, line.name), category: line.category, goodClass: cls })
 
@@ -47,14 +46,22 @@ export function CargoScreen() {
   const locale = useLocale()
   const [face, setFace] = useState<Face>('place')
   const [ask, setAsk] = useState<GoodAsk | null>(null)
-  const [sort, setSort] = useSortChoice<CargoSort>('cargo', CARGO_SORTS, 'value')
   const read = useCargo()
-  const v = read.view
   // Bring home: a Storage that holds something, away from her home city (where no read names home, every one: the server says "home")
   const home = useHomeCode()
+  // HER HOME STORAGE IS LISTED EVEN WHEN EMPTY (UX plan B8: the quest's "Store goods" step needs a place to put goods). The read lists a
+  // Storage only while it holds something, so an empty one at HER HOME CITY is drawn from the shed's own read. Home is `useHomeCode()`'s
+  // one answer (the same one Bring home asks); where it names none (the Land's read is dark), no home is guessed and none is added.
+  const homeCity = useWorld((s) => (home === null ? null : (s.portByCode[home] ?? null)))
+  const homeListed = read.view !== null && homeCity !== null && read.view.storage.some((s) => s.port_id === homeCity.id)
+  const shed = useStorage(read.view !== null && homeCity !== null && !homeListed ? homeCity.id : null, null).view
+  const v: CargoRead | null =
+    read.view !== null && homeCity !== null && !homeListed && shed !== null && shed.tier !== null
+      ? { ...read.view, storage: [{ port_id: homeCity.id, port: homeCity.code, name: homeCity.name, cap: shed.cap, used: shed.used, cost: 0, value: 0, goods: [] }, ...read.view.storage] }
+      : read.view
   const away = (s: CargoStorage) => s.port !== home && s.goods.length > 0
   const door = useBringHomeDoor(v !== null && v.storage.some(away))
-  const open = (at: GoodAt, code: string, docked: boolean) => setAsk({ at, code, action: docked ? 'move' : 'info' })
+  const open = (at: GoodAt, code: string, docked: boolean) => setAsk({ at, code, action: docked ? 'move' : 'prices' })
   const on = (at: GoodAt, code: string) =>
     ask !== null && ask.code === code && ask.at.kind === at.kind && (at.kind === 'fleet' ? (ask.at as { fleetId: string }).fleetId === at.fleetId : (ask.at as { portId: string }).portId === at.portId)
   return (
@@ -87,27 +94,18 @@ export function CargoScreen() {
           side={<Worth worth={v.worth} />}
           main={
             <div className="min-w-0">
-              {/* the order, as chips over the blocks (SortChips: they wrap, never scroll sideways) */}
-              <SortChips
-                className="pb-3"
-                data-testid="cargo-sort"
-                label={t('ui.sort')}
-                options={CARGO_SORTS.map((id) => ({ id, label: t(id === 'value' ? 'ui.sortValue' : 'ui.sortName') }))}
-                value={sort}
-                onChange={setSort}
-              />
               <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2" data-testid="cargo-blocks" data-face={face}>
                 {face === 'place' ? (
                   <>
                     {v.fleets.map((f) => (
-                      <FleetBlock key={f.id} fleet={f} sort={sort} onOpen={(code) => open({ kind: 'fleet', fleetId: f.id }, code, f.alongside)} on={(code) => on({ kind: 'fleet', fleetId: f.id }, code)} />
+                      <FleetBlock key={f.id} fleet={f} onOpen={(code) => open({ kind: 'fleet', fleetId: f.id }, code, f.alongside)} on={(code) => on({ kind: 'fleet', fleetId: f.id }, code)} />
                     ))}
                     {v.storage.map((s) => (
-                      <StorageBlock key={s.port_id} storage={s} bring={door === 'lit' && away(s)} sort={sort} onOpen={(code) => open({ kind: 'storage', portId: s.port_id }, code, true)} on={(code) => on({ kind: 'storage', portId: s.port_id }, code)} />
+                      <StorageBlock key={s.port_id} storage={s} bring={door === 'lit' && away(s)} onOpen={(code) => open({ kind: 'storage', portId: s.port_id }, code, true)} on={(code) => on({ kind: 'storage', portId: s.port_id }, code)} />
                     ))}
                   </>
                 ) : (
-                  <ByGood cargo={v} sort={sort} onOpen={open} on={on} />
+                  <ByGood cargo={v} onOpen={open} on={on} />
                 )}
               </div>
             </div>
@@ -164,14 +162,11 @@ function useWhere(fleet: CargoFleet): { text: string; sea: boolean } {
   return fleet.port ? { text: fleet.port.name, sea: false } : { text: t('cargo.atSea'), sea: true }
 }
 
-/** A good's name as it is drawn, for ordering by name. */
-const nameOf = (line: CargoLine) => properName('good', line.good, line.name)
-
-function Lines({ goods, sort, onOpen, on }: { goods: readonly CargoLine[]; sort: CargoSort; onOpen: (code: string) => void; on: (code: string) => boolean }) {
+function Lines({ goods, onOpen, on }: { goods: readonly CargoLine[]; onOpen: (code: string) => void; on: (code: string) => boolean }) {
   const t = useT()
   const catalogue = useWorld((s) => s.goodByCode)
   if (goods.length === 0) return <Row label={t('city.cargoEmpty')} tone="muted" hairline={false} />
-  const sorted = [...goods].sort((a, b) => (sort === 'name' ? nameOf(a).localeCompare(nameOf(b)) : b.value - a.value))
+  const sorted = [...goods].sort((a, b) => b.value - a.value)
   return (
     <>
       {sorted.map((g, i) => (
@@ -193,7 +188,7 @@ function Lines({ goods, sort, onOpen, on }: { goods: readonly CargoLine[]; sort:
   )
 }
 
-function FleetBlock({ fleet, sort, onOpen, on }: { fleet: CargoFleet; sort: CargoSort; onOpen: (code: string) => void; on: (code: string) => boolean }) {
+function FleetBlock({ fleet, onOpen, on }: { fleet: CargoFleet; onOpen: (code: string) => void; on: (code: string) => boolean }) {
   const t = useT()
   const where = useWhere(fleet)
   return (
@@ -202,17 +197,17 @@ function FleetBlock({ fleet, sort, onOpen, on }: { fleet: CargoFleet; sort: Carg
         {where.text}
       </p>
       <Room used={Math.max(0, fleet.hold.cap - fleet.hold.free)} cap={fleet.hold.cap} word={t('cargo.cargo')} />
-      <Lines goods={fleet.goods} sort={sort} onOpen={onOpen} on={on} />
+      <Lines goods={fleet.goods} onOpen={onOpen} on={on} />
     </Card>
   )
 }
 
-function StorageBlock({ storage, bring, sort, onOpen, on }: { storage: CargoStorage; bring: boolean; sort: CargoSort; onOpen: (code: string) => void; on: (code: string) => boolean }) {
+function StorageBlock({ storage, bring, onOpen, on }: { storage: CargoStorage; bring: boolean; onOpen: (code: string) => void; on: (code: string) => boolean }) {
   const t = useT()
   return (
     <Card icon="crate" title={t('cargo.storageOf', { city: storage.name })} data-testid="cargo-storage" data-port={storage.port}>
       <Room used={storage.used} cap={storage.cap} word={t('cargo.storage')} />
-      <Lines goods={storage.goods} sort={sort} onOpen={onOpen} on={on} />
+      <Lines goods={storage.goods} onOpen={onOpen} on={on} />
       {bring && <BringHome storage={storage} />}
     </Card>
   )
@@ -268,7 +263,7 @@ function BringHome({ storage }: { storage: CargoStorage }) {
 }
 
 /** BY GOOD: all her iron, wherever it lies. One block a good (dearest first, or by name), one row each place. */
-function ByGood({ cargo, sort, onOpen, on }: { cargo: CargoRead; sort: CargoSort; onOpen: (at: GoodAt, code: string, docked: boolean) => void; on: (at: GoodAt, code: string) => boolean }) {
+function ByGood({ cargo, onOpen, on }: { cargo: CargoRead; onOpen: (at: GoodAt, code: string, docked: boolean) => void; on: (at: GoodAt, code: string) => boolean }) {
   const t = useT()
   const catalogue = useWorld((s) => s.goodByCode)
   type Lie = { at: GoodAt; place: string; docked: boolean; line: CargoLine }
@@ -277,9 +272,7 @@ function ByGood({ cargo, sort, onOpen, on }: { cargo: CargoRead; sort: CargoSort
   for (const f of cargo.fleets) for (const line of f.goods) add({ at: { kind: 'fleet', fleetId: f.id }, place: f.name, docked: f.alongside, line })
   for (const s of cargo.storage) for (const line of s.goods) add({ at: { kind: 'storage', portId: s.port_id }, place: t('cargo.storageOf', { city: s.name }), docked: true, line })
   const sum = (lies: Lie[], of: (l: CargoLine) => number) => lies.reduce((n, l) => n + of(l.line), 0)
-  const blocks = [...byGood.values()].sort((a, b) =>
-    sort === 'name' ? nameOf(a[0].line).localeCompare(nameOf(b[0].line)) : sum(b, (l) => l.value) - sum(a, (l) => l.value),
-  )
+  const blocks = [...byGood.values()].sort((a, b) => sum(b, (l) => l.value) - sum(a, (l) => l.value))
   if (blocks.length === 0) return <Note tone="neutral" data-testid="cargo-nothing">{t('cargo.nothing')}</Note>
   return (
     <>

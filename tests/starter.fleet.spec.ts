@@ -8,7 +8,7 @@ import { clearBackend, cmdBuyStarterFleet, createLocalBackend, setBackend, world
 import { headline } from '../src/features/ledger/headline'
 
 // ═════════════════════════════════════════════════════════════════════════════════════
-// THE STARTER FLEET (migration 0556; owner row 403, "Growth = Fast start"): "Second fleet · 25,000 · Buy"
+// THE STARTER FLEET (migration 0556; owner row 403, "Growth = Fast start"): "New fleet · Barca · 8 crew · 25,000 · Buy"
 // ═════════════════════════════════════════════════════════════════════════════════════
 //
 // The play test of 2026-12-07 (problem 4): the second ship cost most of a first purse, joined the first fleet with no crew and made
@@ -17,10 +17,11 @@ import { headline } from '../src/features/ledger/headline'
 //   THE SEAM (no browser): the read and the door through the client's one RPC layer, on the built world. Dark, as shipped: {on: false}
 //     and E_NOT_IN_USE. Lit: the offer is open at 25,000; the buy takes exactly 25,000 from a founding purse (40,000) and the company
 //     keeps TWO fleets, the new one docked at Lisbon with one Barca crewed to sail; the offer is then shut and a second press refused.
-//   THE FACES, at 390×844 and 1280×800 (a copy of the shipped world with the switch lit): HQ's desk and the Yard both say "Second
-//     fleet", "25,000" and "Buy"; no word under 13 px, no control under 44 px, nothing sideways. Two presses buy (Buy, then Confirm):
-//     the row says "<name> ready" and the Fleets page lists two fleets, the new one with her crew.
-//   DARK, as shipped: neither face draws the row.
+//   THE FACE, at 390×844 and 1440×900 (a copy of the shipped world with the switch lit): the offer stands on FLEETS and NOWHERE ELSE
+//     (UX plan B8: HQ's desk and the Yard no longer draw it). It says "New fleet", "Barca · n crew", "25,000" and "Buy"; no word
+//     under 13 px, no control under 44 px, nothing sideways. Two presses buy (Buy, then Confirm): the row says "<name> ready" and the
+//     Fleets page lists two fleets, the new one with her crew.
+//   DARK, as shipped: no face draws the row.
 // The server half: proof 259 and the migration's own self-assert.
 
 const LIT = `update public.world_config set value = 'true'::jsonb where key = 'starter_fleet_enabled'`
@@ -135,13 +136,17 @@ async function openYard(page: Page) {
   return page.getByTestId('port-yard')
 }
 
-for (const glass of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+for (const glass of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
   test.describe(`the starter fleet at ${glass.width}×${glass.height}`, () => {
     test.use({ viewport: glass })
 
-    test('dark, as shipped: HQ and the Yard draw no starter fleet', async ({ page, request, baseURL }) => {
+    test('dark, as shipped: Fleets, HQ and the Yard draw no starter fleet', async ({ page, request, baseURL }) => {
       test.setTimeout(300_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
+      await page.goto('fleets')
+      await ready(page)
+      await expect(page.getByTestId('fleet-card').first()).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
       await page.goto('city')
       await ready(page)
       await expect(page.getByTestId('hq-desk')).toBeVisible({ timeout: 60_000 })
@@ -152,37 +157,36 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1280, height: 800 }])
       await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
     })
 
-    test('lit: HQ and the Yard say Second fleet · 25,000 · Buy; two presses buy her, crewed, in a fleet of her own', async ({ page, request, baseURL }, info) => {
+    test('lit: the offer is on Fleets and nowhere else; two presses buy her, crewed, in a fleet of her own', async ({ page, request, baseURL }, info) => {
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       await serveWorldImage(page, await lit())
 
-      // HQ's desk: the offer under her fleets
+      // NOT on HQ's desk (it stood under her fleets until UX plan B8)
       await page.goto('city')
       await ready(page)
-      const desk = page.getByTestId('hq-desk')
-      await expect(desk).toBeVisible({ timeout: 60_000 })
-      const onHq = desk.getByTestId('starter-fleet')
-      await expect(onHq).toBeVisible({ timeout: 60_000 })
-      await expect(onHq).toContainText('Second fleet')
-      await expect(onHq.getByTestId('starter-fleet-price')).toContainText('25,000')
-      await expect(onHq.getByTestId('starter-fleet-buy')).toHaveText('Buy')
-      await expect(onHq.getByTestId('starter-fleet-hull')).toHaveText(/^Barca · \d+ crew$/)
-      // its words stand on one line each (the desk's fleet column is narrow at 1,280): the row is the height of its press
-      expect((await onHq.boundingBox())!.height, 'the HQ row wrapped').toBeLessThanOrEqual(60)
-      await laws(page, glass.width, 'HQ')
-      await page.screenshot({ path: info.outputPath('1-hq.png') })
-
-      // the Yard: the same offer at its top
+      await expect(page.getByTestId('hq-desk')).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByTestId('corp-worker-list')).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
+      // NOT at the top of the Yard (it stood there too)
       const yard = await openYard(page)
-      const row = yard.getByTestId('starter-fleet')
+      await expect(yard.getByTestId('yard-now')).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
+
+      // FLEETS: the one door, after her rows
+      await page.goto('fleets')
+      await ready(page)
+      await expect(page.getByTestId('fleet-card').first()).toBeVisible({ timeout: 60_000 })
+      const row = page.getByTestId('starter-fleet')
       await expect(row).toBeVisible({ timeout: 60_000 })
-      await expect(row).toContainText('Second fleet')
+      await expect(page.getByTestId('starter-fleet')).toHaveCount(1)
+      await expect(row).toContainText('New fleet')
       await expect(row.getByTestId('starter-fleet-price')).toContainText('25,000')
       const buy = row.getByTestId('starter-fleet-buy')
       await expect(buy).toHaveText('Buy')
-      await laws(page, glass.width, 'the Yard')
-      await page.screenshot({ path: info.outputPath('2-yard.png') })
+      await expect(row.getByTestId('starter-fleet-hull')).toHaveText(/^Barca · \d+ crew$/)
+      await laws(page, glass.width, 'Fleets')
+      await page.screenshot({ path: info.outputPath('1-fleets.png') })
 
       // two presses spend the money: the first arms it and buys nothing
       await buy.click()
@@ -199,20 +203,19 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1280, height: 800 }])
       await expect(page.locator('body')).not.toContainText('E_')
       // the purse falls by the price: a founding 40,000 is 15,000
       await expect.poll(async () => Number(((await page.getByTestId('purse').first().textContent()) ?? '').replace(/[^\d]/g, '')), { timeout: 60_000 }).toBe(15_000)
-      await page.screenshot({ path: info.outputPath('3-bought.png') })
+      // her new row stands among the rows, by its name
+      await expect(page.getByTestId('fleet-card')).toHaveCount(2, { timeout: 60_000 })
+      await expect(page.getByTestId('fleets-list')).toContainText(name)
+      await page.screenshot({ path: info.outputPath('2-bought.png') })
 
-      // the Fleets page: two fleets, the new one by its name
+      // and no door offers it again: Fleets read afresh, HQ
       await page.goto('fleets')
       await ready(page)
-      await expect(page.getByTestId('fleet-row')).toHaveCount(2, { timeout: 60_000 })
-      await expect(page.getByTestId('fleets')).toContainText(name)
-      await page.screenshot({ path: info.outputPath('4-fleets.png') })
-
-      // and HQ offers it no more
+      await expect(page.getByTestId('fleet-card')).toHaveCount(2, { timeout: 60_000 })
+      await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
       await page.goto('city')
       await ready(page)
       await expect(page.getByTestId('hq-desk')).toBeVisible({ timeout: 60_000 })
-      await expect(page.getByTestId('corp-worker-list')).toBeVisible({ timeout: 60_000 })
       await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
     })
   })

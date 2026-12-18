@@ -368,6 +368,7 @@ test(`FLEETS: a fleet row opens her page, nothing behind it moves at ${PHONE.wid
   request,
   baseURL,
 }) => {
+  hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
   test.setTimeout(420_000)
   test.skip(
     !(await reachable(request, baseURL ?? '')),

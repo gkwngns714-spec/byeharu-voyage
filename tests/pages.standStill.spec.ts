@@ -14,20 +14,38 @@ test.beforeEach(async ({ request, baseURL }) => {
 
 // FLEETS. Main's run 45433937707 read the fleets' card at 781 px, pressed a fleet, and read it at 833 px: `world.house_room` had
 // answered between the two reads (asked 0.53 s before the first), and the New fleet row it draws stood up inside the card.
-test('Fleets: the room read lands two seconds late and the fleets card and its rows stay where they stood', async ({ page }) => {
+// Since UX plan B8 (2026-12-15) the Room card and its read are `room` (hidden) and the one late block on Fleets is the starter offer
+// (live/StarterFleet.tsx, `world.starter_fleet`): it stands AFTER the last fleet's row, so when it lands no fleet's row moves and the
+// rows' card keeps its corner and its width; the card grows by that one row at its foot, with nothing under it.
+test('Fleets: the starter offer lands two seconds late, after the rows, and no fleet row moves', async ({ page }) => {
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
-  await serveLateWorld(page, ['world.house_room'])
+  await serveWorldImage(
+    page,
+    await patchedWorldImage('late:2:world.starter_fleet+lit', async (pg) => {
+      await pg.exec(`update public.world_config set value = 'true'::jsonb where key = 'starter_fleet_enabled'`)
+      await makeLate(pg, 'world.starter_fleet', 2)
+    }),
+  )
   await watchBoxes(page, { card: '[data-testid="fleets-list"]', row: '[data-testid="fleet-row"]' })
   await page.goto('fleets')
   await ready(page)
-  // the late answer has landed when the row it decides has its last face, and the Room card it draws is up
-  await expect(page.locator('[data-testid="fleet-new"], [data-testid="fleet-new-dark"]')).toBeVisible({ timeout: 120_000 })
-  await expect(page.getByTestId('fleet-room')).toBeVisible()
+  // the late answer has landed when the offer it draws is up
+  const offer = page.getByTestId('starter-fleet')
+  await expect(offer).toBeVisible({ timeout: 120_000 })
   const { moves, seen } = await movesOf(page)
   expect(seen, 'the watch saw no fleets card').toContain('card#0')
   expect(seen, 'the watch saw no fleet row').toContain('row#0')
-  expect(moves.map(sayMove), 'a box on Fleets moved by itself when the room read landed').toEqual([])
+  expect(moves.filter((m) => m.mark.startsWith('row#')).map(sayMove), 'a fleet row moved by itself when the offer landed').toEqual([])
+  // the card: the same corner and width, taller by the offer's row and nothing else
+  for (const m of moves.filter((m) => m.mark.startsWith('card#'))) {
+    expect(m.to.slice(0, 3), `the fleets card left its place: ${sayMove(m)}`).toEqual(m.from.slice(0, 3))
+    expect(m.to[3], `the fleets card shrank: ${sayMove(m)}`).toBeGreaterThan(m.from[3])
+  }
+  const rows = page.getByTestId('fleet-row')
+  const last = (await rows.last().boundingBox())!
+  const o = (await offer.boundingBox())!
+  expect(o.y, 'the offer does not stand after the last fleet row').toBeGreaterThanOrEqual(last.y + last.height - 1)
 })
 
 // HQ. Main's run 45346082006 read a cargo row on HQ's Production at 1513 px, pressed its cell, and read it at 1515 px: the per-hour

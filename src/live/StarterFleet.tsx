@@ -7,13 +7,13 @@ import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE STARTER FLEET (0556; owner row 403, "Growth = Fast start"): "Second fleet · 25,000 · Buy"
+// THE STARTER FLEET (0556; owner row 403, "Growth = Fast start"): "New fleet · Barca · 8 crew · 25,000 · Buy"
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // The play test of 2026-12-07 (problem 4): the second ship cost most of a first purse, joined the first fleet with no crew and made
 // it slower. The owner's answer: a yard sells a company her SECOND FLEET for coin alone, a Barca with the crew she needs to sail, in
-// a fleet of her own. This is its one face, drawn where a company looks for a ship: at the top of a city's Yard and on HQ's desk under
-// her fleets (where the new fleet's row then stands).
+// a fleet of her own. This is its one face, and since UX plan B8 (2026-12-15) it stands in ONE place: after the rows on Fleets
+// (features/fleets/FleetsScreen.tsx), the only door to a second fleet. It was on HQ's desk and at the top of a city's Yard; both are gone.
 //
 // EVERY FIGURE AND EVERY GATE IS THE SERVER'S (`world.starter_fleet`, public.starter_fleet_card): the price, the hull, her crew, and
 // whether it is sold to her here at all (once a company, while she keeps one fleet, at a harbour with a build yard). Dark, or shut,

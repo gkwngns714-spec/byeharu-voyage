@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { ready, reachable } from './appReady.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -10,6 +11,7 @@ import { ready, reachable } from './appReady.fixture'
 test.use({ viewport: { width: 390, height: 844 } })
 
 test('the fleet page shows Supplies N days and no keep control', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
   test.setTimeout(420_000)
   test.skip(
     !(await reachable(request, baseURL ?? '')),

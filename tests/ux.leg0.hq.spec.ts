@@ -162,7 +162,7 @@ for (const size of SIZES) {
     })
 
     if (phone) {
-      test('phone: a fleet pressed: her picture stands still, its mark turns, her fold opens under her card', async ({ page, request, baseURL }) => {
+      test('phone: a fleet pressed: her picture stands still, its mark turns, her tray opens under her card', async ({ page, request, baseURL }) => {
         test.setTimeout(300_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
         await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
@@ -178,26 +178,21 @@ for (const size of SIZES) {
         const fold = page.getByTestId('fleet-page')
         await expect(fold).toBeVisible({ timeout: 30_000 })
         await expect(row, 'the press is not shown on her picture').toHaveAttribute('aria-expanded', 'true')
-        // the page is not moved for her fold (tests/fleets.design.spec.ts law h), now or a moment later
+        // the page is not moved for her tray (tests/fleets.design.spec.ts law h), now or a moment later
         await page.waitForTimeout(800)
         expect(await boxOf(row), 'the pressed picture moved').toEqual(at)
-        expect((await boxOf(fold)).y, 'her fold is not under her card').toBeGreaterThanOrEqual((await boxOf(card)).y + (await boxOf(card)).height - 1)
         const glass = await glassOf(page)
         const m = await boxOf(mark)
         expect(m.y >= glass.top && m.y + m.height <= glass.bottom, 'the turned mark is not on the glass').toBe(true)
-        // HER SHIPS' SHORT HEAD (owner row 408): her first ship stands right under her picture, inside her card, on the glass; it is the
-        // first of her list under the card, and a press on it opens her page
-        const head = card.getByTestId('fleet-head-ships')
-        await expect(head).toBeVisible()
-        const h = await boxOf(head)
-        expect(Math.abs(h.y - (at.y + at.height)), 'the short head is not right under her picture').toBeLessThanOrEqual(1)
-        const first = head.getByTestId('fleet-head-ship').first()
-        const f = await boxOf(first)
-        expect(f.y >= glass.top && f.y + f.height <= glass.bottom, 'her first ship is not on the glass').toBe(true)
-        expect(await head.getByTestId('fleet-head-ship').count()).toBeLessThanOrEqual(3)
-        await expect(first.getByTestId('fleet-ship-name')).toHaveText((await fold.getByTestId('fleet-ship-name').first().innerText()).trim())
-        await first.click()
-        await expect(page.getByTestId('fleet-ship-page')).toBeVisible({ timeout: 30_000 })
+        // UX plan B8: her ships are NOT on her card (no short head, no ship rows); they stand in her tray, name, hull and hold, and a press on a
+        // ship opens no page while `fleetPages` is hidden
+        await expect(card.getByTestId('fleet-head-ships'), 'her card carries ship rows').toHaveCount(0)
+        const rows = fold.getByTestId('fleet-ship-row')
+        await expect(rows.first()).toBeVisible()
+        await expect(rows.first().getByTestId('fleet-ship-name')).toBeVisible()
+        await expect(rows.first().getByTestId('fleet-ship-row-bars')).toBeVisible()
+        await rows.first().click({ force: true })
+        await expect(page.getByTestId('fleet-ship-page')).toHaveCount(0)
       })
     }
   })

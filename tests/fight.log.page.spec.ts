@@ -196,6 +196,7 @@ test.describe('a world set dark (before 0371, and after its rollback): standing 
   test.use({ viewport: { width: 390, height: 844 } })
 
   test('the fleet page draws no order picker', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
     test.setTimeout(480_000)
     expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL}: run a preview (or set PLAYWRIGHT_BASE_URL)`).toBe(true)
     await serveWorldImage(

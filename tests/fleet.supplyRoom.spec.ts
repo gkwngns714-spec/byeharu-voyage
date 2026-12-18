@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { ready, reachable } from './appReady.fixture'
 import { LANGS } from './korean.paused'
 
@@ -16,6 +17,7 @@ for (const lang of LANGS) {
     test.use({ viewport: { width: 390, height: 844 }, locale: lang === 'ko' ? 'ko-KR' : 'en-US' })
 
     test('the fleet page names her supply room: aboard of room, in tons', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
       test.setTimeout(420_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await page.goto('fleets')

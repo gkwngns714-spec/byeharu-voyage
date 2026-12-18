@@ -39,6 +39,7 @@ test('dark: no Move on a ship', async ({ page, request, baseURL }) => {
 })
 
 test('lit: the only ship moves to a new fleet, and the empty fleet stands', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('fleetPages')  // a ship's page and the whole-fleet page are hidden at launch (UX plan s.7 Fleets table: fleetPages)
   test.setTimeout(480_000)
   test.skip(!(await reachable(request, baseURL ?? '')), 'no served build')
   await serveWorldImage(page, await lit())

@@ -48,6 +48,7 @@ export const LAUNCH = {
   room: false, // Fleets' room card ("Buy Fleets", "Ships each", level lines)
   shipStats: false, // Attack / Accuracy / Reach, the Stats tray, "Lv N" on a ship
   otherShips: false, // other players' ships' SHEETS (merchant, cargo, navy, pirate) and the city tray's list of them; the ships stay drawn on the chart
+  fleetPages: false, // Fleets' whole-fleet page and a ship's page (cargo, supplies, Stats, Move): the fleet's tray is her ships and Rename (UX plan B8)
   perHour: false, // income, XP and goods per hour
   skills: false, // skill lines inside Trade's good tray
   events: false, // the world-event line

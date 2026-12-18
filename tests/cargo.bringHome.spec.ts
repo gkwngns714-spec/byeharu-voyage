@@ -71,8 +71,11 @@ async function openCargo(page: Page) {
   await page.goto('cargo')
   await ready(page)
   await expect(page.getByTestId('cargo')).toBeVisible({ timeout: 120_000 })
-  const away = page.getByTestId('cargo-storage')
-  await expect(away).toHaveCount(1, { timeout: 120_000 })
+  // HER HOME STORAGE IS LISTED EVEN WHEN EMPTY (UX plan B8), so the blocks are two: the one that holds goods is the one away from home
+  const blocks = page.getByTestId('cargo-storage')
+  await expect(blocks).toHaveCount(2, { timeout: 120_000 })
+  const away = blocks.filter({ has: page.getByTestId('cargo-line') })
+  await expect(away).toHaveCount(1)
   return away
 }
 
@@ -116,6 +119,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId('cargo')).toBeVisible({ timeout: 120_000 })
       const blocks = page.getByTestId('cargo-storage')
       await expect(blocks).toHaveCount(2, { timeout: 120_000 })
+      await expect(blocks.filter({ has: page.getByTestId('cargo-line') })).toHaveCount(2)
       // the press waits for the Land's read to name home: exactly one block carries it, and it is not the home one
       await expect(page.getByTestId('cargo-bring-act')).toHaveCount(1, { timeout: 60_000 })
       await page.waitForTimeout(2_000)
@@ -125,6 +129,17 @@ for (const size of SIZES) {
       await expect(withPress).toHaveCount(1)
       await expect(without).toHaveCount(1)
       expect(await withPress.getAttribute('data-port')).not.toBe(await without.getAttribute('data-port'))
+    })
+
+    test('lit: her home Storage is listed while it is empty, and carries no Bring home press', async ({ page, request, baseURL }) => {
+      test.setTimeout(600_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      await serveWorldImage(page, await storedAway(true))
+      await openCargo(page)
+      const empty = page.getByTestId('cargo-storage').filter({ hasNot: page.getByTestId('cargo-line') })
+      await expect(empty).toHaveCount(1)
+      await expect(empty.getByTestId('cargo-bring')).toHaveCount(0)
+      await expect(empty.getByTestId('cargo-bring-act')).toHaveCount(0)
     })
 
     test('dark: the Storage stands with no press', async ({ page, request, baseURL }) => {

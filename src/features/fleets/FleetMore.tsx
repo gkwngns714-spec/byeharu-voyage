@@ -8,7 +8,6 @@ import { useCommandDraft, type CommandIntent } from '../../domain/order'
 import { inBattle, voyageFraction, whereabouts, whereLine } from '../../domain/fleet'
 import { FleetPlaces } from './FleetShips'
 import { FleetTotals } from './FleetTotals'
-import { RenameFleet } from './RenameFleet'
 import { fleetDue } from './fleetLine'
 import { RaidOrder } from '../../live/RaidOrder'
 import { CrewHint } from '../../live/CrewHint'
@@ -74,13 +73,12 @@ export function FleetMore({ fleet, onClose }: { fleet: FleetView; onClose: () =>
         {/* 0357: a battle she is in, round by round. Mounted (and its read asked) only while she is in one. */}
         {inBattle(fleet) && <BattleCard fleetId={fleet.id} className="mt-6" />}
 
-        {/* 0354: Rename stands beside the hand-off, on its line */}
+        {/* Rename is the fleet's tray's (FleetFold.tsx), once */}
         <div className="mt-6 flex flex-wrap gap-3">
           <Button variant="primary" className="flex-1" onClick={() => command({ fleetId: fleet.id })} data-testid="fleet-command">
             {/* 2026-11-15 owner: shorter words. The press goes to the Trade tab, so it says the tab's own word (navTabs.tabWord). */}
             {tabWord(locale, '/command')}
           </Button>
-          <RenameFleet fleet={fleet} />
         </div>
 
         {/* F5: the places she has not filled, and how the locked ones open */}

@@ -462,7 +462,7 @@ for (const size of SIZES) {
           }
           await page.waitForTimeout(250)
           failures.push(...violations(await snapshot(page), `${size.width} fleets/fleet${i}`))
-          await page.locator('[data-detail-back]').last().click()
+          await page.keyboard.press('Escape')
           await expect(page.getByTestId('fleet-page')).toHaveCount(0)
           pagesOpened++
         }
