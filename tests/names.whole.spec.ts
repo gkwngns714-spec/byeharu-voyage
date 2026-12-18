@@ -476,10 +476,13 @@ for (const locale of LOCALES) {
         await page.getByTestId('map-fleet-row').first().click()
         await expect(page.getByTestId('map-detail-tray')).toBeVisible()
         await look('Map › your fleet', '[data-testid="map-detail-tray"]')
-        await page.getByTestId('map-set-route').click()
-        if ((await pill.getAttribute('aria-expanded')) === 'true') await pill.click()
-        await expect(page.getByTestId('route-bar')).toBeVisible()
-        await look('Map › route bar', '[data-testid="route-bar"]')
+        // the route bar is a standing job's door (launch list `jobs`: UX plan B4); hidden, the tray's door is Send
+        if (shown('jobs')) {
+          await page.getByTestId('map-set-route').click()
+          if ((await pill.getAttribute('aria-expanded')) === 'true') await pill.click()
+          await expect(page.getByTestId('route-bar')).toBeVisible()
+          await look('Map › route bar', '[data-testid="route-bar"]')
+        }
 
         await info.attach(`names-${locale}-${glass.width}.txt`, { body: [...log, '', ...faults].join('\n'), contentType: 'text/plain' })
         console.log(`${locale} @${glass.width}\n${log.join('\n')}\n${faults.length} faults\n${faults.join('\n')}`)

@@ -38,6 +38,7 @@ import { AssignSheet, WorkerSheet } from '../features/city/corp/AssignSheet'
 import { PlaceFace } from '../features/city/PlaceFace'
 import { PLACE_WORD } from '../features/city/placeWords'
 import { openSend } from '../live/openSend'
+import { shown } from './launchList'
 import { AwayRecords } from './AwayRecords'
 import { askKey, askOfParams, HQ_ASK_FIELDS, openHq, useHqPlace, type HqAsk } from './hqPlace'
 
@@ -254,11 +255,12 @@ function FleetSheet({ fleet, route, onClose }: { fleet: FleetView; route: boolea
   const t = useT()
   const cancel = useWorld((s) => s.cancel)
   const clearQueue = useWorld((s) => s.clear)
-  const routeRow = (
+  // the standing-route row is a standing job's door: hidden with the jobs (launch list `jobs`, UX plan B4)
+  const routeRow = shown('jobs') ? (
     <div className="mb-4" data-testid="hq-sheet-fleet-route">
       <RouteFold fleet={fleet} />
     </div>
-  )
+  ) : null
   // LYING IDLE IN PORT (docked, no orders): her fold is the thing to do, Send, and only what she holds; no empty route, no empty orders
   const idle = fleet.status === 'DOCKED' && fleet.queue.length === 0
   const holds = fleetCargoByCode(fleet)
@@ -285,7 +287,7 @@ function FleetSheet({ fleet, route, onClose }: { fleet: FleetView; route: boolea
             />
           </>
         )}
-        {!route && !idle && <div className="mt-4">{routeRow}</div>}
+        {!route && !idle && routeRow && <div className="mt-4">{routeRow}</div>}
         {!idle && (
           <>
             <h2 className="pb-1 text-t-caption text-ink-faint">{t('hq.orders')}</h2>

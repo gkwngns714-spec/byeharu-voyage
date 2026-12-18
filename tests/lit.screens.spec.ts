@@ -111,6 +111,7 @@ for (const locale of LOCALES) {
       })
 
       test("the route bar's five buttons keep their words whole with the longest refusal in Confirm and Repeat", async ({ page }) => {
+        hiddenAtLaunch('jobs')  // the route bar is a standing job's door, hidden at launch (UX plan B4, s.3)
         await open(page, 'map')
         await page.waitForSelector('[data-testid="map-ports"] > g', { timeout: WORLD_BOOT_MS })
         const pill = page.getByTestId('map-fleets-corner').locator('button[aria-expanded]')

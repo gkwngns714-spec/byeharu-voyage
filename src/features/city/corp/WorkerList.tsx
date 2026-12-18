@@ -30,7 +30,7 @@ export function WorkerList({ bare = false }: { bare?: boolean } = {}) {
   // the row's own fixed height, and the answer fills them in place. It was one skeleton row, then every row: on a first visit with
   // the Land lit the list grew by the party's row (112 px) and pushed Best moves, the Storage and the plates down.
   const fleets = useWorld((s) => s.fleets.length)
-  const party = useWorld((s) => shown('land') && s.snapshot?.config.land_enabled === true && s.player !== null)
+  const party = useWorld((s) => shown('jobs') && shown('land') && s.snapshot?.config.land_enabled === true && s.player !== null)
   const expected = fleets + (party ? 1 : 0)
   const selectFleet = useCommandDraft((s) => s.selectFleet)
   const [order, setOrder] = useState<readonly string[]>([])

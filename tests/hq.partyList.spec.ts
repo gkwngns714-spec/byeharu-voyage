@@ -2,6 +2,10 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+// Assign, the worker sheet and the standing-route row are a standing job's doors: hidden at launch (UX plan B4, s.3; launch list `jobs`)
+hiddenAtLaunch('jobs')
 
 // THE PARTY'S JOBS ON HQ, SHORT, AND EVERY WORD IN ITS BOX (owner row 407, 2026-12-07: *"when pressed party in HQ, there comes a list
 // words that are outside boxes and again, a long list that goes too far. i want you to fix this"*; AssignSheet.tsx LandAssign).

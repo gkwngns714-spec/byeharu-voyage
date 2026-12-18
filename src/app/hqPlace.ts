@@ -69,7 +69,7 @@ interface HqPlaceState {
 
 /** THE SHEETS THAT ARE A PART OF THE LAUNCH LIST (app/launchList.ts, owner row 410): an ask for a hidden one opens nothing, whether a
  *  press, a board card or a link asked for it (the sheets' equivalent of a hidden route opening HQ). */
-const SHEET_PART: Partial<Record<HqAsk['sheet'], LaunchPart>> = { invest: 'invest', craft: 'crafting', academy: 'academy', requests: 'requests' }
+const SHEET_PART: Partial<Record<HqAsk['sheet'], LaunchPart>> = { invest: 'invest', craft: 'crafting', academy: 'academy', requests: 'requests', assign: 'jobs', worker: 'jobs' }
 const sheetShown = (ask: HqAsk): boolean => {
   if (ask.sheet === 'place' && ask.place === 'hall') return shown('townHall')
   const part = SHEET_PART[ask.sheet]

@@ -3,6 +3,8 @@ import { useCommandDraft } from '../domain/order'
 import type { NeedItem } from '../lib/rpc'
 import { hqHref, openHq, useHqPlace, type HqAsk } from './hqPlace'
 import { NAV_TABS } from './navTabs'
+import { shown } from './launchList'
+import { openSend } from '../live/openSend'
 
 // WHERE A NEED LANDS (owner row 406, Leg 5: "the press lands on the thing"). Two presses use this, and both land the same way:
 //   · a BADGED TAB pressed (app/NavBar.tsx): the tab opens on the first thing waiting behind it (`landOnTab`);
@@ -23,6 +25,8 @@ export interface NeedGo {
   ask?: HqAsk
   /** The thing itself, brought onto the glass once its screen has drawn it. */
   selector?: string
+  /** A fleet the press SENDS: the one Send opens on her (live/openSend.ts) and nothing is navigated here. */
+  send?: string
 }
 
 const fleetCard = (id: string) => `[data-testid="fleet-card"][data-fleet-id="${id}"]`
@@ -33,6 +37,8 @@ export function goOf(item: NeedItem, sheet: boolean): NeedGo {
   const tab = needTab(item, CARGO_TAB)
   switch (item.kind) {
     case 'idle':
+      // THE ONE SEND (UX plan B4): while the standing jobs are hidden, an idle fleet's door is Send, not Assign
+      if (sheet && item.fleet && !shown('jobs')) return { to: tab, send: item.fleet }
       if (sheet && item.fleet) {
         const ask: HqAsk = { sheet: 'assign', worker: item.fleet }
         return { to: hqHref({ ask }), ask }
@@ -40,7 +46,7 @@ export function goOf(item: NeedItem, sheet: boolean): NeedGo {
       return { to: tab, selector: item.fleet ? fleetCard(item.fleet) : undefined }
     case 'stopped':
     case 'waiting':
-      if (sheet && item.fleet) {
+      if (sheet && item.fleet && shown('jobs')) {
         // a job whose mend is a new assignment opens Assign; any other opens her sheet (her action, why it stands, Change and Stop)
         const ask: HqAsk = { sheet: needFix(item) === 'assign' ? 'assign' : 'worker', worker: item.fleet }
         return { to: hqHref({ ask }), ask }
@@ -48,7 +54,7 @@ export function goOf(item: NeedItem, sheet: boolean): NeedGo {
       return { to: tab, selector: item.fleet ? fleetCard(item.fleet) : undefined }
     case 'stale':
       // a job that waits on prices is mended by a new job: Change opens Assign (its Best run is pressed on the line itself)
-      if (sheet && item.fleet) {
+      if (sheet && item.fleet && shown('jobs')) {
         const ask: HqAsk = { sheet: 'assign', worker: item.fleet }
         return { to: hqHref({ ask }), ask }
       }
@@ -82,6 +88,10 @@ export function landOnTab(items: readonly NeedItem[], to: string): NeedGo | null
 /** Take a press: `navigate` is the router's. On HQ already, a sheet opens in place. */
 export function takeGo(go: NeedGo, pathname: string, navigate: (to: string) => void): void {
   go.first?.()
+  if (go.send) {
+    openSend({ fleetId: go.send })
+    return
+  }
   if (go.ask && pathname === '/city') openHq(go.ask)
   else if (go.to !== pathname) navigate(go.to)
   if (go.selector) showWhenThere(go.selector)

@@ -116,7 +116,7 @@ async function pressGo(sheet: Locator): Promise<boolean> {
 
 for (const size of SIZES) {
   test(`HQ @${size.width}: one order, the rate read once, and nothing said twice for a company of one fleet`, async ({ page, request, baseURL }) => {
-    hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
+    hiddenAtLaunch('perHour', 'jobs')  // per-hour figures (UX plan s.5) and Assign, a standing job's door (UX plan B4, s.3), are hidden at launch
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     // every ask the page makes prints one debug line (src/lib/rpc/backend.ts): the rate's are counted
@@ -167,7 +167,7 @@ for (const size of SIZES) {
   })
 
   test(`Assign @${size.width}: Bring home, once, where 0492's switch is lit`, async ({ page, request, baseURL }) => {
-    hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
+    hiddenAtLaunch('perHour', 'jobs')  // per-hour figures (UX plan s.5) and Assign, a standing job's door (UX plan B4, s.3), are hidden at launch
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     // (no weather: the run to her sale is waited out by the wall clock, and a storm alone is longer than the wait)
@@ -237,7 +237,7 @@ for (const size of SIZES) {
 }
 
 test("Assign: 0492's switch dark: a count is refused in the server's words, leaves the sheet, and the plain run commits", async ({ page, request, baseURL }) => {
-  hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
+  hiddenAtLaunch('perHour', 'jobs')  // per-hour figures (UX plan s.5) and Assign, a standing job's door (UX plan B4, s.3), are hidden at launch
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   await open(page, SIZES[0], false)
@@ -262,7 +262,7 @@ test("Assign: 0492's switch dark: a count is refused in the server's words, leav
 })
 
 test('Assign: every run the server offers is within her purse, in the order of the served coin an hour, from one request', async ({ page, request, baseURL }) => {
-  hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
+  hiddenAtLaunch('perHour', 'jobs')  // per-hour figures (UX plan s.5) and Assign, a standing job's door (UX plan B4, s.3), are hidden at launch
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   let actionAsks = 0
@@ -346,6 +346,7 @@ testUnless('Assign: where the server serves no near round, Trade nearby is not d
 })
 
 test('Assign: a read that took too long once is asked again by itself, and nothing is said', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('jobs')  // Assign is a standing job's door, hidden at launch (UX plan B4, s.3)
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   let actionAsks = 0
@@ -370,6 +371,7 @@ test('Assign: a read that took too long once is asked again by itself, and nothi
 })
 
 test('Assign: a read that stays too long says so in plain words after three quiet tries, and Try again asks once more', async ({ page, request, baseURL }) => {
+  hiddenAtLaunch('jobs')  // Assign is a standing job's door, hidden at launch (UX plan B4, s.3)
   test.setTimeout(900_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   let actionAsks = 0
@@ -401,7 +403,7 @@ test('Assign: a read that stays too long says so in plain words after three quie
 
 for (const size of SIZES) {
   testNear(`Assign @${size.width}: Trade nearby is the first choice; assigned, she works a near round`, async ({ page, request, baseURL }) => {
-    hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
+    hiddenAtLaunch('perHour', 'jobs')  // per-hour figures (UX plan s.5) and Assign, a standing job's door (UX plan B4, s.3), are hidden at launch
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     let actionAsks = 0
@@ -432,7 +434,7 @@ for (const size of SIZES) {
   })
 
   testNear(`HQ @${size.width}: a job that waits for a price says "Prices low" with its retry clock, and is not stopped`, async ({ page, request, baseURL }) => {
-    hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
+    hiddenAtLaunch('perHour', 'jobs')  // per-hour figures (UX plan s.5) and Assign, a standing job's door (UX plan B4, s.3), are hidden at launch
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await open(page, size, false, { near: true, nearLow: true })

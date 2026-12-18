@@ -191,7 +191,8 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
           { key: 'earned', value: job.earned },
         ]
       : [],
-    assignable: w.kind === 'party' || lit,
+    // HIDDEN WITH THE JOBS (launch list `jobs`, UX plan B4): no row can be assigned, so none wears Assign and her press opens her fleet sheet
+    assignable: shown('jobs') && (w.kind === 'party' || lit),
     hull: fleet?.ships[0]?.class_code ?? null,
     captain: seat ? { code: seat.code, name: seat.name, grade: seat.grade } : null,
     // the server's sentence, else its code's plain words (dict/codes.ts); never the code itself
@@ -203,7 +204,8 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
     fix: (() => {
       const press = fixOf(w.stop?.code ?? w.wait?.code)
       const mine = (press === 'repair' || press === 'hire') && !(w.kind === 'fleet' && fleet?.status === 'DOCKED') ? null : press
-      return w.kind === 'fleet' ? (wreckFix(fleet) ?? mine) : mine
+      const fix = w.kind === 'fleet' ? (wreckFix(fleet) ?? mine) : mine
+      return fix === 'assign' && !shown('jobs') ? null : fix
     })(),
   }
 }
@@ -211,7 +213,8 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
 /** Every worker of hers, in the served order (her fleets by their founding, then the party). */
 export function workerRows(served: readonly ServedRow[], fleets: readonly FleetView[], jobs: LitJobs | null): WorkerRow[] {
   const byId = new Map(fleets.map((f) => [f.id, f]))
-  return served.map((w) => rowOf(w, w.fleet ? (byId.get(w.fleet) ?? null) : null, w.fleet ? (jobs?.get(w.fleet) ?? null) : null, jobs !== null))
+  // the party's one act is Assign: with the jobs hidden it has no row
+  return served.filter((w) => w.kind === 'fleet' || shown('jobs')).map((w) => rowOf(w, w.fleet ? (byId.get(w.fleet) ?? null) : null, w.fleet ? (jobs?.get(w.fleet) ?? null) : null, jobs !== null))
 }
 
 const ORDER: Record<WorkerState, number> = { idle: 0, stopped: 1, working: 2 }

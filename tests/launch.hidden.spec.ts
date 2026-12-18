@@ -21,6 +21,8 @@ const SIZES = [
 
 /** Each hidden part: the test ids of its doors, and the reads that must not be asked while it is hidden. */
 const HIDDEN: readonly { part: LaunchPart; ids: readonly string[]; reads: readonly RpcName[] }[] = [
+  // UX plan B4: the standing jobs' doors (Assign and its sheets, the route fold, the Map's Set route and route bar, the arrival Repeat, the launch offer)
+  { part: 'jobs', ids: ['corp-worker-assign', 'hq-sheet-assign', 'hq-sheet-worker', 'hq-sheet-fleet-route', 'route-row', 'map-set-route', 'route-bar', 'arrival-repeat', 'launch-offer', 'away-best'], reads: [] },
   { part: 'answers', ids: ['price-row-best', 'price-row-profit', 'trade-no-gain', 'fleet-send-runs'], reads: [] },
   { part: 'insurance', ids: ['plan-insure', 'desk-insurance', 'map-send-insurance'], reads: ['worldInsurance'] },
   { part: 'bargain', ids: ['bargain', 'bargain-press'], reads: [] },
@@ -69,7 +71,13 @@ for (const size of SIZES) {
     await ready(page)
 
     const doors: string[] = []
+    const words: string[] = []
     const seen = async (where: string) => {
+      // one word per thing (PLAN section 9): a fleet gets a route by Send, never by these
+      if (!shown('jobs')) {
+        const said = (await page.locator('body').innerText()).match(/\b(Assign|Plan week|Set route|Send fleet|Sail here)\b/g)
+        if (said) words.push(`${said.join(', ')} on ${where}`)
+      }
       for (const h of hidden) {
         for (const id of h.ids) {
           if ((await page.getByTestId(id).count()) > 0) doors.push(`${h.part}: ${id} on ${where}`)
@@ -90,6 +98,7 @@ for (const size of SIZES) {
     await go('/city', 'hq-desk')
 
     expect(doors, 'a hidden part still has a door on the glass').toEqual([])
+    expect(words, 'a word of a hidden send door is on the glass').toEqual([])
     const asked = await page.evaluate(() => (window as unknown as { __rpcLog: string[] }).__rpcLog)
     const wrong = hidden.flatMap((h) => h.reads.filter((r) => asked.includes(labelOf(r))).map((r) => `${h.part}: ${labelOf(r)}`))
     expect(wrong, 'a hidden part still asks its read').toEqual([])

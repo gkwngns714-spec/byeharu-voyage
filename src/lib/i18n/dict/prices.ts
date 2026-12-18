@@ -17,7 +17,7 @@ export const pricesDict = defineDict({
     live: 'live',
     seen: 'seen {t}',
     away: '{t} away',
-    sail: 'Sail here',
+    sail: 'Send',
     onMap: 'Show on map',
     none: 'No prices seen yet',
     noneWhy: 'Your fleets note a price where they call.',

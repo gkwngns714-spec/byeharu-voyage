@@ -28,6 +28,8 @@ import type { FleetShip } from '../../lib/rpc'
 import { ShipPanel } from '../../live/ShipPanel'
 import { HullCountry } from '../../live/HullCountry'
 import { PortFlag } from '../../live/PortFlag'
+import { openSend } from '../../live/openSend'
+import { shown } from '../../app/launchList'
 import { CrewBonuses } from '../../live/CrewBonuses'
 import { TradeHistoryPanel, type TradePick } from '../../live/TradeHistoryPanel'
 
@@ -288,10 +290,17 @@ export function VoyageTray({
           }
           line={<PlaceLine parts={fleetParts(fleet, portsByCode, nowMs)} />}
           trailing={
-            // Row 209: the route builder starts here, for this fleet (her own: the chart's fleets are yours).
-            <Button variant="primary" size="sm" onClick={onSetRoute} data-testid="map-set-route">
-              {t('map.setRoute')}
-            </Button>
+            // THE ONE SEND (UX plan B4): her tray's door is Send, the tray over the map. "Set route", the old route bar (Row 209), is a
+            // standing job's door and is drawn with the jobs (launch list `jobs`).
+            shown('jobs') ? (
+              <Button variant="primary" size="sm" onClick={onSetRoute} data-testid="map-set-route">
+                {t('map.setRoute')}
+              </Button>
+            ) : (
+              <Button variant="primary" size="sm" onClick={() => openSend({ fleetId: fleet.fleet.id })} data-testid="map-tray-send">
+                {t('map.sendTitle')}
+              </Button>
+            )
           }
         />
       }

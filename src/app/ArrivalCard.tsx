@@ -26,6 +26,7 @@ import { HOME_TAB, tabWord } from './navTabs'
 import { setArrivalShown } from './arrivalShown'
 import { useMapReady } from './mapReady'
 import { knownPortsOf, newHarbours } from './arrivalPorts'
+import { shown } from './launchList'
 
 // THE ARRIVAL CARD (owner row 307, the remaster's S3): a fleet comes in, sells, and the player was told nothing. One
 // card, over whatever tab is open, says what the arrival did. It reads FACTS THE SERVER ALREADY REPORTS and adds none:
@@ -261,7 +262,7 @@ export function ArrivalCard() {
   // (src/live/ArrivalRepeat.tsx decides the rest, once, when the card comes up).
   const one = card.arrivals.length === 1 ? card.arrivals[0] : null
   const repeat =
-    one && one.to && one.from && one.fleet && sales.length > 0 && sales.every((s) => s.kind === 'profit') && net > 0
+    shown('jobs') && one && one.to && one.from && one.fleet && sales.length > 0 && sales.every((s) => s.kind === 'profit') && net > 0
       ? { id: one.id, trip: { fleet: one.fleet, here: one.to, there: one.from } }
       : null
   return (

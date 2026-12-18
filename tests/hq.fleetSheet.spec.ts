@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { assignRunsShown, corpWorld } from './corpWorld.fixture'
 import { serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { formatPriceFigure } from '../src/lib/format'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -136,6 +137,7 @@ async function cargoLaw(sheet: Locator, at: string, harbour: RegExp, where: stri
 
 for (const size of SIZES)
   test(`HQ @${size.width}: her fleet's sheet says where she is, what she carries, what she paid and what it sells for`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('jobs')  // her row opens Assign here: a standing job's door, hidden at launch (UX plan B4, s.3)
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     // every ask the page makes prints one debug line (src/lib/rpc/backend.ts): the hold's read is counted

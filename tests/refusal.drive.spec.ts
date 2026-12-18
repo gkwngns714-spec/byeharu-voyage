@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { corpWorld } from './corpWorld.fixture'
 import { pressFirstPricedCard } from './deskMap.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -23,6 +24,8 @@ for (const size of [
   { width: 1440, height: 900 },
 ])
   test(`@${size.width}: a wrecked flagship's refusal carries Repair; repaired, it is not announced again`, async ({ page, request, baseURL }) => {
+    // her refusal here is a standing job's (set on Assign, waiting on her row): hidden at launch with the jobs (UX plan 2026-12-15, slice B4).
+    hiddenAtLaunch('jobs')
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await corpWorld({ courses: true, wreck: true }))
