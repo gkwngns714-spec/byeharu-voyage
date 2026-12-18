@@ -230,6 +230,9 @@ for (const size of SIZES) {
       await ready(page)
       const face = page.getByTestId('desk-trade')
       const goods = face.locator(BUYABLE)
+      // she is founded with the capped good aboard, so Trade opens on Sell (UX plan 2026-12-15, slice B5): turn to Buy first
+      await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', 'sell', { timeout: 120_000 })
+      await toFace(page, 'Buy')
       await expect(goods.first()).toBeVisible({ timeout: 120_000 })
       const code = (await goods.first().getAttribute('data-good'))!
       await addToBasket(page, code, 2)
