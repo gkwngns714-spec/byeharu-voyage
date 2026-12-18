@@ -296,6 +296,7 @@ for (const size of SIZES) {
     }
 
     test('the doors: HQ Storage bar and Production columns open Cargo', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('hqBooks', 'plates')  // HQ's Storage bar and the Production plate are hidden at launch (UX plan 2026-12-15, slice B6)
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await page.goto('city')

@@ -2,6 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+hiddenAtLaunch('plates')  // HQ's Market and Production plates are hidden at launch (UX plan 2026-12-15, slice B6)
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE DRIVE AUDIT, 2026-11-08 — THE MARKET, DRIVEN AS THE OWNER WOULD

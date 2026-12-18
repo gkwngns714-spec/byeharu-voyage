@@ -58,7 +58,10 @@ function maskPosition(frame: SheetFrame, sunLon: number): string {
 }
 
 /** Both spellings: Chromium and current Safari read `mask-position`, older WebKit only its prefix. */
-function place(el: HTMLElement, at: string): void {
+function place(el: HTMLElement, at: string, sunLon: number): void {
+  // the longitude the Sun stands over in this drawing, said on the mask (tests/chart.ink.spec.ts holds the Sun by it: the top bar
+  // printed the game's hour until the week left took its place, UX plan 2026-12-15, slice B7)
+  el.dataset.sunLon = sunLon.toFixed(3)
   el.style.setProperty('mask-position', at)
   el.style.setProperty('-webkit-mask-position', at)
 }
@@ -122,7 +125,7 @@ export function DaylightSheet({
     const el = ref.current
     if (el && unitsPerPx > 0) {
       const lon = sunLonNow()
-      place(el, maskPosition(frame.current, lon))
+      place(el, maskPosition(frame.current, lon), lon)
       placedLon.current = lon
     }
   }, [x, y, unitsPerPx])
@@ -138,7 +141,7 @@ export function DaylightSheet({
         const lon = sunLonNow()
         const devicePxDeg = f.unitsPerPx / (window.devicePixelRatio > 0 ? window.devicePixelRatio : 1)
         if (placedLon.current === null || lonTravel(placedLon.current, lon) >= Math.max(GLIDE_STEP_DEG, devicePxDeg)) {
-          place(el, maskPosition(f, lon))
+          place(el, maskPosition(f, lon), lon)
           placedLon.current = lon
         }
       }

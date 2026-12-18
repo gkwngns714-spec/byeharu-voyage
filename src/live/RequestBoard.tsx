@@ -1,6 +1,6 @@
 import { ActCell, Figure, GoodKind, goodClassRow, Icon, Row, Clip } from '../components/ui'
 import { useShellState } from '../app/shellState'
-import { formatDucats, formatInt, formatPrice, formatPriceFigure, formatRealShort, formatTimeLeft } from '../lib/format'
+import { formatDucats, formatInt, formatPrice, formatPriceFigure, formatRealShort } from '../lib/format'
 import type { TradeRequest } from '../lib/rpc'
 import { properName, useT } from '../lib/i18n'
 import { openSend } from './openSend'
@@ -140,7 +140,7 @@ export function RequestBoard({
               </button>
             )}
             <span className="block text-t-caption tabular-nums text-ink-faint" data-testid="request-time">
-              {t('trade.timeLeft', { time: formatTimeLeft(Date.parse(r.expires_at) - nowMs) })}
+              {t('trade.timeLeft', { time: formatRealShort(Date.parse(r.expires_at) - nowMs) })}
             </span>
           </Row>
         )

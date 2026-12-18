@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+hiddenAtLaunch('hqBooks')  // HQ's While away block is hidden at launch (UX plan 2026-12-15, slice B6): the shell's Away card is the one
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ'S WHILE AWAY: RECORDS AND A PICTURE (owner 2026-12-01: "While away i need records, a visual part too";

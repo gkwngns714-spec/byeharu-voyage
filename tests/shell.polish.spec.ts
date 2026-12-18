@@ -73,18 +73,21 @@ for (const glass of GLASSES) {
       await expect(screen).toBeVisible()
       await expect(page.getByTestId('city-picture')).toBeVisible({ timeout: 120_000 })
       // the strip's purse is there, with a figure (the fact the card repeated)
-      const purse = screen.getByTestId('purse')
+      // HQ stands inside the shared shell (UX plan B6): the strip is the shell's, over HQ's page
+      const purse = page.getByTestId('purse')
       await expect(purse).toHaveCount(1)
       await expect(purse).toHaveText(/\d/, { timeout: 60_000 })
       const figure = (await purse.innerText()).replace(/[^\d]/g, '')
       console.log(`HQ @${glass.width}: the strip's purse reads "${(await purse.innerText()).replace(/\s+/g, ' ')}"`)
       // on every place of the HQ: no earnings card, no earnings word, and the purse's figure stands nowhere under the strip
-      for (const place of ['hall', 'market', 'port', 'inn', 'production'].filter((p) => p !== 'hall' || shown('townHall'))) {
+      await expect(screen.getByTestId('city-summary'), 'HQ: the earnings card stands').toHaveCount(0)
+      await expect(screen.getByText('Your earnings'), 'HQ: the earnings word stands').toHaveCount(0)
+      for (const place of ['hall', 'market', 'port', 'inn', 'production'].filter((p) => shown('plates') && (p !== 'hall' || shown('townHall')))) {
         await page.getByTestId(`city-building-${place}`).click()
         await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
         await expect(page.getByTestId('city-summary'), `${place}: the earnings card stands`).toHaveCount(0)
         await expect(screen.getByText('Your earnings'), `${place}: the earnings word stands`).toHaveCount(0)
-        await expect(screen.getByTestId('purse'), `${place}: the strip's purse is gone`).toHaveCount(1)
+        await expect(page.getByTestId('purse'), `${place}: the strip's purse is gone`).toHaveCount(1)
       }
       expect(figure.length, 'the purse had no figure to repeat').toBeGreaterThan(0)
     })

@@ -2,6 +2,9 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+hiddenAtLaunch('hqBooks', 'plates')  // HQ's folds (worker rows, Ledger, plates) are hidden at launch (UX plan 2026-12-15, slice B6): no press on HQ opens a fold
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ IN PLACE (2026-11-24, docs/design/simplify-2026-11-24.md S1)

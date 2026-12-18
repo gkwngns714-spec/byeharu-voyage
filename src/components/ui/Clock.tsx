@@ -13,7 +13,7 @@
 // re-asks through useReaskAtEdge (./reaskAtEdge.ts) rather than assuming what the world did —
 // see MarketClock in src/lib/rpc/types.ts for why assuming is a second authority.
 
-import { formatCountdown } from '../../lib/format'
+import { formatRealShort } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 
 /**
@@ -44,7 +44,7 @@ export function Countdown({
   const remaining = untilMs - nowMs
   return (
     <span className={className} data-testid="countdown" data-due={remaining <= 0 || undefined}>
-      {remaining <= 0 ? (dueText ?? t('ui.due')) : formatCountdown(remaining)}
+      {remaining <= 0 ? (dueText ?? t('ui.due')) : formatRealShort(remaining)}
     </span>
   )
 }

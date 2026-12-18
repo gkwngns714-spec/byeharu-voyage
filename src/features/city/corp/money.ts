@@ -3,6 +3,7 @@ import { worldReport, type Report, type ReportSection } from '../../../lib/rpc'
 import { useServedRead } from '../../../live/useServedRead'
 import { useWorld } from '../../../live/worldStore'
 import type { Board } from '../board/useBoard'
+import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ'S ONE MONEY READING (2026-12-03, docs/design/ui-review-2026-12-03.md "Money disagrees": after one buy and its sale, HQ's Ledger
@@ -52,7 +53,9 @@ export function useMoney(board: Board): Money {
   const locale = useLocale()
   const company = useWorld((s) => s.player?.id ?? null)
   const rate = board.rate
-  const hourly = rate?.lines ?? null
+  // PER HOUR IS HIDDEN AT LAUNCH (`perHour`): hidden, the money is today's (the Report), never the rate's lines an hour, so the
+  // Ledger's head cannot say "Per hour" beside a hidden per-hour figure (seen by B4's builder, 2026-12-18)
+  const hourly = shown('perHour') ? (rate?.lines ?? null) : null
   // a rate line's word is the dictionary's own entry for its code (`hq.rate<Code>`, the entries RateWhy.tsx reads)
   const lineWord = (code: string) => translateMaybe(locale, 'hq', `rate${code.charAt(0).toUpperCase()}${code.slice(1)}`) ?? t('hq.rateOther')
   // today's Report whenever the board serves no lines (dark included), never beside them: the same money said once. KEPT ACROSS A TAB

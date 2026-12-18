@@ -50,7 +50,7 @@ export const shellDict = defineDict({
     kst: 'KST',
     owed: 'Owed',
     gift: 'Gift',
-    gameDate: 'Game date',
+    weekLeft: 'Week left',
     reputation: 'Reputation',
     // 2026-11-22 second play-test: "Today 5 / 600" with 70 earned today read as a wrong sum; the figure is what counts toward the day's cap
     repToday: 'Day cap {a} / {b}',
@@ -89,7 +89,6 @@ export const shellDict = defineDict({
     kst: '한국 시간',
     owed: '빚',
     gift: '지원금',
-    gameDate: '게임 날짜',
     reputation: '평판',
     repToday: '일일 한도 {a} / {b}',
   },

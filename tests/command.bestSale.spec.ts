@@ -35,9 +35,9 @@ const SIZES = [
 /** A good's row / crate whose best sale pays (its profit green), or does not (faint). */
 const PAYS = '[data-testid="trade-good"][data-buy]:has([data-testid="trade-good-sale"] .text-success)'
 const LOSS = '[data-testid="trade-good"][data-buy]:has([data-testid="trade-good-sale"] .text-ink-faint)'
-/** "59s", "7m", "1h02m" → seconds. */
+/** "59s", "7m", "1h 2m" → seconds. */
 const secs = (t: string) => {
-  const m = t.trim().match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/)
+  const m = t.trim().match(/^(?:(\d+)h)? ?(?:(\d+)m)?(?:(\d+)s)?$/)
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : NaN
 }
 const choices = (bill: Locator) => bill.locator('[data-testid="trade-sale-choices"] [data-choice]')

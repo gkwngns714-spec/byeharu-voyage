@@ -9,7 +9,7 @@ import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ARRIVAL CARD (owner row 307, S3; src/app/ArrivalCard.tsx). A new company buys at Lisbon and presses
-// Sail & sell, then SITS ON ANOTHER TAB (Fleets). When the fleet comes in and sells, one card appears over that tab:
+// Sail & sell, then SITS ON ANOTHER TAB (HQ, the one home). When the fleet comes in and sells, one card appears over that tab:
 // the port, what was sold with the server's profit, and what the server's reads say moved (a new port, a level). Its
 // profit is the Report's own figure; it is an overlay (the page does not move, nothing scrolls sideways); Next lands
 // on Trade and clears it. Phone and desktop, DPR 2.
@@ -39,9 +39,12 @@ for (const size of SIZES) {
       await buyHere(page, code)
       await sailAndSell(page, code, city)
 
-      // sit on another tab while she sails
-      await page.goto('fleets')
+      // sit on another tab while she sails: HQ, the one home. HQ stands inside the shared shell (UX plan 2026-12-15, slice B6), so
+      // the shell's one arrival card shows there too (HQ had its own frame and drew none: an arrival was announced on four tabs
+      // and not on HQ)
+      await page.goto('city')
       await ready(page)
+      await expect(page.getByTestId('hq-route-row').first()).toBeVisible({ timeout: 120_000 })
       await expect(page.getByTestId('arrival-card')).toHaveCount(0)
       const main = page.locator('main')
       const before = await main.boundingBox()

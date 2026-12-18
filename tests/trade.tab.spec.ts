@@ -110,7 +110,11 @@ for (const size of [
       await openGood(face, code, 'buy')
       await buyHere(page, code, 1)
       await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
-      expect((await rect(page.getByTestId('trade-toast'))).y, 'the toast is not at the top').toBeLessThan(100)
+      // at the top, UNDER the top bar (its quest line included), never over its purse and clock (UX plan 2026-12-15, slice B7)
+      const toastY = (await rect(page.getByTestId('trade-toast'))).y
+      const barFoot = await page.getByTestId('top-bar').evaluate((e) => e.getBoundingClientRect().bottom)
+      expect(toastY, 'the toast stands over the top bar').toBeGreaterThanOrEqual(barFoot)
+      expect(toastY, 'the toast is not at the top').toBeLessThan(barFoot + 24)
       const mine = board.locator(`[data-testid="trade-good"][data-good="${code}"]`)
       await expect(mine).toHaveAttribute('data-units', '1', { timeout: 60_000 })
 

@@ -56,7 +56,7 @@ test('Fleets: the starter offer lands two seconds late, after the rows, and no f
 // in Best moves' place, and its own read (world.week_prices) is late here too: its rows are drawn from the first frame (her fleets), and what the read brings fills places already there. Boxes are read from the company block's own corner: the hall's loading meter stands over that block and
 // leaves by design when the hall is read, which is another matter than this read.
 test('HQ: the rate and week reads land two seconds late and the Rank strip, My route and the Storage stay where they stood', async ({ page }) => {
-  hiddenAtLaunch('perHour')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
+  hiddenAtLaunch('perHour', 'hqBooks')  // per-hour figures are hidden at launch (UX plan s.5: per hour goes from every place)
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveLateWorld(page, ['world.company_rate', 'world.week_prices'])
@@ -73,6 +73,27 @@ test('HQ: the rate and week reads land two seconds late and the Rank strip, My r
   const { moves, seen } = await movesOf(page)
   for (const mark of ['strip#0', 'route#0', 'storage#0']) expect(seen, `the watch saw no ${mark}`).toContain(mark)
   expect(moves.map(sayMove), 'a box on HQ moved by itself when the board read landed').toEqual([])
+})
+
+// HQ IS THE WEEK (UX plan 2026-12-15, slice B6): the page is the picture, the "This week" paper, one row a fleet and the Last week row.
+// The week's read lands two seconds late here: the paper holds its room for the news and the clock, a row for its figures, so nothing
+// under them moves when the answer comes.
+test('HQ, the week: the week read lands two seconds late and the paper, the fleet rows and Last week stay where they stood', async ({ page }) => {
+  test.setTimeout(600_000)
+  await page.setViewportSize(PHONE)
+  await serveLateWorld(page, ['world.week_prices'])
+  await watchBoxes(
+    page,
+    { paper: '[data-testid="hq-week-paper"]', route: '[data-testid="hq-route"]', last: '[data-testid="hq-route-last"]' },
+    '[data-testid="hq-week"]',
+  )
+  await page.goto('city')
+  await ready(page)
+  await expect(page.locator('[data-testid="hq-week"][data-week]')).toBeVisible({ timeout: 120_000 })
+  await expect(page.locator('[data-testid="hq-route-row"][data-earned]').first()).toBeVisible({ timeout: 120_000 })
+  const { moves, seen } = await movesOf(page)
+  for (const mark of ['paper#0', 'route#0', 'last#0']) expect(seen, `the watch saw no ${mark}`).toContain(mark)
+  expect(moves.map(sayMove), 'a box on HQ moved by itself when the week read landed').toEqual([])
 })
 
 // THE TRADE DESK'S BEST SALES, WIDE (the "From here" tiles' law, 2026-11-25; the tiles left with the port renewal, 2026-12-03: each
@@ -171,6 +192,7 @@ test('HQ, the Land lit, a first visit: the Land read lands late and the party ro
 
 // THE STORAGE stood up when the third of its reads had answered. It is in the first frame now, a skeleton until then.
 test('HQ: the Land, requests and warehouse reads land late and the Storage, the Ledger and the plates stay where they stood', async ({ page }) => {
+  hiddenAtLaunch('hqBooks', 'plates')  // the Storage, the Ledger and the plates are hidden at launch (UX plan 2026-12-15, slice B6)
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveLateWorld(page, ['world.land', 'world.requests', 'world.warehouse'], 1)

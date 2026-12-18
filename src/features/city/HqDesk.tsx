@@ -5,8 +5,10 @@ import type { Board } from './board/useBoard'
 import type { Money } from './corp/money'
 import { WorkerList } from './corp/WorkerList'
 import { shown } from '../../app/launchList'
-import { MyRoute } from './route/MyRoute'
 
+// HIDDEN AT LAUNCH with `hqBooks` (UX plan 2026-12-15, slice B6): features/city/CityScreen.tsx draws this only while it is shown. The
+// week's paper and her fleets' rows are route/MyRoute.tsx now, on HQ itself; what is left here is the old desk's hero, rank and
+// worker rows.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ'S DESK, UNDER THE PICTURE (2026-12-03, docs/design/renewal-2026-12-03/b-port.md "the desk: figures with no boxes, brass hairlines")
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -51,11 +53,6 @@ export function HqDesk({ board, money }: { board: Board; money: Money }) {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">{heroAndRank}</div>
           </FoldArea>
         )}
-        <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-x lg:border-hairline lg:px-8">
-          <FoldArea>
-            <MyRoute />
-          </FoldArea>
-        </div>
         <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-1 lg:row-start-2">
           <WorkerList bare />
         </div>

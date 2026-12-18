@@ -104,7 +104,7 @@ for (const lang of LANGS) {
     expect(said).toContain(translate(lang, 'map.attackWord_even'))
     // round 3 is next, at long range, 42 seconds away on the SERVER's clock
     expect(said).toContain(`${translate(lang, 'fight.round')} 3 · ${translate(lang, 'fight.rangeL')}`)
-    expect(html).toMatch(/data-testid="battle-clock"[^>]*>0:42</)
+    expect(html).toMatch(/data-testid="battle-clock"[^>]*>42s</)
     // two buttons, and what a press does is said
     expect(html).toContain('data-testid="battle-stance-FIGHT"')
     expect(html).toContain('data-testid="battle-stance-FLEE"')
@@ -127,7 +127,7 @@ for (const lang of LANGS) {
     render.setLocale(lang)
     const html = render.renderBattle({ read: { ...READ, rounds_done: 6, next_at: READ.resolves_at, next_range: null, now: '2026-11-13T00:06:30Z' }, nowMs: Date.parse('2026-11-13T00:06:30Z') })
     expect(text(html)).toContain(translate(lang, 'fight.boarding'))
-    expect(html).toMatch(/data-testid="battle-clock"[^>]*>0:30</)
+    expect(html).toMatch(/data-testid="battle-clock"[^>]*>30s</)
   })
 
   test(`closed: no clock and no buttons; the result, the loot and the hands, ${lang}`, () => {

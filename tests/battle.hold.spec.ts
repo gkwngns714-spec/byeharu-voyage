@@ -89,16 +89,16 @@ test('the card counts the battle, in port and at sea, and only the battle', () =
   const base = sailingFleet({ id: 'f1', name: 'Gaivota', from: 'LIS', to: 'FNC', legFrac: 0.2, segNm: 1000 })
   const sea = { ...base, busy_until: iso(T0 + 7 * MIN + 24_000) } as FleetView
   expect(inBattle(sea)).toBe(true)
-  expect(fleetDue(sea, T0)).toBe('In battle 7:24')
+  expect(fleetDue(sea, T0)).toBe('In battle 7m')
   // 0333: the navy on her way is on the card; arrived, or none coming, the card says only the battle
-  expect(fleetDue({ ...sea, navy_at: iso(T0 + 5 * MIN + 10_000) }, T0)).toBe('In battle 7:24 · Navy arrives 5:10')
-  expect(fleetDue({ ...sea, navy_at: iso(T0 - 1_000) }, T0)).toBe('In battle 7:24')
+  expect(fleetDue({ ...sea, navy_at: iso(T0 + 5 * MIN + 10_000) }, T0)).toBe('In battle 7m · Navy arrives 5m')
+  expect(fleetDue({ ...sea, navy_at: iso(T0 - 1_000) }, T0)).toBe('In battle 7m')
   // past the clock she is sailing on: the countdown is her arrival again
   expect(fleetDue(sea, T0 + 8 * MIN)).not.toContain('In battle')
 
   const port = { ...base, voyage: null, port: 'LIS', status: 'IN_BATTLE', busy_until: iso(T0 + 90_000) } as FleetView
   expect(inBattle(port)).toBe(true)
-  expect(fleetDue(port, T0)).toBe('In battle 1:30')
+  expect(fleetDue(port, T0)).toBe('In battle 2m')
   expect(fleetStatusTone('IN_BATTLE')).toBe('warning')
 
   const yard = { ...base, voyage: null, port: 'LIS', status: 'REPAIRING', busy_until: iso(T0 + 90_000) } as FleetView

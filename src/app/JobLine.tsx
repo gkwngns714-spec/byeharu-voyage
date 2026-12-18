@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { FLOAT_LINE_CLASS, glassBesideRailClass } from '../components/ui'
+import { FLOAT_LINE_CLASS, UNDER_BAR_CLASS, glassBesideRailClass } from '../components/ui'
 import { useJobSaid } from '../live/jobSaid'
 
 // THE JOB'S LINE (owner row 406, Leg 5): "Gaivota: job started · Best run", said once over the glass when a job is set, changed or
@@ -17,7 +17,7 @@ export function JobLine() {
     return () => window.clearTimeout(id)
   }, [line, clear])
   return (
-    <div role="status" aria-live="polite" className={`${glassBesideRailClass()} pointer-events-none top-10 z-70 flex justify-center px-4 lg:top-3`} data-testid="job-line-wrap">
+    <div role="status" aria-live="polite" className={`${glassBesideRailClass()} pointer-events-none ${UNDER_BAR_CLASS} z-70 flex justify-center px-4`} data-testid="job-line-wrap">
       {line !== null && (
         <p key={line.n} className={FLOAT_LINE_CLASS} data-testid="job-line">
           {line.text}

@@ -10,7 +10,7 @@ import { formatArrival, formatArrivalIn, formatTripTime, formatRealShort, voyage
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // The faults seen in the running game, each held here on the world they were seen on (the lit HQ world with a second fleet), on a
 // phone (390×844) and a desk (1440×900):
-//   T0  ONE TIME-TO-ARRIVE TEXT (pure): "12s", "11m", "1h04m"; "due" once her hour has come, never "0s"; "soon" with no hour served.
+//   T0  ONE TIME-TO-ARRIVE TEXT (pure): "12s", "11m", "1h 4m"; "due" once her hour has come, never "0s"; "soon" with no hour served.
 //   Q1  A TYPED COUNT REACHES THE BILL AT ONCE: no Enter (typed 5, the bill showed the cost of 40).
 //   Q2  A CLAMP SAYS SO: 99999 stops at the most, with its reason; 0 takes the good out of the basket.
 //   Q3  A COUNT TYPED DOWN CAN BE RAISED AGAIN: Max goes back to the served most.
@@ -47,7 +47,7 @@ test('T0 (pure): the one time-to-arrive text', () => {
   const now = 1_000_000
   expect(formatArrival(now + 12_000, now)).toBe('12s')
   expect(formatArrival(now + 660_000, now)).toBe('11m')
-  expect(formatArrival(now + 3_840_000, now)).toBe('1h04m')
+  expect(formatArrival(now + 3_840_000, now)).toBe('1h 4m')
   // her hour has come and the read that lands her has not: never "0s", never a minus
   expect(formatArrival(now + 400, now)).toBe('due')
   expect(formatArrival(now - 5_000, now)).toBe('due')

@@ -1,5 +1,5 @@
 import { Figure, Note, Row, Segmented, type SegmentSpec } from '../components/ui'
-import { formatCountdown, formatDucats, formatInt } from '../lib/format'
+import { formatRealShort, formatDucats, formatInt } from '../lib/format'
 import type { BattleRead, BattleStanceWord, Refusal } from '../lib/rpc'
 import { useT } from '../lib/i18n'
 import { FightLog } from './FightLog'
@@ -92,10 +92,10 @@ export function BattleView({
       {read.word && <Row label={t('map.attackFoe')} value={<span data-testid="battle-word" data-word={read.word}>{t(`map.attackWord_${read.word}`)}</span>} />}
       {fighting && (
         <>
-          <Row hairline={!watch} label={next} value={<Figure value={<span data-testid="battle-clock">{formatCountdown(nextMs - nowMs)}</span>} />} data-testid="battle-next" />
+          <Row hairline={!watch} label={next} value={<Figure value={<span data-testid="battle-clock">{formatRealShort(nextMs - nowMs)}</span>} />} data-testid="battle-next" />
           {/* the navy she was told of before the press is still on its way: its own clock, until it is there (then the log says "Navy joined") */}
           {!watch && navyMs > nowMs && (
-            <Row label={t('map.attackNavy')} value={<Figure value={<span data-testid="battle-navy-clock">{formatCountdown(navyMs - nowMs)}</span>} />} data-testid="battle-navy-coming" />
+            <Row label={t('map.attackNavy')} value={<Figure value={<span data-testid="battle-navy-clock">{formatRealShort(navyMs - nowMs)}</span>} />} data-testid="battle-navy-coming" />
           )}
           {read.stance && segments.length > 1 && (
             <>

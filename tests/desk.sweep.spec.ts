@@ -54,9 +54,9 @@ for (const size of SIZES) {
       await page.goto('port')
       // The first sheet's reads are waited on below: not across a drift-slot edge (appReady.fixture DRIFT_SLOT_MS).
       await ready(page, { quietMs: 90_000 })
-      await expect(page).toHaveURL(/\/command$/)
+      await expect(page).toHaveURL(/\/city$/)
       await page.goto('office')
-      await expect(page).toHaveURL(/\/command$/)
+      await expect(page).toHaveURL(/\/city$/)
       await ready(page)
       await expect(page.getByRole('navigation').getByText('Port', { exact: true })).toHaveCount(0)
       await expect(page.getByRole('navigation').getByText('Office', { exact: true })).toHaveCount(0)

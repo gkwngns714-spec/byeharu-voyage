@@ -189,7 +189,7 @@ test.describe('a far city, driven on a phone (390 px, English)', () => {
     await expect(last).toHaveAttribute('data-port', far!)
     const city = REAL_PORTS.find((p) => p.code === far)!.name
     // THE FINAL TIME: the real wait only, one unit (review 2026-12-06: no voyage-days beside it)
-    await expect(sheet.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h\d\dm)$/)
+    await expect(sheet.getByTestId('map-send-passage')).toHaveText(/^\d+(s|m|h|h \d+m|d|d \d+h)$/)
     // THE TIME SHOWN, as the real wait the app prints beside the days (the calls on the way counted, 0360)
     const shownMs = Number(await sheet.getByTestId('map-send-passage').getAttribute('data-real-ms'))
     expect(shownMs).toBeGreaterThan(60_000)

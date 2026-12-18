@@ -1,6 +1,6 @@
 import type { IconName } from '../components/ui'
 import { translateMaybe, type Locale } from '../lib/i18n'
-import { shown, type LaunchPart } from './launchList'
+import { LAUNCH_HOME, shown, type LaunchPart } from './launchList'
 
 // THE TAB TABLE — pure data + policy (no React), so the navigation contract can be pinned by a
 // spec instead of read out of JSX. NavBar renders EXACTLY this list; there is no second table.
@@ -277,9 +277,12 @@ export function navCells(wide: boolean, lit: LitSwitches = NONE_LIT): readonly N
   return buildCells(wide, lit)
 }
 
-/** The landing destination: the TRADE desk (owner remaster, 2026-11-11, S1) — a player lands where the
- *  buy buttons are. The City page stays one press away on the HQ cell. */
-export const HOME_TAB = '/command'
+/** THE ONE HOME: HQ (UX plan 2026-12-15, slice B6: "becomes the one home"). The root, a signed-in visitor and an address no route
+ *  names all open it; it is the launch list's home too (`LAUNCH_HOME`, the same address). It was the Trade desk (2026-11-11, S1). */
+export const HOME_TAB = LAUNCH_HOME
+
+/** Trade's own address: where an arrival is acted on (the arrival card's press). */
+export const TRADE_TAB = '/command'
 
 /** The URL a destination actually has in the browser. The router is mounted on
  *  `import.meta.env.BASE_URL` (App.tsx passes it as the basename, and vite.config.ts sets it to

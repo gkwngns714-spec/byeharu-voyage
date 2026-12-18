@@ -71,7 +71,10 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
   const { rows, ready } = useWorkers()
   // THE LAUNCH LIST FIRST (B1): the Town hall's plate and its read are `townHall`
   const hall = useTownHall(shown('townHall') ? port.id : null).view?.view ?? null
-  const market = usePortMarket(port.kind === 'HARBOUR' ? port.id : null).market
+  // THE PLATES ARE HIDDEN AT LAUNCH (`plates`, UX plan B6; PLAN section 12.7: "until a map square brings a building back"): hidden,
+  // no plate is drawn, the market is not read for its figure, and a berth is a picture, not a press
+  const plates = shown('plates')
+  const market = usePortMarket(plates && port.kind === 'HARBOUR' ? port.id : null).market
 
   // THE PLATES' FIGURES: each a served fact already read for this page
   const { docked } = alongsideAt(fleets, port.code, draft)
@@ -88,7 +91,7 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
     port: { n: `${formatInt(docked.length)} / ${formatInt(fleets.length)}`, unit: t('city.plateFleets') },
     inn: { n: formatInt(crew), unit: t('city.plateCrew', { count: crew }) },
   }
-  const doors: PortDoor[] = DOORS.filter((d) => d.id !== 'hall' || shown('townHall')).map((d) => {
+  const doors: PortDoor[] = DOORS.filter((d) => plates && (d.id !== 'hall' || shown('townHall'))).map((d) => {
     const a: HqAsk = { sheet: 'place', place: d.id, port: port.code }
     const on = open === askKey(a)
     return {
@@ -119,19 +122,23 @@ export function HqPicture({ port }: { port: SnapshotPort }) {
   // ONE STATE, DRAWN ONCE (law 1, tests/pages.standStill.spec.ts): her berth stands when the workers' read has answered, in its served
   // state; drawn before it from her fleet's status, her plate's word (Idle, Loading, At sea) changed when the read landed and the plate
   // changed width under her. The picture is one size whatever it holds, so a berth coming in moves nothing.
-  const berths: PortBerth[] = (ready ? fleets.slice(0, long ? BERTHS : PHONE_BERTHS) : []).map((f) => {
+  // A SHIP IS DRAWN ONLY WHEN SHE REALLY LIES HERE (UX plan B6): the fleets alongside this city (domain/fleet `alongsideAt`, the one
+  // "alongside here" test). A fleet at sea or in another harbour is a row under the picture, not a ship on this quay.
+  const berths: PortBerth[] = (ready ? docked.slice(0, long ? BERTHS : PHONE_BERTHS) : []).map((f) => {
     const row = byId.get(f.id)
     const a = row ? workerAsk(row) : ({ sheet: 'fleet', fleet: f.id } as const)
     return {
       id: f.id,
       name: f.name,
       ships: f.ships,
-      state: row?.berth ?? (f.status === 'DOCKED' ? 'idle' : 'sea'),
-      on: open === askKey(a),
-      onClick: () => {
-        selectFleet(f.id)
-        toggleHq(a)
-      },
+      state: row?.berth ?? 'idle',
+      on: plates && open === askKey(a),
+      onClick: plates
+        ? () => {
+            selectFleet(f.id)
+            toggleHq(a)
+          }
+        : undefined,
     }
   })
 

@@ -59,7 +59,7 @@ test('Tabs: HQ → Fleets → Map → Stats → HQ, twice — the world and the 
   await page.setViewportSize(WIDE)
   await page.goto('city')
   await ready(page)
-  await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
 
   // Stats only while the launch list shows it (src/app/launchList.ts, owner row 410)
@@ -68,7 +68,7 @@ test('Tabs: HQ → Fleets → Map → Stats → HQ, twice — the world and the 
       ['/fleets', 'fleets'],
       ['/map', 'map-chart'],
       ['/stats', 'stats'],
-      ['/city', 'city-rail'],
+      ['/city', 'city-page'],
     ] as [string, string][]
   ).filter(([to]) => routeShown(to))
   const counts: Record<string, number>[] = []
@@ -203,8 +203,8 @@ for (const size of [PHONE, LAPTOP]) {
     await page.setViewportSize(size)
     await page.goto('city')
     await ready(page)
-    await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 120_000 })
-    const labels = (await page.getByTestId('city-rail').locator('[data-testid^="nav-label-"]').allInnerTexts()).map((s) => s.trim())
+    await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 120_000 })
+    const labels = (await page.getByTestId('app-nav').locator('[data-testid^="nav-label-"]').allInnerTexts()).map((s) => s.trim())
     console.log(`@${size.width} rail: ${labels.join(' · ')}`)
     // THE LAUNCH LIST (owner row 410, src/app/launchList.ts): the five screens and the Menu, on the phone's bar and the wide rail alike
     // (You and Stats, which the rail carried as its own cells from 2026-11-14, are hidden at launch)
@@ -232,7 +232,7 @@ for (const size of [PHONE, LAPTOP]) {
       await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 120_000 })
       await read(to)
       await cell(page, '/city').click()
-      await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 120_000 })
+      await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 120_000 })
       await expect(page.getByTestId('city-picture')).toBeVisible()
     }
     // the Menu reveals the cabin and a member comes back too
@@ -247,7 +247,7 @@ for (const size of [PHONE, LAPTOP]) {
     await panel.getByRole('link', { name: /History|기록/ }).click()
     await expect(page.getByTestId('ledger')).toBeVisible({ timeout: 120_000 })
     await cell(page, '/city').click()
-    await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 120_000 })
     console.log(`@${size.width} scroll: ${JSON.stringify(scrolls)}`)
     await shot(page, `tabs-hq-${size.width}@2x`)
   })

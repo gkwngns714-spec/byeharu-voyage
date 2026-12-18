@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // THE FOLD MARK (owner 2026-12-02: "i can't distinguish which to fold"; components/ui/Fold.tsx `FoldMark`, foldPlace.ts `FOLD`).
 // Every control on HQ that opens a fold wears the one chevron and `aria-expanded`; the one whose fold stands is open (true) and lit;
@@ -32,6 +33,7 @@ async function triggers(page: Page) {
 
 for (const glass of GLASSES) {
   test(`HQ at ${glass.name}: every fold trigger wears the mark and aria-expanded, the open one is lit, the rest wear none`, async ({ page }) => {
+    hiddenAtLaunch('hqBooks')  // HQ's fold triggers (worker rows, Ledger) are hidden at launch (UX plan 2026-12-15, slice B6): no press on HQ opens a fold
     test.setTimeout(600_000)
     await page.setViewportSize({ width: glass.width, height: glass.height })
     await serveHqLit(page, { jobs: true, roles: true })

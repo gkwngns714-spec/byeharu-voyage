@@ -1,4 +1,4 @@
-import { formatInt, formatRealDuration } from '../../lib/format'
+import { formatInt, formatRealShort } from '../../lib/format'
 import { properName, translate, translateMaybe, type Locale } from '../../lib/i18n'
 import type { LandProgress } from '../../lib/rpc'
 
@@ -29,7 +29,7 @@ export function phaseWord(locale: Locale, phase: LandProgress['phase'], make = f
 
 /** A span the server served in seconds, in the game's real-time words ("4.7 min", "1 h 39 min"). */
 export function spanWord(seconds: number): string {
-  return formatRealDuration(seconds * 1000)
+  return formatRealShort(seconds * 1000)
 }
 
 /** 0461: what one unit of a make job uses, as the server served it (public.goods_recipes): "2 Iron · 1 Sea Coal". */

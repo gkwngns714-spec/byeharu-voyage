@@ -4,6 +4,9 @@ import { openHqPlace, tradeOnDesk } from './desk.fixture'
 import { GLASSES, phoneLaws as defects, readGlass, type Glass } from './unfold.fixture'
 import { koreanDescribe } from './korean.paused'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+hiddenAtLaunch('plates')  // HQ's building plates and their faces are hidden at launch (UX plan 2026-12-15, slice B6); HQ's own phone laws are tests/hq.week.spec.ts
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE HQ ON A PHONE — the law that keeps every building's face legible (2026-11-02)

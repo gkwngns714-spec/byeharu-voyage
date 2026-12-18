@@ -8,7 +8,8 @@ import { tabWord } from './navTabs'
 import { shown } from './launchList'
 import { useShellState } from './shellState'
 import { useFind } from './findOpen'
-import { COIN, formatDucatsDelta, formatGameClock, formatGameToday, formatInt, gameClockDays, instantMs } from '../lib/format'
+import { COIN, formatDucatsDelta, formatInt, instantMs } from '../lib/format'
+import { useWeekLeft } from '../live/useWeek'
 import { useLocale, useT } from '../lib/i18n'
 
 // THE TOP BAR (2026-12-03, docs/design/renewal-2026-12-03/b-port.md: "ONE top bar, the same on every tab, never changing shape").
@@ -17,11 +18,13 @@ import { useLocale, useT } from '../lib/i18n'
 //   the PLACE    left, in the name face, whole: where the player is. A screen puts its own name here (`BarPlace`, which `Sheet` mounts
 //                for its title); a screen that mounts none (the Map, a screen still opening) leaves the slot empty and the bar
 //                prints the tab's word, so the bar is never blank and never a different height.
-//   the DATE     the game's date and its hour: THE ONE CLOCK. Both are pure functions of the one served clock (lib/format/time.ts).
+//   the WEEK     the time left to the week's turn, "5d 13h left": THE ONE CLOCK (UX plan 2026-12-15, slice B7; live/useWeek.ts
+//                `useWeekLeft`, the same HQ's "This week" paper prints). The game's date and hour stood here; the week is what a
+//                player plans by, and a second clock beside it read as two clocks that disagree.
 //   the PURSE    right, the figure every screen is true of.
 //   the SEARCH   (owner row 406, Leg 6) at the right end, a 44-px button that opens the one search (Find.tsx). It is not drawn
 //                for a captain with no house.
-// Left of the date, only when they are true: what is owed, a gift just received, and (from `sm`) the reputation. And the guided first
+// Left of the week, only when they are true: what is owed, a gift just received, and (from `sm`) the reputation. And the guided first
 // week's quest line: the bar's SECOND line on a phone held upright; beside the rail or on a phone on its side it stands on this line,
 // right after the place (questPlace.ts).
 //
@@ -30,18 +33,18 @@ import { useLocale, useT } from '../lib/i18n'
 //   · the prices' countdown: it appeared on two tabs only, so the bar changed shape between tabs. It is Trade's own fact and it
 //     stands in Trade's own content now (features/command/PricesClock.tsx).
 //
-// THE DATE AND THE PURSE TAKE THEIR ROOM FIRST, THE NAME GETS THE REST, AND NOTHING IS CUT (2026-12-03, the review of this bar:
-// with the name first, the date wrapped out of sight on Logbook and Account and stayed on Trade, so the bar's content changed
-// between tabs). The date and the purse are one block that never shrinks and never wraps: they end at the same x on every tab,
+// THE WEEK AND THE PURSE TAKE THEIR ROOM FIRST, THE NAME GETS THE REST, AND NOTHING IS CUT (2026-12-03, the review of this bar:
+// with the name first, the week wrapped out of sight on Logbook and Account and stayed on Trade, so the bar's content changed
+// between tabs). The week and the purse are one block that never shrinks and never wraps: they end at the same x on every tab,
 // whatever the screen is called.
-//   UNDER 640 PX (the bar is 52 px): the purse stands OVER the date ("27 Aug 1508 · 00:54"), so the block is as wide as the
+//   UNDER 640 PX (the bar is 52 px): the purse stands OVER the week ("5d 13h left"), so the block is as wide as the
 //     wider of the two and the name has all the rest, on up to two lines of 24 px. A name is never cut (the owner's rule):
 //     at 320 px with a nine-digit purse the world's longest harbour names stand whole (tests/nav.geometry.spec.ts).
-//   FROM 640 PX (the bar is 36 px): one line, the date and then the purse.
+//   FROM 640 PX (the bar is 36 px): one line, the week and then the purse.
 //
 // WHAT IS ONLY SOMETIMES TRUE GIVES WAY WHOLE (2026-11-14, owner row 318; kept): what is owed, a gift, the reputation stand
-// BETWEEN the name and the date, on ONE WRAPPING LINE written from the right. Whatever does not fit goes to a second line, and
-// the box is one line high, so it is not drawn: nothing is ever cut in half, and nothing here ever moves the date or the purse.
+// BETWEEN the name and the week, on ONE WRAPPING LINE written from the right. Whatever does not fit goes to a second line, and
+// the box is one line high, so it is not drawn: nothing is ever cut in half, and nothing here ever moves the week or the purse.
 // The first child of that line is a strut: it makes the line the bar's own height, so the rest are centred in the bar.
 //
 // THE DOCUMENT'S TITLE follows the route ("Trade · Byeharu Voyage"): it never changed before, so every tab of a browser, every
@@ -63,13 +66,14 @@ export function TopBar({ placeRef, quest, questInBar }: { placeRef: (el: HTMLEle
   )
 }
 
-/** The bar's first line: the place, the date, the purse, the search. */
+/** The bar's first line: the place, the week left, the purse, the search. */
 function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => void; quest: QuestLine | null }) {
   const t = useT()
   const locale = useLocale()
   const { pathname } = useLocation()
   const { nowMs } = useShellState()
-  const clockKnown = gameClockDays(nowMs) !== null
+  // THE ONE WEEK CLOCK: null until the week is served (a moving placeholder holds its room), and for a captain with no house
+  const weekLeft = useWeekLeft(nowMs)
   const ducats = useWorld((s) => s.ducats)
   // the search is for a house that has things to find (the register door draws none)
   const canFind = useWorld((s) => s.phase === 'ready' && s.fleets.length > 0)
@@ -106,7 +110,7 @@ function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => voi
         </h1>
       </div>
       {/* THE QUEST LINE, where the frame puts it here (ShellFrame, questPlace.ts): after the place, before what is only
-          sometimes true; it gives way (its words turn onto a second line) before the date and the purse, and the extras give way before it */}
+          sometimes true; it gives way (its words turn onto a second line) before the week and the purse, and the extras give way before it */}
       {quest && <QuestBar line={quest} inBar />}
       <div
         className="flex h-[var(--bar-row)] min-w-0 flex-1 flex-row-reverse flex-wrap content-start items-center gap-x-3 overflow-hidden"
@@ -130,18 +134,13 @@ function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => voi
           </span>
         )}
       </div>
-      {/* THE DATE AND THE PURSE: written date first (the order every reader and spec walks). Under 640 px the purse is drawn over
-          the date, both ending at the bar's right edge; from 640 px they are one line. */}
+      {/* THE WEEK AND THE PURSE: written week first (the order every reader and spec walks). Under 640 px the purse is drawn over
+          the week, both ending at the bar's right edge; from 640 px they are one line. */}
       <div className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-3" data-testid="top-bar-right">
-        {/* THE ONE CLOCK: the world's date and its hour, on one line. */}
-        <span className="flex shrink-0 items-baseline gap-1 text-t-caption whitespace-nowrap text-ink-muted" aria-label={t('shell.gameDate')} data-testid="bar-date">
-          {/* until the world's clock has landed, a moving placeholder as wide as a date (owner row 406, Leg 6: a wait is not a dash;
-              review 2026-12-06: the old calendar's date showed first, then jumped) */}
-          <span data-testid="game-date">{clockKnown ? formatGameToday(nowMs) : <Wait ch={10} label={wait} />}</span>
-          <span aria-hidden>·</span>
-          <span data-testid="game-clock" className="tabular-nums">
-            {clockKnown ? formatGameClock(nowMs) : <Wait ch={5} label={wait} />}
-          </span>
+        {/* THE ONE CLOCK: the week left, on one line. Until the week has landed, a moving placeholder as wide as it (owner row 406,
+            Leg 6: a wait is not a dash). */}
+        <span className="flex shrink-0 items-baseline text-t-caption whitespace-nowrap text-ink-muted" aria-label={t('shell.weekLeft')} data-testid="bar-week">
+          <span className="tabular-nums">{weekLeft !== null ? t('week.left', { t: weekLeft }) : <Wait ch={11} label={wait} />}</span>
         </span>
         {/* The purse. NOT hidden while the world opens: a moving placeholder holds the column, so the bar does not jump when the first read lands. */}
         <span data-testid="purse" className="shrink-0">
@@ -153,7 +152,7 @@ function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => voi
         </span>
       </div>
       {/* THE SEARCH (owner row 406, Leg 6): the bar's fourth thing, at its right end on every screen, phone and desk: one 44-px
-          button that opens the one search (Find.tsx). It never moves the date or the purse: they end where it starts. */}
+          button that opens the one search (Find.tsx). It never moves the week or the purse: they end where it starts. */}
       {canFind && (
         <button
           type="button"

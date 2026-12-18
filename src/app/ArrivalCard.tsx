@@ -22,7 +22,7 @@ import { arrivalLogbookOf } from '../live/logbookOf'
 import { saleOf, type Sale } from '../live/saleOf'
 import { ArrivalFound, ArrivalNewGood, ArrivalSetDone } from '../live/ArrivalLogbook'
 import { MasteryUpChip } from '../live/MasteryUp'
-import { HOME_TAB, tabWord } from './navTabs'
+import { TRADE_TAB, tabWord } from './navTabs'
 import { setArrivalShown } from './arrivalShown'
 import { useMapReady } from './mapReady'
 import { knownPortsOf, newHarbours } from './arrivalPorts'
@@ -347,7 +347,7 @@ export function ArrivalCard() {
         {repeat && <ArrivalRepeat key={repeat.id} trip={repeat.trip} onHold={setRepeatHeld} />}
         <div className="mt-3 flex gap-2">
           {/* never a press to the tab she is on: on Trade, Close is the one press */}
-          {!onTab(pathname, HOME_TAB) && (
+          {!onTab(pathname, TRADE_TAB) && (
             <Button
               variant="primary"
               size="sm"
@@ -355,10 +355,10 @@ export function ArrivalCard() {
               data-testid="arrival-next"
               onClick={() => {
                 setCard(null)
-                navigate(HOME_TAB)
+                navigate(TRADE_TAB)
               }}
             >
-              {tabWord(locale, HOME_TAB)}
+              {tabWord(locale, TRADE_TAB)}
             </Button>
           )}
           <Button variant="secondary" size="sm" className="flex-1" data-testid="arrival-close" onClick={() => setCard(null)}>

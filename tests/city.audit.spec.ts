@@ -59,7 +59,7 @@ async function frameBoxes(page: Page) {
       const r = el.getBoundingClientRect()
       return { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) }
     }
-    return { header: pick('city-header'), grid: pick('city-picture'), rail: pick('city-rail') }
+    return { header: pick('city-header'), grid: pick('city-picture'), rail: pick('app-nav') }
   })
 }
 
@@ -132,6 +132,7 @@ for (const size of SIZES) {
   // the frame's law (the rail, the six tiles, the split that never moves) went with the frame (2026-12-03, HQ is a place:
   // tests/hq.port.spec.ts holds that a door's press moves no door and opens its fold under the picture)
   test(`city audit @${size.width}: every building panel is a compact screen with no hall words, and its rows open pages`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('plates')  // the building plates and their panels are hidden at launch (UX plan 2026-12-15, slice B6)
     test.setTimeout(900_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
     await openCity(page, size)

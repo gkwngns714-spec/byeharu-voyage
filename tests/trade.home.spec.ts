@@ -2,19 +2,25 @@ import { test, expect } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { buyHere, findCarry, sailAndSell, toFace } from './deskMap.fixture'
+import { HOME_TAB } from '../src/app/navTabs'
+import { LAUNCH_HOME } from '../src/app/launchList'
 
-// S1 of the remaster (owner, 2026-11-11: "make it playable"): a new captain lands where the buy buttons are.
-// The root opens TRADE (the desk, route /command, `navTabs.HOME_TAB`), the bar's second cell is worded Trade,
+// THE ONE HOME IS HQ (UX plan 2026-12-15, slice B6: `navTabs.HOME_TAB` and `launchList.LAUNCH_HOME` are one address, /city). The root
+// opens HQ, the week; Trade and its buy buttons are one press away (the root opened Trade from 2026-11-11, S1, until then).
+// The bar's second cell is worded Trade,
 // and Stats lives in the Menu on a phone — still one tray away — and is its own cell on the wide rail, with You
 // (owner, 2026-11-14: "make you, stats on the left side like hq, trade etc."). It names navTabs.ts so CI's rule N selects it.
 for (const size of [PHONE, { width: 1280, height: 800 }]) {
-  test(`a fresh world lands on Trade with buy buttons, and Stats is one place away @${size.width}`, async ({ page, request, baseURL }) => {
+  test(`a fresh world lands on HQ, Trade and its buy buttons are one press away, and the Menu is the launch list's @${size.width}`, async ({ page, request, baseURL }) => {
     test.setTimeout(420_000)
     expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL}`).toBe(true)
     await page.setViewportSize(size)
     await page.goto('/')
-    await expect(page).toHaveURL(/\/command$/)
+    await expect(page).toHaveURL(/\/city$/)
     await ready(page)
+    await expect(page.getByTestId('hq-route-row').first(), 'HQ does not show her fleet').toBeVisible({ timeout: 120_000 })
+    // an address no route names opens the same home
+    expect(HOME_TAB).toBe(LAUNCH_HOME)
 
     const bar = page.getByTestId('nav-bar')
     await expect(bar.getByTestId('nav-label-/command')).toHaveText('Trade')
@@ -22,7 +28,9 @@ for (const size of [PHONE, { width: 1280, height: 800 }]) {
     const labels = (await bar.locator('[data-testid^="nav-label-"]').allInnerTexts()).map((s) => s.trim())
     // THE LAUNCH LIST (owner row 410, src/app/launchList.ts): the five screens and the Menu, on the phone's bar and the wide rail alike
     expect(labels).toEqual(['HQ', 'Trade', 'Cargo', 'Fleets', 'Map', 'Menu'])
-    await expect(page.locator('[data-testid="trade-good"][data-buy]').first(), 'no good to buy on the landing screen').toBeVisible({ timeout: 120_000 })
+    await bar.getByTestId('nav-cell-/command').click()
+    await expect(page).toHaveURL(/\/command$/)
+    await expect(page.locator('[data-testid="trade-good"][data-buy]').first(), 'no good to buy on Trade').toBeVisible({ timeout: 120_000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sideways scroll').toBe(true)
 
     // THE LAUNCH LIST's Menu (owner row 410): History and Account, with Log out under them; no hidden part is a tile

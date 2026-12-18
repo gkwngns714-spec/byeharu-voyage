@@ -307,6 +307,7 @@ for (const locale of LOCALES) {
       })
 
       test('the HQ Market draws the same card: rows level, no name cut', async ({ page }) => {
+        hiddenAtLaunch('plates')  // the HQ Market plate is hidden at launch (UX plan 2026-12-15, slice B6)
         test.setTimeout(480_000)
         await page.goto('city')
         await ready(page)

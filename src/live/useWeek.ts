@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { instantMs } from '../lib/format'
+import { formatRealShort, instantMs } from '../lib/format'
 import { worldPortPrices, worldWeekNews, worldWeekPrices, type NewsItem, type PortPrices, type WeekPrices } from '../lib/rpc'
 import { SESSION_MS } from '../store/resourceCache'
 import { useServedRead } from './useServedRead'
@@ -28,6 +28,16 @@ export function useWeek(): WeekPrices | null {
     question: company === null ? null : `${company}:${versions}`,
   })
   return view ?? null
+}
+
+/** THE ONE WEEK CLOCK (UX plan 2026-12-15, slice B7: "One clock"): the real time left to the week's turn, on the caller's clock
+ *  (the shell's `nowMs`, the server's time), in the one duration text ("5d 13h"). The top bar and HQ's "This week" paper both print
+ *  this, so they cannot disagree. Null until the week is served, and with no company. The week is served whether or not the
+ *  weekly prices are lit (0572): her Earned turns over on Monday either way. */
+export function useWeekLeft(nowMs: number): string | null {
+  const week = useWeek()
+  const next = instantMs(week?.next)
+  return next !== null ? formatRealShort(next - nowMs) : null
 }
 
 const NO_NEWS: readonly NewsItem[] = []
@@ -75,10 +85,7 @@ interface WeekPlans {
   plans: Record<string, SentPlan>
   /** The plan she sent before this one, for the week-end card (the last week's, once a new week's is sent). */
   before: Record<string, SentPlan>
-  /** The week whose end card she has closed (world.week_prices `week`): the card stands once a week. */
-  seen: string | null
   save: (p: SentPlan) => void
-  close: (week: string) => void
 }
 
 export const useWeekPlans = create<WeekPlans>()(
@@ -86,8 +93,6 @@ export const useWeekPlans = create<WeekPlans>()(
     (set) => ({
       plans: {},
       before: {},
-      seen: null,
-      close: (week) => set({ seen: week }),
       save: (p) =>
         set((s) => {
           const was = s.plans[p.fleet]

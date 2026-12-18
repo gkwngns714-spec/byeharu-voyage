@@ -442,8 +442,9 @@ for (const vp of [
       expectList(`${vp.name} · Forge`, await page.evaluate(inspectRows, '[data-testid^="forge-product-"]'), colours)
     }
 
-    // 5. THE CITY PAGE'S MARKET — wide only (see the header: the 390 two-region layout is another slice's)
-    if (vp.wide) {
+    // 5. THE CITY PAGE'S MARKET — wide only (see the header: the 390 two-region layout is another slice's); its plate is hidden at
+    // launch (src/app/launchList.ts `plates`, UX plan 2026-12-15, slice B6)
+    if (vp.wide && shown('plates')) {
       await page.goto('city')
       await ready(page)
       await page.getByTestId('city-building-market').click()

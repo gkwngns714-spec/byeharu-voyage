@@ -1,3 +1,4 @@
+import { shown } from '../src/app/launchList'
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
@@ -103,11 +104,14 @@ for (const size of SIZES) {
       await laws(page, '[data-testid="cargo-bring"]', 'the press and its answer')
       await page.screenshot({ path: `test-results/cargo-bring-home/sent-${size.width}.png`, fullPage: true })
 
-      // B2: on HQ her fleet's row names the job for what it is
-      await page.goto('city')
-      await ready(page)
-      const row = page.locator(`[data-testid="corp-worker"][data-worker="${fleet}"]`)
-      await expect(row.getByTestId('corp-worker-action')).toHaveText(/^Bring home/, { timeout: 120_000 })
+      // B2: on HQ her fleet's worker row names the job for what it is (the worker rows are hidden at launch: src/app/launchList.ts
+      // `hqBooks`, UX plan 2026-12-15, slice B6; Cargo's own line above is what says it)
+      if (shown('hqBooks')) {
+        await page.goto('city')
+        await ready(page)
+        const row = page.locator(`[data-testid="corp-worker"][data-worker="${fleet}"]`)
+        await expect(row.getByTestId('corp-worker-action')).toHaveText(/^Bring home/, { timeout: 120_000 })
+      }
     })
 
     test('lit: the Storage in her home city has no Bring home press, the one away from it has', async ({ page, request, baseURL }) => {

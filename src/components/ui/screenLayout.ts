@@ -225,6 +225,10 @@ export function chromeAsideSideTrayClass(): string {
   return 'lg:right-[calc(var(--page-side)+1rem)] lg:[body:has([data-testid=map-ship-panel])_&]:right-[calc(2*var(--page-side)+2rem)]'
 }
 
+/** WHERE A TOAST STANDS: UNDER THE TOP BAR, never over it (UX plan 2026-12-15, slice B7: toasts stood over the purse and the clock).
+ *  The bar's whole height, its quest line included (`--bar-h`), and a small gap. One spelling for every toast and for While away. */
+export const UNDER_BAR_CLASS = 'top-[calc(var(--bar-h)+0.5rem)]'
+
 /** THE TOP BAR'S FACE (2026-12-03): the night, a brass hairline under it, the bar's own height. One shape on every tab (app/TopBar.tsx). */
 export const TOP_BAR_CLASS = 'flex h-[var(--bar-h)] shrink-0 flex-col border-b border-hairline bg-night'
 /** Its first line: the place, the date, the purse, the search. */

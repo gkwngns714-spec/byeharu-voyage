@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ICON_BUTTON_CLASS, Icon } from '../components/ui'
+import { ICON_BUTTON_CLASS, Icon, UNDER_BAR_CLASS } from '../components/ui'
 import { BUILD_ID, newestBuildId } from '../lib/version'
 import { useT } from '../lib/i18n'
 
@@ -90,7 +90,7 @@ export function NewVersionToast() {
       role="status"
       data-testid="new-version"
       data-build={newer}
-      className="fixed right-3 top-10 z-60 flex max-w-[calc(100%-1.5rem)] items-center overflow-hidden rounded-tile bg-surface/70 shadow-float backdrop-blur-lg"
+      className={`fixed right-3 ${UNDER_BAR_CLASS} z-60 flex max-w-[calc(100%-1.5rem)] items-center overflow-hidden rounded-tile bg-surface/70 shadow-float backdrop-blur-lg`}
     >
       <button
         type="button"

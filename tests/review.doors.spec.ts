@@ -58,6 +58,7 @@ test.describe('the review doors at 1440 x 900', () => {
   })
 
   test('HQ cities: in Porto, where her fleet lies, she opens her second HQ', async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('hqBooks')  // the HQ cities switch is hidden at launch (UX plan 2026-12-15, slice B6)
     test.setTimeout(480_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await doorsWorld())
