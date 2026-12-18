@@ -93,7 +93,7 @@ for (const glass of [
     expect(await page.locator('main').count(), 'HQ draws a second <main>').toBe(1)
     await expect(page.locator('[data-world="ready"]')).toHaveCount(1)
     const barFoot = await page.getByTestId('top-bar').evaluate((e) => e.getBoundingClientRect().bottom)
-    for (const id of ['away-card', 'job-line', 'trade-toast', 'reward-strip']) {
+    for (const id of ['away-card', 'job-line', 'trade-toast']) {
       // only what is on the glass now (a locator's box waits for one that is not)
       const tops = await page.getByTestId(id).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.top))
       for (const top of tops) expect(top, `${id} stands over the top bar`).toBeGreaterThanOrEqual(barFoot - 0.5)

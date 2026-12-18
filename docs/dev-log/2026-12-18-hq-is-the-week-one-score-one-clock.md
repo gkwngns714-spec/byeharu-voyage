@@ -46,9 +46,9 @@ picture: only the plates on the picture are hidden, so no press elsewhere went d
 - **Toasts stand under the top bar.** One spelling, `UNDER_BAR_CLASS` (`components/ui/screenLayout.ts`: the bar's whole height, its
   quest line included, plus a gap), for While away, the job line, the trade toast and the new-version toast. They stood at 40 px, over
   the purse and the clock on a phone (the bar is 52 px, 96 with the quest line) and at 12 px on a wide screen. This is the second
-  defect B4's builder saw (the folded While-away line over the top bar's date at 390). The reward strip (a level, a mastery) stands
-  directly under the bar, no longer over it.
-- **Trade's "New prices in ..."** is B5's (`PricesClock.tsx` is deleted on its branch).
+  defect B4's builder saw (the folded While-away line over the top bar's date at 390). The reward strip (a level, a mastery, the
+  starter coins) is left as it is: it is one line of the top bar by its own design (2026-12-14, `tests/arrival.reward.spec.ts`).
+- **Trade's "New prices in ..."** went with B5 (#1014).
 
 ## Earned is profit: a server change, by itself
 `world.week_prices` serves a fleet's Earned as her ledger's coin in less coin out (0572), so a cargo bought and not yet sold reads as a
