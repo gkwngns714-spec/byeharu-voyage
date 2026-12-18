@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { SECOND_FLEET_SQL } from './twoFleets.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -47,6 +48,7 @@ for (const size of SIZES) {
     test.use({ viewport: size })
 
     test('Assign: its foot covers nothing, the job is said, her row is the view; her sheet and Change', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('jobs') // Assign and her worker sheet are a standing job's doors: hidden at launch (UX plan 2026-12-15, slice B4)
       test.setTimeout(900_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
