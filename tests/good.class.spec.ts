@@ -38,6 +38,7 @@ import { DICT } from '../src/lib/i18n'
 import { koreanDescribe } from './korean.paused'
 import { hiddenAtLaunch } from './launchList.fixture'
 import { shown } from '../src/app/launchList'
+import { openHqPlace } from './desk.fixture'
 
 const PHONE = { width: 390, height: 844 }
 const WIDE = { width: 1280, height: 800 }
@@ -394,15 +395,14 @@ for (const vp of [
     const colours = new Map<number, Set<string>>()
 
     // (the desk's Buy ledger and its Request board, TradeRow lists on the Office's City face, went with the Office: 2026-12-05)
-    // 1b. THE TRADE FACE — the one a player lands on: a good pressed opens its bill (2026-12-03, the port renewal: Bill.tsx, the one
-    // trade surface), which says it too — on its face or under its More
+    // 1b. THE TRADE SHEET a Buy on HQ's Market opens (Bill.tsx) says it too, on its face or under its More. (Trade's own good tray is the
+    // count and Prices: UX plan 2026-12-15 slice B5, "Details dump" goes.)
     await page.goto('command')
     await ready(page)
-    const good = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
-    await expect(good, 'the Trade face has no good to buy').toBeVisible({ timeout: 60_000 })
-    if ((await good.getAttribute('data-on')) === null) await good.click()
+    await openHqPlace(page, 'market')
+    await page.locator('[data-testid="trade-buy"]:enabled').first().click()
     const detail = page.getByTestId('good-detail')
-    await expect(detail).toBeVisible()
+    await expect(detail).toBeVisible({ timeout: 60_000 })
     if ((await detail.locator('[data-good-class-mark]').count()) === 0) await detail.getByTestId('bill-more').click()
     const said = detail.locator('[data-good-class-mark]')
     await expect(said, "the trade panel names the good's class").toHaveCount(1)

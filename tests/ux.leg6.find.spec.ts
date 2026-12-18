@@ -4,6 +4,7 @@ import { serveHqLit } from './hqLit.fixture'
 import { SECOND_FLEET, SECOND_FLEET_SQL } from './twoFleets.fixture'
 import { findIn, findRank, foldName } from '../src/app/findModel'
 import { shown } from '../src/app/launchList'
+import { openGood } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // OWNER ROW 406, LEG 6 "FIND, SORT, REMEMBER" (docs/design/ux-convenience-2026-12-07/PLAN.md)
@@ -13,11 +14,11 @@ import { shown } from '../src/app/launchList'
 //   S1  ONE SEARCH, FROM THE BAR: the bar's button opens it on any screen; cities, goods and fleets answer in one box; nothing
 //       scrolls sideways, no text under 13 px, every name whole.
 //   S2  A RESULT LANDS ON THE THING: a city on the Map; a fleet on her page in Fleets (and Back closes it, the tab stays); a good
-//       the market sells on its bill in Trade; a good it does not sell on its Prices (Stats > Markets, its tray open).
+//       the market sells on its tray in Trade; a good it does not sell on its Prices (Stats > Markets, its tray open).
 //   O1  SORT CHIPS on Trade's goods and Stats > Markets: they wrap, the lit one is the order, and the order is hers. (Fleets and Cargo have none: B8.)
 //   R1  REMEMBERED ACROSS A RELOAD: each sort, the fleet in hand (in a tab with no selection of its own), a tab's scroll.
 //   K1  THE KEYS: 1 to 6 are the nav's cells, `/` opens the search (and is only a letter inside a box), Escape closes the thing
-//       opened last, Enter presses the bill's one button.
+//       opened last, Enter presses the bill line's one button.
 //   W1  A WAIT MOVES AND STANDS STILL UNDER REDUCED MOTION.
 // Nothing here compares a price with a number: only words, boxes, order, and a figure with its neighbour.
 
@@ -150,7 +151,7 @@ for (const size of SIZES) {
       // she is the fleet in hand now
       expect(await page.evaluate(() => localStorage.getItem('byeharu-voyage.fleet.v1'))).toBe(fleetId)
 
-      // S2 a good the market sells: Trade, its bill (the first fleet is the one that lies where the board was read)
+      // S2 a good the market sells: Trade, its tray (the first fleet is the one that lies where the board was read)
       await page.getByTestId('nav-bar').getByTestId('nav-cell-/command').click()
       await expect(board.locator(BUYABLE).first()).toBeVisible({ timeout: 120_000 })
       await page.getByTestId('nav-bar').getByTestId('nav-cell-/fleets').click()
@@ -161,7 +162,7 @@ for (const size of SIZES) {
       await expect(good).toContainText('Trade')
       await good.click()
       await expect(page).toHaveURL(/\/command$/)
-      await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', sold.code, { timeout: 120_000 })
+      await expect(page.getByTestId('good-tray')).toHaveAttribute('data-good', sold.code, { timeout: 120_000 })
       await page.screenshot({ path: `${SHOTS}/search-good-lands-trade-${tag}.png` })
 
       // S2 a good it does not sell: its Prices, on Stats > Markets (while the launch list shows Stats: src/app/launchList.ts, owner row 410)
@@ -208,20 +209,23 @@ for (const size of SIZES) {
             return won ? Number((won.textContent ?? '').replace(/[^0-9.]/g, '')) : null
           }),
         )
+      // the sort chips left Trade with the answers (UX plan s.7 Trade: "Sort chips" goes): hidden, there is the one order, the cheap first
       const sort = page.getByTestId('trade-sort')
+      const sorts = shown('answers')
+      const cheapFirst = async () => { const p = (await shares()).filter((v) => !Number.isNaN(v)); return p.length > 2 && p.every((v, i) => i === 0 || p[i - 1] <= v) }
+      await expect.poll(cheapFirst, { timeout: 30_000 }).toBe(true)
+      if (!sorts) await expect(sort).toHaveCount(0)
+      if (sorts) {
       await expect(sort).toHaveAttribute('data-sort', 'cheap')
-      // the Profit chip is an answer, hidden at launch (UX plan s.6 and s.7: sort chips go): the sorts left are Cheap and Name
-      if (shown('answers')) await expect(sort.getByTestId('sort-pay')).toHaveText('Profit')
-      else await expect(sort.getByTestId('sort-pay')).toHaveCount(0)
+      await expect(sort.getByTestId('sort-pay')).toHaveText('Profit')
       await expect(sort.getByTestId('sort-cheap')).toHaveText('Cheap')
       await chipsWrap(page, 'trade-sort')
-      await expect.poll(async () => { const p = (await shares()).filter((v) => !Number.isNaN(v)); return p.every((v, i) => i === 0 || p[i - 1] <= v) }, { timeout: 30_000 }).toBe(true)
       await sort.getByTestId('sort-name').click()
       await expect(sort.getByTestId('sort-name')).toHaveAttribute('aria-pressed', 'true')
       await expect.poll(async () => JSON.stringify(await names()) === JSON.stringify(sorted(await names())), { timeout: 30_000 }).toBe(true)
       expect((await names()).length).toBeGreaterThan(2)
-      if (shown('answers')) await sort.getByTestId('sort-pay').click()
-      if (shown('answers')) await expect
+      await sort.getByTestId('sort-pay').click()
+      await expect
         .poll(
           async () => {
             const p = await profits()
@@ -233,6 +237,7 @@ for (const size of SIZES) {
         )
         .toBe(true)
       await page.screenshot({ path: `${SHOTS}/sort-trade-${tag}.png` })
+      }
       expect(await noSideways(page)).toBe(true)
 
       // THE FLEET IN HAND: the second fleet chosen here
@@ -248,7 +253,7 @@ for (const size of SIZES) {
       await page.reload()
       await ready(page)
       await expect(page.getByTestId('fleet-head').first()).toHaveAttribute('data-fleet', secondId!, { timeout: 120_000 })
-      await expect(page.getByTestId('trade-sort')).toHaveAttribute('data-sort', shown('answers') ? 'pay' : 'name', { timeout: 120_000 })
+      if (sorts) await expect(page.getByTestId('trade-sort')).toHaveAttribute('data-sort', 'pay', { timeout: 120_000 })
 
       // FLEETS: no sort chips (UX plan B8: the lists are short; the fleets stand in the order the server serves them)
       await page.getByTestId('nav-bar').getByTestId('nav-cell-/fleets').click()
@@ -365,23 +370,21 @@ for (const size of SIZES) {
       await expect(page.getByTestId('find')).toHaveCount(0)
       await expect(page).toHaveURL(/\/command$/)
 
-      // Enter confirms the bill: a count typed, Enter tidies it, Enter again buys
-      const good = page.getByTestId('desk-trade').locator(BUYABLE).first()
-      await good.evaluate((e) => e.scrollIntoView({ block: 'start' }))
-      if ((await good.getAttribute('data-on')) === null) await good.click()
-      const bill = page.getByTestId('good-detail')
-      await expect(bill).toBeVisible({ timeout: 60_000 })
-      await expect(page.getByTestId('trade-act')).toBeEnabled({ timeout: 60_000 })
-      const figure = bill.getByTestId('stepper-figure')
+      // Enter confirms the bill line: a count typed in a good's tray, Enter tidies it, Enter again buys. (Until B5 this pressed the trip's
+      // own button, Buy & sell, at the best sale's count.)
+      const code = (await page.getByTestId('desk-trade').locator(BUYABLE).first().getAttribute('data-good'))!
+      const tray = await openGood(page.getByTestId('desk-trade'), code, 'buy')
+      const figure = tray.getByTestId('stepper-figure')
+      await expect(figure).toBeVisible({ timeout: 60_000 })
       await figure.click()
       await figure.fill('3')
       await figure.press('Enter')
       await expect(figure).not.toBeFocused()
-      await page.waitForTimeout(2500)
-      await expect(page.getByTestId('trade-act')).toBeEnabled({ timeout: 60_000 })
+      await expect(page.locator(`[data-testid="basket-add"][data-good="${code}"]`)).toHaveAttribute('data-qty', '3')
+      await expect(page.getByTestId('basket-go')).toBeEnabled({ timeout: 60_000 })
       await page.screenshot({ path: `${SHOTS}/keys-bill-before-enter-${tag}.png` })
       await page.keyboard.press('Enter')
-      await expect(page.getByTestId('trade-toast')).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 3 /, { timeout: 60_000 })
       await page.screenshot({ path: `${SHOTS}/keys-enter-confirmed-${tag}.png` })
     })
   })

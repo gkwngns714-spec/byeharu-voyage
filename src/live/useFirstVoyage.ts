@@ -2,9 +2,9 @@ import { worldFirstVoyages, type FirstVoyages } from '../lib/rpc'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
 
-/** THE CHAIN'S READ: the ONE read behind the line AND behind the Trade desk's choice of which strip stands
- *  (buysell/TradeStrips.tsx). The same cached served read, so two callers cost one ask.
- *  `ask` false (the line is hidden at launch): not asked. */
+/** THE CHAIN'S READ: the ONE read behind the pay (app/useStarterPay.ts), the line AND the Trade desk's choice of which strip stands
+ *  (buysell/TradeStrips.tsx). The same cached served read, so the callers cost one ask.
+ *  `ask` false: not asked. */
 export function useFirstVoyage(ask = true): FirstVoyages | null {
   const purse = useWorld((s) => s.ducats)
   // asked again when her purse moves: every step's progress comes with a coin moving (and a paid step moves it too)

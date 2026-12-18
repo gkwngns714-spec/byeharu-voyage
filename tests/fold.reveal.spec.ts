@@ -162,6 +162,7 @@ test('HQ at 1440×731: Invest pressed at the glass foot opens onto the glass; at
 })
 
 test('Trade at 390×844: Orders pressed over the tab bar opens onto the glass', async ({ page }) => {
+  hiddenAtLaunch('jobs')  // Trade's whole More fold is hidden at launch (UX plan s.7 Trade)
   test.setTimeout(600_000)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('command')
@@ -169,9 +170,6 @@ test('Trade at 390×844: Orders pressed over the tab bar opens onto the glass', 
   const orders = page.getByTestId('command-queue')
   await expect(orders).toBeVisible({ timeout: 120_000 })
   await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
-  // the page at rest first: docked, a phone opens the city's best good once its market and sales land (Trade.tsx); measured before that,
-  // the bill opening above Orders moved it (CI 2026-12-06: 1824 -> 1708 with no scroll)
-  await expect(page.getByTestId('good-detail')).toBeVisible({ timeout: 120_000 })
   await law(page, 'trade-orders-390', orders, page.getByTestId('command-queue-page'), async () => {
     await orders.click()
   })

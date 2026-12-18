@@ -5,6 +5,10 @@ import { KO_PORTS } from '../src/lib/i18n/names/ports'
 import { ready } from './appReady.fixture'
 import { LOCALES } from './korean.paused'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { closeGood, openGood, toFace, typeCount } from './deskMap.fixture'
+import { SEEN_PRICES_SQL, closePrices } from './seenPrices.fixture'
+import { SECOND_FLEET_SQL } from './twoFleets.fixture'
+import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE'S LAYOUT, MEASURED (2026-11-11, the trade-layout slice; docs/dev-log/2026-11-11-trade-layout.md)
@@ -24,11 +28,12 @@ import { hiddenAtLaunch } from './launchList.fixture'
 //       with (data/ports.json): each name is put in the chips' own labels, a batch at a time, and each word of it must stand on one
 //       line, inside its chip, with no ellipsis. A name may turn at a space or after its own hyphen ("Saint-" / "Louis").
 //   (2) THE CHIPS WRAP: no chip stands past the row's edges, and the row never scrolls sideways.
-//   (3) IN A ROW OF CRATES (the desk) every crate is one height and their best sales stand level; on a phone every good is one row of
+//   (3) IN A LINE OF GOODS (the desk, two to a line) every row is one height and their best sales stand level; on a phone every good is one row of
 //       the page's width; no part of a good stands past its own edge.
 //   (4) NOTHING SCROLLS SIDEWAYS: not the page, not the chips.
-//   (5) ON THE WIDE DESK the left column carries the chips, the route and the orders; the centre the goods and her hold (Sell); the
-//       right the bill.
+//   (5) ON THE WIDE DESK the goods stand at the left (chips, faces, the bill line, the rows), the place (picture, her fleet) at the right.
+//   (8) B5 (UX plan 2026-12-15, slice B5): at 390×844 the first good's top is under 420 px; one brass press is in view; the page is as
+//       long before and after every press, and what stands over the goods does not move.
 //   (6) NO BEST SALE'S CITY IS CUT ON A GOOD (the owner's rule: a name is never cut with "…"). Measured on the goods' own best-sale
 //       lines, as they stand and with every seeded port name put in them, at 390, 1,280 and 1,920.
 //   (7) THE HQ MARKET DRAWS ITS CARD (live/TradeCard.tsx, the HQ builder's): its rows are one height with prices and buttons level, and
@@ -107,7 +112,7 @@ const READ_GOODS = () =>
     }).length
     const sale = c.querySelector('[data-testid="trade-good-sale"]')?.getBoundingClientRect()
     // THE GOOD'S LINE: the good and, beside it where she lies, its Add press (owner row 406, Leg 1: Buy is a basket); the line is the page's
-    const line = Math.round((c.parentElement ?? c).getBoundingClientRect().width)
+    const line = Math.round((c.closest('[data-good-line]') ?? c).getBoundingClientRect().width)
     return { good: c.getAttribute('data-good') ?? '', top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), line, height: Math.round(r.height), sale: sale ? Math.round(sale.bottom) : null, past }
   })
 
@@ -255,15 +260,15 @@ for (const locale of LOCALES) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${where}: the page scrolls sideways`).toBe(true)
 
         if (!phone) {
-          // (5) the wide desk: where and what she has on the left, the goods and her hold in the centre, the bill on the right
-          const left = page.getByTestId('desk-pane-list')
-          await expect(left.getByTestId('city-chips')).toBeVisible()
-          await expect(left.getByTestId('command-queue'), 'the orders are not in the left column').toBeVisible()
-          const centre = page.getByTestId('trade-board')
-          await expect(centre.getByTestId('trade-good').first()).toBeVisible()
-          await expect(centre.getByTestId('trade-face'), 'the two faces (Buy, and Sell: her hold) are not with the goods').toBeVisible()
-          await expect(centre.getByTestId('city-chip')).toHaveCount(0)
-          await expect(page.getByTestId('desk-pane-ticket').getByTestId('good-detail')).toBeVisible({ timeout: 60_000 })
+          // (5) the wide desk: the goods and their presses at the left, the place at the right
+          const goodsSide = page.getByTestId('trade-board')
+          await expect(goodsSide.getByTestId('city-chips')).toBeVisible()
+          await expect(goodsSide.getByTestId('trade-face')).toBeVisible()
+          const place = page.getByTestId('desk-pane-list')
+          await expect(place.getByTestId('trade-scene')).toBeVisible()
+          await expect(place.getByTestId('fleet-head')).toBeVisible()
+          const [g, pl] = [(await goodsSide.boundingBox())!, (await place.boundingBox())!]
+          expect(g.x + g.width, `${where}: the goods and the place overlap`).toBeLessThanOrEqual(pl.x + 1)
 
           // (3) at 1,920 too, where more crates stand in a row
           await page.setViewportSize({ width: 1920, height: 1080 })
@@ -326,4 +331,109 @@ for (const locale of LOCALES) {
       })
     })
   }
+}
+
+// ── (8) SLICE B5's OWN LAWS ──────────────────────────────────────────────────────────────────
+
+/** The page's length, and where the parts over the goods and the first good stand. */
+const FRAME = () => {
+  const top = (id: string) => {
+    const r = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect()
+    return r ? `${Math.round(r.top)}+${Math.round(r.height)}` : null
+  }
+  return { page: document.querySelector('[data-testid="desk-trade"]')!.scrollHeight, chips: top('city-chips'), faces: top('trade-face'), bill: top('basket') ?? top('sell-bill'), first: top('trade-good') ?? top('sell-line') }
+}
+/** The brass presses a player sees: on the glass, with nothing over their middle. */
+const BRASS = () =>
+  [...document.querySelectorAll('.bv-brass-face')].flatMap((e) => {
+    const r = e.getBoundingClientRect()
+    const hit = r.width > 0 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+    return hit && e.contains(hit) ? [(e.textContent ?? '').trim()] : []
+  })
+
+for (const glass of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+] as const) {
+  const phone = glass.width < 1024
+  test.describe(`B5: one row, one bill line, one press at ${glass.width}×${glass.height}`, () => {
+    test.use({ locale: 'en-US', viewport: glass })
+
+    test('the first good is high on the glass, one brass press is in view, and no press changes the length of the page', async ({ page }) => {
+      await serveWorldImage(page, await patchedWorldImage('two-fleets-prices', async (pg) => void (await pg.exec(SECOND_FLEET_SQL + SEEN_PRICES_SQL))))
+      await openTrade(page)
+      const face = page.getByTestId('desk-trade')
+      const goods = face.locator('[data-testid="trade-good"][data-buy]')
+      const tray = page.getByTestId('good-tray')
+      await page.waitForTimeout(500)
+      const rest = await page.evaluate(FRAME)
+      if (phone) expect(Number(rest.first!.split('+')[0]), "the first good's top").toBeLessThan(420)
+      expect(await page.evaluate(BRASS)).toEqual(['Buy'])
+      const same = async (what: string) => {
+        await page.waitForTimeout(450)
+        expect(await page.evaluate(FRAME), `${what} moved the page`).toEqual(rest)
+        expect((await page.evaluate(BRASS)).length, `${what}: more than one brass press is in view`).toBeLessThanOrEqual(1)
+      }
+
+      // BUY: Add, Add again (out), a second good, its tray, its count, its Prices
+      const adds = face.getByTestId('basket-add')
+      await adds.nth(0).click()
+      await same('Add')
+      await expect(adds.nth(0)).toHaveText(/^×\d/, { timeout: 60_000 })
+      await same('the first count')
+      await adds.nth(0).click()
+      await same('Add pressed again')
+      await adds.nth(1).click()
+      await expect(page.getByTestId('basket-go')).toBeEnabled({ timeout: 60_000 })
+      await same('a bill answered')
+      const code = (await goods.nth(1).getAttribute('data-good'))!
+      await openGood(face, code)
+      await same("a good's tray")
+      await typeCount(page, 1)
+      await expect(page.getByTestId('basket-go')).toBeEnabled({ timeout: 60_000 })
+      await same('a count typed')
+      await tray.getByTestId('good-tray-prices').click()
+      await expect(page.getByTestId('prices-panel')).toBeVisible()
+      await same('Prices')
+      await closePrices(page)
+      await closeGood(page)
+      await same('the tray closed')
+      // her fleets open over the page
+      await page.getByTestId('fleet-head').click()
+      await expect(page.getByTestId('fleet-strip')).toBeVisible()
+      await same('her fleets')
+      await page.getByTestId('fleet-head').click()
+      await expect(page.getByTestId('fleet-strip')).toHaveCount(0)
+      // the purchase
+      await page.getByTestId('basket-go').click()
+      await expect(page.getByTestId('trade-toast')).toContainText(/^Bought 1 /, { timeout: 60_000 })
+      await same('Buy')
+
+      // SELL: the same frame over the hold; the tick, the tray and its count
+      await toFace(face, 'sell')
+      await expect(page.getByTestId('sell-go')).toBeEnabled({ timeout: 60_000 })
+      const hold = await page.evaluate(FRAME)
+      expect({ chips: hold.chips, faces: hold.faces, bill: hold.bill }, 'Sell moved what stands over the goods').toEqual({ chips: rest.chips, faces: rest.faces, bill: rest.bill })
+      expect(await page.evaluate(BRASS)).toEqual(['Sell all'])
+      await page.getByTestId('sell-tick').click()
+      await page.waitForTimeout(450)
+      expect(await page.evaluate(FRAME), 'a tick moved the page').toEqual(hold)
+      await page.getByTestId('sell-tick').click()
+      await openGood(face, code)
+      await page.waitForTimeout(450)
+      expect(await page.evaluate(FRAME), "a carried good's tray moved the page").toEqual(hold)
+      await closeGood(page)
+
+      // ANOTHER CITY: its prices are to read. No Add, no brass press, the bill line says so at the same height
+      await toFace(face, 'buy')
+      await page.getByTestId('city-chip').nth(1).click()
+      await expect(page.getByTestId('trade-board')).toHaveAttribute('data-docked', 'false')
+      await expect(page.getByTestId('trade-prices-only')).toHaveText('Prices only')
+      await expect(goods.first()).toBeVisible({ timeout: 60_000 })
+      await expect(face.getByTestId('basket-add')).toHaveCount(0)
+      expect(await page.evaluate(BRASS)).toEqual([])
+      const away = (await page.getByTestId('trade-no-bill').boundingBox())!
+      expect(`${Math.round(away.y)}+${Math.round(away.height)}`, 'the bill line changed its box at another city').toBe(rest.bill)
+    })
+  })
 }

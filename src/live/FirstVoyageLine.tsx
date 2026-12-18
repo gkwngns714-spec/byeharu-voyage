@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Clip, Icon, useWide } from '../components/ui'
 import { openSend } from './openSend'
@@ -13,8 +12,7 @@ import { portNameOf, useWorld } from './worldStore'
 // FIRST VOYAGES — the starter chain's one line on the Trade desk, under the goal card (0476; roadmap 2026-11-23 slice 8).
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // The server owns the chain (world.first_voyages): which step she is on, her figure for it, what it pays, and on the deliver step the
-// hold job to take. Reading it pays a step met (once, server-side); so it is asked when her purse moves (a sale, a delivery, a hire, an
-// order), and the shell's purse is read again when a step was paid. Dark (first_voyages_enabled off), an old company or the chain done:
+// hold job to take. Reading it pays a step met (once, server-side): the shell asks it and says what was paid (app/useStarterPay.ts). Dark (first_voyages_enabled off), an old company or the chain done:
 // the read says so and this line is not drawn at all — the desk is exactly as before.
 //
 // THE PRESS IS THE STEP'S "GO" (slice 3: a job is one press). Deliver: the trip is planned as the request board's "Buy at Bristol" plans
@@ -32,21 +30,6 @@ export function FirstVoyageLine() {
   const portByCode = useWorld((s) => s.portByCode)
   const goodByCode = useWorld((s) => s.goodByCode)
   const v = useFirstVoyage()
-
-  // a step just paid: the shell's purse read again, and "Done +2,000" shown for a few seconds over the next step
-  const [paid, setPaid] = useState<number | null>(null)
-  const seen = useRef<string | null>(null)
-  useEffect(() => {
-    const just = v?.just ?? []
-    if (just.length === 0) return
-    const key = just.map((j) => j.step).join(',')
-    if (seen.current === key) return
-    seen.current = key
-    setPaid(just.reduce((a, j) => a + j.ducats, 0))
-    void useWorld.getState().refresh()
-    const timer = window.setTimeout(() => setPaid(null), 8000)
-    return () => window.clearTimeout(timer)
-  }, [v])
 
   if (!firstVoyageShown(v) || !v.code || v.step == null || v.of == null) return null
 
@@ -94,7 +77,7 @@ export function FirstVoyageLine() {
   const body = (
     <>
       <span className="shrink-0 text-ink-faint" data-testid="first-voyage-step">
-        {paid !== null ? t('trade.fvPaid', { ducats: formatInt(paid) }) : t('trade.fvStep', { n: v.step, of: v.of })}
+        {t('trade.fvStep', { n: v.step, of: v.of })}
       </span>
       <span className="min-w-0 flex-1 text-ink">
         <Clip>{from ? `${words} · ${from}` : words}</Clip>

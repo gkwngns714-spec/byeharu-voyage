@@ -1,14 +1,14 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
+import { closeGood } from './deskMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE TRADE DESK, MEASURED (docs/COMMAND_DESK.md §5.5–5.7, slice D3; redrawn 2026-12-03 for the port renewal, b-port.md) — at the
 // phone (390×844) and the desktop (1440×900), on a local build:
-//   · a good (a row on a phone, a crate on the desk) stands taller than the old 52-px row, and every control on the glass clears 44 px;
+//   · a good stands taller than 52 px, and every control on the glass clears 44 px;
 //   · the page never scrolls sideways;
-//   · A PRESS SELECTS (the owner's law): on a phone a good pressed unfolds IN PLACE into its bill — no good at or above the one pressed
-//     moves — and pressed again it folds, every good back where it was; on the desk the bill in the third column names the good
-//     pressed and no crate moves (the bill is always there: a crate pressed again keeps it);
+//   · A PRESS SELECTS (the owner's law; UX plan 2026-12-15, slice B5): a good pressed opens its tray over the page and no good moves; pressed
+//     again (or closed, on a phone, where the tray may stand over it) every good is where it was;
 //   · the same with a tall good planted (a good's height is the data's: a long city on its sale runs a second line).
 // Prices are the local world's; nothing here asserts a figure — only geometry. The phone's full laws: tests/trade.port.spec.ts.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -29,47 +29,25 @@ async function openDesk(page: Page, request: Parameters<typeof reachable>[0], ba
   await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 120_000 })
 }
 
-/** A phone opens on the best good unfolded: fold it, so the press below starts from the goods alone. */
-async function foldAll(page: Page) {
-  const open = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-on]')
-  if ((await open.count()) > 0 && (await open.first().getAttribute('aria-expanded')) !== null) {
-    await open.first().click()
-    await expect(page.getByTestId('good-detail')).toHaveCount(0)
-  }
-}
-
-/** A press on the third good: on a phone it unfolds under it (the goods at and above it keep their place), pressed again it folds (every
- *  good back); on the desk the bill names it and no crate moves. */
-async function pressHolds(page: Page, phone: boolean) {
+/** The third good pressed: its tray names it and no good moves; gone again, every good is where it was. */
+async function pressHolds(page: Page) {
   await page.evaluate(() => {
     ;(document.querySelector('[data-testid="desk-trade"]') as HTMLElement).scrollTop = 0
   })
-  if (phone) await foldAll(page)
-  // ON A PHONE THE GOODS ARE BROUGHT TO THE HEAD OF THE GLASS FIRST (owner row 406, Leg 1: the basket's head stands over them, so the
-  // third good stood at the glass's foot, and a good opened out of sight is brought onto the glass by law, foldPlace.ts `revealOpened`).
-  // The law here is the press's own: opened where she can see it, nothing at or above it moves.
-  if (phone) {
-    await page.getByTestId('trade-goods').evaluate((e) => e.scrollIntoView({ block: 'start' }))
-  }
   await page.waitForTimeout(800)
   const sel = '[data-testid="desk-trade"] [data-testid="trade-good"]'
-  const before = await tops(page, sel)
   const target = page.locator(sel).nth(2)
-  const code = (await target.getAttribute('data-good'))!
-  await target.click()
-  await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', code, { timeout: 60_000 })
+  // brought onto the glass first: the driver's own scroll is not the press's
+  await target.evaluate((e) => e.scrollIntoView({ block: 'center' }))
   await page.waitForTimeout(300)
-  const after = await tops(page, sel)
-  if (phone) expect(after.slice(0, 3), 'opening a good moved a good at or above it').toEqual(before.slice(0, 3))
-  else expect(after, 'pressing a crate moved the crates').toEqual(before)
-  // the bill stands whole: its one press (a trip), or, for a good bought only through the basket, its details (owner row 408)
-  await expect(page.getByTestId('trade-act').or(page.getByTestId('bill-more-fold')).first()).toBeVisible({ timeout: 30_000 })
-  // pressed again: a phone's good folds and every good is back; the desk's bill stays
+  const before = await tops(page, sel)
   await target.click()
-  if (phone) await expect(page.getByTestId('good-detail')).toHaveCount(0)
-  else await expect(page.getByTestId('good-detail')).toHaveAttribute('data-good', code)
+  await expect(page.getByTestId('good-tray')).toHaveAttribute('data-good', (await target.getAttribute('data-good'))!, { timeout: 60_000 })
+  await page.waitForTimeout(400)
+  expect(await tops(page, sel), 'a press moved the goods').toEqual(before)
+  await closeGood(page)
   await page.waitForTimeout(300)
-  expect(await tops(page, sel), 'pressing it again moved the goods').toEqual(before)
+  expect(await tops(page, sel), 'the tray closed moved the goods').toEqual(before)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 }
 
@@ -104,17 +82,17 @@ for (const size of SIZES) {
       expect(m.scrollW).toBeLessThanOrEqual(m.clientW)
     })
 
-    test('a press opens the good in its own place; the goods above it do not move', async ({ page, request, baseURL }) => {
+    test("a press opens the good's tray; no good moves", async ({ page, request, baseURL }) => {
       await openDesk(page, request, baseURL)
-      await pressHolds(page, size.width < 1024)
+      await pressHolds(page)
     })
 
     // A GOOD'S HEIGHT IS THE DATA'S (a best sale's city runs a second line), so the test above passes or fails by which sale the world
     // happens to show. This one plants its own tall goods: 30 px more on each, and a press still moves nothing it may not move.
-    test('a tall good: a press still moves no good at or above it', async ({ page, request, baseURL }) => {
+    test('a tall good: a press still moves no good', async ({ page, request, baseURL }) => {
       await openDesk(page, request, baseURL)
       await page.addStyleTag({ content: '[data-testid="trade-good"] { padding-top: 30px !important }' })
-      await pressHolds(page, size.width < 1024)
+      await pressHolds(page)
     })
   })
 }

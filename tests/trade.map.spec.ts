@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
 import { buyHere, findCarry, toFace } from './deskMap.fixture'
-import { awayPorts, closePrices, holdPrices, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
+import { awayPorts, closePrices, holdPrices, sailFromHold, serveSeenPrices } from './seenPrices.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE TRIP'S ROUTE IS ON A SMALL MAP WHERE IT IS CHOSEN (2026-12-03, the port renewal, the owner's law 4: "a route is shown on a small map
@@ -20,6 +21,7 @@ for (const size of SIZES) {
     test.use({ viewport: size, locale: 'en-US' })
 
     test("the bill's small chart draws the trip; its frame keeps its size; the SAIL lines queue", async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('answers')  // the bill's trip (Sail & sell, its small chart) is hidden at launch (UX plan s.6 and s.7 Trade: answers)
       test.setTimeout(600_000)
       test.skip(
         !(await reachable(request, baseURL ?? '')),
@@ -48,7 +50,7 @@ for (const size of SIZES) {
       const near = (await awayPorts(table)).filter((p) => p !== home)
       const [to0, to1] = near
       await closePrices(page)
-      await sellFromHold(page, code, to0)
+      await sailFromHold(page, code, to0)
       await expect(bill).toHaveAttribute('data-city', to0)
       const map = bill.getByTestId('bill-map')
       await expect(map).toBeVisible()
@@ -59,7 +61,7 @@ for (const size of SIZES) {
       // A SECOND PLACE: the same bill, a new trip; the chart's frame keeps its size
       await openHold()
       expect(to1, 'her hold knows a price in a second city').toBeTruthy()
-      await sellFromHold(page, code, to1)
+      await sailFromHold(page, code, to1)
       await expect(bill).toHaveAttribute('data-city', to1)
       const box1 = await bill.getByTestId('bill-map').boundingBox()
       expect({ w: Math.round(box1!.width), h: Math.round(box1!.height) }, 'the small chart resized between two trips').toEqual({
@@ -72,7 +74,7 @@ for (const size of SIZES) {
       for (let i = 0; i < 6 && !ready_; i++) {
         await openHold()
         if (near[i] === undefined) break
-        await sellFromHold(page, code, near[i])
+        await sailFromHold(page, code, near[i])
         await expect(act).toHaveText(/Sail & sell|Too far|Cargo full|Shut|No money/, { timeout: 60_000 })
         ready_ = (await act.innerText()).trim() === 'Sail & sell' && (await act.isEnabled())
       }

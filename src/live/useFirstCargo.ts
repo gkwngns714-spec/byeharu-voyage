@@ -41,12 +41,12 @@ const useOpened = create<Opened>()(
 )
 
 /** The first cargo Trade should open on for this fleet, ONCE: `{key, good, sellAt}` while it is lit, bought for this fleet and not yet opened on
- *  this device; else null. `opened(key)` records it. Asked once a session (no beat). */
-export function useFirstCargo(fleetId: string): { want: { key: string; good: string; sellAt: string | null } | null; opened: (key: string) => void } {
+ *  this device; else null. `fleetId` null: not asked. `opened(key)` records it. Asked once a session (no beat). */
+export function useFirstCargo(fleetId: string | null): { want: { key: string; good: string; sellAt: string | null } | null; opened: (key: string) => void } {
   const { view } = useServedRead<FirstCargo>(fleetId, () => worldFirstCargo(), { name: 'worldFirstCargo', trigger: 0, freshMs: SESSION_MS })
   const done = useOpened((s) => s.done)
   const mark = useOpened((s) => s.mark)
-  const key = view && view.on && view.good && view.fleet === fleetId ? `${view.fleet}:${view.at ?? ''}` : null
+  const key = view && view.on && view.good && fleetId !== null && view.fleet === fleetId ? `${view.fleet}:${view.at ?? ''}` : null
   const want = key && view && view.on && view.good && !done[key] ? { key, good: view.good, sellAt: view.sell_at ?? null } : null
   return { want, opened: mark }
 }

@@ -81,7 +81,7 @@ test('a stored good is sold at its city from HQ Storage: the dry run, one press,
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
-test('at sea her cargo has no Sell press: the bill says to sell in port', async ({ page, request, baseURL }) => {
+test('at sea her cargo has no Sell press: the bill line says At sea', async ({ page, request, baseURL }) => {
   test.setTimeout(480_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}: run a preview (or set PLAYWRIGHT_BASE_URL) and re-run`)
   await page.goto('command')
@@ -98,13 +98,10 @@ test('at sea her cargo has no Sell press: the bill says to sell in port', async 
   await face.locator(`[data-testid="city-chip"][data-port="${city}"]`).click()
   await expect(board).toHaveAttribute('data-city', city)
   await openGood(face, code, 'sell')
-  // THE SELL FACE says so at its head, and has neither a tick nor the hold's one press (owner row 406, Leg 1: Sell all is a port's)
-  await expect(page.getByTestId('sell-at-sea')).toHaveText('At sea. Sell in port.')
-  await expect(page.getByTestId('sell-go')).toHaveCount(0)
-  await expect(page.getByTestId('sell-tick')).toHaveCount(0)
-  const bill = page.getByTestId('good-detail')
-  await expect(bill).toHaveAttribute('data-side', 'sell')
-  await expect(bill.getByTestId('trade-sell-in-port')).toHaveText('At sea. Sell in port.', { timeout: 60_000 })
-  await expect(page.getByTestId('trade-act')).toHaveCount(0)
-  await expect(bill.getByTestId('good-detail-price')).toContainText(/\d/, { timeout: 60_000 })
+  // the bill line says so, and there is neither a tick nor the hold's one press; the tray reads the price and offers no count
+  await expect(page.getByTestId('trade-prices-only')).toHaveText('At sea')
+  for (const id of ['sell-go', 'sell-tick', 'trade-act']) await expect(page.getByTestId(id), id).toHaveCount(0)
+  const tray = page.getByTestId('good-tray')
+  await expect(tray.getByTestId('good-tray-price')).toContainText(/\d/, { timeout: 60_000 })
+  await expect(tray.getByTestId('stepper-figure')).toHaveCount(0)
 })

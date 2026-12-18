@@ -16,7 +16,8 @@ import { stripOrder, type Strip } from './stripOrder'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE TRADE DESK'S STATUS STRIPS: AT MOST TWO LINES ABOVE THE GOODS' END (owner 2026-12-14, before launch).
 // Orders, Famine, Trading level, Voyage, the quest, the prices' countdown and three bars stood in a stack on a phone and in the laptop's
-// left column. One line says what to act on and one row ("More") holds the rest: the prices' clock (PricesClock) is the other line.
+// left column. One line says what to act on and one row ("More") holds the rest. At launch (UX plan 2026-12-15, slice B5) the week's news
+// at this city is the only line left, and More is not drawn while every part in it is hidden (`moreShown`).
 //
 // ONE AUTHORITY: `stripOrder` below is the only place that says which strip stands and which go to More, for the phone and the laptop
 // alike. The strips themselves (WorldEventsLine, FirstVoyageLine, GoalCard) are unchanged and each draws itself.
@@ -31,6 +32,9 @@ import { stripOrder, type Strip } from './stripOrder'
 //
 // THE PRESS LAW: More is a fold that opens under itself (nothing above it moves, nothing sideways); it is always one row tall.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+/** Has More anything to show a player? Each of its parts is one the launch list hides: then the fold is not drawn at all. */
+const moreShown = shown('jobs') || shown('insurance') || shown('skills')
 
 export function TradeStrips({
   city,
@@ -79,6 +83,7 @@ export function TradeStrips({
       <div className="flex min-w-0 flex-col" data-testid="trade-strip">
         {first && draw(first, true)}
       </div>
+      {moreShown && (
       <div className="flex flex-col gap-2">
         <Button {...FOLD} aria-expanded={open} onClick={onToggle} data-testid="command-queue">
           <span className="flex-1 text-left">{t('ui.more')}</span>
@@ -93,6 +98,7 @@ export function TradeStrips({
           </Unfolded>
         )}
       </div>
+      )}
     </div>
   )
 }

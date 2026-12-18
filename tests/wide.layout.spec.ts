@@ -176,6 +176,7 @@ test.describe('wide glass', () => {
     request,
     baseURL,
   }) => {
+    hiddenAtLaunch('jobs')  // Trade's whole More fold, the route row in it, is hidden at launch (UX plan s.7 Trade)
     test.setTimeout(420_000)
     test.skip(
       !(await reachable(request, baseURL ?? '')),

@@ -273,14 +273,12 @@ for (const glass of [PHONE, WIDE]) {
     await page.getByTestId('city-building-market').click()
     bad.push(...(await measure(page, at('hq market'), '[data-testid="city-market-chart"]', all)))
 
-    // THE BILL'S PRICE CHART (PriceChart, under the bill's More; 2026-12-03, the port renewal: the bill is the one trade surface)
-    await page.goto('command')
-    await ready(page)
-    await expect(page.locator('[data-testid="trade-good"][data-buy]').first()).toBeVisible({ timeout: 180_000 })
-    const good = page.locator('[data-testid="desk-trade"] [data-testid="trade-good"][data-buy]').first()
-    if ((await good.getAttribute('data-on')) === null) await good.click()
+    // THE BILL'S PRICE CHART (PriceChart, under the bill's More): the sheet a Buy on the Market opens
+    await page.locator('[data-testid="trade-buy"]:enabled').first().click()
     await expect(page.getByTestId('good-detail').first()).toBeVisible({ timeout: 60_000 })
-    await page.getByTestId('good-detail').getByTestId('bill-more').click()
+    // this sheet's bill is a bill of facts and opens on its details (Bill.tsx): a press would fold them
+    const billMore = page.getByTestId('good-detail').getByTestId('bill-more')
+    if ((await billMore.getAttribute('aria-expanded')) !== 'true') await billMore.click()
     bad.push(...(await measure(page, at('desk good'), '[data-testid="trend-row"]', all)))
 
     // the Stats charts, while Stats is shown (src/app/launchList.ts, owner row 410)

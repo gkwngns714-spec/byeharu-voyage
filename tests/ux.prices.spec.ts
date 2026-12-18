@@ -2,12 +2,12 @@ import { test, expect, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { ready, reachable } from './appReady.fixture'
-import { buyHere, openGood } from './deskMap.fixture'
+import { buyHere, closeGood, openGood, toFace } from './deskMap.fixture'
 import { holdGood } from './seenPrices.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { firstSort, isBest, priceTiers, sortPriceRows } from '../src/live/prices/priceRows'
 import type { GoodPriceRow } from '../src/lib/rpc'
-import { hiddenAtLaunch } from './launchList.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // OWNER ROW 406, LEG 3 "PRICES" (docs/design/ux-convenience-2026-12-07/PLAN.md; the server is 0563, tests/rpc.goodPrices.spec.ts)
@@ -66,13 +66,15 @@ test('R0 (pure): the order, the best row, the thirds', () => {
   expect([...priceTiers([row({ port: 'A', sell: 5 }), row({ port: 'B', sell: 9 })]).values()]).toEqual(['mid', 'mid'])
 })
 
+/** The best-sale answer (Best tag, Profit column and sort, Sail & sell on a row) is hidden at launch (UX plan 2026-12-15 §6). */
+const ANSWERS = shown('answers')
+
 for (const size of SIZES) {
   const phone = size.width < 1024
   test.describe(`Leg 3, Prices at ${size.width}×${size.height}`, () => {
     test.use({ viewport: size, locale: 'en-US' })
 
     test('Prices on a good: the table, the sorts, the place, the pin on Trade and the Map, and her hold', async ({ page, request, baseURL }) => {
-      hiddenAtLaunch('answers')  // the best-sale answer (Best tag, Profit column, Best run) is hidden at launch (UX plan s.6)
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await serveHqLit(page, { jobs: true, also: LIT })
@@ -93,7 +95,7 @@ for (const size of SIZES) {
 
       // ── T1: PRICES ON THE GOOD ────────────────────────────────────────────────────────────────
       await openGood(face, code)
-      const press = page.getByTestId('bill-prices')
+      const press = page.getByTestId('good-tray-prices')
       await press.click()
       const panel = page.getByTestId('prices-panel')
       await expect(panel).toBeVisible()
@@ -120,16 +122,16 @@ for (const size of SIZES) {
         await expect(r.getByTestId('price-row-age')).toHaveText(/^(live|seen .+)$/)
         await expect(r.getByTestId('price-row-sell')).toHaveText(/\d/)
       }
-      // she carries it: it opens on Profit, one row is Best, and where she lies says Here
-      await expect(table).toHaveAttribute('data-sort', 'profit')
-      await expect(table.getByTestId('price-row-best')).toHaveCount(1)
-      await expect(table.getByTestId('price-row-best')).toHaveText('Best')
+      // where she lies says Here; with the answers shown it opens on Profit and one row is Best
+      await expect(table).toHaveAttribute('data-sort', ANSWERS ? 'profit' : 'price')
+      await expect(table.getByTestId('price-row-best')).toHaveCount(ANSWERS ? 1 : 0)
       const here = table.locator('[data-testid="price-row"][data-here]')
       await expect(here).toHaveCount(1)
       await expect(here).toHaveAttribute('data-port', 'LIS')
       await expect(here.getByTestId('price-row-away')).toContainText('Here')
       await expect(here.getByTestId('price-row-age')).toHaveText('live')
-      await expect(here.getByTestId('price-row-profit')).toHaveText(/\d/)
+      if (ANSWERS) await expect(here.getByTestId('price-row-profit')).toHaveText(/\d/)
+      else await expect(table.getByTestId('price-row-profit')).toHaveCount(0)
       await expect(table.getByTestId('price-good-held')).toContainText('On board 2')
       await shot(page, `prices-${size.width}-table`)
 
@@ -137,7 +139,7 @@ for (const size of SIZES) {
       const profits = async () => (await rows.evaluateAll((es) => es.map((e) => e.querySelector('[data-testid="price-row-profit"]')?.textContent ?? ''))).filter(Boolean).map(num)
       const sells = async () => (await rows.evaluateAll((es) => es.map((e) => e.querySelector('[data-testid="price-row-sell"]')?.textContent ?? ''))).map(num)
       const sorted = (xs: number[]) => xs.every((x, i) => i === 0 || xs[i - 1] >= x)
-      expect(sorted(await profits()), 'Profit: the highest first').toBe(true)
+      if (ANSWERS) expect(sorted(await profits()), 'Profit: the highest first').toBe(true)
       const chipsBox = async () => JSON.stringify(await table.getByTestId('price-sorts').boundingBox())
       const chips = await chipsBox()
       await table.getByTestId('price-sort-near').click()
@@ -147,8 +149,8 @@ for (const size of SIZES) {
       await table.getByTestId('price-sort-price').click()
       await expect(table).toHaveAttribute('data-sort', 'price')
       expect(sorted(await sells()), 'Price, with the good aboard: the highest Sell first').toBe(true)
-      // the three chips are on the glass, inside the panel
-      for (const s of ['profit', 'near', 'price']) {
+      // the chips are on the glass, inside the panel
+      for (const s of ANSWERS ? ['profit', 'near', 'price'] : ['near', 'price']) {
         const c = (await table.getByTestId(`price-sort-${s}`).boundingBox())!
         expect(c.x).toBeGreaterThanOrEqual(box.x)
         expect(c.x + c.width).toBeLessThanOrEqual(box.x + box.width)
@@ -173,7 +175,9 @@ for (const size of SIZES) {
       await expect(place.getByTestId('place-note')).toHaveText(/ away$/)
       await expect(place.getByTestId('place-sail')).toHaveText('Send')
       await expect(place.getByTestId('place-map')).toHaveText('Show on map')
-      await expect(place.getByTestId('price-place-trade')).toHaveText('Sail & sell')
+      // at a city she is not at the one way is Sail here (UX plan 2026-12-15, slice B5)
+      if (ANSWERS) await expect(place.getByTestId('price-place-trade')).toHaveText('Sail & sell')
+      else await expect(place.getByTestId('price-place-trade')).toHaveCount(0)
       await place.scrollIntoViewIfNeeded()
       await shot(page, `prices-${size.width}-place`)
 
@@ -207,10 +211,13 @@ for (const size of SIZES) {
       await expect(face).toBeVisible()
 
       // ── P1: THE PIN ───────────────────────────────────────────────────────────────────────────
+      // back on Trade with the good aboard, the page opens on Sell (UX plan 2026-12-15, slice B5); the pin is read on the Buy face
+      await toFace(face, 'buy')
       const goods = face.getByTestId('trade-good')
+      await expect(goods.first()).toBeVisible({ timeout: 60_000 })
       expect(await goods.first().getAttribute('data-good'), 'unpinned, the good is not the first on Trade').not.toBe(code)
       await openGood(face, code)
-      await page.getByTestId('bill-prices').click()
+      await page.getByTestId('good-tray-prices').click()
       await expect(table).toHaveAttribute('data-ready', 'true', { timeout: 60_000 })
       const pin = table.getByTestId('price-pin')
       await expect(pin).toHaveText('Pin')
@@ -219,6 +226,7 @@ for (const size of SIZES) {
       await expect(pin).toHaveText('Pinned')
       await panel.getByTestId('tray-close').click()
       await expect(panel).toHaveCount(0)
+      await closeGood(page)
       await expect(goods.first()).toHaveAttribute('data-good', code)
       await expect(goods.first()).toHaveAttribute('data-pinned', 'true')
       await expect(goods.first().getByTestId('trade-good-pinned')).toBeVisible()
@@ -228,7 +236,11 @@ for (const size of SIZES) {
       // the Map is coloured by it: the Prices layer on, its key naming the good, the known cities ringed
       await page.goto('map')
       await ready(page)
-      await expect(page.getByTestId('map-layer-filter')).toHaveAttribute('data-layer', 'prices', { timeout: 120_000 })
+      // the filter's menu is hidden at launch (`mapTools`): Prices is one press, lit while the pinned good colours the map
+      const TOOLS = shown('mapTools')
+      const toggle = page.getByTestId('map-layer-prices-toggle')
+      if (TOOLS) await expect(page.getByTestId('map-layer-filter')).toHaveAttribute('data-layer', 'prices', { timeout: 120_000 })
+      else await expect(toggle).toHaveAttribute('aria-pressed', 'true', { timeout: 120_000 })
       const key = page.getByTestId('map-prices-key')
       await expect(key).toBeVisible({ timeout: 60_000 })
       await expect(key).toHaveAttribute('data-good', code)
@@ -237,10 +249,15 @@ for (const size of SIZES) {
       await expect(page.locator('[data-testid="map-event-mark"][data-code^="PRICE_"]').first()).toBeAttached({ timeout: 60_000 })
       expect(await page.locator('[data-testid="map-event-mark"][data-code^="PRICE_"]').count()).toBeGreaterThan(1)
       await shot(page, `prices-${size.width}-map`)
-      // the filter offers Prices, and Off gives the chart back
-      await page.getByTestId('map-layer-filter').click()
-      await expect(page.getByTestId('map-layer-prices')).toHaveText('Prices')
-      await page.getByTestId('map-layer-off').click()
+      // the filter offers Prices, and Off (or the one press again) gives the chart back
+      if (TOOLS) {
+        await page.getByTestId('map-layer-filter').click()
+        await expect(page.getByTestId('map-layer-prices')).toHaveText('Prices')
+        await page.getByTestId('map-layer-off').click()
+      } else {
+        await toggle.click()
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      }
       await expect(page.locator('[data-testid="map-event-mark"][data-code^="PRICE_"]')).toHaveCount(0)
       await expect(key).toHaveCount(0)
 
@@ -251,12 +268,11 @@ for (const size of SIZES) {
       // and its Prices press
       await expect(face.getByTestId('trade-face')).toBeVisible({ timeout: 120_000 })
       const block = await holdGood(page, code)
-      await expect(block).toHaveAttribute('data-on', 'true')
+      await expect(page.locator(`[data-testid="sell-line"][data-good="${code}"]`)).toHaveAttribute('data-on', 'true')
       await expect(page.getByTestId('sell-go')).toBeVisible()
-      await expect(block.getByTestId('cargo-good-best')).toContainText('Best', { timeout: 60_000 })
-      await block.scrollIntoViewIfNeeded()
+      if (ANSWERS) await expect(block.getByTestId('cargo-good-best')).toContainText('Best', { timeout: 60_000 })
       await shot(page, `prices-${size.width}-hold`)
-      await block.getByTestId('cargo-prices').click()
+      await block.getByTestId('good-tray-prices').click()
       await expect(table).toHaveAttribute('data-ready', 'true', { timeout: 60_000 })
       await expect(table).toHaveAttribute('data-good', code)
       // still pinned, after a reload
@@ -274,7 +290,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId('sell-go')).toBeVisible()
 
       // unpinned, the mark is gone
-      await (await holdGood(page, code)).getByTestId('cargo-prices').click()
+      await (await holdGood(page, code)).getByTestId('good-tray-prices').click()
       await expect(table).toHaveAttribute('data-ready', 'true', { timeout: 60_000 })
       await table.getByTestId('price-pin').click()
       await expect(table.getByTestId('price-pin')).toHaveText('Pin', { timeout: 60_000 })

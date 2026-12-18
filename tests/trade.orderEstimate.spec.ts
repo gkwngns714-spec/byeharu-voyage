@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { openDetail, ready, reachable } from './appReady.fixture'
 import { buyHere, findCarry, sailAndSell } from './deskMap.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // AN ORDER'S ROUTE AND ESTIMATE, WHERE IT IS CHOSEN (2026-12-03, the port renewal, the owner's law 4: a route is shown on a small map where
@@ -18,6 +19,7 @@ for (const size of SIZES) {
     test.use({ viewport: size })
 
     test('the map is a summary page; a pressed order shows its route and estimate', async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('jobs')  // Trade's whole More fold, her orders in it, is hidden at launch (UX plan s.7 Trade: "the whole More fold")
       test.setTimeout(480_000)
       test.skip(
         !(await reachable(request, baseURL ?? '')),

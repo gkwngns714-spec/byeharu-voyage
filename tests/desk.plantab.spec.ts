@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { pressFirstPricedCard, pressNearCity } from './deskMap.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A TRIP STANDS ON THE FACE IT WAS PRESSED ON, ITS COURSE ON THE SMALL MAP (owner row 183, 2026-10-20; row 218; row 229,
@@ -30,6 +31,7 @@ for (const size of SIZES) {
     test.use({ viewport: size })
 
     test("a trip from another city stands on Trade, its course on the bill's small chart", async ({ page, request, baseURL }) => {
+      hiddenAtLaunch('answers')  // the bill's trip and its small chart are hidden at launch (UX plan s.7 Trade); the Send tray is the one way to a city
       test.setTimeout(480_000)
       test.skip(
         !(await reachable(request, baseURL ?? '')),

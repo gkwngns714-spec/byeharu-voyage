@@ -4,14 +4,15 @@ import { boundFor } from '../src/domain/order'
 import { MINUS, formatTripTime, formatRealShort, moneyFigure, moneyWord, voyageDaysToRealMs } from '../src/lib/format'
 import type { FleetView, QueuedOrder } from '../src/lib/rpc'
 import { ready } from './appReady.fixture'
-import { openGood, toFace } from './deskMap.fixture'
-import { awayPorts, closePrices, holdPrices, sellFromHold, serveSeenPrices } from './seenPrices.fixture'
+import { closeGood, openGood, toFace } from './deskMap.fixture'
+import { awayPorts, closePrices, holdPrices, sailFromHold, serveSeenPrices } from './seenPrices.fixture'
 // HOW LONG A NEAR TRIP MAY TAKE TO LAND: the fixture's ten voyage-days (a calm or a storm costs one or more, 450 real seconds
 // each since 0413). CI met a delay on 2026-11-12 (run 43137152187, a 300-second wait) and a 480-second wait ran out
 // on 2026-11-15.
 import { LANDING_TEST_TIMEOUT_MS, LANDS_WITHIN_MS } from './arrivalWait.fixture'
 import { LOCALES } from './korean.paused'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { answered, closeSend, sail, sailPress } from './sendTray.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE'S FLOW, FIVE LAWS (2026-11-11, the trade-flow slice; docs/dev-log/2026-11-11-trade-flow-1.md, SUCCESS_PLAN §A)
@@ -30,8 +31,8 @@ import { hiddenAtLaunch } from './launchList.fixture'
 //       way the board is her DESTINATION's, never a stop on the way: on a far trip the line names the destination and the
 //       next stop, and the board, the line and the first chip are the same city.
 //   T8  NO JUMPS. A city chip pressed moves no chip (the pressed one is marked) and nothing under the chips moves: the wide
-//       desk's board keeps its own line in its place whether she lies at the city or not, and on a phone "<city> · Not
-//       docked" stands beside her name, where it pushes nothing. Landing does not sort the chips again.
+//       line that says where she is keeps its box (whose goods the board shows is the lit chip's to say: "Not docked" went, UX plan
+//       2026-12-15 slice B5). Landing does not sort the chips again.
 //       NOT HERE: "on a phone the goods scroll with the page". The owner's one-page law (tests/onepage.spec.ts: the tab's own
 //       sheet never scrolls) forbids it, so the goods keep their own pane (one whole row of cards) and this file holds the
 //       one-page law on the Trade face instead: with this slice's line added, the phone's sheet still does not scroll.
@@ -48,6 +49,8 @@ import { hiddenAtLaunch } from './launchList.fixture'
 // line for the arrival clock: noted for the lead); T2 "No buyer" is said nowhere a bid is served, and a good with none aboard offers no
 // Sell; T8 a chip pressed moves no chip, and neither the chips nor the goods' frame below them; T9 a trip's time on the bill is the real
 // time.
+
+// 2026-12-15 (UX plan, slice B5): a good opens its tray over the page (count, Prices); another city is reached by Sail here, the one Send.
 
 // ── THE PURE LAWS (no browser) ─────────────────────────────────────────────────────────────────
 
@@ -102,7 +105,6 @@ const WORDS = {
   'en-US': {
     inPort: 'In port',
     docked: 'Docked',
-    notDocked: 'Not docked',
     noBuyer: 'No buyer',
     time: /^\d+(s|m|h\d\dm)$/,
     noneAboard: 'None on board',
@@ -118,7 +120,6 @@ const WORDS = {
   'ko-KR': {
     inPort: '정박 중',
     docked: '정박 중',
-    notDocked: '정박 중 아님',
     noBuyer: '안 삼',
     time: /^\d+\S*$/,
     noneAboard: '적재 없음',
@@ -185,8 +186,6 @@ for (const locale of LOCALES) {
         const face = page.getByTestId('desk-trade')
         const board = face.getByTestId('trade-board')
         const status = page.getByTestId('trade-status')
-        const panel = page.getByTestId('good-detail')
-        const act = page.getByTestId('trade-act')
         const place = page.getByTestId('trade-place')
         const home = (await chipsOf(page)).order[0]
 
@@ -208,10 +207,12 @@ for (const locale of LOCALES) {
           expect(goods.filter((g) => g.sell && g.units === 0).length, `${where}: no good shows a served bid with none aboard`).toBeGreaterThan(0)
           for (const g of goods) if (g.sell) expect(g.text, `${where}: ${g.good} says "${W.noBuyer}" beside a served bid`).not.toContain(W.noBuyer)
           const none = goods.find((g) => g.units === 0 && g.sell && g.buy)!
-          await openGood(face, none.good)
-          await expect(panel).toHaveAttribute('data-side', 'buy')
-          // (2026-12-03) the bill's chips may offer its trip and the buy here; never Sell with none aboard
-          await expect(page.locator('[data-testid="bill-side"] [data-side="sell"]'), `${where}: ${none.good} offers Sell with none aboard`).toHaveCount(0)
+          // pressed on Buy, its tray is a purchase; with none aboard her hold has no line of it
+          await openGood(face, none.good, 'buy')
+          await closeGood(page)
+          await toFace(face, 'sell')
+          await expect(page.locator(`[data-testid="sell-line"][data-good="${none.good}"]`), `${where}: ${none.good} offers Sell with none aboard`).toHaveCount(0)
+          await toFace(face, 'buy')
         })
 
         await test.step('T8: a chip pressed moves no chip, and neither the chips nor the goods below them', async () => {
@@ -232,8 +233,6 @@ for (const locale of LOCALES) {
             // the top bar names where she LIES, not the chip pressed (review 2026-12-06, phone #6)
             await expect(place).toHaveAttribute('data-port', home)
             if (!phone) {
-              const name = await chip.getByTestId('city-chip-name').innerText()
-              await expect(page.getByTestId('trade-status-board')).toHaveText(`${name} · ${W.notDocked}`)
               expect(await boxOf(page, 'trade-status'), `${where}: the line that says where she is changed its box when ${code} was pressed`).toEqual(strip0)
             }
             expect(await under(), `${where}: the chips or the goods' frame moved when ${code} was pressed`).toEqual(rest)
@@ -284,38 +283,24 @@ for (const locale of LOCALES) {
           expect(rows.filter((x) => x.here).map((x) => x.port)).toEqual([home])
           to = (await awayPorts(table)).filter((p) => p !== home)[0]
           await closePrices(page)
+          await closeGood(page)
         })
 
-        await test.step("T1: a place in her hold opens its sale's bill on the glass; on a phone Back folds it and the tab stays", async () => {
-          await sellFromHold(page, bought, to)
-          await expect(panel).toBeVisible()
-          await expect(panel).toHaveAttribute('data-city', to)
-          await expect(panel).toHaveAttribute('data-good', bought)
-          await expect(act).toHaveAttribute('data-act', 'sail-sell')
-          await act.scrollIntoViewIfNeeded()
-          await expect(act).toBeInViewport()
-          const covered = await act.evaluate((b) => {
-            const r = b.getBoundingClientRect()
-            const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-            return !(at === b || b.contains(at))
-          })
-          expect(covered, `${where}: something lies over the bill's button`).toBe(false)
-          await expect(page.getByTestId('plan-days').locator('span').last(), `${where}: the bill's time is not the real time`).toHaveText(W.time, { timeout: 60_000 })
-          if (phone) {
-            await page.goBack()
-            await expect(panel).toHaveCount(0)
-            await expect(page).toHaveURL(/\/command$/)
-            await expect(board).toBeVisible()
-          }
+        await test.step('T1: a place in her hold opens the one Send for it, on the glass; Back closes it and sends nothing', async () => {
+          await sailFromHold(page, bought, to)
+          expect(await answered(page), `${where}: ${to} is refused`).toBe(true)
+          await expect(sailPress(page)).toBeInViewport()
+          await closeSend(page)
+          await page.getByTestId('nav-cell-/command').click()
+          await expect(board).toHaveAttribute('data-docked', 'true', { timeout: 60_000 })
         })
 
         let sailing: string[] = []
-        await test.step('T3 + T9: a near trip — its toast carries the amount, the desk says where and when, the board is her destination', async () => {
-          await openHold(page)
-          await sellFromHold(page, bought, to)
-          await expect(act).toBeEnabled({ timeout: 60_000 })
-          await act.click()
-          await expect(page.getByTestId('trade-toast')).toContainText(W.sailed, { timeout: 60_000 })
+        await test.step('T3: a near trip — the desk says where and when, the board is her destination', async () => {
+          await sailFromHold(page, bought, to)
+          expect(await answered(page)).toBe(true)
+          await sail(page)
+          await page.getByTestId('nav-cell-/command').click()
           if (!phone) {
             await expect(status).toHaveAttribute('data-state', 'sailing', { timeout: 30_000 })
             await expect(status).toHaveAttribute('data-to', to)

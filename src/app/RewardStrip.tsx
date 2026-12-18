@@ -74,7 +74,7 @@ export function RewardStrip() {
       aria-live="polite"
     >
       <div key={front.id} className="bv-fade-in flex min-w-0 flex-1 items-center gap-3">
-        {front.kind === 'level' ? front.lines.map((l) => <LevelItem key={l.track} line={l} />) : <MasteryItem m={front.m} />}
+        {front.kind === 'level' ? front.lines.map((l) => <LevelItem key={l.track} line={l} />) : front.kind === 'mastery' ? <MasteryItem m={front.m} /> : <CoinsItem ducats={front.ducats} />}
       </div>
     </div>
   )
@@ -111,6 +111,17 @@ function LevelItem({ line }: { line: LevelLine }) {
         )}
       </span>
     </div>
+  )
+}
+
+/** A starter step's coins (useStarterPay.ts). */
+function CoinsItem({ ducats }: { ducats: number }) {
+  const t = useT()
+  return (
+    <span className="flex items-center gap-2 text-t-label font-semibold text-success" data-testid="starter-paid" data-ducats={ducats}>
+      <Icon name="coin" size={18} className="shrink-0 text-accent" />
+      {t('trade.fvPaid', { ducats: formatInt(ducats) })}
+    </span>
   )
 }
 
