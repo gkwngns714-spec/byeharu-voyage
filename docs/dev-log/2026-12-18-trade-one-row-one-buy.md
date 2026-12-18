@@ -48,7 +48,7 @@ Proven on a local world with the switch lit (`tests/starter.pay.spec.ts`): at 39
 6. `ux.leg6.find` K1/W1 (the known flake): 6 of 6 passed here. Not seen, so its cause is still unproven.
 
 ## Run here (headless, a served local build, 2026-12-18)
-Green: `starter.pay` (3), `trade.strips`, `ux.prices`, `ux.leg6.find`, `trade.home` (4), `trade.tab` (5), `consistency`,
+Green: `starter.pay` (3), `trade.strips`, `ux.prices`, `ux.leg6.find`, `trade.home` (3), `trade.tab` (5), `consistency`,
 `desk.fleetpicker`, `ux.leg2.cargo`, `quests.bar`, `launch.hidden`, `arrival.card`, `arrival.reward`, `report.log`, `drive.market`,
 `city.goodTrades`, `hq.*`, `trade.flow`, `command.buySell`, `command.sellCargo`, `trade.layout`, `ux.leg1.trade`, `first.cargo`,
 `trade.loop`, `wide.layout`. `reputation` and `levels.tiles` skip with their hidden parts.
