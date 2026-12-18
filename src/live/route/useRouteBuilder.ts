@@ -35,9 +35,10 @@ import { useWorld } from '../worldStore'
 //                  that ENDS at a harbour by its code and has no way to name a point of sea, so a leg into one cannot be judged before
 //                  she sails and no leg is planned after it. A city tapped after it is refused in plain words (`said`), never moved.
 //                  Its passage is judged by the dry run when it is the only stop, and by cmd.issue_lines' own passage gate at Sail.
-//   final        → SENDING REPLACES WHAT SHE WAS DOING. At sea she turns for the first stop from where she is (cmd.divert, which
-//                  clears the old orders by its own rule, 0037) and the rest is queued behind it; in port or at anchor her waiting
-//                  orders are cleared first, so the route that runs is the one drawn.
+//   final        → SENDING REPLACES WHAT SHE WAS DOING, IN ONE ACT (cmd.replace_lines, 0582). At sea she turns for the first stop from
+//                  where she is (cmd.divert's rule) and the rest is queued behind it; in port or at anchor her waiting orders are
+//                  cleared (cmd.clear's rule) and the route queued. A route the server refuses takes the clear and the turn back
+//                  with it: her old orders stand.
 //
 // NOT A SECOND AUTHORITY. The courses are the one course author's (`useSailLegs` → `proposeCourse`, as a plan's and a
 // queued trip's); whether a leg is open is the SERVER's (`world.route_legs` → voyage.leg_refusal, 0346), printed and
@@ -100,8 +101,7 @@ const stop = (code: string, via = false, keep = false): KeptStop => ({ id: ++ser
 
 /** The route mode of ONE fleet; null when the chart is not in route mode (the hook is then inert and asks nothing). */
 export function useRouteBuilder(fleet: FleetView | null, { send = false }: { send?: boolean } = {}) {
-  const clear = useWorld((s) => s.clear)
-  const divert = useWorld((s) => s.divert)
+  const replaceLines = useWorld((s) => s.replaceLines)
   const refresh = useWorld((s) => s.refresh)
   const navOf = useFleetNav()
   const issueLines = useWorld((s) => s.issueLines)
@@ -296,8 +296,9 @@ export function useRouteBuilder(fleet: FleetView | null, { send = false }: { sen
     return done
   }
 
-  /** THE SEND: her new route in place of what she was doing. READ, THEN TURN: at speed she makes real way between two reads, and a course
-   *  proposed from where she was can clip a coast she has cleared (E_LAND). The first stop is plotted again from where she is NOW. */
+  /** THE SEND: her new route in place of what she was doing, in ONE act of the server (cmd.replace_lines, 0582): a route it refuses
+   *  leaves her old orders standing. READ, THEN TURN: at speed she makes real way between two reads, and a course proposed from where
+   *  she was can clip a coast she has cleared (E_LAND). The first stop is plotted again from where she is NOW. */
   const replace = async (was: FleetView, each: PlanLine[][], before: readonly PlanLine[]): Promise<boolean> => {
     await refresh()
     const now = useWorld.getState().fleets.find((f) => f.id === was.id) ?? was
@@ -306,22 +307,22 @@ export function useRouteBuilder(fleet: FleetView | null, { send = false }: { sen
     const target = first !== null ? sailTarget({ dest: first }, portByCode) : sea
     const from = now.voyage ? fleetNow(now, portByCode) : sailOrigin(now, portByCode)
     const course = nav && from && target ? proposeCourse(nav, from, target) : null
+    const rest = [...each[0].slice(1), ...each.slice(1).flat()]
+    /** Her waiting orders go and these lines take their place; with neither, there is nothing to ask. */
+    const inPlace = (lines: readonly PlanLine[]) => (now.queue.length === 0 && lines.length === 0) || replaceLines(now.id, lines, null)
     if (now.voyage) {
       const to = whereabouts(now)
       // already bound there: she keeps her course, and only what she does after it is new
-      const onCourse = first !== null && to.kind === 'sailing' && to.to === first
-      const turned = onCourse
-        ? now.queue.length === 0 || (await clear(now.id))
-        : await divert(now.id, first !== null ? (portByCode[first]?.id ?? null) : null, first === null && sea ? { lat: sea.lat, lon: sea.lon } : null, course)
-      const rest = [...each[0].slice(1), ...each.slice(1).flat()]
-      return turned && (rest.length === 0 || (await issueLines(now.id, rest)))
+      if (first !== null && to.kind === 'sailing' && to.to === first) return inPlace(rest)
+      return replaceLines(now.id, rest, {
+        dest: first !== null ? (portByCode[first]?.id ?? null) : null,
+        point: first === null && sea ? { lat: sea.lat, lon: sea.lon } : null,
+        path: course,
+      })
     }
     // she made the first stop between the press and the read: she is there, and only what follows is sent
-    const there = first !== null && now.port === first && was.port !== first
-    if (now.queue.length > 0 && !(await clear(now.id))) return false
-    if (!there) return issueLines(now.id, [...before, ...(course ? [{ ...each[0][0], path: course }] : [each[0][0]]), ...each[0].slice(1), ...each.slice(1).flat()])
-    const rest = [...each[0].slice(1), ...each.slice(1).flat()]
-    return rest.length === 0 || issueLines(now.id, rest)
+    if (first !== null && now.port === first && was.port !== first) return inPlace(rest)
+    return inPlace([...before, ...(course ? [{ ...each[0][0], path: course }] : [each[0][0]]), ...rest])
   }
 
   return {

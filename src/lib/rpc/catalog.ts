@@ -1145,6 +1145,19 @@ const TABLE = {
       { name: 'p_expected_version', type: 'int' },
     ],
   },
+  // 0582 - HER NEW ROUTE IN PLACE OF WHAT SHE WAS DOING, OR NOTHING (the Map's Sail): the clear (or the turn, `p_turn`) and the plan's
+  // lines in one act. A refusal takes all of it back: her old orders stand.
+  cmdReplaceLines: {
+    schema: 'cmd',
+    fn: 'replace_lines',
+    mutates: true,
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_lines', type: 'jsonb' },
+      { name: 'p_expected_version', type: 'int' },
+      { name: 'p_turn', type: 'jsonb' },
+    ],
+  },
   // 0346 (owner row 209, docs/ROUTE_BUILDER.md B1): a route's legs judged as the map's route builder taps them. A read; null for a fleet not yours.
   worldRouteLegs: {
     schema: 'world',

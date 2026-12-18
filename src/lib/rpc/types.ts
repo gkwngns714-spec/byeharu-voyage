@@ -5308,6 +5308,21 @@ export interface IssueLinesResult {
   version: number
 }
 
+/** The turn of `cmd.replace_lines` (0582): a fleet under way makes for a port (`dest`, its id) or a point of open sea (`point`), on the
+ *  proposed course `path`: cmd.divert's own arguments. */
+export interface RouteTurn {
+  dest: string | null
+  point: { lat: number; lon: number } | null
+  path: [number, number][] | null
+}
+
+/** `cmd.replace_lines` (0582): her new route in place of what she was doing. Refused, nothing of hers moved. */
+export interface ReplaceLinesResult {
+  ok: true
+  queue: QueuedOrder[]
+  version: number
+}
+
 /** One holding (0176): your shares in one work of one city. */
 export interface Holding {
   port: string
