@@ -381,18 +381,18 @@ test('nav: HQ leads, Trade follows; the City rail is the shell rail (HQ · Trade
   await page.getByTestId('nav-bar').getByTestId('nav-cell-/city').click()
   await expect(page).toHaveURL(/\/city(\?|$)/)
   await ready(page)
-  await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByTestId('city-screen')).toBeVisible()
   await expect(
-    page.getByTestId('city-rail').getByTestId('nav-cell-command'),
+    page.getByTestId('app-nav').getByTestId('nav-cell-command'),
     'the Command cell is back on the City rail',
   ).toHaveCount(0)
 
   // THE CITY RAIL'S OWN CELLS ARE REAL TAP TARGETS AT 390, and nothing scrolls sideways here.
-  // #426: the City page renders the shell's own NavBar, so the cells live under city-rail too and
+  // #426: the City page renders the shell's own NavBar, so the cells live under app-nav too and
   // BOTH rails are the cells of the one tab table (Fleets included; the Office's faces are HQ's doors since slice 2).
   const railCells = await page
-    .locator('[data-testid="city-rail"] [data-testid^="nav-cell-"]')
+    .locator('[data-testid="app-nav"] [data-testid^="nav-cell-"]')
     .evaluateAll((es) =>
       es.map((e) => {
         const r = e.getBoundingClientRect()
@@ -415,19 +415,22 @@ test('nav: HQ leads, Trade follows; the City rail is the shell rail (HQ · Trade
   // CITY → MARKET: the desk's door from the home — the Market building opens the trade face.
   // #426: a building's face composes INTO the right-hand panel; there is no full-screen face and
   // no Back control — the Hall tile returns to the Town Hall in place.
-  await page.getByTestId('city-building-market').click()
-  await expect(page.getByTestId('city-face-panel')).toBeVisible()
-  await expect(page.getByTestId('city-face-panel')).toHaveAttribute('data-building', 'market')
-  // #429/#430: the Market building composes the market face (Basket · Buy · Sell · Requests); its
-  // own Buy door renders once the quay read has landed. PortTrade (`quay-stores`) now lives inside
-  // the pressed board page, not on the face.
-  await expect(page.getByTestId('city-market-buy'), 'the market face did not stand').toBeVisible({
-    timeout: 60_000,
-  })
-  // the hall's door is hidden at launch (UX plan s.7: town hall); the Market's face is left by the next place pressed
-  if (shown('townHall')) {
-    await page.getByTestId('city-building-hall').click()
-    await expect(page.getByTestId('city-face-panel')).toHaveCount(0)
+  // the plates are hidden at launch (src/app/launchList.ts `plates`, UX plan 2026-12-15, slice B6)
+  if (shown('plates')) {
+    await page.getByTestId('city-building-market').click()
+    await expect(page.getByTestId('city-face-panel')).toBeVisible()
+    await expect(page.getByTestId('city-face-panel')).toHaveAttribute('data-building', 'market')
+    // #429/#430: the Market building composes the market face (Basket · Buy · Sell · Requests); its
+    // own Buy door renders once the quay read has landed. PortTrade (`quay-stores`) now lives inside
+    // the pressed board page, not on the face.
+    await expect(page.getByTestId('city-market-buy'), 'the market face did not stand').toBeVisible({
+      timeout: 60_000,
+    })
+    // the hall's door is hidden at launch (UX plan s.7: town hall); the Market's face is left by the next place pressed
+    if (shown('townHall')) {
+      await page.getByTestId('city-building-hall').click()
+      await expect(page.getByTestId('city-face-panel')).toHaveCount(0)
+    }
   }
 
   // HQ → MAP → HQ: a destination outside the shell, then home again.
@@ -436,7 +439,7 @@ test('nav: HQ leads, Trade follows; the City rail is the shell rail (HQ · Trade
   await ready(page)
   await page.getByTestId('nav-bar').getByTestId('nav-cell-/city').click()
   await expect(page).toHaveURL(/\/city(\?|$)/)
-  await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 60_000 })
 
   // HQ → HISTORY → HQ: the same, through the Menu (History: a Menu member the launch list shows, src/app/launchList.ts; this was Stats)
   await page.getByTestId('nav-cell-cabin').click()
@@ -445,7 +448,7 @@ test('nav: HQ leads, Trade follows; the City rail is the shell rail (HQ · Trade
   await ready(page)
   await page.getByTestId('nav-bar').getByTestId('nav-cell-/city').click()
   await expect(page).toHaveURL(/\/city(\?|$)/)
-  await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 60_000 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
@@ -478,7 +481,7 @@ test('shell: one top bar that never changes shape, a brass bar and aria-current 
         clocks: ['kst-clock', 'kst-word', 'wall-clock'].filter((id) => document.querySelector(`[data-testid="${id}"]`) !== null),
         barCountdown: bar.querySelector('[data-testid="prices-clock"]') !== null,
         purse: bar.querySelector('[data-testid="purse"]') !== null,
-        date: bar.querySelector('[data-testid="game-date"]')?.textContent ?? '',
+        date: bar.querySelector('[data-testid="bar-week"]')?.textContent ?? '',
         wider: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       }
     })
@@ -508,7 +511,8 @@ test('shell: one top bar that never changes shape, a brass bar and aria-current 
     expect(d.h1[0].face, `${to}: the place does not wear the name face`).toMatch(/Iowan|Palatino|Georgia/)
     expect(d.clocks, `${to}: a second clock stands in the shell`).toEqual([])
     expect(d.barCountdown, `${to}: a countdown of its own for the prices is in the top bar`).toBe(false)
-    expect(d.purse && d.date.length > 4, `${to}: the bar lost its date or its purse`).toBe(true)
+    // the one clock is the week left ("5d 13h left": UX plan 2026-12-15, slice B7)
+    expect(d.purse && / left$/.test(d.date), `${to}: the bar lost its week clock or its purse ("${d.date}")`).toBe(true)
     expect(d.position, `${to}: the top bar is sticky or fixed inside a scroller`).toBe('static')
     expect(d.wider, `${to}: the page is wider than the glass`).toBe(false)
   }
@@ -551,13 +555,12 @@ test('shell: one top bar that never changes shape, a brass bar and aria-current 
           const h1 = [...document.querySelectorAll('[data-testid="top-bar"] h1')].find((h) => h.getClientRects().length > 0)
           // the name: its box, and whether it is cut (the one-line `Clip cut` inside it is narrower than its text)
           const line = h1?.querySelector('.truncate') ?? null
-          const out = { date: inside('bar-date'), clock: inside('game-clock'), purse: inside('purse'), name: h1 ? Math.round(h1.getBoundingClientRect().width) : 0, cut: !!line && line.scrollWidth > line.clientWidth + 1, wider: document.documentElement.scrollWidth > document.documentElement.clientWidth }
+          const out = { date: inside('bar-week'), purse: inside('purse'), name: h1 ? Math.round(h1.getBoundingClientRect().width) : 0, cut: !!line && line.scrollWidth > line.clientWidth + 1, wider: document.documentElement.scrollWidth > document.documentElement.clientWidth }
           node.data = was
           return out
         }, purse)
         const tag = `${where} @${width}${purse ? ' purse ' + purse : ''}`
-        if (!d.date?.on) barFaults.push(`${tag}: the date is not in the bar`)
-        if (!d.clock?.on) barFaults.push(`${tag}: the hour is not in the bar`)
+        if (!d.date?.on) barFaults.push(`${tag}: the week left is not in the bar`)
         if (!d.purse?.on) barFaults.push(`${tag}: the purse is not in the bar`)
         // a name is whole, or it is cut with at least 32 px left to read (320 px with a nine-digit purse is the least there is)
         if (d.name === 0 || (d.cut && d.name < 32)) barFaults.push(`${tag}: the name has ${d.name} px`)

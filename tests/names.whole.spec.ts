@@ -434,15 +434,19 @@ for (const locale of LOCALES) {
 
         // THE CITY PAGE (its market chart names the good in hand) AND THE HQ's PRODUCTION
         await open('city')
-        for (const tile of ['hall', 'market', 'production', 'port', 'inn'].filter((t) => t !== 'hall' || shown('townHall'))) {
+        // the plates are hidden at launch (src/app/launchList.ts `plates`, UX plan 2026-12-15, slice B6): HQ's own page is looked at instead
+        if (!shown('plates')) await look('HQ', null, 1)
+        for (const tile of ['hall', 'market', 'production', 'port', 'inn'].filter((t) => shown('plates') && (t !== 'hall' || shown('townHall')))) {
           await page.getByTestId(`city-building-${tile}`).click()
           await page.waitForTimeout(400)
           if (tile === 'market') await expect(page.getByTestId('city-market-chart-good')).toBeVisible({ timeout: 120_000 })
           // the page's title is the city; the Market's chart names the good in hand
           await look(`City › ${tile}`, null, tile === 'market' ? 2 : 1)
         }
-        await open('city?place=production')
-        await look('Production', null, 0)
+        if (shown('plates')) {
+          await open('city?place=production')
+          await look('Production', null, 0)
+        }
 
         // FLEETS: eight fleets, one with the longest name the chain allows; her page (the title, the ships)
         await open('fleets')

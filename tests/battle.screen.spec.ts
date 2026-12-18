@@ -69,7 +69,7 @@ test('a late opener jumps to the tick now, the fight plays tick by tick to its e
   expect(early).toContain('Brace')
   expect(early).not.toContain('sunk')
   // every line is short: a clock and a few words, never a sentence
-  for (const line of early.split('\n').filter((l) => l.trim() !== '' && !/^\d+:\d\d$/.test(l.trim()))) expect(line.trim().split(/\s+/).length, line).toBeLessThanOrEqual(6)
+  for (const line of early.split('\n').filter((l) => l.trim() !== '' && !/^(\d+:\d\d|\d+[smhd]( \d+[mh])?)$/.test(l.trim()))) expect(line.trim().split(/\s+/).length, line).toBeLessThanOrEqual(6)
   // the thin Fury bar: the raiders used Chain at 12 (Fury 20); A WATCHER HAS NO ACTION BAR
   await expect(page.getByTestId('battle-fury-1')).toHaveAttribute('data-fury', '20')
   await expect(page.getByTestId('battle-actions')).toHaveCount(0)

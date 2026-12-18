@@ -109,7 +109,7 @@ for (const glass of GLASSES) {
       await expect(status).toHaveAttribute('data-state', 'sailing')
       if (!phone) {
         const line = status.locator('[data-testid="trade-status-arrives"], [data-testid="trade-status-next"]').first()
-        await expect(line).toHaveText(/ in \d+(s|m|h\d\dm)$|^arrives in \d/)
+        await expect(line).toHaveText(/ in \d+(s|m|h|h \d+m|d|d \d+h)$|^arrives in \d/)
         expect(await line.innerText(), 'the line prints a wall-clock time').not.toMatch(/\d\d:\d\d/)
       }
 

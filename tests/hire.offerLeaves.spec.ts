@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+hiddenAtLaunch('plates')  // the Inn plate is hidden at launch (UX plan 2026-12-15, slice B6)
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // A HIRED CAPTAIN'S OFFER LEAVES AT ONCE (owner, 2026-11-24: *"if i hire a captain by pressing a tab, that tab should then disappear"*)

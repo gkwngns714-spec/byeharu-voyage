@@ -203,7 +203,7 @@ for (const size of [WIDE, PHONE]) {
       ;(window as unknown as MeterWindow).__meter = []
     })
     await page.getByTestId('nav-cell-/city').first().click()
-    await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 120_000 })
+    await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 120_000 })
     await page.getByTestId('nav-cell-/map').first().click()
     await chartOpen(page)
     await expect(page.getByTestId('map-load')).toHaveCount(0, { timeout: 60_000 })

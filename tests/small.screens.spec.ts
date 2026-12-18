@@ -227,7 +227,7 @@ for (const locale of LOCALES) {
           )
         for (const plant of [
           { label: 'the case that fits (one short city line each)', args: [['Cork'], '+9', '1m'] as const },
-          { label: 'the worst case (the longest city names, the longest hours and profit)', args: [longest, '+99,999', locale === 'ko-KR' ? '12시간59분' : '12h59m'] as const },
+          { label: 'the worst case (the longest city names, the longest hours and profit)', args: [longest, '+99,999', locale === 'ko-KR' ? '12시간59분' : '12h 59m'] as const },
         ]) {
           const planted = await sale(plant.args[0] as string[], plant.args[1], plant.args[2])
           expect(planted, `${plant.label}: no crate has a best sale to plant in`).toBeGreaterThanOrEqual(4)

@@ -109,7 +109,7 @@ for (const size of SIZES) {
       expect(box!.width).toBeGreaterThanOrEqual(44)
       expect(box!.height).toBeGreaterThanOrEqual(44)
       await expect(page.getByTestId('purse')).toBeVisible()
-      await expect(page.getByTestId('bar-date')).toBeVisible()
+      await expect(page.getByTestId('bar-week')).toBeVisible()
       await openFind(page)
       // nothing typed: her fleets stand ready
       await expect(page.getByTestId('find-fleet')).toHaveCount(2)

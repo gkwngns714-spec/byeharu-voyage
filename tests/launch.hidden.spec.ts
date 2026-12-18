@@ -31,6 +31,9 @@ const HIDDEN: readonly { part: LaunchPart; ids: readonly string[]; reads: readon
   { part: 'room', ids: ['fleet-room-have', 'fleet-room-buy'], reads: [] },
   { part: 'shipStats', ids: ['ship-stats', 'fleet-total-attack'], reads: [] },
   { part: 'perHour', ids: ['hq-bridge', 'hq-bridge-rate', 'fleet-income-hour'], reads: [] },
+  // UX plan B6: HQ is the week. The building plates, and HQ's old desk and books with the one read only they ask (the company's rate)
+  { part: 'plates', ids: ['city-building-market', 'city-building-production', 'city-building-port', 'city-building-inn', 'city-face-panel'], reads: [] },
+  { part: 'hqBooks', ids: ['hq-desk', 'hq-company', 'corp-workers', 'corp-warehouse', 'corp-ledger', 'hq-away', 'hq-city-switch', 'city-office'], reads: ['worldCompanyRate'] },
   { part: 'skills', ids: ['buy-ship-skills'], reads: ['worldSkills'] },
   { part: 'events', ids: ['world-events', 'world-event'], reads: ['worldWorldEvents'] },
   { part: 'fog', ids: [], reads: ['worldChart'] },
@@ -95,7 +98,7 @@ for (const size of SIZES) {
     await go('/cargo', 'cargo')
     await go('/fleets', 'fleets')
     await go('/map', 'map-chart')
-    await go('/city', 'hq-desk')
+    await go('/city', 'hq-week')
 
     expect(doors, 'a hidden part still has a door on the glass').toEqual([])
     expect(words, 'a word of a hidden send door is on the glass').toEqual([])

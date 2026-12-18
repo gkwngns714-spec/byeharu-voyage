@@ -104,11 +104,11 @@ for (const size of SIZES) {
       const code = (await sheet.getByTestId('send-city-row').first().getAttribute('data-port'))!
       await sheet.getByTestId('send-city-row').first().click()
 
-      // the stop, its time in THE ONE TIME TEXT ("54s", "11m", "1h04m"): the served days, in its real seconds; hold and planned beside it
+      // the stop, its time in THE ONE TIME TEXT ("54s", "11m", "1h 4m"): the served days, in its real seconds; hold and planned beside it
       await expect(sheet.getByTestId('week-stop').last()).toHaveAttribute('data-port', code)
       expect(await answered(page), 'the nearest city is refused').toBe(true)
       const time = sheet.getByTestId('map-send-passage')
-      await expect(time).toHaveText(/^\d+(s|m|h\d\dm)$/)
+      await expect(time).toHaveText(/^\d+[smhd]( \d+[mh])?$/)
       expect(Number(await time.getAttribute('data-real-ms'))).toBe(Math.round(voyageDaysToRealMs(Number(await time.getAttribute('data-days')))))
       await expect(sheet.getByTestId('week-figures')).toContainText(/\d+ \/ \d+/)
       await laws(page, sheet, 'the Send tray')

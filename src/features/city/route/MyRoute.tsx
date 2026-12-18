@@ -1,101 +1,76 @@
-import { Button, Chip, FigurePair, Note, Paper, TEXT_HEAD_CLASS } from '../../../components/ui'
-import { formatRealShort, instantMs } from '../../../lib/format'
+import { useState } from 'react'
+import { Button, Chip, FigurePair, Note, Paper, Row, Tray, useBackLayer, type TrayDetent } from '../../../components/ui'
+import { useShellState } from '../../../app/shellState'
+import { whereabouts, whereLine } from '../../../domain/fleet'
+import { instantMs } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import type { FleetView } from '../../../lib/rpc'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
-import { useWeek, useWeekPlans, type SentPlan } from '../../../live/useWeek'
+import { useWeek, useWeekLeft, useWeekNewsAt, useWeekPlans, type SentPlan } from '../../../live/useWeek'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { WeekNewsLine } from '../../../live/WeekNewsLine'
 import { openSend } from '../../../live/openSend'
 import { signed } from '../board/rateLines'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// MY ROUTE, IN BEST MOVE'S SLOT ON HQ (owner row 411, 2026-12-08: "아니 없애야해 ... 1주일동안 어떤 루트로 너가 짜는지가 중요한걸로";
-// docs/design/week-route-2026-12-08/PLAN.md §2)
+// HQ IS THE WEEK (UX plan 2026-12-15, slice B6: docs/design/ux-review-2026-12-15/PLAN.md sections 5 and 7; owner row 411, 2026-12-08:
+// "1주일동안 어떤 루트로 너가 짜는지가 중요한걸로")
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
-// THE GAME NEVER GIVES THE ANSWER. The card shows only what she chose: one row a fleet,
-//   A  no plan this week   "No plan" and Send
-//   B  planning            on the Map, in the one Send tray (src/app/RouteSheet.tsx; UX plan 2026-12-15, slice B3)
-//   C  running             her stops, Planned (her plan's figure at the prices she knew, kept on this device: live/useWeek.ts) against
-//                          Earned (her ledger by fleet this week, world.week_prices, 0572); Repeat on while the plan is her fleet's job
-//   D  the week turned     last week's Planned against Earned, and "New prices": keep the plan (Repeat runs on) or plan again
-// The week's clock stands in the head while the owner's weekly prices are lit (week_prices_enabled): the time left to the turn.
+// THE GAME NEVER GIVES THE ANSWER. Under HQ's picture stand only the week and what she chose:
+//   THIS WEEK    one paper: the time left to the week's turn (the one week clock, live/useWeek.ts `useWeekLeft`: the top bar prints
+//                the same) and the week's two news lines (world.week_news)
+//   HER FLEETS   ONE ROW A FLEET, the only fleet list on HQ: her name, where she is and when she arrives (the one where-rule,
+//                domain/fleet `whereLine`), her stops, EARNED (big: the server's figure for this week, world.week_prices) with PLANNED
+//                beside it (her plan's figure at the prices she knew, kept on this device), and Send (the one Send, live/openSend.ts)
+//   LAST WEEK    one row with last week's Earned; a press opens the result in a tray (each fleet, Planned against Earned), any time.
+//                It replaced the week-end card, which stood once and was gone when closed.
+// A FIXED SHAPE: every row and figure has its place from the first frame; a read only fills it (tests/pages.standStill.spec.ts).
+// The quest line rings `hq-route` (the rows), `hq-route-plan` (Send), `hq-route-row` and `hq-route-last` (domain/quests).
 
 const WEEK_MS = 7 * 86_400_000
-
-/** THE WEEK-END CARD (owner row 413 R2): when a week has turned, once, her route of the week just ended, planned against earned, one row
- *  a fleet that had a plan. Planned is her own figure kept on this device (live/useWeek.ts); Earned is her ledger by fleet last week
- *  (world.week_prices `last`, the same figure the card's Earned has all week). Closed, it does not come back for that week. */
-function WeekEndCard({ rows, named, onClose }: {
-  rows: { fleet: FleetView; plan: SentPlan; earned: number | null }[]
-  named: boolean
-  onClose: () => void
-}) {
-  const t = useT()
-  return (
-    <div className="flex flex-col gap-2 rounded-control bg-surface-sunk px-3 py-3" data-testid="hq-route-last">
-      <div className={`min-h-6 ${TEXT_HEAD_CLASS}`}>
-        <span className="flex-1 text-t-label font-semibold text-ink">{t('week.lastWeek')}</span>
-        <Button size="sm" variant="secondary" onClick={onClose} data-testid="hq-route-last-close">
-          {t('common.close')}
-        </Button>
-      </div>
-      {rows.map((r) => (
-        <div key={r.fleet.id} className="flex flex-wrap items-baseline gap-x-6 gap-y-1" data-testid="hq-route-last-row" data-fleet={r.fleet.id} data-planned={r.plan.planned} data-earned={r.earned ?? undefined}>
-          {named && <span className="font-name text-t-body font-bold text-ink">{r.fleet.name}</span>}
-          <FigurePair label={t('week.planned')} value={signed(r.plan.planned)} />
-          <FigurePair label={t('week.earned')} value={r.earned === null ? '…' : signed(r.earned)} tone={(r.earned ?? 0) > 0 ? 'success' : undefined} />
-        </div>
-      ))}
-      <span className="text-t-caption text-ink-muted">{t('week.newWeek')}</span>
-    </div>
-  )
-}
 
 function stopsLine(stops: readonly string[], name: (c: string) => string): string {
   return stops.map(name).join(' → ')
 }
 
-function FleetRoute({ fleet, named, plan, earned, repeating }: {
+function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
   fleet: FleetView
-  /** Her name on the row: only for a company of two fleets or more (one fleet's name stands once on HQ, in her worker row). */
-  named: boolean
   /** Her plan for this week, or null. */
   plan: SentPlan | null
+  /** Her Earned this week as served; null until the week has answered. */
   earned: number | null
   /** Her fleet's standing job repeats a route (0481 `fixed`). */
   repeating: boolean
+  nowMs: number
 }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const name = (c: string) => portNameOf(portByCode, c)
-  const orders = fleet.queue.length
   return (
-    <li className="flex flex-col gap-2 border-t border-hairline pt-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan?.planned} data-earned={earned ?? undefined}>
-      <div className={`min-h-6 ${TEXT_HEAD_CLASS}`}>
-        {named && <span className="font-name text-t-heading font-bold text-ink">{fleet.name}</span>}
-        <span className="text-t-caption text-ink-muted">
-          {fleet.status !== 'DOCKED' ? t('week.sailing') : orders > 0 ? t('week.orders', { n: orders }) : ''}
-        </span>
+    <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan?.planned} data-earned={earned ?? undefined}>
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="font-name text-t-heading font-bold break-words text-ink">{fleet.name}</span>
+          {/* where she is and, at sea, when she arrives: the one where-rule on the shell's one clock */}
+          <span className="min-h-5 text-t-label text-ink-muted" data-testid="hq-route-where">
+            {whereLine(whereabouts(fleet), name, nowMs)}
+          </span>
+        </div>
+        <Button size="sm" variant={plan ? 'secondary' : 'primary'} className="shrink-0" onClick={() => openSend({ fleetId: fleet.id })} data-testid="hq-route-plan">
+          {t('map.sendTitle')}
+        </Button>
       </div>
       {plan ? (
-        <>
-          <p className="text-t-body text-ink" data-testid="hq-route-stops">
-            {stopsLine(plan.stops, name)}
-          </p>
-          <div className="flex flex-wrap gap-x-6 gap-y-1">
-            <FigurePair label={t('week.planned')} value={signed(plan.planned)} size="figure" />
-            <FigurePair label={t('week.earned')} value={earned === null ? '…' : signed(earned)} size="figure" tone={(earned ?? 0) > 0 ? 'success' : undefined} />
-          </div>
-        </>
+        <p className="text-t-body break-words text-ink" data-testid="hq-route-stops">
+          {stopsLine(plan.stops, name)}
+        </p>
       ) : (
         <p className="text-t-body text-ink-muted">{t('week.noPlan')}</p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant={plan ? 'secondary' : 'primary'} onClick={() => openSend({ fleetId: fleet.id })} data-testid="hq-route-plan">
-          {t('map.sendTitle')}
-        </Button>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+        <FigurePair label={t('week.earned')} value={earned === null ? '…' : signed(earned)} size="figure" tone={(earned ?? 0) > 0 ? 'success' : undefined} />
+        <FigurePair label={t('week.planned')} value={plan ? signed(plan.planned) : '—'} />
         {repeating && (
           <Chip on onClick={() => void clearFleetJob(fleet.id)} data-testid="hq-route-repeat">
             {t('week.repeatOn')}
@@ -106,53 +81,114 @@ function FleetRoute({ fleet, named, plan, earned, repeating }: {
   )
 }
 
-export function MyRoute() {
+/** One fleet's last week: the plan she made then (kept on this device; none: no figure) against what she earned (as served). */
+interface LastRow {
+  fleet: FleetView
+  plan: SentPlan | null
+  earned: number | null
+}
+
+/** LAST WEEK'S RESULT, in the kit's tray over the page (opening it moves nothing): one row a fleet, Earned beside Planned. Back,
+ *  Escape and its close are one step (useBackLayer). */
+function LastWeekTray({ rows, onClose }: { rows: readonly LastRow[]; onClose: () => void }) {
   const t = useT()
+  const [detent, setDetent] = useState<TrayDetent>('half')
+  const back = useBackLayer(onClose)
+  return (
+    <Tray detent={detent} onDetentChange={(next) => (next === 'closed' ? back() : setDetent(next))} title={t('week.lastWeek')} mode="docked" data-testid="hq-last-tray">
+      <ul className="flex flex-col">
+        {rows.map((r) => (
+          <li key={r.fleet.id} className="flex flex-col gap-1 border-t border-hairline py-3 first:border-t-0" data-testid="hq-route-last-row" data-fleet={r.fleet.id} data-planned={r.plan?.planned} data-earned={r.earned ?? undefined}>
+            <span className="font-name text-t-body font-bold break-words text-ink">{r.fleet.name}</span>
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
+              <FigurePair label={t('week.earned')} value={r.earned === null ? '…' : signed(r.earned)} size="figure" tone={(r.earned ?? 0) > 0 ? 'success' : undefined} />
+              <FigurePair label={t('week.planned')} value={r.plan ? signed(r.plan.planned) : '—'} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Tray>
+  )
+}
+
+export function HqWeek() {
+  const t = useT()
+  const { nowMs } = useShellState()
   const fleets = useWorld((s) => s.fleets)
   const week = useWeek()
+  const left = useWeekLeft(nowMs)
+  const news = useWeekNewsAt(null)
   const plans = useWeekPlans((s) => s.plans)
   const before = useWeekPlans((s) => s.before)
-  const seen = useWeekPlans((s) => s.seen)
-  const closeCard = useWeekPlans((s) => s.close)
+  // the Repeat chip: the Send tray's own Repeat is a standing job of hers (0481 `fixed`), read from the one report of them
   const away = litAway(useAwayReport().view ?? null)
-  const nextMs = instantMs(week?.next)
-  const nowMs = instantMs(week?.now)
-  const left = week?.on && nextMs !== null && nowMs !== null ? t('week.left', { t: formatRealShort(nextMs - nowMs) }) : null
+  const [lastOpen, setLastOpen] = useState(false)
   const thisWeek = week?.week ?? null
-  // the week-end card: the plan she made last week (the one standing from it, or the one a new plan replaced), per fleet
-  const ended = fleets.flatMap((f) => {
+  // last week, per fleet: the plan she made in it (the one still standing from it, or the one this week's plan replaced)
+  const last: LastRow[] = fleets.map((f) => {
     const p = plans[f.id] ?? null
     const prior = thisWeek ? (p && p.week !== thisWeek ? p : (before[f.id] ?? null)) : null
-    return prior && (instantMs(thisWeek) ?? 0) - (instantMs(prior.week) ?? 0) <= WEEK_MS
-      ? [{ fleet: f, plan: prior, earned: week ? (week.last[f.id] ?? 0) : null }]
-      : []
+    const ofLastWeek = prior !== null && (instantMs(thisWeek) ?? 0) - (instantMs(prior.week) ?? 0) <= WEEK_MS
+    return { fleet: f, plan: ofLastWeek ? prior : null, earned: week ? (week.last[f.id] ?? 0) : null }
   })
+  const lastSum = week ? last.reduce((n, r) => n + (r.earned ?? 0), 0) : null
   return (
-    <Paper name={t('week.title')} trailing={left ? <span className="text-t-label text-ink-muted" data-testid="hq-route-clock">{left}</span> : undefined} data-testid="hq-route" data-week={thisWeek ?? undefined} label={t('week.title')}>
-      {thisWeek && ended.length > 0 && seen !== thisWeek && <WeekEndCard rows={ended} named={fleets.length > 1} onClose={() => closeCard(thisWeek)} />}
-      {/* her rows stand from the first frame (her fleets are the world's): the week's read only fills places already there
-          (tests/pages.standStill.spec.ts) */}
-      {fleets.length === 0 ? (
-        <Note tone="neutral">{t('week.noFleet')}</Note>
-      ) : (
-        <ul className="flex flex-col gap-3" data-testid="hq-route-fleets">
-          {fleets.map((f) => {
-            const p = plans[f.id] ?? null
-            const current = p && thisWeek && p.week === thisWeek ? p : null
-            return (
-              <FleetRoute
-                key={f.id}
-                fleet={f}
-                named={fleets.length > 1}
-                plan={current}
-                earned={week ? (week.earned[f.id] ?? 0) : null}
-                repeating={away?.jobs.some((j) => j.fleet === f.id && j.kind === 'fixed') ?? false}
-              />
-            )
-          })}
-        </ul>
+    <section
+      className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-4"
+      data-testid="hq-week"
+      data-week={thisWeek ?? undefined}
+    >
+      <Paper
+        name={t('week.news')}
+        trailing={
+          <span className="text-t-label whitespace-nowrap text-ink-muted" data-testid="hq-route-clock">
+            {left ? t('week.left', { t: left }) : ''}
+          </span>
+        }
+        label={t('week.news')}
+        className="lg:col-start-1 lg:row-start-1"
+        data-testid="hq-week-paper"
+      >
+        {/* two lines' room from the first frame: the news read fills it and moves nothing */}
+        <div className="flex min-h-11 flex-col justify-center">
+          {news.length > 0 ? <WeekNewsLine /> : <span className="text-t-caption text-ink-muted" data-testid="hq-week-nonews">{t('week.noNews')}</span>}
+        </div>
+      </Paper>
+      <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1" data-testid="hq-route">
+        {/* her rows stand from the first frame (her fleets are the world's): the week's read only fills places already there */}
+        {fleets.length === 0 ? (
+          <Note tone="neutral">{t('week.noFleet')}</Note>
+        ) : (
+          <ul className="flex flex-col" data-testid="hq-route-fleets">
+            {fleets.map((f) => {
+              const p = plans[f.id] ?? null
+              return (
+                <FleetRoute
+                  key={f.id}
+                  fleet={f}
+                  plan={p && thisWeek && p.week === thisWeek ? p : null}
+                  earned={week ? (week.earned[f.id] ?? 0) : null}
+                  repeating={away?.jobs.some((j) => j.fleet === f.id && j.kind === 'fixed') ?? false}
+                  nowMs={nowMs}
+                />
+              )
+            })}
+          </ul>
+        )}
+      </div>
+      {fleets.length > 0 && (
+        <div className="min-w-0 border-t border-hairline lg:col-start-1 lg:row-start-2">
+          <Row
+            label={t('week.lastWeek')}
+            value={<span className="tabular-nums" data-testid="hq-route-last-sum">{lastSum === null ? '…' : signed(lastSum)}</span>}
+            chevron
+            hairline={false}
+            onClick={() => setLastOpen(true)}
+            data-testid="hq-route-last"
+          />
+        </div>
       )}
-      <WeekNewsLine className="border-t border-hairline pt-3" />
-    </Paper>
+      {lastOpen && <LastWeekTray rows={last} onClose={() => setLastOpen(false)} />}
+    </section>
   )
 }

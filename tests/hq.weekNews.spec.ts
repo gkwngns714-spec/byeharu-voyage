@@ -8,10 +8,10 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //
 // A world whose weekly list is lit and turned twice, with Lisbon's hidden market moved between the two lists, so the week carries news
 // (world.week_news). At 390 x 844, dpr 3:
-//   * HQ tells the week's lines under My route, worded as a news headline ("Good dear in Lisbon (+N%)");
+//   * HQ tells the week's lines on its "This week" paper, worded as a news headline ("Good dear in Lisbon (+N%)");
 //   * Trade tells the one at the city in hand, and the desk never stands more than two status lines;
-//   * the week-end card shows once a week has turned over a plan of last week: planned against earned, from her ledger (the card the
-//     quest step "Week's end" rings); closed, it does not come back.
+//   * the "Last week" row opens last week's result any time: planned against earned (the row the quest step "Week's end" rings).
+//     It was a card that stood once and was gone when closed (UX plan 2026-12-15, slice B6).
 
 test.use({ locale: 'en-US', viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })
 
@@ -28,48 +28,59 @@ const NEWS_WORLD = `
 
 const sideways = (page: import('@playwright/test').Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
 
-test('HQ tells the week\'s news; Trade tells the one at its city; the week-end card stands once', async ({ page, request, baseURL }) => {
+test('HQ tells the week\'s news; Trade tells the one at its city; Last week opens its result any time', async ({ page, request, baseURL }) => {
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
   await serveWorldImage(page, await patchedWorldImage('week-news', async (pg) => void (await pg.exec(NEWS_WORLD))))
   await page.goto('city')
   await ready(page)
 
-  // HQ: the lines under My route
-  const card = page.getByTestId('hq-route')
-  await expect(card).toBeVisible({ timeout: WORLD_BOOT_MS })
-  const lines = card.getByTestId('week-news-line')
+  // HQ: the lines on the "This week" paper, with the time left (the one week clock, the top bar's own)
+  const week = page.getByTestId('hq-week')
+  const paper = page.getByTestId('hq-week-paper')
+  await expect(paper).toBeVisible({ timeout: WORLD_BOOT_MS })
+  const lines = paper.getByTestId('week-news-line')
   await expect(lines.first()).toBeVisible({ timeout: 120_000 })
   expect(await lines.count()).toBeLessThanOrEqual(2)
   await expect(lines.first()).toContainText(/dear in Lisbon \(\+33%\)/)   // inside the 60% cap, the one rule
+  await expect(page.getByTestId('hq-route-clock')).toHaveText(/^\d+[smhd]( \d+[mh])? left$/)
+  await expect(page.getByTestId('hq-week-nonews')).toHaveCount(0)
   expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
 
-  // THE WEEK-END CARD: last week's plan, kept on this device, over this week's turn
-  await expect(page.getByTestId('hq-route-last')).toHaveCount(0)
-  const fleet = (await card.getByTestId('hq-route-row').first().getAttribute('data-fleet'))!
-  const thisWeek = (await card.getAttribute('data-week'))!
+  // LAST WEEK (UX plan 2026-12-15, slice B6): one row, always there; a press opens last week's result, any time. Her plan of last week
+  // is kept on this device; Earned is the server's.
+  const last = page.getByTestId('hq-route-last')
+  await expect(last).toBeVisible()
+  await expect(week).toHaveAttribute('data-week', /.+/, { timeout: 120_000 })
+  const fleet = (await page.getByTestId('hq-route-row').first().getAttribute('data-fleet'))!
+  const thisWeek = (await week.getAttribute('data-week'))!
   const lastWeek = new Date(Date.parse(thisWeek) - 7 * 86_400_000).toISOString()
   await page.evaluate(
     ([f, w]) =>
-      localStorage.setItem('byeharu-voyage.week-plans.v1', JSON.stringify({ state: { plans: { [f]: { fleet: f, week: w, at: w, stops: ['LIS', 'OPO'], planned: 1234 } }, before: {}, seen: null }, version: 0 })),
+      localStorage.setItem('byeharu-voyage.week-plans.v1', JSON.stringify({ state: { plans: { [f]: { fleet: f, week: w, at: w, stops: ['LIS', 'OPO'], planned: 1234 } }, before: {} }, version: 0 })),
     [fleet, lastWeek],
   )
   await page.reload()
   await ready(page)
-  const end = page.getByTestId('hq-route-last')
-  await expect(end).toBeVisible({ timeout: WORLD_BOOT_MS })
-  await expect(end.getByTestId('hq-route-last-row')).toHaveAttribute('data-planned', '1234')
-  await expect(end).toContainText('Planned')
-  await expect(end).toContainText('Earned')
-  if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/week-end-card-390.png`, fullPage: true })
-  await end.getByTestId('hq-route-last-close').click()
-  await expect(end).toHaveCount(0)
-  await page.reload()
-  await ready(page)
-  await expect(card).toBeVisible({ timeout: WORLD_BOOT_MS })
-  await expect(page.getByTestId('hq-route-last')).toHaveCount(0)
+  await expect(last).toBeVisible({ timeout: WORLD_BOOT_MS })
+  await expect(page.getByTestId('hq-route-last-sum')).toHaveText(/\d/, { timeout: 120_000 })
+  const tray = page.getByTestId('hq-last-tray')
+  for (const again of [false, true]) {
+    const before = await page.getByTestId('hq-route-row').first().boundingBox()
+    await last.click()
+    await expect(tray).toBeVisible()
+    const row = tray.getByTestId('hq-route-last-row').first()
+    await expect(row).toHaveAttribute('data-planned', '1234')
+    await expect(row).toContainText('Planned')
+    await expect(row).toContainText('Earned')
+    // the result stands in a tray over the page: the page under it did not move
+    expect(await page.getByTestId('hq-route-row').first().boundingBox(), 'opening Last week moved the page').toEqual(before)
+    if (!again && process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/last-week-390.png`, fullPage: true })
+    await tray.getByTestId('tray-close').click()
+    await expect(tray).toHaveCount(0)
+  }
   expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
-  if (process.env.HQ_SHOTS) await card.screenshot({ path: `${process.env.HQ_SHOTS}/week-news-hq-390.png` })
+  if (process.env.HQ_SHOTS) await week.screenshot({ path: `${process.env.HQ_SHOTS}/week-news-hq-390.png` })
 
   // TRADE: the line at the city in hand (Lisbon), one line, never a third status line
   await page.goto('command')

@@ -35,6 +35,7 @@ import { asWorldImageFile } from '../src/lib/db/worldImage'
 import { NEWS_HIT_PX } from '../src/components/ui/newsMarksModel'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 const WIDE = { width: 1280, height: 800 }
 /** The probe's headlines: seconds before the seed. The last two are 5 s apart: one dot on any chart. */
@@ -257,6 +258,7 @@ test.use({ deviceScaleFactor: 2 })
 
 for (const glass of [PHONE, WIDE]) {
   test(`every news dot on every chart is a 44-px target that opens its own news — ${glass.width}px`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('plates')  // it walks HQ's Market plate, hidden at launch (UX plan 2026-12-15, slice B6)
     test.setTimeout(TEST_MS)
     expect(await reachable(request, baseURL ?? ''), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`).toBe(true)
     const world = await worldWithNews()

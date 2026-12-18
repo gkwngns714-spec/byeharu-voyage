@@ -42,7 +42,7 @@ async function walk(page: import('@playwright/test').Page, glass: { width: numbe
     if (r.second === 0) found.push(`${at}: fleet row ${i} does not say what she is doing`)
   })
   // the rail stays, and the page never scrolls
-  await expect(page.getByTestId('city-rail'), `${at}: the rail is gone`).toBeVisible()
+  await expect(page.getByTestId('app-nav'), `${at}: the rail is gone`).toBeVisible()
   const f = await readGlass(page, 'city-nocity', null, '[data-testid="city-nocity"]')
   if (f.doc.sh > f.doc.ch) found.push(`${at}: the page scrolls (${f.doc.sh} in ${f.doc.ch})`)
   found.push(...phoneLaws(`${at} no city`, f))

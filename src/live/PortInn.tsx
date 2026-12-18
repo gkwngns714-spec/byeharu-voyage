@@ -33,7 +33,7 @@ import {
   formatOfTotal,
   formatPctPoints,
   formatPrice,
-  formatRealDuration,
+  formatRealShort,
   formatVoyageDays,
   instantMs,
 } from '../lib/format'
@@ -373,7 +373,7 @@ function Room({ port, fleet, trayMode }: { port: SnapshotPort; fleet: FleetView 
         <h3 className="text-t-caption font-semibold text-ink-faint">{t('inn.captainsHere')}</h3>
         {turnsAt !== null && (
           <span className="text-t-caption tabular-nums text-ink-faint" data-testid="inn-turns">
-            {turnsAt > nowMs ? t('inn.newFacesIn', { span: formatRealDuration(turnsAt - nowMs) }) : t('inn.newFaces')}
+            {turnsAt > nowMs ? t('inn.newFacesIn', { span: formatRealShort(turnsAt - nowMs) }) : t('inn.newFaces')}
           </span>
         )}
       </div>

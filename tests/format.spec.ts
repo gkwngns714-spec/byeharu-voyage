@@ -18,7 +18,6 @@ import {
   setServedClock,
   TIME_COMPRESSION,
   formatClock,
-  formatCountdown,
   formatDucats,
   formatDucatsDelta,
   formatFixed,
@@ -33,7 +32,6 @@ import {
   formatPriceFigure,
   formatPctDelta,
   formatPctPoints,
-  formatRealDuration,
   formatRealShort,
   formatRelative,
   formatTons,
@@ -199,30 +197,34 @@ test('B.3 worked distances reproduce their real times at the 0100 clock', () => 
   // written at (960, served); at the 192 of 0413 the same passages take five times as long.
   setServedClock({ time_compression: 960 })
   const days = 188 / 5 / 24
-  expect(formatRealDuration(voyageDaysToRealMs(days))).toBe('2.4 min')
+  expect(formatRealShort(voyageDaysToRealMs(days))).toBe('2m')
   // Cadiz -> Havana, 3,944 nm at 5 kn = 32.9 days = 49.3 min.
-  expect(formatRealDuration(voyageDaysToRealMs(3944 / 5 / 24))).toBe('49.3 min')
+  expect(formatRealShort(voyageDaysToRealMs(3944 / 5 / 24))).toBe('49m')
   // Lisboa -> Malaca, 11,736 nm at 5 kn = 97.8 days = 2 h 27 min — an ocean crossing you leave and
   // come back to, which is what an idle trade sim is for.
-  expect(formatRealDuration(voyageDaysToRealMs(11736 / 5 / 24))).toBe('2 h 27 min')
+  expect(formatRealShort(voyageDaysToRealMs(11736 / 5 / 24))).toBe('2h 27m')
   setServedClock(null)
   expect(voyageDaysToRealMs(days)).toBe(5 * days * 90_000)
 })
 
-test('durations have a long form and a table-cell form', () => {
-  expect(formatRealDuration(282_000)).toBe('4.7 min')
-  expect(formatRealDuration(30_000)).toBe('30 s')
-  expect(formatRealDuration(2 * 60 * 60 * 1000)).toBe('2 h')
-  expect(formatRealShort(660_000)).toBe('11m')
-  expect(formatRealShort(3_720_000)).toBe('1h02m')
+test('one duration text: 12s, 12m, 3h 20m, 2d 4h (UX plan 2026-12-15, slice B7)', () => {
   expect(formatRealShort(12_000)).toBe('12s')
+  expect(formatRealShort(660_000)).toBe('11m')
+  expect(formatRealShort(3_720_000)).toBe('1h 2m')
+  expect(formatRealShort((3 * 60 + 20) * 60_000)).toBe('3h 20m')
+  expect(formatRealShort(2 * 60 * 60_000)).toBe('2h')
+  expect(formatRealShort((2 * 24 + 4) * 60 * 60_000)).toBe('2d 4h')
+  expect(formatRealShort((5 * 24 + 13) * 60 * 60_000 + 59 * 60_000)).toBe('5d 13h')
+  expect(formatRealShort(3 * 24 * 60 * 60_000)).toBe('3d')
+  // never negative: a passed instant is the caller's cue to re-ask the server
+  expect(formatRealShort(-5_000)).toBe('0s')
 })
 
 test('the two clocks are printed together, because one of them is a lie on its own (D.3)', () => {
   setServedClock({ time_compression: 960 })
-  expect(formatTwoClocks(1.567)).toBe('1.6 voyage-days · 2.4 min real')
+  expect(formatTwoClocks(1.567)).toBe('1.6 voyage-days · 2m real')
   setServedClock(null)
-  expect(formatTwoClocks(1.567)).toBe('1.6 voyage-days · 11.8 min real')
+  expect(formatTwoClocks(1.567)).toBe('1.6 voyage-days · 12m real')
   // Pin moved deliberately 2026-08-22: "9.4 d" collided with formatDucats' "8,000 d." — one
   // letter, two units, side by side on two screens. The word is spelled now.
   expect(formatVoyageDays(9.44)).toBe('9.4 days')
@@ -253,18 +255,11 @@ test('the wall clock stamps a ledger row as HH:MM', () => {
   expect(formatClock(at)).toBe('14:22')
 })
 
-test('the LIVE clock and the countdown face tick by the second (0029)', () => {
+test('the LIVE clock ticks by the second (0029)', () => {
   // The seconds form is the same authority, extended - never a second formatter.
   const at = new Date(2026, 5, 1, 14, 22, 7).getTime()
   expect(formatClock(at, true)).toBe('14:22:07')
   expect(formatClock(at)).toBe('14:22')
-  // A countdown face moves every second, which is what separates it from formatRealShort's
-  // table cell ("11m") - drawn with that, a ten-minute countdown would only move ten times.
-  expect(formatCountdown(252_000)).toBe('4:12')
-  expect(formatCountdown(7_000)).toBe('0:07')
-  expect(formatCountdown(3_727_000)).toBe('1:02:07')
-  // Never negative: a passed instant is the cue to RE-ASK the server, not to count up.
-  expect(formatCountdown(-5_000)).toBe('0:00')
 })
 
 test('0317: a real day number prints as its UTC date', () => {

@@ -291,9 +291,9 @@ for (const locale of LOCALES) {
             node.data = figure
             // the date and the purse take their room first (src/app/TopBar.tsx): both stand wholly in the bar, neither cut
             const box = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect()
-            const date = document.querySelector('[data-testid="bar-date"]') as HTMLElement
+            const date = document.querySelector('[data-testid="bar-week"]') as HTMLElement
             if (date.scrollWidth > date.clientWidth + 1) out.push(`purse ${figure}: the date and hour are cut (${date.scrollWidth} > ${date.clientWidth})`)
-            for (const id of ['purse', 'bar-date']) {
+            for (const id of ['purse', 'bar-week']) {
               const el = document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null
               const b = el?.getBoundingClientRect()
               const whollyOn = !!b && b.width > 0 && b.left >= box.left - 0.5 && b.right <= box.right + 0.5 && b.top >= box.top - 0.5 && b.bottom <= box.bottom + 0.5
@@ -317,6 +317,7 @@ for (const locale of LOCALES) {
       })
 
       test('a picker of fleets keeps their names: no word broken, none on more than two lines', async ({ page }) => {
+        hiddenAtLaunch('plates')  // the picker stands in HQ's Production face, whose plate is hidden at launch (UX plan 2026-12-15, slice B6)
         await serveVeteranWorld(page)
         await open(page, 'city')
         await page.getByTestId('city-building-production').click()

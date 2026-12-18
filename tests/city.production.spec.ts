@@ -2,6 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+hiddenAtLaunch('plates')  // the Production plate and its face are hidden at launch (UX plan 2026-12-15, slice B6)
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE HQ'S PRODUCTION PAGE (owner, 2026-11-06)

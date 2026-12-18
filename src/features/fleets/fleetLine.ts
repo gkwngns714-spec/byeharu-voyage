@@ -1,5 +1,5 @@
 import { busyUntilMs, inBattle, voyageEtaMs } from '../../domain/fleet'
-import { formatArrival, formatCountdown, instantMs } from '../../lib/format'
+import { formatArrival, formatRealShort, instantMs } from '../../lib/format'
 import type { FleetView } from '../../lib/rpc'
 import { t } from '../../lib/i18n'
 
@@ -17,19 +17,19 @@ import { t } from '../../lib/i18n'
 export function fleetDue(fleet: FleetView, nowMs: number): string | null {
   // 0237 (docs/CLOSED_ECONOMY.md §4c): in her port time — "Ready in 0:42" (a live countdown; served only while in it)
   const ready = fleet.voyage ? null : instantMs(fleet.ready_at)
-  if (ready !== null && ready > nowMs) return t('domain.readyIn', { t: formatCountdown(ready - nowMs) })
+  if (ready !== null && ready > nowMs) return t('domain.readyIn', { t: formatRealShort(ready - nowMs) })
   // 0323 (docs/WORLD_POWERS.md 5.2): in a battle, in port or at sea, the clock on her card is the battle's. Past it she is due, or sailing on to her arrival.
   const until = inBattle(fleet) ? busyUntilMs(fleet) : null
   if (until !== null && until > nowMs) {
     // 0333: while the navy is still on her way, the card says so. Once there she is simply in the fight.
     const navy = instantMs(fleet.navy_at)
-    const clock = t('domain.inBattle', { t: formatCountdown(until - nowMs) })
-    return navy !== null && navy > nowMs ? `${clock} · ${t('domain.navyArrives', { t: formatCountdown(navy - nowMs) })}` : clock
+    const clock = t('domain.inBattle', { t: formatRealShort(until - nowMs) })
+    return navy !== null && navy > nowMs ? `${clock} · ${t('domain.navyArrives', { t: formatRealShort(navy - nowMs) })}` : clock
   }
   const at = voyageEtaMs(fleet) ?? busyUntilMs(fleet)
   // 0432: after a battle she was set upon in, five minutes no pirate raids her: "Peace 4:12" beside her clock
   const peace = instantMs(fleet.peace_until)
-  const calm = peace !== null && peace > nowMs ? t('domain.peace', { t: formatCountdown(peace - nowMs) }) : null
+  const calm = peace !== null && peace > nowMs ? t('domain.peace', { t: formatRealShort(peace - nowMs) }) : null
   if (at === null) return calm
   // the one time-to-arrive text (lib/format/time.ts): the wait, or "due" once her hour has come
   const due = formatArrival(at, nowMs)

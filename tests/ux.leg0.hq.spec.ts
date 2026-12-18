@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { shown } from '../src/app/launchList'
 import { SECOND_FLEET_SQL } from './twoFleets.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -131,36 +132,37 @@ for (const size of SIZES) {
       await serveHqLit(page, { jobs: true, also: { name: 'two-fleets', sql: SECOND_FLEET_SQL } })
       await page.goto('city')
       await ready(page)
-      await expect(page.getByTestId('corp-worker').first()).toBeVisible({ timeout: 120_000 })
+      // HQ is the week (UX plan 2026-12-15, slice B6): her fleets' rows are the page
+      await expect(page.getByTestId('hq-route-row').first()).toBeVisible({ timeout: 120_000 })
 
-      // S1: HQ scrolled, Fleets, back
+      // S1: HQ scrolled, Fleets, back (where the glass is tall enough to hold the whole week there is nothing to scroll, and nothing to keep)
       const hq = page.getByTestId('city-page')
       const at = await hq.evaluate((e) => Math.min(300, e.scrollHeight - e.clientHeight))
-      expect(at, 'HQ has nothing to scroll').toBeGreaterThan(100)
-      await hq.evaluate((e, top) => e.scrollTo({ top }), at)
-      await expect.poll(() => hq.evaluate((e) => e.scrollTop)).toBe(at)
-      await page.getByTestId('nav-cell-/fleets').click()
-      await expect(page.getByTestId('fleet-card').first()).toBeVisible({ timeout: 60_000 })
-      await page.getByTestId('nav-cell-/city').click()
-      await expect(page.getByTestId('corp-worker').first()).toBeVisible({ timeout: 60_000 })
-      await expect.poll(() => page.getByTestId('city-page').evaluate((e) => e.scrollTop), { message: 'HQ came back at its head', timeout: 15_000 }).toBe(at)
+      if (at > 20) {
+        await hq.evaluate((e, top) => e.scrollTo({ top }), at)
+        await expect.poll(() => hq.evaluate((e) => e.scrollTop)).toBe(at)
+        await page.getByTestId('nav-cell-/fleets').click()
+        await expect(page.getByTestId('fleet-card').first()).toBeVisible({ timeout: 60_000 })
+        await page.getByTestId('nav-cell-/city').click()
+        await expect(page.getByTestId('hq-route-row').first()).toBeVisible({ timeout: 60_000 })
+        await expect.poll(() => page.getByTestId('city-page').evaluate((e) => e.scrollTop), { message: 'HQ came back at its head', timeout: 15_000 }).toBe(at)
+      }
 
-      // N1: the Inn's crew fold names the fleet
-      await page.getByTestId('city-page').evaluate((e) => e.scrollTo({ top: 0 }))
-      await page.getByTestId('city-building-inn').click()
-      await page.getByRole('button', { name: /^Crew/ }).first().click()
-      await expect(page.getByTestId('inn-crew-fleet')).toHaveText(/Gaivota|Segunda/, { timeout: 60_000 })
+      // N1: the Inn's crew fold names the fleet (the Inn's plate is hidden at launch: src/app/launchList.ts `plates`)
+      if (shown('plates')) {
+        await page.getByTestId('city-page').evaluate((e) => e.scrollTo({ top: 0 }))
+        await page.getByTestId('city-building-inn').click()
+        await page.getByRole('button', { name: /^Crew/ }).first().click()
+        await expect(page.getByTestId('inn-crew-fleet')).toHaveText(/Gaivota|Segunda/, { timeout: 60_000 })
+      }
 
-      // S2: History's days are the game's (the bar's own form: "19 Nov 1508"), its hours the game clock's
+      // S2: History's days are the game's ("19 Nov 1508"). The top bar no longer prints the game's date: its one clock is the week
+      // left (UX plan B7), in the one duration text.
       await page.goto('ledger')
       await ready(page)
-      const bar = (await page.getByTestId('game-date').innerText()).trim()
-      expect(bar).toMatch(/^\d{1,2} \w{3} \d{4}$/)
+      await expect(page.getByTestId('bar-week')).toHaveText(/^\d+[smhd]( \d+[mh])? left$/, { timeout: 60_000 })
       const days = page.getByTestId('ledger-day')
-      if ((await days.count()) > 0) {
-        for (const d of await days.allInnerTexts()) expect(d.trim(), 'a day of History is not a game date').toMatch(/^\d{1,2} \w{3} \d{4}$/)
-        expect((await days.first().innerText()).trim().slice(-4), 'History and the bar are in different years').toBe(bar.slice(-4))
-      }
+      for (const d of await days.allInnerTexts()) expect(d.trim(), 'a day of History is not a game date').toMatch(/^\d{1,2} \w{3} \d{4}$/)
     })
 
     if (phone) {

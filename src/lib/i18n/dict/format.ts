@@ -20,7 +20,10 @@ export const formatDict = defineDict({
     agoHour: '{n}h',
     agoDay: '{n}d',
     agoYear: '{n}y',
-    shortHM: '{h}h{m}m',
+    shortH: '{h}h',
+    shortHM: '{h}h {m}m',
+    shortD: '{d}d',
+    shortDH: '{d}d {h}h',
     // the one time-to-arrive text (lib/format/time.ts `formatArrival`)
     arriveDue: 'due',
     arriveSoon: 'soon',

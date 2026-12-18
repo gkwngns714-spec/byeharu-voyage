@@ -15,7 +15,7 @@ import {
   type TrayDetent,
 } from '../components/ui'
 import { useShellState } from '../app/shellState'
-import { formatDucats, formatRealDuration } from '../lib/format'
+import { formatDucats, formatRealShort } from '../lib/format'
 import { useWorld } from './worldStore'
 import type { Skill, SkillBook } from '../lib/rpc'
 import { properName, useT } from '../lib/i18n'
@@ -166,7 +166,7 @@ export function PortAcademy() {
           {open.next_level !== null && open.train_seconds !== null && (
             <Row
               label={t('port.timeTo', { n: open.next_level })}
-              value={<Figure value={formatRealDuration(open.train_seconds * 1000)} />}
+              value={<Figure value={formatRealShort(open.train_seconds * 1000)} />}
             />
           )}
           {open.effect !== 'NONE' && (

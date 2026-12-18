@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { FLOAT_LINE_CLASS, glassBesideRailClass } from '../components/ui'
+import { FLOAT_LINE_CLASS, UNDER_BAR_CLASS, glassBesideRailClass } from '../components/ui'
 
 // THE TRADE'S TOAST (owner row 229: "make it like a true game") — one short line after a trade or a trip queued
 // ("Bought 10 Pepper −1,230 🪙"), at the top of the glass, gone by itself. No sound. It says what the server already
@@ -26,7 +26,7 @@ export function TradeToast({ text, onGone }: { text: string | null; /** These wo
     return () => window.clearTimeout(id)
   }, [text, onGone])
   return (
-    <div className={`pointer-events-none ${glassBesideRailClass()} top-10 z-60 flex lg:top-3 justify-center px-4`} aria-live="polite" role="status">
+    <div className={`pointer-events-none ${glassBesideRailClass()} ${UNDER_BAR_CLASS} z-60 flex justify-center px-4`} aria-live="polite" role="status">
       {text !== null && (
         <span className={FLOAT_LINE_CLASS} data-testid="trade-toast">
           {text}

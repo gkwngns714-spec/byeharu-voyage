@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // RESTART, AND HQ'S OWN CITY, ON THE GLASS (0509; the owner, 2026-11-25: "Right now my account does not have a designated HQ. I need a way
 // to restart the game"). Proofs 213 and 214 prove the server. This proves what the player sees and presses:
@@ -95,6 +96,7 @@ for (const glass of GLASSES) {
 
 for (const glass of GLASSES) {
   test(`HQ, ${glass.width}: the HQ city, not the fleet's; its name opens the list and switches`, async ({ page }) => {
+    hiddenAtLaunch('hqBooks')  // the HQ cities switch is hidden at launch (UX plan 2026-12-15, slice B6)
     await page.setViewportSize(glass)
     await serveWorldImage(page, await away())
     await page.goto('city')

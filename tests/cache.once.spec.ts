@@ -124,11 +124,11 @@ test('a tab cycle asks a cached resource once — Market → Stats → Map → C
   }
   const goHq = async () => {
     await navBar('nav-cell-/city').click()
-    await expect(page.getByTestId('city-rail')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByTestId('app-nav')).toBeVisible({ timeout: 60_000 })
   }
   const goStatsFromCity = async () => {
-    // #426: the City rail is the shell NavBar, so its cells live under city-rail too.
-    await page.getByTestId('city-rail').getByTestId('nav-cell-cabin').click()
+    // #426: the City rail is the shell NavBar, so its cells live under app-nav too.
+    await page.getByTestId('app-nav').getByTestId('nav-cell-cabin').click()
     await page.getByTestId('nav-group-panel').getByRole('link', { name: 'Stats' }).click()
   }
   const goCodex = async () => {
@@ -141,7 +141,7 @@ test('a tab cycle asks a cached resource once — Market → Stats → Map → C
     await waitWorldBeat()
     rows.push(await visit(`c${cycle}-map`, () => navBar('nav-cell-/map').click(), page.getByTestId('map-chart')))
     rows.push(await visit(`c${cycle}-codex`, goCodex, page.getByTestId('codex')))
-    rows.push(await visit(`c${cycle}-hq`, goHq, page.getByTestId('city-rail')))
+    rows.push(await visit(`c${cycle}-hq`, goHq, page.getByTestId('app-nav')))
     rows.push(await visit(`c${cycle}-market`, openMarket, page.getByTestId('city-face-panel')))
     await closeMarket()
     rows.push(await visit(`c${cycle}-stats`, goStatsFromCity, page.getByTestId('stats')))

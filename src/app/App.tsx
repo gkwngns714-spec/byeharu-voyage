@@ -2,10 +2,9 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { RequireAuth } from './RequireAuth'
-import { SignTheBook } from '../features/found/SignTheBook'
 import { AppShell } from './AppShell'
 import { NewVersionToast } from './NewVersionToast'
-import { HOME_TAB, routeShown } from './navTabs'
+import { HOME_TAB, TRADE_TAB, routeShown } from './navTabs'
 import { LAUNCH_HOME } from './launchList'
 import { pageVarsClass } from '../components/ui'
 import { AuthPage } from '../features/auth/AuthPage'
@@ -127,18 +126,6 @@ export function App() {
             </RequireAuth>
           }
         />
-        {/* THE CITY PAGE (2026-10-30, owner's "Game screen development"). A FULL-SCREEN city with
-            its own header and its own bottom rail, so it is INSIDE RequireAuth but OUTSIDE AppShell
-            — the shell's tab bar would be a second navigation on the same glass. It opens the world
-            itself (idempotent) and provides the shell clock its building faces read. Entry: the HQ cell. */}
-        <Route
-          path="/city"
-          element={
-            <RequireAuth>
-              <CityScreen founding={<SignTheBook />} />
-            </RequireAuth>
-          }
-        />
         <Route
           element={
             <RequireAuth>
@@ -146,6 +133,9 @@ export function App() {
             </RequireAuth>
           }
         >
+          {/* HQ, THE ONE HOME (UX plan 2026-12-15, slice B6): inside the shared shell like every tab, so the shell's one clock, beat,
+              founding door and overlays (the arrival card among them) are HQ's too */}
+          <Route path="/city" element={<CityScreen />} />
           <Route path="/command" element={<CommandScreen />} />
           {/* Owner row 406, Leg 2: the Cargo tab (everything she holds, and what it is worth). */}
           <Route path="/cargo" element={<Part to="/cargo"><CargoScreen /></Part>} />
@@ -159,7 +149,7 @@ export function App() {
           {/* X3 (2026-11-23): the world's lanes moved to /lanes (a door on Stats > Markets); an old /routes link opens the Trade
               desk, whose "From here" line names what to sell where from her harbour. */}
           <Route path="/lanes" element={<Part to="/lanes"><RoutesScreen /></Part>} />
-          <Route path="/routes" element={<Navigate to={HOME_TAB} replace />} />
+          <Route path="/routes" element={<Navigate to={TRADE_TAB} replace />} />
           <Route path="/compendium" element={<Part to="/compendium"><CompendiumScreen /></Part>} />
           <Route path="/you" element={<Part to="/you"><YouScreen /></Part>} />
           <Route path="/levels" element={<Part to="/levels"><LevelsScreen /></Part>} />

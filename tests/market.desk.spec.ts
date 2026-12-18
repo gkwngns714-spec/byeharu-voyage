@@ -33,6 +33,7 @@ async function openMarket(page: Page, size: { width: number; height: number } = 
 test.describe.configure({ mode: 'serial' })
 
 test('market @390: BUY and SELL are doors in the panel — no page — and SELL lists only cargo', async ({ page }) => {
+  hiddenAtLaunch('plates')  // the HQ Market plate is hidden at launch (UX plan 2026-12-15, slice B6)
   await openMarket(page)
   await expect(page.getByTestId('city-market-buy')).toBeVisible()
   // the buy face opens nothing over the frame

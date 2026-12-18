@@ -119,37 +119,29 @@ export function formatVoyageDays(days: number, dp = 1): string {
   return t('format.days', { n: formatFixed(days, dp) })
 }
 
-/** A real-world span, long form — the shape §B.3's worked table uses.
- *  282_000 → "4.7 min" · 5_940_000 → "1 h 39 min" · 17_580_000 → "4 h 53 min" · 900 → "1 s" */
-export function formatRealDuration(ms: number): string {
-  if (!Number.isFinite(ms)) return '—'
-  const s = Math.max(0, ms) / 1000
-  if (s < 60) return t('format.seconds', { n: Math.max(1, Math.round(s)) })
-  const min = s / 60
-  if (min < 90) return t('format.minutes', { n: formatFixed(min, 1) })
-  const h = Math.floor(min / 60)
-  const rem = Math.round(min - h * 60)
-  return rem === 0 ? t('format.hours', { n: h }) : t('format.hoursMinutes', { h, m: rem })
-}
-
-/** A real-world span, COMPACT — the form the wireframes use inside a table cell where the column
- *  is four characters wide: "11m", "1h02m", "12s". */
+/** THE ONE DURATION TEXT (UX plan 2026-12-15, slice B7: "One time format everywhere: 12m, 3h 20m, 2d 4h"). Every wait, countdown and
+ *  time left in the game is printed here: "12s" under a minute (so a live wait still ticks), "12m", "3h 20m", "2d 4h". A whole hour is
+ *  "3h", a whole day "2d". It replaced three forms: this one's old "1h02m", the long "1 h 39 min" (`formatRealDuration`) and the clock
+ *  face "1:02:07" with its day form "239 d 20:05:26" (`formatCountdown`, `formatTimeLeft`). Never negative. */
 export function formatRealShort(ms: number): string {
   if (!Number.isFinite(ms)) return '—'
   const totalS = Math.max(0, Math.round(ms / 1000))
   if (totalS < 60) return t('format.shortS', { n: totalS })
   const totalMin = Math.round(totalS / 60)
   if (totalMin < 60) return t('format.shortM', { n: totalMin })
-  const h = Math.floor(totalMin / 60)
-  const m = totalMin - h * 60
-  return t('format.shortHM', { h, m: String(m).padStart(2, '0') })
+  const totalH = Math.floor(totalMin / 60)
+  const m = totalMin - totalH * 60
+  if (totalH < 24) return m === 0 ? t('format.shortH', { h: totalH }) : t('format.shortHM', { h: totalH, m })
+  const d = Math.floor(totalH / 24)
+  const h = totalH - d * 24
+  return h === 0 ? t('format.shortD', { d }) : t('format.shortDH', { d, h })
 }
 
 /** THE ONE TIME-TO-ARRIVE TEXT (owner row 406, Leg 0; docs/design/ux-convenience-2026-12-07/PLAN.md "Time-to-arrive text").
  *  The game said when a fleet arrives three ways: the Fleets card "11m", the Map's tray a clock face "4:12", Trade's head "in 11m"
  *  (and "in 0s" for the seconds between her hour and the read that lands her). One text now, on the Fleets card, the Map's tray, the
  *  send rows (a trip's time is the same text: `formatTripTime`), Trade's head and HQ's row:
- *    "12s" · "11m" · "1h04m"   the wait, compact (`formatRealShort`)
+ *    "12s" · "11m" · "1h 4m"   the wait, compact (`formatRealShort`)
  *    "due"                     her hour has come and the read that lands her has not: never "0s", never a minus
  *    "soon"                    no hour is served for her
  *  `etaMs`: the served instant. Nothing here lands a voyage. */
@@ -165,34 +157,11 @@ export function formatArrivalIn(etaMs: number | null | undefined, nowMs: number)
   return etaMs - nowMs < 1000 ? t('format.arriveNow') : t('format.arriveIn', { t: formatArrival(etaMs, nowMs) })
 }
 
-/** A LIVE countdown's clock face: "4:12", "0:07", "1:02:07" (0029). Ticks legibly every second,
- *  which is what separates it from `formatRealShort` — that is a duration in a four-character
- *  table cell ("11m") and rounds the seconds away, so a countdown drawn with it would only move
- *  once a minute and read as stuck. Never negative: a passed instant is the caller's cue to
- *  re-ask the server, not to count up. */
-export function formatCountdown(ms: number): string {
-  if (!Number.isFinite(ms)) return '—'
-  const totalS = Math.max(0, Math.floor(ms / 1000))
-  const h = Math.floor(totalS / 3600)
-  const m = Math.floor((totalS % 3600) / 60)
-  const s = totalS % 60
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-  return `${m}:${String(s).padStart(2, '0')}`
-}
-
-/** A DEADLINE'S TIME LEFT: the live countdown, with whole days in front from two days on (2026-11-22 second play-test: a city's request
- *  read "Time left 5756:05:26", hours no one can read; now "239 d 20:05:26"). It still ticks every second. */
-export function formatTimeLeft(ms: number): string {
-  if (!Number.isFinite(ms)) return '—'
-  const days = Math.floor(Math.max(0, ms) / 86_400_000)
-  return days >= 2 ? `${t('format.relDays', { n: days })} ${formatCountdown(ms - days * 86_400_000)}` : formatCountdown(ms)
-}
-
 /** THE IDIOM that keeps the two clocks honest: "1.6 voyage-days · 4.7 min real". */
 export function formatTwoClocks(voyageDays: number): string {
   return t('format.twoClocks', {
     days: formatFixed(voyageDays, 1),
-    real: formatRealDuration(voyageDaysToRealMs(voyageDays)),
+    real: formatRealShort(voyageDaysToRealMs(voyageDays)),
   })
 }
 

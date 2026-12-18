@@ -1,4 +1,4 @@
-import { formatRealDuration, instantMs } from '../lib/format'
+import { formatRealShort, instantMs } from '../lib/format'
 import type { MerchantDoing, PortMerchant } from '../lib/rpc'
 import { t, wordTable } from '../lib/i18n'
 
@@ -43,7 +43,7 @@ export function restEndsAt(m: Pick<PortMerchant, 'doing' | 'next_lap_at'>): numb
  */
 export function restLeft(endsAtMs: number, nowMs: number): string {
   const left = endsAtMs - nowMs
-  return left < 60_000 ? t('town.endsSoon') : formatRealDuration(left)
+  return left < 60_000 ? t('town.endsSoon') : formatRealShort(left)
 }
 
 /** Her level as the read serves it (0113): the company's four skills summed. A server that has not

@@ -50,6 +50,8 @@ export const LAUNCH = {
   otherShips: false, // other players' ships' SHEETS (merchant, cargo, navy, pirate) and the city tray's list of them; the ships stay drawn on the chart
   fleetPages: false, // Fleets' whole-fleet page and a ship's page (cargo, supplies, Stats, Move): the fleet's tray is her ships and Rename (UX plan B8)
   perHour: false, // income, XP and goods per hour
+  plates: false, // HQ's building plates on the picture (Market, Production, Port, Inn; City hall is `townHall`) and a berth's press (UX plan B6)
+  hqBooks: false, // HQ's old desk and books: the worker rows, sea choice cards, the While away block, Storage, Ledger and Report, HQ cities (UX plan B6)
   skills: false, // skill lines inside Trade's good tray
   events: false, // the world-event line
   language: false, // the language switch (Korean is parked)

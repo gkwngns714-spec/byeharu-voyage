@@ -40,7 +40,7 @@ import { portNameOf, useWorld } from '../../../live/worldStore'
 import { firstAtMs, useChartNews } from '../../../live/useChartNews'
 import { useShellState } from '../../../app/shellState'
 import {
-  formatCountdown,
+  formatRealShort,
   formatInt,
   formatPctDelta,
   formatPriceDelta,
@@ -903,7 +903,7 @@ function ReadyIn({ at: readyAt }: { at: string }) {
   if (at === null || at <= nowMs) return null
   return (
     <span className="mt-2 block text-t-caption text-ink-muted" data-testid="trade-ready-in">
-      {t('domain.readyIn', { t: formatCountdown(at - nowMs) })}
+      {t('domain.readyIn', { t: formatRealShort(at - nowMs) })}
     </span>
   )
 }

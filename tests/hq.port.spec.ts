@@ -1,6 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { shown } from '../src/app/launchList'
+import { hiddenAtLaunch } from './launchList.fixture'
+
+hiddenAtLaunch('plates')  // the plates and a berth's fold are hidden at launch (UX plan 2026-12-15, slice B6)
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ IS A PLACE (2026-12-03, docs/design/renewal-2026-12-03/b-port.md; the owner's UI laws)

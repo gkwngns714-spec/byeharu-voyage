@@ -21,8 +21,8 @@ import { useStarterPay } from './useStarterPay'
 //   phone   the strip over the page, the 56-px bar at the foot — unchanged
 //   lg      the rail down the window's left edge, the strip over the page beside it
 //
-// `nav` is false where there is nothing to navigate to yet (AppShell's register door). `navTestId` names the nav's slot on a screen
-// whose specs read its rail by its own name (the HQ's `city-rail`).
+// `nav` is false where there is nothing to navigate to yet (AppShell's register door). `navTestId` names the nav's slot (`app-nav`, the
+// one name on every tab: HQ stood in its own frame, with its own `city-rail`, until the UX plan's slice B6).
 
 export function ShellFrame({
   nav = true,

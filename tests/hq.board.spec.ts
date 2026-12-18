@@ -236,6 +236,7 @@ for (const glass of [
   { width: 1280, height: 800 },
 ]) {
   test(`no sideways scroll and every name whole at ${glass.width}`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('hqBooks')  // the company's books are hidden at launch (UX plan 2026-12-15, slice B6)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     test.setTimeout(600_000)
     await openHq(page, glass.width, glass.height)

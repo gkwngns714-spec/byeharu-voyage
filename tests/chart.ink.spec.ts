@@ -312,13 +312,13 @@ test.describe('land reads as land at 390px', () => {
     })
     const gameDayMs = clockDayMs()
     const holdSunOver = async (lon: number) => {
-      // The Sun stands over longitude 0 at the game's noon and goes west 360 degrees a game day. Where the clock stands
-      // now is read off the top bar (its hour is the Sun's, lib/format gameTimeOfDayMs; since 0413 it counts from the
-      // served anchor, not from the Unix epoch), and the glass's clock is put forward to the hour wanted.
+      // The Sun stands over longitude 0 at the game's noon and goes west 360 degrees a game day. Where it stands now is read off
+      // the daylight mask (`data-sun-lon`, chart/DaylightSheet.tsx: the top bar printed the game's hour until the week left took its
+      // place, UX plan B7), and the glass's clock is put forward to the hour wanted.
       const want = (((0.5 - lon / 360) % 1) + 1) % 1
-      const [h, m] = ((await page.getByTestId('game-clock').textContent()) ?? '').split(':').map(Number)
-      expect(Number.isFinite(h) && Number.isFinite(m), 'the top bar shows the game clock').toBe(true)
-      const have = (h * 60 + m + 0.5) / 1440
+      const sunLon = Number(await page.getByTestId('map-daylight-mask').first().getAttribute('data-sun-lon'))
+      expect(Number.isFinite(sunLon), 'the daylight mask says where the Sun stands').toBe(true)
+      const have = (((0.5 - sunLon / 360) % 1) + 1) % 1
       const now = await page.evaluate(() => Date.now())
       await page.clock.setFixedTime(now + ((((want - have) % 1) + 1) % 1) * gameDayMs)
       await page.waitForTimeout(1500) // the glide re-places the mask on its next frames (DaylightSheet.tsx)

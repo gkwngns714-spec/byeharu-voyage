@@ -46,8 +46,8 @@ import { seaWallOf } from '../../lib/rpc'
 //
 // Both are gone. The countdown now rides the shell's one clock (shellState.ts: "this game is full
 // of 'arrives in 4h 12m': each of those is a countdown, and a countdown needs something to
-// re-render it") and is drawn with `formatCountdown` — `0:48`, ticking every second — which is what
-// MAP's voyage tray has always drawn. Past the instant the word is "due", never "arrived": the next
+// re-render it") and is drawn with the one duration text (`formatRealShort`: `48s`, ticking every second under a minute; UX plan
+// 2026-12-15, slice B7). Past the instant the word is "due", never "arrived": the next
 // read is what lands her, and the client never decides an arrival on its own.
 // 2026-12-07 (owner row 406, Leg 0): it is the game's ONE time-to-arrive text now (lib/format/time.ts `formatArrivalIn`: "in 11m",
 // seconds inside the last minute, "now" once her hour has come), the same on the Fleets card, the Map's tray, Trade's head and HQ's row.

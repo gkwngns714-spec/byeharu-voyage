@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Button, Dot, FLOAT_CARD_CLASS, glassBesideRailClass } from '../components/ui'
+import { Button, Dot, FLOAT_CARD_CLASS, UNDER_BAR_CLASS, glassBesideRailClass } from '../components/ui'
 import { BEST_RUN_JOB, needFix, needKey, staleFor } from '../domain/needs'
 import { AWAY_MS, awayLand, awayReport, parseSeenMark, routeCaption, routeTitle, seenMark, type AwayReport } from '../domain/route'
 import { formatDucatsDelta, formatInt, formatRealShort } from '../lib/format'
@@ -194,7 +194,7 @@ export function AwayCard() {
 
   if (card.folded)
     return (
-      <div className={`pointer-events-none ${glassBesideRailClass()} top-10 z-60 flex justify-center px-4`} data-testid="away-card-wrap">
+      <div className={`pointer-events-none ${glassBesideRailClass()} ${UNDER_BAR_CLASS} z-60 flex justify-center px-4`} data-testid="away-card-wrap">
         <div role="status" data-testid="away-card" data-folded="true" data-needs={needs.length} className={`${FLOAT_CARD_CLASS} flex items-center gap-2 py-2!`}>
           <p className="mr-auto min-w-0 break-words text-t-label font-semibold">{title}</p>
           <Button variant="secondary" size="sm" data-testid="away-open" onClick={() => keep({ ...card, folded: false })}>
@@ -208,7 +208,7 @@ export function AwayCard() {
     )
 
   return (
-    <div className={`pointer-events-none ${glassBesideRailClass()} top-10 z-60 flex justify-center px-4`} data-testid="away-card-wrap">
+    <div className={`pointer-events-none ${glassBesideRailClass()} ${UNDER_BAR_CLASS} z-60 flex justify-center px-4`} data-testid="away-card-wrap">
       <div
         role="status"
         aria-live="polite"
