@@ -47,6 +47,17 @@ Proven on a local world with the switch lit (`tests/starter.pay.spec.ts`): at 39
    capped sale (she is founded with cargo, so Trade opens on Sell) turn to Buy before they read the Buy rows.
 6. `ux.leg6.find` K1/W1 (the known flake): 6 of 6 passed here. Not seen, so its cause is still unproven.
 
+## Found after the rebase on B8 and B4, and by the PR's first run
+- Two module names stood twice (`BoardRow`, `GoodTray`): Trade's are `TradeBoardRow` and `TradeGoodTray` (`duplication`).
+- **A long fleet name stood over the top bar on a phone**: the picture band was a fixed 64 px with her chip pinned to its foot, and a
+  name of three lines grew upward out of it (`names.whole`). The band is now as high as the chip needs; 64 px for a name of one line.
+- The three refusal lines that keep a row's height are on the cut list with their reason (`names.whole` LINT): they cut a sentence,
+  never a name.
+- Specs that read the page as it was: `verbHomes` (the route row is in `TradeMore.tsx`), `small.screens` and `layout` (the price by the
+  old markup), `command.sellCargo` (B4's word is "Send"), `second.ship` (no More fold to open), `market.shortTray` and `news.dotSize`
+  (HQ Market's bill is a bill of facts and opens on its details; a press folded them), `align` (Add and the tick are presses beside a
+  two-line row, not cells of its first line; said in the law's file).
+
 ## Run here (headless, a served local build, 2026-12-18)
 Green: `starter.pay` (3), `trade.strips`, `ux.prices`, `ux.leg6.find`, `trade.home` (3), `trade.tab` (5), `consistency`,
 `desk.fleetpicker`, `ux.leg2.cargo`, `quests.bar`, `launch.hidden`, `arrival.card`, `arrival.reward`, `report.log`, `drive.market`,
