@@ -19,7 +19,7 @@ import { shown } from '../../../app/launchList'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // Where she lies, every good the city sells has an Add press. A good added stands in the basket (store/manifest.ts: the lines staged for
-// this fleet at this port) at its first count; its Add reads the count ("×12"). The good's tray (GoodTray.tsx) has the count's stepper.
+// this fleet at this port) at its first count; its Add reads the count ("×12"). The good's tray (TradeGoodTray.tsx) has the count's stepper.
 // The bill line shows her hold after the purchase, the cost, and the one Buy. The press sends the lines through the one door that
 // answers each line (`cmd.trade_each`, 0564): a line the city refuses stays in the basket with the server's own reason, the rest are
 // bought.

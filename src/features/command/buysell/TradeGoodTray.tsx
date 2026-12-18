@@ -16,7 +16,7 @@ import type { TradeFace } from './faceParts'
 // can trade the good) and Prices. No press in it buys or sells: that is the bill line's, the page's one brass press. Back, Escape, the ✕
 // and the same row pressed again close it.
 
-export function GoodTray({
+export function TradeGoodTray({
   fleet,
   r,
   side,

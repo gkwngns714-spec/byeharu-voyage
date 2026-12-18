@@ -54,6 +54,20 @@ const ALLOW: Record<string, { n: number; why: string }> = {
     why: 'the loading step in hand ("Opening the world"): a status line, not a name',
   },
   // (2026-12-14, the reward strip: a level's name and a good's word are printed whole; only what a level opened, the strip's second line, is cut)
+  // (2026-12-18, UX plan slice B5: Trade's rows and its bill line keep one height whatever they say, so no press moves the page.
+  // A server's refusal takes the figures' place there and is cut to the line; the good's and the city's names stand whole beside it.)
+  'src/features/command/buysell/TradeBoardRow.tsx': {
+    n: 1,
+    why: 'a refused basket line\'s reason ("Not enough coin"), in the row\'s second line of fixed height: a sentence, never a name',
+  },
+  'src/features/command/buysell/SellFace.tsx': {
+    n: 1,
+    why: 'a refused sell line\'s reason ("The city buys 2 more today"), in the row\'s second line of fixed height: a sentence, never a name',
+  },
+  'src/features/command/buysell/faceParts.tsx': {
+    n: 1,
+    why: 'the bill line\'s refusal, two lines in the figures\' place so the bill keeps its height: a sentence, never a name',
+  },
   'src/app/RewardStrip.tsx': {
     n: 1,
     why: 'what a level opened ("Ships a fleet +1 · +20 Reputation"): a phrase in the reward strip\'s fixed-height line, never a name',
@@ -402,7 +416,7 @@ for (const locale of LOCALES) {
         await settled(tray)
         await look('Trade › A good', '[data-testid="good-tray"]', 1)
         // the good's name
-        await look('Trade › Your cargo', '[data-testid="sell-lines"]', 1)
+        await look('Trade › Your cargo', '[data-testid="trade-goods"]', 1)
         // ITS PRICES (2026-12-07, owner row 406 Leg 3: the hold's cities are the rows of the one Prices table, in from the right)
         await tray.getByTestId('good-tray-prices').click()
         const prices = page.getByTestId('prices-panel')

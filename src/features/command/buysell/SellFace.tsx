@@ -18,7 +18,7 @@ import { shown } from '../../../app/launchList'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 // Where she lies, the Sell face opens on her hold: every good ticked at all she carries of it, one bill line (her hold after, the one
-// profit, what she gets) and one press, "Sell all". A good unticked, or its count set lower in its tray (GoodTray.tsx), stays aboard.
+// profit, what she gets) and one press, "Sell all". A good unticked, or its count set lower in its tray (TradeGoodTray.tsx), stays aboard.
 // The press sends the ticked lines through the one door that answers each line (`cmd.trade_each`, 0564): a line the city will not take
 // stays on the face with the server's own reason, and the rest are sold. With nothing aboard there is no bill and no press.
 //

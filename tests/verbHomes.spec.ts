@@ -186,7 +186,7 @@ test('every send door calls openSend, and every standing-job door asks the launc
     ['app', 'AwayCard.tsx'],
     ['app', 'HqSheet.tsx'],
     ['features', 'map', 'VoyageTray.tsx'],
-    ['features', 'command', 'buysell', 'Trade.tsx'],
+    ['features', 'command', 'buysell', 'TradeMore.tsx'], // the route row, in Trade's More fold (slice B5)
     ['features', 'city', 'corp', 'workerRows.ts'],
     ['live', 'FixButton.tsx'],
   ]

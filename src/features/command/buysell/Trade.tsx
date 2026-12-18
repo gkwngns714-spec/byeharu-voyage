@@ -16,8 +16,8 @@ import { TradeMore } from './TradeMore'
 import { FleetHead, FleetList } from './TradeFleet'
 import { useFleetFold } from './useFleetFold'
 import { CityChips } from './CityChips'
-import { BoardRow } from './BoardRow'
-import { GoodTray } from './GoodTray'
+import { TradeBoardRow } from './TradeBoardRow'
+import { TradeGoodTray } from './TradeGoodTray'
 import { GoodTrip } from './GoodTrip'
 import { doneWords, type TradeDone } from './tradeDone'
 import { BasketSizer, BuyAmount, BuyBar } from './BuyBasket'
@@ -46,7 +46,7 @@ import { shown } from '../../../app/launchList'
 // IT OPENS ON SELL WITH CARGO AND ON BUY WITH NONE, at the city she lies in: on a visit, for another fleet, and after every arrival; a
 // hold sold empty turns to Buy. A city or good handed over by another screen (HQ, Prices, Find) is opened as asked, once.
 //
-// A GOOD PRESSED OPENS ITS TRAY OVER THE PAGE (GoodTray.tsx): its count and its Prices. NO PRESS MOVES THE PAGE: the bill line is as high
+// A GOOD PRESSED OPENS ITS TRAY OVER THE PAGE (TradeGoodTray.tsx): its count and its Prices. NO PRESS MOVES THE PAGE: the bill line is as high
 // empty, full, waiting or refused; a row is as high whatever it says; the tray, her fleets' list and the toast stand over the page.
 //
 // WHERE SHE CANNOT TRADE (at sea, or another city's board) the prices are to read: no Add, and the bill line says so in the press's
@@ -237,7 +237,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
               sellHere ? (
                 <SellLine key={r.code} fleet={fleet} r={r} sheet={sheet} open={picked === r.code} onOpen={() => pressGood(r)} />
               ) : (
-                <BoardRow
+                <TradeBoardRow
                   key={r.code}
                   r={r}
                   side={side}
@@ -312,7 +312,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const over = (
     <>
       <TradeToast text={toast} onGone={clearToast} />
-      {row && <GoodTray fleet={fleet} r={row} side={side} price={rowPrice} amount={amount} trip={trip} onPrices={pressPlace} onClose={back} />}
+      {row && <TradeGoodTray fleet={fleet} r={row} side={side} price={rowPrice} amount={amount} trip={trip} onPrices={pressPlace} onClose={back} />}
     </>
   )
 

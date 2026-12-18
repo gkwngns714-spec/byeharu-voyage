@@ -17,7 +17,7 @@ import { useShownSell } from './useShownSell'
 
 /** A GOOD OF THE CITY'S BOARD (the one GoodRow, components/goods): its crate, its name, its price and that price's share of the usual; on
  *  Buy, where she lies, Add. Pressed, its tray opens. The row is as high whatever it says. */
-export function BoardRow({ r, side, pinned, sale, bidAt, open, onPress, basket }: {
+export function TradeBoardRow({ r, side, pinned, sale, bidAt, open, onPress, basket }: {
   r: TradeGoodRow
   side: TradeFace
   pinned: boolean

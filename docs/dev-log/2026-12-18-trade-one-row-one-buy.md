@@ -12,7 +12,7 @@ Buy | Sell, one bill line of one height with the one brass press, and the goods,
 - **Buy**: a row is crate, name, price, % of usual, Add (then ×n). The bill line says Hold after, Cost, **Buy** (`BuyBasket.tsx`).
 - **Sell**: her hold, every good ticked; the bill line says Hold after, Profit or Loss, You get, **Sell all** (`SellFace.tsx`). With
   nothing aboard there is no paper and no dead press.
-- **The good's tray** over the page (`GoodTray.tsx`): how many (Stepper) and Prices. No press in it buys or sells.
+- **The good's tray** over the page (`TradeGoodTray.tsx`): how many (Stepper) and Prices. No press in it buys or sells.
 - **Where she cannot trade** (at sea, another city's board) the prices are to read: no Add, and the bill line says "At sea" or
   "Prices only" in the press's place. The way there is the Map's one Send.
 - **Gone**, each behind its launch-list name so it comes back by one word: the best city / profit / time on a row, the Profit sort, the
