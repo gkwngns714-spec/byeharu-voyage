@@ -22,7 +22,6 @@ import {
   trayDockPageClass,
 } from '../src/components/ui/screenLayout'
 import { reachable, ready, openMore } from './appReady.fixture'
-import { hiddenAtLaunch } from './launchList.fixture'
 
 /** A readable row, in rem: the gulf between a name and its price stays shut. A law of the desk's panes, not a layout constant. */
 const ROW_MAX_REM = 48
