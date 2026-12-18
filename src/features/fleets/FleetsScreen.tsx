@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, DetailFolds, DetailPage, FOLD, FoldArea, JETTY_CARD_CLASS, SHEET_COLUMN_CLASS, Sheet, Tray, useBackLayer, useWide, type TrayDetent } from '../../components/ui'
+import { Button, DetailFolds, DetailPage, FOLD, FoldArea, JETTY_CARD_CLASS, SHEET_COLUMN_CLASS, Sheet, Tray, TrayTitle, useBackLayer, useWide, type TrayDetent } from '../../components/ui'
 import { gameTimeOfDayMs } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
 import { useWorld } from '../../live/worldStore'
@@ -169,12 +169,13 @@ function FleetsBody({ title }: { title: string }) {
 }
 
 /** HER TRAY: her name as the title (once: her plate drops it while the tray is open), her ships and Rename. Back, Escape and its close
- *  are one step (useBackLayer). */
+ *  are one step (useBackLayer). The title is the kit's tray head (TrayTitle): a NAME, printed whole and marked as one, so
+ *  tests/names.whole.spec.ts reads it (a bare string in the tray's title is not marked). */
 function FleetTray({ fleet, openShipId, onOpenShip, onClose }: { fleet: FleetView; openShipId: string | null; onOpenShip: (shipId: string) => void; onClose: () => void }) {
   const [detent, setDetent] = useState<TrayDetent>('half')
   const back = useBackLayer(onClose)
   return (
-    <Tray detent={detent} onDetentChange={(next) => (next === 'closed' ? back() : setDetent(next))} title={fleet.name} mode="docked" data-testid="fleet-page">
+    <Tray detent={detent} onDetentChange={(next) => (next === 'closed' ? back() : setDetent(next))} title={<TrayTitle name={fleet.name} testId="fleet-page-name" />} mode="docked" data-testid="fleet-page">
       <FleetFold fleet={fleet} openShipId={openShipId} onOpenShip={onOpenShip} />
     </Tray>
   )
