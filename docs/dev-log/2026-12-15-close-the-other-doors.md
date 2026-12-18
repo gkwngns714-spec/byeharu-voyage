@@ -46,6 +46,26 @@ shown button. `week-repeat` no longer exists (B3 removed WeekPlan); the Repeat s
 - Skipped with `jobs` (hiddenAtLaunch): `arrival.repeat.spec.ts` (the drive), `hq.fleetSheet.spec.ts`, every Assign test in `hq.join.spec.ts`
   (this includes the flaky one at `:117`), and the specs listed in the PR body.
 
+## Verified 2026-12-18 (local world, headless, 390 and 1440)
+- First runs of `launch.hidden` (both sizes), `verbHomes`, `names.whole` (the floor): green.
+- Specs that still drove a hidden door, and what became of each:
+  - `ux.leg5.needs`: with the jobs hidden its second fleet is seeded idle. Her While-away line says Send, the press opens the one Send on
+    the Map on her, and sent, her badge is gone. The notification is her coming in idle again after a voyage to Porto. The job's own
+    lines (J1, J2) run again the day `jobs` is shown.
+  - `passive.settings.drive`, `refusal.drive`, `route.stopface` (the browser test): skipped with `jobs`. Their subject is the Assign
+    sheet, a job's refusal on a worker row, and the standing-route editor.
+  - `starter.fleet`, `passive.settings` (pure): unchanged, green.
+- **`hq.myRoute.spec.ts:143`, "the Map view drifts": the spec's own race, not B4 and not the tray.** Seen in the running app, frame by
+  frame: the tray's one move of the Map (the opening glide) drew no frame for 1.4 s (from about 0.5 s to 1.9 s after the tray showed), then took its
+  last steps, ending 2.0 s after the tray showed in one run and between 2.4 and 2.8 s in another. A CPU profile of those seconds shows
+  the page's own thread in the local world's database (PGlite and its file sync), which answers the tray's reads there. The spec read "what must not move" at a fixed 2.0 s, one or two steps before the glide's end, so the next reading
+  differed. Fixed at the cause: `mapAtRest` (`tests/sendTray.fixture.ts`) waits for thirty drawn frames with the same view.
+  The same test's Repeat block had a second race: until a stop's prices answer the tray takes it to sell all, then a good the city does
+  not trade is kept aboard, so "Sell all" and Repeat could show and go. The test now waits for Porto's prices and buys the first of
+  Lisbon's goods that Porto buys.
+- Looked at, both sizes: HQ (no Assign on a row, a fleet's fold is Send), the Map's fleet tray (Send), While away (Send), the tray it opens.
+- Local only: `route.stopface`'s two plain-Node word tests print Korean on this PC (machine locale); CI is English.
+
 ## Not covered
 - A browser drive of an old `best` job being stopped: none exists to drive, and no door shows one.
 - `Sail & buy` / `Sail & sell` in the Prices table and the bill sends through Trade's trip; that is B5's ("Buy & sell" trip).

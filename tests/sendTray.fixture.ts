@@ -57,6 +57,27 @@ export async function sail(page: Page) {
   await expect(sendTray(page), 'Sail was refused, or never answered').toHaveCount(0, { timeout: 120_000 })
 }
 
+/** THE MAP HAS COME TO REST: the tray's one move of it, as it opens, is a glide, and it is over. Counted in DRAWN FRAMES, never in time:
+ *  measured 2026-12-18 on a local world, the glide drew no frame for 1.4 s (the world's database answers the tray's reads on the page's own
+ *  thread) and ended 2.0 to 2.8 s after the tray showed, so a fixed two-second wait read the view one or two steps before its end and
+ *  the next reading "drifted". Half a second of frames with the same view is a glide that has ended. */
+export const mapAtRest = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        let last = ''
+        let same = 0
+        const step = () => {
+          const view = document.querySelector('[data-testid="map-view"]')?.getAttribute('viewBox') ?? ''
+          same = view !== '' && view === last ? same + 1 : 0
+          last = view
+          if (same >= 30) done()
+          else requestAnimationFrame(step)
+        }
+        requestAnimationFrame(step)
+      }),
+  )
+
 /** What no press may move: every scroll on the page, the tray's box, Sail and the chart's view. */
 export const still = (page: Page) =>
   page.evaluate(() => {

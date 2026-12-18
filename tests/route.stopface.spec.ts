@@ -26,6 +26,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { copyFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { PHONE, reachable, ready, settled, openMore } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { serveRoutesOn } from './routesOn.fixture'
 import { queuedOrderWords, tradeLineWords } from '../src/domain/order'
 import { routeStopLines } from '../src/domain/route'
@@ -117,6 +118,7 @@ test('COMMAND: a route stop is a Sell group above a Buy group, a buy press moves
   request,
   baseURL,
 }, info) => {
+  hiddenAtLaunch('jobs') // the standing-route row and its editor are a standing job's doors: hidden at launch (UX plan 2026-12-15, slice B4)
   test.setTimeout(600_000)
   test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
   await serveRoutesOn(page)

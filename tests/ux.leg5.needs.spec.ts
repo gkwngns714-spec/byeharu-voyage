@@ -2,6 +2,8 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { hiddenAtLaunch } from './launchList.fixture'
+import { answered, sail, sendTray } from './sendTray.fixture'
+import { shown } from '../src/app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // OWNER ROW 406, LEG 5 "NEEDS YOU" (docs/design/ux-convenience-2026-12-07/PLAN.md; migration 0567, world.needs_me)
@@ -33,9 +35,18 @@ const SIZES = [
 
 const SEGUNDA = 'Segunda'
 
+// THE STANDING JOBS ARE A PART OF THE LAUNCH LIST (`jobs`, UX plan 2026-12-15 slice B4). Hidden, no door sets or stops a job, so this
+// spec's second fleet is seeded IDLE (no job) and the law reads:
+//   W1  her line is "Segunda · Idle", and its press says Send;
+//   W3  Send opens the one Send on the Map, on her (no sheet on HQ);
+//   J   sent, her badge is gone (J1 and J2, the job's own lines, wait for the jobs);
+//   N1  the news out of view is her coming in idle again after a voyage.
+// Shown, every line below is as it was.
+const JOBS = shown('jobs')
+
 /** Every new company: cargo landed in her first fleet's hold, and a second fleet whose job is stopped. */
 const NEEDS = {
-  name: 'needs-you',
+  name: JOBS ? 'needs-you' : 'needs-you-idle',
   sql: `
     create function public.spec_needs_seed() returns trigger
     language plpgsql security definer set search_path = public, pg_temp as $f$
@@ -54,12 +65,16 @@ const NEEDS = {
       perform public.fleet_load(new.fleet_id, v_good, 5, 7);
       insert into public.orders (fleet_id, player_id, seq, raw_text, verb, args, status, executed_at)
       values (new.fleet_id, new.player_id, 1, 'SAIL', 'SAIL', '{}'::jsonb, 'done', now());
-      -- her second fleet: a job that stopped by itself, three hours ago
+      -- her second fleet: a job that stopped by itself, three hours ago (idle, with the jobs hidden)
       v_fleet := public.form_fleet(new.player_id, '${SEGUNDA}', v_port);
       perform public.commission_ship(new.player_id, v_fleet, 'barca', '${SEGUNDA}', true, true);
-      insert into public.fleet_jobs (fleet_id, player_id, kind, params, since, seen_at, paused_reason, runs, last)
+      ${
+        JOBS
+          ? `insert into public.fleet_jobs (fleet_id, player_id, kind, params, since, seen_at, paused_reason, runs, last)
       values (v_fleet, new.player_id, 'best', '{}'::jsonb, now() - interval '6 hours', now() - interval '3 hours', 'E_NO_COURSE', 2,
-              jsonb_build_object('at', now() - interval '3 hours', 'ok', false, 'code', 'E_NO_COURSE', 'sentence', 'no course is known to that harbour'));
+              jsonb_build_object('at', now() - interval '3 hours', 'ok', false, 'code', 'E_NO_COURSE', 'sentence', 'no course is known to that harbour'));`
+          : ''
+      }
       return null;
     end $f$;
     create trigger spec_needs_seed after insert on public.ships
@@ -202,12 +217,12 @@ for (const size of SIZES) {
       await expect(away.getByTestId('away-title')).toHaveText(/^While away · 11m$/)
       const lines = away.getByTestId('away-need')
       await expect(lines).toHaveCount(2, { timeout: 120_000 })
-      const stopped = away.locator('[data-testid="away-need"][data-kind="stopped"]')
+      const stopped = away.locator(`[data-testid="away-need"][data-kind="${JOBS ? 'stopped' : 'idle'}"]`)
       const cargo = away.locator('[data-testid="away-need"][data-kind="cargo"]')
-      await expect(stopped.getByTestId('away-need-what')).toHaveText(`${SEGUNDA} · Job stopped`)
-      await expect(stopped).toHaveAttribute('data-code', 'E_NO_COURSE')
+      await expect(stopped.getByTestId('away-need-what')).toHaveText(`${SEGUNDA} · ${JOBS ? 'Job stopped' : 'Idle'}`)
+      if (JOBS) await expect(stopped).toHaveAttribute('data-code', 'E_NO_COURSE')
       await expect(stopped.getByTestId('away-need-why')).toContainText('Lisbon')
-      await expect(stopped.getByTestId('away-go')).toHaveText('Open')
+      await expect(stopped.getByTestId('away-go')).toHaveText(JOBS ? 'Open' : 'Send')
       await expect(cargo.getByTestId('away-need-what')).toContainText('Cargo landed')
       await expect(cargo.getByTestId('away-need-why')).toHaveText(/Lisbon · 1 good in hold/)
       await expect(cargo.getByTestId('away-go')).toHaveText('Sell')
@@ -241,57 +256,72 @@ for (const size of SIZES) {
       await away.getByTestId('away-open').click()
       await expect(lines).toHaveCount(2)
       await stopped.getByTestId('away-go').click()
-      await expect(page).toHaveURL(/\/city/)
-      const hers = page.getByTestId('hq-sheet-worker')
-      await expect(hers, "Open did not open Segunda's sheet on HQ").toBeVisible({ timeout: 180_000 })
-      await expect(hers).toContainText(SEGUNDA)
-      await page.screenshot({ path: `${OUT}/go-open-${size.width}.png` })
-
-      // ── J1: the job stopped is said in one line; she is idle on the card now ──
-      await hers.getByTestId('corp-sheet-stop').click()
       const said = page.getByTestId('job-line')
-      await expect(said, 'the stop was not said').toHaveText(`${SEGUNDA}: job stopped`, { timeout: 120_000 })
-      expect(await said.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13)
-      await page.screenshot({ path: `${OUT}/job-stopped-${size.width}.png` })
-      await away.getByTestId('away-open').click()
-      const idle = away.locator(`[data-testid="away-need"][data-kind="idle"][data-fleet="${segunda}"]`)
-      await expect(idle, 'Segunda is not idle on the card after her job was stopped').toBeVisible({ timeout: 120_000 })
-      await expect(away.locator('[data-testid="away-need"][data-kind="stopped"]')).toHaveCount(0)
-      await expect(idle.getByTestId('away-need-why')).toHaveText('Lisbon · hold empty')
-      await expect(idle.getByTestId('away-go')).toHaveText('Assign')
-      await expect(badge(page, '/fleets'), 'an idle fleet is not counted on Fleets').toHaveAttribute('data-count', '1')
-
-      // ── J2: Assign says the first buy; the job set is said; her badge is gone ──
-      await idle.getByTestId('away-go').click()
-      const sheet = page.getByTestId('corp-assign-sea')
-      await expect(sheet).toBeVisible({ timeout: 180_000 })
-      await expect(sheet).toHaveAttribute('data-fleet', segunda)
-      const firstBuy = page.getByTestId('corp-assign-first-buy')
-      await expect(firstBuy).toBeAttached({ timeout: 120_000 })
-      const run = page.getByTestId('corp-assign-run').first()
-      const losses = page.getByTestId('corp-assign-losses')
-      await expect(run.or(losses).or(page.getByTestId('corp-assign-norun')).first()).toBeVisible({ timeout: 180_000 })
-      if ((await run.count()) === 0 && (await losses.count()) > 0) await losses.click()
-      const go = page.getByTestId('corp-assign-go')
-      const before = await go.evaluate((e) => Math.round(e.getBoundingClientRect().height))
-      const fixed = (await run.count()) > 0
-      if (fixed) {
-        await run.click()
-        await expect(run).toHaveAttribute('aria-pressed', 'true')
-        // the run's own buy, the served figure on its row, is the first purchase the bill states
-        const cost = Number(await run.getAttribute('data-cost'))
-        await expect(firstBuy, 'the bill does not state the first purchase').toHaveAttribute('data-coin', String(cost))
-        await expect(firstBuy).toHaveText(/^First buy: [\d,]+/)
+      if (!JOBS) {
+        // THE ONE SEND: her press opens the tray on the Map, on her, and no sheet on HQ
+        await expect(sendTray(page), 'Send did not open the tray').toBeVisible({ timeout: 180_000 })
+        await expect(page).toHaveURL(/\/map$/)
+        await expect(sendTray(page)).toHaveAttribute('data-fleet-id', segunda)
+        await expect(page.getByTestId('hq-sheet-assign').or(page.getByTestId('hq-sheet-worker'))).toHaveCount(0)
+        await expect(away).toHaveAttribute('data-folded', 'true')
+        await page.screenshot({ path: `${OUT}/go-send-${size.width}.png` })
+        // sent, she no longer needs her: the nearest city by name, Sail, and her badge is gone
+        await sendTray(page).getByTestId('send-add').click()
+        await sendTray(page).getByTestId('send-city-row').first().click()
+        expect(await answered(page), 'the nearest city is refused').toBe(true)
+        await sail(page)
       } else {
-        await sheet.getByText('Best run', { exact: true }).first().click()
+        await expect(page).toHaveURL(/\/city/)
+        const hers = page.getByTestId('hq-sheet-worker')
+        await expect(hers, "Open did not open Segunda's sheet on HQ").toBeVisible({ timeout: 180_000 })
+        await expect(hers).toContainText(SEGUNDA)
+        await page.screenshot({ path: `${OUT}/go-open-${size.width}.png` })
+
+        // ── J1: the job stopped is said in one line; she is idle on the card now ──
+        await hers.getByTestId('corp-sheet-stop').click()
+        await expect(said, 'the stop was not said').toHaveText(`${SEGUNDA}: job stopped`, { timeout: 120_000 })
+        expect(await said.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13)
+        await page.screenshot({ path: `${OUT}/job-stopped-${size.width}.png` })
+        await away.getByTestId('away-open').click()
+        const idle = away.locator(`[data-testid="away-need"][data-kind="idle"][data-fleet="${segunda}"]`)
+        await expect(idle, 'Segunda is not idle on the card after her job was stopped').toBeVisible({ timeout: 120_000 })
+        await expect(away.locator('[data-testid="away-need"][data-kind="stopped"]')).toHaveCount(0)
+        await expect(idle.getByTestId('away-need-why')).toHaveText('Lisbon · hold empty')
+        await expect(idle.getByTestId('away-go')).toHaveText('Assign')
+        await expect(badge(page, '/fleets'), 'an idle fleet is not counted on Fleets').toHaveAttribute('data-count', '1')
+
+        // ── J2: Assign says the first buy; the job set is said; her badge is gone ──
+        await idle.getByTestId('away-go').click()
+        const sheet = page.getByTestId('corp-assign-sea')
+        await expect(sheet).toBeVisible({ timeout: 180_000 })
+        await expect(sheet).toHaveAttribute('data-fleet', segunda)
+        const firstBuy = page.getByTestId('corp-assign-first-buy')
+        await expect(firstBuy).toBeAttached({ timeout: 120_000 })
+        const run = page.getByTestId('corp-assign-run').first()
+        const losses = page.getByTestId('corp-assign-losses')
+        await expect(run.or(losses).or(page.getByTestId('corp-assign-norun')).first()).toBeVisible({ timeout: 180_000 })
+        if ((await run.count()) === 0 && (await losses.count()) > 0) await losses.click()
+        const go = page.getByTestId('corp-assign-go')
+        const before = await go.evaluate((e) => Math.round(e.getBoundingClientRect().height))
+        const fixed = (await run.count()) > 0
+        if (fixed) {
+          await run.click()
+          await expect(run).toHaveAttribute('aria-pressed', 'true')
+          // the run's own buy, the served figure on its row, is the first purchase the bill states
+          const cost = Number(await run.getAttribute('data-cost'))
+          await expect(firstBuy, 'the bill does not state the first purchase').toHaveAttribute('data-coin', String(cost))
+          await expect(firstBuy).toHaveText(/^First buy: [\d,]+/)
+        } else {
+          await sheet.getByText('Best run', { exact: true }).first().click()
+        }
+        expect(await go.evaluate((e) => Math.round(e.getBoundingClientRect().height)), 'the press changed its size with the first-buy line').toBe(before)
+        await go.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+        await page.screenshot({ path: `${OUT}/assign-first-buy-${size.width}.png` })
+        await expect(go).toBeEnabled()
+        await go.click()
+        await expect(said, 'the job set was not said').toHaveText(new RegExp(`^${SEGUNDA}: job started( · .+)?$`), { timeout: 120_000 })
+        await page.screenshot({ path: `${OUT}/job-started-${size.width}.png` })
       }
-      expect(await go.evaluate((e) => Math.round(e.getBoundingClientRect().height)), 'the press changed its size with the first-buy line').toBe(before)
-      await go.evaluate((e) => e.scrollIntoView({ block: 'center' }))
-      await page.screenshot({ path: `${OUT}/assign-first-buy-${size.width}.png` })
-      await expect(go).toBeEnabled()
-      await go.click()
-      await expect(said, 'the job set was not said').toHaveText(new RegExp(`^${SEGUNDA}: job started( · .+)?$`), { timeout: 120_000 })
-      await page.screenshot({ path: `${OUT}/job-started-${size.width}.png` })
       await expect(badge(page, '/fleets'), 'her badge did not clear when she was put to work').toHaveCount(0, { timeout: 120_000 })
       await expect(badge(page, '/command'), 'the landed cargo lost its badge with nothing sold').toHaveAttribute('data-count', '1')
       await page.screenshot({ path: `${OUT}/badge-cleared-${size.width}.png` })
@@ -352,20 +382,36 @@ test.describe('Leg 5, notifications', () => {
     await ready(page)
     await expect(badge(page, '/fleets')).toHaveAttribute('data-count', '1', { timeout: 180_000 })
     expect(await page.evaluate(() => (window as unknown as { __notes: unknown[] }).__notes.length), 'what already stood when she opened the game was notified').toBe(0)
-    const hers = page.locator('[data-testid="corp-worker"]').filter({ hasText: SEGUNDA })
-    await expect(hers).toBeVisible({ timeout: 180_000 })
-    await hers.evaluate((e) => e.scrollIntoView({ block: 'center' }))
-    await hers.click()
-    const sheet = page.getByTestId('hq-sheet-worker')
-    await expect(sheet).toBeVisible({ timeout: 120_000 })
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true })
-      document.dispatchEvent(new Event('visibilitychange'))
-    })
-    await sheet.getByTestId('corp-sheet-stop').click()
+    const hide = () =>
+      page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true })
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+    if (JOBS) {
+      const hers = page.locator('[data-testid="corp-worker"]').filter({ hasText: SEGUNDA })
+      await expect(hers).toBeVisible({ timeout: 180_000 })
+      await hers.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+      await hers.click()
+      const sheet = page.getByTestId('hq-sheet-worker')
+      await expect(sheet).toBeVisible({ timeout: 120_000 })
+      await hide()
+      await sheet.getByTestId('corp-sheet-stop').click()
+    } else {
+      // THE JOBS HIDDEN: she lies idle already (no news). She is sent to Porto, a voyage of minutes, so the slow read sees her gone and
+      // then in again: idle once more is the news
+      const row = page.locator('[data-testid="hq-route-row"]').filter({ hasText: SEGUNDA })
+      await row.getByTestId('hq-route-plan').click({ timeout: 180_000 })
+      await expect(sendTray(page)).toBeVisible({ timeout: 180_000 })
+      await sendTray(page).getByTestId('send-add').click()
+      await sendTray(page).getByTestId('send-city-find').fill('Porto')
+      await sendTray(page).getByTestId('send-city-row').first().click()
+      expect(await answered(page), 'Porto is refused').toBe(true)
+      await hide()
+      await sail(page)
+    }
     // out of view the read is asked on its slow clock alone (60 s), for the notification
     await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __notes: { title: string }[] }).__notes.map((n) => n.title)), { timeout: 180_000, intervals: [5_000] })
+      .poll(() => page.evaluate(() => (window as unknown as { __notes: { title: string }[] }).__notes.map((n) => n.title)), { timeout: JOBS ? 180_000 : 600_000, intervals: [5_000] })
       .toEqual([`${SEGUNDA} is idle`])
     // said once: the next asks send nothing more for the same thing
     await page.waitForTimeout(75_000)

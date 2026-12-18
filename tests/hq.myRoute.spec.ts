@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
-import { citiesOnGlass, still } from './sendTray.fixture'
+import { citiesOnGlass, mapAtRest, still } from './sendTray.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { KEEP_ALL, planDeals, planFigures, repeatJob, SELL_ALL, stopLines, type StopDeal } from '../src/domain/route/weekPlan'
 
@@ -91,7 +91,7 @@ for (const glass of [
     await expect(tray.locator('[data-testid="week-stop"][data-port="LIS"]')).toBeVisible()
     await expect(tray.getByTestId('map-send-ratio-send')).toBeDisabled()
     await expect(page.getByTestId('map-view')).toBeVisible()
-    await page.waitForTimeout(2000)
+    await mapAtRest(page)
     // THE MAP STAYS IN SIGHT: the tray leaves at least two fifths of its glass
     const chart = (await page.getByTestId('map-chart').boundingBox())!
     const box = (await tray.boundingBox())!
@@ -150,7 +150,7 @@ test('the tray @390: a stop opens its lines, the kit stepper buys, Repeat stands
   await page.getByTestId('hq-route-plan').first().click({ timeout: WORLD_BOOT_MS })
   const tray = page.getByTestId('send-sheet')
   await expect(tray).toBeVisible({ timeout: 120_000 })
-  await page.waitForTimeout(2000)
+  await mapAtRest(page)
   const shots = process.env.HQ_SHOTS
   const was = await still(page)
 
@@ -161,25 +161,44 @@ test('the tray @390: a stop opens its lines, the kit stepper buys, Repeat stands
   await tray.getByTestId('send-city-row').first().click()
   await expect(tray.getByTestId('week-stop')).toHaveCount(2)
 
-  // NOW: what she carries stays aboard until she says so; a load bought with the stepper
-  await tray.getByTestId('week-stop').first().click()
-  const buy = tray.locator('[data-testid^="week-buy-"]').first()
-  await expect(buy).toBeVisible({ timeout: 60_000 })
-  expect(await tray.locator('input[type="number"]').count(), 'a bare number box').toBe(0)
-  await buy.locator('button', { hasText: '½' }).click({ timeout: 30_000 })
-  if (shots) await page.screenshot({ path: `${shots}/send-stop-390.png` })
+  // WHAT PORTO BUYS IS KNOWN BEFORE ANYTHING IS READ OFF ITS ROW: until its prices answer, a stop is taken to sell all, and once they
+  // have a good it does not trade is kept aboard (SendBody `refuses`). Its lines face draws them, so open it and wait.
+  await tray.getByTestId('week-stop').last().click()
+  await expect(tray.getByTestId('week-stop-buy'), "Porto's prices never answered").toBeVisible({ timeout: 60_000 })
   await tray.getByTestId('send-face-back').click()
-  await expect(tray.getByTestId('week-figures')).not.toHaveAttribute('data-cost', '0')
-  await expect(tray.getByTestId('week-stop').last()).toContainText('Sell all')
+
+  // NOW: what she carries stays aboard until she says so; a load bought with the stepper. The good is the first of Lisbon's that Porto
+  // buys (which that is turns with the week's list), so the route is one the server repeats; with none, the last one stays bought.
+  const repeat = tray.getByTestId('week-repeat')
+  await tray.getByTestId('week-stop').first().click()
+  const buys = tray.locator('[data-testid^="week-buy-"]')
+  await expect(buys.first()).toBeVisible({ timeout: 60_000 })
+  expect(await tray.locator('input[type="number"]').count(), 'a bare number box').toBe(0)
+  const goods = await buys.count()
+  let sold = false
+  for (let i = 0; i < goods && !sold; i++) {
+    if (i > 0) await tray.getByTestId('week-stop').first().click()
+    const buy = buys.nth(i)
+    await buy.locator('button', { hasText: '½' }).click({ timeout: 30_000 })
+    if (shots && i === 0) await page.screenshot({ path: `${shots}/send-stop-390.png` })
+    await tray.getByTestId('send-face-back').click()
+    await expect(tray.getByTestId('week-figures')).not.toHaveAttribute('data-cost', '0')
+    sold = (await tray.getByTestId('week-stop').last().innerText()).includes('Sell all')
+    if (!sold && i < goods - 1) {
+      await tray.getByTestId('week-stop').first().click()
+      await buy.locator('input').fill('0')
+      await tray.getByTestId('send-face-back').click()
+      await expect(tray.getByTestId('week-figures')).toHaveAttribute('data-cost', '0')
+    }
+  }
   const after = await still(page)
   expect([after.tray, after.sail, after.view], 'the tray or the Map moved').toEqual([was.tray, was.sail, was.view])
 
-  // one good bought here and sold there is a route the server repeats
-  const repeat = tray.getByTestId('week-repeat')
-  if ((await tray.getByTestId('week-stop').last().innerText()).includes('Sell all') && (await repeat.count()) > 0) {
+  // one good bought here and sold there is a route the server repeats; a load Porto does not buy is no such route
+  if (sold) {
     await repeat.click()
     await expect(repeat).toHaveAttribute('aria-checked', 'true')
-  }
+  } else await expect(repeat).toHaveCount(0)
   if (shots) await page.screenshot({ path: `${shots}/send-repeat-390.png` })
   await tray.getByTestId('send-undo').click()
   await expect(tray.getByTestId('week-stop')).toHaveCount(1)

@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { assignRunsShown, corpWorld } from './corpWorld.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 
 // THE PASSIVE SETTINGS, DRIVEN (0516): the Assign sheet sets buy under, sell over, crew, days, a count and the two stops; a run out of its
@@ -20,6 +21,7 @@ for (const size of [
   { width: 1440, height: 900 },
 ])
   testSettings(`Assign's settings @${size.width}: out of range, stopped for her hull, mended, in range`, async ({ page, request, baseURL }) => {
+    hiddenAtLaunch('jobs') // the Assign sheet is a standing job's door: hidden at launch (UX plan 2026-12-15, slice B4)
     test.setTimeout(1_200_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await serveWorldImage(page, await corpWorld({ courses: true, home: true, settings: true }))
