@@ -138,6 +138,17 @@ for (const glass of [
     await expect(row.getByTestId('hq-route-stops')).toContainText('Lisbon', { timeout: WORLD_BOOT_MS })
     await expect(row).toHaveAttribute('data-planned', /^-?\d+$/)
     expect(await sideways(page), 'HQ scrolls sideways').toBe(false)
+
+    // HER PLAN IS THE SERVER'S (UX plan 2026-12-15, step A1; migration 0584): nothing of it is kept on the device, so a browser that
+    // holds only her session reads the same Planned and the same stops. (Two devices on one world is proof 278: this world lives in
+    // the page, so a second profile here would be a second world.)
+    const planned = await row.getAttribute('data-planned')
+    const stops = await row.getByTestId('hq-route-stops').innerText()
+    expect(await page.evaluate(() => Object.keys(localStorage).concat(Object.keys(sessionStorage)).filter((k) => /week|plan/i.test(k))), 'her plan is kept on the device').toEqual([])
+    await page.reload()
+    await ready(page)
+    await expect(row.getByTestId('hq-route-stops')).toHaveText(stops, { timeout: WORLD_BOOT_MS })
+    await expect(row).toHaveAttribute('data-planned', planned!)
   })
 
 test('the tray @390: a stop opens its lines, the kit stepper buys, Repeat stands for one good bought and sold, Undo takes a stop back', async ({ page, request, baseURL }) => {

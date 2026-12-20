@@ -1,7 +1,5 @@
-import { create } from 'zustand'
-import { createJSONStorage, persist } from 'zustand/middleware'
 import { formatRealShort, instantMs } from '../lib/format'
-import { worldPortPrices, worldWeekNews, worldWeekPrices, type NewsItem, type PortPrices, type WeekPrices } from '../lib/rpc'
+import { worldPortPrices, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PortPrices, type WeekPlan, type WeekPrices } from '../lib/rpc'
 import { SESSION_MS } from '../store/resourceCache'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
@@ -11,21 +9,25 @@ import { useWorld } from './worldStore'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
 //   useWeek()           world.week_prices (0572): the week (Monday 00:00 Korean time), the next turn, whether prices turn weekly (`on`),
-//                       and her ledger by fleet this week and last (`earned`, `last`). Asked on the world's beat, and again when
-//                       one of her fleets acts (a new version).
+//                       and her profit by fleet this week and last (`earned`, `last`; last week's is the kept week once it is closed).
+//                       Asked on the world's beat, and again when one of her fleets acts (a new version) or a plan of hers is kept.
 //   usePortPrices(id)   world.port_prices (0572): one city's prices she knows, live in her light or as her fleets last saw them.
-//   useWeekPlans        THE PLANS SHE SENT, one a fleet, kept on this device (decided by default: the planned figure is her own arithmetic
-//                       at seen prices, not a server fact): the week it was made for, its stops, what it planned. The card reads it to
-//                       say planned against earned, and last week's plan for the week-end card.
+//   THE PLANS SHE SENT  are the week's own (0584, UX plan 2026-12-15 step A1): `plans` and `last_plans` of the same read, one a fleet,
+//                       kept on the server by `cmd.plan_week` (worldStore `planWeek`, pressed by the Send tray's Sail). The planned
+//                       figure is still her own arithmetic at the prices she knew; the server keeps it. No device store: a second
+//                       browser reads the same Planned, and "Last week" opens the same on any device.
+//   weekResult()        ONE WEEK'S RESULT, a row a fleet (Earned beside Planned), for HQ's "Last week" tray and History's two periods.
 
 /** Her week, as served; null until it answers (or with no company). */
 export function useWeek(): WeekPrices | null {
   const company = useWorld((s) => s.player?.id ?? null)
   // her fleets' versions are part of the question: a fleet that trades moves her ledger, and Earned is asked again at once
   const versions = useWorld((s) => s.fleets.map((f) => `${f.id}.${f.version}`).join(','))
+  // a plan of hers the server kept is part of the question too: Planned stands on HQ at once
+  const plans = useWorld((s) => s.weekAsk)
   const { view } = useServedRead<WeekPrices>(company, () => worldWeekPrices(), {
     name: 'worldWeekPrices',
-    question: company === null ? null : `${company}:${versions}`,
+    question: company === null ? null : `${company}:${versions}:${plans}`,
   })
   return view ?? null
 }
@@ -68,47 +70,25 @@ export function usePortPrices(portId: string | null): PortPrices | null {
   return portId ? (view ?? null) : null
 }
 
-/** A plan she sent for one fleet. */
-export interface SentPlan {
-  fleet: string
-  /** The week it was made in (world.week_prices `week`). */
-  week: string
-  /** When it was sent (ISO). */
-  at: string
-  /** The kept stops, port CODES, in order. */
-  stops: string[]
-  /** Her plan's profit at the prices she knew (domain/route `planFigures`). */
-  planned: number
+/** The two periods her week is told in: the one running and the one before it. */
+export type WeekPeriod = 'this' | 'last'
+
+/** One fleet's week: the plan she sent in it (none: no figure) against what she earned (as served; null until the week has answered). */
+export interface WeekRow {
+  fleet: FleetView
+  plan: WeekPlan | null
+  earned: number | null
 }
 
-interface WeekPlans {
-  plans: Record<string, SentPlan>
-  /** The plan she sent before this one, for the week-end card (the last week's, once a new week's is sent). */
-  before: Record<string, SentPlan>
-  save: (p: SentPlan) => void
+/** ONE WEEK'S RESULT, a row a fleet of hers, from the one served week: HQ's rows and "Last week" tray and History's periods all print
+ *  this, so they cannot disagree. A fleet with no sale in the week earned 0; one with no plan has no Planned. */
+export function weekResult(week: WeekPrices | null, fleets: readonly FleetView[], period: WeekPeriod): WeekRow[] {
+  const earned = period === 'this' ? week?.earned : week?.last
+  const plans = period === 'this' ? week?.plans : week?.last_plans
+  return fleets.map((fleet) => ({ fleet, plan: plans?.[fleet.id] ?? null, earned: earned ? (earned[fleet.id] ?? 0) : null }))
 }
 
-export const useWeekPlans = create<WeekPlans>()(
-  persist(
-    (set) => ({
-      plans: {},
-      before: {},
-      save: (p) =>
-        set((s) => {
-          const was = s.plans[p.fleet]
-          const before = was && was.week !== p.week ? { ...s.before, [p.fleet]: was } : s.before
-          return { plans: { ...s.plans, [p.fleet]: p }, before }
-        }),
-    }),
-    {
-      name: 'byeharu-voyage.week-plans.v1',
-      storage: createJSONStorage(() => {
-        try {
-          return localStorage
-        } catch {
-          return sessionStorage
-        }
-      }),
-    },
-  ),
-)
+/** A week's Earned over all her fleets; null until the week has answered. */
+export function weekSum(rows: readonly WeekRow[]): number | null {
+  return rows.some((r) => r.earned === null) ? null : rows.reduce((n, r) => n + (r.earned ?? 0), 0)
+}
