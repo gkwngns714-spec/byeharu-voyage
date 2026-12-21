@@ -1,9 +1,9 @@
--- PROD CHECK for 0589 (the game says when it is unwell). Read only, ONE statement, cheap: the catalog, and public.health_at twice (a
+-- PROD CHECK for 0588 (the game says when it is unwell). Read only, ONE statement, cheap: the catalog, and public.health_at twice (a
 -- STABLE function: the ring of 3,600 rows, the newest 2,000 cron runs by primary key, one max(id)). No game table is scanned.
---   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/health-ping/prod-check-0589.sql
+--   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/health-ping/prod-check-0588.sql
 -- BEFORE the push: head 0585 or later, door_there false (nothing else is read then; `now` and `ahead` are null).
 -- AFTER the push, expect:
---   head 20260818000589 (or later); door_there and read_there true; both_stable_definers true;
+--   head 20260818000588 (or later); door_there and read_there true; both_stable_definers true;
 --   door_anon true; door_authenticated false; door_service false; read_any_client false; writers 0; registered 0;
 --   anon_reads_reports false; probe_left 0;
 --   now    {"ok": true, "clock_ok": true, "cron_failed": 0, "reports_mark": <the highest report id>}   (the clock is wound again)
@@ -26,7 +26,7 @@ select
   (select count(*) from public.client_executable_writers()) as writers,
   (select count(*) from public.client_rpc_entry_points() e where e.function_name in ('health_ping', 'health_at')) as registered,
   has_table_privilege('anon', 'public.problem_reports', 'select') as anon_reads_reports,
-  (select count(*) from public.problem_reports r where r.sender_key = 'probe-0589') as probe_left,
+  (select count(*) from public.problem_reports r where r.sender_key = 'probe-0588') as probe_left,
   (select public.health_at(now()) where to_regprocedure('public.health_at(timestamp with time zone)') is not null) as now,
   (select public.health_at(now() + interval '1 day') where to_regprocedure('public.health_at(timestamp with time zone)') is not null) as ahead;
 commit;

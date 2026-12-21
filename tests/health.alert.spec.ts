@@ -1,4 +1,4 @@
-// PURE UNIT SPEC. The alert's decision (scripts/ci/health-alert.mjs; .github/workflows/health-alert.yml; migration 0589) on sample
+// PURE UNIT SPEC. The alert's decision (scripts/ci/health-alert.mjs; .github/workflows/health-alert.yml; migration 0588) on sample
 // answers: when the run fails (GitHub emails the owner), and which reports mark is kept for the next run. The owner's launch decision 5.
 // No browser, no database, no network: the ask is given a stand-in fetch.
 

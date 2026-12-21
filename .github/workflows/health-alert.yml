@@ -1,7 +1,7 @@
 name: Game health (every 15 minutes; a failed run emails the owner)
 
 # ══ THE ALERT (the owner's launch decision 5, 2026-12-21) ════════════════════════════════════════════════════════════════════════
-# Every 15 minutes this asks production ONE thing, public.health_ping() (migration 0589), with the anon key the public client ships
+# Every 15 minutes this asks production ONE thing, public.health_ping() (migration 0588), with the anon key the public client ships
 # with (the same two repository secrets deploy-pages.yml builds the client from; no new secret). The answer is two booleans and two
 # counts: {ok, clock_ok, cron_failed, reports_mark}. The run FAILS, and GitHub emails the owner, when:
 #   - the game is not ok: the arrivals beat has not run for 10 minutes, or a cron run failed in the last 30 minutes;
@@ -16,10 +16,10 @@ name: Game health (every 15 minutes; a failed run emails the owner)
 # Actions cache would not do (it is evicted, and cache-janitor.yml deletes caches; artifacts are neither); a repository variable needs
 # a token GITHUB_TOKEN is not. The rule is a mark, not a time window, so a late or skipped run neither misses a report nor repeats one.
 #
-# BEFORE THE MIGRATION IS LIVE: schedules run on main only, and bv-deploy.sh pushes 0589 before it merges this file. If the function
+# BEFORE THE MIGRATION IS LIVE: schedules run on main only, and bv-deploy.sh pushes 0588 before it merges this file. If the function
 # is still not there (404 PGRST202) and no mark was ever kept, the run passes with a warning; once a mark is kept, it fails.
 #
-# COST TO THE DATABASE: one stable read every 15 minutes, bounded (0589's header). It reads production; it writes nothing.
+# COST TO THE DATABASE: one stable read every 15 minutes, bounded (0588's header). It reads production; it writes nothing.
 
 on:
   schedule:

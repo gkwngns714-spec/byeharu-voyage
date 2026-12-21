@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- news: none
--- 0589 - THE GAME SAYS WHEN IT IS UNWELL  (two readings, one of them for anyone; no table, no knob, no cron job, no hunk)
+-- 0588 - THE GAME SAYS WHEN IT IS UNWELL  (two readings, one of them for anyone; no table, no knob, no cron job, no hunk)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE OWNER, 2026-12-21 (launch decision 5, "Alerts", the day before launch): a health reading anyone may ask, and a GitHub Action
 --   every 15 minutes that fails (GitHub then emails the owner) when the game is unwell or a new problem report came in.
@@ -42,7 +42,7 @@
 --   clock ok; a beat with an error does not; where pg_cron is, one failed run is counted once, a good run and an old failure are not,
 --   a failure with no times among the window's runs is; a new report raises the mark to its id; anon is answered by the door with
 --   exactly the four keys and is refused the reading and the reports table. Only the probe's own rows are read.
--- VERSION: 0589 (0586 to 0588 and 0590 are other open slices; this file leans on 0248 and 0577 only).
+-- VERSION: 0588 (0587 is the head; this file leans on 0248 and 0577 only).
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $m$
@@ -51,7 +51,7 @@ declare
   c_door   constant text := 'public.health_ping()';
   c_read   constant text := 'public.health_at(timestamp with time zone)';
   c_keys   constant text[] := array['clock_ok', 'cron_failed', 'ok', 'reports_mark'];
-  c_job    constant bigint := -589;
+  c_job    constant bigint := -588;
   v_t0         timestamptz := clock_timestamp();
   -- the probe's instant: a day and a half ahead. No beat, run or report of the live world is in a window that ends there, and its
   -- second's slot of the ring (30 minutes from this one) is not the one a beat would write now.
@@ -76,10 +76,10 @@ begin
   -- ── 0. GUARD ──
   if to_regclass('public.arrivals_beats') is null or to_regclass('public.problem_reports') is null
      or to_regprocedure('public.client_rpc_entry_points()') is null or to_regprocedure('public.client_executable_writers()') is null then
-    raise exception '0589 refuses: the beat ring, the reports table, the registry or the writers law is not in this world';
+    raise exception '0588 refuses: the beat ring, the reports table, the registry or the writers law is not in this world';
   end if;
   if to_regprocedure(c_door) is not null or to_regprocedure(c_read) is not null then
-    raise exception '0589 refuses: its door or its reading is already here';
+    raise exception '0588 refuses: its door or its reading is already here';
   end if;
 
   -- ── 1. THE WORLD AS FOUND ──
@@ -99,7 +99,7 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
--- 0589: THE GAME'S HEALTH AS OF AN INSTANT, in two booleans and two counts and nothing else (no text, no name, no id of a player, no
+-- 0588: THE GAME'S HEALTH AS OF AN INSTANT, in two booleans and two counts and nothing else (no text, no name, no id of a player, no
 -- time). Server only; public.health_ping() is the door. Every part is bounded whatever the tables hold: the ring is 3,600 rows, the
 -- runs are the newest 2,000 by their primary key, the mark is one step down a primary key.
 declare
@@ -148,7 +148,7 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
-  -- 0589: the game's health now, for anyone (the GitHub Action asks it with the anon key): {ok, clock_ok, cron_failed, reports_mark}.
+  -- 0588: the game's health now, for anyone (the GitHub Action asks it with the anon key): {ok, clock_ok, cron_failed, reports_mark}.
   select public.health_at(now())
 $body$
   $f$;
@@ -157,9 +157,9 @@ $body$
   execute format('revoke all on function %s from public, anon, authenticated, service_role', c_door::regprocedure);
   execute format('grant execute on function %s to anon', c_door::regprocedure);
   comment on function public.health_at(timestamptz) is
-    '0589: the game''s health as of an instant: {ok, clock_ok, cron_failed, reports_mark}, two booleans and two counts and nothing else. clock_ok: a beat without an error in the last 600 s. cron_failed: failed pg_cron runs in the last 30 min among the newest 2,000 (null with no pg_cron). reports_mark: the highest problem_reports id. Server only.';
+    '0588: the game''s health as of an instant: {ok, clock_ok, cron_failed, reports_mark}, two booleans and two counts and nothing else. clock_ok: a beat without an error in the last 600 s. cron_failed: failed pg_cron runs in the last 30 min among the newest 2,000 (null with no pg_cron). reports_mark: the highest problem_reports id. Server only.';
   comment on function public.health_ping() is
-    '0589: public.health_at(now()), for anon alone (.github/workflows/health-alert.yml asks it every 15 minutes with the anon key). Tells no text, name, email, player or time. Not a client entry point.';
+    '0588: public.health_at(now()), for anon alone (.github/workflows/health-alert.yml asks it every 15 minutes with the anon key). Tells no text, name, email, player or time. Not a client entry point.';
 
   -- ── 4. THE PROBE (rolled back): as of an instant a day and a half ahead, so only its own rows are in the windows ──
   begin
@@ -167,24 +167,24 @@ $body$
     v_r := public.health_at(v_at);
     if (v_r ->> 'clock_ok')::boolean is not false or (v_r ->> 'ok')::boolean is not false
        or (v_cron and (v_r ->> 'cron_failed') is distinct from '0') or (not v_cron and (v_r -> 'cron_failed') <> 'null'::jsonb) then
-      raise exception '0589 self-assert FAIL: with no beat near the instant the clock is not stale, or the runs are not counted as none: %', v_r;
+      raise exception '0588 self-assert FAIL: with no beat near the instant the clock is not stale, or the runs are not counted as none: %', v_r;
     end if;
     -- a beat with an error is not a clock
-    insert into public.arrivals_beats (slot, at, ms, error) values (v_slot, v_at - interval '1 second', 0, 'probe 0589')
+    insert into public.arrivals_beats (slot, at, ms, error) values (v_slot, v_at - interval '1 second', 0, 'probe 0588')
       on conflict (slot) do update set at = excluded.at, ms = excluded.ms, error = excluded.error;
     v_r := public.health_at(v_at);
     if (v_r ->> 'clock_ok')::boolean is not false then
-      raise exception '0589 self-assert FAIL: a beat that ended in an error counts as a clock: %', v_r;
+      raise exception '0588 self-assert FAIL: a beat that ended in an error counts as a clock: %', v_r;
     end if;
     -- one good beat: the clock is ok, and the game is ok where the runs can be counted
     update public.arrivals_beats set error = null where slot = v_slot;
     v_r := public.health_at(v_at);
     if (v_r ->> 'clock_ok')::boolean is not true or (v_r ->> 'ok')::boolean is distinct from v_cron then
-      raise exception '0589 self-assert FAIL: one good beat does not make the clock ok, or ok is not (clock and no failed run): %', v_r;
+      raise exception '0588 self-assert FAIL: one good beat does not make the clock ok, or ok is not (clock and no failed run): %', v_r;
     end if;
     -- a beat just outside the window is stale again
     if (public.health_at(v_at + interval '601 seconds') ->> 'clock_ok')::boolean is not false then
-      raise exception '0589 self-assert FAIL: a beat 601 seconds old still counts as a clock';
+      raise exception '0588 self-assert FAIL: a beat 601 seconds old still counts as a clock';
     end if;
 
     -- the runs, where pg_cron is. The migrating role may not be let to write the run table: then this part is said as not probed.
@@ -192,8 +192,8 @@ $body$
       begin
         select coalesce(max(d.runid), 0) + 1000000 into v_top from cron.job_run_details d;
         insert into cron.job_run_details (jobid, runid, database, username, command, status, start_time, end_time) values
-          (c_job, v_top + 1, current_database(), current_user, 'probe 0589', 'failed',    v_at - interval '31 minutes', v_at - interval '31 minutes'),
-          (c_job, v_top + 2, current_database(), current_user, 'probe 0589', 'succeeded', v_at - interval '2 minutes',  v_at - interval '2 minutes');
+          (c_job, v_top + 1, current_database(), current_user, 'probe 0588', 'failed',    v_at - interval '31 minutes', v_at - interval '31 minutes'),
+          (c_job, v_top + 2, current_database(), current_user, 'probe 0588', 'succeeded', v_at - interval '2 minutes',  v_at - interval '2 minutes');
         v_cron_probe := true;
       exception when insufficient_privilege then
         v_cron_probe := false;
@@ -202,28 +202,28 @@ $body$
     if v_cron_probe then
       v_r := public.health_at(v_at);
       if (v_r ->> 'cron_failed') is distinct from '0' or (v_r ->> 'ok')::boolean is not true then
-        raise exception '0589 self-assert FAIL: a good run or a failure 31 minutes old is counted as a failed run: %', v_r;
+        raise exception '0588 self-assert FAIL: a good run or a failure 31 minutes old is counted as a failed run: %', v_r;
       end if;
       insert into cron.job_run_details (jobid, runid, database, username, command, status, start_time, end_time) values
-        (c_job, v_top + 3, current_database(), current_user, 'probe 0589', 'failed', v_at - interval '1 minute', v_at - interval '1 minute');
+        (c_job, v_top + 3, current_database(), current_user, 'probe 0588', 'failed', v_at - interval '1 minute', v_at - interval '1 minute');
       v_r := public.health_at(v_at);
       if (v_r ->> 'cron_failed') is distinct from '1' or (v_r ->> 'ok')::boolean is not false or (v_r ->> 'clock_ok')::boolean is not true then
-        raise exception '0589 self-assert FAIL: one failed run in the window is not counted once, or the game is still ok: %', v_r;
+        raise exception '0588 self-assert FAIL: one failed run in the window is not counted once, or the game is still ok: %', v_r;
       end if;
       insert into cron.job_run_details (jobid, runid, database, username, command, status) values
-        (c_job, v_top + 4, current_database(), current_user, 'probe 0589', 'failed');
+        (c_job, v_top + 4, current_database(), current_user, 'probe 0588', 'failed');
       v_r := public.health_at(v_at);
       if (v_r ->> 'cron_failed') is distinct from '2' then
-        raise exception '0589 self-assert FAIL: a failure with no times, among the window''s runs, is not counted: %', v_r;
+        raise exception '0588 self-assert FAIL: a failure with no times, among the window''s runs, is not counted: %', v_r;
       end if;
     end if;
 
     -- a new report raises the mark to its id
     v_mark0 := (public.health_at(v_at) ->> 'reports_mark')::bigint;
-    insert into public.problem_reports (sender_key, body) values ('probe-0589', 'Probe report 0589.') returning id into v_id;
+    insert into public.problem_reports (sender_key, body) values ('probe-0588', 'Probe report 0588.') returning id into v_id;
     v_r := public.health_at(v_at);
     if v_mark0 is null or (v_r ->> 'reports_mark')::bigint is distinct from v_id or v_id <= v_mark0 then
-      raise exception '0589 self-assert FAIL: a new report does not raise the mark to its id (before %, the report %): %', v_mark0, v_id, v_r;
+      raise exception '0588 self-assert FAIL: a new report does not raise the mark to its id (before %, the report %): %', v_mark0, v_id, v_r;
     end if;
 
     -- as anon: the door answers with the four keys and nothing else; the reading and the table refuse
@@ -243,7 +243,7 @@ $body$
       end;
       if v_code <> '42501' then
         execute format('set local role %I', v_was);
-        raise exception '0589 self-assert FAIL: anon is answered by the reading itself';
+        raise exception '0588 self-assert FAIL: anon is answered by the reading itself';
       end if;
       begin
         perform 1 from public.problem_reports limit 1;
@@ -253,7 +253,7 @@ $body$
       end;
       execute format('set local role %I', v_was);
       if v_code <> '42501' then
-        raise exception '0589 self-assert FAIL: anon reads the reports table';
+        raise exception '0588 self-assert FAIL: anon reads the reports table';
       end if;
     else
       v_r := public.health_ping();
@@ -262,16 +262,16 @@ $body$
        or jsonb_typeof(v_r -> 'ok') <> 'boolean' or jsonb_typeof(v_r -> 'clock_ok') <> 'boolean'
        or jsonb_typeof(v_r -> 'cron_failed') <> (case when v_cron then 'number' else 'null' end)
        or jsonb_typeof(v_r -> 'reports_mark') <> 'number' or (v_r ->> 'reports_mark')::bigint is distinct from v_id then
-      raise exception '0589 self-assert FAIL: the door does not answer exactly {ok, clock_ok, cron_failed, reports_mark} as two booleans and two counts: %', v_r;
+      raise exception '0588 self-assert FAIL: the door does not answer exactly {ok, clock_ok, cron_failed, reports_mark} as two booleans and two counts: %', v_r;
     end if;
-    raise exception using errcode = 'ZX589', message = 'PROBE_ROLLBACK_0589';
-  exception when sqlstate 'ZX589' then
+    raise exception using errcode = 'ZX588', message = 'PROBE_ROLLBACK_0588';
+  exception when sqlstate 'ZX588' then
     v_lived := true;
   end;
   if not v_lived or current_user <> v_was
-     or exists (select 1 from public.problem_reports r where r.sender_key = 'probe-0589')
+     or exists (select 1 from public.problem_reports r where r.sender_key = 'probe-0588')
      or exists (select 1 from public.arrivals_beats b where b.at > now() + interval '1 day') then
-    raise exception '0589 self-assert FAIL: the probe did not run to its end, or left something behind';
+    raise exception '0588 self-assert FAIL: the probe did not run to its end, or left something behind';
   end if;
 
   -- ── 5. THE SELF-ASSERT: the catalog, the grants, the laws, the knobs ──
@@ -279,33 +279,33 @@ $body$
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
          and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_new) u(q)))) <> v_fn_before then
-    raise exception '0589 self-assert FAIL: another function moved';
+    raise exception '0588 self-assert FAIL: another function moved';
   end if;
   if (select count(*) from pg_proc p where p.oid = any (array(select u.q::regprocedure::oid from unnest(c_new) u(q)))
          and p.provolatile = 's' and p.prosecdef and p.proconfig = array['search_path=public, pg_temp']) <> 2 then
-    raise exception '0589 self-assert FAIL: the door or the reading is not a STABLE definer with its search path pinned';
+    raise exception '0588 self-assert FAIL: the door or the reading is not a STABLE definer with its search path pinned';
   end if;
   if not has_function_privilege('anon', c_door, 'execute') or not has_schema_privilege('anon', 'public', 'usage')
      or has_function_privilege('authenticated', c_door, 'execute') or has_function_privilege('service_role', c_door, 'execute')
      or has_function_privilege('anon', c_read, 'execute') or has_function_privilege('authenticated', c_read, 'execute')
      or has_function_privilege('service_role', c_read, 'execute') then
-    raise exception '0589 self-assert FAIL: the door is not for anon alone, or a client role may execute the reading';
+    raise exception '0588 self-assert FAIL: the door is not for anon alone, or a client role may execute the reading';
   end if;
   if has_table_privilege('anon', 'public.problem_reports', 'select') or has_table_privilege('anon', 'public.arrivals_beats', 'select') then
-    raise exception '0589 self-assert FAIL: anon reads the reports table or the beat ring';
+    raise exception '0588 self-assert FAIL: anon reads the reports table or the beat ring';
   end if;
   if (select count(*) from public.client_executable_writers()) <> 0 then
-    raise exception '0589 self-assert FAIL: a client role can execute a writer that is not a declared entry point';
+    raise exception '0588 self-assert FAIL: a client role can execute a writer that is not a declared entry point';
   end if;
   if (select count(*) from public.client_rpc_entry_points() e where e.function_name in ('health_ping', 'health_at')) <> 0 then
-    raise exception '0589 self-assert FAIL: the door or the reading stands in the client registry (it is no client call)';
+    raise exception '0588 self-assert FAIL: the door or the reading stands in the client registry (it is no client call)';
   end if;
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c) <> v_cfg_before then
-    raise exception '0589 self-assert FAIL: a knob moved';
+    raise exception '0588 self-assert FAIL: a knob moved';
   end if;
   if clock_timestamp() - v_t0 > interval '45 seconds' then
-    raise exception '0589 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
+    raise exception '0588 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0589 self-assert ok: THE GAME SAYS WHEN IT IS UNWELL. One reading and one door new, the door for anon alone; four keys; no other function, grant or knob moved. pg_cron here: %; failed runs probed: %; asked as anon: %. % ms.',
+  raise notice '0588 self-assert ok: THE GAME SAYS WHEN IT IS UNWELL. One reading and one door new, the door for anon alone; four keys; no other function, grant or knob moved. pg_cron here: %; failed runs probed: %; asked as anon: %. % ms.',
     v_cron, v_cron_probe, v_anon_probe, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
 end $m$;

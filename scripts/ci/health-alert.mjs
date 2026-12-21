@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // The owner's launch decision 5 ("Alerts", 2026-12-21). .github/workflows/health-alert.yml runs this every 15 minutes.
 //
-// THE ASK: public.health_ping() (migration 0589) over PostgREST with the anon key the public client ships with. It answers
+// THE ASK: public.health_ping() (migration 0588) over PostgREST with the anon key the public client ships with. It answers
 //   {ok, clock_ok, cron_failed, reports_mark}: two booleans and two counts, nothing else.
 // THE RUN FAILS WHEN: the game is not ok (a stopped clock, a failed job); the ask itself failed three times; the answer is not the
 //   four keys; a new problem report came in; the last mark could not be read; or `force_fail` was asked (the proof of the alert path).
@@ -68,7 +68,7 @@ export function decide({ ask, prev, forceFail = false }) {
   if (prev.state === 'unreadable') reasons.push(`the last kept mark could not be read (${prev.why || 'GitHub API'}), so a new report cannot be told from an old one`)
 
   if (ask.kind === 'missing') {
-    if (prev.state === 'none') warnings.push(`${ask.why}: migration 0589 is not live yet (never seen), so nothing is checked`)
+    if (prev.state === 'none') warnings.push(`${ask.why}: migration 0588 is not live yet (never seen), so nothing is checked`)
     else reasons.push(`the health reading is gone: ${ask.why}`)
   } else if (ask.kind === 'error') {
     reasons.push(`the health ask failed ${TRIES} times: ${ask.why}`)

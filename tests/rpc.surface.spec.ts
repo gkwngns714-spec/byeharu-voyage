@@ -2103,7 +2103,7 @@ test('the registry and the client grants are one set, and the merchant cores are
     // 0413: the one counter of the market's periods and its inverse. Server-only: the readers that need them are definers.
     'public.clock_count(text, timestamptz)',
     'public.clock_start(text, bigint)',
-    // 0589: the game's health as of an instant. Server-only: anon asks public.health_ping() (below), never the reading itself.
+    // 0588: the game's health as of an instant. Server-only: anon asks public.health_ping() (below), never the reading itself.
     'public.health_at(timestamptz)',
   ]
   const reachable = await db.callAs<string[] | null>(
@@ -2112,7 +2112,7 @@ test('the registry and the client grants are one set, and the merchant cores are
     [cores],
   )
   expect(reachable ?? []).toEqual([])
-  // 0589: the game's health for anyone (.github/workflows/health-alert.yml asks it with the anon key): a STABLE read, for anon alone,
+  // 0588: the game's health for anyone (.github/workflows/health-alert.yml asks it with the anon key): a STABLE read, for anon alone,
   // and no client call (not in the catalogue, not in the registry).
   expect(
     await db.callAs<Record<string, boolean>>(

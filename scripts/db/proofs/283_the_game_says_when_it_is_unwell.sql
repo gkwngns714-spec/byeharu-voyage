@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- PROOF 283 - THE GAME SAYS WHEN IT IS UNWELL  (migration 0589; the owner's launch decision 5, "Alerts")
+-- PROOF 283 - THE GAME SAYS WHEN IT IS UNWELL  (migration 0588; the owner's launch decision 5, "Alerts")
 --
 --   public.health_ping() is the one thing anon may ask about the game's health, and .github/workflows/health-alert.yml asks it every
 --   15 minutes. The migration's own probe proves the reading where pg_cron really is (the disposable Supabase, production). This world
@@ -30,7 +30,7 @@ declare
   v_r jsonb; v_id bigint; v_mark0 bigint; v_code text; v_txt text;
 begin
   if to_regprocedure(c_door) is null or to_regprocedure(c_read) is null then
-    raise exception 'PROOF 283: 0589 is not in this world';
+    raise exception 'PROOF 283: 0588 is not in this world';
   end if;
 
   -- ── NO RUN TABLE (this world as it is) ──
