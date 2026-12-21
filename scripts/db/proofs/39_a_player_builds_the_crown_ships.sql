@@ -272,11 +272,11 @@ $b$
     perform public.attack_for(v_pl2, v_fl2, v_built[1], null);
     raise exception 'PROOF 39 FAIL: a player attacked a player''s crown hull';
   exception when others then
-    if sqlerrm not like '%E_HUMAN_TARGET%' then
+    if sqlerrm not like '%E_NOT_A_TARGET%' then   -- 0593: the one refusal of a target she may not attack
       raise exception 'PROOF 39 FAIL: the wrong refusal: %', sqlerrm;
     end if;
   end;
-  raise notice 'PASS: CROWN_NO_PVP — E_HUMAN_TARGET';
+  raise notice 'PASS: CROWN_NO_PVP — E_NOT_A_TARGET';
 
   if has_function_privilege('anon', 'public.crown_classes()', 'execute') or has_function_privilege('authenticated', 'public.crown_classes()', 'execute') then
     raise exception 'PROOF 39 FAIL: a client can call public.crown_classes';

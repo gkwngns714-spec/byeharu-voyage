@@ -161,6 +161,7 @@ begin
 
   -- ── CT_SAFE: a real voyage out of her home port, with the sea at its most hazardous so there are PIRATES days to read ──
   update public.world_config set value = to_jsonb(1) where key = 'hazard_p_max';
+  update public.world_config set value = '0.5'::jsonb where key = 'raid_company_pass';   -- 0593 set the knob to 1 (every raid passes her by); this proof proves 0565's rule at 0565's own figure
   update public.seas set hazard_base = 0.05, danger_level = 5;
   update public.fleets f set status = 'DOCKED', port_id = v_lis, lat = null, lon = null, busy_until = null, ready_at = null where f.id = v_f;
   v_voy := voyage.depart(v_f, voyage.segments_from_course(jsonb_build_array(jsonb_build_array(v_la.lat, v_la.lon), jsonb_build_array(v_sa.lat, v_sa.lon))), v_lis, v_set, now());

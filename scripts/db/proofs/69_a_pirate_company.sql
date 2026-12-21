@@ -195,7 +195,7 @@ begin
   perform cmd.assume_identity(c_uid_c);
   v_x := cmd.preview_attack(v_cfl, v_fl);
   perform cmd.assume_identity(c_uid_p);
-  if (v_r ->> 'error_code') is distinct from 'E_HUMAN_TARGET' or (v_x ->> 'error_code') is distinct from 'E_HUMAN_TARGET' then
+  if (v_r ->> 'error_code') is distinct from 'E_NOT_A_TARGET' or (v_x ->> 'error_code') is distinct from 'E_NOT_A_TARGET' then   -- 0593: the one refusal of a target she may not attack
     raise exception 'PROOF 69 FAIL: a company was not refused as a target, both ways: % / %', v_r, v_x;
   end if;
   select f.id into v_t from public.fleets f join public.npc_houses nh on nh.player_id = f.player_id order by f.id limit 1;

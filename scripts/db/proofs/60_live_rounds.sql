@@ -823,8 +823,8 @@ begin
   begin perform public.attack_for(p, a, a2, null, v_t); v_e3 := 'attacked'; exception when others then v_e3 := sqlerrm; end;
   v_x := cmd.attack(a, a2);
   v_r := cmd.preview_attack(a, a2);
-  if v_e1 not like 'E_HUMAN_TARGET:%' or v_e2 not like 'E_HUMAN_TARGET:%' or v_e3 not like 'E_HUMAN_TARGET:%'
-     or v_x ->> 'error_code' is distinct from 'E_HUMAN_TARGET' or v_r ->> 'error_code' is distinct from 'E_HUMAN_TARGET'
+  if v_e1 not like 'E_HUMAN_TARGET:%' or v_e2 not like 'E_HUMAN_TARGET:%' or v_e3 not like 'E_NOT_A_TARGET:%'   -- 0593: the attack door has one refusal for a target she may not attack
+     or v_x ->> 'error_code' is distinct from 'E_NOT_A_TARGET' or v_r ->> 'error_code' is distinct from 'E_NOT_A_TARGET'
      or public.fleet_kind(a2) is distinct from 'COMPANY' or exists (select 1 from public.battles) or exists (select 1 from public.battle_sides) then
     raise exception 'PROOF 60 FAIL: A PLAYER COULD FIGHT A PLAYER: battle_open % / %, attack_for %, cmd.attack %, the preview %', v_e1, v_e2, v_e3, v_x, v_r;
   end if;
