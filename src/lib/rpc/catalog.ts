@@ -742,6 +742,11 @@ const TABLE = {
   // 0512 (the owner, 2026-11-25: "HQ can be assigned on any city"): the read before opening her next HQ in a city, and the door. Dark: {on: false} / E_NOT_IN_USE.
   worldHqOpen: { schema: 'world', fn: 'hq_open', args: [{ name: 'p_port', type: 'text' }] },
   cmdOpenHq: { schema: 'cmd', fn: 'open_hq', mutates: true, args: [{ name: 'p_port', type: 'text' }] },
+  // 0586 (owner 2026-12-21, remaster plan R3): the chart in squares as the caller's company sees it, what opening one square asks, and the door
+  // (coins; the server judges). Dark: null / {on: false} / E_NOT_IN_USE.
+  worldMySquares: { schema: 'world', fn: 'my_squares', args: [] },
+  worldSquareOffer: { schema: 'world', fn: 'square_offer', args: [{ name: 'p_square', type: 'text' }] },
+  cmdOpenSquare: { schema: 'cmd', fn: 'open_square', mutates: true, args: [{ name: 'p_square', type: 'text' }] },
   // 0424 (the owner, 2026-11-15: "and in port, there should be a beginner's gear for ships"): the Gear face and its press, buy a starter piece and fit it.
   worldStarterGear: { schema: 'world', fn: 'starter_gear', args: [{ name: 'p_fleet', type: 'uuid' }] },
   cmdBuyStarter: { schema: 'cmd', fn: 'buy_starter', mutates: true, args: [{ name: 'p_fleet', type: 'uuid' }, { name: 'p_ship', type: 'uuid' }, { name: 'p_item', type: 'text' }] },

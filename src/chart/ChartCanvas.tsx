@@ -147,6 +147,8 @@ export function ChartCanvas({
   fog = null,
   squares = null,
   closedWord = '',
+  squareSale = null,
+  squareOpened = null,
   selection,
   keepOut,
   plannedD = null,
@@ -196,6 +198,9 @@ export function ChartCanvas({
    *  hands in only what lies in open squares: this component draws what it is given. `closedWord` is the screen's word for it. */
   squares?: MapSquares | null
   closedWord?: string
+  /** 0586: what a square for sale says (its price and the word for the press) and the square just opened (./SquaresLayer.tsx). */
+  squareSale?: { price: string; word: string } | null
+  squareOpened?: string | null
   selection: MapSelection
   /**
    * OPAQUE CHROME THE SCREEN HAS PUT OVER THIS CHART, in CSS pixels from the chart's top-left
@@ -549,7 +554,7 @@ export function ChartCanvas({
         {/* THE NAMES — one plan over the whole glass, drawn once, over every copy. */}
         <LabelsLayer labels={labels} unitsPerPx={unitsPerPx} sun={fog ? null : sun} />
         {/* 0570: THE CLOSED SQUARES, over everything on the view sheet. */}
-        {squares && <SquaresLayer squares={squares} box={box} unitsPerPx={unitsPerPx} closedWord={closedWord} />}
+        {squares && <SquaresLayer squares={squares} box={box} unitsPerPx={unitsPerPx} closedWord={closedWord} sale={squareSale} opened={squareOpened} />}
       </svg>
       {/* 0526: THE FOG, over the whole picture (her own fleets stand in the circles it clears). */}
       {fog && <FogLayer fog={fog} box={box} unitsPerPx={unitsPerPx} />}

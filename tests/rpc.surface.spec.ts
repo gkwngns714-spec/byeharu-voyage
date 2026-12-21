@@ -1825,6 +1825,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // Pin moved deliberately 2026-11-30 with the desktop review (row 391): 0512's open-HQ read and door, live since batch 3 and called by no face
       // until now. `world.hq_open(p_port)` reads what the next HQ asks there for the caller; `cmd.open_hq(p_port)` opens it. Neither takes a player id.
       'worldHqOpen', 'cmdOpenHq',
+      // Pin moved deliberately 2026-12-21 with migration 0586 (docs/dev-log/2026-12-21-a-company-opens-the-next-square.md; plan R3): A COMPANY OPENS THE NEXT MAP SQUARE FOR COINS.
+      // `world.my_squares()` reads her own chart (no arguments), `world.square_offer(p_square)` what one square holds and costs her, `cmd.open_square(p_square)` opens it. None takes a
+      // player id. Landed WITH the face (src/features/map/SquareTray.tsx).
+      'worldMySquares', 'worldSquareOffer', 'cmdOpenSquare',
       // Pin moved deliberately 2026-11-13 with migration 0367 (docs/ARMADA.md; owner row 323): AN ARMADA, two to six of the caller's fleets as one: the read (no arguments), and the
       // doors to form (her fleet ids and a name), disband, send on one order to a port, and that order's dry run (the real order, run and thrown away). None takes a player id:
       // each acts on the caller's own (E_NO_SUCH_FLEET, E_NO_SUCH_ARMADA otherwise). Landed WITH the faces (src/features/fleets/Armadas.tsx, src/features/map/SendArmadaRow.tsx).
