@@ -5,6 +5,7 @@ import { builtWorldImage } from './builtWorld.fixture'
 import { reachable, ready } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { clearBackend, cmdBuyStarterFleet, cmdOrderHull, createLocalBackend, setBackend, worldBuildingYard, worldFleets, worldPlayer, worldStarterFleet } from '../src/lib/rpc'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═════════════════════════════════════════════════════════════════════════════════════
 // ONLY THE SMALLEST SHIPS ARE SOLD (migration 0585; the owner, 2026-12-21: at launch only the lowest tier ships)
@@ -156,6 +157,7 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1440, height: 900 }])
     })
 
     test('the Yard, opened by its address, lists tier 1 hulls and no other', async ({ page, request, baseURL }, info) => {
+      hiddenAtLaunch('plates') // the Port place is behind HQ's plates, hidden at launch: hidden, its address opens HQ itself
       test.setTimeout(480_000)
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
       const bigger = new Set(await biggerHullCodes())

@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { PHONE, reachable, ready } from './appReady.fixture'
 import { openCityPanel } from './openCity.fixture'
 import { routeShown } from '../src/app/navTabs'
+import { shown } from '../src/app/launchList'
 
 // EVERY LIST LINES UP (owner rows 196, 198, 199, 201 — 2026-10-25).
 //
@@ -45,7 +46,8 @@ interface Screen {
 
 const ALL_SCREENS: Screen[] = [
   { name: 'Command', route: 'command' },
-  { name: 'Production', route: 'city?place=production' },
+  // the Production place is behind HQ's plates (src/app/launchList.ts `plates`): hidden, its address opens HQ itself, and HQ is walked
+  shown('plates') ? { name: 'Production', route: 'city?place=production' } : { name: 'HQ', route: 'city' },
   { name: 'Fleets', route: 'fleets' },
   { name: 'Map › Lisbon', route: 'map', open: (page) => openCityPanel(page, 'LIS', 'Lisbon') },
   // 2026-11-23 (the visual overhaul's slice 2, X5): five faces up front and "More", which opens the Overview and its own strip

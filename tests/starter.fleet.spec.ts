@@ -6,6 +6,7 @@ import { reachable, ready } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { clearBackend, cmdBuyStarterFleet, createLocalBackend, setBackend, worldFleets, worldLedger, worldPlayer, worldStarterFleet } from '../src/lib/rpc'
 import { headline } from '../src/features/ledger/headline'
+import { shown } from '../src/app/launchList'
 
 // ═════════════════════════════════════════════════════════════════════════════════════
 // THE STARTER FLEET (migration 0556; owner row 403, "Growth = Fast start"): "New fleet · Barca · 8 crew · 25,000 · Buy"
@@ -151,9 +152,13 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1440, height: 900 }])
       await ready(page)
       await expect(page.getByTestId('hq-route-row').first()).toBeVisible({ timeout: 60_000 })
       await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
-      const yard = await openYard(page)
-      await expect(yard.getByTestId('yard-now')).toBeVisible({ timeout: 60_000 })
-      await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
+      // the Yard is behind HQ's plates (src/app/launchList.ts `plates`): hidden, its address opens HQ itself, so it is looked at only
+      // while the plates are shown
+      if (shown('plates')) {
+        const yard = await openYard(page)
+        await expect(yard.getByTestId('yard-now')).toBeVisible({ timeout: 60_000 })
+        await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
+      }
     })
 
     test('lit: the offer is on Fleets and nowhere else; two presses buy her, crewed, in a fleet of her own', async ({ page, request, baseURL }, info) => {
@@ -167,9 +172,13 @@ for (const glass of [{ width: 390, height: 844 }, { width: 1440, height: 900 }])
       await expect(page.getByTestId('hq-route-row').first()).toBeVisible({ timeout: 60_000 })
       await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
       // NOT at the top of the Yard (it stood there too)
-      const yard = await openYard(page)
-      await expect(yard.getByTestId('yard-now')).toBeVisible({ timeout: 60_000 })
-      await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
+      // the Yard is behind HQ's plates (src/app/launchList.ts `plates`): hidden, its address opens HQ itself, so it is looked at only
+      // while the plates are shown
+      if (shown('plates')) {
+        const yard = await openYard(page)
+        await expect(yard.getByTestId('yard-now')).toBeVisible({ timeout: 60_000 })
+        await expect(page.getByTestId('starter-fleet')).toHaveCount(0)
+      }
 
       // FLEETS: the one door, after her rows
       await page.goto('fleets')

@@ -192,7 +192,7 @@ test('every send door calls openSend, and every standing-job door asks the launc
   ]
   const unasked = JOB_DOORS.filter((p) => !/shown\('jobs'\)/.test(read(...p))).map((p) => p.join('/'))
   expect(unasked, 'a standing-job door does not ask shown("jobs")').toEqual([])
-  expect(read('app', 'hqPlace.ts')).toMatch(/assign: 'jobs'/)
+  expect(read('app', 'hqPlace.ts')).toMatch(/assign: \['jobs'\],/)
   // the one word: the Prices table's door and the tray's say Send
   expect(read('lib', 'i18n', 'dict', 'prices.ts')).toMatch(/sail: 'Send'/)
 })

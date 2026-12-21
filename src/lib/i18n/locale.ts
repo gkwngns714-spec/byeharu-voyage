@@ -6,6 +6,12 @@
 // key; every read and write is in try/catch, because a private window or blocked site data throws
 // and the game must still open — in the browser's language.
 //
+// THE VIEWER'S CHOICE IS READ ONLY WHEN THE APP SAYS THERE IS ONE (`openLocale`, called once before the first render by
+// app/launchLocale.ts, which asks the launch list for its `language` part). Until then, and while the language switch is hidden
+// (Korean is parked, its dictionary is not whole), the game speaks English to everyone: neither the browser's language nor a
+// remembered choice is read, since a player could not switch back. The rule is the app's; this file takes it as a parameter
+// (machinery knows nothing above it: tests/sections.spec.ts).
+//
 // A tiny external store (subscribe/get), so React reads it through useSyncExternalStore and the
 // shell re-renders in place on a switch — no reload, no remount.
 
@@ -37,8 +43,18 @@ function fromBrowser(): Locale {
   }
 }
 
-let current: Locale = remembered() ?? fromBrowser()
+let current: Locale = 'en'
 const listeners = new Set<() => void>()
+
+/** The app opens the locale, once, before its first render: with a choice (the language switch is drawn) the remembered choice or
+ *  the browser's language is read; without one the game stays English. */
+export function openLocale(choice: boolean): void {
+  const next: Locale = choice ? (remembered() ?? fromBrowser()) : 'en'
+  if (next === current) return
+  current = next
+  if (typeof document !== 'undefined') document.documentElement.lang = next
+  for (const fn of listeners) fn()
+}
 
 export function getLocale(): Locale {
   return current

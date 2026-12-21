@@ -50,11 +50,11 @@ export const LAUNCH = {
   otherShips: false, // other players' ships' SHEETS (merchant, cargo, navy, pirate) and the city tray's list of them; the ships stay drawn on the chart
   fleetPages: false, // Fleets' whole-fleet page and a ship's page (cargo, supplies, Stats, Move): the fleet's tray is her ships and Rename (UX plan B8)
   perHour: false, // income, XP and goods per hour
-  plates: false, // HQ's building plates on the picture (Market, Production, Port, Inn; City hall is `townHall`) and the press on a moored ship (UX plan B6)
+  plates: false, // HQ's building plates on the picture (Market, Production, Port, Inn; City hall is `townHall`) and the press on a moored ship (UX plan B6); hidden, `/city?place=` opens HQ itself
   hqBooks: false, // HQ's old desk and books: the worker rows, sea choice cards, the While away block, Storage, Ledger and Report, HQ cities (UX plan B6)
   skills: false, // skill lines inside Trade's good tray
   events: false, // the world-event line
-  language: false, // the language switch (Korean is parked)
+  language: false, // the language switch (Korean is parked); hidden, the game is English to every browser (launchLocale.ts)
   mapTools: false, // the Map's filter menu (Prices stays as one press), the minimap and the pointer coordinates
   fog: false, // the black fog drawn over a square's open water
 } as const satisfies Record<string, boolean>

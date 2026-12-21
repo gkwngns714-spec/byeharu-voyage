@@ -3,6 +3,7 @@ import { reachable, ready } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { barcaWithParts, putBarcaPartsBack } from './barcaParts.fixture'
 import { koreanDescribe } from './korean.paused'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // S1 — THE YARD PLANS THE BUILD (docs/SECOND_SHIP.md; world.yard_sources re-cut by 0358; owner rows 180, 305, 316)
@@ -85,6 +86,8 @@ async function noBrokenWord(tray: Locator, what: string) {
 }
 
 async function barcaSheet(page: Page): Promise<Locator> {
+  // the Port place is behind HQ's plates, hidden at launch (src/app/launchList.ts `plates`): hidden, its address opens HQ itself
+  hiddenAtLaunch('plates')
   // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
   await page.goto('city?place=port')
   await ready(page)

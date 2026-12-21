@@ -97,6 +97,7 @@ for (const locale of LOCALES) {
       test.use({ locale, viewport: glass })
 
       test("the yard's hull tiles: a tonnage is one line and no name is turned inside a word", async ({ page }) => {
+        hiddenAtLaunch('plates') // the Port place is behind HQ's plates, hidden at launch: hidden, its address opens HQ itself
         await open(page, 'city?place=port')
         await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
         const yard = page.getByTestId('port-yard')

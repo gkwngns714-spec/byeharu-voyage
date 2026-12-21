@@ -133,8 +133,9 @@ function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: Play
   const newPorts = Math.min(served, newHarbours(arrivals, known, now ?? before))
   // 0352: the served book's rows past the row the read before ended on. Earns only; the server's own amounts, added.
   // 0356: a level's gift is not in this sum: it stands on its own level line.
+  // Reputation is hidden with the levels (launchList.ts `levels`, as the top bar's figure is): no line says it.
   const seenSeq = before?.reputation?.seq ?? 0
-  const reputation = (now?.reputation?.recent ?? []).reduce((n, r) => (r.seq > seenSeq && r.delta > 0 && r.kind !== 'level' && r.kind !== 'logbook' ? n + r.delta : n), 0)
+  const reputation = !shown('levels') ? 0 : (now?.reputation?.recent ?? []).reduce((n, r) => (r.seq > seenSeq && r.delta > 0 && r.kind !== 'level' && r.kind !== 'logbook' ? n + r.delta : n), 0)
   return { arrivals, levels, newPorts, reputation, bounties, sightings, seaEnds: fresh.flatMap((e) => seaChoiceOf(e) ?? []), raids }
 }
 

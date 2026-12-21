@@ -1,5 +1,6 @@
 import { num, str } from '../lib/json'
 import type { LedgerEvent } from '../lib/rpc'
+import { shown } from './launchList'
 
 // A LEVEL CROSSED, AS THE LEDGER SAYS IT (0356: `public.level_marks_settle` writes one LEVEL_UP event a level crossed, with the
 // Reputation it gave). One reading for the two cards that say it: the arrival card's level lines and the level-up card (slice 10).
@@ -16,6 +17,8 @@ export interface LevelLine {
 /** The LEVEL_UP events among these, one line a track: the highest level, and the Reputation of all its crossings added. */
 export function levelLines(events: LedgerEvent[], into: LevelLine[] = []): LevelLine[] {
   const lines = [...into]
+  // the levels are hidden at launch (launchList.ts `levels`): no card says one
+  if (!shown('levels')) return lines
   for (const e of events) {
     if (e.kind !== 'LEVEL_UP') continue
     const track = str(e.payload, 'track')

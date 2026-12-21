@@ -39,6 +39,8 @@ async function pressKeepsPlace(page: Page, target: Locator, tray: string) {
 }
 
 async function yard(page: Page) {
+  // the Port place is behind HQ's plates, hidden at launch (src/app/launchList.ts `plates`): hidden, its address opens HQ itself
+  hiddenAtLaunch('plates')
   // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
   await serveWorldImage(page, await hullsLifted()) // 0585: this spec is about hulls above tier 1
   await page.goto('city?place=port')

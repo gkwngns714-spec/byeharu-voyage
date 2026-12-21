@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, DetailPage, Figure, Note, Skeleton } from '../components/ui'
 import { LedgerEntries } from '../features/ledger/LedgerScreen'
+import { told } from '../features/ledger/ledgerFigures'
 import { formatClock, formatDucatsDelta } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { worldLedger, type LedgerPage, type Refusal } from '../lib/rpc'
@@ -84,7 +85,8 @@ export function AwayRecords({ onClose }: { onClose: () => void }) {
           <Skeleton className="h-40 w-full" />
         ) : page === null ? null : (
           <LedgerEntries
-            events={entries}
+            // as History tells them (ledgerFigures.ts `told`: a hidden part's own entries are not listed)
+            events={told(entries)}
             empty={t('codex.nothingYet')}
             data-testid="away-list"
             over

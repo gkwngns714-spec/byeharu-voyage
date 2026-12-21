@@ -1,6 +1,7 @@
 import type { LedgerEvent } from '../../lib/rpc'
 import type { TKey } from '../../lib/i18n'
 import type { IconName } from '../../components/ui'
+import { shown, type LaunchPart } from '../../app/launchList'
 
 // THE RECORD'S FIGURES — what the History page's side column prints, derived from the SERVED entries and nothing else
 // (2026-11-03, the page slice; owner row 267: *"too packed"* — the side column is the tray's and is used).
@@ -52,6 +53,17 @@ export const FACE_OF: Record<string, Exclude<Face, 'all'>> = {
   STUDIED: 'crew',
   ENROLLED: 'crew',
   WAGES: 'crew',
+}
+
+/** THE KINDS THAT ARE A HIDDEN PART'S OWN WORD (app/launchList.ts, owner row 410). The server writes a LEVEL_UP entry a level crossed
+ *  whether the client shows the levels or not ("Exploration level 2 · +20 Reputation"): while its part is hidden the entry is not told,
+ *  as the arrival card tells none (app/levelLines.ts). */
+const KIND_PART: Record<string, LaunchPart> = { LEVEL_UP: 'levels' }
+
+/** The entries History tells: the served ones, less those of a part the launch list hides. Every list of entries is read through
+ *  this (the History page's, the away records'), so its rows, its count and its figures are of the same entries. */
+export function told(events: readonly LedgerEvent[]): readonly LedgerEvent[] {
+  return events.some((e) => KIND_PART[e.kind] !== undefined && !shown(KIND_PART[e.kind])) ? events.filter((e) => KIND_PART[e.kind] === undefined || shown(KIND_PART[e.kind])) : events
 }
 
 /** The entries of a face: every entry on All, else those whose kind the face claims. */

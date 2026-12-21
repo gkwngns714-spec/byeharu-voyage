@@ -198,6 +198,7 @@ for (const locale of LOCALES) {
       })
 
       test('the build yard offers the hulls of its own country with their job, and a sheet says what she fights with', async ({ page, request, baseURL }, info) => {
+        hiddenAtLaunch('plates') // the Port place is behind HQ's plates, hidden at launch: hidden, its address opens HQ itself
         test.setTimeout(480_000)
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
         const shot = (name: string) => page.screenshot({ path: SHOTS ? path.join(SHOTS, `${name}-${width}-${lang}.png`) : info.outputPath(`${name}.png`) })
