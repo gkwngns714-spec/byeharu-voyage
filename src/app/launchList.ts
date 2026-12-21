@@ -54,7 +54,7 @@ export const LAUNCH = {
   hqBooks: false, // HQ's old desk and books: the worker rows, sea choice cards, the While away block, Storage, Ledger and Report, HQ cities (UX plan B6)
   skills: false, // skill lines inside Trade's good tray
   events: false, // the world-event line
-  language: false, // the language switch (Korean is parked); hidden, the game is English to every browser (lib/i18n/locale.ts)
+  language: false, // the language switch (Korean is parked); hidden, the game is English to every browser (launchLocale.ts)
   mapTools: false, // the Map's filter menu (Prices stays as one press), the minimap and the pointer coordinates
   fog: false, // the black fog drawn over a square's open water
 } as const satisfies Record<string, boolean>

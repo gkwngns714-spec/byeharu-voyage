@@ -7,7 +7,7 @@ import { shown, type LaunchPart } from '../src/app/launchList'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // NOTHING HIDDEN LEAKS (2026-12-21, the day before launch; src/app/launchList.ts, owner rows 410 and 413). Three ways a part the
 // launch list hides still reached a player, each asked here at a phone's glass and a desktop's:
-//   1. LANGUAGE. A Korean browser was given Korean (src/lib/i18n/locale.ts read `navigator.language`) with the switch hidden and the
+//   1. LANGUAGE. A Korean browser was given Korean (src/lib/i18n/locale.ts read `navigator.language` at its own word) with the switch hidden and the
 //      Korean dictionary not whole: half Korean, half English, no way back. While `language` is hidden the game is English to
 //      everyone, whatever the browser says and whatever choice an older visit remembered.
 //   2. THE PLATES. `/city?place=market` (production, port, inn) opened the place though its plate is hidden (`plates`). While they

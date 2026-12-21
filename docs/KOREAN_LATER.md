@@ -6,7 +6,7 @@ Builders write ENGLISH labels only. Existing Korean stays exactly as it is.
 
 **Launch (2026-12-21): the game is English to everyone.** The language switch is hidden (`language` in `src/app/launchList.ts`), and
 the Korean dictionary is not whole, so a Korean browser was given a half-Korean game with no way to switch. While `language` is hidden
-`src/lib/i18n/locale.ts` reads neither the browser's language nor a remembered choice: the locale is `en`
+`src/app/launchLocale.ts` opens the locale without a choice (`openLocale` in `src/lib/i18n/locale.ts`): neither the browser's language nor a remembered choice is read, the locale is `en`
 (`tests/launch.leaks.spec.ts`). The Korean entries stay in the dictionary.
 
 ## What was paused

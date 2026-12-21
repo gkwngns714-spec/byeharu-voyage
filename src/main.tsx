@@ -9,6 +9,7 @@ import '@fontsource/inter/600.css'
 import '@fontsource/inter/700.css'
 import '@fontsource/inter/800.css'
 import './index.css'
+import './app/launchLocale' // first: the locale is opened before any screen's module is read
 import { App } from './app/App'
 import { ErrorBoundary } from './app/ErrorBoundary'
 
