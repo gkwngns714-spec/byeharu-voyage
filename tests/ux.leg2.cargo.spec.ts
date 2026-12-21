@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
 import { openHqPlace, tradeOnDesk } from './desk.fixture'
+import { buyHere } from './deskMap.fixture'
 import { SECOND_FLEET, serveTwoFleets } from './twoFleets.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { shown } from '../src/app/launchList'
@@ -63,6 +64,14 @@ async function laws(page: Page, sel: string, where: string) {
 }
 
 async function buyAtHq(page: Page, n: number) {
+  // HQ's Market is behind the plates (src/app/launchList.ts `plates`): hidden, its address opens HQ itself, and the good is bought
+  // where a player buys it, on Trade (the basket)
+  if (!shown('plates')) {
+    await page.goto('command')
+    await ready(page)
+    await buyHere(page, GOOD, n)
+    return
+  }
   await page.goto('city')
   await ready(page)
   await openHqPlace(page, 'market')

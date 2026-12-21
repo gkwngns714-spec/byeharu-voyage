@@ -5,6 +5,8 @@ import { test } from '@playwright/test'
 // leg, locale loop and Korean-wording sweep comes back. While it is `true` those tests are NOT
 // REGISTERED (they do not exist in `playwright test --list`; no skip, so the CI floors still hold).
 // What was paused and how to list the keys that need Korean: docs/KOREAN_LATER.md.
+// THE GAME'S OWN SWITCH IS THE LAUNCH LIST'S `language` (src/app/launchList.ts): while it is hidden a Korean browser reads English
+// (src/lib/i18n/locale.ts), so Korean comes back with BOTH: `language: true` there and `false` here.
 export const KOREAN_PAUSED = true
 
 /** The browser locales a spec loops over. */

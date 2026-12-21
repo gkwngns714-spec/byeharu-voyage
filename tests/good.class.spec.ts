@@ -397,18 +397,21 @@ for (const vp of [
     // (the desk's Buy ledger and its Request board, TradeRow lists on the Office's City face, went with the Office: 2026-12-05)
     // 1b. THE TRADE SHEET a Buy on HQ's Market opens (Bill.tsx) says it too, on its face or under its More. (Trade's own good tray is the
     // count and Prices: UX plan 2026-12-15 slice B5, "Details dump" goes.)
-    await page.goto('command')
-    await ready(page)
-    await openHqPlace(page, 'market')
-    await page.locator('[data-testid="trade-buy"]:enabled').first().click()
-    const detail = page.getByTestId('good-detail')
-    await expect(detail).toBeVisible({ timeout: 60_000 })
-    if ((await detail.locator('[data-good-class-mark]').count()) === 0) await detail.getByTestId('bill-more').click()
-    const said = detail.locator('[data-good-class-mark]')
-    await expect(said, "the trade panel names the good's class").toHaveCount(1)
-    const saidClass = Number(await said.getAttribute('data-good-class-mark'))
-    expect(saidClass >= 1 && saidClass <= 5).toBe(true)
-    await expect(said).toHaveText(EN_WORDS[saidClass - 1])
+    // (HQ's Market is behind the plates, hidden at launch: src/app/launchList.ts `plates`; hidden, its address opens HQ itself)
+    if (shown('plates')) {
+      await page.goto('command')
+      await ready(page)
+      await openHqPlace(page, 'market')
+      await page.locator('[data-testid="trade-buy"]:enabled').first().click()
+      const detail = page.getByTestId('good-detail')
+      await expect(detail).toBeVisible({ timeout: 60_000 })
+      if ((await detail.locator('[data-good-class-mark]').count()) === 0) await detail.getByTestId('bill-more').click()
+      const said = detail.locator('[data-good-class-mark]')
+      await expect(said, "the trade panel names the good's class").toHaveCount(1)
+      const saidClass = Number(await said.getAttribute('data-good-class-mark'))
+      expect(saidClass >= 1 && saidClass <= 5).toBe(true)
+      await expect(said).toHaveText(EN_WORDS[saidClass - 1])
+    }
 
     // the Codex, hidden at launch (src/app/launchList.ts, owner row 410)
     if (shown('codex')) {

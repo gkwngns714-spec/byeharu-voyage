@@ -101,6 +101,8 @@ async function goalCard(page: Page, words: RegExp) {
 }
 
 async function barcaSheet(page: Page): Promise<Locator> {
+  // the Port place is behind HQ's plates, hidden at launch (src/app/launchList.ts `plates`): hidden, its address opens HQ itself
+  hiddenAtLaunch('plates')
   // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
   await page.goto('city?place=port')
   await ready(page)

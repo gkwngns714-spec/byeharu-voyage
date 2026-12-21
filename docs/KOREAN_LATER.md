@@ -2,7 +2,12 @@
 
 "You don't need to do korean wording right now, we can do this later after once everything is built."
 
-Builders write ENGLISH labels only. Existing Korean stays exactly as it is, so a Korean player keeps everything translated today.
+Builders write ENGLISH labels only. Existing Korean stays exactly as it is.
+
+**Launch (2026-12-21): the game is English to everyone.** The language switch is hidden (`language` in `src/app/launchList.ts`), and
+the Korean dictionary is not whole, so a Korean browser was given a half-Korean game with no way to switch. While `language` is hidden
+`src/lib/i18n/locale.ts` reads neither the browser's language nor a remembered choice: the locale is `en`
+(`tests/launch.leaks.spec.ts`). The Korean entries stay in the dictionary.
 
 ## What was paused
 
@@ -19,6 +24,6 @@ Builders write ENGLISH labels only. Existing Korean stays exactly as it is, so a
 
 1. Find the gaps: `node scripts/i18n-missing-korean.mjs` lists every English key with no Korean entry (`--count` for the number). Names data (`src/lib/i18n/names/*`: hulls, gear, skills) is checked by the paused specs below.
 2. Write the Korean entries, in `src/lib/i18n/dict/*` and `src/lib/i18n/names/*`.
-3. Set `KOREAN_PAUSED = false` in `tests/korean.paused.ts`. Every Korean leg, sweep and completeness check is registered again. Run them and fix what they find (a Korean line that no longer fits, an English word on a Korean screen).
+3. Set `language: true` in `src/app/launchList.ts` (the switch is drawn, and a Korean browser reads Korean again) and `KOREAN_PAUSED = false` in `tests/korean.paused.ts`. Every Korean leg, sweep and completeness check is registered again. Run them and fix what they find (a Korean line that no longer fits, an English word on a Korean screen).
 4. If you want Korean to be required again, make `Mirror` in `define.ts` non-optional (drop the `?`) and restore the "same keys in English and Korean" test.
 5. Restore the "EN and KO" wording of the Words line in `CLAUDE.md`.

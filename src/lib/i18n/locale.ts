@@ -6,8 +6,14 @@
 // key; every read and write is in try/catch, because a private window or blocked site data throws
 // and the game must still open — in the browser's language.
 //
+// WHILE THE LAUNCH LIST HIDES THE LANGUAGE SWITCH (app/launchList.ts `language`: Korean is parked, its dictionary is not whole) the
+// game speaks English to everyone: neither the browser's language nor a remembered choice is read, since a player could not switch
+// back. One `true` there and both are read again.
+//
 // A tiny external store (subscribe/get), so React reads it through useSyncExternalStore and the
 // shell re-renders in place on a switch — no reload, no remount.
+
+import { shown } from '../../app/launchList'
 
 export type Locale = 'en' | 'ko'
 
@@ -37,7 +43,7 @@ function fromBrowser(): Locale {
   }
 }
 
-let current: Locale = remembered() ?? fromBrowser()
+let current: Locale = shown('language') ? (remembered() ?? fromBrowser()) : 'en'
 const listeners = new Set<() => void>()
 
 export function getLocale(): Locale {

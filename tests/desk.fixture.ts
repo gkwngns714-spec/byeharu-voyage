@@ -4,6 +4,7 @@
 // the fold it asks for. A place is returned only once it has drawn its first read (`settled`).
 import { expect, type Page } from '@playwright/test'
 import { settled, WORLD_BOOT_MS } from './appReady.fixture'
+import { hiddenAtLaunch } from './launchList.fixture'
 
 /** Change the route in place to `/city?<query>`, as a link inside the game does. */
 async function toHq(page: Page, query: string): Promise<void> {
@@ -31,6 +32,9 @@ export async function openMyMoney(page: Page): Promise<void> {
 
 /** One of HQ's doors, folded open under the picture, on the city in hand. */
 export async function openHqPlace(page: Page, place: 'hall' | 'market' | 'production' | 'port' | 'inn'): Promise<void> {
+  // the doors are HQ's plates, hidden at launch (src/app/launchList.ts `plates`; the hall is `townHall` too): hidden, an address that
+  // names one opens HQ itself, so a test that needs the place is skipped until the plates are shown
+  hiddenAtLaunch('plates', ...(place === 'hall' ? (['townHall'] as const) : []))
   await toHq(page, `place=${place}`)
   const panel = page.locator(`[data-testid="city-open-panel"][data-place="${place}"]`)
   await expect(panel).toBeVisible({ timeout: WORLD_BOOT_MS })

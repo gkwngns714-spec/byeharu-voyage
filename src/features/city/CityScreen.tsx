@@ -140,8 +140,9 @@ function NoCity({ fleets, inHand }: { fleets: readonly FleetView[]; inHand: Flee
 function CityBody({ port }: { port: SnapshotPort }) {
   const [params] = useSearchParams()
   // `?place=port` (and the other doors): the door a link asks for (cityFaces.ts yardHref), opened once when the link lands. An ask
-  // for a hidden door opens nothing (hqPlace.ts `sheetShown`).
-  const asked = params.get('place')
+  // for a hidden door opens nothing (hqPlace.ts `sheetShown`). THE DOORS ARE THE PLATES: while the launch list hides them (`plates`,
+  // UX plan B6) an address that names one opens HQ itself, as a hidden part's route does.
+  const asked = shown('plates') ? params.get('place') : null
   useEffect(() => {
     if (asked === 'hall' || asked === 'market' || asked === 'production' || asked === 'port' || asked === 'inn') openHq({ sheet: 'place', place: asked as HqPlaceId, port: port.code })
   }, [asked, port.code])

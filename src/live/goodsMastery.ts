@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { worldGoodsMastery, type GoodMastery, type GoodsMasteryView, type LedgerEvent, type MasterySale } from '../lib/rpc'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
+import { shown } from '../app/launchList'
 
 // GOODS MASTERY (0479, roadmap 2026-11-23 slice 11; Melvor's mastery per item). Each good she sells has a ladder 1-10 the server keeps
 // (public.goods_mastery): each level a slightly better sale price and a bigger day's allowance, which the server's own quotes already
@@ -58,8 +59,10 @@ export function useMasteryLevels(): MasteryLevels {
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
 const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null)
 
-/** A SOLD event's mastery word (the level after the sale, and whether it rose), or null when it carries none (dark, a merchant). */
+/** A SOLD event's mastery word (the level after the sale, and whether it rose), or null when it carries none (dark, a merchant).
+ *  A mastery risen is a level told: hidden with the levels (app/launchList.ts `levels`), the arrival card and the reward strip say none. */
 export function saleMasteryOf(e: LedgerEvent): MasterySale | null {
+  if (!shown('levels')) return null
   if (e.kind !== 'SOLD' || !isObj(e.payload.mastery)) return null
   const m = e.payload.mastery
   const level = num(m.level)
