@@ -1,11 +1,12 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
-## NOW 2026-12-21 21:15 KST (home PC; deploy one at a time, in this order)
-1. **#1026 safety, 0586, head d345c0d0: ALL 22 CHECKS GREEN, prod "before" matches. NOT DEPLOYED: the permission system refused the deploy command; waits for the owner's yes.** Then `scripts/ops/harness/launch-safety/prod-check.sql`.
-2. **#1028 quest 8, now 0587** (was 0588): reviewed, CI running. Pre-check read 12-21 matches. `scripts/ops/harness/quest-8/prod-check-0587.sql` and `prod-progress-0587.sql` (the second must read the same before and after).
-3. **#1029 alerts, now 0588** (was 0589): reviewed, CI running. Before the push read disposable-chain's receipt for "failed runs probed". After: `scripts/ops/harness/health-ping/prod-check-0588.sql`, then dispatch the workflow twice plain (green) and once with force_fail (red + email).
-4. **#1027 squares, becomes 0589, proof 284:** the review found that a new company could buy only ONE square with a harbour (Pustozersk, Barents Sea): a hidden title level still shut the Canaries and Flores after she paid. Being finished: coins alone open the square, its sea included, for that company; dead-end empty squares are not sold.
-5. **Prices, 0590** (branch build-prices): building.
+## NOW 2026-12-21 evening KST (home PC; deploy one at a time, in this order)
+**NOTHING OF THE SEVEN IS LIVE. The deploy command was refused by the permission system; the owner's yes is asked for.**
+1. **#1026 safety, 0586, head d345c0d0:** all 22 checks green, prod "before" matches. After: `scripts/ops/harness/launch-safety/prod-check.sql`.
+2. **#1028 quest 8, 0587:** reviewed; pre-check read 12-21 matches. `scripts/ops/harness/quest-8/prod-check-0587.sql`, `prod-progress-0587.sql` (the second reads the same before and after).
+3. **#1029 alerts, 0588, head 42c82df8:** all 22 checks green, applied on CI's real Supabase. After: `scripts/ops/harness/health-ping/prod-check-0588.sql`, then dispatch the workflow twice plain (green) and once with force_fail (red + email).
+4. **#1027 squares, 0589, proof 284:** coins alone open the square and its sea for that company. It cuts the sailing doors (24 hunks in 9 bodies), so a second independent review is running; any doubt = after launch. Squares with ports and no way in come off sale.
+5. **#1030 prices, 0590, head e99c0dc4, proof 285, dark:** reviewed; fixed: two sales at once were both paid the unfallen price, a read that could stall the database, Trade showing a fallen price as good. Prod read 12-21: every hunk 1 (first 11 hunks; re-read `before-0590.sql`, now 14), Setubal cardamom stock_target 632.55, 46,056 of 159,766 rows under 400 deep; merchants 239,082 units in 2 h, so merchants are not counted. The reviewer would not light the default (half share 0.2) for a launch crowd; suggests `price_fall_half_share` 1.0. The owner's choice.
 6. **Fresh start, last:** scripts ready, nothing run. THE BACKUP STAYS OUT OF THIS REPO (it is public): `~/bv-backups/fresh-start/` on the home PC. **The five "test" companies each have a real account, unlike the 14 of 0558: HELD until the owner says so.** The owner's own reset is not held.
 - Daily checks 12-21 done: beat 109 ms, 0 errors, 1,300 MB (warning 1,200, ceiling 1,500); no-land audit 0 crossings.
 
