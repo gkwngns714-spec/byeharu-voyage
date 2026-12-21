@@ -1,13 +1,13 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
-## NOW 2026-12-21 21:00 KST (resumed on the home PC; the lead deploys, one at a time)
-- **#1026 safety is migration 0586** (renumbered, head d345c0d0): prod "before" read matches; CI running; deploys first.
-- **#1027 squares becomes 0587** (proof 281): in review. Reds were two header lines (supersede, news) and one CI browser install. Being checked: a square paid for whose harbours a hidden title level still refuses.
-- **0588 quest 8: PR #1028, BUILT, reviewed, not deployed.** Second fleet is step 8, Week's end step 9 as "Results in 6d 13h"; progress is not stored and the chain pays nothing, so nobody goes back. Prod pre-check read 12-21: matches (old_rows 1, hunk1_old 1). Checks: `scripts/ops/harness/quest-8/prod-check-0588.sql`, `prod-progress-0588.sql` (the second must read the same before and after).
-- **0589 alerts: PR #1029, BUILT, reviewed, not deployed.** `public.health_ping()` + `.github/workflows/health-alert.yml` every 15 min. Before the push read disposable-chain's receipt for "failed runs probed". After: `scripts/ops/harness/health-ping/prod-check-0589.sql`, then dispatch twice plain (green) and once with force_fail (red + email). Prod job failures are rare (3 quarter-hours in the last 39,079 runs), so it will be quiet.
-- **0590 prices** (build-prices): building.
-- **Fresh start:** scripts ready, nothing run. THE BACKUP STAYS OUT OF THIS REPO (it is public): it goes to `~/bv-backups/fresh-start/` on the home PC. **The five "test" companies are NOT like the 14 of 0558: each has a real account. HELD until the owner says so.** The owner's own reset is not held.
-- Daily checks 12-21 done: beat 109 ms, 0 errors, 1,300 MB (warning 1,200, ceiling 1,500); no-land audit 0 crossings. `port_goods` dead rows are by design.
+## NOW 2026-12-21 21:15 KST (home PC; deploy one at a time, in this order)
+1. **#1026 safety, 0586, head d345c0d0: ALL 22 CHECKS GREEN, prod "before" matches. NOT DEPLOYED: the permission system refused the deploy command; waits for the owner's yes.** Then `scripts/ops/harness/launch-safety/prod-check.sql`.
+2. **#1028 quest 8, now 0587** (was 0588): reviewed, CI running. Pre-check read 12-21 matches. `scripts/ops/harness/quest-8/prod-check-0587.sql` and `prod-progress-0587.sql` (the second must read the same before and after).
+3. **#1029 alerts, now 0588** (was 0589): reviewed, CI running. Before the push read disposable-chain's receipt for "failed runs probed". After: `scripts/ops/harness/health-ping/prod-check-0588.sql`, then dispatch the workflow twice plain (green) and once with force_fail (red + email).
+4. **#1027 squares, becomes 0589, proof 284:** the review found that a new company could buy only ONE square with a harbour (Pustozersk, Barents Sea): a hidden title level still shut the Canaries and Flores after she paid. Being finished: coins alone open the square, its sea included, for that company; dead-end empty squares are not sold.
+5. **Prices, 0590** (branch build-prices): building.
+6. **Fresh start, last:** scripts ready, nothing run. THE BACKUP STAYS OUT OF THIS REPO (it is public): `~/bv-backups/fresh-start/` on the home PC. **The five "test" companies each have a real account, unlike the 14 of 0558: HELD until the owner says so.** The owner's own reset is not held.
+- Daily checks 12-21 done: beat 109 ms, 0 errors, 1,300 MB (warning 1,200, ceiling 1,500); no-land audit 0 crossings.
 
 ## HAND-OFF 2026-12-21 ~evening KST (PC 디폴리스 shut down by the owner; all agents stopped; LAUNCH Tue 22 Dec)
 **Live: prod head 0585 (lowest-tier ships only, #1022), client f9db605 or later (launch bugs #1023/#1024/#1025, Last week ring #1021, A1 #1020). Next migration 0586. No deploy is half done (no deploy lock held).**
