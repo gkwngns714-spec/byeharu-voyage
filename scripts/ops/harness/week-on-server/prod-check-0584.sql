@@ -6,7 +6,7 @@
 --   THE SIZE OF THE CLOSE (the budget line of 0584): companies = living companies of people; sells_last / sells_this = their SELL rows
 --   in the week ended and in this week (the rows the close reads through ledger_player_created); fleets_last = the fleets that sold in
 --   the week ended (the rows the close writes).
---   AFTER A TURN (the first: Mon 21 Dec 2026 00:02 KST) run prod-kept-0584.sql beside this one: it says what the close kept.
+--   AFTER A TURN (the first: Mon 28 Dec 2026 00:02 KST; 0584 went live after the 21 Dec turn) run prod-kept-0584.sql beside this one: it says what the close kept.
 begin transaction read only;
 with w as (select public.week_start(now()) as wk),
 d as (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') as reg,
@@ -14,7 +14,7 @@ d as (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regp
              $h$      ('cmd',         'replace_lines',         'uuid, jsonb, int, jsonb'),$h$ as h,
              to_regclass('public.fleet_weeks') as tbl,
              to_regprocedure('cmd.plan_week(uuid,jsonb,bigint)') as door,
-             to_regprocedure('public.close_week(timestamp with time zone)') as cls,
+             to_regprocedure('public.close_week(timestamp with time zone,timestamp with time zone)') as cls,
              to_regprocedure('public.week_profit(uuid,timestamp with time zone,timestamp with time zone)') as prof),
 s as (select count(*) filter (where l.created_at < w.wk) as sells_last, count(*) filter (where l.created_at >= w.wk) as sells_this,
              count(distinct l.fleet_id) filter (where l.created_at < w.wk) as fleets_last

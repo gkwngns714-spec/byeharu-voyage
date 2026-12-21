@@ -1,5 +1,5 @@
 -- 0584 AFTER A TURN (read only; only after the push: it reads public.fleet_weeks). One statement; the functions it calls are STABLE
--- (public.week_start, now). Run it after Monday 00:02 Korean time (Sunday 15:02 GMT); the first turn is Mon 21 Dec 2026.
+-- (public.week_start, now). Run it after Monday 00:02 Korean time (Sunday 15:02 GMT); the first turn is Mon 28 Dec 2026 (0584 went live after the 21 Dec turn).
 --   WHAT IT SAYS, for the week ended (last_week):
 --     runs / last_run / last_status   the job's runs since the turn (9 at most, one an hour from 15:02 GMT) and how the newest ended
 --     kept_rows, kept_closed          rows of the week ended in the table, and how many are stamped closed (equal once it has run)
