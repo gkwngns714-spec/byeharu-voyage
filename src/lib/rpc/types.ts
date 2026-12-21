@@ -6013,12 +6013,13 @@ export interface StatsFleetPage {
   cargo?: { aboard: number; state?: CargoShipState; load: { port: string; ducats: number; at: string } | null; rows: StatsCargoRow[] }
 }
 
-/** One money move in `world.money_feed` (0235): one purse's gain or loss. Both ends of a sale are two moves. */
+/** One money move in `world.money_feed` (0235): one purse's gain or loss. Both ends of a sale are two moves.
+ *  Since 0586 a company's rows are the caller's own only; a city's rows are still everyone's. */
 export interface MoneyMove {
   /** 'L' + ledger id or 'F' + flow id — unique; the list's dedupe key. */
   key: string
   at: string
-  /** A company's name (a player's or a merchant's) or a city's. */
+  /** The caller's own company's name, or a city's (0586: never another company's). */
   who: string
   holder: 'company' | 'merchant' | 'city'
   /** The caller's own company. */

@@ -184,7 +184,7 @@ export const codesDict = defineDict({
     E_ATTACK_COOLDOWN: 'Fleet needs rest.',
     E_YOUR_OWN_COUNTRY: 'Your own country.',
     E_HUMAN_TARGET: 'Players are not attacked.',
-    E_NOT_A_TARGET: 'Merchants are not attacked.',
+    E_NOT_A_TARGET: 'Cannot attack that ship.',
     E_NOT_A_CAPITAL: 'Not a capital.',
     E_NO_FINE: 'No fine owed.',
     E_FINE_MIN: 'Too little.',
