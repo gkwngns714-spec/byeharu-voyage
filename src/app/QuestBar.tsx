@@ -3,8 +3,10 @@ import { QUEST_FACES } from '../domain/quests'
 import { translateMaybe, useLocale, useT } from '../lib/i18n'
 import { useRingButton } from '../live/questRing'
 import { passQuest } from '../live/useQuests'
+import { useWeekLeft } from '../live/useWeek'
 import { portNameOf, useWorld } from '../live/worldStore'
 import type { QuestLine } from './questLine'
+import { useShellState } from './shellState'
 
 // THE QUEST LINE (0571; owner's UX plan 2026-12-15 §4: "one guide"): the top bar's second line on every screen of the shell,
 // `Quest 2/9 · Sail your first cargo to Setubal` and Show me. It is part of the bar, so it covers no button; its words are never cut
@@ -27,6 +29,10 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
   const locale = useLocale()
   const portByCode = useWorld((s) => s.portByCode)
   const show = useRingButton()
+  // THE LAST STEP IS A COUNTDOWN (0587): Week's end is done when the week turns, so its line is the time left on the one week clock
+  // (the top bar's own, `useWeekLeft`); until the week is served it says the step's name
+  const { nowMs } = useShellState()
+  const weekLeft = useWeekLeft(nowMs)
   /** A step's one line, by the server's id (QUEST_FACES lists only ids the words know). */
   const title = (id: string) => translateMaybe(locale, 'quests', id) ?? translateMaybe('en', 'quests', id) ?? id
 
@@ -47,7 +53,11 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
             {' · '}
             <span className="font-bold" data-testid="quest-title" data-city={line.step.city}>
               {/* the one free answer in the game: the server names the city her first cargo sells at */}
-              {line.step.city ? t('quests.sailTo', { city: portNameOf(portByCode, line.step.city) }) : title(id)}
+              {line.step.city
+                ? t('quests.sailTo', { city: portNameOf(portByCode, line.step.city) })
+                : id === 'week_end' && weekLeft !== null
+                  ? t('quests.resultsIn', { t: weekLeft })
+                  : title(id)}
             </span>
           </span>
           <Button

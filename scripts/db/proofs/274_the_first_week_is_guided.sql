@@ -38,7 +38,7 @@ begin
   select array_agg(s->>'id' order by (s->>'ord')::int) filter (where (s->>'done')::boolean) into v_done from jsonb_array_elements(v_q->'steps') s;
   if (v_r ->> 'ok')::boolean is not true or (v_q->>'company')::boolean is not true or v_done <> array['found']
      or (select array_agg(s->>'id' order by (s->>'ord')::int) from jsonb_array_elements(v_q->'steps') s)
-        <> array['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'] then
+        <> array['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'fleet2', 'week_end'] then
     raise exception 'QC_START: % / %', v_r, v_q;
   end if;
   raise notice 'PASS: QC_START — founded with the first cargo (% bought for her): only found done', coalesce((select p.first_cargo ->> 'good' from public.players p where p.id = v_pl), 'none');
