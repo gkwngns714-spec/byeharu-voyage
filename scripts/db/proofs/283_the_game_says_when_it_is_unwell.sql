@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- PROOF 283 - THE GAME SAYS WHEN IT IS UNWELL  (migration 0588; the owner's launch decision 5, "Alerts")
+-- PROOF 283 - THE GAME SAYS WHEN IT IS UNWELL  (migrations 0588, 0590; the owner's launch decision 5, "Alerts")
 --
 --   public.health_ping() is the one thing anon may ask about the game's health, and .github/workflows/health-alert.yml asks it every
 --   15 minutes. The migration's own probe proves the reading where pg_cron really is (the disposable Supabase, production). This world
@@ -13,6 +13,7 @@
 -- @pass HEALTH_JOB       one failed run in the last 30 minutes is counted once and the game is not ok; a good run, a failure 31 minutes
 --                        old and a failure older than the newest 2,000 runs are not counted; a failure with no times among the window's
 --                        runs is counted
+-- @pass HEALTH_PUSH      (0590) a run a push canceled ('job canceled') is not counted; a run failed by an error or a statement timeout is
 -- @pass HEALTH_REPORT    a new report raises reports_mark to its id; closing it (handled_at) does not lower the mark
 -- @pass HEALTH_ANON      anon is answered by the door, with exactly {ok, clock_ok, cron_failed, reports_mark} as two booleans and two
 --                        counts, and nothing of the report it could not read (no text, name, email, key); anon is refused the reading,
@@ -102,6 +103,20 @@ begin
     raise exception 'PROOF 283 FAIL: a run older than the newest 2,000 is read';
   end if;
   raise notice 'PASS: HEALTH_JOB — one failure in 30 min counted once (ok false); a good run, a 31-minute-old failure and one past the newest 2,000 of 80,004 runs not counted; a failure with no times counted';
+
+  -- ── A PUSH (0590) ── two stand counted from above; the canceled one adds none, the two real failures add two
+  insert into cron.job_run_details (jobid, runid, status, return_message, start_time, end_time) values
+    (2, 80005, 'failed', 'job canceled', v_at - interval '1 minute', v_at - interval '1 minute');
+  if (public.health_at(v_at) ->> 'cron_failed') is distinct from '2' then
+    raise exception 'PROOF 283 FAIL: a run a push canceled is counted as a failure: %', public.health_at(v_at);
+  end if;
+  insert into cron.job_run_details (jobid, runid, status, return_message, start_time, end_time) values
+    (2, 80006, 'failed', 'ERROR:  division by zero', v_at - interval '1 minute', v_at - interval '1 minute'),
+    (2, 80007, 'failed', 'ERROR:  canceling statement due to statement timeout', v_at - interval '1 minute', v_at - interval '1 minute');
+  if (public.health_at(v_at) ->> 'cron_failed') is distinct from '4' then
+    raise exception 'PROOF 283 FAIL: a run that failed by an error or a timeout is not counted: %', public.health_at(v_at);
+  end if;
+  raise notice 'PASS: HEALTH_PUSH — a canceled run is not counted; an error and a statement timeout are';
 
   -- ── A NEW REPORT ──
   v_mark0 := (public.health_at(v_at) ->> 'reports_mark')::bigint;
