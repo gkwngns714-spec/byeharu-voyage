@@ -39,7 +39,7 @@ function PasswordPage({ onClose }: { onClose: () => void }) {
     void (async () => {
       const { error: e } = await changePassword(next)
       setBusy(false)
-      if (e) setError(e)
+      if (e) setError(t(e))
       else {
         setDone(true)
         setNext('')
@@ -60,7 +60,7 @@ function PasswordPage({ onClose }: { onClose: () => void }) {
         <Field icon={null} type="password" minLength={MIN} placeholder={t('support.passwordNew')} aria-label={t('support.passwordNew')} autoComplete="new-password" value={next} onChange={(e) => { setNext(e.target.value); setDone(false) }} data-testid="password-new" />
         <Field icon={null} type="password" minLength={MIN} placeholder={t('support.passwordAgain')} aria-label={t('support.passwordAgain')} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} data-testid="password-again" />
         <div className="min-h-6">
-          {error && <Note tone="danger">{error}</Note>}
+          {error && <Note tone="danger" data-testid="password-error">{error}</Note>}
           {done && <Note tone="success">{t('support.passwordDone')}</Note>}
         </div>
       </Paper>

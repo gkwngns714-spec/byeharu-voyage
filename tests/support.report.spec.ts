@@ -56,5 +56,27 @@ for (const glass of [PHONE, { width: 1440, height: 900 }]) {
       await expect(page.getByTestId('report-answer')).toContainText('Sent')
       await noScroll(page)
     })
+
+    // THE LIVE GAME'S COLD START (launch 2026-12-22): a visitor who never signed in, so no world was opened and no server was chosen yet.
+    // The report answered E_NO_BACKEND and was never sent: the only way to ask for a forgotten password did nothing. The leg above
+    // never saw it, because signing in first had already chosen the server.
+    test('the sign-in screen, nobody ever signed in: the report is sent, and it asks for the email', async ({ page, request, baseURL }) => {
+      test.setTimeout(420_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
+      await page.addInitScript(() => {
+        ;(window as unknown as { __BV_AUTH_FIXTURE__?: { email: null } }).__BV_AUTH_FIXTURE__ = { email: null }
+      })
+      await page.goto('auth')
+      await expect(page.getByTestId('auth')).toBeVisible({ timeout: 60_000 })
+      await page.getByTestId('report-open').click()
+      await page.getByTestId('report-text').fill('I forgot my password.')
+      const send = page.getByTestId('report-send')
+      await expect(send).toBeDisabled() // the reply goes to the email: no email, no send
+      await expect(page.getByTestId('report-email')).toHaveAttribute('placeholder', 'Email (for the reply)')
+      await page.getByTestId('report-email').fill('ana@example.com')
+      await send.click()
+      await expect(page.getByTestId('report-answer')).toContainText('Sent', { timeout: 300_000 })
+      await noScroll(page)
+    })
   })
 }

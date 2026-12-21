@@ -184,7 +184,8 @@ export function fromError(err: unknown): Refusal {
     code,
     // A STATEMENT CUT AT THE SERVER'S TIME LIMIT (owner row 400, 2026-12-07: "i press sell and it says canceling statement due to
     // statement timeout"): PostgreSQL's own words are not a player's. Nothing was written (a cancelled statement is rolled back whole).
-    sentence: code === 'E_TIMEOUT' ? TIMEOUT_SENTENCE : raw,
+    // NO CONNECTION (launch 2026-12-22): the browser's own "Failed to fetch" is not a player's words either.
+    sentence: code === 'E_TIMEOUT' ? TIMEOUT_SENTENCE : code === 'E_TRANSPORT' ? TRANSPORT_SENTENCE : raw,
     fixes: [],
     source: 'fault',
     detail: detailParts.join('; ') || undefined,
@@ -194,7 +195,22 @@ export function fromError(err: unknown): Refusal {
 /** What a press or a read cut at the server's time limit says (SQLSTATE 57014). The Korean is `codes.E_TIMEOUT`'s, when written. */
 export const TIMEOUT_SENTENCE = 'Server busy. Try again.'
 
-function faultCode(e: { code?: unknown; name?: unknown }): string {
+/** What a call that never reached the server says. The Korean is `codes.E_TRANSPORT`'s. */
+export const TRANSPORT_SENTENCE = 'No connection. Try again.'
+
+/**
+ * THE REQUEST NEVER REACHED THE SERVER. The one reader, for a game call (below) and for sign-in (store/authError.ts). A browser's fetch
+ * throws a TypeError ("Failed to fetch", Safari "Load failed", Firefox "NetworkError when attempting to fetch resource."); PostgREST's
+ * client hands that over as a plain object whose message is `TypeError: Failed to fetch` and whose code is empty, and Supabase's auth
+ * client as an `AuthRetryableFetchError`.
+ */
+export function noConnection(err: unknown): boolean {
+  const e = (err ?? {}) as { name?: unknown; message?: unknown }
+  if (e.name === 'TypeError' || e.name === 'AbortError' || e.name === 'AuthRetryableFetchError') return true
+  return typeof e.message === 'string' && /^TypeError: |failed to fetch|load failed|networkerror/i.test(e.message)
+}
+
+function faultCode(e: { code?: unknown; name?: unknown; message?: unknown }): string {
   if (typeof e.code === 'string') {
     if (e.code === '42501') return 'E_FORBIDDEN'
     if (e.code === '42883' || e.code === 'PGRST202') return 'E_NO_SUCH_RPC'
@@ -202,7 +218,7 @@ function faultCode(e: { code?: unknown; name?: unknown }): string {
     // query_canceled: the role's statement_timeout (8 s for a signed-in player) cut the call; it was rolled back whole
     if (e.code === '57014') return 'E_TIMEOUT'
   }
-  if (e.name === 'TypeError' || e.name === 'AbortError') return 'E_TRANSPORT'
+  if (noConnection(e)) return 'E_TRANSPORT'
   return 'E_SERVER'
 }
 
