@@ -3,6 +3,7 @@
 ## HAND-OFF 2026-12-18 ~16:30 KST (PC 디폴리스 shut down by the owner; all agents stopped)
 **UPDATE 2026-12-21: A1 IS LIVE (item 6): #1020 merged fa1259a4, prod head 0584, client fa1259a. Next migration 0585. Owed: `prod-kept-0584.sql` after the first real close, Mon 28 Dec 00:02 KST. Then A2-A9.**
 **Resume on any PC: `docs/NEW_COMPUTER.md`, "Resume from 2026-12-15" (same steps). As of 12-18: prod head 0583, client 3db39e0, B1-B8 ALL LIVE, A1 (item 6) not deployed.**
+**DONE 2026-12-21: HQ's "Last week" row no longer touches its edge. LIVE (#1021, client ff118de, no migration).** Seen on the running page: at rest its words already start where a fleet row's do (0 px in, at 390 and 1440); what touched was the focus ring the row wears after its tray closes. Fix in the kit, `src/components/ui/Row.tsx`: a row's ring stands 4 px out (every pressed Row). `tests/hq.week.spec.ts` W9. All PR checks passed; version.json reads ff118de; main Acceptance on ff118de7 green (run 50701320813). The live client is now ff118de (it holds A1).
 
 ### Earlier block (2026-12-15), items 1-5 now DONE
 **Setup or resume on another PC: `docs/NEW_COMPUTER.md`, "Resume from 2026-12-15".** Live: prod head 0583, client 3db39e0 (UX B1 to B8 all live, Sail keeps her orders, Earned is profit; B4 to B8, 0582 and 0583 since 2026-12-18). Next migration 0584. No deploy is half done. All unfinished work is on origin. Go in this order:
