@@ -11,6 +11,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //   Q3  A LOOK STEP passes by her own press on the ringed row.
 //   Q4  HIDE in Menu takes the line away (the server's flag; proof 274); SHOW brings it back.
 // And every step's ring finds ONE shown button or row on its tab, never a whole list.
+//   Q5  WEEK'S END IS THE LAST STEP AND A COUNTDOWN (0588, launch decision 3): "Results in 6d 13h", the top bar's own week clock.
 
 const WORLD = `
   update public.world_config set value = 'true'::jsonb where key in ('first_cargo_enabled', 'starter_fleet_enabled', 'week_prices_enabled');
@@ -18,7 +19,26 @@ const WORLD = `
   update public.port_treasury set ducats = 50000000, reserve = 0;`
 const world = () => patchedWorldImage('quest-line', async (pg) => void (await pg.exec(WORLD)))
 
-const CHAIN = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'] as const
+const CHAIN = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'fleet2', 'week_end'] as const
+/** The chain as it was served before 0588 (Week's end eighth, Second fleet last). */
+const CHAIN_WAS = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'] as const
+
+// Q5's world: every new company of people has sent one route of two sailings (the fact `plan_route` reads from her orders, 0574), so
+// Week's end can stand on the line; the other steps are passed on the device, as below.
+const WORLD_PLANNED = `${WORLD}
+  create function public.test_route_is_planned() returns trigger language plpgsql security definer set search_path = public, pg_temp as $f$
+  begin
+    if exists (select 1 from public.players p where p.id = new.player_id and not coalesce(p.is_npc, false)) then
+      insert into public.orders (fleet_id, player_id, seq, raw_text, verb, args, status, plan_id, issued_at)
+      select new.id, new.player_id, 900 + g, 'SAIL', 'SAIL',
+             jsonb_build_object('dest', (select p.id from public.ports p where p.kind = 'HARBOUR' order by p.code offset g limit 1)),
+             'done', '00000000-0588-4000-8000-00000000c001'::uuid, now()
+        from generate_series(1, 2) g;
+    end if;
+    return new;
+  end $f$;
+  create trigger test_route_is_planned after insert on public.fleets for each row execute function public.test_route_is_planned();`
+const plannedWorld = () => patchedWorldImage('quest-countdown', async (pg) => void (await pg.exec(WORLD_PLANNED)))
 const WORDS: Record<string, string> = {
   prices: 'Read the prices', buy: 'Buy', plan_route: 'Plan two stops', cargo: 'Store goods', repeat_route: 'Sail a route twice: turn Repeat on', week_end: "Week's end", fleet2: 'Second fleet',
 }
@@ -34,8 +54,35 @@ test('the line shows the first step open; what she skipped before stays passed, 
   // an old skip of Store goods holds; an id the chain no longer has is no harm
   expect(at(['found', 'sail', 'prices', 'buy', 'plan_route'], ['cargo', 'look_port', 'trading2'])).toBe('repeat_route')
   // Week's end is read from a planned route: with that skipped, the line asks for the route, not for a week that cannot end
-  expect(at(['found', 'sail', 'prices', 'buy', 'cargo', 'repeat_route'], ['plan_route'])).toBe('plan_route')
+  // (0588: Week's end is the last step, so the goal stands before it)
+  expect(at(['found', 'sail', 'prices', 'buy', 'cargo', 'repeat_route'], ['plan_route'])).toBe('fleet2')
+  expect(at(['found', 'sail', 'prices', 'buy', 'cargo', 'repeat_route', 'fleet2'], ['plan_route'])).toBe('plan_route')
   expect(at([...CHAIN])).toBe(null)
+})
+
+test("Week's end is the last step: no company's step count falls, whichever order the server serves (0588)", () => {
+  const read = (chain: readonly string[], done: string[]) => {
+    const q = currentQuest(chain.map((id, i): QuestStep => ({ id, ord: i + 1, kind: id === 'prices' ? 'look' : 'act', done: done.includes(id) })), new Set())
+    return q ? `${q.step.id} ${q.n}/${q.of}` : 'over'
+  }
+  const upTo = (id: string) => CHAIN_WAS.slice(0, CHAIN_WAS.indexOf(id as (typeof CHAIN_WAS)[number]))
+  // BEFORE 8: the same step and the same number, old order and new
+  for (const id of ['sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route']) {
+    expect(read(CHAIN, [...upTo(id)]), id).toBe(read(CHAIN_WAS, [...upTo(id)]))
+  }
+  const seven = [...upTo('week_end')]
+  // ON 8, one fleet: she read "8/9 Week's end" and waited; now the goal, at the same number
+  expect(read(CHAIN_WAS, seven)).toBe('week_end 8/9')
+  expect(read(CHAIN, seven)).toBe('fleet2 8/9')
+  // ON 8, a second fleet already: Week's end, now the ninth
+  expect(read(CHAIN_WAS, [...seven, 'fleet2'])).toBe('week_end 9/9')
+  expect(read(CHAIN, [...seven, 'fleet2'])).toBe('week_end 9/9')
+  // PAST 8, one fleet: the same step, and her number does not fall from 9 to 8 though the step's place did
+  expect(read(CHAIN_WAS, [...seven, 'week_end'])).toBe('fleet2 9/9')
+  expect(read(CHAIN, [...seven, 'week_end'])).toBe('fleet2 9/9')
+  // PAST 8, a second fleet: over
+  expect(read(CHAIN, [...CHAIN])).toBe('over')
+  expect(read(CHAIN_WAS, [...CHAIN])).toBe('over')
 })
 
 for (const size of [
@@ -135,10 +182,10 @@ for (const size of [
     })
     const rung: string[] = []
     for (const id of CHAIN.slice(1)) {
-      // Week's end shows the route step until a route is planned (QuestFace.needs): its own row is read below
+      // Week's end shows the route step until a route is planned (QuestFace.needs): its own line and ring are Q5's
       if (id === 'week_end') continue
       await page.goto('cargo')
-      await page.evaluate((v) => localStorage.setItem('test.passed', v), JSON.stringify(id === 'fleet2' ? CHAIN.slice(0, 8) : CHAIN.slice(0, CHAIN.indexOf(id))))
+      await page.evaluate((v) => localStorage.setItem('test.passed', v), JSON.stringify(CHAIN.slice(0, CHAIN.indexOf(id))))
       await page.reload()
       await ready(page)
       const line = page.getByTestId('quest-bar')
@@ -166,5 +213,59 @@ for (const size of [
     await ready(page)
     await expect(page.getByTestId('hq-route-row').first()).toBeVisible({ timeout: 60_000 })
     console.log(`RINGS @${size.width}: ${rung.join(' · ')}`)
+  })
+}
+
+// Q5
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+] as const) {
+  test(`Week's end is the last step and a countdown at ${size.width}`, async ({ page, request, baseURL }, info) => {
+    test.setTimeout(600_000)
+    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+    await page.setViewportSize(size)
+    await serveWorldImage(page, await plannedWorld())
+    // every step but Week's end is passed on the device; her route plan is the server's fact (the world above)
+    await page.addInitScript((passed) => {
+      const get = Storage.prototype.getItem
+      Storage.prototype.getItem = function (key: string) {
+        return key.startsWith('bv.quests.passed.') ? passed : get.call(this, key)
+      }
+    }, JSON.stringify(CHAIN.filter((id) => id !== 'week_end')))
+    await page.goto('command')
+    await ready(page)
+    const line = page.getByTestId('top-bar').getByTestId('quest-bar')
+    await expect(line).toHaveAttribute('data-quest', 'week_end', { timeout: 120_000 })
+    await expect(line.getByTestId('quest-count')).toHaveText('Quest 9/9')
+    // the one week clock: the line says what the bar says ("6d 13h left" there, "Results in 6d 13h" here)
+    const title = line.getByTestId('quest-title')
+    await expect(title).toHaveText(/^Results in (\d+d \d+h|\d+h \d+m|\d+[hms])$/, { timeout: 120_000 })
+    await expect
+      .poll(async () => {
+        const [said, bar] = await Promise.all([title.innerText(), page.getByTestId('bar-week').innerText()])
+        return said === `Results in ${bar.replace(/ left$/, '')}`
+      }, { message: 'the line and the bar tell two times' })
+      .toBe(true)
+    const faults = await page.evaluate(() => {
+      const out: string[] = []
+      const bar = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect()
+      const words = document.querySelector<HTMLElement>('[data-testid="quest-words"]')!
+      const r = document.createRange()
+      r.selectNodeContents(words)
+      for (const b of r.getClientRects()) {
+        if (b.left < bar.left - 0.5 || b.right > bar.right + 0.5 || b.top < bar.top - 0.5 || b.bottom > bar.bottom + 0.5) out.push(`outside the bar: ${JSON.stringify(b)}`)
+      }
+      if (words.scrollWidth > words.clientWidth + 1 || getComputedStyle(words).textOverflow === 'ellipsis') out.push('the words are cut')
+      if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('the page scrolls sideways')
+      return out
+    })
+    expect(faults).toEqual([])
+    await page.screenshot({ path: info.outputPath(`quest-countdown-${size.width}.png`) })
+    // Show me: her week on HQ, one row
+    await line.getByTestId('quest-show').click()
+    await expect(page).toHaveURL(/\/city$/)
+    await expect(ringed(page)).toHaveCount(1, { timeout: 60_000 })
+    expect(['hq-route-last', 'hq-route-row']).toContain(await ringed(page).getAttribute('data-testid'))
   })
 }

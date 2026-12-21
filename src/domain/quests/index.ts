@@ -41,10 +41,11 @@ export const QUEST_FACES: Readonly<Record<string, QuestFace>> = {
   cargo: { to: '/cargo', ring: ['cargo-line', 'cargo-lie', 'cargo-fleet'] },
   // the same press: Repeat is in the Send tray it opens
   repeat_route: { to: '/city', ring: 'hq-route-plan' },
-  // the week-end card (last week's planned against earned: shown once the week has turned, until she closes it), else her fleet's week
-  week_end: { to: '/city', ring: ['hq-route-last', 'hq-route-row'], needs: 'plan_route' },
   // the second fleet's offer: the New fleet row on Fleets, the one door to it (UX plan B8)
   fleet2: { to: '/fleets', ring: 'starter-fleet-buy' },
+  // THE LAST STEP (0588): done only when the week turns, so the line prints it as a countdown ("Results in 6d 13h", QuestBar). Rings
+  // HQ's "Last week" row (last week's planned against earned), else her fleet's week
+  week_end: { to: '/city', ring: ['hq-route-last', 'hq-route-row'], needs: 'plan_route' },
 }
 
 /** The steps the line shows: the server's, in its order, that this table knows. */
@@ -53,7 +54,9 @@ export function shownSteps(steps: readonly QuestStep[]): QuestStep[] {
 }
 
 /** The quest the line shows: the first step not done and not passed (or the step that one needs, QuestFace.needs); null when every step
- *  is (the chain is over). Its number is its place among `shownSteps`, from 1. */
+ *  is (the chain is over). Its number is the steps she has done or passed, and one: for a company that does the steps in order that is
+ *  the step's place, and it never falls when a step changes its place in the chain (0588 moved Week's end to the end: a company
+ *  that stood at 9/9 with the week turned still reads 9/9). */
 export function currentQuest(steps: readonly QuestStep[], passed: ReadonlySet<string>): { step: QuestStep; n: number; of: number } | null {
   const shown = shownSteps(steps)
   const open = shown.findIndex((s) => !s.done && !passed.has(s.id))
@@ -61,5 +64,5 @@ export function currentQuest(steps: readonly QuestStep[], passed: ReadonlySet<st
   const needs = QUEST_FACES[shown[open].id].needs
   const before = shown.findIndex((s) => s.id === needs && !s.done)
   const i = before === -1 ? open : before
-  return { step: shown[i], n: i + 1, of: shown.length }
+  return { step: shown[i], n: shown.filter((s) => s.done || passed.has(s.id)).length + 1, of: shown.length }
 }
