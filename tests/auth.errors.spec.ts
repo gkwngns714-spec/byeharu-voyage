@@ -15,6 +15,12 @@ test('the reader: no connection, wrong login, taken email, anything else', () =>
   expect(authErrorKey({ name: 'AuthApiError', status: 400, code: 'invalid_credentials', message: 'Invalid login credentials' })).toBe('support.authWrong')
   expect(authErrorKey({ name: 'AuthApiError', status: 422, code: 'user_already_exists', message: 'User already registered' })).toBe('support.authTaken')
   expect(authErrorKey({ name: 'AuthApiError', status: 422, code: 'email_exists', message: 'x' })).toBe('support.authTaken')
+  // a refusal that trying again as it is never mends says what to change, not "Try again"
+  expect(authErrorKey({ name: 'AuthApiError', status: 422, code: 'same_password', message: 'New password should be different from the old password.' })).toBe('support.passwordSame')
+  expect(authErrorKey({ name: 'AuthWeakPasswordError', status: 422, code: 'weak_password', message: 'Password should be at least 6 characters.' })).toBe('support.passwordShort')
+  expect(authErrorKey({ name: 'AuthApiError', status: 400, code: 'email_address_invalid', message: 'Email address "a@b" is invalid' })).toBe('support.authEmail')
+  expect(authErrorKey({ name: 'AuthApiError', status: 429, code: 'over_request_rate_limit', message: 'Request rate limit reached' })).toBe('support.authSlow')
+  expect(authErrorKey({ name: 'AuthApiError', status: 400, code: 'toString', message: 'x' })).toBe('support.authFailed')
   expect(authErrorKey({ name: 'AuthApiError', status: 500, code: 'unexpected_failure', message: 'Database error' })).toBe('support.authFailed')
   expect(authErrorKey(null)).toBe('support.authFailed')
 })
@@ -71,6 +77,13 @@ for (const glass of [PHONE, { width: 1440, height: 900 }]) {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       await visitor(page, { name: 'AuthApiError', code: 'invalid_credentials', message: 'Invalid login credentials' }, true)
       await expect(await press(page, 'Sign in')).toHaveText('Wrong email or password.')
+      await noScroll(page)
+    })
+
+    test('too many tries: the line says to wait', async ({ page, request, baseURL }) => {
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      await visitor(page, { name: 'AuthApiError', code: 'over_request_rate_limit', message: 'Request rate limit reached' }, true)
+      await expect(await press(page, 'Sign in')).toHaveText('Too many tries. Wait a minute.')
       await noScroll(page)
     })
 

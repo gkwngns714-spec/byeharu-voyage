@@ -17,10 +17,13 @@ export const supportDict = defineDict({
     passwordSave: 'Save',
     passwordShort: 'Use 6 characters or more.',
     passwordDiffer: 'The two do not match.',
+    passwordSame: 'Use a new password.',
     passwordDone: 'Password changed.',
     // what sign-in, sign-up and the password change answer when refused (store/authError.ts); no connection is `codes.E_TRANSPORT`
     authWrong: 'Wrong email or password.',
     authTaken: 'That email has an account. Sign in.',
+    authEmail: 'That email does not look right.',
+    authSlow: 'Too many tries. Wait a minute.',
     authFailed: 'That did not work. Try again.',
     authNoServer: 'No server.',
   },  ko: {},
