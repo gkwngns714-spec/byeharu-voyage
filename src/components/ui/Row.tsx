@@ -238,8 +238,11 @@ export function Row({
     </>
   )
 
+  // THE FOCUS RING STANDS CLEAR OF THE WORDS (2026-12-21, HQ's "Last week" row at 1440). A row has no side padding: its words start
+  // at its box's left edge, in line with the rows above and below it. A pressed row's focus ring is drawn on that same edge, so the
+  // words touched it (measured: ring to words 0 px). The ring is set 4 px out; an outline, so it adds no size and moves nothing.
   const shell = [
-    `grid w-full min-h-row content-center items-start py-2 text-left ${flow.shell}`,
+    `grid w-full min-h-row content-center items-start py-2 text-left outline-offset-4 ${flow.shell}`,
     // the chevron is laid over the right edge in the narrow flow: its 20 px and 12 are kept clear of the line
     chevron ? flow.pad : '',
     hairline ? 'border-b border-edge' : '',
