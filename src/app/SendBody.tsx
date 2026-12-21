@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { CHART_CHROME, PlaceLine } from '../chart'
 import { Button, Chip, FigurePair, Icon, KEEP_WORDS_CLASS, Note, Row, Switch, Tray } from '../components/ui'
 import { fleetCargoByCode, whereabouts, whereParts } from '../domain/fleet'
-import { cityRefuses, KEEP_ALL, planDeals, planFigures, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
+import { cityRefuses, KEEP_ALL, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
 import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
 import { formatInt, formatRealShort, formatVoyageDays, pointLabel, voyageDaysToRealMs } from '../lib/format'
@@ -14,6 +14,7 @@ import { RaidOrder } from '../live/RaidOrder'
 import { shutWord } from '../live/route/routeWords'
 import type { RouteBuilder } from '../live/route/useRouteBuilder'
 import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
+import { useSaleTotals } from '../live/useWeek'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { shown } from './launchList'
 import { FaceOf, FindCity, Refused, SendLines, StopMark, StopRow } from './SendFaces'
@@ -123,7 +124,20 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       }),
     [stops, rows],
   )
-  const figures = useMemo(() => planFigures(deals, prices, aboard, bulk), [deals, prices, aboard, bulk])
+  // WHAT EACH SALE PAYS IS THE SERVER'S (0590: a city pays less for a good the more of it was sold there this week): asked for the plan's
+  // sales, answered in their order; an answer for other units is not this plan's and is not used
+  const sales = useMemo(() => planSales(codes, deals, into), [codes, deals, into])
+  const asks = useMemo(() => sales.map(({ port, good, units }) => ({ port, good, units })), [sales])
+  const totals = useSaleTotals(fleet.id, asks)
+  const lot = useCallback(
+    (stop: number, good: string, units: number) => {
+      const n = sales.findIndex((s) => s.stop === stop && s.good === good)
+      const told = n < 0 ? undefined : totals?.[n]
+      return told && told.port === sales[n].port && told.good === good && told.units === units ? told.total : null
+    },
+    [sales, totals],
+  )
+  const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot), [deals, prices, aboard, bulk, lot])
   const tunsIn = (held: Readonly<Record<string, number>>) => Object.entries(held).reduce((n, [g, u]) => n + u * bulk(g), 0)
   const capacity = Math.round((fleet.free_hold + tunsIn(aboardUnits)) * 10) / 10
   /** The most of a good that still fits at a stop: the hold, less what she keeps aboard there and the other goods she buys there. */
@@ -191,7 +205,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       <p className={`${KEEP_WORDS_CLASS} min-h-[1lh] text-t-caption ${why ? 'text-warning' : 'text-ink-muted'}`} role="status" data-testid="send-status" data-why={why ? '' : undefined}>
         {why ?? note}
       </p>
-      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-planned={figures.planned} data-cost={figures.cost}>
+      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-planned={figures.planned} data-cost={figures.cost} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined}>
         <FigurePair
           label={t('week.time')}
           value={

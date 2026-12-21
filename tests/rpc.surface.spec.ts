@@ -1659,6 +1659,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // argument, no player id; the week, the next turn, her ledger by fleet this week and last; lit the list standing. A READ. The My route card.
       // and world.port_prices(port) - a harbour's id, no player id; dark {on: false}; one city's prices she knows. A READ (the card's Buy / Sell).
       'worldWeekPrices', 'worldPortPrices',
+      // Pin moved deliberately 2026-12-21 with migration 0590 (a city pays less the more it is sold; the owner's launch decision 1):
+      // world.sale_totals(fleet, sales) - her fleet's id and her plan's sales, no player id; dark {on: false}; what each planned sale pays
+      // by the server's one rule. A READ: the Send tray's Planned (live/useWeek.ts useSaleTotals).
+      'worldSaleTotals',
       // Pin moved deliberately 2026-12-14 with migration 0576 (the week tells its news; owner row 413 R2): world.week_news() - no argument, no
       // player id; the weekly turn's WEEK_PRICE lines (at most two) in the news shape, dark {on: false, items: []}. A READ. HQ's My route and Trade.
       'worldWeekNews',

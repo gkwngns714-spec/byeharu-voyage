@@ -627,6 +627,21 @@ export type PortPrices =
   | { on: false }
   | { on: true; port: { id: string; code: string; name: string }; live: boolean; rows: PortPriceRow[]; clock: { now: string } }
 
+/** 0590 — world.sale_totals(fleet, sales): what each planned sale pays, by the server's one rule (a city pays less for a good the more of
+ *  it was sold there this week). `{on: false}` dark: the tray adds up the listed prices. A row an asked sale, in order: `live` the city is
+ *  in her light and `total` is what the sale pays now; else `total` is the price her fleets saw walked down the same rule (an estimate);
+ *  null: no price is known. */
+export interface SaleAsk {
+  port: string
+  good: string
+  units: number
+}
+export interface SaleTotal extends SaleAsk {
+  total: number | null
+  live: boolean
+}
+export type SaleTotals = { on: false } | { on: true; sales: SaleTotal[] }
+
 /** 0569 — world.first_cargo(): the good bought for a new company at her founding (public.first_cargo_load), `{on: false}` dark. Lit,
  *  `good` is null when none was bought (`why`: E_NO_GAIN, or the buy's refusal) or she was founded before it. `sell_at` is where it sold
  *  best when it was bought; where it sells best NOW is world.best_sales' `on_board` row (Trade reads that). */

@@ -118,6 +118,8 @@ import type {
   WeekPrices,
   WeekNews,
   PortPrices,
+  SaleAsk,
+  SaleTotals,
   HqRate,
   WorkerActionsView,
   WorkersView,
@@ -1003,6 +1005,11 @@ export function worldWeekNews(): Promise<RpcResult<WeekNews>> {
 /** 0572: one city's prices she knows, live in her light or as her fleets last saw them (the My route card's Buy / Sell at a stop). */
 export function worldPortPrices(port: string): Promise<RpcResult<PortPrices>> {
   return call<PortPrices>('worldPortPrices', [port])
+}
+
+/** 0590: what her planned sales pay (the server's one rule of the week's fall; the Send tray's Planned). */
+export function worldSaleTotals(fleet: string, sales: readonly SaleAsk[]): Promise<RpcResult<SaleTotals>> {
+  return call<SaleTotals>('worldSaleTotals', [fleet, sales])
 }
 
 /** 0572: her company's rate (0493's one authority, public.company_rate_for): per hour over her ledger's last 24 hours, with its lines.
