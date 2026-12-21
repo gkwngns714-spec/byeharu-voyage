@@ -205,15 +205,18 @@ test('the tray @390: a stop opens its lines, the kit stepper buys, Repeat stands
   const after = await still(page)
   expect([after.tray, after.sail, after.view], 'the tray or the Map moved').toEqual([was.tray, was.sail, was.view])
 
-  // one good bought here and sold there is a route the server repeats; a load Porto does not buy is no such route
-  if (sold) {
-    await repeat.click()
-    await expect(repeat).toHaveAttribute('aria-checked', 'true')
-  } else await expect(repeat).toHaveCount(0)
+  // one good bought here and sold there is a route the server repeats (Porto buys every good its culture does not refuse:
+  // tests/send.sellRepeat.spec.ts)
+  expect(sold, 'the load is not sold at Porto').toBe(true)
+  await repeat.click()
+  await expect(repeat).toHaveAttribute('aria-checked', 'true')
+  await expect(tray.getByTestId('send-status')).not.toHaveAttribute('data-why', '')
   if (shots) await page.screenshot({ path: `${shots}/send-repeat-390.png` })
   await tray.getByTestId('send-undo').click()
   await expect(tray.getByTestId('week-stop')).toHaveCount(1)
-  await expect(repeat).toHaveCount(0)
+  // Repeat stands for any plan: with no stop left it says what it takes
+  await expect(repeat).toBeVisible()
+  await expect(tray.getByTestId('send-status')).toHaveAttribute('data-why', '')
   // Back closes the tray and sends nothing; the Map stays
   await page.goBack()
   await expect(tray).toHaveCount(0)

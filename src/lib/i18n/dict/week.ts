@@ -16,12 +16,16 @@ export const weekDict = defineDict({
     noNews: 'No news',
     repeat: 'Repeat',
     repeatOn: 'Repeat on',
+    // the Send tray's status line while Repeat is on over a plan the server cannot run again (0481 `fixed`)
+    repeatNeeds: 'Repeat: buy one good, sell it at a later stop',
     buy: 'Buy',
     sell: 'Sell',
     sellAll: 'Sell all',
     sellN: 'Sell {n}',
     buyN: 'Buy {n}',
     notSold: 'Not bought here: {goods}',
+    // the Send tray's status line: what her buys cost at the prices she knows
+    cost: 'Cost {n}',
     hold: 'Hold',
     time: 'Time',
     noPrice: 'No price',

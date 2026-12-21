@@ -20,7 +20,7 @@ const world = () => patchedWorldImage('quest-line', async (pg) => void (await pg
 
 const CHAIN = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'] as const
 const WORDS: Record<string, string> = {
-  prices: 'Read the prices', buy: 'Buy', plan_route: 'Plan two stops', cargo: 'Store goods', repeat_route: 'Repeat', week_end: "Week's end", fleet2: 'Second fleet',
+  prices: 'Read the prices', buy: 'Buy', plan_route: 'Plan two stops', cargo: 'Store goods', repeat_route: 'Sail a route twice: turn Repeat on', week_end: "Week's end", fleet2: 'Second fleet',
 }
 
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)

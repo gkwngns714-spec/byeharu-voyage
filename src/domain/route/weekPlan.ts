@@ -40,7 +40,7 @@ export const KEEP_ALL: StopChoice = { buy: {}, keep: 'all' }
 
 /** Her choices as each stop's deal, in order, with the goods (units by CODE) she carries into each. A good sold at a stop is not aboard at
  *  the next one: `SELL <good> ALL` of a good she no longer carries is refused by the server (E_NO_CARGO) and takes the rest of the plan
- *  with it, so a stop's sales name only what she will have aboard. `refuses`: the city does not trade that good at all. */
+ *  with it, so a stop's sales name only what she will have aboard. `refuses`: the city does not trade that good at all (`cityRefuses`). */
 export function planDeals(
   choices: readonly StopChoice[],
   aboard: Readonly<Record<string, number>>,
@@ -57,6 +57,13 @@ export function planDeals(
     return { buy: c.buy, sell }
   })
   return { deals, into }
+}
+
+/** DOES THE CITY REFUSE THE GOOD? The server's one rule (cmd.do_sell: public.culture_refuses): only its culture does. Every harbour keeps a
+ *  market for every good, so a good its price list does not name (world.port_prices lists what the city sells, what she carries now and
+ *  what she pinned) is sold there all the same: its price is not known, it is never refused. */
+export function cityRefuses(culture: string | null | undefined, mask: readonly string[] | undefined): boolean {
+  return culture != null && (mask ?? []).includes(culture)
 }
 
 /** A price she knows at a city (world.port_prices' row, by good CODE). */
