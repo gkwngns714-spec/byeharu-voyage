@@ -19,6 +19,7 @@ import { sendTray } from './sendTray.fixture'
 //       tab; HQ's paper prints the same words.
 //   W7  HQ stands inside the shared shell: one <main>, the shell's world mark, and what floats (While away) stands under the top bar.
 //   W8  Send on a row opens the one Send on the Map.
+//   W9  "Last week" sits like a fleet row: its words start at the same inset from its left edge, and its focus ring stands clear of them.
 
 test.use({ locale: 'en-US' })
 
@@ -114,6 +115,30 @@ for (const glass of [
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/hq-last-week-${glass.width}.png` })
     await page.keyboard.press('Escape')
     await expect(tray).toHaveCount(0)
+
+    // W9: Last week's words start where a fleet row's do (the same inset from the row's own left edge), and the ring the row
+    // wears once the tray has closed (the press comes back to it) stands clear of its words
+    await expect(page.getByTestId('hq-route-last')).toBeFocused()
+    const inset = await page.evaluate(() => {
+      const words = (el: Element) => {
+        const r = document.createRange()
+        r.selectNodeContents(el)
+        return r.getBoundingClientRect().left
+      }
+      const last = document.querySelector('[data-testid="hq-route-last"]')!
+      const fleet = document.querySelector('[data-testid="hq-route-row"]')!
+      const lastWords = words(last.querySelector('[data-row-cell="label"]')!)
+      const ring = getComputedStyle(last)
+      return {
+        last: lastWords - last.getBoundingClientRect().left,
+        fleet: words(fleet.querySelector('.font-name')!) - fleet.getBoundingClientRect().left,
+        ringed: last.matches(':focus-visible') && ring.outlineStyle !== 'none',
+        ringToWords: lastWords - (last.getBoundingClientRect().left - parseFloat(ring.outlineOffset)),
+      }
+    })
+    expect(Math.abs(inset.last - inset.fleet), `Last week's words stand ${inset.last} px in, a fleet row's ${inset.fleet} px`).toBeLessThanOrEqual(0.5)
+    expect(inset.ringed, 'Last week wears no ring after its tray closed').toBe(true)
+    expect(inset.ringToWords, 'the ring round Last week touches its words').toBeGreaterThanOrEqual(4)
     await page0.evaluate((e) => e.scrollTo({ top: 0 }))
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/hq-week-${glass.width}.png`, fullPage: true })
 
