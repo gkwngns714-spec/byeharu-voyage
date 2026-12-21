@@ -20,7 +20,8 @@ export const questsDict = defineDict({
     buy: 'Buy',
     plan_route: 'Plan two stops',
     cargo: 'Store goods',
-    repeat_route: 'Repeat',
+    // done when one fleet has been sent the same plan twice (0574): Repeat's second trip, or the same plan sent again by hand
+    repeat_route: 'Sail a route twice: turn Repeat on',
     week_end: "Week's end",
     fleet2: 'Second fleet',
   },

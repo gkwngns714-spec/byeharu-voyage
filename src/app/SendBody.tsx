@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { CHART_CHROME, PlaceLine } from '../chart'
 import { Button, Chip, FigurePair, Icon, KEEP_WORDS_CLASS, Note, Row, Switch, Tray } from '../components/ui'
 import { fleetCargoByCode, whereabouts, whereParts } from '../domain/fleet'
-import { KEEP_ALL, planDeals, planFigures, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
+import { cityRefuses, KEEP_ALL, planDeals, planFigures, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
 import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
 import { formatInt, formatRealShort, formatVoyageDays, pointLabel, voyageDaysToRealMs } from '../lib/format'
@@ -106,17 +106,9 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const choose = (id: number, c: StopChoice) => setChoices((all) => ({ ...all, [id]: c }))
 
   const aboardUnits = useMemo(() => fleetCargoByCode(fleet), [fleet])
-  // a good the city does not trade is never sold there by default: that one order refused would take the rest of the route with it
-  const refuses = useCallback(
-    (i: number, g: string) => {
-      const culture = portByCode[codes[i]]?.culture
-      if (culture !== undefined && (goodByCode[g]?.culture_mask ?? []).includes(culture)) return true
-      const known = rows[stops[i].id]
-      const row = known?.find((r) => r.good === g)
-      return row ? row.sell === null : (known?.some((r) => r.live) ?? false)
-    },
-    [portByCode, goodByCode, codes, rows, stops],
-  )
+  // a good the city refuses is never sold there by default: that one order refused would take the rest of the route with it. A good
+  // its price list does not name is sold there at a price she does not know yet (domain/route `cityRefuses`: the server's one rule)
+  const refuses = useCallback((i: number, g: string) => cityRefuses(portByCode[codes[i]]?.culture, goodByCode[g]?.culture_mask), [portByCode, goodByCode, codes])
   const { deals, into } = useMemo(() => planDeals(chosen, aboardUnits, refuses), [chosen, aboardUnits, refuses])
   const bulk = useCallback((g: string) => goodByCode[g]?.bulk ?? 1, [goodByCode])
   const aboard = useMemo(
@@ -149,9 +141,12 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const stuck = typeof sail.first === 'object' ? sail.first : null
 
   // ONE REPEAT: the fleet job the server runs again (0481 `fixed`): one good bought at one stop and sold at a later one, nothing else
+  // THE SWITCH STANDS FOR ANY PLAN. On over a plan the server cannot run again, the status line says what Repeat takes and Sail waits:
+  // she is never sent once under a switch that says "again".
   const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals) : null
   const repeating = repeatOn && job !== null
-  const ready = anywhere && judged && !route.blocked && (repeating || sail.first === 'ok')
+  const noRepeat = jobsLit && repeatOn && job === null
+  const ready = anywhere && judged && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')
   const press = async () => {
     if (keeping) return
     let ok: boolean
@@ -184,8 +179,9 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     (tried && !setting && jobRefused ? jobRefused.sentence : null) ??
     (route.said ? saidWord[route.said] : null) ??
     (shutLeg ? `${name(shutLeg.to)}: ${shutWord(t, shutLeg)}` : route.blocked ? t('map.routeNoWater') : null) ??
+    (noRepeat ? t('week.repeatNeeds') : null) ??
     (stuck ? (stuck.refused?.sentence ?? t('map.silent')) : null)
-  const note = !anywhere ? t('map.routeTap') : route.sea !== null ? t('map.sendSeaLast') : fleet.queue.length > 0 ? t('map.sendReplaces', { n: fleet.queue.length }) : ''
+  const note = !anywhere ? t('map.routeTap') : route.sea !== null ? t('map.sendSeaLast') : fleet.queue.length > 0 ? t('map.sendReplaces', { n: fleet.queue.length }) : figures.cost > 0 ? t('week.cost', { n: formatInt(figures.cost) }) : ''
 
   const open = face.kind === 'stop' ? stops.findIndex((s) => s.id === face.id) : -1
   const listed = face.kind === 'stops' || (face.kind === 'stop' && open < 0)
@@ -217,8 +213,8 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
         <Button onClick={route.undo} disabled={!anywhere || route.sending} data-testid="send-undo">
           {t('map.routeUndo')}
         </Button>
-        {/* its place is held when the route is not one the server repeats */}
-        {job ? (
+        {/* dark (standing jobs not open), its place is held */}
+        {jobsLit ? (
           <Switch on={repeatOn} onChange={setRepeatOn} data-testid="week-repeat">
             {t('week.repeat')}
           </Switch>
