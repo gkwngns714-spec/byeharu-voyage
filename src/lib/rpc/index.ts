@@ -23,9 +23,10 @@
 //     is the catch-up, so "refetch" is the entire client-side time model.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
-import { call } from './backend'
+import { call, currentBackend } from './backend'
+import { initRpc } from './init'
 import { readMakeReady, readManifestReceipt, readTradeEach } from './manifest'
-import { ok, type RpcResult } from './result'
+import { fromError, ok, refused, type RpcResult } from './result'
 import type {
   HqRisk,
   MakeReady,
@@ -640,7 +641,7 @@ export type { LocalCaller } from './localBackend'
 export { createCloudBackend } from './cloudBackend'
 export { RPCS, rpcLabel, localSql, namedArgs } from './catalog'
 export type { RpcName, RpcSpec } from './catalog'
-export { expectOk, fromError, fromPayload, ok, refused, sentenceCase } from './result'
+export { expectOk, fromError, fromPayload, noConnection, ok, refused, sentenceCase } from './result'
 export { readMakeReady, readManifestReceipt, readTradeEach } from './manifest'
 export type { Refusal, RefusalFigures, RpcResult } from './result'
 export { SEA_CLOSED, readSeaWall, seaWallOf, type SeaWall } from './seaWall'
@@ -1482,8 +1483,22 @@ export function cmdRenameCompany(name: string): Promise<RpcResult<CompanyRenamed
   return call<CompanyRenamed>('cmdRenameCompany', [name])
 }
 
-/** Report a problem (0577), signed in or out: the text, and an optional name and email. The rate limit and the words of a refusal are the server's. */
-export function cmdReportProblem(text: string, name: string | null, email: string | null): Promise<RpcResult<ProblemReported>> {
+/**
+ * Report a problem (0577), signed in or out: the text, and a name and an email when signed out. The rate limit and the words of a refusal
+ * are the server's.
+ *
+ * THE ONE DOOR A SIGNED-OUT VISITOR KNOCKS ON, so the one call that can come before the world is opened (live/worldStore.ts chooses the
+ * server only after sign-in). It makes sure of the server itself: until 2026-12-21 a report from the sign-in screen of the live game
+ * answered E_NO_BACKEND and was never sent. Choosing is idempotent (init.ts); a server that cannot be chosen answers as a fault.
+ */
+export async function cmdReportProblem(text: string, name: string | null, email: string | null): Promise<RpcResult<ProblemReported>> {
+  if (!currentBackend()) {
+    try {
+      await initRpc()
+    } catch (err) {
+      return refused(fromError(err))
+    }
+  }
   return call<ProblemReported>('cmdReportProblem', [text, name, email])
 }
 

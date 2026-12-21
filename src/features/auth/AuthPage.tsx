@@ -44,7 +44,7 @@ export function AuthPage() {
     setBusy(false)
 
     if (error) {
-      setError(error)
+      setError(t(error))
       return
     }
     if (mode === 'signup' && !signedIn) {
@@ -117,7 +117,7 @@ export function AuthPage() {
             />
             {/* the answer's room is held, so a refusal does not push the button down under the finger */}
             <div className="min-h-6">
-              {error && <Note tone="danger">{error}</Note>}
+              {error && <Note tone="danger" data-testid="auth-error">{error}</Note>}
               {notice && <Note tone="success">{notice}</Note>}
             </div>
           </Paper>

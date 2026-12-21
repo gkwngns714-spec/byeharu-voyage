@@ -4,8 +4,8 @@ import { cmdReportProblem, type Refusal } from '../lib/rpc'
 import { useT } from '../lib/i18n'
 
 // REPORT A PROBLEM (0577): the one short form, for a signed-in captain (Account) and for anyone at the sign-in screen. The server keeps the
-// report and judges it (length, email, the rate limit); this prints its answer. Signed out, a name and an email are asked for (optional): they
-// are the only way to answer. Signed in, the account is already known.
+// report and judges it (length, email, the rate limit); this prints its answer. Signed out, a name (optional) and an email (needed: the reply
+// goes there, and it is the only way to answer a forgotten password) are asked for. Signed in, the account is already known.
 
 export function ReportProblem({ signedOut = false }: { signedOut?: boolean }) {
   const t = useT()
@@ -35,7 +35,7 @@ export function ReportProblem({ signedOut = false }: { signedOut?: boolean }) {
       name={t('support.report')}
       data-testid="report"
       foot={
-        <Button variant="primary" size="lg" className="w-full" busy={busy} disabled={text.trim().length < 5} onClick={send} data-testid="report-send">
+        <Button variant="primary" size="lg" className="w-full" busy={busy} disabled={text.trim().length < 5 || (signedOut && email.trim() === '')} onClick={send} data-testid="report-send">
           {t('support.reportSend')}
         </Button>
       }
@@ -54,7 +54,7 @@ export function ReportProblem({ signedOut = false }: { signedOut?: boolean }) {
       {signedOut && (
         <>
           <Field icon={null} maxLength={60} placeholder={t('support.reportName')} aria-label={t('support.reportName')} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} data-testid="report-name" />
-          <Field icon={null} type="email" maxLength={120} placeholder={t('support.reportEmail')} aria-label={t('support.reportEmail')} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="report-email" />
+          <Field icon={null} type="email" required maxLength={120} placeholder={t('support.reportEmail')} aria-label={t('support.reportEmail')} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="report-email" />
         </>
       )}
       {/* the answer's room is held, so an answer does not push the button down under the finger */}

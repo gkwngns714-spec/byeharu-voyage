@@ -6,7 +6,7 @@ export const supportDict = defineDict({
     report: 'Report a problem',
     reportWhat: 'What went wrong?',
     reportName: 'Name (optional)',
-    reportEmail: 'Email (optional)',
+    reportEmail: 'Email (for the reply)',
     reportSend: 'Send',
     reportSent: 'Sent. Thank you.',
     // the sign-in screen: there is no email sender, so a forgotten password is a report and the owner resets it by hand
@@ -18,5 +18,10 @@ export const supportDict = defineDict({
     passwordShort: 'Use 6 characters or more.',
     passwordDiffer: 'The two do not match.',
     passwordDone: 'Password changed.',
+    // what sign-in, sign-up and the password change answer when refused (store/authError.ts); no connection is `codes.E_TRANSPORT`
+    authWrong: 'Wrong email or password.',
+    authTaken: 'That email has an account. Sign in.',
+    authFailed: 'That did not work. Try again.',
+    authNoServer: 'No server.',
   },  ko: {},
 })
