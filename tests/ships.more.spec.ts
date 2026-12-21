@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { reachable, ready } from './appReady.fixture'
+import { serveWorldImage } from './worldImage.fixture'
+import { hullsLifted } from './hullsLifted.fixture'
 import { KO_HULLS } from '../src/lib/i18n/names/realms'
 import { HULL_JOBS, HULL_JOB_CODES } from '../src/live/hullJobs.generated'
 import { JOB_WORD } from '../src/live/hullJobWord'
@@ -200,6 +202,7 @@ for (const locale of LOCALES) {
         test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
         const shot = (name: string) => page.screenshot({ path: SHOTS ? path.join(SHOTS, `${name}-${width}-${lang}.png`) : info.outputPath(`${name}.png`) })
         // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
+        await serveWorldImage(page, await hullsLifted()) // 0585: this spec is about hulls above tier 1
         await page.goto('city?place=port')
         await ready(page)
         await page.getByTestId('city-port-yard').click({ timeout: 60_000 })

@@ -43,6 +43,8 @@ declare
   v_a     numeric;
   v_built uuid[] := '{}';
 begin
+  -- 0585: this proof is about hulls above tier 1, which a company of people is not sold at launch: it lifts the owner's knob for itself (rolled back)
+  update public.world_config set value = '5'::jsonb where key = 'player_hull_tier_max';
   update public.world_config set value = 'true'::jsonb where key in ('city_treasury_enabled', 'economy_closed', 'convoys_enabled', 'combat_bite', 'skills_bite', 'attack_enabled');
   update public.world_config set value = 'false'::jsonb where key in ('regard_enabled', 'navy_enabled', 'convoy_armed_enabled');
   insert into public.port_treasury (port_id) select p.id from public.ports p where p.kind = 'HARBOUR' on conflict (port_id) do nothing;

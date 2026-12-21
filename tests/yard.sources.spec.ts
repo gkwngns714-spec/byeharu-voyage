@@ -1,5 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { reachable, ready } from './appReady.fixture'
+import { serveWorldImage } from './worldImage.fixture'
+import { hullsLifted } from './hullsLifted.fixture'
 import { koreanDescribe } from './korean.paused'
 import { shown } from '../src/app/launchList'
 
@@ -31,6 +33,7 @@ async function noSideways(page: Page, what: string) {
 
 async function yard(page: Page) {
   // HQ's Port place, its Build row (renewal slice 3: the Office's City face is gone)
+  await serveWorldImage(page, await hullsLifted()) // 0585: this spec is about hulls above tier 1
   await page.goto('city?place=port')
   await ready(page)
   await page.getByTestId('city-port-yard').click({ timeout: 60_000 })
@@ -113,6 +116,7 @@ koreanDescribe('a fitting made here, and the words in Korean', () => {
   test('Make here opens the Workshop; the yard reads in Korean', async ({ page, request, baseURL }, info) => {
     test.setTimeout(240_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL} — run \`npm run preview\` and re-run`)
+    await serveWorldImage(page, await hullsLifted()) // 0585: this spec is about hulls above tier 1
     await page.goto('city?place=port')
     await ready(page)
     await page.getByTestId('city-port-yard').click({ timeout: 60_000 })

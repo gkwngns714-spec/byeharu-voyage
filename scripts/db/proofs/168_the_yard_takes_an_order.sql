@@ -32,6 +32,8 @@ declare
   v_xp   numeric;
   v_ev   int;
 begin
+  -- 0585: this proof is about hulls above tier 1, which a company of people is not sold at launch: it lifts the owner's knob for itself (rolled back)
+  update public.world_config set value = '5'::jsonb where key = 'player_hull_tier_max';
   v_pl := public.new_house(c_uid, 'Estaleiro 168', 'PRT');
   perform cmd.assume_identity(c_uid);
   select f.id into v_fl from public.fleets f where f.player_id = v_pl;

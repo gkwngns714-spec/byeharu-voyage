@@ -564,7 +564,7 @@ export interface HullLaunched {
 
 /** 0556 — world.starter_fleet(port): the starter fleet's offer to this company at this harbour; `{on: false}` dark. `open`: she may
  *  buy it here now (her purse is the door's to judge); shut, `why` is the server's code (E_STARTER_TAKEN, E_NOT_FIRST, E_FLEET_MAX,
- *  E_NO_BUILDING_YARD, E_NO_HOUSE). `name` is the hull's class name, `crew` the hands she comes with. */
+ *  E_NO_BUILDING_YARD, E_NO_HOUSE; 0585: E_HULL_NOT_YET, a starter hull above the tier sold, public.hull_shut). `name` is the hull's class name, `crew` the hands she comes with. */
 /** 0572 — world.week_prices(): her week (owner row 411). `on`: the price list turns weekly (the owner's switch). `week` this week's start
  *  (Monday 00:00 Korean time), `next` the next turn. `earned` / `last`: her PROFIT by fleet id this week and last (0583: the sum of her sales'
  *  `trip_net`, the one profit of 0474; a cargo bought and not sold moves nothing; a fleet with no sale has no key); served dark too. While a list stands: `list` the week

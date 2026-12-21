@@ -18,6 +18,7 @@ import { test, expect } from '@playwright/test'
 import { openLocalDb, type LocalDb } from '../src/lib/db/localDb'
 import { loadChain } from '../src/lib/db/chainSource.node.mjs'
 import { builtWorldImage } from './builtWorld.fixture'
+import { HULLS_LIFTED } from './hullsLifted.fixture'
 import {
   clearBackend,
   cmdIssue,
@@ -35,6 +36,7 @@ test.beforeAll(async () => {
   test.setTimeout(360_000)
   db = await openLocalDb({ loadChain, loadImage: builtWorldImage, dataDir: 'memory://', log: () => {} })
   setBackend(createLocalBackend(db))
+  await db.pg.exec(HULLS_LIFTED) // 0585: this spec builds and reads hulls above tier 1
 })
 
 test.afterAll(async () => {

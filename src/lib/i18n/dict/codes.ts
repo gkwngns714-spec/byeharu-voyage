@@ -154,6 +154,7 @@ export const codesDict = defineDict({
     E_DONATE_MIN: 'Gift too small.',
     E_DAY_CAP: 'Daily limit reached.',
     E_NOT_IN_USE: 'Not in use.',
+    E_HULL_NOT_YET: 'Ship not sold yet.',
     E_NO_ROLE_SLOT: 'No role slot free.',
     E_NO_CHOICE: 'No such choice.',
     E_TOO_LATE: 'Too late.',
