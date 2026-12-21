@@ -1,14 +1,13 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
-## NOW 2026-12-21 evening KST (home PC; deploy one at a time, in this order)
-**NOTHING OF THE SEVEN IS LIVE. The deploy command was refused by the permission system; the owner's yes is asked for.**
-1. **#1026 safety, 0586, head d345c0d0:** all 22 checks green, prod "before" matches. After: `scripts/ops/harness/launch-safety/prod-check.sql`.
-2. **#1028 quest 8, 0587:** reviewed; pre-check read 12-21 matches. `scripts/ops/harness/quest-8/prod-check-0587.sql`, `prod-progress-0587.sql` (the second reads the same before and after).
-3. **#1029 alerts, 0588, head 42c82df8:** all 22 checks green, applied on CI's real Supabase. After: `scripts/ops/harness/health-ping/prod-check-0588.sql`, then dispatch the workflow twice plain (green) and once with force_fail (red + email).
-4. **#1030 prices, now 0589 (was 0590), proof 285, dark:** reviewed and fixed (two sales at once both paid the unfallen price; a read that could stall the database; Trade showing a fallen price as good). CI restarted by the renumber. Re-read `scripts/ops/harness/price-fall/before-0589.sql` (14 hunks, each 1). Merchants are not counted (239,082 units in 2 h). Lighting is the owner's choice: default `price_fall_half_share` 0.2 (5th hold loses) or 1.0 (22nd; the reviewer's and the lead's advice for launch week).
-5. **#1027 squares: HELD UNTIL AFTER LAUNCH (decided by default 12-21 on the second review), PR back to draft, head bfa0ac82, renumber to prod head + 1.** Safe for a company that buys nothing (234 answers identical), not good enough for one that buys: 50,000 for the Canaries opens only Tenerife directly from Lisbon; the boards show Las Palmas as direct, the door refuses it and Repeat pauses; the step N45W045 leads nowhere sold. To finish: a kept table of each course's squares so the boards and `reach_passage` agree with the door; take dead-end steps off sale.
-6. **Fresh start, last:** scripts ready, nothing run. THE BACKUP STAYS OUT OF THIS REPO (it is public): `~/bv-backups/fresh-start/` on the home PC. **The five "test" companies each have a real account, unlike the 14 of 0558: HELD until the owner says so.** The owner's own reset is not held.
-- Daily checks 12-21 done: beat 109 ms, 0 errors, 1,300 MB (warning 1,200, ceiling 1,500); no-land audit 0 crossings.
+## NOW 2026-12-22 KST, launch day (home PC; deploy one at a time, in this order)
+**The owner said yes 2026-12-22: "yes deploy them all, gentle prices, leave the five companies", then "next time dont ask, you do it".**
+1. **#1026 safety, 0586: LIVE** (merged 03b6b14f; prod check reads as expected). Main's Acceptance on it had one red, `rpc.surface.spec.ts:897` (29 against 30): the test divided decimals as floats, the server is exact. Fixed by #1031 (test only, all checks green). Every other shard green.
+2. **#1028 quest 8, 0587: LIVE** (merged df776753; prod check as expected; every company's progress the same before and after). Main's Acceptance is running (50844491196).
+3. **#1029 alerts, 0588, NEXT:** all 22 checks green. After: `scripts/ops/harness/health-ping/prod-check-0588.sql`, then dispatch the workflow twice plain (green) and once with force_fail (red + email).
+4. **#1030 prices, 0589, then:** all 22 checks green; pre-check read 12-21 (14 hunks, each 1). Deploy dark, then light GENTLE: `price_fall_half_share` 1.0 (2nd hold pays 98%, 5th 85%, 22nd loses), then `price_fall_enabled` true, `after.sql` at once and after 30 minutes. Rollback: the switch false. Merchants are not counted.
+5. **#1027 squares: HELD UNTIL AFTER LAUNCH, draft, head bfa0ac82, renumber to prod head + 1.** To finish: a kept table of each course's squares so the boards and `reach_passage` agree with the door (Las Palmas shows direct, the door refuses it, Repeat pauses); take the dead-end step N45W045 off sale.
+6. **Fresh start, last: the owner's own company only.** Backup, dry run, run, verify. THE BACKUP STAYS OUT OF THIS REPO (it is public): `~/bv-backups/fresh-start/` on the home PC. **The five sign-up companies are LEFT ALONE (the owner's word).**
 
 ## HAND-OFF 2026-12-21 ~evening KST (PC 디폴리스 shut down by the owner; all agents stopped; LAUNCH Tue 22 Dec)
 **Live: prod head 0585 (lowest-tier ships only, #1022), client f9db605 or later (launch bugs #1023/#1024/#1025, Last week ring #1021, A1 #1020). Next migration 0586. No deploy is half done (no deploy lock held).**
