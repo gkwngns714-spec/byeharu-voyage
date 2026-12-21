@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { serveHqLit } from './hqLit.fixture'
 import { mapAtRest } from './sendTray.fixture'
+import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { planDeals, planFigures, planSales, SELL_ALL, KEEP_ALL, type KnownPrice, type StopChoice } from '../src/domain/route/weekPlan'
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -16,6 +17,10 @@ import { planDeals, planFigures, planSales, SELL_ALL, KEEP_ALL, type KnownPrice,
 //   P2 (the browser, the shipped world with seen prices and the week's fall lit; a fresh company, one barca at Lisbon; 390 and 1440)
 //              a load bought at Lisbon and sold at Porto: the server answers the sale, and Planned is under units x Porto's listed
 //              price less the cost (the lot is paid down the fall), never over it.
+//   P3 (the browser, the week's list and the fall lit; Lisbon has bought two halves' worth of cardamom this week; she is founded with
+//              60 cardamom and 30 wine aboard; 390 and 1440) TRADE'S SELL: the cardamom reads UNDER its usual price, in the bad tone
+//              (the served `fall` times the mid's share: before, a good paid 23 % of its list stood at a green "146%"), its tray says
+//              why ("Much sold here this week"), the wine says nothing of it, and "You get" is what her purse moves by to the coin.
 
 test.use({ locale: 'en-US' })
 
@@ -104,4 +109,74 @@ for (const glass of [
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/send-price-fall-${glass.width}.png` })
     await page.goBack()
     await expect(tray).toHaveCount(0)
+  })
+
+// LISBON HAS HAD ITS FILL OF CARDAMOM THIS WEEK (two halves' worth counted: the city pays a fifth of its list), and she is founded
+// with 60 of it and 30 wine aboard.
+const FILLED = `
+  update public.world_config set value = 'true'::jsonb where key in ('week_prices_enabled', 'price_fall_enabled');
+  select public.week_turn(now());
+  update public.port_goods set stock_target = greatest(stock_target, 760)
+   where port_id = (select id from public.ports where code = 'LIS') and good_id in (select id from public.goods where code in ('cardamom', 'wine'));
+  update public.port_goods set week_sold = round(stock_target * 0.4), week_sold_from = public.week_start(now())
+   where port_id = (select id from public.ports where code = 'LIS') and good_id = (select id from public.goods where code = 'cardamom');
+  create function public.spec_fall_cargo() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+  begin
+    if pg_trigger_depth() > 1 then return null; end if;
+    if exists (select 1 from public.players p where p.id = new.player_id and p.is_npc) then return null; end if;
+    update public.ships set cargo = '{"cardamom": 60, "wine": 30}'::jsonb, cargo_basis = '{"cardamom": 100, "wine": 10}'::jsonb where id = new.id;
+    return null;
+  end $$;
+  create trigger spec_fall_cargo after insert on public.ships for each row when (new.is_flagship) execute function public.spec_fall_cargo();
+`
+const coins = (s: string) => Number(s.replace(/[^\d.-]/g, ''))
+
+for (const glass of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+])
+  test(`Trade @${glass.width}: a good the city has had its fill of reads under its usual price, says why, and "You get" is what is paid`, async ({ page, request, baseURL }) => {
+    test.setTimeout(480_000)
+    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+    await page.setViewportSize(glass)
+    await serveWorldImage(page, await patchedWorldImage('price-fall-trade', async (pg) => void (await pg.exec(FILLED))))
+    await page.goto('command')
+    await ready(page)
+    await expect(page.getByTestId('trade-face')).toHaveAttribute('data-face', 'sell', { timeout: 120_000 })
+    const line = (good: string) => page.locator(`[data-testid="sell-line"][data-good="${good}"]`)
+    await expect(page.getByTestId('sell-line')).toHaveCount(2, { timeout: 60_000 })
+    const sell = page.getByTestId('sell-go')
+    await expect(sell).toBeEnabled({ timeout: 60_000 })
+    await expect(page.getByTestId('sell-bill')).not.toHaveAttribute('data-pending', 'true', { timeout: 60_000 })
+
+    // the cardamom is paid a fifth of its list: its share of the usual is in the bad tone and well under the wine's; the wine is untouched
+    const pct = (good: string) => line(good).getByTestId('usual-pct')
+    await expect(pct('cardamom'), 'a good the city pays a fifth of its list for does not read as a bad price').toHaveAttribute('data-tone', 'bad')
+    const [fell, stood] = [Number(await pct('cardamom').getAttribute('data-share')), Number(await pct('wine').getAttribute('data-share'))]
+    expect(fell, `cardamom reads ${fell} of its usual, the wine ${stood}`).toBeLessThan(stood * 0.5)
+
+    // its tray says why; the wine's says nothing of it
+    await line('cardamom').getByTestId('sell-line-open').click()
+    const tray = page.getByTestId('good-tray')
+    await expect(tray.getByTestId('good-tray-fall')).toHaveText(/Much sold here this week/)
+    await expect(tray.getByTestId('usual-pct')).toHaveAttribute('data-tone', 'bad')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1), 'the page scrolls sideways').toBe(false)
+    if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/trade-price-fall-${glass.width}.png` })
+    await page.keyboard.press('Escape')
+    await expect(tray).toHaveCount(0)
+    await line('wine').getByTestId('sell-line-open').click()
+    await expect(tray).toBeVisible()
+    await expect(tray.getByTestId('good-tray-fall')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(tray).toHaveCount(0)
+
+    // "You get" is what her purse moves by, to the coin
+    await expect(sell).toBeEnabled({ timeout: 60_000 })
+    await expect(page.getByTestId('sell-bill')).not.toHaveAttribute('data-pending', 'true', { timeout: 60_000 })
+    const before = coins(await page.getByTestId('purse').innerText())
+    const get = coins(await page.getByTestId('sell-bill-total').locator('[data-figure]').innerText())
+    expect(get).toBeGreaterThan(0)
+    await sell.click()
+    await expect(page.getByTestId('trade-toast')).toContainText(/^Sold 2 goods/, { timeout: 60_000 })
+    await expect.poll(async () => coins(await page.getByTestId('purse').innerText()) - before, { message: `"You get" said ${get}`, timeout: 30_000 }).toBe(get)
   })

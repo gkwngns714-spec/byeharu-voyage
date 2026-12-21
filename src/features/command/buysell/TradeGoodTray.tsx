@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Row, Tray } from '../../../components/ui'
-import { usualShare, type TradeGoodRow } from '../../../domain/market'
+import { Note, Row, Tray } from '../../../components/ui'
+import { fallOf, usualShare, type TradeGoodRow } from '../../../domain/market'
 import { PricesPress } from '../../../live/prices/PricesPress'
 import type { PricesAsk } from '../../../live/prices/pricesAsk'
 import type { FleetView } from '../../../lib/rpc'
@@ -56,11 +56,17 @@ export function TradeGoodTray({
           value={
             <span className="flex items-baseline gap-2">
               <SellPrice sell={price} />
-              <UsualPct share={usualShare(r.row)} side={side} />
+              <UsualPct share={usualShare(r.row, side)} side={side} />
             </span>
           }
           data-testid="good-tray-price"
         />
+        {/* 0590: why the city pays less than its list here: the week's sales (the served `fall`); said where the price is */}
+        {side === 'sell' && fallOf(r.row) < 1 && (
+          <Note tone="neutral" data-testid="good-tray-fall" data-fall={fallOf(r.row)}>
+            {t('desk.muchSold')}
+          </Note>
+        )}
         {amount}
         {side === 'sell' && shown('answers') && <HoldBest fleet={fleet} goodId={r.goodId} className="" />}
         {r.goodId && <PricesPress good={r.goodId} fleet={fleet.id} onTrade={onPrices} className="w-full" data-testid="good-tray-prices" />}

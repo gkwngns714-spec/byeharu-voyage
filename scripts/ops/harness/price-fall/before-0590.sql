@@ -1,6 +1,6 @@
 -- 0590 (a city pays less the more it is sold), BEFORE the deploy. Read-only, one statement, no volatile function.
 -- Expect: head = the version before this file's; every `hunks` figure 1 (the live bodies are the ones the file was cut against: any
--- other figure and the migration refuses itself, nothing lands); none of the six knobs, the five functions or the two columns exists.
+-- other figure and the migration refuses itself, nothing lands); none of the six knobs, the six functions or the two columns exists.
 -- The rest is for the defaults: the switches the rule leans on, the audit's two rows (Setubal's depth sets where its price halves:
 -- half = 0.2 x greatest(stock_target, 400)), and how deep the market rows are.
 begin transaction read only;
@@ -16,11 +16,14 @@ select (select max(version) from supabase_migrations.schema_migrations) as head,
          'cargo_bid', (select (length(d) - length(replace(d, E'             (world.price_sides(\n                coalesce(pg.list_mid, ', ''))) / length(E'             (world.price_sides(\n                coalesce(pg.list_mid, ') from (select replace(pg_get_functiondef('world.cargo()'::regprocedure), E'\r', '') d) x),
          'do_sell_update', (select (length(d) - length(replace(d, E'  update public.port_goods set stock = q.end_stock, updated_at = now(),\n', ''))) / length(E'  update public.port_goods set stock = q.end_stock, updated_at = now(),\n') from (select replace(pg_get_functiondef('cmd.do_sell(uuid,jsonb)'::regprocedure), E'\r', '') d) x),
          'storage_sale_update', (select (length(d) - length(replace(d, E'  update public.port_goods set stock = q.end_stock, updated_at = now(),\n', ''))) / length(E'  update public.port_goods set stock = q.end_stock, updated_at = now(),\n') from (select replace(pg_get_functiondef('public.storage_sale_for(uuid,uuid,uuid,numeric)'::regprocedure), E'\r', '') d) x),
+         'do_sell_hold', (select (length(d) - length(replace(d, E'  perform public.premium_hold(f.port_id, g.id);   -- 0517 (dark: nothing): one sale at a time of a city''s premium good, so two never share its last units\n', ''))) / length(E'  perform public.premium_hold(f.port_id, g.id);   -- 0517 (dark: nothing): one sale at a time of a city''s premium good, so two never share its last units\n') from (select replace(pg_get_functiondef('cmd.do_sell(uuid,jsonb)'::regprocedure), E'\r', '') d) x),
+         'storage_sale_quote', (select (length(d) - length(replace(d, E'  select * into q from world.quote(p_port, g.id, v_qty, ''sell'', null, null);\n  if coalesce(q.units, 0) <= 0 then\n', ''))) / length(E'  select * into q from world.quote(p_port, g.id, v_qty, ''sell'', null, null);\n  if coalesce(q.units, 0) <= 0 then\n') from (select replace(pg_get_functiondef('public.storage_sale_for(uuid,uuid,uuid,numeric)'::regprocedure), E'\r', '') d) x),
+         'market_premium', (select (length(d) - length(replace(d, E'        || coalesce(case when g.premium_port_id is not null then public.premium_face(g.id) end, ''{}''::jsonb)\n', ''))) / length(E'        || coalesce(case when g.premium_port_id is not null then public.premium_face(g.id) end, ''{}''::jsonb)\n') from (select replace(pg_get_functiondef('world.market(uuid)'::regprocedure), E'\r', '') d) x),
          'entry_points_row', (select (length(d) - length(replace(d, E'      (''world'',       ''port_prices'',         ''uuid''),', ''))) / length(E'      (''world'',       ''port_prices'',         ''uuid''),') from (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') d) x)
        ) as hunks,
        (select count(*) from public.world_config c where c.key like 'price_fall_%') as knobs_already,
        (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-         where (n.nspname, p.proname) in (('public', 'price_fall_at'), ('public', 'price_fall_terms'), ('public', 'price_fall_now'), ('public', 'price_fall_mark'), ('world', 'sale_totals'))) as functions_already,
+         where (n.nspname, p.proname) in (('public', 'price_fall_at'), ('public', 'price_fall_terms'), ('public', 'price_fall_now'), ('public', 'price_fall_mark'), ('public', 'price_fall_hold'), ('world', 'sale_totals'))) as functions_already,
        (select count(*) from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'port_goods' and c.column_name in ('week_sold', 'week_sold_from')) as columns_already,
        (select jsonb_object_agg(c.key, c.value) from public.world_config c
          where c.key in ('week_prices_enabled', 'seen_prices_enabled', 'chart_fog_enabled', 'trade_step_tuns', 'market_depth', 'daily_cap_fraction',

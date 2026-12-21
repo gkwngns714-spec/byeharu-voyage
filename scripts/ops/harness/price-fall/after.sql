@@ -1,5 +1,5 @@
 -- 0590, AFTER the deploy (dark) and again 30 minutes after lighting price_fall_enabled. Read-only, one statement.
--- Dark, expect: on false; the six knobs at their defaults; counted 0; the read stable and authenticated alone.
+-- Dark, expect: on false; the six knobs at their defaults; counted 0; the read stable and authenticated alone; hold_reachable false.
 -- Lit, expect: on true; `counted` = the city-goods a company sold to this week (it grows by at most one a sale, never by a merchant's
 -- while price_fall_npc_share is 0); `deepest` are the rows that fell most, each `share` between the floor and 1; drift runs all succeeded.
 begin transaction read only;
@@ -16,6 +16,7 @@ select public.wc('price_fall_enabled') as on,
            order by pg.week_sold / greatest(pg.stock_target, 400) desc limit 10) x) as deepest,
        (select p.provolatile from pg_proc p where p.oid = 'world.sale_totals(uuid,jsonb)'::regprocedure) as read_volatility,
        has_function_privilege('anon', 'world.sale_totals(uuid,jsonb)', 'execute') as anon_may_read,
+       (has_function_privilege('authenticated', 'public.price_fall_hold(uuid,uuid)', 'execute') or has_function_privilege('anon', 'public.price_fall_hold(uuid,uuid)', 'execute')) as hold_reachable,
        (select jsonb_build_object('runs', count(*), 'failed', count(*) filter (where d.status <> 'succeeded'),
                                   'max_s', round(max(extract(epoch from d.end_time - d.start_time))::numeric, 2))
           from cron.job_run_details d where d.start_time > now() - interval '30 minutes') as cron_30m;

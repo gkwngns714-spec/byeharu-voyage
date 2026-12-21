@@ -23,9 +23,16 @@
 --                    half = price_fall_half_share x greatest(the row's stock_target, price_fall_min_target). Dark: no terms (no fall).
 --   public.price_fall_now(sold, from, target)     the share for the NEXT unit (1 dark, and 1 with no knob read where nothing was sold).
 --   public.price_fall_mark(sold, from, units, seller)   the count after a sale: the one writer's arithmetic. Dark: unmoved.
+--   public.price_fall_hold(port, good)   THE MARKET ROW HELD FOR THE SALE (lit; dark: nothing), taken BEFORE the sale reads its quote
+--                    (public.premium_hold's own lock, FOR NO KEY UPDATE, on the row the sale's UPDATE locks anyway). Without it two
+--                    sales at once both read the count before either wrote it and BOTH were paid the unfallen price: a company with
+--                    several fleets in one harbour pressing Sell together was paid the first hold's price for every hold. Held, the
+--                    second sale waits and quotes after the first's count: the figure paid is the rule's, whoever pressed first.
 --   world.sale_totals(fleet, sales)   THE PLAN'S READ (STABLE, authenticated): what each planned sale pays. In her light: world.quote's
 --                    total, as the sale pays it now. A city she only has a seen price of: that seen price walked down the same rule
---                    from nothing sold (an estimate: nothing she has not seen is told). Dark: {"on": false}.
+--                    from nothing sold (an estimate: nothing she has not seen is told). Dark: {"on": false}. A sale of more than
+--                    10,000 units (alone, or with the sales of that good there before it in the plan) is not answered: the walk is
+--                    a step every 10 units, and a client could otherwise ask for 24 walks of a million units (12 s measured).
 -- THE KNOBS (world_config; the owner's):
 --   price_fall_enabled     false   THE SWITCH.
 --   price_fall_half_share  0.2     the units at which the city pays HALF, as a share of the row's depth (port_goods.stock_target).
@@ -38,7 +45,7 @@
 --     the first 10 units: 1.000;  the first 20: 0.998;  hold 1 (units 1-72): 0.946 = 94,769 for the hold (was 100,211)
 --     hold 2: 0.687 = 68,845;  hold 3: 0.435 = 43,592;  hold 4: 0.278 = 27,859 (still above the 19,788 paid)
 --     hold 5: 0.187 = 18,699 (under the 19,788 paid: THE HOP STOPS PAYING AT THE FIFTH HOLD);  hold 8 on: 0.100 (the floor)
---   (proof 280 sells these holds through cmd.do_sell and prints them; production's stock_target for that row is in the PR's PROD CHECKS.)
+--   (proof 285 sells these holds through cmd.do_sell and prints them; production's stock_target for that row is in the PR's PROD CHECKS.)
 -- DECIDED BY DEFAULT (the owner may reverse each with its knob):
 --   1. MERCHANTS' SALES ARE NOT COUNTED (price_fall_npc_share 0). Production runs up to 885 merchant fleets on standing laps, a route
 --      closing up to 100+ laps a day into the same city (docs/WORK_QUEUE.md, lap history): thousands of units a week a sink, against a
@@ -49,11 +56,15 @@
 --      for the NEXT unit now.
 --   4. A wanted good's multiple and a premium good's multiple fall by the same share (one walk).
 --   5. The count needs the week of public.week_start, not the list: with week_prices_enabled dark it still falls and still turns.
--- THE HUNKS SLICED (this file re-cuts six live bodies by hunks; each hunk once in its body and reversing to its pre-image; it
+-- THE HUNKS SLICED (this file re-cuts seven live bodies by hunks; each hunk once in its body and reversing to its pre-image; it
 --   supersedes no rule of theirs: dark every figure is today's to the digit):
 --   world.quote_priced x4 (the walk: reads the count with the row, the terms once a sale, each step at its share),
---   world.price x3 (the bid for the next unit), world.cargo x1 (the same bid, set-wise), cmd.do_sell x1 and public.storage_sale_for x1
---   (the count, in the UPDATE each already runs), public.client_rpc_entry_points x1 (the read).
+--   world.price x3 (the bid for the next unit), world.cargo x1 (the same bid, set-wise), cmd.do_sell x2 and public.storage_sale_for x2
+--   (the row held before the quote; the count, in the UPDATE each already runs), public.client_rpc_entry_points x1 (the read),
+--   world.market x1 (a row the city pays less for carries `fall`, the share of its list it pays for the next unit; absent dark and at
+--   1, so dark the payload is today's to the byte. Trade's Sell printed the MID against the usual price: a good the city paid 23 % of
+--   its list for stood at a green "146%". The client multiplies that share by `fall` on the sell side and says "Much sold this week").
+--   world.market steps its quay's drift, so this file does not call it (its prices before and after are compared here); proof 285 reads it.
 -- EVERY OTHER PLACE THAT PRICES A SALE reads one of those and is not cut: cmd.do_sell_answering, cmd.standing_route_lines (a merchant's
 --   keep test), public.fleet_run_quote / run_need / job_settings_judge / sale_fit / sale_lines / cards_fit (Repeat and the standing jobs),
 --   public.npc_leg_lines, public.pirate_cargo_plan, world.best_sales, world.board_sell_memo, world.trade_routes, world.fleet_hold,
@@ -62,12 +73,18 @@
 --   of the walked total; a premium or wanted unit is the walked unit times its multiple.
 -- NOT CHANGED: world.mid_price, world.mid_from_terms, world.good_mids (the list), cmd.do_buy and every buy, public.week_turn, the drift,
 --   the daily allowance (world.daily_cap_remaining), the empty-purse rule, the tax, the wages.
--- LOAD: dark, one knob read a sale quote and none on a listed price. Lit: NO new row and NO new statement a sale (two more columns in
---   the UPDATE of the row the sale already writes; neither is indexed, the update stays HOT); one read of six knobs and one primary-key
---   read of the seller a sale; a listed price reads the knobs only where something was sold. The week's turn writes nothing for it.
+-- LOAD: dark, one knob read a sale quote and none on a listed price. Lit: NO new row a sale (two more columns in the UPDATE of the row
+--   the sale already writes; neither is indexed, the update stays HOT); one row lock a sale, on that same row, taken a moment earlier
+--   than its UPDATE takes it (one primary-key read); one read of six knobs and one primary-key read of the seller a sale; a listed
+--   price reads the knobs only where something was sold. The week's turn writes nothing for it.
+--   MEASURED (the chain's world on PGlite, the week's list lit, against main's chain; ms a call): dark every read is main's within
+--   noise (world.price 0.123 -> 0.131, a 72-unit sale quote 0.229 -> 0.245, a buy quote 0.225 -> 0.237; world.best_sales 276 -> 274,
+--   world.good_board 271 -> 282, world.trade_routes 268 -> 270, world.market 29 -> 30, world.cargo 2.1 -> 2.2). Lit with nothing sold
+--   only a sale quote moves (0.30). Lit with 100 units counted on EVERY row (no real week: only rows a company sold to count):
+--   world.price 0.19, a sale quote 0.39; best_sales, good_board, trade_routes, market and cargo unmoved.
 -- budget: no table, no cron job, no index, no autovacuum or fillfactor setting; six world_config rows; two nullable columns.
--- LOCKS: ALTER TABLE public.port_goods ADD COLUMN x2, nullable with no default (no rewrite; ACCESS EXCLUSIVE for an instant; lock_timeout
---   5 s). CREATE FUNCTION x5, CREATE OR REPLACE x6 by hunks. TIME: under a few seconds. BUDGET: statement_timeout 60 s; fails above 45 s.
+-- LOCKS: ALTER TABLE public.port_goods ADD COLUMN x2, nullable with no default (no rewrite; ACCESS EXCLUSIVE from there to the commit:
+--   0.3 s measured on PGlite for the whole file; lock_timeout 5 s). CREATE FUNCTION x6, CREATE OR REPLACE x7 by hunks. TIME: under a few seconds. BUDGET: statement_timeout 60 s; fails above 45 s.
 -- ALTERS LIVE PLAY only once lit: a 30-minute after-check (scripts/ops/harness/price-fall/after.sql).
 -- ROLLBACK: price_fall_enabled false (the next quote pays the list again; the counts stay and are read by nobody).
 -- VERSION: 0590 (prod head 0585; 0586 to 0589 are other open slices. Renumber to the prod head + 1 at deploy time).
@@ -76,12 +93,13 @@
 do $m$
 declare
   c_hunked constant text[] := array['world.quote_priced(uuid,uuid,numeric,text,numeric,uuid,numeric,numeric,numeric,numeric)',
-                                    'world.price(uuid,uuid)', 'world.cargo()', 'cmd.do_sell(uuid,jsonb)',
+                                    'world.price(uuid,uuid)', 'world.cargo()', 'world.market(uuid)', 'cmd.do_sell(uuid,jsonb)',
                                     'public.storage_sale_for(uuid,uuid,uuid,numeric)', 'public.client_rpc_entry_points()'];
   c_new    constant text[] := array['public.price_fall_at(numeric,numeric,numeric,numeric,numeric)',
                                     'public.price_fall_terms(numeric,timestamp with time zone,numeric)',
                                     'public.price_fall_now(numeric,timestamp with time zone,numeric)',
                                     'public.price_fall_mark(numeric,timestamp with time zone,numeric,uuid)',
+                                    'public.price_fall_hold(uuid,uuid)',
                                     'world.sale_totals(uuid,jsonb)'];
   c_knobs  constant text[] := array['price_fall_enabled', 'price_fall_half_share', 'price_fall_min_target', 'price_fall_power',
                                     'price_fall_floor', 'price_fall_npc_share'];
@@ -301,6 +319,25 @@ $body$
   $f$;
 
   execute $f$
+create function public.price_fall_hold(p_port uuid, p_good uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $body$
+-- 0590: THE MARKET ROW HELD FOR THIS SALE (cmd.do_sell, public.storage_sale_for; asked BEFORE the sale reads its quote). Lit, the row is
+-- locked as public.premium_hold locks it (FOR NO KEY UPDATE: the lock the sale's own UPDATE takes, a moment earlier), so a second sale
+-- of the good here waits for the first and then reads the count the first wrote: two sales at once are never both paid the price
+-- before either. Dark: nothing.
+begin
+  if public.wc('price_fall_enabled') is not distinct from 'true'::jsonb then
+    perform 1 from public.port_goods pg where pg.port_id = p_port and pg.good_id = p_good for no key update;
+  end if;
+end
+$body$
+  $f$;
+
+  execute $f$
 create function world.sale_totals(p_fleet uuid, p_sales jsonb)
 returns jsonb
 language plpgsql
@@ -315,10 +352,12 @@ as $body$
 --     live true   the city is in her light (public.price_light): `total` is world.quote's, the figure cmd.do_sell pays now.
 --     live false  she has a price her fleets saw there (public.seen_prices, not older than seen_price_keep_days): that price walked
 --                 down the one rule (public.price_fall_at) from nothing sold: an estimate; nothing she has not seen is told.
---     total null  no price is known, the city refuses the good, or the sale is not readable.
+--     total null  no price is known, the city refuses the good, or the sale is not readable (no units, or over 10,000 units of
+--                 the good there in the plan so far: the walk is a step every 10 units, and no hold carries that).
 --   A second sale of the same good at the same city in one plan starts where the first ended.
 -- Identity is the JWT's; a fleet that is not hers answers no rows. Reads; writes nothing; steps no clock.
 declare
+  c_most  constant numeric := 10000;   -- the most units of one good at one city a plan is answered for
   v_me    uuid := public.current_player_id();
   v_now   timestamptz := now();
   v_keep  numeric;
@@ -352,16 +391,16 @@ begin
   v_light := array(select l.port_id from public.price_light(v_me) l);
   for e in select x.v, x.ord from jsonb_array_elements(p_sales) with ordinality x(v, ord) where x.ord <= 24 order by x.ord loop
     v_port := null; v_good := null; v_tgt := null; v_all := null; v_live := false;
-    v_units := case when jsonb_typeof(e.v -> 'units') = 'number' then least((e.v ->> 'units')::numeric, 1000000) end;
+    v_units := case when jsonb_typeof(e.v -> 'units') = 'number' then (e.v ->> 'units')::numeric end;
     select p.id, g.id, pg.stock_target into v_port, v_good, v_tgt
       from public.ports p
       join public.goods g on g.code = e.v ->> 'good'
       join public.port_goods pg on pg.port_id = p.id and pg.good_id = g.id
      where p.code = e.v ->> 'port' and p.kind = 'HARBOUR' and not public.culture_refuses(p.culture, g.culture_mask);
-    if v_port is not null and v_units > 0 then
-      v_key  := v_port::text || ':' || v_good::text;
-      v_u0   := coalesce((v_cum -> v_key ->> 'u')::numeric, 0);
-      v_t0   := coalesce((v_cum -> v_key ->> 't')::numeric, 0);
+    v_key := v_port::text || ':' || v_good::text;
+    v_u0  := coalesce((v_cum -> v_key ->> 'u')::numeric, 0);
+    v_t0  := coalesce((v_cum -> v_key ->> 't')::numeric, 0);
+    if v_port is not null and v_units > 0 and v_u0 + v_units <= c_most then
       v_live := v_port = any (v_light);
       if v_live then
         select q.total into v_all from world.quote(v_port, v_good, v_u0 + v_units, 'sell', null, p_fleet) q;
@@ -475,7 +514,21 @@ $h$             (world.price_sides(
 $h$             (world.price_sides(
                 public.price_fall_now(pg.week_sold, pg.week_sold_from, pg.stock_target) *   -- 0590: world.price's bid: for the next unit, after the week's sales (only .bid is read here)
                 coalesce(pg.list_mid, $h$),
+  ('world.market(uuid)', 1,
+$h$        || coalesce(case when g.premium_port_id is not null then public.premium_face(g.id) end, '{}'::jsonb)
+$h$,
+$h$        || coalesce(case when g.premium_port_id is not null then public.premium_face(g.id) end, '{}'::jsonb)
+        -- 0590: a good the city pays less for after this week's sales carries the share of its list it pays for the next unit (absent dark, and at 1)
+        || coalesce((select jsonb_build_object('fall', x.f)
+                       from (select public.price_fall_now(pg.week_sold, pg.week_sold_from, pg.stock_target) as f) x where x.f < 1), '{}'::jsonb)
+$h$),
   ('cmd.do_sell(uuid,jsonb)', 1,
+$h$  perform public.premium_hold(f.port_id, g.id);   -- 0517 (dark: nothing): one sale at a time of a city's premium good, so two never share its last units
+$h$,
+$h$  perform public.premium_hold(f.port_id, g.id);   -- 0517 (dark: nothing): one sale at a time of a city's premium good, so two never share its last units
+  perform public.price_fall_hold(f.port_id, g.id);   -- 0590 (dark: nothing): one sale at a time of a good in a city, so two at once are never both paid the price before either
+$h$),
+  ('cmd.do_sell(uuid,jsonb)', 2,
 $h$  update public.port_goods set stock = q.end_stock, updated_at = now(),
 $h$,
 $h$  update public.port_goods set stock = q.end_stock, updated_at = now(),
@@ -483,6 +536,14 @@ $h$  update public.port_goods set stock = q.end_stock, updated_at = now(),
          (week_sold, week_sold_from) = (select m.sold, m.sold_from from public.price_fall_mark(week_sold, week_sold_from, q.units, f.player_id) m),
 $h$),
   ('public.storage_sale_for(uuid,uuid,uuid,numeric)', 1,
+$h$  select * into q from world.quote(p_port, g.id, v_qty, 'sell', null, null);
+  if coalesce(q.units, 0) <= 0 then
+$h$,
+$h$  perform public.price_fall_hold(p_port, g.id);   -- 0590 (dark: nothing): one sale at a time of a good in a city, as cmd.do_sell holds it
+  select * into q from world.quote(p_port, g.id, v_qty, 'sell', null, null);
+  if coalesce(q.units, 0) <= 0 then
+$h$),
+  ('public.storage_sale_for(uuid,uuid,uuid,numeric)', 2,
 $h$  update public.port_goods set stock = q.end_stock, updated_at = now(),
 $h$,
 $h$  update public.port_goods set stock = q.end_stock, updated_at = now(),
@@ -545,6 +606,13 @@ $h$      ('world',       'port_prices',         'uuid'),
      or public.wc('price_fall_enabled') <> 'false'::jsonb then
     raise exception '0590 self-assert FAIL: a world_config row this file does not name moved, or the switch is not dark';
   end if;
+  -- THE ROW IS HELD BEFORE THE QUOTE in both sales (two sales at once are never both paid the price before either)
+  if exists (select 1 from unnest(array['cmd.do_sell(uuid,jsonb)', 'public.storage_sale_for(uuid,uuid,uuid,numeric)']) f
+              cross join lateral (select pg_get_functiondef(f::regprocedure) as def) d
+              where position('perform public.price_fall_hold(' in d.def) = 0
+                 or position('perform public.price_fall_hold(' in d.def) > position('from world.quote(' in d.def)) then
+    raise exception '0590 self-assert FAIL: a sale reads its quote before it holds the market row';
+  end if;
   -- THE RULE ITSELF (no row read): full at the first step, half at `half`, never rising, never under the floor, 1 with no half
   if public.price_fall_at(0, 10, 150, 2, 0.1) <> 1 or public.price_fall_at(9.99, 10, 150, 2, 0.1) <> 1
      or public.price_fall_at(150, 10, 150, 2, 0.1) <> 0.5 or public.price_fall_at(159, 10, 150, 2, 0.1) <> 0.5
@@ -572,7 +640,8 @@ $h$      ('world',       'port_prices',         'uuid'),
        or (select t.f_half from public.price_fall_terms(50, v_week, 1000) t) is not null
        or public.price_fall_now(50, v_week, 1000) <> 1
        or (select m.sold from public.price_fall_mark(null, null, 50, null) m) is not null
-       or world.sale_totals(null, '[]'::jsonb) <> '{"on": false}'::jsonb then
+       or world.sale_totals(null, '[]'::jsonb) <> '{"on": false}'::jsonb
+ then
       raise exception '0590 self-assert FAIL: dark, a Lisbon price or a 200-unit quote moved, or the fall has terms, a share, a count or a read';
     end if;
     update public.port_goods set week_sold = 5000, week_sold_from = v_week where port_id = v_lis and good_id = v_good;
@@ -645,7 +714,7 @@ $h$      ('world',       'port_prices',         'uuid'),
   if clock_timestamp() - v_t0 > interval '45 seconds' then
     raise exception '0590 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0590 self-assert ok: A CITY PAYS LESS THE MORE IT IS SOLD (dark: price_fall_enabled false). 11 hunks in 6 bodies once and reversing; five functions, six knobs, two columns new; no other function, grant or knob moved. The rule: full at the first step, half at its half, never rising, floored. Probe (rolled back): dark every Lisbon price and a 200-unit quote unmoved, with or without a count; %; a count from last week is nothing sold. % ms.',
+  raise notice '0590 self-assert ok: A CITY PAYS LESS THE MORE IT IS SOLD (dark: price_fall_enabled false). 14 hunks in 7 bodies once and reversing; six functions, six knobs, two columns new; no other function, grant or knob moved. The rule: full at the first step, half at its half, never rising, floored. Probe (rolled back): dark every Lisbon price and a 200-unit quote unmoved, with or without a count; %; a count from last week is nothing sold. % ms.',
     v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0590;
   drop table pre_0590;

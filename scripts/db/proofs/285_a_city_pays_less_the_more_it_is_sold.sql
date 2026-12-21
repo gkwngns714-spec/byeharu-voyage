@@ -1,5 +1,5 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- PROOF 280 - A CITY PAYS LESS THE MORE IT IS SOLD  (migration 0590; the owner's launch decision 1, "Prices")
+-- PROOF 285 - A CITY PAYS LESS THE MORE IT IS SOLD  (migration 0590; the owner's launch decision 1, "Prices")
 --
 --   The audit's hop, played through the game's own doors: a company sells cardamom at Setubal, hold after hold (72 units), with the
 --   week's fall lit. The audit's figures are kept as ratios: the hold was bought for 19,788 and sold for 100,211, so the hop pays while
@@ -13,6 +13,9 @@
 -- @pass PF_HOP     the audit's hop stops paying after a few full holds: the first hold that fetches under 19.75 % of its list is the 4th to the 6th
 -- @pass PF_ALL     another company's sale lowers the price for everyone; a merchant is paid the same fallen price and its sale is not counted
 -- @pass PF_WEEK    the count of a week that is over is nothing sold: the hold fetches the first hold's figure again, and the next sale counts from 0
+-- @pass PF_TOLD    the market read (world.market) carries `fall`, the rule's share for the next unit, on the row the city pays less for and on no other; dark, and before anything is sold, no row carries it
+-- @pass PF_HELD    lit, a sale holds the market row before it reads its quote (the row is locked by this transaction; both sales' bodies ask the hold before world.quote); dark nothing is held
+-- @pass PF_MOST    the plan's read answers no sale over 10,000 units of a good at a city, alone or added up, and is quick when asked for 24 sales of a million
 -- @pass PF_SEEN    a city out of her light is planned from the price her fleet saw, walked down the same rule; a city she knows nothing of says no figure
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -43,6 +46,7 @@ declare
   v_s     jsonb;
   v_h     jsonb;
   v_tot   numeric[] := '{}';
+  v_told  text := '';
   v_stop  int;
   v_half  numeric;
   v_tgt   numeric;
@@ -55,11 +59,11 @@ declare
   k       record;
 begin
   if v_set is null or v_good is null then
-    raise exception 'PROOF 280 FAIL: Setubal or cardamom is not in this world';
+    raise exception 'PROOF 285 FAIL: Setubal or cardamom is not in this world';
   end if;
-  v_a := public.new_house(c_a, 'Casa da Queda 280', 'PRT');
-  v_b := public.new_house(c_b, 'Casa Segunda 280', 'PRT');
-  v_n := public.new_house(c_n, 'Casa Mercante 280', 'PRT');
+  v_a := public.new_house(c_a, 'Casa da Queda 285', 'PRT');
+  v_b := public.new_house(c_b, 'Casa Segunda 285', 'PRT');
+  v_n := public.new_house(c_n, 'Casa Mercante 285', 'PRT');
   select f.id into v_fa from public.fleets f where f.player_id = v_a order by f.id limit 1;
   select f.id into v_fb from public.fleets f where f.player_id = v_b order by f.id limit 1;
   select f.id into v_fn from public.fleets f where f.player_id = v_n order by f.id limit 1;
@@ -80,6 +84,9 @@ begin
   if (v_r->>'total')::bigint <> v_q.total or world.sale_totals(v_fa, '[{"port":"SET","good":"cardamom","units":72}]'::jsonb) <> '{"on": false}'::jsonb
      or exists (select 1 from public.port_goods pg where pg.week_sold is not null or pg.week_sold_from is not null) then
     raise exception 'PF_DARK: dark, the sale paid % against %, something was counted, or the read answered', v_r->>'total', v_q.total;
+  end if;
+  if exists (select 1 from jsonb_array_elements(world.market(v_set) -> 'goods') r where r.value ? 'fall') then
+    raise exception 'PF_TOLD: dark, the market read carries a fall';
   end if;
   raise notice 'PASS: PF_DARK — dark, 72 cardamom at Setubal fetch % (the quote), nothing is counted, the read is off', v_q.total;
   -- the row as it was, so every figure below starts from the same market
@@ -110,6 +117,19 @@ begin
     select * into v_q from world.quote(v_set, v_good, c_hold, 'sell', null, v_fa);
     v_s := world.sale_totals(v_fa, '[{"port":"SET","good":"cardamom","units":72}]'::jsonb);
     v_h := world.fleet_hold(v_fa);
+    -- PF_TOLD: with the hold aboard the quay shows her cardamom: its row carries the share of the list paid for the next unit (the
+    -- listed sell price over the list's), and no other row carries one; before the first sale no row does
+    if v_i in (1, 3) then
+      select string_agg(r.value ->> 'code' || ' ' || (r.value ->> 'fall'), ', ') into v_farc
+        from jsonb_array_elements(world.market(v_set) -> 'goods') r where r.value ? 'fall';
+      if (v_i = 1 and v_farc is not null)
+         or (v_i = 3 and (v_farc is distinct from 'cardamom ' || public.price_fall_at(144, 10, v_half, 2, 0.1)::text
+                          or abs((select pr.bid from world.price(v_set, v_good) pr) - v_bid0 * public.price_fall_at(144, 10, v_half, 2, 0.1)) > 0.02
+                          or not exists (select 1 from jsonb_array_elements(world.market(v_set) -> 'goods') r where r.value ->> 'code' = 'cardamom'))) then
+        raise exception 'PF_TOLD: before hold % the market read says % (the rule after 144 units: %)', v_i, v_farc, public.price_fall_at(144, 10, v_half, 2, 0.1);
+      end if;
+      v_told := v_told || format('before hold %s: %s; ', v_i, coalesce(v_farc, 'no row'));
+    end if;
     if (v_s->>'on')::boolean is not true or (v_s #>> '{sales,0,total}')::bigint <> v_q.total or (v_s #>> '{sales,0,live}')::boolean is not true
        or (v_h #>> '{cargo,0,sale}')::bigint <> v_q.total then
       raise exception 'PF_PAID: hold %: the quote says %, the plan %, her hold %', v_i, v_q.total, v_s, v_h #>> '{cargo,0,sale}';
@@ -146,6 +166,7 @@ begin
   if v_tot[1] <= v_tot[4] or v_tot[12] > 0.11 * v_list or v_tot[12] < 0.09 * v_list or v_bid < 0.09 * v_bid0 then
     raise exception 'PF_FALL: the holds did not fall to the floor: %', v_tot;
   end if;
+  raise notice 'PASS: PF_TOLD — the market read of Setubal, dark: no row carries a fall; lit, %its sell price is the list''s times that share', v_told;
   raise notice 'PASS: PF_PAID — twelve holds: world.quote, world.sale_totals and world.fleet_hold said one figure each time and cmd.do_sell paid it to the coin';
   raise notice 'PASS: PF_FALL — a hold of 72 at the list fetches %; hold by hold: % (as shares of the list: %); the listed sell price fell from % to % and never rose',
     v_list, v_tot, (select array_agg(round(x / v_list, 3) order by o) from unnest(v_tot) with ordinality u(x, o)), v_bid0, v_bid;
@@ -186,6 +207,44 @@ begin
     raise exception 'PF_WEEK: with last week''s count the hold fetches % (the first hold: %), listed % (list %), counted %', v_q.total, v_tot[1], v_bid, v_bid0, v_cnt;
   end if;
   raise notice 'PASS: PF_WEEK — 864 units counted for last week: the listed sell price is the list (%) again, the hold fetches % (the first hold''s figure), and the count starts at 72', v_bid, v_q.total;
+
+  -- PF_HELD: two sales at once cannot both read the count before either writes it: the sale holds the row first (one session here,
+  -- so the lock itself is read: the row's xmax is this transaction's after the hold, lit; dark it is left as it was)
+  -- a row nothing in this proof has touched (a sale's own records lock the row it sold to): Setubal's first other good
+  select pg.good_id into v_far from public.port_goods pg where pg.port_id = v_set and pg.good_id <> v_good order by pg.good_id limit 1;
+  select pg.xmax::text into v_farc from public.port_goods pg where pg.port_id = v_set and pg.good_id = v_far;
+  update public.world_config set value = 'false'::jsonb where key = 'price_fall_enabled';
+  perform public.price_fall_hold(v_set, v_far);
+  if (select pg.xmax::text from public.port_goods pg where pg.port_id = v_set and pg.good_id = v_far) is distinct from v_farc then
+    raise exception 'PF_HELD: dark, the hold touched the row (xmax % -> %)', v_farc, (select pg.xmax::text from public.port_goods pg where pg.port_id = v_set and pg.good_id = v_far);
+  end if;
+  update public.world_config set value = 'true'::jsonb where key = 'price_fall_enabled';
+  perform public.price_fall_hold(v_set, v_far);
+  if (select pg.xmax::text from public.port_goods pg where pg.port_id = v_set and pg.good_id = v_far) is distinct from (pg_current_xact_id()::xid)::text
+     or v_farc = (pg_current_xact_id()::xid)::text
+     or exists (select 1 from unnest(array['cmd.do_sell(uuid,jsonb)', 'public.storage_sale_for(uuid,uuid,uuid,numeric)']) f
+                 cross join lateral (select pg_get_functiondef(f::regprocedure) as def) d
+                 where position('perform public.price_fall_hold(' in d.def) = 0
+                    or position('perform public.price_fall_hold(' in d.def) > position('from world.quote(' in d.def))
+     or has_function_privilege('authenticated', 'public.price_fall_hold(uuid,uuid)', 'execute') then
+    raise exception 'PF_HELD: lit, the hold did not lock the row (xmax %, this transaction %), a sale quotes before it holds, or a client may call the hold',
+      (select pg.xmax::text from public.port_goods pg where pg.port_id = v_set and pg.good_id = v_far), pg_current_xact_id();
+  end if;
+  raise notice 'PASS: PF_HELD — lit, the hold locks a market row of Setubal for this transaction (xmax % -> %) and cmd.do_sell and public.storage_sale_for ask it before world.quote; dark it touches nothing',
+    v_farc, (select pg.xmax::text from public.port_goods pg where pg.port_id = v_set and pg.good_id = v_far);
+
+  -- PF_MOST: the plan's read walks a step every 10 units: a sale over 10,000 units is not answered, alone or added up
+  v_s := world.sale_totals(v_fa, '[{"port":"SET","good":"cardamom","units":10000},{"port":"SET","good":"cardamom","units":1},{"port":"SET","good":"cardamom","units":10001},{"port":"SET","good":"cardamom","units":1000000000}]'::jsonb);
+  if v_s #> '{sales,0,total}' = 'null'::jsonb or v_s #> '{sales,1,total}' <> 'null'::jsonb or v_s #> '{sales,2,total}' <> 'null'::jsonb or v_s #> '{sales,3,total}' <> 'null'::jsonb then
+    raise exception 'PF_MOST: 10,000 units are answered and nothing over: %', v_s;
+  end if;
+  v_prev := extract(epoch from clock_timestamp());
+  perform world.sale_totals(v_fa, (select jsonb_agg(jsonb_build_object('port', 'SET', 'good', g.code, 'units', 1000000)) from (select g2.code from public.goods g2 order by g2.code limit 24) g));
+  if extract(epoch from clock_timestamp()) - v_prev > 1 then
+    raise exception 'PF_MOST: 24 sales of a million units took % s', round(extract(epoch from clock_timestamp()) - v_prev, 2);
+  end if;
+  raise notice 'PASS: PF_MOST — 10,000 cardamom at Setubal are answered (%), one more unit, 10,001 at once and a thousand million are not; 24 sales of a million units answer in % ms (12 s before the limit)',
+    v_s #>> '{sales,0,total}', round((extract(epoch from clock_timestamp()) - v_prev) * 1000);
 
   -- PF_SEEN: the fog lit, a harbour out of her light that her fleet saw at 1,000 a unit
   update public.world_config set value = 'true'::jsonb where key in ('chart_fog_enabled', 'seen_prices_enabled');

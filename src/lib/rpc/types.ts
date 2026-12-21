@@ -922,6 +922,9 @@ export interface MarketGood {
    *  normal level, no drift, no season, no glut; `world.usual_mid`). `mid / usual` is how dear or cheap it is here NOW; the client
    *  divides and computes nothing else. Optional for the serve-order reason `rarity` is (a server before 0564 sends none). */
   usual?: number
+  /** 0590 — THE SHARE OF ITS LIST THE CITY PAYS FOR THE NEXT UNIT SOLD NOW, after what was sold there this week (under 1; `sell` already
+   *  carries it). Absent while the city pays its list (and always while `price_fall_enabled` is dark). */
+  fall?: number
   stock: number
   stock_target: number
   /** 0..6 — the six-block stock meter. */
