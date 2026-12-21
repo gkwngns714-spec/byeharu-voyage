@@ -68,12 +68,27 @@ interface HqPlaceState {
 }
 
 /** THE SHEETS THAT ARE A PART OF THE LAUNCH LIST (app/launchList.ts, owner row 410): an ask for a hidden one opens nothing, whether a
- *  press, a board card or a link asked for it (the sheets' equivalent of a hidden route opening HQ). */
-const SHEET_PART: Partial<Record<HqAsk['sheet'], LaunchPart>> = { invest: 'invest', craft: 'crafting', academy: 'academy', requests: 'requests', assign: 'jobs', worker: 'jobs' }
+ *  press, a board card or a link asked for it (the sheets' equivalent of a hidden route opening HQ). A sheet is named with the parts
+ *  its doors stand in, and is shown while one of them is: a door that is drawn always opens, and with every door hidden the sheet's
+ *  address (`/city?sheet=…`, `/city?place=…`) opens HQ itself.
+ *    · place: HQ's plates (the Storage press, `openStorage`, asks for the Production place and is held by the same line);
+ *    · yard:  the Port place, and the goal card's "second ship" press (`levels`);
+ *    · inn:   the Inn place and the yard in it, and the company page's ship list (`hqBooks`). */
+const SHEET_PARTS: Partial<Record<HqAsk['sheet'], readonly LaunchPart[]>> = {
+  place: ['plates'],
+  yard: ['plates', 'levels'],
+  inn: ['plates', 'hqBooks'],
+  invest: ['invest'],
+  craft: ['crafting'],
+  academy: ['academy'],
+  requests: ['requests'],
+  assign: ['jobs'],
+  worker: ['jobs'],
+}
 const sheetShown = (ask: HqAsk): boolean => {
-  if (ask.sheet === 'place' && ask.place === 'hall') return shown('townHall')
-  const part = SHEET_PART[ask.sheet]
-  return part === undefined || shown(part)
+  if (ask.sheet === 'place' && ask.place === 'hall' && !shown('townHall')) return false
+  const parts = SHEET_PARTS[ask.sheet]
+  return parts === undefined || parts.some(shown)
 }
 
 export const useHqPlace = create<HqPlaceState>()((set) => ({

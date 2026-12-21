@@ -10,9 +10,10 @@ import { shown, type LaunchPart } from '../src/app/launchList'
 //   1. LANGUAGE. A Korean browser was given Korean (src/lib/i18n/locale.ts read `navigator.language` at its own word) with the switch hidden and the
 //      Korean dictionary not whole: half Korean, half English, no way back. While `language` is hidden the game is English to
 //      everyone, whatever the browser says and whatever choice an older visit remembered.
-//   2. THE PLATES. `/city?place=market` (production, port, inn) opened the place though its plate is hidden (`plates`). While they
-//      are hidden the address opens HQ itself.
-//   3. THE ARRIVAL CARD AND THE REWARD STRIP named Mastery, Exploration (a level's track, the logbook's "Discovered") and Reputation.
+//   2. THE PLATES. `/city?place=market` (production, port, inn) opened the place though its plate is hidden (`plates`), and
+//      `/city?sheet=yard&at=…` and `?sheet=inn&at=…` opened the Port's yard and the Inn as sheets. While every door to them is
+//      hidden the address opens HQ itself (src/app/hqPlace.ts `sheetShown`).
+//   3. THE ARRIVAL CARD, THE REWARD STRIP AND HISTORY (its LEVEL_UP entries: src/features/ledger/ledgerFigures.ts `told`) named Mastery, Exploration (a level's track, the logbook's "Discovered") and Reputation.
 //      Those lines go with `levels` and `logbook`.
 // Each block exists only while its part is hidden (not registered otherwise: no skip, so the CI's no-skips floor holds); the day the
 // part is shown its own specs speak for it.
@@ -27,6 +28,8 @@ const GLASSES = [
 ] as const
 
 const NOT_SERVED = (base: string | undefined) => `nothing served at ${base} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`
+/** A new company's HQ city, by its code. */
+const HOME = 'LIS'
 const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]+/g
 
 /** The Korean on the glass: every run of Hangul in the page's words (and in its labels and titles). */
@@ -71,19 +74,26 @@ for (const glass of GLASSES) {
   hidden('plates')(`a hidden place's address at ${glass.width}×${glass.height}`, () => {
     test.use({ viewport: glass, locale: 'en-US' })
 
-    test('opens HQ itself: no Market, Production, Port or Inn', async ({ page, request, baseURL }, info) => {
+    test('opens HQ itself: no Market, Production, Port or Inn, and no Yard or Inn as a sheet', async ({ page, request, baseURL }, info) => {
       test.setTimeout(600_000)
       test.skip(!(await reachable(request, baseURL ?? '')), NOT_SERVED(baseURL))
-      for (const place of ['market', 'production', 'port', 'inn']) {
-        await page.goto(`city?place=${place}`)
+      // the four places, and the two of them that are also a sheet of a link (src/app/hqPlace.ts `hqHref`): the Port's yard and the Inn,
+      // at her own city (a new company's HQ is Lisbon)
+      // (a sheet is asked only while every door to it is hidden: the goal card's press is the yard's other door, the company page's the Inn's)
+      const sheets = [...(shown('levels') ? [] : [`sheet=yard&at=${HOME}`]), ...(shown('hqBooks') ? [] : [`sheet=inn&at=${HOME}`])]
+      for (const ask of ['place=market', 'place=production', 'place=port', 'place=inn', ...sheets]) {
+        await page.goto(`city?${ask}`)
         await ready(page)
         // HQ stands: its picture and its week
         await expect(page.getByTestId('city-page')).toBeVisible({ timeout: 120_000 })
-        await expect(page.getByTestId('hq-route-row').first(), `${place}: HQ's fleet rows are not drawn`).toBeVisible({ timeout: 120_000 })
-        // the place does not open, now or a moment later (it opened in an effect after HQ's first frame)
+        await expect(page.getByTestId('city-header'), 'HQ is not the city the sheets are asked at: the yard and the Inn were asked nowhere').toContainText('Lisbon')
+        await expect(page.getByTestId('hq-route-row').first(), `${ask}: HQ's fleet rows are not drawn`).toBeVisible({ timeout: 120_000 })
+        // nothing opens, now or a moment later (it opened in an effect after HQ's first frame)
         await page.waitForTimeout(3_000)
-        await expect(page.getByTestId('city-open-panel'), `/city?place=${place} opened the hidden ${place}`).toHaveCount(0)
-        await expect(page.getByTestId('city-face-panel'), `/city?place=${place} opened the hidden ${place}`).toHaveCount(0)
+        await expect(page.locator('[data-testid^="hq-sheet-"]'), `/city?${ask} opened a hidden sheet`).toHaveCount(0)
+        await expect(page.getByTestId('city-open-panel'), `/city?${ask} opened a hidden place`).toHaveCount(0)
+        await expect(page.getByTestId('city-face-panel'), `/city?${ask} opened a hidden place`).toHaveCount(0)
+        await expect(page.locator('[data-testid="port-yard"], [data-testid="inn-crew-face"]'), `/city?${ask} drew the yard or the Inn`).toHaveCount(0)
         await expect(page.locator('[data-testid^="city-building-"]'), 'a plate is drawn').toHaveCount(0)
       }
       await page.screenshot({ path: info.outputPath(`place-address-hq-${glass.width}.png`) })
@@ -93,7 +103,7 @@ for (const glass of GLASSES) {
   hidden('levels', 'logbook')(`an arrival at ${glass.width}×${glass.height}`, () => {
     test.use({ viewport: glass, locale: 'en-US' })
 
-    test('the card and the top bar name no Mastery, Exploration, Reputation or level', async ({ page, request, baseURL }, info) => {
+    test('the card, the top bar and History name no Mastery, Exploration, Reputation or level', async ({ page, request, baseURL }, info) => {
       test.setTimeout(LANDING_TEST_TIMEOUT_MS)
       test.skip(!(await reachable(request, baseURL ?? '')), NOT_SERVED(baseURL))
       await page.goto('command')
@@ -130,6 +140,14 @@ for (const glass of GLASSES) {
       // a level the card held had its strip over the top bar once the card closed
       await page.waitForTimeout(6_000)
       expect(await page.evaluate(() => (window as unknown as { __strip: string[] }).__strip), 'a level or a mastery stood over the top bar').toEqual([])
+      // HISTORY lists the ledger's entries, the level's own among them (LEVEL_UP, "Exploration level 2 · +20 Reputation")
+      await page.goto('ledger')
+      await ready(page)
+      const history = page.getByTestId('ledger')
+      await expect(history.getByTestId('ledger-row').first(), 'History lists no entry: this reads nothing').toBeVisible({ timeout: 120_000 })
+      const listed = (await history.innerText()).replace(/\s+/g, ' ')
+      console.log(`History at ${glass.width}: ${JSON.stringify(listed.slice(0, 600))}`)
+      expect(listed, 'History names a hidden system').not.toMatch(/mastery|exploration|reputation|level|discovered/i)
     })
   })
 }

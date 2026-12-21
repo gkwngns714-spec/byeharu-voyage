@@ -27,7 +27,7 @@ import type { LedgerEvent } from '../../lib/rpc'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
 import { headline, payloadFights, payloadLines } from './headline'
 import { FightLog } from '../../live/FightLog'
-import { FACES, FACE_OF, biggestOf, byDay, kindsOf, moneyOf, onFace, type Face } from './ledgerFigures'
+import { FACES, FACE_OF, biggestOf, byDay, kindsOf, moneyOf, onFace, told, type Face } from './ledgerFigures'
 import { useLocale, useT } from '../../lib/i18n'
 import { useWeek, weekResult, type WeekPeriod } from '../../live/useWeek'
 import { WeekRows, WeekSum } from '../../live/WeekRows'
@@ -88,7 +88,9 @@ export function LedgerScreen() {
 
 function LedgerBody({ title }: { title: string }) {
   const t = useT()
-  const events = useWorld((s) => s.events)
+  // the entries History tells (ledgerFigures.ts `told`: a hidden part's own entries are not among them)
+  const served = useWorld((s) => s.events)
+  const events = useMemo(() => told(served), [served])
   const portByCode = useWorld((s) => s.portByCode)
   const nationByCode = useWorld((s) => s.nationByCode)
   const [face, setFace] = useState<Face>('all')
