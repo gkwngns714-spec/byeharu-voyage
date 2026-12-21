@@ -924,7 +924,8 @@ test('world.contracts() posts requests for goods a port does not sell, and cmd.f
     expect(r.premium_ducats).toBeGreaterThan(0)
     expect(r.mid_at_post).toBeGreaterThan(0)
     // 0311: the budget left pays for what is served, and the price each is the quay's sale price plus the bonus
-    expect(r.qty).toBe(Math.floor(r.premium_ducats / r.premium_per_unit))
+    // (counted in hundredths: the server divides exactly, and 2-decimal coin divided as floats can read 29.999... for 30: main's red of 2026-12-21)
+    expect(r.qty).toBe(Math.floor((r.premium_ducats * 100) / Math.round(r.premium_per_unit * 100)))
     expect(isNum(r.sale_price) && r.sale_price > 0).toBe(true)
     expect(Math.abs(r.price_each - (r.sale_price + r.premium_per_unit))).toBeLessThanOrEqual(0.011)
     expect(r.expires_day).toBeGreaterThan(r.posted_day)
