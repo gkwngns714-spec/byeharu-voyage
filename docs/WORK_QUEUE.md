@@ -3,7 +3,9 @@
 ## NOW 2026-12-21 21:00 KST (resumed on the home PC; the lead deploys, one at a time)
 - **#1026 safety is migration 0586** (renumbered, head d345c0d0): prod "before" read matches; CI running; deploys first.
 - **#1027 squares becomes 0587** (proof 281): in review. Reds were two header lines (supersede, news) and one CI browser install. Being checked: a square paid for whose harbours a hidden title level still refuses.
-- **0588 quest 8** (branch build-quest8), **0589 alerts** (build-alerts), **0590 prices** (build-prices): building.
+- **0588 quest 8: PR #1028, BUILT, reviewed, not deployed.** Second fleet is step 8, Week's end step 9 as "Results in 6d 13h"; progress is not stored and the chain pays nothing, so nobody goes back. Prod pre-check read 12-21: matches (old_rows 1, hunk1_old 1). Checks: `scripts/ops/harness/quest-8/prod-check-0588.sql`, `prod-progress-0588.sql` (the second must read the same before and after).
+- **0589 alerts: PR #1029, BUILT, reviewed, not deployed.** `public.health_ping()` + `.github/workflows/health-alert.yml` every 15 min. Before the push read disposable-chain's receipt for "failed runs probed". After: `scripts/ops/harness/health-ping/prod-check-0589.sql`, then dispatch twice plain (green) and once with force_fail (red + email). Prod job failures are rare (3 quarter-hours in the last 39,079 runs), so it will be quiet.
+- **0590 prices** (build-prices): building.
 - **Fresh start:** scripts ready, nothing run. THE BACKUP STAYS OUT OF THIS REPO (it is public): it goes to `~/bv-backups/fresh-start/` on the home PC. **The five "test" companies are NOT like the 14 of 0558: each has a real account. HELD until the owner says so.** The owner's own reset is not held.
 - Daily checks 12-21 done: beat 109 ms, 0 errors, 1,300 MB (warning 1,200, ceiling 1,500); no-land audit 0 crossings. `port_goods` dead rows are by design.
 
