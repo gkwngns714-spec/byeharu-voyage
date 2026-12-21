@@ -57,7 +57,7 @@ export function TradeBoardRow({ r, side, pinned, sale, bidAt, open, onPress, bas
             <span className="whitespace-nowrap">
               {t(buys ? 'desk.buy' : 'desk.sell')} {buys ? <b className="tabular-nums text-ink">{formatPriceFigure(r.buy as number)}</b> : <SellPrice sell={sell} />}
             </span>{' '}
-            <UsualPct share={usualShare(r.row)} side={side} />
+            <UsualPct share={usualShare(r.row, side)} side={side} />
             {r.units > 0 && <span className="tabular-nums"> · {t('desk.aboardN', { n: formatInt(r.units) })}</span>}
             {pinned && (
               <span className="text-accent" data-testid="trade-good-pinned">

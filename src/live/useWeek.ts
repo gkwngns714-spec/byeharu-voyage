@@ -1,5 +1,5 @@
 import { formatRealShort, instantMs } from '../lib/format'
-import { worldPortPrices, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PortPrices, type WeekPlan, type WeekPrices } from '../lib/rpc'
+import { worldPortPrices, worldSaleTotals, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PortPrices, type SaleAsk, type SaleTotal, type WeekPlan, type WeekPrices } from '../lib/rpc'
 import { SESSION_MS } from '../store/resourceCache'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
@@ -68,6 +68,15 @@ export function useWeekNewsAt(port: string | null): readonly NewsItem[] {
 export function usePortPrices(portId: string | null): PortPrices | null {
   const { view } = useServedRead<PortPrices>(portId, () => worldPortPrices(portId ?? ''), { name: 'worldPortPrices' })
   return portId ? (view ?? null) : null
+}
+
+/** WHAT HER PLANNED SALES PAY (world.sale_totals, 0589: the server's one rule; a city pays less for a good the more of it was sold there
+ *  this week). One row an asked sale, in the asked order; null until it answers, with no sale planned, or dark (the tray then adds up
+ *  the listed prices, as before). Asked again when her plan's sales change, never on a timer. */
+export function useSaleTotals(fleetId: string, sales: readonly SaleAsk[]): readonly SaleTotal[] | null {
+  const question = sales.length > 0 ? JSON.stringify(sales) : null
+  const { view } = useServedRead(question === null ? null : fleetId, () => worldSaleTotals(fleetId, sales), { name: 'worldSaleTotals', question })
+  return question !== null && view && view.on ? view.sales : null
 }
 
 /** The two periods her week is told in: the one running and the one before it. */
