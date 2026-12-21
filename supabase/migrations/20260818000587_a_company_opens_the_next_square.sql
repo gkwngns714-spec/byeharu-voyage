@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- news: A company can open the next map square for coins.
--- 0586 - A COMPANY OPENS THE NEXT SQUARE  (per company; one table, one knob, one door, two reads; the world's squares are not moved)
+-- news: one row, public.news_update('0587', ...): "A company can open the next map square for coins."
+-- 0587 - A COMPANY OPENS THE NEXT SQUARE  (per company; one table, one knob, one door, two reads; the world's squares are not moved)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE OWNER, 2026-12-21 (the day before launch, "do all the recommendations"; decision 2): after the second ship there is nothing to
 --   buy, and a closed map square says nothing and takes no press. The approved fix is the remaster plan's slice R3
@@ -21,26 +21,43 @@
 --                                   company opens costs the Nth figure; past the end, the last figure. Decided by default: a new company
 --                                   has 40,000 and a second fleet costs 25,000, so the first square is a few days' trading after it.
 --   public.square_price_for(player) the next price for her, by the ladder.
+--   public.company_seas_shut(player)   the seas shut to a company now: a sea shut to every fleet of hers by the door's own answer a sea
+--                                   (public.sea_closed, 0510: her level and that fleet's hull). Nothing is compared here.
+--   public.square_barred(player, id)   A SQUARE SHE COULD NOT USE: it holds harbours and every one lies in a sea shut to her
+--                                   (public.harbour_zone, the door's zone of a harbour, against public.company_seas_shut). WHY: with the
+--                                   squares lit the seas still ask a level (public.sea_gate after the squares: "Macaronesia and the Canary
+--                                   Current closed. Title 1 / 2", read on the local world with map_squares_on alone lit), and levels are
+--                                   hidden at launch: a new company would pay 50,000 for the Canaries' square and be refused at each of
+--                                   its three harbours. The level rule itself is NOT changed here (no zone, knob or switch is moved).
 --   public.square_open_refusal(player, id)   THE ONE JUDGEMENT of an opening, null when she may: E_NOT_IN_USE (the squares dark),
 --                                   E_NO_HOUSE, E_NO_SUCH_SQUARE, E_SQUARE_OPEN (open to her already), E_SQUARE_FAR (it does not touch her
---                                   map), E_INSUFFICIENT_FUNDS (have / need). The door and the offer both ask it.
---   public.square_reach(player, id) how many of the square's harbours a ship of hers could sail to at once: a stored course from one of
---                                   the three nearest harbours open to her (by sailed miles) that touches no other shut square. It is
---                                   told on the offer, never a refusal: a square with no way in is a step to the next one.
+--                                   map), E_SQUARE_NO_PORT (public.square_barred: "No port in <name> is open to your company yet.";
+--                                   asked BEFORE the purse, so she does not save up for a square she cannot use), E_INSUFFICIENT_FUNDS
+--                                   (have / need). The door and the offer both ask it. A square with NO harbour is sold: a step outward.
+--   public.square_reach(player, id) how many of the square's harbours a ship of hers could sail to at once: a harbour in a sea not shut
+--                                   to her, with a stored course from one of the three nearest harbours open to her (by sailed miles)
+--                                   that touches no other shut square and no sea shut to her (public.sea_leg_asks, as the boards read a
+--                                   leg). It is told on the offer, never a refusal: a square with no way in YET is a step to the next.
 --   cmd.open_square(square)         THE DOOR (authenticated). Her company row first (two presses cannot buy one price twice), the
 --                                   judgement, one event SQUARE_OPENED, the price paid to her home city's purse (public.pay_city, ledger
 --                                   kind SQUARE: coin moved, none made or removed), one row. All or nothing. Answers her chart as it stands.
 --   world.my_squares()              THE READ (authenticated): the chart as the caller's company sees it, in the shape world.snapshot serves
 --                                   the world's ({size, squares: [{id, name, lat, lon, open}]}), with `price` (her next) and, on each shut
---                                   square that touches her map, `for_sale` and `harbours`. Dark: null. No company: the world's squares.
+--                                   square that touches her map and is not barred to her, `for_sale` and `harbours`. Dark: null. No
+--                                   company: the world's squares.
 --   world.square_offer(square)      THE READ BEFORE THE PRESS (authenticated): {on, square, name, open, price, harbours, reach, refusal}.
 -- THE HUNKS (each once in its live body, each reversing): every place that judged a COMPANY by the world's test now asks hers.
 --   public.square_refusal           THE ONE REFUSAL (the door public.sea_gate, a trade, a storage sale, an HQ, a change of country and the
 --                                   route tags all ask it): square_shut_for(p_player, ...).
 --   voyage.reach_passage            a harbour in a square she opened is reached (Trade, the boards, jobs).
 --   public.sea_routes               hands the company to public.leg_squares.
---   public.leg_squares              RE-MADE with the company (uuid, uuid, uuid; the two-argument one is dropped: one caller): the
---                                   short cut "a harbour of the leg is shut, do not walk the course" is taken for her shut squares.
+--   public.leg_squares              SUPERSEDES 0573's public.leg_squares(uuid, uuid): the same name is created again WITH THE COMPANY
+--                                   (uuid, uuid, uuid) and the two-argument one is DROPPED in this file (it had one caller,
+--                                   public.sea_routes, cut here in the same transaction). Why: its short cut "a harbour of the leg is
+--                                   shut, do not walk the course" must be taken for HER shut squares, and it was not told whose leg it
+--                                   was. The body is 0573's with public.square_shut -> public.square_shut_for(p_player, ...). For a
+--                                   company that opened nothing, a merchant or nobody the answer is 0573's (asserted: the route tags to
+--                                   every harbour are read before and after). Nothing else moves with it.
 --   public.company_bring_home, public.company_unstick (4)   a company is OUTSIDE by her own squares: a fleet in a square she opened is
 --                                   not brought home.
 --   public.company_rate_line        SQUARE is a one-time purchase (line `room`, beside HQ and SLOT), never running cost.
@@ -50,27 +67,28 @@
 --   without them, so a company trades there); the week's news (0576: told of harbours in the world's open squares only);
 --   world.snapshot().map_squares (the world's, read by a visitor with no company); any merchant (never asked); the founding
 --   (public.nation_in_europe and the world's squares). No switch is moved: the door works only while map_squares_on is lit.
--- PROD BEFORE (read only): scripts/ops/harness/open-squares/prod-check-0586.sql, listed in the PR.
--- ROWS: one stats_flow_words row (SQUARE, moved), one knob row. At rest none; one company_squares row, one event, one ledger row and (the
+-- PROD BEFORE (read only): scripts/ops/harness/open-squares/prod-check-0587.sql, listed in the PR.
+-- ROWS: one stats_flow_words row (SQUARE, moved), one knob row, one world_news row (this file's update). At rest none; one company_squares row, one event, one ledger row and (the
 --   purses lit) one treasury flow a square opened.
 -- budget: one table, no cron job, no index beside the primary key, no autovacuum or fillfactor setting; nothing on any tick. The door
 --   and the offer are a press each; world.my_squares is read once when the game opens and after an opening (288 squares, a few ms).
 -- retention: none, bounded by one row a square a company of people opens (at most 273 a company: the 288 squares less the 15 open at
 --   the start; each costs coin): public.company_squares
--- LOCKS: CREATE TABLE x1; CREATE FUNCTION x9; DROP FUNCTION x1; CREATE OR REPLACE x7 by hunks; lock_timeout 5 s. TIME: a few seconds
+-- LOCKS: CREATE TABLE x1; CREATE FUNCTION x11; DROP FUNCTION x1; CREATE OR REPLACE x7 by hunks; lock_timeout 5 s. TIME: a few seconds
 --   (the answers are read twice). BUDGET: statement_timeout 90 s; fails above 60 s.
 -- ROLLBACK (forward): QUICK: revoke execute on cmd.open_square from authenticated (nothing more is sold; what is opened stays). FULL: the
---   hunks reversed, public.leg_squares(uuid, uuid) re-created (0573's text), the nine functions, the table, the knob and the word dropped.
+--   hunks reversed, public.leg_squares(uuid, uuid) re-created (0573's text), the eleven functions, the table, the knob and the word dropped.
 -- SELF-ASSERT: each hunk once and reversing; no other function moved; the grants of the cut bodies unmoved; the new bodies for no
 --   client but the three doors (authenticated alone); the writers law zero; no other knob moved, the squares' switch as it was.
 --   THE ANSWERS UNMOVED, the squares lit, for a probe company that opened nothing (read before and after in a rolled-back block): the
 --   route tags to every harbour, her passages, the HQ refusal at every harbour, the refusal of every square, the door to Tenerife and
 --   Cadiz, the move home, the repair. THE PROBE (rolled back; two companies of people and a merchant at Lisbon): a far square, an open
 --   one, no such square and an empty purse are refused and take nothing; the Canaries' square is opened for the first price, paid once;
---   it is open to her and shut to the other company and to the world; her trade, HQ and passages there are no longer refused by it and
+--   a square whose every harbour lies in a sea shut to her is refused E_SQUARE_NO_PORT before the purse is read, takes nothing and is
+--   not marked for sale, and a square with no harbour beside it still is; it is open to her and shut to the other company and to the world; her trade, HQ and passages there are no longer refused by it and
 --   the other's still are; a merchant is never refused; her second square costs the second price; a fleet of hers lying there is not
 --   outside; pressed again it is refused and takes nothing; dark, nothing is sold.
--- VERSION: 0586 (0585 is the head; this file leans on 0122, 0570, 0573 and 0575).
+-- VERSION: 0587 (0586, #1026, is the head; this file leans on 0122, 0570, 0573 and 0575).
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $m$
@@ -80,13 +98,13 @@ declare
                                     'public.company_unstick(uuid)', 'public.company_rate_line(text)', 'public.client_rpc_entry_points()'];
   c_gone   constant text := 'public.leg_squares(uuid,uuid)';
   c_new    constant text[] := array['public.square_shut_for(uuid,text)', 'public.square_touches_open(uuid,text)', 'public.square_price_for(uuid)',
-                                    'public.square_reach(uuid,text)', 'public.square_open_refusal(uuid,text)', 'public.leg_squares(uuid,uuid,uuid)',
+                                    'public.company_seas_shut(uuid)', 'public.square_barred(uuid,text,text[])', 'public.square_reach(uuid,text)', 'public.square_open_refusal(uuid,text)', 'public.leg_squares(uuid,uuid,uuid)',
                                     'world.my_squares()', 'world.square_offer(text)', 'cmd.open_square(text)'];
   c_doors  constant text[] := array['world.my_squares()', 'world.square_offer(text)', 'cmd.open_square(text)'];
   c_knob   constant text := 'square_prices';
   c_ladder constant jsonb := '[50000, 100000, 200000, 400000, 800000]'::jsonb;
-  c_a      constant uuid := '00000000-0586-4000-8000-0000000000a1';
-  c_b      constant uuid := '00000000-0586-4000-8000-0000000000b1';
+  c_a      constant uuid := '00000000-0587-4000-8000-0000000000a1';
+  c_b      constant uuid := '00000000-0587-4000-8000-0000000000b1';
   v_t0         timestamptz := clock_timestamp();
   x            record;
   v_def        text;
@@ -126,8 +144,9 @@ begin
   -- ── 0. GUARD ──
   if exists (select 1 from unnest(c_new) u(q) where to_regprocedure(u.q) is not null) or to_regclass('public.company_squares') is not null
      or exists (select 1 from public.world_config c where c.key = c_knob)
-     or exists (select 1 from public.stats_flow_words w where w.kind = 'SQUARE') then
-    raise exception '0586 refuses: it has been applied once';
+     or exists (select 1 from public.stats_flow_words w where w.kind = 'SQUARE')
+     or exists (select 1 from public.world_news w where w.key = 'update:0587') then
+    raise exception '0587 refuses: it has been applied once';
   end if;
   if exists (select 1 from unnest(c_hunked || array[c_gone, 'public.square_shut(text)', 'public.squares_on()', 'public.harbour_square(uuid)',
                                                     'public.course_squares(jsonb,uuid)', 'public.sea_course(uuid,uuid)', 'voyage.reach_from(uuid)',
@@ -136,19 +155,20 @@ begin
                                                     'cmd.figures(numeric,numeric,text)', 'cmd.refused_envelope(text,text)', 'cmd.assume_identity(uuid)',
                                                     'public.current_player_id()', 'public.client_executable_writers()', 'public.wc(text)',
                                                     'public.sea_gate(uuid,uuid,uuid,jsonb)', 'public.port_square_refusal(uuid,uuid)',
-                                                    'public.hq_open_refusal(uuid,uuid)']) u(q) where to_regprocedure(u.q) is null)
+                                                    'public.hq_open_refusal(uuid,uuid)', 'public.sea_closed(uuid,uuid)', 'public.seas_judged()', 'public.harbour_zone(uuid)',
+                                                    'public.news_update(text,text,text)']) u(q) where to_regprocedure(u.q) is null)
      or to_regclass('public.map_squares') is null or v_lis is null or v_ten is null or v_cad is null or v_good is null then
-    raise exception '0586 refuses: the squares (0570, 0573, 0575), the city purses (0122), a function it cuts, a good, or Lisbon, Tenerife or Cadiz is not in this world';
+    raise exception '0587 refuses: the squares (0570, 0573, 0575), the city purses (0122), the seas'' own answer (0510), the news (0347), a function it cuts, a good, or Lisbon, Tenerife or Cadiz is not in this world';
   end if;
   if (select count(*) from public.map_squares) <> 288 or public.harbour_square(v_lis) <> 'N30W015' or public.harbour_square(v_ten) <> 'N15W030'
      or not (select s.open from public.map_squares s where s.id = 'N30W015') or (select s.open from public.map_squares s where s.id = 'N15W030')
      or not (select s.open from public.map_squares s where s.id = 'N30W030') then
-    raise exception '0586 refuses: the squares are not the 288 of 0570 with Lisbon''s open, the Canaries'' shut and the square north of it open';
+    raise exception '0587 refuses: the squares are not the 288 of 0570 with Lisbon''s open, the Canaries'' shut and the square north of it open';
   end if;
 
   -- ── 1. THE PRE-IMAGES: every other function, the knobs, and the answers of a company that opened nothing ──
-  create temp table pre_0586 (fn text primary key, def text) on commit drop;
-  insert into pre_0586 select f, replace(pg_get_functiondef(f::regprocedure), E'\r', '') from unnest(c_hunked) f;
+  create temp table pre_0587 (fn text primary key, def text) on commit drop;
+  insert into pre_0587 select f, replace(pg_get_functiondef(f::regprocedure), E'\r', '') from unnest(c_hunked) f;
   select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text))
     into v_fn_before
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -164,7 +184,7 @@ begin
     v_acc := '';
     begin
       update public.world_config set value = 'true'::jsonb where key in ('sea_conditions_bite', 'sea_courses_enabled', 'fleet_jobs_enabled', 'quiet_seas_enabled', 'hq_cities_enabled', 'map_squares_on');
-      v_a := public.new_house(c_a, 'Casa Quadrada 0586', 'PRT');
+      v_a := public.new_house(c_a, 'Casa Quadrada 0587', 'PRT');
       select f.id into v_fa from public.fleets f where f.player_id = v_a;
       update public.ships s set crew = c.crew_required from public.ship_classes c where c.id = s.class_id and s.fleet_id = v_fa;
       v_acc := md5(public.sea_routes(v_fa, public.title_level(v_a), public.fleet_wave(v_fa),
@@ -178,14 +198,14 @@ begin
             || md5(coalesce(public.sea_gate(v_a, v_fa, v_ten, public.sea_course(v_lis, v_ten))::text, '-') || coalesce(public.sea_gate(v_a, v_fa, v_cad, public.sea_course(v_lis, v_cad))::text, '-')) || ','
             || md5(public.company_bring_home(v_a)::text) || ','
             || md5(public.company_unstick(v_a)::text);
-      raise exception using errcode = 'ZX586', message = 'ANSWERS_ROLLBACK_0586';
-    exception when sqlstate 'ZX586' then
+      raise exception using errcode = 'ZX587', message = 'ANSWERS_ROLLBACK_0587';
+    exception when sqlstate 'ZX587' then
       null;
     end;
     if v_n = 1 then
       v_ans := v_acc;
       if (length(v_ans) - length(replace(v_ans, ',', ''))) <> 6 then
-        raise exception '0586 self-assert FAIL: the answers before were not read: %', v_ans;
+        raise exception '0587 self-assert FAIL: the answers before were not read: %', v_ans;
       end if;
 
       -- ── 2. THE TABLE, THE KNOB, THE WORD ──
@@ -200,10 +220,10 @@ begin
       alter table public.company_squares enable row level security;
       revoke all on table public.company_squares from public, anon, authenticated;
       comment on table public.company_squares is
-        '0586 (owner 2026-12-21, plan R3): one row a map square a company opened for coin (the price paid, when). Added to the world''s open squares (public.map_squares.open) for her alone; public.square_shut_for is the one test. Written by cmd.open_square alone.';
+        '0587 (owner 2026-12-21, plan R3): one row a map square a company opened for coin (the price paid, when). Added to the world''s open squares (public.map_squares.open) for her alone; public.square_shut_for is the one test. Written by cmd.open_square alone.';
       insert into public.world_config (key, value, description) values
         (c_knob, c_ladder,
-         '0586: THE KNOB (the owner''s). The price ladder of a map square, in coins: the Nth square a company opens (cmd.open_square) costs the Nth figure; past the end, the last figure. public.square_price_for is the one reading. Default [50000, 100000, 200000, 400000, 800000]: a new company has 40,000 and a second fleet costs 25,000, so the first square is a few days'' trading after it. Every figure a whole number above 0.');
+         '0587: THE KNOB (the owner''s). The price ladder of a map square, in coins: the Nth square a company opens (cmd.open_square) costs the Nth figure; past the end, the last figure. public.square_price_for is the one reading. Default [50000, 100000, 200000, 400000, 800000]: a new company has 40,000 and a second fleet costs 25,000, so the first square is a few days'' trading after it. Every figure a whole number above 0.');
       insert into public.stats_flow_words (kind, side, word, ord) select 'SQUARE', 'moved', 'Map squares', coalesce(max(w.ord), 0) + 1 from public.stats_flow_words w;
 
       -- ── 3. THE RULE ──
@@ -213,7 +233,7 @@ returns boolean
 language sql
 stable
 as $body$
-  -- 0586: THE ONE TEST FOR A COMPANY. A square is shut to her while it is shut for the world (public.square_shut, 0570: the squares lit and
+  -- 0587: THE ONE TEST FOR A COMPANY. A square is shut to her while it is shut for the world (public.square_shut, 0570: the squares lit and
   -- its row not open) and she has not opened it (public.company_squares). A merchant, or nobody, holds no row: the world's answer.
   -- Nothing else reads company_squares to judge. Plain SQL, inlined into its callers.
   select public.square_shut(p_id)
@@ -228,7 +248,7 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
-  -- 0586: DOES THIS SQUARE TOUCH HER MAP: a square that shares a SIDE with it (north, south, east or west; the longitude wraps; a corner
+  -- 0587: DOES THIS SQUARE TOUCH HER MAP: a square that shares a SIDE with it (north, south, east or west; the longitude wraps; a corner
   -- is not a side) is open to her (public.square_shut_for).
   select exists (
     select 1
@@ -249,11 +269,51 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
-  -- 0586: THE NEXT SQUARE'S PRICE FOR A COMPANY, by the ladder (world_config square_prices): the figure after the ones she has paid; past
+  -- 0587: THE NEXT SQUARE'S PRICE FOR A COMPANY, by the ladder (world_config square_prices): the figure after the ones she has paid; past
   -- the end, the last figure.
   select (k.ladder ->> least(k.n, jsonb_array_length(k.ladder) - 1))::bigint
     from (select public.wc('square_prices') as ladder,
                  (select count(*)::int from public.company_squares c where c.player_id = p_player) as n) k
+$body$
+      $f$;
+      execute $f$
+create function public.company_seas_shut(p_player uuid)
+returns text[]
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $body$
+  -- 0587: THE SEAS SHUT TO A COMPANY NOW, in requirement order: a sea that is shut to EVERY fleet of hers by the door's own answer a sea
+  -- (public.sea_closed, 0510: her level, that fleet's hull, what she keeps and her two floors); with no fleet, by her level alone. Nothing
+  -- is compared here. None for a merchant or nobody, and none while the seas are not judged (public.seas_judged).
+  with f as materialized (
+    select public.sea_closed(p_player, x.id) as shut
+      from (select fl.id from public.fleets fl where fl.player_id = p_player
+            union all
+            select null::uuid where not exists (select 1 from public.fleets fl where fl.player_id = p_player)) x
+     where public.seas_judged()
+       and exists (select 1 from public.players p where p.id = p_player and not p.is_npc))
+  select coalesce((select array_agg(z.code order by z.ord)
+                     from public.sea_zones z
+                    where exists (select 1 from f)
+                      and not exists (select 1 from f where not (z.code = any (f.shut)))), '{}'::text[])
+$body$
+      $f$;
+      execute $f$
+create function public.square_barred(p_player uuid, p_id text, p_shut text[] default null)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $body$
+  -- 0587: A SQUARE SHE COULD NOT USE: it holds harbours, and every one of them lies in a sea shut to her (a harbour's sea is the door's:
+  -- public.harbour_zone; the seas shut to her: public.company_seas_shut, or p_shut when the caller has read them). A square with no
+  -- harbour is never barred (it is a step outward). public.square_open_refusal refuses by it and world.my_squares does not mark it for sale.
+  select coalesce(bool_and(public.harbour_zone(t.id) = any (k.shut)), false)
+    from (select coalesce(p_shut, public.company_seas_shut(p_player)) as shut offset 0) k
+    join public.ports t on t.kind = 'HARBOUR' and public.harbour_square(t.id) = p_id
 $body$
       $f$;
       execute $f$
@@ -264,13 +324,16 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
-  -- 0586: HOW MANY OF A SQUARE'S HARBOURS A SHIP OF HERS COULD SAIL TO AT ONCE, were it opened: a harbour of the square with a stored course
-  -- (public.sea_course) from one of the three nearest harbours open to her (by sailed miles, voyage.reach_from) that touches no other
-  -- square shut to her (public.course_squares, as the door walks a course). Told on the offer; it refuses nothing.
+  -- 0587: HOW MANY OF A SQUARE'S HARBOURS A SHIP OF HERS COULD SAIL TO AT ONCE, were it opened: a harbour of the square in a sea not shut
+  -- to her (public.company_seas_shut), with a stored course (public.sea_course) from one of the three nearest harbours open to her (by
+  -- sailed miles, voyage.reach_from) that touches no other square shut to her (public.course_squares, as the door walks a course) and no
+  -- sea shut to her (public.sea_leg_asks: the seas of a leg, as the boards read them). Told on the offer; it refuses nothing.
   select count(*)::int
-    from public.ports t
+    from (select public.company_seas_shut(p_player) as shut offset 0) k
+   cross join public.ports t
    where t.kind = 'HARBOUR'
      and public.harbour_square(t.id) = p_id
+     and not coalesce(public.harbour_zone(t.id) = any (k.shut), false)
      and exists (
        select 1
          from (select o.id
@@ -281,6 +344,7 @@ as $body$
                 order by r.nm, o.code
                 limit 3) n
         where public.sea_course(n.id, t.id) is not null
+          and not exists (select 1 from public.sea_leg_asks a where a.from_port = n.id and a.to_port = t.id and a.zones && k.shut)
           and not exists (select 1
                             from unnest(public.course_squares(public.sea_course(n.id, t.id), t.id)) q(s)
                            where q.s <> p_id and public.square_shut_for(p_player, q.s)))
@@ -294,9 +358,11 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
--- 0586: THE ONE JUDGEMENT OF AN OPENING. Null: this company may open this square now. Else the refusal (cmd.refusal), in this order:
+-- 0587: THE ONE JUDGEMENT OF AN OPENING. Null: this company may open this square now. Else the refusal (cmd.refusal), in this order:
 -- the squares are dark (E_NOT_IN_USE); no company of people (E_NO_HOUSE); no such square (E_NO_SUCH_SQUARE); open to her already
--- (E_SQUARE_OPEN); it does not touch her map (E_SQUARE_FAR); her purse is under the price (E_INSUFFICIENT_FUNDS, have / need).
+-- (E_SQUARE_OPEN); it does not touch her map (E_SQUARE_FAR); every harbour in it lies in a sea shut to her (E_SQUARE_NO_PORT,
+-- public.square_barred: she would pay and be refused at each; asked before the purse); her purse is under the price
+-- (E_INSUFFICIENT_FUNDS, have / need).
 -- cmd.open_square refuses by it and world.square_offer tells it. Writes nothing.
 declare
   s       public.map_squares%rowtype;
@@ -321,6 +387,9 @@ begin
   if not public.square_touches_open(p_player, s.id) then
     return cmd.refusal('E_SQUARE_FAR', format('%s does not touch your map. Open a square next to it first.', s.name));
   end if;
+  if public.square_barred(p_player, s.id) then
+    return cmd.refusal('E_SQUARE_NO_PORT', format('No port in %s is open to your company yet.', s.name));
+  end if;
   v_price := public.square_price_for(p_player);
   if v_price is null or v_price <= 0 then
     raise exception 'square_open_refusal: square_prices holds no positive figure for her next square';
@@ -342,7 +411,7 @@ security definer
 set search_path = public, pg_temp
 as $body$
   -- 0573: THE SQUARES THAT JUDGE A LEG BETWEEN TWO HARBOURS, in passage order, each once. When a harbour of the leg lies in a square shut
-  -- to this company (0586: public.square_shut_for; it was the world's test), the two harbours' squares: that settles it and the course is
+  -- to this company (0587: public.square_shut_for; it was the world's test), the two harbours' squares: that settles it and the course is
   -- not walked (a long course costs a board). Else the harbour she leaves, the stored course (public.sea_course, walked as
   -- public.course_squares walks a course) and the harbour she makes for; no stored course: the two harbours.
   select coalesce(array_agg(y.s order by y.o), '{}'::text[])
@@ -364,10 +433,10 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
-  -- 0586: THE CHART IN SQUARES AS THE CALLER'S COMPANY SEES IT, in the shape world.snapshot serves the world's (public.map_squares_served):
+  -- 0587: THE CHART IN SQUARES AS THE CALLER'S COMPANY SEES IT, in the shape world.snapshot serves the world's (public.map_squares_served):
   -- {size, squares: [{id, name, lat, lon, open}]}, north to south, west to east, `open` by public.square_shut_for. For a company of people
-  -- also `price` (her next square's, public.square_price_for) and, on each shut square that touches her map (public.square_touches_open),
-  -- `for_sale` true and `harbours` (how many lie in it). No company: the world's squares, no price. Dark: null. The client keeps no rule.
+  -- also `price` (her next square's, public.square_price_for) and, on each shut square that touches her map (public.square_touches_open)
+  -- and is not barred to her (public.square_barred; the seas shut to her are read once), `for_sale` true and `harbours` (how many lie in it). No company: the world's squares, no price. Dark: null. The client keeps no rule.
   select case when public.squares_on() then
            jsonb_build_object(
              'size', 15,
@@ -376,14 +445,16 @@ as $body$
              'squares',
              (select coalesce(jsonb_agg(
                        jsonb_build_object('id', q.id, 'name', q.name, 'lat', q.lat_min, 'lon', q.lon_min, 'open', q.open)
-                       || case when me.id is not null and not q.open and public.square_touches_open(me.id, q.id)
+                       || case when me.id is not null and not q.open and public.square_touches_open(me.id, q.id) and not public.square_barred(me.id, q.id, me.shut)
                                then jsonb_build_object('for_sale', true, 'harbours',
                                       (select count(*) from public.ports p where p.kind = 'HARBOUR' and public.square_of(p.lat::float8, p.lon::float8) = q.id))
                                else '{}'::jsonb end
                        order by q.lat_min desc, q.lon_min), '[]'::jsonb)
                 from (select s.id, s.name, s.lat_min, s.lon_min, not public.square_shut_for(me.id, s.id) as open from public.map_squares s) q))
          end
-    from (select (select p.id from public.players p where p.id = public.current_player_id() and not p.is_npc and p.retired_at is null) as id) me
+    from (select m.id, case when m.id is not null and public.squares_on() then public.company_seas_shut(m.id) end as shut
+            from (select (select p.id from public.players p where p.id = public.current_player_id() and not p.is_npc and p.retired_at is null) as id offset 0) m
+          offset 0) me
 $body$
       $f$;
       execute $f$
@@ -394,7 +465,7 @@ stable
 security definer
 set search_path = public, pg_temp
 as $body$
--- 0586: WHAT OPENING ONE SQUARE ASKS AND BRINGS, for the caller's company, before the press: {on, square, name, open (to her), price (her
+-- 0587: WHAT OPENING ONE SQUARE ASKS AND BRINGS, for the caller's company, before the press: {on, square, name, open (to her), price (her
 -- next), harbours (in it), reach (public.square_reach: how many of them a ship of hers could sail to at once), refusal (the door's own
 -- judgement, public.square_open_refusal; null when the press would open it)}. Dark: {on: false}. No such square: {on: true, square: null}.
 declare
@@ -425,7 +496,7 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $body$
--- 0586: THE CALLER'S COMPANY OPENS ONE MAP SQUARE FOR COIN (no player id). Her company row first, so two presses cannot buy one price
+-- 0587: THE CALLER'S COMPANY OPENS ONE MAP SQUARE FOR COIN (no player id). Her company row first, so two presses cannot buy one price
 -- twice. public.square_open_refusal judges; then one event SQUARE_OPENED, the price paid to her home city's purse (public.pay_city, kind
 -- SQUARE; a company with no home pays and no purse takes it, as pay_city says), one row of public.company_squares. All or nothing.
 -- Answers {ok, square, name, price, purse, squares: world.my_squares() as it now stands}.
@@ -471,36 +542,36 @@ $body$
         execute format('grant execute on function %s to authenticated', x.q::regprocedure);
       end loop;
       comment on function public.square_shut_for(uuid, text) is
-        '0586: THE ONE TEST FOR A COMPANY: a square is shut to her while it is shut for the world (public.square_shut) and she has not opened it (public.company_squares). Server only.';
+        '0587: THE ONE TEST FOR A COMPANY: a square is shut to her while it is shut for the world (public.square_shut) and she has not opened it (public.company_squares). Server only.';
       comment on function cmd.open_square(text) is
-        '0586: the caller''s company opens one map square for coin (the ladder world_config square_prices; paid to her home city''s purse, kind SQUARE). public.square_open_refusal judges. Authenticated.';
+        '0587: the caller''s company opens one map square for coin (the ladder world_config square_prices; paid to her home city''s purse, kind SQUARE). public.square_open_refusal judges. Authenticated.';
       comment on function world.my_squares() is
-        '0586: the chart in squares as the caller''s company sees it ({size, company, price, squares: [{id, name, lat, lon, open, for_sale?, harbours?}]}); dark null. Authenticated.';
+        '0587: the chart in squares as the caller''s company sees it ({size, company, price, squares: [{id, name, lat, lon, open, for_sale?, harbours?}]}); dark null. Authenticated.';
       comment on function world.square_offer(text) is
-        '0586: what opening one square asks and brings for the caller''s company ({on, square, name, open, price, harbours, reach, refusal}). A reading. Authenticated.';
+        '0587: what opening one square asks and brings for the caller''s company ({on, square, name, open, price, harbours, reach, refusal}). A reading. Authenticated.';
 
       -- ── 5. THE HUNKS ──
-      create temp table hunks_0586 (fn text, ord int, old text, new text) on commit drop;
-      insert into hunks_0586 values
+      create temp table hunks_0587 (fn text, ord int, old text, new text) on commit drop;
+      insert into hunks_0587 values
       ('public.square_refusal(uuid,text[])', 1,
 $h$   where public.square_shut(s.id)
 $h$,
-$h$   where public.square_shut_for(p_player, s.id)   -- 0586: shut to THIS company (a square she opened is open to her)
+$h$   where public.square_shut_for(p_player, s.id)   -- 0587: shut to THIS company (a square she opened is open to her)
 $h$),
       ('voyage.reach_passage(uuid,uuid,uuid,numeric)', 1,
 $h$(a.id = p_from or not public.square_shut(public.square_of(p.lat::float8, p.lon::float8)))$h$,
-$h$(a.id = p_from or not public.square_shut_for(p_player, public.square_of(p.lat::float8, p.lon::float8)))   /* 0586: shut to her */$h$),
+$h$(a.id = p_from or not public.square_shut_for(p_player, public.square_of(p.lat::float8, p.lon::float8)))   /* 0587: shut to her */$h$),
       ('public.sea_routes(uuid,integer,numeric,jsonb)', 1,
 $h$    select d.a, d.b, public.leg_squares(d.a, d.b) as squares
 $h$,
-$h$    select d.a, d.b, public.leg_squares(d.a, d.b, (select f.player_id from public.fleets f where f.id = p_fleet)) as squares   -- 0586: by her squares
+$h$    select d.a, d.b, public.leg_squares(d.a, d.b, (select f.player_id from public.fleets f where f.id = p_fleet)) as squares   -- 0587: by her squares
 $h$),
       ('public.company_bring_home(uuid)', 1,
 $h$     or public.square_shut(public.harbour_square(v_home)) then$h$,
-$h$     or public.square_shut_for(p_player, public.harbour_square(v_home)) then   /* 0586: shut to her */$h$),
+$h$     or public.square_shut_for(p_player, public.harbour_square(v_home)) then   /* 0587: shut to her */$h$),
       ('public.company_unstick(uuid)', 1,
 $h$  v_cut := public.square_shut(public.harbour_square(v_old.id));$h$,
-$h$  v_cut := public.square_shut_for(p_player, public.harbour_square(v_old.id));   -- 0586: outside by HER squares (a square she opened is inside)$h$),
+$h$  v_cut := public.square_shut_for(p_player, public.harbour_square(v_old.id));   -- 0587: outside by HER squares (a square she opened is inside)$h$),
       ('public.company_unstick(uuid)', 2,
 $h$h.slot = 1 and public.square_shut(public.harbour_square(h.port_id)))$h$,
 $h$h.slot = 1 and public.square_shut_for(p_player, public.harbour_square(h.port_id)))$h$),
@@ -517,32 +588,32 @@ $h$('SLOT', 'room', true), ('HQ', 'room', true), ('SQUARE', 'room', true),$h$),
 $h$      ('cmd',         'plan_week',             'uuid, jsonb, bigint'),
 $h$,
 $h$      ('cmd',         'plan_week',             'uuid, jsonb, bigint'),
-      -- 0586: a company opens the next map square for coin; her chart of squares; what one square asks (reads)
+      -- 0587: a company opens the next map square for coin; her chart of squares; what one square asks (reads)
       ('cmd',         'open_square',           'text'),
       ('world',       'my_squares',            ''),
       ('world',       'square_offer',          'text'),
 $h$);
 
-      for x in select distinct h.fn from hunks_0586 h loop
-        v_pre := (select p.def from pre_0586 p where p.fn = x.fn);
+      for x in select distinct h.fn from hunks_0587 h loop
+        v_pre := (select p.def from pre_0587 p where p.fn = x.fn);
         v_def := v_pre;
-        for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0586 h where h.fn = x.fn order by h.ord loop
+        for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0587 h where h.fn = x.fn order by h.ord loop
           if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
-            raise exception '0586 self-assert FAIL: hunk % of % occurs % time(s), not once: the deployed body is not what this file was written against', v_n, x.fn,
+            raise exception '0587 self-assert FAIL: hunk % of % occurs % time(s), not once: the deployed body is not what this file was written against', v_n, x.fn,
               (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old);
           end if;
           v_def := replace(v_def, v_old, v_new);
         end loop;
         execute v_def;
         v_def := replace(pg_get_functiondef(x.fn::regprocedure), E'\r', '');
-        for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0586 h where h.fn = x.fn order by h.ord desc loop
+        for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0587 h where h.fn = x.fn order by h.ord desc loop
           if (length(v_def) - length(replace(v_def, v_new, ''))) / length(v_new) <> 1 then
-            raise exception '0586 self-assert FAIL: hunk % of % is not in the new body once', v_n, x.fn;
+            raise exception '0587 self-assert FAIL: hunk % of % is not in the new body once', v_n, x.fn;
           end if;
           v_def := replace(v_def, v_new, v_old);
         end loop;
         if v_def <> v_pre then
-          raise exception '0586 self-assert FAIL: % does not reverse to its pre-image', x.fn;
+          raise exception '0587 self-assert FAIL: % does not reverse to its pre-image', x.fn;
         end if;
       end loop;
       v_n := 1;
@@ -554,14 +625,14 @@ $h$);
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
          and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_hunked || c_new) u(q)))) <> v_fn_before then
-    raise exception '0586 self-assert FAIL: another function moved';
+    raise exception '0587 self-assert FAIL: another function moved';
   end if;
   if (select md5(string_agg(p.oid::regprocedure::text || ':' || coalesce(p.proacl::text, '') || ':' || p.provolatile::text || p.prosecdef::text || coalesce(p.proconfig::text, '') || ':' || p.proowner::text, ',' order by p.oid::regprocedure::text))
         from pg_proc p where p.oid = any (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)))) <> v_meta then
-    raise exception '0586 self-assert FAIL: the grants, volatility, definer, search path or owner of a cut function moved';
+    raise exception '0587 self-assert FAIL: the grants, volatility, definer, search path or owner of a cut function moved';
   end if;
   if to_regprocedure(c_gone) is not null then
-    raise exception '0586 self-assert FAIL: the two-argument public.leg_squares still stands beside the new one';
+    raise exception '0587 self-assert FAIL: the two-argument public.leg_squares still stands beside the new one';
   end if;
   if exists (select 1 from unnest(c_new) u(q), unnest(array['anon', 'authenticated', 'service_role']) r
               where has_function_privilege(r, u.q::regprocedure, 'execute') and not (r = 'authenticated' and u.q = any (c_doors)))
@@ -570,25 +641,25 @@ $h$);
      or not (select c.relrowsecurity from pg_class c where c.oid = 'public.company_squares'::regclass)
      or (select p.provolatile from pg_proc p where p.oid = 'cmd.open_square(text)'::regprocedure) <> 'v'
      or exists (select 1 from pg_proc p where p.oid = any (array(select u.q::regprocedure::oid from unnest(c_new) u(q))) and p.oid <> 'cmd.open_square(text)'::regprocedure and p.provolatile <> 's') then
-    raise exception '0586 self-assert FAIL: a new body is reachable by a role it is not for, a door is shut to authenticated, the table is open to a client, or a reading is not STABLE';
+    raise exception '0587 self-assert FAIL: a new body is reachable by a role it is not for, a door is shut to authenticated, the table is open to a client, or a reading is not STABLE';
   end if;
   if (select count(*) from public.client_executable_writers()) <> 0
      or (select count(*) from public.client_rpc_entry_points() e
           where e.fn is not null and (e.schema_name, e.function_name) in (('cmd', 'open_square'), ('world', 'my_squares'), ('world', 'square_offer'))) <> 3 then
-    raise exception '0586 self-assert FAIL: a client role can execute a writer that is not a declared entry point, or the three doors are not declared';
+    raise exception '0587 self-assert FAIL: a client role can execute a writer that is not a declared entry point, or the three doors are not declared';
   end if;
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c where c.key <> c_knob) <> v_cfg_before
      or public.wc(c_knob) is distinct from c_ladder
      or (select c.value from public.world_config c where c.key = 'map_squares_on') is distinct from v_switch then
-    raise exception '0586 self-assert FAIL: another knob moved, the ladder is not as written, or the squares'' switch moved';
+    raise exception '0587 self-assert FAIL: another knob moved, the ladder is not as written, or the squares'' switch moved';
   end if;
   if v_acc is distinct from v_ans then
-    raise exception '0586 self-assert FAIL: an answer moved for a company that opened nothing (route tags, passages, HQ, squares, the door, the move home, the repair): % / %', v_ans, v_acc;
+    raise exception '0587 self-assert FAIL: an answer moved for a company that opened nothing (route tags, passages, HQ, squares, the door, the move home, the repair): % / %', v_ans, v_acc;
   end if;
   if (select r.line || ':' || r.one_time::text from public.company_rate_line('SQUARE') r) <> 'room:true'
      or (select r.line || ':' || r.one_time::text from public.company_rate_line('HQ') r) <> 'room:true'
      or (select r.line || ':' || r.one_time::text from public.company_rate_line('SELL') r) <> 'trade:false' then
-    raise exception '0586 self-assert FAIL: SQUARE is not a one-time purchase, or another line moved';
+    raise exception '0587 self-assert FAIL: SQUARE is not a one-time purchase, or another line moved';
   end if;
 
   -- ── 7. THE PROBE (rolled back): two companies of people and a merchant at Lisbon, the squares lit ──
@@ -598,9 +669,9 @@ $h$);
     -- the door says "Title 1 / 2" to her in an open square too). They are put out for the probe alone, so that what is read below is the
     -- squares; the answers above were read with them as they stand.
     update public.sea_zones set title_min = 1, wave_min = 0;
-    v_a := public.new_house(c_a, 'Casa Quadrada 0586', 'PRT');
-    v_b := public.new_house(c_b, 'Casa Vizinha 0586', 'PRT');
-    v_npc := public.new_house(null, 'Mercador 0586', 'PRT', 'LIS', 'Mercante 0586', 'barca', 'Mercante 0586', 1000, true);
+    v_a := public.new_house(c_a, 'Casa Quadrada 0587', 'PRT');
+    v_b := public.new_house(c_b, 'Casa Vizinha 0587', 'PRT');
+    v_npc := public.new_house(null, 'Mercador 0587', 'PRT', 'LIS', 'Mercante 0587', 'barca', 'Mercante 0587', 1000, true);
     select f.id into v_fa from public.fleets f where f.player_id = v_a;
     select f.id into v_fb from public.fleets f where f.player_id = v_b;
     update public.ships s set crew = c.crew_required from public.ship_classes c where c.id = s.class_id and s.fleet_id in (v_fa, v_fb);
@@ -609,7 +680,7 @@ $h$);
     v_far := 'S45E090';                     -- touches nothing open
     perform cmd.assume_identity(c_a);
     if public.current_player_id() is distinct from v_a or v_fa is null or v_fb is null or v_sq <> 'N15W030' then
-      raise exception '0586 self-assert FAIL: the probe companies were not founded at Lisbon';
+      raise exception '0587 self-assert FAIL: the probe companies were not founded at Lisbon';
     end if;
     select array_agg(r.code order by r.code) into v_reach0 from voyage.reach_passage(v_a, v_fa, v_lis) r where r.nm is not null;
     select md5(string_agg(r.code || ':' || coalesce(r.nm::text, '-'), ',' order by r.code)) into v_reach_b from voyage.reach_passage(v_b, v_fb, v_lis) r;
@@ -619,21 +690,45 @@ $h$);
        or public.square_price_for(v_a) <> (c_ladder ->> 0)::bigint
        or not public.square_touches_open(v_a, v_sq) or public.square_touches_open(v_a, v_next) or public.square_touches_open(v_a, v_far)
        or public.port_square_refusal(v_a, v_ten) #>> '{figures,square}' is distinct from v_sq then
-      raise exception '0586 self-assert FAIL: before the press the Canaries'' square is not shut to her, not for sale at the first price, or a far square touches her map';
+      raise exception '0587 self-assert FAIL: before the press the Canaries'' square is not shut to her, not for sale at the first price, or a far square touches her map';
     end if;
     v_r := world.my_squares();
     if jsonb_array_length(v_r -> 'squares') <> 288 or (v_r ->> 'price')::bigint <> (c_ladder ->> 0)::bigint or (v_r ->> 'company')::boolean is not true
        or (select count(*) from jsonb_array_elements(v_r -> 'squares') e where (e ->> 'open')::boolean) <> (select count(*) from public.map_squares s where s.open)
        or not exists (select 1 from jsonb_array_elements(v_r -> 'squares') e where e ->> 'id' = v_sq and (e ->> 'for_sale')::boolean and (e ->> 'harbours')::int >= 1)
        or exists (select 1 from jsonb_array_elements(v_r -> 'squares') e where e ->> 'id' in (v_next, v_far, 'N30W015') and e ? 'for_sale') then
-      raise exception '0586 self-assert FAIL: her chart before the press is not the world''s squares with the Canaries for sale: %', v_r - 'squares';
+      raise exception '0587 self-assert FAIL: her chart before the press is not the world''s squares with the Canaries for sale: %', v_r - 'squares';
     end if;
     v_r := world.square_offer(v_sq);
     if (v_r ->> 'on')::boolean is not true or v_r ->> 'square' <> v_sq or (v_r ->> 'open')::boolean or (v_r ->> 'harbours')::int < 1
        or (v_r ->> 'reach')::int < 1 or (v_r ->> 'reach')::int > (v_r ->> 'harbours')::int or (v_r ->> 'price')::bigint <> (c_ladder ->> 0)::bigint
        or v_r #>> '{refusal,code}' is distinct from 'E_INSUFFICIENT_FUNDS' then
-      raise exception '0586 self-assert FAIL: the offer of the Canaries to a new company (40,000 against 50,000) reads %', v_r;
+      raise exception '0587 self-assert FAIL: the offer of the Canaries to a new company (40,000 against 50,000) reads %', v_r;
     end if;
+
+    -- A SQUARE SHE COULD NOT USE IS NOT SOLD: the Canaries' sea asks its level again for this step alone (the other company: new, at Lisbon,
+    -- a full purse). Refused before the purse is read, nothing taken, not marked for sale; the square with no harbour beside it still is.
+    update public.sea_zones set title_min = 2 where code = public.harbour_zone(v_ten);
+    update public.players set ducats = 999999 where id = v_b;
+    perform cmd.assume_identity(c_b);
+    v_r := world.my_squares();
+    if not (public.harbour_zone(v_ten) = any (public.company_seas_shut(v_b))) or not public.square_barred(v_b, v_sq) or public.square_barred(v_b, 'N15W015')
+       or cardinality(public.company_seas_shut(v_npc)) <> 0 or cardinality(public.company_seas_shut(null)) <> 0 or public.square_barred(v_npc, v_sq)
+       or cmd.open_square(v_sq) ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT'
+       or world.square_offer(v_sq) #>> '{refusal,code}' is distinct from 'E_SQUARE_NO_PORT' or (world.square_offer(v_sq) ->> 'reach')::int <> 0
+       or (select p.ducats from public.players p where p.id = v_b) <> 999999 or exists (select 1 from public.company_squares c where c.player_id = v_b)
+       or exists (select 1 from jsonb_array_elements(v_r -> 'squares') e where e ->> 'id' = v_sq and e ? 'for_sale')
+       or not exists (select 1 from jsonb_array_elements(v_r -> 'squares') e where e ->> 'id' = 'N15W015' and (e ->> 'for_sale')::boolean and (e ->> 'harbours')::int = 0)
+       or world.square_offer('N15W015') -> 'refusal' <> 'null'::jsonb then
+      raise exception '0587 self-assert FAIL: a square whose every harbour lies in a sea shut to her is sold, marked for sale or took coin, or a square with no harbour is not sold: % / %',
+        world.square_offer(v_sq), world.square_offer('N15W015');
+    end if;
+    update public.sea_zones set title_min = 1 where code = public.harbour_zone(v_ten);
+    update public.players set ducats = (select p.ducats from public.players p where p.id = v_a) where id = v_b;
+    if public.square_barred(v_b, v_sq) or public.harbour_zone(v_ten) = any (public.company_seas_shut(v_b)) or not exists (select 1 from jsonb_array_elements(world.my_squares() -> 'squares') e where e ->> 'id' = v_sq and (e ->> 'for_sale')::boolean) then
+      raise exception '0587 self-assert FAIL: with its sea open to her again the Canaries'' square is still barred';
+    end if;
+    perform cmd.assume_identity(c_a);
 
     -- THE REFUSALS, each taking nothing
     select p.ducats into v_purse from public.players p where p.id = v_a;
@@ -646,7 +741,7 @@ $h$);
        or (select p.ducats from public.players p where p.id = v_a) <> v_purse
        or exists (select 1 from public.company_squares c where c.player_id in (v_a, v_b))
        or exists (select 1 from public.events e where e.player_id = v_a and e.kind = 'SQUARE_OPENED') then
-      raise exception '0586 self-assert FAIL: a short purse, a far square, an open square or no such square is not refused by its own word, or took something';
+      raise exception '0587 self-assert FAIL: a short purse, a far square, an open square or no such square is not refused by its own word, or took something';
     end if;
 
     -- THE PRESS: paid once, at the first price
@@ -659,12 +754,12 @@ $h$);
        or (select count(*) from public.ledger l where l.player_id = v_a and l.kind = 'SQUARE' and l.ducats_delta = -(c_ladder ->> 0)::bigint) <> 1
        or (public.city_treasury_on() and not exists (select 1 from public.treasury_flows t where t.player_id = v_a and t.kind = 'SQUARE' and t.ducats = (c_ladder ->> 0)::bigint
                                                                                               and t.port_id = public.home_port_of(v_a))) then
-      raise exception '0586 self-assert FAIL: the press did not open the Canaries for the first price, paid once to her home city: %', v_r - 'squares';
+      raise exception '0587 self-assert FAIL: the press did not open the Canaries for the first price, paid once to her home city: %', v_r - 'squares';
     end if;
     if not (select (e ->> 'open')::boolean from jsonb_array_elements(v_r #> '{squares,squares}') e where e ->> 'id' = v_sq)
        or (v_r #>> '{squares,price}')::bigint <> (c_ladder ->> 1)::bigint
        or not exists (select 1 from jsonb_array_elements(v_r #> '{squares,squares}') e where e ->> 'id' = v_next and (e ->> 'for_sale')::boolean) then
-      raise exception '0586 self-assert FAIL: the chart the press answers does not show the square open, the second price and the next square for sale';
+      raise exception '0587 self-assert FAIL: the chart the press answers does not show the square open, the second price and the next square for sale';
     end if;
 
     -- AFTER: open to her, shut to the other company and to the world; her business there is not refused by it, the other's is; a merchant never
@@ -674,14 +769,14 @@ $h$);
        or public.hq_open_refusal(v_a, v_ten) -> 'figures' ? 'square' or public.hq_open_refusal(v_b, v_ten) #>> '{figures,square}' is distinct from v_sq
        or public.square_price_for(v_a) <> (c_ladder ->> 1)::bigint or public.square_price_for(v_b) <> (c_ladder ->> 0)::bigint
        or not public.square_touches_open(v_a, v_next) or public.square_touches_open(v_b, v_next) then
-      raise exception '0586 self-assert FAIL: after the press the square is not open to her alone, or the next price or the next square is wrong';
+      raise exception '0587 self-assert FAIL: after the press the square is not open to her alone, or the next price or the next square is wrong';
     end if;
     -- her passages: only harbours of that square are new, Tenerife among them; the other company's are as they were
     select array_agg(r.code order by r.code) into v_reach1 from voyage.reach_passage(v_a, v_fa, v_lis) r where r.nm is not null;
     if not (v_reach1 @> v_reach0) or not ('TEN' = any (v_reach1)) or 'TEN' = any (v_reach0)
        or exists (select 1 from unnest(v_reach1) c join public.ports p on p.code = c and p.kind = 'HARBOUR' where not (c = any (v_reach0)) and public.harbour_square(p.id) <> v_sq)
        or (select md5(string_agg(r.code || ':' || coalesce(r.nm::text, '-'), ',' order by r.code)) from voyage.reach_passage(v_b, v_fb, v_lis) r) is distinct from v_reach_b then
-      raise exception '0586 self-assert FAIL: her passages did not gain Tenerife and only harbours of her square, or the other company''s moved (new: %)', (select array_agg(c) from unnest(v_reach1) c where not (c = any (v_reach0)));
+      raise exception '0587 self-assert FAIL: her passages did not gain Tenerife and only harbours of her square, or the other company''s moved (new: %)', (select array_agg(c) from unnest(v_reach1) c where not (c = any (v_reach0)));
     end if;
     -- the route tags and the door: no longer refused by her square (another shut square on the course still is), the other company still is
     v_r := public.sea_routes(v_fa, public.title_level(v_a), public.fleet_wave(v_fa), '[["LIS", "TEN"]]'::jsonb);
@@ -690,7 +785,7 @@ $h$);
        or public.sea_gate(v_a, v_fa, v_ten, public.sea_course(v_lis, v_ten)) #>> '{figures,square}' is not distinct from v_sq
        or public.sea_gate(v_b, v_fb, v_ten, public.sea_course(v_lis, v_ten)) -> 'figures' ->> 'square' is null
        or not (v_sq = any (public.leg_squares(v_lis, v_ten, v_a))) or cardinality(public.leg_squares(v_lis, v_ten, v_b)) <> 2 then
-      raise exception '0586 self-assert FAIL: her route or her door to Tenerife is still refused by the square she opened, or the other company''s is not: %', v_r;
+      raise exception '0587 self-assert FAIL: her route or her door to Tenerife is still refused by the square she opened, or the other company''s is not: %', v_r;
     end if;
     -- a trade at Tenerife: not refused by the square for her
     update public.fleets set port_id = v_ten, lat = null, lon = null, status = 'DOCKED' where id = v_fa;
@@ -701,64 +796,69 @@ $h$);
       v_msg := sqlerrm;
     end;
     if v_msg like 'E_SEA_CLOSED:%' then
-      raise exception '0586 self-assert FAIL: a buy at Tenerife is still refused by the square she opened: %', v_msg;
+      raise exception '0587 self-assert FAIL: a buy at Tenerife is still refused by the square she opened: %', v_msg;
     end if;
     -- a fleet of hers lying there is not outside; the same fleet of a company that did not open it is
     if (public.company_unstick(v_a) ->> 'outside')::boolean is not false then
-      raise exception '0586 self-assert FAIL: a fleet lying in a square she opened makes her company outside';
+      raise exception '0587 self-assert FAIL: a fleet lying in a square she opened makes her company outside';
     end if;
     update public.fleets set port_id = v_ten, lat = null, lon = null, status = 'DOCKED' where id = v_fb;
     v_r := public.company_unstick(v_b);
     if (v_r ->> 'outside')::boolean is not true then
-      raise exception '0586 self-assert FAIL: a fleet of a company that did not open the square does not make her outside: %', v_r;
+      raise exception '0587 self-assert FAIL: a fleet of a company that did not open the square does not make her outside: %', v_r;
     end if;
     -- pressed again: refused, nothing taken; the second square at the second price
     update public.players set ducats = (c_ladder ->> 1)::bigint where id = v_a;
     if cmd.open_square(v_sq) ->> 'error_code' is distinct from 'E_SQUARE_OPEN' or (select p.ducats from public.players p where p.id = v_a) <> (c_ladder ->> 1)::bigint then
-      raise exception '0586 self-assert FAIL: a second press on the same square is not refused, or took coin';
+      raise exception '0587 self-assert FAIL: a second press on the same square is not refused, or took coin';
     end if;
     v_r := cmd.open_square(v_next);
     if (v_r ->> 'ok')::boolean is not true or (v_r ->> 'price')::bigint <> (c_ladder ->> 1)::bigint or (v_r ->> 'purse')::bigint <> 0 or (v_r ->> 'step')::int <> 2
        or (select count(*) from public.company_squares c where c.player_id = v_a) <> 2 or exists (select 1 from public.company_squares c where c.player_id <> v_a) then
-      raise exception '0586 self-assert FAIL: her second square is not opened at the second price: %', v_r - 'squares';
+      raise exception '0587 self-assert FAIL: her second square is not opened at the second price: %', v_r - 'squares';
     end if;
     -- the ladder's end: the last figure repeats
     update public.world_config set value = '[7, 9]'::jsonb where key = c_knob;
     if public.square_price_for(v_a) <> 9 or public.square_price_for(v_b) <> 7 then
-      raise exception '0586 self-assert FAIL: past the ladder''s end the price is not its last figure';
+      raise exception '0587 self-assert FAIL: past the ladder''s end the price is not its last figure';
     end if;
     -- a visitor with no company reads the world's squares and is sold nothing
-    perform cmd.assume_identity('00000000-0586-4000-8000-0000000000ff'::uuid);
+    perform cmd.assume_identity('00000000-0587-4000-8000-0000000000ff'::uuid);
     v_r := world.my_squares();
     if (v_r ->> 'company')::boolean is not false or v_r ->> 'price' is not null
        or (select count(*) from jsonb_array_elements(v_r -> 'squares') e where (e ->> 'open')::boolean) <> (select count(*) from public.map_squares s where s.open)
        or exists (select 1 from jsonb_array_elements(v_r -> 'squares') e where e ? 'for_sale')
        or cmd.open_square(v_far) ->> 'error_code' is distinct from 'E_NO_HOUSE' or world.square_offer(v_sq) #>> '{refusal,code}' is distinct from 'E_NO_HOUSE' then
-      raise exception '0586 self-assert FAIL: a caller with no company does not read the world''s squares, or is sold one';
+      raise exception '0587 self-assert FAIL: a caller with no company does not read the world''s squares, or is sold one';
     end if;
     -- dark: nothing is sold, the chart is null, nothing is shut
     perform cmd.assume_identity(c_b);
     update public.world_config set value = 'false'::jsonb where key = 'map_squares_on';
     if world.my_squares() is not null or (world.square_offer(v_sq) ->> 'on')::boolean is not false
        or cmd.open_square(v_sq) ->> 'error_code' is distinct from 'E_NOT_IN_USE' or public.square_shut_for(v_b, v_sq) then
-      raise exception '0586 self-assert FAIL: dark, a square is sold, served or shut';
+      raise exception '0587 self-assert FAIL: dark, a square is sold, served or shut';
     end if;
-    raise exception using errcode = 'ZX586', message = 'PROBE_ROLLBACK_0586';
-  exception when sqlstate 'ZX586' then
+    raise exception using errcode = 'ZX587', message = 'PROBE_ROLLBACK_0587';
+  exception when sqlstate 'ZX587' then
     v_lived := true;
   end;
-  if not v_lived or exists (select 1 from public.players p where p.company_name in ('Casa Quadrada 0586', 'Casa Vizinha 0586', 'Mercador 0586'))
+  if not v_lived or exists (select 1 from public.players p where p.company_name in ('Casa Quadrada 0587', 'Casa Vizinha 0587', 'Mercador 0587'))
      or exists (select 1 from public.company_squares) or public.current_player_id() is not null
      or public.wc(c_knob) is distinct from c_ladder
      or (select c.value from public.world_config c where c.key = 'map_squares_on') is distinct from v_switch then
-    raise exception '0586 self-assert FAIL: the probe did not run to its end, or left something behind';
+    raise exception '0587 self-assert FAIL: the probe did not run to its end, or left something behind';
   end if;
 
-  if clock_timestamp() - v_t0 > interval '60 seconds' then
-    raise exception '0586 self-assert FAIL: the file took % (budget 60 s)', clock_timestamp() - v_t0;
+  -- THIS FILE'S OWN UPDATE ROW (0347's news law, tests/news.lint.spec.ts), counted by its own key; outside the rolled-back probe
+  perform public.news_update('0587', 'A company can open the next map square for coins.', 'A company can open the next map square for coins.');
+  if (select count(*) from public.world_news w where w.key = 'update:0587') <> 1 then
+    raise exception '0587 self-assert FAIL: this file''s UPDATE row is not one row';
   end if;
-  raise notice '0586 self-assert ok: A COMPANY OPENS THE NEXT SQUARE (per company; the world''s squares unmoved, the switch as it was: %). One table, one knob (square_prices %), nine functions (three for authenticated), ten hunks once and reversing; every answer of a company that opened nothing as before. Probe lit: the Canaries opened for % and paid once, open to her alone; Tenerife reached, traded at, not outside; the other company and the world unmoved; second square %; refusals took nothing. % ms.',
+  if clock_timestamp() - v_t0 > interval '60 seconds' then
+    raise exception '0587 self-assert FAIL: the file took % (budget 60 s)', clock_timestamp() - v_t0;
+  end if;
+  raise notice '0587 self-assert ok: A COMPANY OPENS THE NEXT SQUARE (per company; the world''s squares unmoved, the switch as it was: %). One table, one knob (square_prices %), eleven functions (three for authenticated), ten hunks once and reversing; every answer of a company that opened nothing as before. Probe lit: the Canaries opened for % and paid once, open to her alone; Tenerife reached, traded at, not outside; the other company and the world unmoved; second square %; a square with no harbour open to her not sold (E_SQUARE_NO_PORT), nothing taken; refusals took nothing. % ms.',
     v_switch, c_ladder, c_ladder ->> 0, c_ladder ->> 1, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
-  drop table hunks_0586;
-  drop table pre_0586;
+  drop table hunks_0587;
+  drop table pre_0587;
 end $m$;

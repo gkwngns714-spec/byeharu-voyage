@@ -1515,17 +1515,17 @@ export function cmdOpenHq(port: string): Promise<RpcResult<HqOpened>> {
   return call<HqOpened>('cmdOpenHq', [port])
 }
 
-/** The chart in squares as your company sees it (0586): the world's open squares and the ones you opened; null while the squares are dark. */
+/** The chart in squares as your company sees it (0587): the world's open squares and the ones you opened; null while the squares are dark. */
 export function worldMySquares(): Promise<RpcResult<MySquares>> {
   return call<MySquares>('worldMySquares', [])
 }
 
-/** What opening one map square asks and brings (0586): its price, its harbours, and the server's reason when you cannot. */
+/** What opening one map square asks and brings (0587): its price, its harbours, and the server's reason when you cannot. */
 export function worldSquareOffer(square: string): Promise<RpcResult<SquareOffer>> {
   return call<SquareOffer>('worldSquareOffer', [square])
 }
 
-/** Open one map square for coins (0586). The server judges: it must touch your map and your purse must cover its price. */
+/** Open one map square for coins (0587). The server judges: it must touch your map and your purse must cover its price. */
 export function cmdOpenSquare(square: string): Promise<RpcResult<SquareOpened>> {
   return call<SquareOpened>('cmdOpenSquare', [square])
 }

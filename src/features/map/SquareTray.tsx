@@ -8,9 +8,10 @@ import type { Refusal, SquareOffer } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
 
 // A CLOSED SQUARE OF THE MAP, PRESSED (owner 2026-12-21, remaster plan R3: "each closed square shows its price ...; opening it is a
-// moment"; server 0586). The map's tray for one square: what lies in it, what it costs, and Open. Open asks once more (Pay / Cancel)
+// moment"; server 0587). The map's tray for one square: what lies in it, what it costs, and Open. Open asks once more (Pay / Cancel)
 // before any coin moves. Every figure and every reason is the server's (`world.square_offer`, `cmd.open_square`): the price, the
-// harbours in it, how many a ship could sail to at once, and why it cannot be opened (not next to her map, not enough coins).
+// harbours in it, how many a ship could sail to at once, and why it cannot be opened (not next to her map, no port in it open to
+// her company yet, not enough coins).
 // Nothing here decides one. After the press the server's own chart is put in the store, so every map of the game shows the square open.
 
 type Offer = Extract<SquareOffer, { on: true; square: string }>
@@ -94,7 +95,7 @@ export function SquareTray({ square, onClose, onOpened }: { square: MapSquare; o
       )}
       {!opened && why && (
         <SheetSection>
-          <Note tone={why.code === 'E_SQUARE_FAR' ? 'neutral' : 'danger'} code={why.code} figures={why.figures} data-testid="map-square-why">
+          <Note tone={why.code === 'E_SQUARE_FAR' || why.code === 'E_SQUARE_NO_PORT' ? 'neutral' : 'danger'} code={why.code} figures={why.figures} data-testid="map-square-why">
             {why.sentence}
           </Note>
         </SheetSection>

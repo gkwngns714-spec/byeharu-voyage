@@ -198,7 +198,7 @@ export function ChartCanvas({
    *  hands in only what lies in open squares: this component draws what it is given. `closedWord` is the screen's word for it. */
   squares?: MapSquares | null
   closedWord?: string
-  /** 0586: what a square for sale says (its price and the word for the press) and the square just opened (./SquaresLayer.tsx). */
+  /** 0587: what a square for sale says (its price and the word for the press) and the square just opened (./SquaresLayer.tsx). */
   squareSale?: { price: string; word: string } | null
   squareOpened?: string | null
   selection: MapSelection

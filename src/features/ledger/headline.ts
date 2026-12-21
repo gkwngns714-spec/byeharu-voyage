@@ -30,7 +30,7 @@ import { SEA_KIND_WORD, seaChoiceOf, seaOptionWord } from '../../live/seaChoiceO
 //   FLEET_RENAMED {from, to}                                  (0354)
 //   COMPANY_RENAMED {from, to}                                (0503)
 //   COMPANY_CLOSED {company, nation, port, ducats}            (0509 — port is a CODE)
-//   SQUARE_OPENED {square, name, price, step}                 (0586 — a map square opened for coins)
+//   SQUARE_OPENED {square, name, price, step}                 (0587 — a map square opened for coins)
 //   ROOM_OPENED   {kind, step, price, room}                   (0354 — kind is FLEET or SHIP)
 //   ARMADA_FORMED {armada, fleets}  ARMADA_DISBANDED {armada}  ARMADA_SAILED {armada, fleets, dest, eta}   (0367 — fleets are names, or a count on SAILED; dest is a CODE)
 //   SIGNED_OFFICER {officer, code, specialty, bonus_pct, cost}   (0015:231 — NO fleet key)
@@ -213,7 +213,7 @@ export function headline(
     // 0556: the starter fleet (payload {fleet, ship, class, port, ducats, crew})
     case 'FLEET_BOUGHT':
       return t('history.fleetBought', { fleet, amount: formatDucats(num(p, 'ducats') ?? 0) })
-    // 0586: a map square opened for coins (payload {square, name, price, step})
+    // 0587: a map square opened for coins (payload {square, name, price, step})
     case 'SQUARE_OPENED':
       return t('history.squareOpened', { square: str(p, 'name') ?? '', amount: formatDucats(num(p, 'price') ?? 0) })
     case 'ROOM_OPENED':

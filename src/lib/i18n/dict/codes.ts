@@ -157,6 +157,7 @@ export const codesDict = defineDict({
     E_HULL_NOT_YET: 'Ship not sold yet.',
     E_SQUARE_OPEN: 'Already open.',
     E_SQUARE_FAR: 'Not next to your map.',
+    E_SQUARE_NO_PORT: 'No port open to you yet.',
     E_NO_SUCH_SQUARE: 'No such square.',
     E_NO_ROLE_SLOT: 'No role slot free.',
     E_NO_CHOICE: 'No such choice.',

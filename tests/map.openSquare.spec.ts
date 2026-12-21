@@ -7,12 +7,16 @@ import { readMapSquares, squaresLimit } from '../src/chart/squares'
 import { toggleSelection } from '../src/chart/hitTest'
 import { headline } from '../src/features/ledger/headline'
 
-// A COMPANY OPENS THE NEXT SQUARE (owner 2026-12-21, remaster plan R3; server 0586, proof 280). Before this a closed square said
+// A COMPANY OPENS THE NEXT SQUARE (owner 2026-12-21, remaster plan R3; server 0587, proof 281). Before this a closed square said
 // "Closed" and took no press. Now her chart is her company's own (world.my_squares): a closed square that touches her map says its
 // price on the chart, a press on it opens its tray (what it holds, the price, Open), Open asks once more (Pay / Cancel), and Pay
 // opens it: the dark lifts, the square is hers on every map, and the next square outward is for sale at the next price. A square she
 // cannot pay for says so and has no Open. The last part drives the running game (a copy of the world image with the squares lit and
 // 60,000 coins more in her purse) at 390 and 1440. MAP_OPEN_SQUARE_SHOTS=<dir> also writes the pictures there.
+// A SQUARE SHE COULD NOT USE IS NOT SOLD (review 2026-12-21): with the squares lit the Canaries' sea still asks a level a new company
+// has not, and levels are hidden at launch. With the seas AS THEY STAND that square is not marked for sale, its tray says "No port in
+// ... is open to your company yet" and has no Open (public.square_barred). The buying walk below therefore runs in a world whose
+// Canaries' sea asks no level (one row of sea_zones, the spec's own patch); the walk after it runs in the world as it stands.
 
 test('her chart is read as the server serves it: the price, the squares for sale and their harbours; the world\'s squares carry none', () => {
   const mine = readMapSquares({
@@ -31,7 +35,7 @@ test('her chart is read as the server serves it: the price, the squares for sale
   ])
   // the box the charts are locked to is the open squares' and nothing of the sale moves it
   expect(squaresLimit(mine)).toEqual({ minLon: -37.5, maxLon: 7.5, minLat: 22.5, maxLat: 52.5 })
-  // the snapshot's squares (a visitor, or a server before 0586): no price, nothing for sale
+  // the snapshot's squares (a visitor, or a server before 0587): no price, nothing for sale
   const world = readMapSquares({ size: 15, squares: [{ id: 'N15W030', name: 'Macaronesia', lat: 15, lon: -30, open: false }] })!
   expect(world.price).toBeNull()
   expect(world.squares[0]).toMatchObject({ forSale: false, harbours: null })
@@ -49,9 +53,10 @@ test('the same square pressed again closes its tray; the book says what a square
 // A new company has 40,000 at most (less after her first cargo), so with 60,000 more she can pay the first square (50,000) and
 // cannot pay the second (100,000). The coin is credited as she is founded (the page founds her on its first boot).
 const EXTRA = 60_000
-const world = () => patchedWorldImage('map-open-square', async (pg) => {
+const world = (seasAsk: boolean) => patchedWorldImage(seasAsk ? 'map-open-square-seas' : 'map-open-square', async (pg) => {
   await pg.exec(`
     update public.world_config set value = 'true'::jsonb where key = 'map_squares_on';
+    ${seasAsk ? '' : "update public.sea_zones set title_min = 1 where code = 'NOR-MAC';"}
     create function public.spec_open_square_purse() returns trigger
     language plpgsql security definer set search_path = public, pg_temp as $$
     begin
@@ -108,7 +113,7 @@ for (const glass of [
     test('a closed square says its price, takes a press, asks once more, and opens for her', async ({ page, request, baseURL }) => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(900_000)
-      await serveWorldImage(page, await world())
+      await serveWorldImage(page, await world(false))
       await page.goto('map')
       await ready(page)
       await expect(page.getByTestId('map-view')).toBeVisible({ timeout: 60_000 })
@@ -181,6 +186,39 @@ for (const glass of [
       await expect(closed(page, 'N00W030')).toHaveAttribute('data-for-sale', 'true')
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(wide).toBeLessThanOrEqual(0)
+    })
+
+    test('the seas as they stand: a square with no port open to her is not for sale, says why, and has no Open', async ({ page, request, baseURL }) => {
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      test.setTimeout(900_000)
+      await serveWorldImage(page, await world(true))
+      await page.goto('map')
+      await ready(page)
+      await expect(page.getByTestId('map-view')).toBeVisible({ timeout: 60_000 })
+      await southWest(page)
+      // the Canaries' square touches her map and she has the coin (100,000 against 50,000), yet it is only closed: no price on it
+      await expect(closed(page, 'N15W030')).toHaveCount(1)
+      await expect(closed(page, 'N15W030')).not.toHaveAttribute('data-for-sale', 'true')
+      await expect(closed(page, 'N15W030').getByTestId('map-square-price-mark')).toHaveCount(0)
+      // other squares are still for sale (the ones with no harbour, and the one whose sea is open to her)
+      expect(await page.locator('[data-testid="map-square-closed"][data-for-sale="true"]').count()).toBeGreaterThan(3)
+      const at = await glassPoint(page, 26.5, -22)
+      await page.mouse.click(at.x, at.y)
+      const tray = page.getByTestId('map-square-tray')
+      await expect(tray).toHaveAttribute('data-square', 'N15W030')
+      await expect(page.getByTestId('map-square-ports')).toHaveText('3')
+      const why = page.getByTestId('map-square-why')
+      await expect(why).toBeVisible()
+      await expect(why).toContainText(/No port/)
+      await expect(page.getByTestId('map-square-open')).toHaveCount(0)
+      await expect(page.getByTestId('map-square-pay')).toHaveCount(0)
+      // the reason is whole on the glass: nothing of the tray is cut, the page does not move sideways
+      const box = (await why.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(glass.width + 0.5)
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(wide).toBeLessThanOrEqual(0)
+      await shot(page, `${glass.tag}-6-no-port`)
     })
   })
 }

@@ -1,9 +1,11 @@
--- 0586 PROD CHECK (read only). Run before the push and after it. One statement; it calls no function but pg_get_functiondef and to_reg*.
---   before: head 0585; lit true (the door sells only while the squares are lit); each `h_*` 1 (the hunk's old text is in the live body
---           once: unstick_n 4 uses, the other bodies 1); new_fns 0; old_leg true; leg_callers "sea_routes" alone; tbl false; knob null;
---           word 0; squares 288, open 15
---   after:  head 0586; every `h_*` 0; new_fns 9; doors 3 (authenticated alone); old_leg false; tbl true; knob the ladder; word 1;
---           rows 0 (nothing opened yet); squares 288, open 15 (the world's squares unmoved); probe_left 0
+-- 0587 PROD CHECK (read only). Run before the push and after it. One statement; it calls no function but pg_get_functiondef and to_reg*.
+--   before: head 0586; lit true (the door sells only while the squares are lit); each `h_*` 1 (the hunk's old text is in the live body
+--           once: unstick_n 4 uses, the other bodies 1); new_fns 0; doors 0; open_to_others 0; old_leg true; leg_callers "sea_routes" alone; tbl false;
+--           knob null; word 0; news 0; squares 288, open 15; probe_left 0. Also read, not judged: sea_levels_bite, and canaries_title (the
+--           level the Canaries' sea asks: while it is above 1 a new company is not sold the Canaries' square, E_SQUARE_NO_PORT)
+--   after:  head 0587; every `h_*` 0 (unstick_n 0, plan_week_line still 1, entry 1); new_fns 11; doors 3 (authenticated alone);
+--           open_to_others 0; old_leg false; leg_callers "sea_routes"; tbl true; knob the ladder; word 1; news 1; squares 288, open 15
+--           (the world's squares unmoved); probe_left 0
 begin transaction read only;
 with d as (
   select replace(pg_get_functiondef('public.square_refusal(uuid,text[])'::regprocedure), E'\r', '') as refusal,
@@ -14,6 +16,7 @@ with d as (
          replace(pg_get_functiondef('public.company_rate_line(text)'::regprocedure), E'\r', '') as rate,
          replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') as reg),
 n as (select array['public.square_shut_for(uuid,text)', 'public.square_touches_open(uuid,text)', 'public.square_price_for(uuid)', 'public.square_reach(uuid,text)',
+                   'public.company_seas_shut(uuid)', 'public.square_barred(uuid,text,text[])',
                    'public.square_open_refusal(uuid,text)', 'public.leg_squares(uuid,uuid,uuid)', 'world.my_squares()', 'world.square_offer(text)',
                    'cmd.open_square(text)'] as fns)
 select (select max(version) from supabase_migrations.schema_migrations) as head,
@@ -39,8 +42,10 @@ select (select max(version) from supabase_migrations.schema_migrations) as head,
        to_regclass('public.company_squares') is not null as tbl,
        (select c.value from public.world_config c where c.key = 'square_prices') as knob,
        (select count(*) from public.stats_flow_words w where w.kind = 'SQUARE') as word,
+       (select count(*) from public.world_news w where w.key = 'update:0587') as news,
+       (select z.title_min from public.sea_zones z where z.code = 'NOR-MAC') as canaries_title,
        (select count(*) from public.map_squares) as squares,
        (select count(*) from public.map_squares s where s.open) as open,
-       (select count(*) from public.players p where p.company_name in ('Casa Quadrada 0586', 'Casa Vizinha 0586', 'Mercador 0586')) as probe_left
+       (select count(*) from public.players p where p.company_name in ('Casa Quadrada 0587', 'Casa Vizinha 0587', 'Mercador 0587')) as probe_left
   from d, n;
 rollback;
