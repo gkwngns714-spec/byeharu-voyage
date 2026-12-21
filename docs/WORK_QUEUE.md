@@ -1,5 +1,12 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
+## NOW 2026-12-21 21:00 KST (resumed on the home PC; the lead deploys, one at a time)
+- **#1026 safety is migration 0586** (renumbered, head d345c0d0): prod "before" read matches; CI running; deploys first.
+- **#1027 squares becomes 0587** (proof 281): in review. Reds were two header lines (supersede, news) and one CI browser install. Being checked: a square paid for whose harbours a hidden title level still refuses.
+- **0588 quest 8** (branch build-quest8), **0589 alerts** (build-alerts), **0590 prices** (build-prices): building.
+- **Fresh start:** scripts ready, nothing run. THE BACKUP STAYS OUT OF THIS REPO (it is public): it goes to `~/bv-backups/fresh-start/` on the home PC. **The five "test" companies are NOT like the 14 of 0558: each has a real account. HELD until the owner says so.** The owner's own reset is not held.
+- Daily checks 12-21 done: beat 109 ms, 0 errors, 1,300 MB (warning 1,200, ceiling 1,500); no-land audit 0 crossings. `port_goods` dead rows are by design.
+
 ## HAND-OFF 2026-12-21 ~evening KST (PC 디폴리스 shut down by the owner; all agents stopped; LAUNCH Tue 22 Dec)
 **Live: prod head 0585 (lowest-tier ships only, #1022), client f9db605 or later (launch bugs #1023/#1024/#1025, Last week ring #1021, A1 #1020). Next migration 0586. No deploy is half done (no deploy lock held).**
 **Owner APPROVED 2026-12-21 ("do all the recommendations") seven launch decisions. NONE is live yet. Build them in this order, each: PR, adversarial review, all checks, `~/bin/bv-deploy.sh` (one deploy at a time), verify on prod + version.json + main Acceptance:**
