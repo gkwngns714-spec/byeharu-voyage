@@ -26,6 +26,14 @@ The owner, the day before launch, on the launch review's decisions 6 and 7: "do 
 - **Not touched:** `public.raid_spares`, `public.raid_target`, `voyage.hazard_roll`, `public.battle_open` (its own `E_HUMAN_TARGET`,
   the last wall against a player fighting a player, stands), every other knob, every grant.
 
+- **Decision 6, the third door (added by the review).** The early sighting (0477) opens a real RAID on a young company (Trading 3
+  and up, under Master, a near trip with cargo, once in her life) through `public.early_sighting_open`, which does not ask
+  `public.raid_spares`, so the knob never reaches it. Its switch `early_sighting_enabled` is lit on production (since 2026-11-23;
+  read 2026-12-21: true, `public.early_sightings` empty, no RAID battle on a company of people in 30 days) and a launch day's new
+  companies are exactly whom it sights. The migration sets `early_sighting_enabled` to false (0477's own quick rollback) and
+  asserts the plan answers false and the step `{}`. Seen by a player: the Buy & sell sheet's "If attacked" line is not drawn while
+  it is dark. The way back when fighting returns: the knob and this switch, both.
+
 ## Decided by default
 - **The knob, not a new rule.** 0565 already made one rule for "this raid passes her by" and both doors ask it. A second rule
   beside it would be a second authority. The figure 1 is inside the knob's own meaning.

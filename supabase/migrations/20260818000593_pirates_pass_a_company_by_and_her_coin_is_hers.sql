@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- news: none
--- 0593 - PIRATES PASS A COMPANY BY, AND HER COIN IS HERS TO READ  (one knob moved, two hunks; no table, no door, no cron job)
+-- 0593 - PIRATES PASS A COMPANY BY, AND HER COIN IS HERS TO READ  (one knob moved, one switch darkened, two hunks; no table, no door, no cron job)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE OWNER, 2026-12-21 (the day before launch), on the launch review's decisions 6 and 7: "do all the recommendations".
 --
@@ -19,6 +19,14 @@
 --   IT BITES ONLY WHILE raids_softened_enabled IS LIT. That switch is the owner's and this file does not touch it. So that no world is
 --     left with pirates at sea and a company unspared, this file REFUSES to apply where the pirates are lit (public.pirates_on) and
 --     raids_softened_enabled is dark. Production has both lit. A world built from the chain has both dark: no pirate ship sails there.
+--   THE THIRD DOOR, THE EARLY SIGHTING (0477; found by the review): once in a young company's life (Trading 3 and up, under Master, a
+--     near trip with cargo) a weak named pirate opens a real RAID on her through public.early_sighting_open, which does NOT ask
+--     public.raid_spares: the knob above never reaches it. Its switch early_sighting_enabled is LIT on production (since 2026-11-23;
+--     read 2026-12-21: true, no row in public.early_sightings yet), and a launch day's new companies are exactly whom it sights.
+--     WHAT: early_sighting_enabled -> false, the feature's own quick rollback (0477): a departure sets nothing, the minute's step
+--     answers {} and opens nothing, world.early_sighting reads {"on": false}, so the Buy & sell sheet's "If attacked" line is not
+--     drawn. A sighting already open is fought and closed by the raids' own close. THE WAY BACK (the owner's): light it again
+--     when fighting comes back, with the knob.
 --   NOT THIS FILE'S: a choice at sea (0486: a storm, a wreck, a strange sail; her ledger's SEA_LOSS) is not a pirate's attack. It is an
 --     event she answers, with a safe default, behind its own switch sea_choices_enabled. It is left as it is.
 --
@@ -42,17 +50,19 @@
 --     refusal), and public.battle_open's own E_HUMAN_TARGET, the last wall, is untouched.
 --
 -- NOT CHANGED: public.raid_spares, public.raid_spares_fleet, public.raid_target, voyage.hazard_roll, public.battle_open, cmd.attack,
---   cmd.preview_attack, every other knob (raids_softened_enabled among them), every grant, table, cron job and beat step.
+--   cmd.preview_attack, the early sighting's five functions, every other knob (raids_softened_enabled among them), every grant,
+--   table, cron job and beat step.
 -- LOAD: none added. The feed's ledger half reads one company's rows by (player_id, created_at desc) instead of the whole book's tail.
--- budget: no table, no cron job, no autovacuum or fillfactor setting; one world_config row updated.
+-- budget: no table, no cron job, no autovacuum or fillfactor setting; two world_config rows updated.
 -- LOCKS: CREATE OR REPLACE x2 (by hunks), one UPDATE of world_config; lock_timeout 5 s. TIME: under a second.
 --   BUDGET: statement_timeout 60 s; fails above 45 s.
 -- A VOYAGE UNDER WAY: voyage.hazard_roll reads the knob when a day is rolled, so a PIRATES day not yet settled passes her by from the
 --   moment this file lands (as it did the day the owner lit raids_softened_enabled). A settled day is not re-read.
 -- NO CLIENT WAITS ON THIS: no new function. The client's part is the words of the one refusal.
--- ROLLBACK (forward): raid_company_pass back to 0.5; reverse the two hunks (their OLD texts are below verbatim).
+-- ROLLBACK (forward): raid_company_pass back to 0.5; early_sighting_enabled back to true; reverse the two hunks (their OLD texts are below verbatim).
 -- SELF-ASSERT: each hunk once and reversing; no other function moved; the grants, volatility, definer, search path and owner of the two
---   cut bodies unmoved; the writers law zero; no other knob moved; the knob is 1. THE PROBE (rolled back): two new houses at Lisbon
+--   cut bodies unmoved; the writers law zero; no other knob moved; the knob is 1; the early sighting dark (the switch false, a
+--   departure's plan false, the minute's step {}). THE PROBE (rolled back): two new houses at Lisbon
 --   and, where the world has one, a merchant's fleet. With raids_softened_enabled lit in the probe: the rule spares the company at
 --   every coin and her fleet from a named pirate, never a merchant's; with the knob at 0 it spares her at none (the knob is what does
 --   it). The feed, read as the first house, serves each of her own ledger rows, none of the second house's (who has rows), and no
@@ -67,6 +77,7 @@ declare
   c_hunked constant text[] := array['world.money_feed(timestamp with time zone,integer)',
                                     'public.attack_for(uuid,uuid,uuid,integer,timestamp with time zone)'];
   c_knob   constant text := 'raid_company_pass';
+  c_sight  constant text := 'early_sighting_enabled';   -- the third door's own switch (0477)
   c_a      constant uuid := '00000000-0593-4000-8000-0000000000a1';
   c_b      constant uuid := '00000000-0593-4000-8000-0000000000b1';
   c_no     constant text := 'E_NOT_A_TARGET: that ship cannot be attacked';
@@ -81,6 +92,8 @@ declare
   v_meta       text;
   v_cfg_before text;
   v_was        jsonb;
+  v_sight_was  jsonb;
+  v_sight_rows int;
   v_soft       boolean;
   v_lived      boolean := false;
   v_a          uuid;
@@ -107,13 +120,19 @@ begin
                                                     'public.raids_soft_on()', 'public.pirates_on()', 'public.attack_on()',
                                                     'cmd.attack(uuid,uuid,integer)', 'cmd.preview_attack(uuid,uuid)',
                                                     'public.client_executable_writers()', 'cmd.assume_identity(uuid)',
-                                                    'public.current_player_id()']) f
+                                                    'public.current_player_id()',
+                                                    'public.early_sighting_plan(uuid,timestamp with time zone)',
+                                                    'public.early_sighting_step(timestamp with time zone)']) f
               where to_regprocedure(f) is null) then
-    raise exception '0593 refuses: the feed (0235), the attack (0327) or the rule of a spared raid (0565) is not in this world';
+    raise exception '0593 refuses: the feed (0235), the attack (0327), the early sighting (0477) or the rule of a spared raid (0565) is not in this world';
   end if;
   select c.value into v_was from public.world_config c where c.key = c_knob;
   if v_was is null then
     raise exception '0593 refuses: the knob raid_company_pass (0565) is not in this world';
+  end if;
+  select c.value into v_sight_was from public.world_config c where c.key = c_sight;
+  if v_sight_was is null or to_regclass('public.early_sightings') is null then
+    raise exception '0593 refuses: the switch early_sighting_enabled or its table (0477) is not in this world';
   end if;
   if exists (select 1 from public.world_config c where c.key = c_knob and c.description like '0593:%') then
     raise exception '0593 refuses: it has been applied once';
@@ -134,13 +153,18 @@ begin
   select md5(string_agg(p.oid::regprocedure::text || ':' || coalesce(p.proacl::text, '') || ':' || p.provolatile::text || p.prosecdef::text || coalesce(p.proconfig::text, '') || ':' || p.proowner::text, ',' order by p.oid::regprocedure::text))
     into v_meta from pg_proc p where p.oid = any (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)));
   select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key))
-    into v_cfg_before from public.world_config c where c.key <> c_knob;
+    into v_cfg_before from public.world_config c where c.key not in (c_knob, c_sight);
 
   -- ── 2. THE KNOB (decision 6) ──
   update public.world_config c
      set value = '1'::jsonb,
          description = '0593: 1 (launch, 2026-12-22): EVERY raid on a player''s company passes her by, a voyage day''s PIRATES roll and a named pirate''s pick alike, until fighting comes back (the owner, 2026-12-21). 0565: the share of raids on a player''s company that pass her by (0.5: raid odds halved; 0: none pass). public.raid_spares is the one reading. Read only while raids_softened_enabled: with that switch dark this knob spares nobody. NPC against NPC is not this knob''s.'
    where c.key = c_knob;
+  -- THE THIRD DOOR: the early sighting (0477) opens a real RAID on a young company and does not ask public.raid_spares; its own switch, dark
+  update public.world_config c
+     set value = 'false'::jsonb,
+         description = '0593: false (launch, 2026-12-22): no weak pirate sights a young company until fighting comes back (the owner, 2026-12-21); light it again with raid_company_pass when it does. ' || coalesce(c.description, '')
+   where c.key = c_sight;
 
   -- ── 3. THE HUNKS (each occurs exactly once in the live body, and reverses) ──
   create temp table hunks_0593 (fn text, ord int, old text, new text) on commit drop;
@@ -299,16 +323,24 @@ $h$  -- 0593: ONE refusal for every target she may not attack, whether it exists
   if (select count(*) from public.client_executable_writers()) <> 0 then
     raise exception '0593 self-assert FAIL: a client role can execute a writer that is not a declared entry point';
   end if;
-  if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c where c.key <> c_knob) <> v_cfg_before
+  if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c where c.key not in (c_knob, c_sight)) <> v_cfg_before
      or public.wc_num(c_knob) is distinct from 1 or public.raids_soft_on() is distinct from v_soft then
     raise exception '0593 self-assert FAIL: another knob moved, or raid_company_pass is not 1';
   end if;
 
+  -- the third door is shut: the switch reads false, a departure's plan answers false (one knob read) and the minute's step answers {} at once
+  if public.wc(c_sight) is distinct from 'false'::jsonb
+     or public.early_sighting_plan(gen_random_uuid(), now()) is distinct from false
+     or public.early_sighting_step(now()) is distinct from '{}'::jsonb then
+    raise exception '0593 self-assert FAIL: the early sighting is not dark (switch %, a plan or the step still answers)', public.wc(c_sight);
+  end if;
+  select count(*) into v_sight_rows from public.early_sightings e where e.state in ('due', 'open');
+
   if clock_timestamp() - v_t0 > interval '45 seconds' then
     raise exception '0593 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0593 self-assert ok: PIRATES PASS A COMPANY BY, AND HER COIN IS HERS TO READ. raid_company_pass % -> 1 (raids_softened_enabled is % in this world, the pirates %); two hunks once and reversing (world.money_feed, public.attack_for); grants and volatility unmoved; no other function and no other knob moved. Probe (rolled back): %; % ms.',
-    v_was, v_soft, case when public.pirates_on() then 'lit' else 'dark' end, v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
+  raise notice '0593 self-assert ok: PIRATES PASS A COMPANY BY, AND HER COIN IS HERS TO READ. raid_company_pass % -> 1 (raids_softened_enabled is % in this world, the pirates %); early_sighting_enabled % -> false (% sighting row(s) due or open, left to the raids'' own close); two hunks once and reversing (world.money_feed, public.attack_for); grants and volatility unmoved; no other function and no other knob moved. Probe (rolled back): %; % ms.',
+    v_was, v_soft, case when public.pirates_on() then 'lit' else 'dark' end, v_sight_was, v_sight_rows, v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0593;
   drop table pre_0593;
 end $m$;

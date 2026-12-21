@@ -31,6 +31,11 @@ begin
   if public.wc_num('raid_company_pass') is distinct from 1 then
     raise exception 'PROOF 280: 0593 is not in this world (raid_company_pass is %)', public.wc('raid_company_pass');
   end if;
+  -- the third door (0477's early sighting, which does not ask public.raid_spares) is left dark by 0593: no departure is set, the step opens nothing
+  if public.wc('early_sighting_enabled') is distinct from 'false'::jsonb or public.early_sighting_step(now()) is distinct from '{}'::jsonb
+     or (select c.description from public.world_config c where c.key = 'early_sighting_enabled') not like '0593:%' then
+    raise exception 'PROOF 280 FAIL: 0593 did not leave the early sighting dark (early_sighting_enabled is %)', public.wc('early_sighting_enabled');
+  end if;
   select a.roadstead_lat as lat, a.roadstead_lon as lon into v_la from public.sea_reaches a where a.port_id = v_lis;
   select a.roadstead_lat as lat, a.roadstead_lon as lon into v_sa from public.sea_reaches a where a.port_id = v_set;
   if v_la.lat is null or v_sa.lat is null then

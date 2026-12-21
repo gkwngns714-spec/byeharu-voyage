@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { openLocalDb, type LocalDb } from '../src/lib/db/localDb'
 import { loadChain } from '../src/lib/db/chainSource.node.mjs'
 import { builtWorldImage } from './builtWorld.fixture'
-import { clearBackend, cmdAttack, cmdPreviewAttack, createLocalBackend, setBackend, worldFleets, worldMoneyFeed } from '../src/lib/rpc'
+import { clearBackend, cmdAttack, cmdPreviewAttack, createLocalBackend, setBackend, worldEarlySighting, worldFleets, worldMoneyFeed } from '../src/lib/rpc'
 import { translate } from '../src/lib/i18n'
 
 // ═════════════════════════════════════════════════════════════════
@@ -89,4 +89,9 @@ test('every raid passes a company by while the softening is lit, and never a mer
   expect(spared).toBe(true)
   const npc = await db.callAs<boolean>(`select public.raid_spares_fleet($1::uuid, gen_random_uuid(), now()) as result`, [merchant])
   expect(npc).toBe(false)
+  // the third door: the early sighting (0477) does not ask that rule, so 0593 leaves its own switch dark and the client is told so
+  expect(await db.callAs<boolean>(`select (public.wc('early_sighting_enabled') = 'false'::jsonb) as result`)).toBe(true)
+  const sighting = await worldEarlySighting()
+  expect(sighting.ok, JSON.stringify(sighting)).toBe(true)
+  if (sighting.ok) expect(sighting.value.on).toBe(false)
 })

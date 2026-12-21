@@ -6,6 +6,10 @@
 --           default grant, there since 0327; no client role); probe_left 0
 --           READ 2026-12-21 07:18 UTC: head 0585, pass 0.5, soft true, pirates_bite true, spared false, feed_old 1, door_old 1,
 --           ransom_30d 12, last_ransom 2026-12-07 07:46 UTC, probe_left 0
+--           READ 2026-12-21 (the review, tables only): early_sighting_enabled true, public.early_sightings empty, no RAID battle on a
+--           company of people in 30 days (the 12 RANSOM rows are voyage days' PIRATES rolls)
+--   sighting: the early sighting's switch (0477), the third door a pirate reaches a company by; before true, after false;
+--           sighting_live: its rows due or open (before 0; after: any left is fought out by the raids' own close)
 --   after:  head + 1; pass 1; soft true (so every raid on a company of people passes her by: spared = true); feed_old 0, feed_new 1;
 --           door_old 0, door_new 1; feed_is and door_is as before; probe_left 0
 --   raided_30d / ransom_30d: what the pirates took from companies of people in the last 30 days (for the after-check: no new row
@@ -29,8 +33,11 @@ select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select c.value from public.world_config c where c.key = 'raid_company_pass') as pass,
        (select c.value from public.world_config c where c.key = 'raids_softened_enabled') as soft,
        (select c.value from public.world_config c where c.key = 'pirates_bite') as pirates_bite,
+       (select c.value from public.world_config c where c.key = 'early_sighting_enabled') as sighting,
+       (select count(*) from public.early_sightings e where e.state in ('due', 'open')) as sighting_live,
        (select c.value = 'true'::jsonb from public.world_config c where c.key = 'raids_softened_enabled')
-         and (select (c.value #>> '{}')::numeric >= 1 from public.world_config c where c.key = 'raid_company_pass') as spared,
+         and (select (c.value #>> '{}')::numeric >= 1 from public.world_config c where c.key = 'raid_company_pass')
+         and (select c.value = 'false'::jsonb from public.world_config c where c.key = 'early_sighting_enabled') as spared,
        (length(d.feed) - length(replace(d.feed, d.h_feed, ''))) / length(d.h_feed) as feed_old,
        (d.feed like '%where l.player_id = (select me from a)%')::int as feed_new,
        (length(d.door) - length(replace(d.door, d.h_door, ''))) / length(d.h_door) as door_old,
