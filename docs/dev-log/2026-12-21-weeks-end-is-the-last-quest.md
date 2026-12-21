@@ -1,10 +1,10 @@
-# Week's end is the last quest, and a countdown (0588)
+# Week's end is the last quest, and a countdown (0587)
 
 Owner, 2026-12-21, launch decision 3 ("Quest 8"): move "Week's end" to the end of the quest line and show it as a countdown.
 No company's progress goes back; no reward is skipped or paid twice.
 
 ## What changed
-- **Server, migration 0588:** `public.quest_chain()` re-cut by two hunks. The same nine ids:
+- **Server, migration 0587:** `public.quest_chain()` re-cut by two hunks. The same nine ids:
   found, sail, prices, buy, plan_route, cargo, repeat_route, **fleet2 (8)**, **week_end (9)**. `world.quests()` is not touched.
 - **Client:** the Week's end step prints "Results in 6d 13h" (`quests.resultsIn`, `useWeekLeft` + `formatRealShort`: the top bar's
   own week clock). The line's number is the steps she has done (or passed) and one (`currentQuest`, `src/domain/quests/index.ts`).
@@ -31,7 +31,7 @@ The quest chain pays nothing (`world.quests` is STABLE and the chain's only read
   first route plan. Until the week is served the line says "Week's end". "Show me" is kept (it rings her week on HQ).
 
 ## Measured (local, PGlite, 2026-12-21)
-- 0588 on the cached chain: applied with its self-assert; chain of 543 files in 8.4 s (1 applied).
+- 0587 on the cached chain: applied with its self-assert; chain of 543 files in 8.4 s (1 applied).
 - Proof 281: 6 of 6 markers, 0.2 s. Proofs 274 and 275 (their order line updated): green.
 - `tests/quests.bar.spec.ts` at 390 and 1440: green; the countdown read "Results in 6d 3h" beside the bar's "6d 3h left".
 - Prod checks (`scripts/ops/harness/quest-8/`): both files ran on the local world in under 25 ms.

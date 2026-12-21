@@ -11,7 +11,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //   Q3  A LOOK STEP passes by her own press on the ringed row.
 //   Q4  HIDE in Menu takes the line away (the server's flag; proof 274); SHOW brings it back.
 // And every step's ring finds ONE shown button or row on its tab, never a whole list.
-//   Q5  WEEK'S END IS THE LAST STEP AND A COUNTDOWN (0588, launch decision 3): "Results in 6d 13h", the top bar's own week clock.
+//   Q5  WEEK'S END IS THE LAST STEP AND A COUNTDOWN (0587, launch decision 3): "Results in 6d 13h", the top bar's own week clock.
 
 const WORLD = `
   update public.world_config set value = 'true'::jsonb where key in ('first_cargo_enabled', 'starter_fleet_enabled', 'week_prices_enabled');
@@ -20,7 +20,7 @@ const WORLD = `
 const world = () => patchedWorldImage('quest-line', async (pg) => void (await pg.exec(WORLD)))
 
 const CHAIN = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'fleet2', 'week_end'] as const
-/** The chain as it was served before 0588 (Week's end eighth, Second fleet last). */
+/** The chain as it was served before 0587 (Week's end eighth, Second fleet last). */
 const CHAIN_WAS = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'] as const
 
 // Q5's world: every new company of people has sent one route of two sailings (the fact `plan_route` reads from her orders, 0574), so
@@ -32,7 +32,7 @@ const WORLD_PLANNED = `${WORLD}
       insert into public.orders (fleet_id, player_id, seq, raw_text, verb, args, status, plan_id, issued_at)
       select new.id, new.player_id, 900 + g, 'SAIL', 'SAIL',
              jsonb_build_object('dest', (select p.id from public.ports p where p.kind = 'HARBOUR' order by p.code offset g limit 1)),
-             'done', '00000000-0588-4000-8000-00000000c001'::uuid, now()
+             'done', '00000000-0587-4000-8000-00000000c001'::uuid, now()
         from generate_series(1, 2) g;
     end if;
     return new;
@@ -54,13 +54,13 @@ test('the line shows the first step open; what she skipped before stays passed, 
   // an old skip of Store goods holds; an id the chain no longer has is no harm
   expect(at(['found', 'sail', 'prices', 'buy', 'plan_route'], ['cargo', 'look_port', 'trading2'])).toBe('repeat_route')
   // Week's end is read from a planned route: with that skipped, the line asks for the route, not for a week that cannot end
-  // (0588: Week's end is the last step, so the goal stands before it)
+  // (0587: Week's end is the last step, so the goal stands before it)
   expect(at(['found', 'sail', 'prices', 'buy', 'cargo', 'repeat_route'], ['plan_route'])).toBe('fleet2')
   expect(at(['found', 'sail', 'prices', 'buy', 'cargo', 'repeat_route', 'fleet2'], ['plan_route'])).toBe('plan_route')
   expect(at([...CHAIN])).toBe(null)
 })
 
-test("Week's end is the last step: no company's step count falls, whichever order the server serves (0588)", () => {
+test("Week's end is the last step: no company's step count falls, whichever order the server serves (0587)", () => {
   const read = (chain: readonly string[], done: string[]) => {
     const q = currentQuest(chain.map((id, i): QuestStep => ({ id, ord: i + 1, kind: id === 'prices' ? 'look' : 'act', done: done.includes(id) })), new Set())
     return q ? `${q.step.id} ${q.n}/${q.of}` : 'over'

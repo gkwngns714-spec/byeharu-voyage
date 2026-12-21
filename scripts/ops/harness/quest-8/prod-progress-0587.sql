@@ -1,4 +1,4 @@
--- 0588 PRE-CHECK OF EXISTING COMPANY PROGRESS (read only; run once BEFORE the push, and once after: the rows must be the same,
+-- 0587 PRE-CHECK OF EXISTING COMPANY PROGRESS (read only; run once BEFORE the push, and once after: the rows must be the same,
 -- because no fact changes). One statement. It calls public.week_start (STABLE) and nothing that writes; it does NOT call world.quests
 -- (that read answers only for the caller). The facts below are world.quests' own (0571, 0574, 0581), re-read for every company of
 -- people, so the read is over her own events, voyages, orders and fleets by key: a few dozen companies.

@@ -6,7 +6,7 @@
 --   sailing ticks nothing, the same plan sent again ticks repeat_route (that second plan is written as the first one's lines again: a
 --   real second lap needs the voyage to end), and a plan a week old ticks week_end. A stranger reads none of it.
 --
--- @pass QR_ORDER   the chain is 9 steps, 0581's with Week's end last (0588): found, sail, prices, buy, plan_route, cargo, repeat_route, fleet2, week_end
+-- @pass QR_ORDER   the chain is 9 steps, 0581's with Week's end last (0587): found, sail, prices, buy, plan_route, cargo, repeat_route, fleet2, week_end
 -- @pass QR_PLAN    a plan of two sailings through cmd.issue_lines ticks plan_route and nothing of repeat_route or week_end; one sailing ticks none
 -- @pass QR_REPEAT  the same plan again (the same lines at the same harbours) ticks repeat_route; a plan to other harbours does not
 -- @pass QR_WEEK    the first route plan made before this week's Monday 00:00 Korean time ticks week_end (public.week_start)

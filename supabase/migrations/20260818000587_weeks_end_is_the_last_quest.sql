@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- news: none (the quest line says it)
--- 0588 - WEEK'S END IS THE LAST QUEST  (one function re-cut, two hunks; no switch, no knob, no table, no cron job, no column, no write)
+-- 0587 - WEEK'S END IS THE LAST QUEST  (one function re-cut, two hunks; no switch, no knob, no table, no cron job, no column, no write)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE OWNER, 2026-12-21 (launch decision 3, "Quest 8", approved with "do all the recommendations"): move "Week's end" to the END of
 --   the quest line and show it as a countdown ("Results in 6d 13h"). No company's progress goes back; no reward is skipped or paid twice.
@@ -32,7 +32,7 @@
 --   THE PROBE (rolled back, run TWICE on the same walk: once on the body as it was, once on the new body): one company walked through
 --   every place of the chain. At each place the steps read done are the same under both bodies, and she stands where the table above
 --   says. Only the probe's own rows are read.
--- VERSION: 0588 (0586 and 0587 are other slices of the same launch; this file leans on nothing of them).
+-- VERSION: 0587 (0586 is the head; this file leans on nothing of it).
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $m$
@@ -47,8 +47,8 @@ declare
   c_stands constant text[] := array['sail', 'prices', 'plan_route', 'cargo', 'repeat_route', 'fleet2',   'week_end', 'fleet2', ''];
   -- how many steps read done at each place (the same under both bodies)
   c_done   constant int[]  := array[1, 2, 4, 5, 6, 7, 8, 8, 9];
-  c_a      constant uuid := '00000000-0588-4000-8000-0000000000a1';
-  c_b      constant uuid := '00000000-0588-4000-8000-0000000000b1';
+  c_a      constant uuid := '00000000-0587-4000-8000-0000000000a1';
+  c_b      constant uuid := '00000000-0587-4000-8000-0000000000b1';
   v_t0         timestamptz := clock_timestamp();
   x            record;
   v_def        text;
@@ -87,15 +87,15 @@ begin
      or to_regclass('public.orders') is null
      or to_regprocedure('cmd.assume_identity(uuid)') is null
      or v_lis is null then
-    raise exception '0588 refuses: the quest chain (0571), the week (0572), the orders or Lisbon is not in this world';
+    raise exception '0587 refuses: the quest chain (0571), the week (0572), the orders or Lisbon is not in this world';
   end if;
   if (select array_agg(q.id order by q.ord) from public.quest_chain() q) <> c_was then
-    raise exception '0588 refuses: the chain is not the nine steps of 0581 in their order (another slice moved it)';
+    raise exception '0587 refuses: the chain is not the nine steps of 0581 in their order (another slice moved it)';
   end if;
 
   -- ── 1. THE PRE-IMAGES ──
-  create temp table pre_0588 (fn text primary key, def text) on commit drop;
-  insert into pre_0588 select f, replace(pg_get_functiondef(f::regprocedure), E'\r', '') from unnest(c_hunked) f;
+  create temp table pre_0587 (fn text primary key, def text) on commit drop;
+  insert into pre_0587 select f, replace(pg_get_functiondef(f::regprocedure), E'\r', '') from unnest(c_hunked) f;
   select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text))
     into v_fn_before
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -107,11 +107,11 @@ begin
     into v_cfg_before from public.world_config c;
 
   -- ── 2. THE HUNKS ──
-  create temp table hunks_0588 (fn text, ord int, old text, new text) on commit drop;
-  insert into hunks_0588 values
+  create temp table hunks_0587 (fn text, ord int, old text, new text) on commit drop;
+  insert into hunks_0587 values
   ('public.quest_chain()', 1,
 $h$goal (the chain's end). ord is the step's place (0581,$h$,
-$h$goal (the company's goal: a second fleet). Week's end stands last (0588): it is done only when the week
+$h$goal (the company's goal: a second fleet). Week's end stands last (0587): it is done only when the week
 -- turns, so nothing waits behind it. ord is the step's place (0581,$h$),
   ('public.quest_chain()', 2,
 $h$    (8,  'week_end',  'act'),
@@ -119,52 +119,52 @@ $h$    (8,  'week_end',  'act'),
 $h$    (8,  'fleet2',    'goal'),
     (9,  'week_end',  'act')$h$);
 
-  for x in select distinct h.fn from hunks_0588 h loop
-    v_pre := (select p.def from pre_0588 p where p.fn = x.fn);
+  for x in select distinct h.fn from hunks_0587 h loop
+    v_pre := (select p.def from pre_0587 p where p.fn = x.fn);
     v_def := v_pre;
-    for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0588 h where h.fn = x.fn order by h.ord loop
+    for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0587 h where h.fn = x.fn order by h.ord loop
       if (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old) <> 1 then
-        raise exception '0588 self-assert FAIL: hunk % of % occurs % time(s), not once: the deployed body is not what this file was written against', v_n, x.fn,
+        raise exception '0587 self-assert FAIL: hunk % of % occurs % time(s), not once: the deployed body is not what this file was written against', v_n, x.fn,
           (length(v_def) - length(replace(v_def, v_old, ''))) / length(v_old);
       end if;
       v_def := replace(v_def, v_old, v_new);
     end loop;
     execute v_def;
     v_def := replace(pg_get_functiondef(x.fn::regprocedure), E'\r', '');
-    for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0588 h where h.fn = x.fn order by h.ord desc loop
+    for v_old, v_new, v_n in select h.old, h.new, h.ord from hunks_0587 h where h.fn = x.fn order by h.ord desc loop
       if (length(v_def) - length(replace(v_def, v_new, ''))) / length(v_new) <> 1 then
-        raise exception '0588 self-assert FAIL: hunk % of % is not in the new body once', v_n, x.fn;
+        raise exception '0587 self-assert FAIL: hunk % of % is not in the new body once', v_n, x.fn;
       end if;
       v_def := replace(v_def, v_new, v_old);
     end loop;
     if v_def <> v_pre then
-      raise exception '0588 self-assert FAIL: % does not reverse to its pre-image', x.fn;
+      raise exception '0587 self-assert FAIL: % does not reverse to its pre-image', x.fn;
     end if;
   end loop;
 
   comment on function public.quest_chain() is
-    '0571, 0574, 0581, 0588: the guided first week in order (ord, id, kind: act | look | goal), 9 steps, Week''s end last. The one list; a slice that adds a step adds its row here and its fact in world.quests. Server only.';
+    '0571, 0574, 0581, 0587: the guided first week in order (ord, id, kind: act | look | goal), 9 steps, Week''s end last. The one list; a slice that adds a step adds its row here and its fact in world.quests. Server only.';
 
   -- ── 3. THE PROBE (rolled back), TWICE ON THE SAME WALK: pass 1 on the body as it was, pass 2 on the new body ──
   select p.id into v_else from public.ports p where p.kind = 'HARBOUR' and p.id <> v_lis order by p.code limit 1;
   select p.id into v_third from public.ports p where p.kind = 'HARBOUR' and p.id <> v_lis and p.id <> v_else order by p.code limit 1;
   if v_else is null or v_third is null then
-    raise exception '0588 self-assert FAIL: there are not three harbours';
+    raise exception '0587 self-assert FAIL: there are not three harbours';
   end if;
   for v_pass in 1..2 loop
     begin
       if v_pass = 1 then
-        execute (select p.def from pre_0588 p where p.fn = 'public.quest_chain()');
+        execute (select p.def from pre_0587 p where p.fn = 'public.quest_chain()');
       end if;
       if (select array_agg(q.id order by q.ord) from public.quest_chain() q) <> (case v_pass when 1 then c_was else c_ids end) then
-        raise exception '0588 self-assert FAIL: pass % does not read the chain it is meant to', v_pass;
+        raise exception '0587 self-assert FAIL: pass % does not read the chain it is meant to', v_pass;
       end if;
-      v_a := public.new_house(c_a, 'Casa Fim 0588', 'PRT');
-      v_b := public.new_house(c_b, 'Casa Alheia 0588', 'PRT');
+      v_a := public.new_house(c_a, 'Casa Fim 0587', 'PRT');
+      v_b := public.new_house(c_b, 'Casa Alheia 0587', 'PRT');
       select f.id into v_fa from public.fleets f where f.player_id = v_a order by f.created_at limit 1;
       -- what a lit founding leaves (0569): the record, and the one buy that is not hers
       update public.players p set first_cargo = jsonb_build_object('good', 'probe', 'sell_at', 'LIS', 'at', now()) where p.id = v_a;
-      perform public.emit_event(v_a, 'BOUGHT', '{"probe": "0588"}'::jsonb);
+      perform public.emit_event(v_a, 'BOUGHT', '{"probe": "0587"}'::jsonb);
       perform cmd.assume_identity(c_a);
 
       for v_i in 1..cardinality(c_walk) loop
@@ -187,13 +187,13 @@ $h$    (8,  'fleet2',    'goal'),
             insert into public.voyages (fleet_id, player_id, path, total_nm, speed_profile, departed_at, eta, status, origin_port_id, dest_port_id)
             values (v_fa, v_a, '[]'::jsonb, 100, '{}'::jsonb, now() - interval '2 hours', now() - interval '1 hour', 'ARRIVED', v_lis, v_else);
           when 'bought' then
-            perform public.emit_event(v_a, 'BOUGHT', '{"probe": "0588"}'::jsonb);
+            perform public.emit_event(v_a, 'BOUGHT', '{"probe": "0587"}'::jsonb);
           when 'planned' then
             insert into public.orders (fleet_id, player_id, seq, raw_text, verb, args, status, plan_id, issued_at) values
               (v_fa, v_a, 901, 'SAIL a', 'SAIL', jsonb_build_object('dest', v_else), 'done', v_p1, now()),
               (v_fa, v_a, 902, 'SAIL b', 'SAIL', jsonb_build_object('dest', v_third), 'done', v_p1, now());
           when 'stored' then
-            perform public.emit_event(v_a, 'CARGO_MOVED', '{"probe": "0588"}'::jsonb);
+            perform public.emit_event(v_a, 'CARGO_MOVED', '{"probe": "0587"}'::jsonb);
           when 'repeated' then
             insert into public.orders (fleet_id, player_id, seq, raw_text, verb, args, status, plan_id, issued_at) values
               (v_fa, v_a, 903, 'SAIL a', 'SAIL', jsonb_build_object('dest', v_else), 'done', v_p2, now()),
@@ -213,15 +213,15 @@ $h$    (8,  'fleet2',    'goal'),
       v_r := world.quests();
       if jsonb_array_length(v_r->'steps') <> 9
          or exists (select 1 from jsonb_array_elements(v_r->'steps') s where (s->>'done')::boolean and s->>'id' not in ('found')) then
-        raise exception '0588 self-assert FAIL: pass %: a stranger reads this company''s steps: %', v_pass, v_r;
+        raise exception '0587 self-assert FAIL: pass %: a stranger reads this company''s steps: %', v_pass, v_r;
       end if;
-      raise exception using errcode = 'ZX588', message = 'PROBE_ROLLBACK_0588';
-    exception when sqlstate 'ZX588' then
+      raise exception using errcode = 'ZX587', message = 'PROBE_ROLLBACK_0587';
+    exception when sqlstate 'ZX587' then
       v_lived := v_lived + 1;
     end;
   end loop;
-  if v_lived <> 2 or exists (select 1 from public.players p where p.company_name in ('Casa Fim 0588', 'Casa Alheia 0588')) then
-    raise exception '0588 self-assert FAIL: the probe did not run both passes to their end, or left something behind';
+  if v_lived <> 2 or exists (select 1 from public.players p where p.company_name in ('Casa Fim 0587', 'Casa Alheia 0587')) then
+    raise exception '0587 self-assert FAIL: the probe did not run both passes to their end, or left something behind';
   end if;
 
   -- the two passes, place by place: the same steps done; she stands where the header says; the served ids and places
@@ -230,52 +230,52 @@ $h$    (8,  'fleet2',    'goal'),
     v_w := v_seen->('1:' || v_at);
     v_r := v_seen->('2:' || v_at);
     if v_w is null or v_r is null then
-      raise exception '0588 self-assert FAIL: the walk did not read the place % in both passes', v_at;
+      raise exception '0587 self-assert FAIL: the walk did not read the place % in both passes', v_at;
     end if;
     select array_agg(s->>'id' order by s->>'id') filter (where (s->>'done')::boolean) into v_w_done from jsonb_array_elements(v_w) s;
     select array_agg(s->>'id' order by s->>'id') filter (where (s->>'done')::boolean) into v_i_done from jsonb_array_elements(v_r) s;
     if v_w_done is distinct from v_i_done or coalesce(cardinality(v_i_done), 0) <> c_done[v_i] then
-      raise exception '0588 self-assert FAIL: at % the steps done are not the same (was %, is %; % expected)', v_at, v_w_done, v_i_done, c_done[v_i];
+      raise exception '0587 self-assert FAIL: at % the steps done are not the same (was %, is %; % expected)', v_at, v_w_done, v_i_done, c_done[v_i];
     end if;
     if coalesce((select s->>'id' from jsonb_array_elements(v_w) s where not (s->>'done')::boolean order by (s->>'ord')::int limit 1), '') <> c_stood[v_i]
        or coalesce((select s->>'id' from jsonb_array_elements(v_r) s where not (s->>'done')::boolean order by (s->>'ord')::int limit 1), '') <> c_stands[v_i] then
-      raise exception '0588 self-assert FAIL: at % she does not stand at % (was %): was %, is %', v_at, c_stands[v_i], c_stood[v_i], v_w, v_r;
+      raise exception '0587 self-assert FAIL: at % she does not stand at % (was %): was %, is %', v_at, c_stands[v_i], c_stood[v_i], v_w, v_r;
     end if;
     if (select array_agg(s->>'id' order by (s->>'ord')::int) from jsonb_array_elements(v_r) s) <> c_ids
        or (select array_agg((s->>'ord')::int order by (s->>'ord')::int) from jsonb_array_elements(v_r) s) <> array[1, 2, 3, 4, 5, 6, 7, 8, 9] then
-      raise exception '0588 self-assert FAIL: at % the new chain is not the nine steps in order, 1 to 9: %', v_at, v_r;
+      raise exception '0587 self-assert FAIL: at % the new chain is not the nine steps in order, 1 to 9: %', v_at, v_r;
     end if;
   end loop;
 
   -- ── 4. THE SELF-ASSERT: the catalog, the grants, the knobs ──
   if (select array_agg(q.id order by q.ord) from public.quest_chain() q) <> c_ids
      or (select array_agg(q.kind order by q.ord) from public.quest_chain() q) <> array['act', 'act', 'look', 'act', 'act', 'act', 'act', 'goal', 'act'] then
-    raise exception '0588 self-assert FAIL: after the probe the chain is not the new nine steps';
+    raise exception '0587 self-assert FAIL: after the probe the chain is not the new nine steps';
   end if;
-  if replace(pg_get_functiondef('public.quest_chain()'::regprocedure), E'\r', '') = (select p.def from pre_0588 p where p.fn = 'public.quest_chain()') then
-    raise exception '0588 self-assert FAIL: the probe left the old body standing';
+  if replace(pg_get_functiondef('public.quest_chain()'::regprocedure), E'\r', '') = (select p.def from pre_0587 p where p.fn = 'public.quest_chain()') then
+    raise exception '0587 self-assert FAIL: the probe left the old body standing';
   end if;
   if (select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text))
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prokind in ('f', 'p')
          and p.oid <> all (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)))) <> v_fn_before then
-    raise exception '0588 self-assert FAIL: another function moved';
+    raise exception '0587 self-assert FAIL: another function moved';
   end if;
   if (select md5(string_agg(p.oid::regprocedure::text || ':' || coalesce(p.proacl::text, '') || ':' || p.provolatile::text || p.prosecdef::text || coalesce(p.proconfig::text, '') || ':' || p.proowner::text, ',' order by p.oid::regprocedure::text))
         from pg_proc p where p.oid = any (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)))) <> v_meta then
-    raise exception '0588 self-assert FAIL: the grants, volatility, definer, search path or owner of the cut body moved';
+    raise exception '0587 self-assert FAIL: the grants, volatility, definer, search path or owner of the cut body moved';
   end if;
   if (select p.provolatile from pg_proc p where p.oid = 'world.quests()'::regprocedure) <> 's' then
-    raise exception '0588 self-assert FAIL: world.quests is not a read (STABLE): a step could write or pay';
+    raise exception '0587 self-assert FAIL: world.quests is not a read (STABLE): a step could write or pay';
   end if;
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key)) from public.world_config c) <> v_cfg_before then
-    raise exception '0588 self-assert FAIL: a knob moved';
+    raise exception '0587 self-assert FAIL: a knob moved';
   end if;
   if clock_timestamp() - v_t0 > interval '45 seconds' then
-    raise exception '0588 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
+    raise exception '0587 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0588 self-assert ok: WEEK''S END IS THE LAST QUEST. Two hunks once and reversing (public.quest_chain); no other function, grant or knob moved; world.quests is a read. Probe: one company walked through % places under the old body and the new: the same steps done at each; on 8 she stands at Second fleet (or at Week''s end with a second fleet), past 8 as before; a stranger none. % ms.',
+  raise notice '0587 self-assert ok: WEEK''S END IS THE LAST QUEST. Two hunks once and reversing (public.quest_chain); no other function, grant or knob moved; world.quests is a read. Probe: one company walked through % places under the old body and the new: the same steps done at each; on 8 she stands at Second fleet (or at Week''s end with a second fleet), past 8 as before; a stranger none. % ms.',
     cardinality(c_walk), round(extract(epoch from clock_timestamp() - v_t0) * 1000);
-  drop table hunks_0588;
-  drop table pre_0588;
+  drop table hunks_0587;
+  drop table pre_0587;
 end $m$;

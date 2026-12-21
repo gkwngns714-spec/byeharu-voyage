@@ -29,7 +29,7 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
   const locale = useLocale()
   const portByCode = useWorld((s) => s.portByCode)
   const show = useRingButton()
-  // THE LAST STEP IS A COUNTDOWN (0588): Week's end is done when the week turns, so its line is the time left on the one week clock
+  // THE LAST STEP IS A COUNTDOWN (0587): Week's end is done when the week turns, so its line is the time left on the one week clock
   // (the top bar's own, `useWeekLeft`); until the week is served it says the step's name
   const { nowMs } = useShellState()
   const weekLeft = useWeekLeft(nowMs)

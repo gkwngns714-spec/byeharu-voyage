@@ -1,9 +1,9 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
--- PROOF 281 - WEEK'S END IS THE LAST QUEST  (migration 0588; the owner, 2026-12-21, launch decision 3: move "Week's end" to the end of
+-- PROOF 281 - WEEK'S END IS THE LAST QUEST  (migration 0587; the owner, 2026-12-21, launch decision 3: move "Week's end" to the end of
 --   the quest line; no company's progress goes back, no reward is skipped or paid twice)
 --
 --   One company of people at Lisbon, walked through every place of the chain TWICE on the same facts: once with the chain in the
---   order it had before 0588 (the two rows put back, in a rolled-back block) and once as it is served now. A company's progress is
+--   order it had before 0587 (the two rows put back, in a rolled-back block) and once as it is served now. A company's progress is
 --   not stored: world.quests() reads each step from what she did, so "what happens to a company on, before and past quest 8" is what
 --   the read answers for those facts under the old order and the new. Its own companies; rolled back by proof.mjs.
 --
@@ -24,7 +24,7 @@ declare
   c_was    constant text[] := array['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'];
   c_ids    constant text[] := array['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'fleet2', 'week_end'];
   c_walk   constant text[] := array['new', 'sailed', 'bought', 'planned', 'stored', 'repeated', 'fleet2_early', 'turned', 'second'];
-  c_a      constant uuid := '00000000-0588-4000-8000-000000028101';
+  c_a      constant uuid := '00000000-0587-4000-8000-000000028101';
   c_new    constant text := E'    (8,  ''fleet2'',    ''goal''),\n    (9,  ''week_end'',  ''act'')';
   c_old    constant text := E'    (8,  ''week_end'',  ''act''),\n    (99, ''fleet2'',    ''goal'')';
   v_def   text; v_pass int; v_i int; v_at text; v_lived int := 0; v_reads int := 0;
@@ -36,7 +36,7 @@ declare
   w jsonb; n jsonb; w_done text[]; n_done text[]; w_at text; n_at text; w_place int; n_place int; v_last int := 0;
 begin
   if (select array_agg(q.id order by q.ord) from public.quest_chain() q) is distinct from c_ids then
-    raise exception 'PROOF 281: 0588 is not in this world (the chain is not Week''s end last)';
+    raise exception 'PROOF 281: 0587 is not in this world (the chain is not Week''s end last)';
   end if;
   select p.id into v_lis from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR';
   select p.id into v_else from public.ports p where p.kind = 'HARBOUR' and p.id <> v_lis order by p.code limit 1;
@@ -49,16 +49,16 @@ begin
   end if;
   v_def := replace(pg_get_functiondef('public.quest_chain()'::regprocedure), E'\r', '');
   if (length(v_def) - length(replace(v_def, c_new, ''))) / length(c_new) <> 1 then
-    raise exception 'PROOF 281 FAIL: the two rows 0588 wrote are not in the chain''s body once';
+    raise exception 'PROOF 281 FAIL: the two rows 0587 wrote are not in the chain''s body once';
   end if;
-  -- the facts are 0581's: the read's body names no 0588 and still reads the week from public.week_start of her first route plan
-  if (select p.prosrc from pg_proc p where p.oid = 'world.quests()'::regprocedure) ~ '0588'
+  -- the facts are 0581's: the read's body names no 0587 and still reads the week from public.week_start of her first route plan
+  if (select p.prosrc from pg_proc p where p.oid = 'world.quests()'::regprocedure) ~ '0587'
      or (select p.prosrc from pg_proc p where p.oid = 'world.quests()'::regprocedure) !~ 'public\.week_start\(now\(\)\) > public\.week_start\(v_plan\)' then
     raise exception 'PROOF 281 FAIL: world.quests was re-cut, or the week''s fact is not the one 0574 wrote';
   end if;
   raise notice 'PASS: Q8_ORDER - nine ids, places 1 to 9: %; world.quests is the body it was', array_to_string(c_ids, ' > ');
 
-  -- ── THE WALK, TWICE: pass 1 with the rows as they were before 0588, pass 2 as served ──
+  -- ── THE WALK, TWICE: pass 1 with the rows as they were before 0587, pass 2 as served ──
   for v_pass in 1..2 loop
     begin
       if v_pass = 1 then

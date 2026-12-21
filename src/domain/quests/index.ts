@@ -43,7 +43,7 @@ export const QUEST_FACES: Readonly<Record<string, QuestFace>> = {
   repeat_route: { to: '/city', ring: 'hq-route-plan' },
   // the second fleet's offer: the New fleet row on Fleets, the one door to it (UX plan B8)
   fleet2: { to: '/fleets', ring: 'starter-fleet-buy' },
-  // THE LAST STEP (0588): done only when the week turns, so the line prints it as a countdown ("Results in 6d 13h", QuestBar). Rings
+  // THE LAST STEP (0587): done only when the week turns, so the line prints it as a countdown ("Results in 6d 13h", QuestBar). Rings
   // HQ's "Last week" row (last week's planned against earned), else her fleet's week
   week_end: { to: '/city', ring: ['hq-route-last', 'hq-route-row'], needs: 'plan_route' },
 }
@@ -55,7 +55,7 @@ export function shownSteps(steps: readonly QuestStep[]): QuestStep[] {
 
 /** The quest the line shows: the first step not done and not passed (or the step that one needs, QuestFace.needs); null when every step
  *  is (the chain is over). Its number is the steps she has done or passed, and one: for a company that does the steps in order that is
- *  the step's place, and it never falls when a step changes its place in the chain (0588 moved Week's end to the end: a company
+ *  the step's place, and it never falls when a step changes its place in the chain (0587 moved Week's end to the end: a company
  *  that stood at 9/9 with the week turned still reads 9/9). */
 export function currentQuest(steps: readonly QuestStep[], passed: ReadonlySet<string>): { step: QuestStep; n: number; of: number } | null {
   const shown = shownSteps(steps)

@@ -23,7 +23,7 @@ export const questsDict = defineDict({
     // done when one fleet has been sent the same plan twice (0574): Repeat's second trip, or the same plan sent again by hand
     repeat_route: 'Sail a route twice: turn Repeat on',
     week_end: "Week's end",
-    // the last step while the week runs (0588): the time left to the week's turn, the one week clock
+    // the last step while the week runs (0587): the time left to the week's turn, the one week clock
     resultsIn: 'Results in {t}',
     fleet2: 'Second fleet',
   },
