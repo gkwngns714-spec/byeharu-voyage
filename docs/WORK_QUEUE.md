@@ -1,5 +1,14 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
+## NOW 2026-12-22 KST, launch day (home PC; deploy one at a time, in this order)
+**The owner said yes 2026-12-22: "yes deploy them all, gentle prices, leave the five companies", then "next time dont ask, you do it".**
+1. **#1026 safety, 0586: LIVE** (merged 03b6b14f; prod check reads as expected). Main's Acceptance on it had one red, `rpc.surface.spec.ts:897` (29 against 30): the test divided decimals as floats, the server is exact. Fixed by #1031 (test only, all checks green). Every other shard green.
+2. **#1028 quest 8, 0587: LIVE** (merged df776753; prod check as expected; every company's progress the same before and after). Main's Acceptance is running (50844491196).
+3. **#1029 alerts, 0588, NEXT:** all 22 checks green. After: `scripts/ops/harness/health-ping/prod-check-0588.sql`, then dispatch the workflow twice plain (green) and once with force_fail (red + email).
+4. **#1030 prices, 0589, then:** all 22 checks green; pre-check read 12-21 (14 hunks, each 1). Deploy dark, then light GENTLE: `price_fall_half_share` 1.0 (2nd hold pays 98%, 5th 85%, 22nd loses), then `price_fall_enabled` true, `after.sql` at once and after 30 minutes. Rollback: the switch false. Merchants are not counted.
+5. **#1027 squares: HELD UNTIL AFTER LAUNCH, draft, head bfa0ac82, renumber to prod head + 1.** To finish: a kept table of each course's squares so the boards and `reach_passage` agree with the door (Las Palmas shows direct, the door refuses it, Repeat pauses); take the dead-end step N45W045 off sale.
+6. **Fresh start, last: the owner's own company only.** Backup, dry run, run, verify. THE BACKUP STAYS OUT OF THIS REPO (it is public): `~/bv-backups/fresh-start/` on the home PC. **The five sign-up companies are LEFT ALONE (the owner's word).**
+
 ## HAND-OFF 2026-12-21 ~evening KST (PC 디폴리스 shut down by the owner; all agents stopped; LAUNCH Tue 22 Dec)
 **Live: prod head 0585 (lowest-tier ships only, #1022), client f9db605 or later (launch bugs #1023/#1024/#1025, Last week ring #1021, A1 #1020). Next migration 0586. No deploy is half done (no deploy lock held).**
 **Owner APPROVED 2026-12-21 ("do all the recommendations") seven launch decisions. NONE is live yet. Build them in this order, each: PR, adversarial review, all checks, `~/bin/bv-deploy.sh` (one deploy at a time), verify on prod + version.json + main Acceptance:**

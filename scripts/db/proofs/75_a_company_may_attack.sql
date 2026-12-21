@@ -275,7 +275,7 @@ begin
   update public.fleets f set status = 'ANCHORED', port_id = null, lat = p.lat, lon = p.lon from voyage.fleet_point(v_d, now()) p where f.id in (v_f, v_h, v_own, v_gun);
   perform cmd.assume_identity('00000000-0375-4000-8000-000000000002');
   r := cmd.attack(v_f, v_h, null);
-  if (r ->> 'ok')::boolean or r ->> 'error_code' <> 'E_HUMAN_TARGET' or (cmd.preview_attack(v_f, v_h) ->> 'error_code') <> 'E_HUMAN_TARGET' then
+  if (r ->> 'ok')::boolean or r ->> 'error_code' <> 'E_NOT_A_TARGET' or (cmd.preview_attack(v_f, v_h) ->> 'error_code') <> 'E_NOT_A_TARGET' then   -- 0586: the one refusal of a target she may not attack
     raise exception 'PROOF 75 FAIL: another player''s fleet: %', r;
   end if;
   perform cmd.assume_identity('00000000-0375-4000-8000-000000000004');

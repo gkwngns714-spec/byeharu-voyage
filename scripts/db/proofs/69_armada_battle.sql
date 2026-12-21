@@ -670,8 +670,8 @@ begin
     perform pg_temp.as_house(pg_temp.uid_69(1));
     v_r := jsonb_build_array(cmd.attack(f1[1], f2), cmd.attack(f1[2], f2), cmd.preview_attack(f1[1], f2));
     perform pg_temp.as_house(null);
-    if v_e1 not like 'E_HUMAN_TARGET:%' or v_e2 not like 'E_HUMAN_TARGET:%' or v_e3 not like 'E_HUMAN_TARGET:%'
-       or exists (select 1 from jsonb_array_elements(v_r) e where e ->> 'error_code' is distinct from 'E_HUMAN_TARGET')
+    if v_e1 not like 'E_HUMAN_TARGET:%' or v_e2 not like 'E_HUMAN_TARGET:%' or v_e3 not like 'E_NOT_A_TARGET:%'   -- 0586: the attack door has one refusal for a target she may not attack
+       or exists (select 1 from jsonb_array_elements(v_r) e where e ->> 'error_code' is distinct from 'E_NOT_A_TARGET')
        or exists (select 1 from public.battles) or exists (select 1 from public.battle_sides)
        or exists (select 1 from public.fleets f where f.id = any (f1 || f2) and (f.busy_until is not null or f.status = 'IN_BATTLE')) then
       raise exception 'PROOF 69 FAIL: A PLAYER COULD FIGHT A PLAYER: battle_open % / %, attack_for %, the doors %', v_e1, v_e2, v_e3, v_r;

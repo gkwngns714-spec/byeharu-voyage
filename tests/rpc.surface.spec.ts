@@ -924,7 +924,8 @@ test('world.contracts() posts requests for goods a port does not sell, and cmd.f
     expect(r.premium_ducats).toBeGreaterThan(0)
     expect(r.mid_at_post).toBeGreaterThan(0)
     // 0311: the budget left pays for what is served, and the price each is the quay's sale price plus the bonus
-    expect(r.qty).toBe(Math.floor(r.premium_ducats / r.premium_per_unit))
+    // (counted in hundredths: the server divides exactly, and 2-decimal coin divided as floats can read 29.999... for 30: main's red of 2026-12-21)
+    expect(r.qty).toBe(Math.floor((r.premium_ducats * 100) / Math.round(r.premium_per_unit * 100)))
     expect(isNum(r.sale_price) && r.sale_price > 0).toBe(true)
     expect(Math.abs(r.price_each - (r.sale_price + r.premium_per_unit))).toBeLessThanOrEqual(0.011)
     expect(r.expires_day).toBeGreaterThan(r.posted_day)
@@ -2107,6 +2108,8 @@ test('the registry and the client grants are one set, and the merchant cores are
     // 0413: the one counter of the market's periods and its inverse. Server-only: the readers that need them are definers.
     'public.clock_count(text, timestamptz)',
     'public.clock_start(text, bigint)',
+    // 0588: the game's health as of an instant. Server-only: anon asks public.health_ping() (below), never the reading itself.
+    'public.health_at(timestamptz)',
   ]
   const reachable = await db.callAs<string[] | null>(
     `select jsonb_agg(f) as result from unnest($1::text[]) f
@@ -2114,6 +2117,17 @@ test('the registry and the client grants are one set, and the merchant cores are
     [cores],
   )
   expect(reachable ?? []).toEqual([])
+  // 0588: the game's health for anyone (.github/workflows/health-alert.yml asks it with the anon key): a STABLE read, for anon alone,
+  // and no client call (not in the catalogue, not in the registry).
+  expect(
+    await db.callAs<Record<string, boolean>>(
+      `select jsonb_build_object(
+         'anon', has_function_privilege('anon', 'public.health_ping()', 'execute'),
+         'authenticated', has_function_privilege('authenticated', 'public.health_ping()', 'execute'),
+         'stable', (select p.provolatile = 's' from pg_proc p where p.oid = 'public.health_ping()'::regprocedure),
+         'registered', exists (select 1 from public.client_rpc_entry_points() e where e.function_name = 'health_ping')) as result`,
+    ),
+  ).toEqual({ anon: true, authenticated: false, stable: true, registered: false })
 })
 
 test('a fault crosses the boundary as a refusal, not as a stack trace', async () => {
