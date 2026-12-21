@@ -70,13 +70,17 @@ export const mapDict = defineDict({
     miniSize: 'Resize',
     // 0570 (owner row 413): a closed square of the map, drawn dark with a lock.
     squareClosed: 'Closed',
-    // 0587 (owner 2026-12-21, plan R3): a closed square is pressed: what it holds, its price, Open, and one more ask before coin moves.
+    // 0589 (owner 2026-12-21, plan R3): a closed square is pressed: what it holds, its price, Open, and one more ask before coin moves.
     squareOpen: 'Open',
     squareOpened: 'Open',
     squarePorts: 'Ports',
     squarePrice: 'Price',
     squareReach: 'Ships can sail there',
     squareNoReach: 'No sea route yet',
+    squareNoPorts: 'No ports here',
+    squareStep: 'A step to the next square',
+    squarePort1: '1 port',
+    squarePortsN: '{n} ports',
     squareAsk: 'Pay {price}?',
     squarePay: 'Pay',
     squareCancel: 'Cancel',

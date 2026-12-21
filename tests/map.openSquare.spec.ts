@@ -7,23 +7,26 @@ import { readMapSquares, squaresLimit } from '../src/chart/squares'
 import { toggleSelection } from '../src/chart/hitTest'
 import { headline } from '../src/features/ledger/headline'
 
-// A COMPANY OPENS THE NEXT SQUARE (owner 2026-12-21, remaster plan R3; server 0587, proof 281). Before this a closed square said
+// A COMPANY OPENS THE NEXT SQUARE (owner 2026-12-21, remaster plan R3; server 0589, proof 284). Before this a closed square said
 // "Closed" and took no press. Now her chart is her company's own (world.my_squares): a closed square that touches her map says its
 // price on the chart, a press on it opens its tray (what it holds, the price, Open), Open asks once more (Pay / Cancel), and Pay
 // opens it: the dark lifts, the square is hers on every map, and the next square outward is for sale at the next price. A square she
 // cannot pay for says so and has no Open. The last part drives the running game (a copy of the world image with the squares lit and
 // 60,000 coins more in her purse) at 390 and 1440. MAP_OPEN_SQUARE_SHOTS=<dir> also writes the pictures there.
-// A SQUARE SHE COULD NOT USE IS NOT SOLD (review 2026-12-21): with the squares lit the Canaries' sea still asks a level a new company
-// has not, and levels are hidden at launch. With the seas AS THEY STAND that square is not marked for sale, its tray says "No port in
-// ... is open to your company yet" and has no Open (public.square_barred). The buying walk below therefore runs in a world whose
-// Canaries' sea asks no level (one row of sea_zones, the spec's own patch); the walk after it runs in the world as it stands.
+// COINS OPEN THE SEA TOO (the lead, 2026-12-21): the Canaries' sea asks a level a new company has not, and levels are hidden at launch.
+// The buying walk runs in the world AS IT STANDS (only the squares lit): she pays and the square is hers to sail (the server's proof 284
+// sails it by the real door). A SQUARE OF PORTS STANDS OUT FROM AN EMPTY STEP on the chart ("3 ports" in brass against "No ports here"
+// on a broken slate edge), and an empty square's tray says "No ports here" before she pays. A SQUARE OF NO USE IS NOT SOLD: the last
+// walk runs in a world whose Canaries' sea asks a hull no ship sold to her has (one row of sea_zones, the spec's own patch): that
+// square is not marked for sale, its tray says why and has no Open.
 
 test('her chart is read as the server serves it: the price, the squares for sale and their harbours; the world\'s squares carry none', () => {
   const mine = readMapSquares({
     size: 15, company: true, price: 50000,
     squares: [
       { id: 'N30W015', name: 'European Atlantic', lat: 30, lon: -15, open: true },
-      { id: 'N15W030', name: 'Macaronesia', lat: 15, lon: -30, open: false, for_sale: true, harbours: 3 },
+      { id: 'N15W030', name: 'Macaronesia', lat: 15, lon: -30, open: false, for_sale: true, harbours: 3, use: 'ports' },
+      { id: 'N15W015', name: 'Macaronesia', lat: 15, lon: -15, open: false, for_sale: true, harbours: 0, use: 'step' },
       { id: 'N00W030', name: 'Guinea', lat: 0, lon: -30, open: false },
       // an open square is never for sale, whatever is written on it
       { id: 'N30W030', name: 'Azores', lat: 30, lon: -30, open: true, for_sale: true },
@@ -31,11 +34,13 @@ test('her chart is read as the server serves it: the price, the squares for sale
   })!
   expect(mine.price).toBe(50000)
   expect(mine.squares.map((s) => [s.id, s.forSale, s.harbours])).toEqual([
-    ['N30W015', false, null], ['N15W030', true, 3], ['N00W030', false, null], ['N30W030', false, null],
+    ['N30W015', false, null], ['N15W030', true, 3], ['N15W015', true, 0], ['N00W030', false, null], ['N30W030', false, null],
   ])
+  // what a square for sale would be to her is the server's word; nothing else carries one
+  expect(mine.squares.map((s) => s.use)).toEqual([null, 'ports', 'step', null, null])
   // the box the charts are locked to is the open squares' and nothing of the sale moves it
   expect(squaresLimit(mine)).toEqual({ minLon: -37.5, maxLon: 7.5, minLat: 22.5, maxLat: 52.5 })
-  // the snapshot's squares (a visitor, or a server before 0587): no price, nothing for sale
+  // the snapshot's squares (a visitor, or a server before 0589): no price, nothing for sale
   const world = readMapSquares({ size: 15, squares: [{ id: 'N15W030', name: 'Macaronesia', lat: 15, lon: -30, open: false }] })!
   expect(world.price).toBeNull()
   expect(world.squares[0]).toMatchObject({ forSale: false, harbours: null })
@@ -53,10 +58,10 @@ test('the same square pressed again closes its tray; the book says what a square
 // A new company has 40,000 at most (less after her first cargo), so with 60,000 more she can pay the first square (50,000) and
 // cannot pay the second (100,000). The coin is credited as she is founded (the page founds her on its first boot).
 const EXTRA = 60_000
-const world = (seasAsk: boolean) => patchedWorldImage(seasAsk ? 'map-open-square-seas' : 'map-open-square', async (pg) => {
+const world = (noHull: boolean) => patchedWorldImage(noHull ? 'map-open-square-no-hull' : 'map-open-square', async (pg) => {
   await pg.exec(`
     update public.world_config set value = 'true'::jsonb where key = 'map_squares_on';
-    ${seasAsk ? '' : "update public.sea_zones set title_min = 1 where code = 'NOR-MAC';"}
+    ${noHull ? "update public.sea_zones set wave_min = 99 where code = 'NOR-MAC';" : ''}
     create function public.spec_open_square_purse() returns trigger
     language plpgsql security definer set search_path = public, pg_temp as $$
     begin
@@ -122,8 +127,37 @@ for (const glass of [
       // THE CHART: the Canaries' square touches her map, so it is for sale and says the first price; a square past it is only closed
       await expect(closed(page, 'N15W030')).toHaveAttribute('data-for-sale', 'true')
       await expect(closed(page, 'N15W030').getByTestId('map-square-price-mark')).toContainText('50,000')
-      expect(await page.locator('[data-testid="map-square-closed"][data-for-sale="true"]').count()).toBeGreaterThan(3)
+      // A SQUARE OF PORTS STANDS OUT FROM AN EMPTY STEP: the Canaries say how many ports; the empty square beside them says it has none
+      await expect(closed(page, 'N15W030')).toHaveAttribute('data-use', 'ports')
+      await expect(closed(page, 'N15W030').getByTestId('map-square-holds')).toHaveText('3 ports')
+      await expect(closed(page, 'N15W015')).toHaveAttribute('data-use', 'step')
+      await expect(closed(page, 'N15W015').getByTestId('map-square-holds')).toHaveText('No ports here')
+      const edges = await page.evaluate(() => {
+        const edge = (id: string) => {
+          const r = document.querySelectorAll(`[data-testid="map-square-closed"][data-square="${id}"] rect`)[1]
+          return { stroke: r.getAttribute('stroke'), dash: r.getAttribute('stroke-dasharray') }
+        }
+        return { ports: edge('N15W030'), step: edge('N15W015') }
+      })
+      expect(edges.ports.dash).toBeNull()
+      expect(edges.step.dash).not.toBeNull()
+      expect(edges.ports.stroke).not.toBe(edges.step.stroke)
+      // nothing all land and no dead end is for sale: every square for sale is ports or a step, and none is named Land
+      const selling = page.locator('[data-testid="map-square-closed"][data-for-sale="true"]')
+      expect(await selling.count()).toBeGreaterThanOrEqual(2)
+      expect(await selling.evaluateAll((els) => els.filter((e) => !['ports', 'step'].includes(e.getAttribute('data-use') ?? '') || /(^|\s)Land(\s|$)/.test(e.textContent ?? '')).length)).toBe(0)
       await shot(page, `${glass.tag}-1-for-sale`)
+
+      // AN EMPTY SQUARE SAYS SO BEFORE SHE PAYS
+      const empty = await glassPoint(page, 26.5, -10)
+      await page.mouse.click(empty.x, empty.y)
+      await expect(page.getByTestId('map-square-tray')).toHaveAttribute('data-square', 'N15W015')
+      await expect(page.getByTestId('map-square-ports')).toHaveText('0')
+      await expect(page.getByTestId('map-square-no-ports')).toContainText('No ports here')
+      await expect(page.getByTestId('map-square-price')).toHaveText(/50,000/)
+      await shot(page, `${glass.tag}-1b-step`)
+      await page.getByTestId('map-square-tray').getByTestId('tray-close').click()
+      await expect(page.getByTestId('map-square-tray')).toHaveCount(0)
 
       // THE PRESS: its tray, with what it holds and the price; the page does not move sideways
       const at = await glassPoint(page, 26.5, -22)
@@ -188,7 +222,7 @@ for (const glass of [
       expect(wide).toBeLessThanOrEqual(0)
     })
 
-    test('the seas as they stand: a square with no port open to her is not for sale, says why, and has no Open', async ({ page, request, baseURL }) => {
+    test('a sea no ship sold to her can enter: its square is not for sale, says why, and has no Open', async ({ page, request, baseURL }) => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(900_000)
       await serveWorldImage(page, await world(true))
@@ -200,8 +234,8 @@ for (const glass of [
       await expect(closed(page, 'N15W030')).toHaveCount(1)
       await expect(closed(page, 'N15W030')).not.toHaveAttribute('data-for-sale', 'true')
       await expect(closed(page, 'N15W030').getByTestId('map-square-price-mark')).toHaveCount(0)
-      // other squares are still for sale (the ones with no harbour, and the one whose sea is open to her)
-      expect(await page.locator('[data-testid="map-square-closed"][data-for-sale="true"]').count()).toBeGreaterThan(3)
+      // other squares are still for sale
+      expect(await page.locator('[data-testid="map-square-closed"][data-for-sale="true"]').count()).toBeGreaterThanOrEqual(1)
       const at = await glassPoint(page, 26.5, -22)
       await page.mouse.click(at.x, at.y)
       const tray = page.getByTestId('map-square-tray')
@@ -209,7 +243,7 @@ for (const glass of [
       await expect(page.getByTestId('map-square-ports')).toHaveText('3')
       const why = page.getByTestId('map-square-why')
       await expect(why).toBeVisible()
-      await expect(why).toContainText(/No port/)
+      await expect(why).toContainText(/No ship sold to you can enter a port|Nothing to reach there yet/)
       await expect(page.getByTestId('map-square-open')).toHaveCount(0)
       await expect(page.getByTestId('map-square-pay')).toHaveCount(0)
       // the reason is whole on the glass: nothing of the tray is cut, the page does not move sideways

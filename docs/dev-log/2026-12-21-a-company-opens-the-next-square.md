@@ -1,4 +1,4 @@
-# 2026-12-21: a company opens the next map square for coins (migration 0587)
+# 2026-12-21: a company opens the next map square for coins (migration 0589)
 
 The owner, the day before launch ("do all the recommendations", decision 2): after the second ship there is nothing to buy, and a
 closed map square says nothing and takes no press. The fix is the remaster plan's slice R3
@@ -39,7 +39,7 @@ Trading level is hidden at launch, so a square costs coins only.
   second fleet. Each later square doubles. This is an estimate from those two figures, not a measurement of what a day earns: the
   new sell-price rule was not live when this was written. The owner changes one knob to move it.
 - **The price is by count, not by square.** Every square for sale costs her next figure.
-- **The coin goes to her home city's purse**, as an HQ's does. It counts as that city's income.
+- **The coin goes to her home city's purse**, as an HQ's does. Like an HQ's it is not the city's profit (changed in the review).
 - **A square with no way in is still sold** (it is a step to the next one). The offer says "No sea route yet" for it.
 - **Not changed:** the quiet harbours (0558: merchants whose home is in a square shut to the world still rest; prices there move by
   the drift table), the week's news (told of harbours in the world's open squares only), the snapshot's squares, the founding.
@@ -49,53 +49,91 @@ Trading level is hidden at launch, so a square costs coins only.
   (Pustozersk). No course reaches the Red Sea square (N15E030: Suez, Jeddah, Suakin, Massawa), Basra's (N30E045) or Longyearbyen's
   (N75E015) without more squares: their courses cross 17, 17 and 2 other shut squares. The offer says so before she pays.
 - `world.my_squares()`: 88 ms at most over ten companies in the in-browser database. `world.square_offer`: 5 to 320 ms a square.
-- The migration's self-assert: 4.2 s. Proof 281: seven markers (after the review).
+- The migration's self-assert: 4.2 s. Proof 284: eight markers (after the review).
 
-## Review, 2026-12-21: a square she could not use is not sold
+## Review, 2026-12-21: coins open the sea too
 Found on the local world: with the squares lit, `public.sea_gate` goes on to ask the sea's level after the squares, even with
-`sea_conditions_bite` false (`public.seas_judged` is true while the squares are lit, and `public.sea_refusal` then compares the title).
-A new company (title 1) with the Canaries' square hers is refused at Tenerife: "Macaronesia and the Canary Current closed. Title 1 / 2".
-Levels are hidden at launch. As first built, she could pay 50,000 for that square and be refused at each of its three harbours.
+`sea_conditions_bite` false. A new company (level 1) with the Canaries' square hers was refused at Tenerife: "Macaronesia and the
+Canary Current closed. Title 1 / 2". Levels are hidden at launch. As first built she paid 50,000 and was refused at each harbour.
+A first fix refused such a square; that left a new company ONE square with a harbour (Pustozersk), which defeats the slice.
 
-For a new company (every founding country starts at Lisbon in the local world), 16 squares touched her map. Five hold harbours and
-every harbour of them lies in a sea shut to her: N15W030 (Las Palmas, Saint-Louis, Tenerife), N30W045 (Flores), N15E030 (Jeddah,
-Massawa, Suakin, Suez), N30E045 (Basra), N75E015 (Longyearbyen).
+**The lead's decision (the plan's own words: "a square costs coins only"): coin opens the level.** For a leg that ends in a harbour
+of a square she opened for coin, or that starts in one and ends in a harbour whose own sea does not ask above her level, her level
+is not asked. The hull (wave) is still asked, and so is every shut square on the course. A sea is not opened: another harbour of the
+same sea, in a square she did not pay for, asks her level as before. No zone, knob or switch was moved, and a company with no
+square of her own, a merchant and nobody are answered exactly as before (asserted in the migration, read before and after).
 
-The fix, one rule: `public.square_barred(player, square)` is true when a square holds harbours and every one lies in a sea shut to
-her. The seas shut to her are `public.company_seas_shut(player)`: a sea shut to every fleet of hers by `public.sea_closed` (0510, the
-door's own answer a sea). `public.square_open_refusal` refuses `E_SQUARE_NO_PORT` ("No port in ... is open to your company yet.")
-before it reads her purse, `world.my_squares` does not mark such a square for sale, and `public.square_reach` counts only harbours in
-a sea open to her. No zone, knob, switch or level rule was changed.
+Three places judge a company's leg by her level, and each is cut by hunks:
+- `public.sea_gate` (the door): one hunk, `public.leg_title` in place of `public.title_level`.
+- `voyage.reach_passage` (the boards and the legs of a job): a harbour of a square she paid for, and a leg with one at either end,
+  are judged by the hull alone (`public.sea_closed_hull`).
+- `public.sea_routes` (the route tags): such a leg is asked with the top level.
+Not changed: `public.sea_passes` and `public.sea_beyond` (her way home) and `public.hq_open_refusal` (an HQ city's sea still asks
+her level: an HQ is not a leg).
 
-**What is left for a new company, said plainly:** 11 squares are for sale, and ONE of them holds a harbour: N60E045, Barents Sea
-(Pustozersk, 2,975 nm from Lisbon by the harbours OPO and TOR). The other ten hold no harbour (steps outward: four of the Arctic, two
-named Land, the Western Ocean, Iceland and Greenland waters, the empty square south of Lisbon). The Canaries and the Azores' Flores
-open to her at title 2. Whether that is a goal worth 50,000 at launch is the owner's or the lead's to decide (the lever is the
-level a sea asks, `sea_zones.title_min`, or the squares the world opens; neither was touched).
+**What is for sale.** `public.squares_use(player)` says what each square would be to her: `ports` (it holds a harbour in a sea a
+hull she holds or is sold can enter: the tier 1 hulls reach wave 15), `step` (no harbour, not all land, and it shares a side with a
+square still shut to her that is `ports`), else `none`. `public.square_open_refusal` refuses `none` with `E_SQUARE_NO_PORT` before
+it reads her purse, and `world.my_squares` marks for sale only the other two, with `use`. One step only: no longer chain is walked.
+"All land" is a square 0570 named `Land` (no water in it).
+
+**For sale to a new company at Lisbon, the seas as they stand (proof 284, `SQ_PORT_OPEN`): 7 squares.**
+
+| Square | Kind | Ports | Way in |
+|---|---|---|---|
+| N15W030 Macaronesia and the Canary Current | ports | Las Palmas, Saint-Louis, Santa Cruz de Tenerife | Tenerife direct from Lisbon (693 nm); Las Palmas and Saint-Louis by Tenerife, or direct once the step N15W015 is hers |
+| N30W045 The Western Ocean | ports | Flores | direct from Lisbon (1,002 nm) |
+| N60E045 Barents Sea | ports | Pustozersk | by the harbours OPO and TOR (2,975 nm; the direct leg is 3,048 nm, over her 1,700) |
+| N15E030 Red Sea | ports | Jeddah, Massawa, Suakin, Suez | NONE YET: every course crosses many other shut squares. The tray says "No sea route yet" |
+| N30E045 Persian Gulf | ports | Basra | NONE YET, the same |
+| N15W015 Macaronesia and the Canary Current | step | none | it frees the direct course Lisbon to Las Palmas and Saint-Louis, and leads on south |
+| N45W045 The Western Ocean | step | none | beside Flores' square |
+
+Not for sale: N75E015 (Longyearbyen: the Arctic asks wave 20), the four empty Arctic squares and N60W045 (dead ends), the three
+squares named Land.
+
+**Price against gain** (`public.fleet_run_quote`, the server's own quote: a new company, one Barca, hold 180, purse 40,000, the best
+good each way, wages, stores, dock fees and tax taken off; local world prices, not production's):
+
+| Run from Lisbon | One way | Best net out | Best net back | Round trip |
+|---|---|---|---|---|
+| Cadiz (open today) | 249 nm | 2,055 | 2,109 | 4,164 |
+| Safi (open today) | 360 nm | 9,508 | 329 | 9,837 |
+| London (open today) | 1,047 nm | 6,594 | 5,890 | 12,484 |
+| Amsterdam (open today) | 1,101 nm | 7,511 | 6,139 | 13,650 |
+| Tenerife (Canaries' square) | 693 nm | 9,297 | 2,396 | 11,693 |
+| Las Palmas (Canaries' square) | 692 nm | 7,864 | 6,087 | 13,951 |
+| Saint-Louis (Canaries' square) | 1,436 nm | 11,301 | 8,282 | 19,583 |
+| Flores (its square) | 1,002 nm | not quoted (the job's judge said shut) | 3,469 | - |
+| Pustozersk (its square) | 3,048 nm | 14,544 | 3,989 | 18,533 |
+
+So the Canaries' square at 50,000 is about four to five round trips of profit, and its runs are no better per mile than London or
+Amsterdam, which are open already. It buys new goods and a longer run, not a richer one. The owner sets the ladder (one knob).
 
 Decided by default in the review:
-- A square with harbours she cannot enter is REFUSED, not sold with a warning. A square with no harbour is still sold.
-- A square with harbours in an open sea but no course yet (another shut square on the way) is still sold; the tray says "No sea
-  route yet" before she pays.
-- A company closed and founded again starts with no squares and the first price (the new company is a new row; the old rows stay
-  with the closed one, nothing is refunded). Checked on the local world.
-- The coin counts as her home city's profit (`public.flow_is_profit('SQUARE')` is true, as for fleet room; an HQ's coin does not).
-  Left as first built.
+- A square with harbours in a sea her hulls can enter but with no course yet (the Red Sea, Basra) is still sold; the tray says "No
+  sea route yet" before she pays. Refusing it could leave a far square that can never be bought.
+- A company closed and founded again starts with no squares and the first price; nothing is refunded. Checked.
+- The coin is no profit of the city's (`public.flow_is_profit('SQUARE')` false, as HQ): it cannot come back as dividends.
+- When a hull is what refuses her in a paid sea, the refusal's `title` figure reads the top level, not hers. The sentence shows the
+  wave alone, and levels are hidden.
 
-Measured on the local world (in-browser database): `voyage.reach_passage` 98 ms a call with the company's test, 104 ms with the
-world's put back; `public.sea_routes` to all 254 harbours 255 ms and 256 ms. `world.my_squares` 145 ms, `world.square_offer` 57 ms,
-`public.square_open_refusal` 26 ms. Not measured on production.
+Measured on the local world (in-browser database): for a company with no square of her own `voyage.reach_passage` 72 to 85 ms a
+call and `public.sea_routes` to all 254 harbours 180 to 215 ms, as before; with two squares of her own `reach_passage` 140 to 160 ms
+(two extra reads: which harbours are hers, and the seas shut to her hull) and `sea_routes` 180 to 240 ms. `public.sea_gate` 2 ms
+against 3 ms. `world.my_squares` 31 to 44 ms, `world.square_offer` 71 to 97 ms, `public.square_open_refusal` 19 to 28 ms. Not
+measured on production.
 
 ## Proofs
 - The migration's own probe (rolled back): the answers of a company that opened nothing are the same before and after, the squares
   lit (route tags to every harbour, passages, HQ refusal at every harbour, the refusal of every square, the door, the move home, the
   repair); then two companies and a merchant at Lisbon.
-- `scripts/db/proofs/281_a_company_opens_the_next_square.sql`: ten companies, seven markers (SQ_PORT_OPEN reads the seas as they stand
-  and asks the door itself; SQ_LADDER_PAID also lights the city purses for one opening).
+- `scripts/db/proofs/284_a_company_opens_the_next_square.sql`: eight markers. `SQ_PORT_OPEN` reads the seas as they stand and asks the door
+  itself; `SQ_SAILS_REAL` walks the real doors (`cmd.issue` SAIL, SELL, BUY; `cmd.set_fleet_job` and the tick for Repeat).
 - `tests/map.openSquare.spec.ts`: the running game at 390 and 1440.
-- Production, read only: `scripts/ops/harness/open-squares/prod-check-0587.sql` (before and after), `opened.sql` (what was sold).
+- Production, read only: `scripts/ops/harness/open-squares/prod-check-0589.sql` (before and after), `opened.sql` (what was sold).
 
 ## Rollback
 Quick: `revoke execute on function cmd.open_square(text) from authenticated` (nothing more is sold; what is opened stays). Full: a
-forward migration reversing the hunks, re-creating `public.leg_squares(uuid, uuid)` and dropping the eleven functions, the table, the
+forward migration reversing the hunks, re-creating `public.leg_squares(uuid, uuid)` and dropping the fifteen functions, the table, the
 knob and the word.

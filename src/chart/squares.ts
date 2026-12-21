@@ -3,7 +3,7 @@
 // at start"; server 0570). The ONE reading of the served squares on this side of the wire.
 //
 // The server owns the list (public.map_squares) and serves it in world.snapshot().map_squares while its switch is lit;
-// for a company it serves HER chart in the same shape (0587, world.my_squares: the world's open squares and the ones she
+// for a company it serves HER chart in the same shape (0589, world.my_squares: the world's open squares and the ones she
 // opened, her next price, and which closed squares are for sale), and src/live/useMapSquares.ts hands that one in instead;
 // dark it serves null and every function here answers "no squares": the chart is the whole world, as before. Nothing
 // here decides which square is open: it reads `open`. A port, a ship or a name in a closed square is not on the chart,
@@ -21,17 +21,20 @@ export interface MapSquare {
   readonly lat: number
   readonly lon: number
   readonly open: boolean
-  /** 0587: closed, and it touches her map: her company may open it for `MapSquares.price` (the server's word, world.my_squares). */
+  /** 0589: closed, and it touches her map: her company may open it for `MapSquares.price` (the server's word, world.my_squares). */
   readonly forSale: boolean
-  /** 0587: how many harbours lie in a square that is for sale; null for any other square. */
+  /** 0589: how many harbours lie in a square that is for sale; null for any other square. */
   readonly harbours: number | null
+  /** 0589: what a square for sale would be to her (the server's word, public.squares_use): 'ports' (it holds a harbour her ships can
+   *  enter) or 'step' (it holds none and leads to a square that does); null for any other square. */
+  readonly use: 'ports' | 'step' | null
 }
 
 export interface MapSquares {
   /** The side of a square, degrees (15). */
   readonly size: number
   readonly squares: readonly MapSquare[]
-  /** 0587: what her company's next square costs, in coins; null for the world's squares (no company) and before 0587. */
+  /** 0589: what her company's next square costs, in coins; null for the world's squares (no company) and before 0589. */
   readonly price: number | null
   /** By corner, `${lat},${lon}`. */
   readonly byCorner: ReadonlyMap<string, MapSquare>
@@ -54,6 +57,7 @@ export function readMapSquares(raw: unknown): MapSquares | null {
       id: q.id, name: q.name, lat: q.lat, lon: q.lon, open: q.open,
       forSale: !q.open && q.for_sale === true,
       harbours: typeof q.harbours === 'number' ? q.harbours : null,
+      use: !q.open && q.for_sale === true && (q.use === 'ports' || q.use === 'step') ? q.use : null,
     })
   }
   if (squares.length === 0) return null
