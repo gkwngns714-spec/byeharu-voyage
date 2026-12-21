@@ -8,12 +8,19 @@
 -- @pass SQ_PORT_OPEN      with the seas AS THEY STAND (no level put out): every square her chart marks for sale is of use to a new company.
 --                         One with harbours has a harbour the DOOR (public.sea_gate) lets her into once the square is hers, by a level
 --                         she has not; an empty one is a step beside such a square. A square whose sea no hull sold to her can enter
---                         (Longyearbyen's), an all-land square and a dead end are refused E_SQUARE_NO_PORT before her purse is read
+--                         (Longyearbyen's), an all-land square and a dead end are refused E_SQUARE_NO_PORT before her purse is read;
+--                         so are the Red Sea's and Basra's squares (ports, and no ship of hers could sail to one: public.square_reach 0),
+--                         with a full purse, and they are not marked for sale; every square of ports that is marked has a way in
 -- @pass SQ_SAILS_REAL     THE REAL DOORS, the seas as they stand: before she pays, SAIL to Tenerife is refused; she pays for the Canaries'
 --                         square and sails Lisbon - Tenerife - Las Palmas by cmd.issue, sells and buys at Las Palmas, and sails home;
 --                         a company that did not pay is still refused; another harbour of the same sea, in a square she did not pay
 --                         for, still refuses her by her level; a Repeat job (cmd.set_fleet_job, public.tick_fleet_jobs) Lisbon to
---                         Tenerife buys, sails and sells
+--                         Tenerife buys, sails and sells. Lisbon to Las Palmas direct crosses a square still shut to her: the door
+--                         says "A map square on the way to Las Palmas". FLORES (a harbour public.harbour_nearest skips): another
+--                         company pays for its square, the job's judge prices the round trip, she sails there and home by
+--                         cmd.issue and a Repeat job Lisbon to Flores sails. A LEG'S START IS THE SERVER'S: a course whose first
+--                         point is Flores' roads while she lies at Lisbon is refused E_OFF_COURSE, and the same water from where
+--                         she lies is refused by her level
 -- @pass SQ_PER_COMPANY    each of the ten reads her own chart: the square she opened is open to her alone; the world's test and the
 --                         world's served squares are unmoved; a merchant is never refused; a company that opened nothing reads the
 --                         world's squares
@@ -60,6 +67,8 @@ declare
   v_sq text; v_world text; v_served text; v_t timestamptz; v_ms numeric;
   sq record; v_sold int := 0; v_ports int := 0; v_steps int := 0; v_ok boolean; v_names text := '';
   v_g text; v_g2 text; v_mac text; v_j record; v_txt text; v_plan text; v_lpa uuid := (select p.id from public.ports p where p.code = 'LPA' and p.kind = 'HARBOUR');
+  v_flo uuid := (select p.id from public.ports p where p.code = 'FLO' and p.kind = 'HARBOUR'); v_fnc uuid := (select p.id from public.ports p where p.code = 'FNC' and p.kind = 'HARBOUR');
+  v_g3 text; v_way jsonb; v_nosale text := '';
   c_chain constant text[] := array['N15W030', 'N00W030', 'S15W030'];
 begin
   if to_regprocedure('cmd.open_square(text)') is null or to_regclass('public.company_squares') is null then
@@ -120,6 +129,24 @@ begin
     if sq.use <> 'ports' or not v_ok then
       raise exception 'PROOF 284 FAIL: % is sold to a new company and the door refuses her at every harbour in it', sq.id;
     end if;
+    -- and a ship of hers could sail to one of its harbours at once (the offer's own figure, public.square_reach)
+    if (world.square_offer(sq.id) ->> 'reach')::int < 1 or public.square_reach(v_p[10], sq.id) < 1 then
+      raise exception 'PROOF 284 FAIL: % is marked for sale and no ship of hers could sail to a port in it: %', sq.id, world.square_offer(sq.id);
+    end if;
+  end loop;
+  -- A SQUARE OF PORTS WITH NO WAY IN IS NOT SOLD: the Red Sea's and Basra's squares touch her map and hold harbours her hulls could enter
+  for sq in select x.id from unnest(array['N15E030', 'N30E045']) x(id) loop
+    if (select u.use from public.squares_use(v_p[10]) u where u.id = sq.id) is distinct from 'ports' or not public.square_touches_open(v_p[10], sq.id)
+       or public.square_reach(v_p[10], sq.id) <> 0 then
+      raise exception 'PROOF 284: the premise is gone: % is no longer a square of ports beside her map that no course reaches', sq.id;
+    end if;
+    v_r := cmd.open_square(sq.id);
+    if v_r ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT' or world.square_offer(sq.id) #>> '{refusal,code}' is distinct from 'E_SQUARE_NO_PORT'
+       or (world.square_offer(sq.id) ->> 'reach')::int <> 0
+       or exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where e ->> 'id' = sq.id and e ? 'for_sale') then
+      raise exception 'PROOF 284 FAIL: % (ports, no way in) is sold or marked for sale: % / %', sq.id, v_r, world.square_offer(sq.id);
+    end if;
+    v_nosale := v_nosale || format('%s "%s"; ', sq.id, v_r ->> 'error_message');
   end loop;
   select p.ducats into v_purse from public.players p where p.id = v_p[10];
   if v_sold < 2 or v_ports < 2 or v_steps < 1
@@ -133,8 +160,8 @@ begin
      or (select p.ducats from public.players p where p.id = v_p[10]) <> v_purse or exists (select 1 from public.company_squares c where c.player_id = v_p[10]) then
     raise exception 'PROOF 284 FAIL: the seas as they stand: the Canaries'' square is not for sale, or a square of no use is: sold %, with harbours %, steps %: %', v_sold, v_ports, v_steps, v_names;
   end if;
-  raise notice 'PASS: SQ_PORT_OPEN - the seas as they stand: % squares are for sale to a new company at Lisbon, % with harbours and % steps: %the door lets her into a harbour of each square of ports once it is hers; Longyearbyen''s square, an all-land square and a dead end are refused E_SQUARE_NO_PORT and take nothing',
-    v_sold, v_ports, v_steps, v_names;
+  raise notice 'PASS: SQ_PORT_OPEN - the seas as they stand: % squares are for sale to a new company at Lisbon, % with harbours and % steps: %the door lets her into a harbour of each square of ports once it is hers and a ship of hers could sail to one at once; Longyearbyen''s square, an all-land square and a dead end are refused E_SQUARE_NO_PORT and take nothing; so are the squares of ports with no way in, her purse full: %',
+    v_sold, v_ports, v_steps, v_names, v_nosale;
 
   -- SQ_SAILS_REAL (the seas as they stand; company 9 pays, company 10 does not; rolled back so that the noise below starts clean)
   v_ok := false;
@@ -172,6 +199,12 @@ begin
     v_r := proof.sail(v_f[9], v_mac);
     if v_r ->> 'error_code' is distinct from 'E_SEA_CLOSED' or v_r #>> '{figures,short_title}' is distinct from 'true' then
       raise exception 'PROOF 284 FAIL: SAIL % (the same sea, a square she did not pay for) is not refused by her level: %', v_mac, v_r;
+    end if;
+    -- Lisbon to Las Palmas direct: the course crosses the empty square east of the Canaries', still shut to her. The door says where.
+    v_r := proof.sail(v_f[9], 'LPA');
+    if v_r ->> 'error_code' is distinct from 'E_SEA_CLOSED' or v_r #>> '{figures,square}' is distinct from 'N15W015' or v_r #>> '{figures,on_way}' is distinct from 'true'
+       or v_r #>> '{figures,zone_name}' is distinct from 'A map square on the way to Las Palmas' then
+      raise exception 'PROOF 284 FAIL: SAIL LPA from Lisbon is not refused by the square on the way, in plain words: %', v_r - 'queue';
     end if;
     -- LISBON - TENERIFE - LAS PALMAS by the real door
     v_txt := format('LIS>TEN %s nm', pg_temp.leg_284(v_f[9], 'TEN'));
@@ -223,12 +256,70 @@ begin
         (select string_agg(o.raw_text || ':' || o.status, ' / ' order by o.seq) from public.orders o where o.fleet_id = v_f[9] and o.plan_id::text = v_plan), to_jsonb(v_j);
     end if;
     v_txt := v_txt || format('; Repeat LIS>TEN: %s', v_names);
+
+    -- FLORES (public.harbour_nearest skips it: the pirates hold it). Company 10 pays for its square and lies at Lisbon.
+    perform cmd.assume_identity(v_u[10]);
+    v_r := cmd.open_square('N30W045');
+    if (v_r ->> 'ok')::boolean is not true or public.harbour_square(v_flo) <> 'N30W045' then
+      raise exception 'PROOF 284 FAIL: she could not open Flores'' square: %', v_r - 'squares';
+    end if;
+    if public.harbour_nearest((public.sea_course(v_flo, v_lis) -> 0 ->> 0)::float8, (public.sea_course(v_flo, v_lis) -> 0 ->> 1)::float8) is not distinct from v_flo then
+      raise notice 'PROOF 284: public.harbour_nearest now answers Flores for its own roads (the premise of this step is gone; the step still holds)';
+    end if;
+    -- the leg home, judged from Lisbon as a job judges it: hers by coin; the round trip is priced, not shut
+    if public.leg_title(v_p[10], v_f[10], v_lis, public.sea_course(v_flo, v_lis)) <= public.title_level(v_p[10])
+       or public.sea_gate(v_p[10], v_f[10], v_lis, public.sea_course(v_flo, v_lis)) is not null
+       or public.job_trip(v_f[10], v_lis, array['FLO', 'LIS'], true) ? 'shut' or (public.job_trip(v_f[10], v_lis, array['FLO', 'LIS'], true) ->> 'legs')::int <> 2 then
+      raise exception 'PROOF 284 FAIL: the run Lisbon - Flores - Lisbon is shut to the company that paid for Flores'' square: % / %',
+        public.sea_gate(v_p[10], v_f[10], v_lis, public.sea_course(v_flo, v_lis)), public.job_trip(v_f[10], v_lis, array['FLO', 'LIS'], true);
+    end if;
+    -- A LEG'S START IS THE SERVER'S. The water west of Lisbon through the Azores' sea (a level she has not) to Funchal, whose own sea asks
+    -- nothing of her: from where she lies it is refused by her level; the same course with Flores' roads put first is refused E_OFF_COURSE
+    -- (the door reads where she lies, never a client's first point); and such a first point judged as a plan's later leg opens no harbour.
+    select jsonb_build_array(jsonb_build_array(a.roadstead_lat, a.roadstead_lon), jsonb_build_array(37.0, -24.0), jsonb_build_array(b.roadstead_lat, b.roadstead_lon)) into v_way
+      from public.sea_reaches a, public.sea_reaches b where a.port_id = v_lis and b.port_id = v_fnc;
+    v_r := cmd.issue(v_f[10], 'PROVISION DAYS 30');
+    v_r := cmd.issue(v_f[10], 'SAIL TO FNC', null, v_way);
+    if v_r ->> 'error_code' is distinct from 'E_SEA_CLOSED' or v_r #>> '{figures,short_title}' is distinct from 'true' then
+      raise exception 'PROOF 284 FAIL: a course from Lisbon through a sea that asks a level she has not is not refused by her level: %', v_r - 'queue';
+    end if;
+    v_r := cmd.issue(v_f[10], 'SAIL TO FNC', null, (select jsonb_build_array(jsonb_build_array(a.roadstead_lat, a.roadstead_lon)) from public.sea_reaches a where a.port_id = v_flo) || v_way);
+    if v_r ->> 'error_code' is distinct from 'E_OFF_COURSE' then
+      raise exception 'PROOF 284 FAIL: a course whose first point is Flores'' roads, sent from Lisbon, is not refused E_OFF_COURSE: %', v_r - 'queue';
+    end if;
+    if public.leg_title(v_p[10], v_f[10], v_fnc, v_way) <> public.title_level(v_p[10])
+       or public.leg_title(v_p[10], v_f[10], v_fnc, jsonb_build_array(jsonb_build_array(20, -25)) || v_way) <> public.title_level(v_p[10])
+       or exists (select 1 from public.voyages v where v.fleet_id = v_f[10]) then
+      raise exception 'PROOF 284 FAIL: a first point that joins no roadstead opened her level, or a refused SAIL left a voyage';
+    end if;
+    -- she sails there and home by the real door
+    v_txt := v_txt || format('; company 10, Flores'' square hers: LIS>FLO %s nm', pg_temp.leg_284(v_f[10], 'FLO'));
+    v_txt := v_txt || format(', FLO>LIS %s nm', pg_temp.leg_284(v_f[10], 'LIS'));
+    -- and a Repeat job Lisbon to Flores sails
+    select g.code into v_g3 from public.goods g
+     where public.port_offers(v_lis, g.id) and exists (select 1 from public.port_goods pg where pg.port_id = v_flo and pg.good_id = g.id)
+       and not public.culture_refuses((select p.culture from public.ports p where p.id = v_flo), g.culture_mask)
+     order by g.code limit 1;
+    v_r := cmd.set_fleet_job(v_f[10], 'fixed', jsonb_build_object('good', v_g3, 'buy', 'LIS', 'sell', 'FLO'));
+    if v_g3 is null or (v_r ->> 'ok')::boolean is not true then raise exception 'PROOF 284 FAIL: the Repeat job to Flores was not set (%): %', v_g3, v_r; end if;
+    update public.fleet_jobs set next_at = null where fleet_id = v_f[10];
+    call public.tick_fleet_jobs(false);
+    if not exists (select 1 from public.voyages v where v.fleet_id = v_f[10] and v.status = 'SAILING') then
+      update public.fleet_jobs set next_at = null where fleet_id = v_f[10];
+      call public.tick_fleet_jobs(false);
+    end if;
+    select * into v_j from public.fleet_jobs j where j.fleet_id = v_f[10];
+    if not exists (select 1 from public.voyages v where v.fleet_id = v_f[10] and v.status = 'SAILING' and v.dest_port_id = v_flo) or v_j.paused_reason is not null then
+      raise exception 'PROOF 284 FAIL: the Repeat job to Flores did not sail: % / %',
+        (select string_agg(o.raw_text || ':' || o.status, ' / ' order by o.seq) from public.orders o where o.fleet_id = v_f[10] and o.plan_id = v_j.last_plan), to_jsonb(v_j);
+    end if;
+    v_txt := v_txt || format('; Repeat LIS>FLO (%s) sails', v_g3);
     v_ok := true;
     raise exception using errcode = 'ZX284', message = 'SAILS_ROLLBACK_284';
   exception when sqlstate 'ZX284' then
     null;
   end;
-  if not v_ok or exists (select 1 from public.company_squares c where c.player_id = v_p[9]) then
+  if not v_ok or exists (select 1 from public.company_squares c where c.player_id in (v_p[9], v_p[10])) then
     raise exception 'PROOF 284 FAIL: the real doors were not walked to the end';
   end if;
   raise notice 'PASS: SQ_SAILS_REAL - the seas as they stand, by cmd.issue: refused before she pays; the Canaries'' square hers, she sails % (sold % and bought % at Las Palmas); the company that did not pay is refused; % (the same sea, a square she did not pay for) still refuses her by her level',

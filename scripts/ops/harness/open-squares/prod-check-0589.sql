@@ -1,11 +1,13 @@
 -- 0589 PROD CHECK (read only). Run before the push and after it. One statement; it calls no function but pg_get_functiondef and to_reg*.
 --   before: head 0588; lit true (the door sells only while the squares are lit); each `h_*` 1 (the hunk's old text is in the live body
 --           once): h_refusal, h_reach, h_routes, h_home, h_rate, h_gate, h_profit, h_routes_asked; unstick_n 4; reach_closed_n 3;
+--           gate_way 0 (the second cut of public.sea_gate: its new text is not there yet); h_gate_ret 1 (that cut's old text, once);
 --           plan_week_line 1; entry 0; new_fns 0; doors 0; open_to_others 0; old_leg true; leg_callers "sea_routes" alone; tbl false;
 --           knob null; word 0; news 0; squares 288, open 15; probe_left 0. Also read, not judged: sea_levels_bite, canaries_title (the
 --           level the Canaries' sea asks; coin now opens it for a square she pays for), hull_tier_max and best_wave_sold (1 and 15 on
 --           the local world: a sea asking a wave above best_wave_sold keeps its squares unsold, E_SQUARE_NO_PORT)
---   after:  head 0589; every `h_*` 0, unstick_n 0, reach_closed_n 0; plan_week_line still 1; entry 1; new_fns 15; doors 3
+--   after:  head 0589; every `h_*` 0 but h_gate_ret (still 1: the old lines stand inside the new text), unstick_n 0, reach_closed_n 0;
+--           gate_way 1; plan_week_line still 1; entry 1; new_fns 15; doors 3
 --           (authenticated alone); open_to_others 0; old_leg false; leg_callers "sea_routes"; tbl true; knob the ladder; word 1; news 1;
 --           squares 288, open 15 (the world's squares unmoved); probe_left 0
 begin transaction read only;
@@ -41,6 +43,9 @@ select (select max(version) from supabase_migrations.schema_migrations) as head,
        -- 0589's other cuts: the old text of each, counted in the live body (1 before, 0 after)
        (length(d.gate) - length(replace(d.gate, 'v_shut := (select public.sea_judge(public.title_level(p_player), public.fleet_wave(p_fleet), v_zones,', '')))
          / length('v_shut := (select public.sea_judge(public.title_level(p_player), public.fleet_wave(p_fleet), v_zones,') as h_gate,
+       -- the second cut of the door (a shut square on the way is said plainly): its old lines once before and after; its new figure 0 before, 1 after
+       (length(d.gate) - length(replace(d.gate, E'      return v_shut;\n    end if;\n  end if;\n', ''))) / length(E'      return v_shut;\n    end if;\n  end if;\n') as h_gate_ret,
+       (length(d.gate) - length(replace(d.gate, $h$'on_way', true$h$, ''))) / length($h$'on_way', true$h$) as gate_way,
        (length(d.profit) - length(replace(d.profit, $h$'SHARE', 'HQ', 'COMPANY_CLOSED')$h$, ''))) / length($h$'SHARE', 'HQ', 'COMPANY_CLOSED')$h$) as h_profit,
        (length(d.reach) - length(replace(d.reach, 'coalesce(not s.zones && v_closed, true)', ''))) / length('coalesce(not s.zones && v_closed, true)') as reach_closed_n,
        (length(d.routes) - length(replace(d.routes, 'array_agg(distinct o.zone) filter (where not o.pass) as asked from zone_of o group by o.i) zs on zs.i = q.i),', '')))
@@ -58,6 +63,9 @@ select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select count(*) from public.stats_flow_words w where w.kind = 'SQUARE') as word,
        (select count(*) from public.world_news w where w.key = 'update:0589') as news,
        (select z.title_min from public.sea_zones z where z.code = 'NOR-MAC') as canaries_title,
+       -- read, not judged: the wave the Red Sea and the Persian Gulf ask. The file's probe needs ONE square of ports beside a new company's map with no
+       -- way in; theirs are the two (locally 10 and 10, under best_wave_sold). Were both above best_wave_sold the file would refuse itself (nothing applied).
+       (select jsonb_object_agg(z.code, z.wave_min) from public.sea_zones z where z.code in ('RED', 'PER')) as no_way_waves,
        (select count(*) from public.map_squares) as squares,
        (select count(*) from public.map_squares s where s.open) as open,
        (select count(*) from public.players p where p.company_name in ('Casa Quadrada 0589', 'Casa Vizinha 0589', 'Mercador 0589')) as probe_left

@@ -32,10 +32,16 @@
 --   public.square_paid(player, port)   the harbour lies in a square she opened for coin. The one reading of that.
 --   public.leg_title(player, fleet, dest, course)   THE LEVEL SHE IS JUDGED WITH ON ONE LEG, for the door: her own (public.title_level), or
 --                                   the top one (title_max: never short) when the rule above waives it. Where the leg starts: where the
---                                   fleet lies (public.sea_lies), or the harbour nearest the course's first point (a leg of a plan).
+--                                   fleet lies (public.sea_lies) whenever the course begins there (the door refuses any other course:
+--                                   voyage.path_refusal); a later leg of a plan starts at the harbour whose roadstead its first point
+--                                   joins (course_join_nm). THE SECOND REVIEW: it read public.harbour_nearest, which skips a harbour the
+--                                   pirates hold, so the leg Flores to Lisbon, judged from Lisbon, was "shut" and no job could be set
+--                                   there; and a client's first point is no longer read at the door at all.
 --   public.sea_closed_hull(player, fleet, zones)   among the seas named, the seas shut to this fleet whatever her level: public.sea_closed's reading (0510) asked with the top
 --                                   level, so only the hull's asks answer. Read by the boards, once a call, for a company that holds a row.
 --   THE THREE PLACES THAT JUDGE A COMPANY'S LEG BY HER LEVEL, each cut by hunks: public.sea_gate (the door: 1 hunk, public.leg_title);
+--     (and 1 more, THE SECOND REVIEW: a shut square ON THE WAY to a harbour open to her is named so, for a company that holds a square:
+--     "A map square on the way to Las Palmas closed", where it read the name of the square she had just paid for);
 --     voyage.reach_passage (the boards and the legs of a job: a harbour of a square she paid for is open by the hull alone, and so is a
 --     leg with such a harbour at either end; a harbour she may not enter is still not entered); public.sea_routes (the route tags: a leg
 --     the rule above waives is asked with the top level). No fourth place judges a company's leg (public.sea_passes and public.sea_beyond
@@ -51,23 +57,25 @@
 --   public.square_open_refusal(player, id)   THE ONE JUDGEMENT of an opening, null when she may: E_NOT_IN_USE (the squares dark),
 --                                   E_NO_HOUSE, E_NO_SUCH_SQUARE, E_SQUARE_OPEN (open to her already), E_SQUARE_FAR (it does not touch her
 --                                   map), E_SQUARE_NO_PORT (public.squares_use says 'none'; asked BEFORE the purse, so she does not save
---                                   up for a square she cannot use), E_INSUFFICIENT_FUNDS (have / need). The door and the offer both ask it.
+--                                   up for a square she cannot use; THE SECOND REVIEW: or it holds ports and no ship of hers could sail
+--                                   to one, public.square_reach = 0: the Red Sea's and Basra's squares were sold with no way in. Sold by
+--                                   itself once a way exists), E_INSUFFICIENT_FUNDS (have / need). The door and the offer both ask it.
 --   public.company_seas_closed(player)   the seas shut to her TODAY: a sea shut to every fleet of hers by the door's own answer a sea
 --                                   (public.sea_closed, 0510: her level and that fleet's hull). Read by public.square_reach alone.
 --   public.square_reach(player, id) how many of the square's harbours a ship of hers could sail to at once: a harbour in a sea her hulls
 --                                   can enter, with a stored course from one of the three nearest harbours SHE MAY ENTER TODAY (in a
 --                                   square open to her, in a sea not shut to her: public.company_seas_closed; by sailed miles, no farther
 --                                   than a leg her navigation carries: public.passage_reach_nm) that touches no other shut square and no
---                                   sea her hulls cannot enter (public.sea_leg_asks). It is told on the offer, never a refusal: a square
---                                   with no way in YET says "No sea route yet" (Flores: the Azores between ask a level she has not, and
---                                   Lisbon is farther than a leg of hers).
+--                                   sea her hulls cannot enter (public.sea_leg_asks). A harbour of a square she paid for is one she may
+--                                   enter by her hull alone (coin opens the level). Told on the offer; 0 for a square of ports is the
+--                                   judgement's refusal and takes the for-sale mark off (the Red Sea, Basra: "No sea route yet").
 --   cmd.open_square(square)         THE DOOR (authenticated). Her company row first (two presses cannot buy one price twice), the
 --                                   judgement, one event SQUARE_OPENED, the price paid to her home city's purse (public.pay_city, ledger
 --                                   kind SQUARE: coin moved, none made or removed), one row. All or nothing. Answers her chart as it stands.
 --   world.my_squares()              THE READ (authenticated): the chart as the caller's company sees it, in the shape world.snapshot serves
 --                                   the world's ({size, squares: [{id, name, lat, lon, open}]}), with `price` (her next) and, on each shut
---                                   square that touches her map and is of use to her (public.squares_use), `for_sale`, `harbours` and `use`
---                                   ('ports' or 'step'). Dark: null. No company: the world's squares.
+--                                   square that touches her map, is of use to her (public.squares_use) and, holding ports, has a way in
+--                                   (public.square_reach), `for_sale`, `harbours` and `use` ('ports' or 'step'). Dark: null. No company: the world's squares.
 --   world.square_offer(square)      THE READ BEFORE THE PRESS (authenticated): {on, square, name, open, price, harbours, reach, use, refusal}.
 -- THE HUNKS (each once in its live body, each reversing): every place that judged a COMPANY by the world's test now asks hers.
 --   public.square_refusal           THE ONE REFUSAL (the door public.sea_gate, a trade, a storage sale, an HQ, a change of country and the
@@ -159,6 +167,7 @@ declare
   v_sq         text;
   v_next       text;
   v_far        text;
+  v_dead       text;   -- a square of ports beside her map that no course reaches, taken from the world as it stands
   v_reach0     text[];
   v_reach1     text[];
   v_reach_b    text;
@@ -332,14 +341,21 @@ set search_path = public, pg_temp
 as $body$
 -- 0589: THE LEVEL A COMPANY IS JUDGED WITH ON ONE LEG, for the door (public.sea_gate). Her own (public.title_level), but the top one
 -- (world_config title_max: never short) when COIN HAS OPENED THE LEG: it ends in a harbour of a square she opened for coin
--- (public.square_paid), or it starts in one and ends in a harbour whose own sea does not ask above her level. Where it starts: where the
--- fleet lies (public.sea_lies), or the harbour nearest the course's first point (a leg of a plan is judged before she is there). A company
+-- (public.square_paid), or it starts in one and ends in a harbour whose own sea does not ask above her level. WHERE IT STARTS IS THE
+-- SERVER'S ANSWER, NEVER THE CLIENT'S WORD: where the fleet lies (public.sea_lies) whenever the course begins there (the door refuses any
+-- course that does not: voyage.path_refusal, world_config course_join_nm); only a later leg of a plan, judged before she is there, starts
+-- at the harbour whose ROADSTEAD its first point joins (public.sea_reaches, the same join distance; a harbour the pirates hold counts as
+-- any other, which public.harbour_nearest would skip: Flores). A first point that joins no roadstead: where she lies. A company
 -- with no square of her own, a merchant, nobody: public.title_level's answer, and nothing else is read. Nothing is compared with a sea
--- here but the destination's own ask; the hull, the squares and every other rule of the door are not touched.
+-- here but the destination's own ask; the hull, the squares and every other rule of the door are not touched. What the waiver can ever
+-- give is a passage THROUGH a sea: a harbour of a sea that asks above her level, in a square she did not pay for, is never entered by it.
 declare
   v_title int := public.title_level(p_player);
   v_top   int;
   v_from  uuid;
+  v_lat   float8;
+  v_lon   float8;
+  v_join  float8;
 begin
   if v_title is null or p_dest is null or not exists (select 1 from public.company_squares c where c.player_id = p_player) then
     return v_title;
@@ -352,15 +368,24 @@ begin
     return v_title;
   end if;
   v_from := public.sea_lies(p_fleet);
+  if p_course is not null and jsonb_typeof(p_course) = 'array' and jsonb_array_length(p_course) > 0
+     and jsonb_typeof(p_course -> 0) = 'array' and jsonb_array_length(p_course -> 0) = 2
+     and jsonb_typeof(p_course -> 0 -> 0) = 'number' and jsonb_typeof(p_course -> 0 -> 1) = 'number' then
+    v_lat := (p_course -> 0 ->> 0)::float8;
+    v_lon := (p_course -> 0 ->> 1)::float8;
+    v_join := public.wc_num('course_join_nm')::float8;
+    -- the course begins where she lies: she starts there (the door's own case). Else it is a later leg of a plan: the roadstead it joins.
+    if not coalesce((select voyage.gc_distance_nm(v_lat, v_lon, sr.roadstead_lat::float8, sr.roadstead_lon::float8) <= v_join
+                       from public.sea_reaches sr where sr.port_id = v_from), false) then
+      v_from := coalesce((select h.id
+                            from public.sea_reaches sr join public.ports h on h.id = sr.port_id and h.kind = 'HARBOUR'
+                           where voyage.gc_distance_nm(v_lat, v_lon, sr.roadstead_lat::float8, sr.roadstead_lon::float8) <= v_join
+                           order by voyage.gc_distance_nm(v_lat, v_lon, sr.roadstead_lat::float8, sr.roadstead_lon::float8), h.code
+                           limit 1), v_from);
+    end if;
+  end if;
   if v_from is not null and public.square_paid(p_player, v_from) then
     return v_top;
-  end if;
-  if p_course is not null and jsonb_typeof(p_course) = 'array' and jsonb_array_length(p_course) > 0
-     and jsonb_typeof(p_course -> 0) = 'array' and jsonb_array_length(p_course -> 0) = 2 then
-    v_from := public.harbour_nearest((p_course -> 0 ->> 0)::float8, (p_course -> 0 ->> 1)::float8);
-    if v_from is not null and public.square_paid(p_player, v_from) then
-      return v_top;
-    end if;
   end if;
   return v_title;
 end
@@ -491,7 +516,7 @@ as $body$
                  join public.ports o on o.id = r.port_id and o.kind = 'HARBOUR'
                 where o.id <> t.id
                   and not public.square_shut_for(p_player, public.harbour_square(o.id))
-                  and not coalesce(public.harbour_zone(o.id) = any (k.closed), false)
+                  and not coalesce(public.harbour_zone(o.id) = any (case when public.square_paid(p_player, o.id) then k.shut else k.closed end), false)   -- a harbour of a square she paid for: her hull alone (coin opens the level)
                   and (k.nav is null or r.nm <= k.nav)
                 order by r.nm, o.code
                 limit 3) n
@@ -545,6 +570,12 @@ begin
   if v_use is distinct from 'ports' and v_use is distinct from 'step' then
     return cmd.refusal('E_SQUARE_NO_PORT', case when v_ports > 0 then format('No ship sold to you can enter a port in %s yet.', s.name)
                                                 else format('%s has no ports and leads to none yet.', s.name) end);
+  end if;
+  -- A SQUARE OF PORTS WITH NO WAY IN IS NOT SOLD (the review, 2026-12-21: the Red Sea's and Basra's squares were sold and no ship could sail
+  -- to a port in them). public.square_reach: no fleet of hers could sail to any of its ports at once, were it hers. Before the purse. It is
+  -- sold by itself the day a way exists (a square between is opened, a harbour nearer is hers): nothing is stored.
+  if v_use = 'ports' and public.square_reach(p_player, s.id) = 0 then
+    return cmd.refusal('E_SQUARE_NO_PORT', format('No ship of yours can sail to a port in %s yet. Open the squares on the way first.', s.name));
   end if;
   v_price := public.square_price_for(p_player);
   if v_price is null or v_price <= 0 then
@@ -602,7 +633,9 @@ as $body$
              (select coalesce(jsonb_agg(
                        jsonb_build_object('id', q.id, 'name', q.name, 'lat', q.lat_min, 'lon', q.lon_min, 'open', q.open)
                        || case when me.id is not null and not q.open and u.use in ('ports', 'step') and public.square_touches_open(me.id, q.id)
-                               then jsonb_build_object('for_sale', true, 'harbours', u.harbours, 'use', u.use)
+                               then case when u.use = 'step' or public.square_reach(me.id, q.id) > 0   -- a square of ports with no way in is not for sale (public.square_open_refusal says the same)
+                                         then jsonb_build_object('for_sale', true, 'harbours', u.harbours, 'use', u.use)
+                                         else '{}'::jsonb end
                                else '{}'::jsonb end
                        order by q.lat_min desc, q.lon_min), '[]'::jsonb)
                 from (select s.id, s.name, s.lat_min, s.lon_min, not public.square_shut_for(me.id, s.id) as open from public.map_squares s) q
@@ -720,6 +753,27 @@ $h$(a.id = p_from or not public.square_shut_for(p_player, public.square_of(p.lat
       ('public.sea_gate(uuid,uuid,uuid,jsonb)', 1,
 $h$  v_shut := (select public.sea_judge(public.title_level(p_player), public.fleet_wave(p_fleet), v_zones,$h$,
 $h$  v_shut := (select public.sea_judge(public.leg_title(p_player, p_fleet, p_dest, p_course) /* 0589: coin opens the level of a leg into a square she opened */, public.fleet_wave(p_fleet), v_zones,$h$),
+      ('public.sea_gate(uuid,uuid,uuid,jsonb)', 2,
+$h$    if v_shut is not null then
+      return v_shut;
+    end if;
+  end if;
+$h$,
+$h$    if v_shut is not null then
+      -- 0589: A SQUARE ON THE WAY, SAID PLAINLY, for a company that holds a square of her own: the harbour she makes for lies in a square open
+      -- to her and another square ON THE COURSE is shut (Lisbon to Las Palmas crosses the empty square east of the Canaries'; both bear one
+      -- name, and "<that name> closed" read as the square she had just paid for). The same refusal, the same figures; its name says where.
+      if p_dest is not null and v_shut #>> '{figures,square}' is distinct from public.harbour_square(p_dest)
+         and not public.square_shut_for(p_player, public.harbour_square(p_dest))
+         and exists (select 1 from public.company_squares c where c.player_id = p_player) then
+        v_hz := format('A map square on the way to %s', (select t.name from public.ports t where t.id = p_dest));
+        return v_shut || jsonb_build_object('sentence', v_hz || ' is closed for now. Open it on the map, or sail by a port between.',
+                                            'figures', (v_shut -> 'figures') || jsonb_build_object('zone_name', v_hz, 'on_way', true));
+      end if;
+      return v_shut;
+    end if;
+  end if;
+$h$),
       ('public.flow_is_profit(text)', 1,
 $h$'SHARE', 'HQ', 'COMPANY_CLOSED')$h$,
 $h$'SHARE', 'HQ', 'SQUARE', 'COMPANY_CLOSED')$h$),
@@ -958,6 +1012,24 @@ $h$);
         world.square_offer(v_sq), world.square_offer('N75W030');
     end if;
     update public.sea_zones set wave_min = v_n where code = public.harbour_zone(v_ten);
+    -- A SQUARE OF PORTS WITH NO WAY IN IS NOT SOLD (the seas as they stand; her purse still full). One such square is taken from the world as it
+    -- stands (the Red Sea's N15E030 or Basra's N30E045: it touches her map, holds harbours her hulls could enter and no course reaches one):
+    -- refused before the purse, nothing taken, not marked for sale. And every square of ports her chart does mark has a way in.
+    v_r := world.my_squares();
+    select u.id into v_dead from public.squares_use(v_b) u
+     where u.use = 'ports' and public.square_shut_for(v_b, u.id) and public.square_touches_open(v_b, u.id) and public.square_reach(v_b, u.id) = 0
+     order by u.id limit 1;
+    if v_dead is null then
+      raise exception '0589 self-assert FAIL: this probe''s premise is gone: no square of ports beside a new company''s map is without a way in (the Red Sea''s and Basra''s were); nothing is applied';
+    end if;
+    if cmd.open_square(v_dead) ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT' or world.square_offer(v_dead) #>> '{refusal,code}' is distinct from 'E_SQUARE_NO_PORT'
+       or (select p.ducats from public.players p where p.id = v_b) <> 999999 or exists (select 1 from public.company_squares c where c.player_id = v_b)
+       or exists (select 1 from jsonb_array_elements(v_r -> 'squares') e where e ->> 'id' = v_dead and e ? 'for_sale')
+       or exists (select 1 from jsonb_array_elements(v_r -> 'squares') e where (e ->> 'for_sale')::boolean and e ->> 'use' = 'ports' and public.square_reach(v_b, e ->> 'id') < 1)
+       or not exists (select 1 from jsonb_array_elements(v_r -> 'squares') e where e ->> 'id' = v_sq and (e ->> 'for_sale')::boolean) then
+      raise exception '0589 self-assert FAIL: a square of ports no ship of hers could sail to (%) is sold, marked for sale or took coin, or the Canaries'' is no longer marked: % / %',
+        v_dead, world.square_offer(v_dead), (select jsonb_agg(e) from jsonb_array_elements(v_r -> 'squares') e where e ? 'for_sale');
+    end if;
     update public.players set ducats = (select p.ducats from public.players p where p.id = v_a) where id = v_b;
     v_r := world.my_squares();
     if (select u.use from public.squares_use(v_b) u where u.id = v_sq) <> 'ports' or (select u.use from public.squares_use(v_b) u where u.id = 'N15W015') <> 'step'
@@ -1028,6 +1100,16 @@ $h$);
        or v_r -> 0 -> 'refusal' is distinct from 'null'::jsonb                                      -- and so is her route's tag
        or public.leg_title(v_a, v_fa, v_ten, null) <= public.title_level(v_a) or public.leg_title(v_b, v_fb, v_ten, null) <> public.title_level(v_b)
        or public.leg_title(v_a, v_fa, v_mac, null) <> public.title_level(v_a)
+       -- WHERE A LEG STARTS: she lies at Lisbon. A later leg of a plan out of Tenerife (its course begins at Tenerife's roads) is hers by coin;
+       -- the same leg to Cadiz is not when its course begins where she lies, or at a point that joins no roadstead (a client's word opens nothing)
+       or public.leg_title(v_a, v_fa, v_cad, public.sea_course(v_ten, v_cad)) <= public.title_level(v_a)
+       or public.leg_title(v_a, v_fa, v_cad, public.sea_course(v_lis, v_cad)) <> public.title_level(v_a)
+       or public.leg_title(v_a, v_fa, v_cad, jsonb_build_array(jsonb_build_array(20, -25), public.sea_course(v_lis, v_cad) -> -1)) <> public.title_level(v_a)
+       or public.leg_title(v_b, v_fb, v_cad, public.sea_course(v_ten, v_cad)) <> public.title_level(v_b)
+       -- A SQUARE ON THE WAY IS SAID PLAINLY to her (Lisbon to Las Palmas crosses the empty square east of the Canaries'); the company that did not pay reads the square's own name
+       or public.sea_gate(v_a, v_fa, (select p.id from public.ports p where p.code = 'LPA' and p.kind = 'HARBOUR'), public.sea_course(v_lis, (select p.id from public.ports p where p.code = 'LPA' and p.kind = 'HARBOUR'))) #>> '{figures,on_way}' is distinct from 'true'
+       or public.sea_gate(v_a, v_fa, (select p.id from public.ports p where p.code = 'LPA' and p.kind = 'HARBOUR'), public.sea_course(v_lis, (select p.id from public.ports p where p.code = 'LPA' and p.kind = 'HARBOUR'))) #>> '{figures,square}' is distinct from 'N15W015'
+       or public.sea_gate(v_b, v_fb, v_ten, public.sea_course(v_lis, v_ten)) -> 'figures' ? 'on_way'
        -- a harbour of the SAME SEA in a square she did not pay for still asks her level: at the door, on the tag, on the boards
        or public.sea_gate(v_a, v_fa, v_mac, public.sea_course(v_lis, v_mac)) #>> '{figures,short_title}' is distinct from 'true'
        or public.sea_routes(v_fa, public.title_level(v_a), public.fleet_wave(v_fa), jsonb_build_array(jsonb_build_array('LIS', (select p.code from public.ports p where p.id = v_mac)))) #>> '{0,refusal,figures,short_title}' is distinct from 'true'
@@ -1106,7 +1188,7 @@ $h$);
   if clock_timestamp() - v_t0 > interval '60 seconds' then
     raise exception '0589 self-assert FAIL: the file took % (budget 60 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0589 self-assert ok: A COMPANY OPENS THE NEXT SQUARE (per company; the world''s squares unmoved, the switch as it was: %). One table, one knob (square_prices %), fifteen functions (three for authenticated), twenty-four hunks once and reversing; every answer of a company that opened nothing as before. Probe lit: the Canaries opened for % and paid once, open to her alone; Tenerife reached, traded at, not outside; the other company and the world unmoved; second square %; the seas as they stand: her level not asked there, still asked at another harbour of the same sea; a square of no use not sold (E_SQUARE_NO_PORT); SQUARE no city''s profit; refusals took nothing. % ms.',
+  raise notice '0589 self-assert ok: A COMPANY OPENS THE NEXT SQUARE (per company; the world''s squares unmoved, the switch as it was: %). One table, one knob (square_prices %), fifteen functions (three for authenticated), twenty-five hunks once and reversing; every answer of a company that opened nothing as before. Probe lit: the Canaries opened for % and paid once, open to her alone; Tenerife reached, traded at, not outside; the other company and the world unmoved; second square %; the seas as they stand: her level not asked there, still asked at another harbour of the same sea; a square of no use and a square of ports with no way in not sold (E_SQUARE_NO_PORT); a leg''s start is the server''s; a shut square on the way said so; SQUARE no city''s profit; refusals took nothing. % ms.',
     v_switch, c_ladder, c_ladder ->> 0, c_ladder ->> 1, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0589;
   drop table pre_0589;
