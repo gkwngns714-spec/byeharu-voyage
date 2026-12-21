@@ -124,7 +124,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       }),
     [stops, rows],
   )
-  // WHAT EACH SALE PAYS IS THE SERVER'S (0590: a city pays less for a good the more of it was sold there this week): asked for the plan's
+  // WHAT EACH SALE PAYS IS THE SERVER'S (0589: a city pays less for a good the more of it was sold there this week): asked for the plan's
   // sales, answered in their order; an answer for other units is not this plan's and is not used
   const sales = useMemo(() => planSales(codes, deals, into), [codes, deals, into])
   const asks = useMemo(() => sales.map(({ port, good, units }) => ({ port, good, units })), [sales])

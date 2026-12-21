@@ -1007,7 +1007,7 @@ export function worldPortPrices(port: string): Promise<RpcResult<PortPrices>> {
   return call<PortPrices>('worldPortPrices', [port])
 }
 
-/** 0590: what her planned sales pay (the server's one rule of the week's fall; the Send tray's Planned). */
+/** 0589: what her planned sales pay (the server's one rule of the week's fall; the Send tray's Planned). */
 export function worldSaleTotals(fleet: string, sales: readonly SaleAsk[]): Promise<RpcResult<SaleTotals>> {
   return call<SaleTotals>('worldSaleTotals', [fleet, sales])
 }

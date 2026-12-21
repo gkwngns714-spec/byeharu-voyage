@@ -14,7 +14,7 @@
 // THE FIGURES (her plan's arithmetic, never advice): cost = Σ units × the seen buy price; planned = Σ, over what she sells, units × (the
 // seen sell price − what it cost her: the seen buy price on this trip, or the cargo's recorded cost a unit when it is aboard now); a sale
 // whose cost or price is not known counts as `unknown` and adds nothing. Hold = the most tuns aboard at any point of the trip.
-// A LOT'S SALE IS THE SERVER'S FIGURE (0590: a city pays less for a good the more of it was sold there this week, so a lot is not units x
+// A LOT'S SALE IS THE SERVER'S FIGURE (0589: a city pays less for a good the more of it was sold there this week, so a lot is not units x
 // the listed price): `planSales` names each sale of the plan, world.sale_totals answers what each pays by the server's one rule, and
 // `planFigures` uses that total. Nothing of the rule is here. With no answer (dark, or not answered yet) a sale is units x the seen price.
 //

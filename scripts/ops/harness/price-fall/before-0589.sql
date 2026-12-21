@@ -1,4 +1,4 @@
--- 0590 (a city pays less the more it is sold), BEFORE the deploy. Read-only, one statement, no volatile function.
+-- 0589 (a city pays less the more it is sold), BEFORE the deploy. Read-only, one statement, no volatile function.
 -- Expect: head = the version before this file's; every `hunks` figure 1 (the live bodies are the ones the file was cut against: any
 -- other figure and the migration refuses itself, nothing lands); none of the six knobs, the six functions or the two columns exists.
 -- The rest is for the defaults: the switches the rule leans on, the audit's two rows (Setubal's depth sets where its price halves:

@@ -70,7 +70,7 @@ export function usePortPrices(portId: string | null): PortPrices | null {
   return portId ? (view ?? null) : null
 }
 
-/** WHAT HER PLANNED SALES PAY (world.sale_totals, 0590: the server's one rule; a city pays less for a good the more of it was sold there
+/** WHAT HER PLANNED SALES PAY (world.sale_totals, 0589: the server's one rule; a city pays less for a good the more of it was sold there
  *  this week). One row an asked sale, in the asked order; null until it answers, with no sale planned, or dark (the tray then adds up
  *  the listed prices, as before). Asked again when her plan's sales change, never on a timer. */
 export function useSaleTotals(fleetId: string, sales: readonly SaleAsk[]): readonly SaleTotal[] | null {

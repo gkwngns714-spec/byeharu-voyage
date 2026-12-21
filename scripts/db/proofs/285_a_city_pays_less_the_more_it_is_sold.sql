@@ -1,5 +1,5 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- PROOF 285 - A CITY PAYS LESS THE MORE IT IS SOLD  (migration 0590; the owner's launch decision 1, "Prices")
+-- PROOF 285 - A CITY PAYS LESS THE MORE IT IS SOLD  (migration 0589; the owner's launch decision 1, "Prices")
 --
 --   The audit's hop, played through the game's own doors: a company sells cardamom at Setubal, hold after hold (72 units), with the
 --   week's fall lit. The audit's figures are kept as ratios: the hold was bought for 19,788 and sold for 100,211, so the hop pays while
@@ -21,9 +21,9 @@
 
 do $p$
 declare
-  c_a     constant uuid := '00000000-0590-4000-8000-0000000002a1';
-  c_b     constant uuid := '00000000-0590-4000-8000-0000000002b1';
-  c_n     constant uuid := '00000000-0590-4000-8000-0000000002c1';
+  c_a     constant uuid := '00000000-0589-4000-8000-0000000002a1';
+  c_b     constant uuid := '00000000-0589-4000-8000-0000000002b1';
+  c_n     constant uuid := '00000000-0589-4000-8000-0000000002c1';
   c_hold  constant numeric := 72;
   c_pays  constant numeric := 19788.0 / 100211.0;
   v_set   uuid := (select p.id from public.ports p where p.code = 'SET' and p.kind = 'HARBOUR');

@@ -540,7 +540,7 @@ const TABLE = {
   worldWeekNews: { schema: 'world', fn: 'week_news', args: [] },
   // 0572: one city's prices she knows (live in her light, else as her fleets last saw them, with their age). Dark {on: false}.
   worldPortPrices: { schema: 'world', fn: 'port_prices', args: [{ name: 'p_port', type: 'uuid' }] },
-  // 0590: what her planned sales pay, by the server's one rule of the week's fall (the Send tray's Planned). Dark {on: false}.
+  // 0589: what her planned sales pay, by the server's one rule of the week's fall (the Send tray's Planned). Dark {on: false}.
   worldSaleTotals: {
     schema: 'world',
     fn: 'sale_totals',

@@ -1,4 +1,4 @@
-# A city pays less the more it is sold (migration 0590, launch decision 1 "Prices")
+# A city pays less the more it is sold (migration 0589, launch decision 1 "Prices")
 
 **State: built dark (`price_fall_enabled` false). Nothing changes on production until the switch is lit.**
 
@@ -81,7 +81,7 @@ listed price reads the knobs only on a row something was sold to this week. The 
 
 ## Not done, and risks
 
-- Nothing was read on production. The audit's row may be deeper or shallower there than 760; `before-0590.sql` reads it.
+- Nothing was read on production. The audit's row may be deeper or shallower there than 760; `before-0589.sql` reads it.
 - With the floor at 10 % a hop whose sale is over ten times its cost still pays at the floor.
 - A city out of her light is planned from the price her fleet saw, walked from nothing sold: an estimate.
 - Trade's listed sell price is now the next unit's; the sale's own estimate (the server's dry run) is the lot's.

@@ -1,4 +1,4 @@
--- 0590, AFTER the deploy (dark) and again 30 minutes after lighting price_fall_enabled. Read-only, one statement.
+-- 0589, AFTER the deploy (dark) and again 30 minutes after lighting price_fall_enabled. Read-only, one statement.
 -- Dark, expect: on false; the six knobs at their defaults; counted 0; the read stable and authenticated alone; hold_reachable false.
 -- Lit, expect: on true; `counted` = the city-goods a company sold to this week (it grows by at most one a sale, never by a merchant's
 -- while price_fall_npc_share is 0); `deepest` are the rows that fell most, each `share` between the floor and 1; drift runs all succeeded.

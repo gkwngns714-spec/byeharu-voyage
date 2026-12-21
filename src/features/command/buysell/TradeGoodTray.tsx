@@ -61,7 +61,7 @@ export function TradeGoodTray({
           }
           data-testid="good-tray-price"
         />
-        {/* 0590: why the city pays less than its list here: the week's sales (the served `fall`); said where the price is */}
+        {/* 0589: why the city pays less than its list here: the week's sales (the served `fall`); said where the price is */}
         {side === 'sell' && fallOf(r.row) < 1 && (
           <Note tone="neutral" data-testid="good-tray-fall" data-fall={fallOf(r.row)}>
             {t('desk.muchSold')}

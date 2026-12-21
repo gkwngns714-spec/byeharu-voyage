@@ -6,7 +6,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { planDeals, planFigures, planSales, SELL_ALL, KEEP_ALL, type KnownPrice, type StopChoice } from '../src/domain/route/weekPlan'
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// PLANNED IS WHAT THE SALE PAYS (migration 0590; the owner's launch decision 1, "Prices")
+// PLANNED IS WHAT THE SALE PAYS (migration 0589; the owner's launch decision 1, "Prices")
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 //
 // THE SERVER'S RULE (public.price_fall_at): a city pays less for a good the more of it was sold there this week, so a lot is not

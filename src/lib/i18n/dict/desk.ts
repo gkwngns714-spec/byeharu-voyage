@@ -217,7 +217,7 @@ export const deskDict = defineDict({
     sellGood: 'Sell {good}',
     // a line over the day's allowance of a good: one press sets it to what the city still takes today
     sellOnly: 'Sell {n}',
-    // 0590: a good the city pays less than its list for, after the week's sales there (the good's Sell tray)
+    // 0589: a good the city pays less than its list for, after the week's sales there (the good's Sell tray)
     muchSold: 'Much sold here this week. The city pays less until the week turns.',
     youGet: 'You get',
     paidN: 'paid {n}',
