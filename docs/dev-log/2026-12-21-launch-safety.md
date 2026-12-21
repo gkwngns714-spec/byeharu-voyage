@@ -1,4 +1,4 @@
-# 2026-12-21: pirates pass a company by, and her coin is hers to read (migration placeholder 0593)
+# 2026-12-21: pirates pass a company by, and her coin is hers to read (migration 0586)
 
 The owner, the day before launch, on the launch review's decisions 6 and 7: "do all the recommendations".
 

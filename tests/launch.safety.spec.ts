@@ -6,7 +6,7 @@ import { clearBackend, cmdAttack, cmdPreviewAttack, createLocalBackend, setBacke
 import { translate } from '../src/lib/i18n'
 
 // ═════════════════════════════════════════════════════════════════
-// THE LAUNCH'S SAFETY SEAMS (0593; the owner, 2026-12-21, launch decisions 6 and 7), through the client's one RPC layer on the built world.
+// THE LAUNCH'S SAFETY SEAMS (0586; the owner, 2026-12-21, launch decisions 6 and 7), through the client's one RPC layer on the built world.
 // Proof 280 proves the server's rules. This proves what a signed-in client is served: her own coin and no other company's, one answer
 // from the attack door for a ship she may not attack whether it exists or not, and the knob that makes every raid pass her by.
 // ═════════════════════════════════════════════════════════════════
@@ -17,7 +17,7 @@ let other: string
 let merchant: string
 let mine: string
 
-const OTHER = 'Vizinha Spec 0593'
+const OTHER = 'Vizinha Spec 0586'
 
 test.beforeAll(async () => {
   test.setTimeout(360_000)
@@ -27,7 +27,7 @@ test.beforeAll(async () => {
   mine = await db.callAs<string>(`select p.company_name as result from public.players p where p.id = public.current_player_id()`)
   expect(mine, 'the built world has no company for the caller').toBeTruthy()
   // a second company of people, with a coin of her own in the book, and a coin of mine
-  await db.callAs(`select public.new_house('00000000-0593-4000-8000-0000000000e2'::uuid, $1, 'PRT') is not null as result`, [OTHER])
+  await db.callAs(`select public.new_house('00000000-0586-4000-8000-0000000000e2'::uuid, $1, 'PRT') is not null as result`, [OTHER])
   await db.callAs(
     `select public.credit(p.id, 'PROBE_SAFETY', -3, null) is null as result from public.players p where p.company_name = any($1::text[]) order by p.company_name`,
     [[OTHER, mine]],
@@ -63,7 +63,7 @@ test('the money feed serves my own coin and no other company’s', async () => {
 })
 
 test('the attack door gives one answer for a ship I may not attack, whether it exists or not', async () => {
-  const none = '00000000-0593-4000-8000-00000000dead'
+  const none = '00000000-0586-4000-8000-00000000dead'
   expect(merchant, 'no merchant in the built world').toBeTruthy()
   const answers: string[] = []
   for (const target of [none, other, fleet, merchant]) {
@@ -89,7 +89,7 @@ test('every raid passes a company by while the softening is lit, and never a mer
   expect(spared).toBe(true)
   const npc = await db.callAs<boolean>(`select public.raid_spares_fleet($1::uuid, gen_random_uuid(), now()) as result`, [merchant])
   expect(npc).toBe(false)
-  // the third door: the early sighting (0477) does not ask that rule, so 0593 leaves its own switch dark and the client is told so
+  // the third door: the early sighting (0477) does not ask that rule, so 0586 leaves its own switch dark and the client is told so
   expect(await db.callAs<boolean>(`select (public.wc('early_sighting_enabled') = 'false'::jsonb) as result`)).toBe(true)
   const sighting = await worldEarlySighting()
   expect(sighting.ok, JSON.stringify(sighting)).toBe(true)

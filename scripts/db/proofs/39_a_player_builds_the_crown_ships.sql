@@ -272,7 +272,7 @@ $b$
     perform public.attack_for(v_pl2, v_fl2, v_built[1], null);
     raise exception 'PROOF 39 FAIL: a player attacked a player''s crown hull';
   exception when others then
-    if sqlerrm not like '%E_NOT_A_TARGET%' then   -- 0593: the one refusal of a target she may not attack
+    if sqlerrm not like '%E_NOT_A_TARGET%' then   -- 0586: the one refusal of a target she may not attack
       raise exception 'PROOF 39 FAIL: the wrong refusal: %', sqlerrm;
     end if;
   end;

@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════
--- PROOF 280 - PIRATES PASS A COMPANY BY, AND HER COIN IS HERS TO READ  (migration 0593; the owner, 2026-12-21, launch decisions 6 and 7)
+-- PROOF 280 - PIRATES PASS A COMPANY BY, AND HER COIN IS HERS TO READ  (migration 0586; the owner, 2026-12-21, launch decisions 6 and 7)
 --
 --   Two new companies of people at Lisbon, a probe pirate, and one of the world's merchants. With raids_softened_enabled lit in the
 --   scene (as on production) and the knob as the chain leaves it. Its own companies; rolled back by proof.mjs.
@@ -15,8 +15,8 @@
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════
 do $p$
 declare
-  c_a   constant uuid := '00000000-0593-4000-8000-000000028001';
-  c_b   constant uuid := '00000000-0593-4000-8000-000000028002';
+  c_a   constant uuid := '00000000-0586-4000-8000-000000028001';
+  c_b   constant uuid := '00000000-0586-4000-8000-000000028002';
   c_no  constant text := 'E_NOT_A_TARGET: that ship cannot be attacked';
   v_lis uuid := (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR');
   v_set uuid := (select p.id from public.ports p where p.code = 'SET' and p.kind = 'HARBOUR');
@@ -29,12 +29,12 @@ declare
   v_tg uuid; v_err text; v_env jsonb; v_env0 jsonb; v_n int := 0;
 begin
   if public.wc_num('raid_company_pass') is distinct from 1 then
-    raise exception 'PROOF 280: 0593 is not in this world (raid_company_pass is %)', public.wc('raid_company_pass');
+    raise exception 'PROOF 280: 0586 is not in this world (raid_company_pass is %)', public.wc('raid_company_pass');
   end if;
-  -- the third door (0477's early sighting, which does not ask public.raid_spares) is left dark by 0593: no departure is set, the step opens nothing
+  -- the third door (0477's early sighting, which does not ask public.raid_spares) is left dark by 0586: no departure is set, the step opens nothing
   if public.wc('early_sighting_enabled') is distinct from 'false'::jsonb or public.early_sighting_step(now()) is distinct from '{}'::jsonb
-     or (select c.description from public.world_config c where c.key = 'early_sighting_enabled') not like '0593:%' then
-    raise exception 'PROOF 280 FAIL: 0593 did not leave the early sighting dark (early_sighting_enabled is %)', public.wc('early_sighting_enabled');
+     or (select c.description from public.world_config c where c.key = 'early_sighting_enabled') not like '0586:%' then
+    raise exception 'PROOF 280 FAIL: 0586 did not leave the early sighting dark (early_sighting_enabled is %)', public.wc('early_sighting_enabled');
   end if;
   select a.roadstead_lat as lat, a.roadstead_lon as lon into v_la from public.sea_reaches a where a.port_id = v_lis;
   select a.roadstead_lat as lat, a.roadstead_lon as lon into v_sa from public.sea_reaches a where a.port_id = v_set;

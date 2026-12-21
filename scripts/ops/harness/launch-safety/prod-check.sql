@@ -1,4 +1,4 @@
--- LAUNCH SAFETY PROD CHECK (read only), for the migration "pirates pass a company by, and her coin is hers" (placeholder 0593).
+-- LAUNCH SAFETY PROD CHECK (read only), for the migration "pirates pass a company by, and her coin is hers" (0586).
 -- Run before the push and after it. One statement; every function it calls is STABLE or IMMUTABLE (pg_get_functiondef,
 -- to_regprocedure, has_function_privilege, md5); it calls no function that writes and it does NOT call the feed, the attack or the rule.
 --   before: head = the head before this file; pass 0.5; soft true; pirates_bite true; feed_old 1, feed_new 0; door_old 1, door_new 0;
@@ -48,6 +48,6 @@ select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select count(*) from public.ledger l join public.players p on p.id = l.player_id
          where not p.is_npc and l.kind = 'RANSOM' and l.created_at > now() - interval '30 days') as ransom_30d,
        (select max(l.created_at) from public.ledger l join public.players p on p.id = l.player_id where not p.is_npc and l.kind = 'RANSOM') as last_ransom,
-       (select count(*) from public.players p where p.company_name in ('Casa Guardada 0593', 'Casa Vizinha 0593')) as probe_left
+       (select count(*) from public.players p where p.company_name in ('Casa Guardada 0586', 'Casa Vizinha 0586')) as probe_left
   from d;
 rollback;

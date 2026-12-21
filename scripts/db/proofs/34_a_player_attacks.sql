@@ -326,7 +326,7 @@ begin
   v_ev := (select count(*) from public.events e where e.kind = 'REGARD_CHANGED');
   for x in select * from (values
       ('the wrong owner',     rival,  d,    'E_NO_SUCH_FLEET', true),
-      ('no such ship',        a,      gen_random_uuid(), 'E_NOT_A_TARGET', false),   -- 0593: one refusal for every target she may not attack, whether it exists or not
+      ('no such ship',        a,      gen_random_uuid(), 'E_NOT_A_TARGET', false),   -- 0586: one refusal for every target she may not attack, whether it exists or not
       ('a player',            a,      rival, 'E_NOT_A_TARGET', false),
       ('herself',             a,      a,    'E_NOT_A_TARGET', false),
       ('a merchant',          a,      v_m,  'E_NOT_A_TARGET', false),
