@@ -298,4 +298,6 @@ export type MapSelection =
   | { readonly kind: 'fight'; readonly id: string }
   /** A sea zone, pressed while the Seas filter is on (2026-11-15) — read-only: it opens what the sea asks. */
   | { readonly kind: 'zone'; readonly code: string }
+  /** 0591: a closed square of the map, pressed: it opens what the square holds and costs (features/map/SquareTray.tsx). */
+  | { readonly kind: 'square'; readonly id: string }
   | null

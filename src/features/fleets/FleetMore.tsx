@@ -5,10 +5,10 @@ import { portNameOf, useWorld } from '../../live/worldStore'
 import { useShellState } from '../../app/shellState'
 import type { FleetView } from '../../lib/rpc'
 import { useCommandDraft, type CommandIntent } from '../../domain/order'
-import { inBattle, voyageFraction, whereabouts, whereLine } from '../../domain/fleet'
+import { fleetLine, inBattle } from '../../domain/fleet'
+import { FleetLineText } from '../../components/fleet'
 import { FleetPlaces } from './FleetShips'
 import { FleetTotals } from './FleetTotals'
-import { fleetDue } from './fleetLine'
 import { RaidOrder } from '../../live/RaidOrder'
 import { CrewHint } from '../../live/CrewHint'
 import { BattleCard } from '../../live/BattleCard'
@@ -42,8 +42,8 @@ export function FleetMore({ fleet, onClose }: { fleet: FleetView; onClose: () =>
     navigate('/command')
   }
 
-  const fraction = voyageFraction(fleet)
-  const where = whereLine(whereabouts(fleet), (code) => portNameOf(portByCode, code))
+  const line = fleetLine(fleet, (code) => portNameOf(portByCode, code), nowMs)
+  const fraction = line.fraction
 
   return (
     <DetailPage title={fleet.name} word={t('fleets.wholeFleet')} onClose={onClose} data-testid="fleet-more-page">
@@ -51,7 +51,7 @@ export function FleetMore({ fleet, onClose }: { fleet: FleetView; onClose: () =>
         {/* THE VOYAGE, only while there is one: where it is heading, how far along, and when. The
             ETA is the server's and the position its closed form — nothing here interpolates. */}
         {fleet.voyage && fraction !== null && (
-          <Row label={where} value={fleetDue(fleet, nowMs)} hairline={false} data-testid="fleet-passage">
+          <Row label={<FleetLineText line={line.text} battle={line.battle} notes={line.notes} fleetId={fleet.id} />} hairline={false} data-testid="fleet-passage">
             <Bar
               pct={fraction * 100}
               tone="info"

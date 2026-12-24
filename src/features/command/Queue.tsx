@@ -1,5 +1,6 @@
-import { Button, Figure, Icon, Note, Row } from '../../components/ui'
-import { boundForLabel, fixOf, fleetNewRefusal, voyageEtaMs, whereabouts } from '../../domain/fleet'
+import { Button, Icon, Note, Row } from '../../components/ui'
+import { fixOf, fleetLine, fleetNewRefusal, voyageEtaMs } from '../../domain/fleet'
+import { FleetLineText } from '../../components/fleet'
 import { queuedOrderWords, refusalOfOrder } from '../../domain/order'
 import { formatArrivalIn, formatMiles, formatRelative, instantMs } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
@@ -95,10 +96,10 @@ export function Queue({
   // The refused row that is still news, read where the picker's "stuck" dot reads it (domain/fleet), so the two agree.
   const failed = fleetNewRefusal(fleet, job ? instantMs(job.since) : null)
   const failedRefusal = failed ? refusalOfOrder(failed) : null
-  const where = whereabouts(fleet)
+  // her passage's row is the one line every screen prints for her (domain/fleet `fleetLine`)
+  const line = fleetLine(fleet, (c) => portNameOf(portByCode, c), nowMs)
   const eta = voyageEtaMs(fleet)
-  // Null when nothing is counting; "due" once the instant has passed and the read that lands her
-  // has not come back yet — the same wording `fleetLine.ts`'s `fleetDue` uses, for the same reason.
+  // the active order's own clock, inside its sentence ("arrives in 4m"); null when nothing is counting
   const due = eta === null ? null : formatArrivalIn(eta, nowMs)
 
   return (
@@ -116,11 +117,10 @@ export function Queue({
         </>
       )}
 
-      {fleet.voyage && where.kind === 'sailing' && (
+      {fleet.voyage && line.where.kind === 'sailing' && (
         <Row
           mark={<Icon name="ship" size={18} className="text-info" />}
-          label={t('command.sailingTo', { place: boundForLabel(where, (c) => portNameOf(portByCode, c)) })}
-          value={due !== null ? <Figure value={due} tone="info" /> : undefined}
+          label={<FleetLineText line={line.text} battle={line.battle} notes={line.notes} fleetId={fleet.id} />}
           tone={picked === 'voyage' ? 'accent' : 'default'}
           onClick={onPick ? () => onPick(picked === 'voyage' ? null : { kind: 'voyage' }) : undefined}
           aria-pressed={onPick ? picked === 'voyage' : undefined}

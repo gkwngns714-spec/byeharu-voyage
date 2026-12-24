@@ -56,6 +56,7 @@ import {
   goToPoint,
   inOpenSquares,
   pointOpen,
+  squareAt,
   squaresModel,
   GOTO_MIN_CLEAR_PX,
   GOTO_MARK_MS,
@@ -114,6 +115,7 @@ import { SendFleet } from './SendFleet'
 import { useShutSeas } from '../../live/useFleetNav'
 import { useSeaRows, useSeaZoneCells } from '../../live/useSeas'
 import { ZoneTray } from './ZoneTray'
+import { SquareTray } from './SquareTray'
 import { zoneAt } from '../../domain/seas'
 import { RouteBar } from './RouteBar'
 import { RouteEditor } from '../../live/RouteEditor'
@@ -124,6 +126,7 @@ import { openSend } from '../../live/openSend'
 import { CityHarbour } from './CityHarbour'
 import { merchantsCount, merchantsSummary } from '../../live/merchantGroups'
 import { viewLeftFrame } from './frame'
+import { formatDucats } from '../../lib/format'
 import { useLocale, useT, t as tNow } from '../../lib/i18n'
 import { shown } from '../../app/launchList'
 
@@ -477,6 +480,26 @@ function Chart({
   // closed one (a port, a ship, a sea's name) is on it; dark, null and the chart as it was.
   const { squares, limit } = useMapSquares()
   const surfaceOptions = useMemo(() => ({ limit }), [limit])
+  // 0591: a square for sale says its price on the chart (the server's figure: her next square's), and the square she has just opened
+  // lifts its dark once (src/chart/SquaresLayer.tsx)
+  const squareSale = useMemo(
+    () =>
+      squares && squares.price !== null
+        ? {
+            price: formatDucats(squares.price),
+            word: t('map.squareOpen'),
+            ports: (n: number) => (n === 1 ? t('map.squarePort1') : t('map.squarePortsN', { n })),
+            noPorts: t('map.squareNoPorts'),
+          }
+        : null,
+    [squares, t],
+  )
+  const [openedSquare, setOpenedSquare] = useState<string | null>(null)
+  useEffect(() => {
+    if (!openedSquare) return
+    const timer = window.setTimeout(() => setOpenedSquare(null), 3000)
+    return () => window.clearTimeout(timer)
+  }, [openedSquare])
   const surface = useChartSurface(chartRef, frameBounds, tap, surfaceOptions)
   const box = surface.viewBox
   // THE PORTS AS THIS VIEW DRAWS THEM: on the fine shore close in, on the world coast when wide
@@ -565,12 +588,16 @@ function Chart({
   // only on the SECOND press (row 172, below).
   const onTap = useCallback(
     (at: Point, unitsPerPx: number, view: ViewBox, presses: number) => {
-      // 0570: a press in a closed square answers nothing but the dismiss: nothing in one is on the chart. A DOUBLE press there
+      // 0570: nothing in a closed square is on the chart, so a press there is the square's own (0591, below). A DOUBLE press there
       // (2026-12-15) says why nothing can be sent: the sea is not open yet (features/map/seaPoint.ts, the one rule of both doors).
       if (squares && !pointOpen(squares, unproject(at))) {
         if (sendSea.current) {
           if (presses >= 2) sendSea.current({ kind: 'shut', at: unproject(at) })
-        } else setSelection(presses < 2 ? null : { kind: 'sea', at: unproject(at), refused: 'shut' })
+        } else if (presses < 2) {
+          // 0591: a closed square answers its own press: what it holds, its price and Open (./SquareTray.tsx); the same square again closes it
+          const pressed = squareAt(squares, unproject(at))
+          setSelection((current) => (pressed ? toggleSelection(current, { kind: 'square', id: pressed.id }) : null))
+        } else setSelection({ kind: 'sea', at: unproject(at), refused: 'shut' })
         return
       }
       // The FULL marks answer at the full reach; the DOTS at half a touch, behind a mark as
@@ -671,6 +698,8 @@ function Chart({
       return zoneAt(seaCells, ll.lat, ll.lon)
     } : null
   }, [seasOn, seaCells])
+  // 0591: the closed square pressed, as her chart reads it now (once she opens it, it is still shown: the tray says it is open)
+  const squarePressed = selection?.kind === 'square' && squares ? (squares.squares.find((q) => q.id === selection.id) ?? null) : null
   const zoneRow = zoneCode !== null ? (seas.rows.find((r) => r.zone.code === zoneCode) ?? null) : null
 
   // THE REGIONS FILTER (row 93): off is the map as it was; on hands the tints to the picture.
@@ -890,6 +919,8 @@ function Chart({
           fog={fog}
           squares={squares}
           closedWord={t('map.squareClosed')}
+          squareSale={squareSale}
+          squareOpened={openedSquare}
           selection={selection}
           plannedD={sendOpen ? send.plannedD : routeView ? routeD : pathD}
           pathStops={sendOpen ? send.stops : routeView ? routeStops : shipPath.stops}
@@ -1038,6 +1069,9 @@ function Chart({
           line={<PlaceLine parts={merchantParts(selectedMerchant, (c) => portsByCode.get(c)?.name ?? c, nowMs)} />}
           onClose={() => setSelection(null)}
         />
+      )}
+      {squarePressed && !routeView && (
+        <SquareTray key={squarePressed.id} square={squarePressed} onClose={() => setSelection(null)} onOpened={setOpenedSquare} />
       )}
       {zoneRow && !routeView && (
         <ZoneTray key={zoneRow.zone.code} row={zoneRow} onClose={() => setSelection(null)} />

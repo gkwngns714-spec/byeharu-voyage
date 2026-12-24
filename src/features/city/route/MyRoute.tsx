@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Button, Chip, Clip, FigurePair, Note, Paper, Row, Tray, useBackLayer, type TrayDetent } from '../../../components/ui'
+import { Button, Chip, FigurePair, Note, Paper, Row, Tray, useBackLayer, type TrayDetent } from '../../../components/ui'
 import { useShellState } from '../../../app/shellState'
-import { whereabouts, whereLine } from '../../../domain/fleet'
+import { fleetLine } from '../../../domain/fleet'
+import { FleetNoteText, FleetRow } from '../../../components/fleet'
 import { useT } from '../../../lib/i18n'
 import type { FleetView, WeekPlan } from '../../../lib/rpc'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
@@ -46,20 +47,24 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const name = (c: string) => portNameOf(portByCode, c)
+  const line = fleetLine(fleet, name, nowMs)
   return (
     <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan?.planned} data-earned={earned ?? undefined}>
-      <div className="flex min-w-0 items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Clip className="font-name text-t-heading font-bold text-ink">{fleet.name}</Clip>
-          {/* where she is and, at sea, when she arrives: the one where-rule on the shell's one clock */}
-          <span className="min-h-5 text-t-label text-ink-muted" data-testid="hq-route-where">
-            {whereLine(whereabouts(fleet), name, nowMs)}
-          </span>
-        </div>
-        <Button size="sm" variant={plan ? 'secondary' : 'primary'} className="shrink-0" onClick={() => openSend({ fleetId: fleet.id })} data-testid="hq-route-plan">
-          {t('map.sendTitle')}
-        </Button>
-      </div>
+      {/* THE ONE FLEET ROW (compact): her name, the one line about what she is doing, and this screen's own cell, Send */}
+      <FleetRow
+        size="compact"
+        lead
+        fleetId={fleet.id}
+        name={fleet.name}
+        line={line.text}
+        battle={line.battle}
+        hairline={false}
+        end={
+          <Button size="sm" variant={plan ? 'secondary' : 'primary'} onClick={() => openSend({ fleetId: fleet.id })} data-testid="hq-route-plan">
+            {t('map.sendTitle')}
+          </Button>
+        }
+      />
       {plan ? (
         <p className="text-t-body break-words text-ink" data-testid="hq-route-stops">
           {stopsLine(plan.stops, name)}
@@ -76,6 +81,11 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
             {t('week.repeatOn')}
           </Chip>
         )}
+        {/* WHAT ELSE IS COUNTING FOR HER (a battle, the navy, her peace, her port time): the line's notes, at the right of her figures.
+            They stand in this row's own height, so the row is one height in every state and HQ keeps its length. */}
+        <span className="ml-auto flex min-w-0 flex-col items-end text-t-caption text-ink-muted" data-testid="hq-route-notes">
+          <FleetNoteText notes={line.notes} battle={line.battle} />
+        </span>
       </div>
     </li>
   )

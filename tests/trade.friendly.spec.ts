@@ -5,15 +5,17 @@ import { hiddenAtLaunch } from './launchList.fixture'
 
 // FRIENDLIER PLAY, SLICE 2 (the owner, 2026-12-06, row 395: "the playful experience is somewhat unfriendly"; the two play reviews in
 // docs/design/review-2026-12-06/). Driven on the served build, at the desk's narrowest glass (1280) and on a phone:
-//   * ONE CLOCK: Trade's line says "arrives in 4m", never a wall-clock instant beside the game's clock (desktop #4, phone #7);
+//   * ONE CLOCK: Trade's line says "to Porto · 4m", never a wall-clock instant beside the game's clock (desktop #4, phone #7);
 //   * THE HOLD NAMES ITS MEASURE: the amount in units, the hold "168 of 180 tons", and never past her hull while the order is sent
 //     (desktop #5: "336 / 180" for 400 ms);
 //   * THE AMOUNT FITS: a three-digit figure is not cut at 1280 (desktop #19);
 //   * WHOLE DUCATS PRINT WHOLE: no "+58.0", "+3.00" on the bill (desktop #21);
-//   * THE TOP BAR NAMES WHERE SHE IS: "At sea → Porto" under way, and a price chip pressed does not move it (phone #6);
+//   * THE TOP BAR NAMES WHERE SHE IS: "to Porto" under way, the one fleet line's words (and "then <city>" when the board's city is past a stop), and a price chip pressed does not move it (phone #6);
 //   * A CARRIED GOOD'S CRATE PRINTS THE BID THE BILL USES at the city she sails to, never "Sell —" (desktop #8, phone #18).
 
 test.use({ locale: 'en-US' })
+
+const oneLineOf = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 const GLASSES = [
   { width: 1280, height: 800 },
@@ -99,18 +101,41 @@ for (const glass of GLASSES) {
       })
       expect(over, 'the hold read past her hull while sending').toBe(0)
 
-      // THE TOP BAR: where she is, "At sea → <to>"
+      // THE TOP BAR: where she is
       const to = (await place.getAttribute('data-port'))!
       expect(to).not.toBe(home)
-      await expect(place).toHaveText(/^At sea → \S/)
+      // THE TOP BAR SAYS WHERE SHE IS IN THE ONE FLEET LINE'S WORDS (UX plan A2), without a clock: "to <the harbour her leg ends at>". The
+      // board shows the city her trip ends at (`data-port`): when that is past a stop on the way, the bar adds "then <that city>".
+      {
+        const bar = page.getByTestId('trade-place')
+        const city = oneLineOf(await page.locator(`[data-testid="city-chip"][data-port="${to}"]`).first().getByTestId('city-chip-name').innerText())
+        const next = (await bar.getAttribute('data-next')) ?? ''
+        const said = oneLineOf(await bar.getByTestId('trade-place-line').innerText())
+        if (next === '') {
+          expect(said, 'the bar does not say where she is bound').toBe(`to ${city}`)
+          await expect(bar.getByTestId('trade-place-then')).toHaveCount(0)
+        } else {
+          expect(next, 'the stop on the way is the city the board shows').not.toBe(to)
+          expect(said, 'the bar does not name the stop she is sailing to').toMatch(/^to \S/)
+          expect(said, 'the bar names the last city as where she is bound now').not.toBe(`to ${city}`)
+          expect(oneLineOf(await bar.getByTestId('trade-place-then').innerText()), 'the bar does not name the city the board shows').toBe(`then ${city}`)
+        }
+        expect(oneLineOf(await bar.innerText()), 'a countdown stands in the top bar').not.toMatch(/\d+(s|m|h|d)\b/)
+      }
 
       // ONE CLOCK: the countdown only
       const status = page.getByTestId('trade-status')
       await expect(status).toHaveAttribute('data-state', 'sailing')
       if (!phone) {
-        const line = status.locator('[data-testid="trade-status-arrives"], [data-testid="trade-status-next"]').first()
-        await expect(line).toHaveText(/ in \d+(s|m|h|h \d+m|d|d \d+h)$|^arrives in \d/)
+        // the one fleet line (UX plan A2): "to <city> · 4m"
+        const line = status.getByTestId('fleet-line')
+        await expect(line).toHaveText(/^to .+ · (\d+(s|m|h|h \d+m|d|d \d+h)|due)$/)
         expect(await line.innerText(), 'the line prints a wall-clock time').not.toMatch(/\d\d:\d\d/)
+      }
+      if (phone) {
+        // on a phone the bar above says where and the strip says when: the line's clock alone
+        await expect(status.getByTestId('fleet-clock')).toHaveText(/^(\d+(s|m|h|h \d+m|d|d \d+h)|due)$/)
+        await expect(status.getByTestId('fleet-line')).toHaveCount(0)
       }
 
       // HER CARGO'S CRATE at the city she sails to (her hold, on the Sell face): the bid the bill uses, never "Sell —"

@@ -13,6 +13,8 @@ export const fleetsDict = defineDict({
     // THE TITLE'S FIGURES (slice 5, 2026-11-23; the side card "Your company" folded into them): the count of fleets under sail.
     unfolded: '{name} unfolded',
     howFar: 'voyage progress',
+    // the city a fleet at sea left, beside her line (components/fleet/FleetRow.tsx)
+    from: 'from {city}',
     unitMiles: 'miles',
     ships: 'Ships',
     cargo: 'Cargo',
