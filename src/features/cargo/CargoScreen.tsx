@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { Bar, Button, Card, Figure, Icon, Note, PageSplit, Row, Segmented, Sheet, Skeleton, goodIcon } from '../../components/ui'
+import { FleetLineText } from '../../components/fleet'
 import { GoodCount, GoodRow } from '../../components/goods'
+import { fleetLine } from '../../domain/fleet'
 import { GoodPanel, type GoodAsk, type GoodAt } from '../../live/GoodPanel'
 import { tabWord } from '../../app/navTabs'
 import { useShellState } from '../../app/shellState'
-import { formatArrival, formatArrivalIn, formatDucats, formatOfTotal, formatPrice, formatUnits, instantMs, tonsWord } from '../../lib/format'
+import { formatArrivalIn, formatDucats, formatOfTotal, formatPrice, formatUnits, instantMs, tonsWord } from '../../lib/format'
 import { properName, useLocale, useT } from '../../lib/i18n'
 import type { CargoFleet, CargoLine, CargoRead, CargoStorage } from '../../lib/rpc'
 import { useCargo } from '../../live/useCargo'
 import { bringHome, useJobEdits } from '../../live/useAwayReport'
 import { useBringHomeDoor, useHomeCode } from '../../live/useBringHome'
 import { useStorage } from '../../live/useStorage'
-import { useWorld } from '../../live/worldStore'
+import { portNameOf, useWorld } from '../../live/worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE CARGO TAB (owner row 406, Leg 2; docs/design/ux-convenience-2026-12-07/PLAN.md; the owner's decision 1: its OWN TAB)
@@ -149,19 +151,6 @@ function Room({ used, cap, word }: { used: number; cap: number; word: string }) 
   )
 }
 
-/** Where a fleet is, in one line: the city she lies in, or "At sea · Lisbon → Porto · 3m" with the one time-to-arrive text. */
-function useWhere(fleet: CargoFleet): { text: string; sea: boolean } {
-  const t = useT()
-  const { nowMs } = useShellState()
-  if (fleet.voyage) {
-    const from = fleet.voyage.from?.name
-    const to = fleet.voyage.to?.name
-    const legs = from && to ? `${from} → ${to}` : to ? `→ ${to}` : (from ?? '')
-    return { text: [t('cargo.atSea'), legs, formatArrival(instantMs(fleet.voyage.eta), nowMs)].filter(Boolean).join(' · '), sea: true }
-  }
-  return fleet.port ? { text: fleet.port.name, sea: false } : { text: t('cargo.atSea'), sea: true }
-}
-
 function Lines({ goods, onOpen, on }: { goods: readonly CargoLine[]; onOpen: (code: string) => void; on: (code: string) => boolean }) {
   const t = useT()
   const catalogue = useWorld((s) => s.goodByCode)
@@ -190,11 +179,17 @@ function Lines({ goods, onOpen, on }: { goods: readonly CargoLine[]; onOpen: (co
 
 function FleetBlock({ fleet, onOpen, on }: { fleet: CargoFleet; onOpen: (code: string) => void; on: (code: string) => boolean }) {
   const t = useT()
-  const where = useWhere(fleet)
+  const { nowMs } = useShellState()
+  const portByCode = useWorld((s) => s.portByCode)
+  // WHAT SHE IS DOING is the one line every screen prints (domain/fleet `fleetLine`), read off the world's fleet; this read (world.cargo)
+  // serves the city she left, which stands beside it. Her block's title is her name, so the line stands without one.
+  const own = useWorld((s) => s.fleets.find((f) => f.id === fleet.id))
+  const line = own ? fleetLine(own, (code) => portNameOf(portByCode, code), nowMs) : null
+  const sea = fleet.voyage !== null || fleet.port === null
   return (
-    <Card icon="ship" title={fleet.name} data-testid="cargo-fleet" data-fleet={fleet.id} data-sea={where.sea}>
-      <p className={`break-words text-t-label ${where.sea ? 'text-accent' : 'text-ink-muted'}`} data-testid="cargo-where">
-        {where.text}
+    <Card icon="ship" title={fleet.name} data-testid="cargo-fleet" data-fleet={fleet.id} data-sea={sea}>
+      <p className={`min-h-5 text-t-label ${sea ? 'text-accent' : 'text-ink-muted'}`} data-testid="cargo-where">
+        {line && <FleetLineText line={line.text} battle={line.battle} from={line.where.kind === 'sailing' ? fleet.voyage?.from?.name : null} fleetId={fleet.id} />}
       </p>
       <Room used={Math.max(0, fleet.hold.cap - fleet.hold.free)} cap={fleet.hold.cap} word={t('cargo.cargo')} />
       <Lines goods={fleet.goods} onOpen={onOpen} on={on} />

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Button, Clip, FOLD, FoldMark, Row, SheetSection } from '../../../components/ui'
 import { openHq } from '../../../app/hqPlace'
 import { useShellState } from '../../../app/shellState'
-import { fleetCrew, whereabouts, whereLine } from '../../../domain/fleet'
+import { fleetCrew, fleetLine } from '../../../domain/fleet'
 import { formatInt } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import type { FleetView, YourCaptain } from '../../../lib/rpc'
@@ -33,7 +33,7 @@ export function ShipList({ captains }: { captains: readonly YourCaptain[] }) {
       <ul className="flex flex-col gap-3">
         {fleets.map((f) => (
           <li key={f.id}>
-            <FleetLine fleet={f} where={whereLine(whereabouts(f), (c) => portNameOf(portByCode, c), nowMs)} ashore={ashore} onShip={(ship) => setOpen({ fleet: f.id, ship })} />
+            <CompanyFleet fleet={f} where={fleetLine(f, (c) => portNameOf(portByCode, c), nowMs).text} ashore={ashore} onShip={(ship) => setOpen({ fleet: f.id, ship })} />
           </li>
         ))}
       </ul>
@@ -42,7 +42,7 @@ export function ShipList({ captains }: { captains: readonly YourCaptain[] }) {
   )
 }
 
-function FleetLine({ fleet, where, ashore, onShip }: { fleet: FleetView; where: string; ashore: boolean; onShip: (ship: string) => void }) {
+function CompanyFleet({ fleet, where, ashore, onShip }: { fleet: FleetView; where: string; ashore: boolean; onShip: (ship: string) => void }) {
   const t = useT()
   const crew = fleetCrew(fleet)
   const docked = fleet.status === 'DOCKED' && fleet.port !== null

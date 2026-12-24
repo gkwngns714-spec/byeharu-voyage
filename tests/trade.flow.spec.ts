@@ -103,7 +103,6 @@ test('T9 (pure): a trip prints its real wait only, through the one rate (one clo
 
 const WORDS = {
   'en-US': {
-    inPort: 'In port',
     docked: 'Docked',
     noBuyer: 'No buyer',
     time: /^\d+(s|m|h|h \d+m|d|d \d+h)$/,
@@ -112,13 +111,14 @@ const WORDS = {
     days: /^\d+(s|m|h|h \d+m|d|d \d+h)$/,
     bought: /^Bought \d[\d,]* .+ · Cost \d[\d,.]*/,
     sailed: /^Sailing to .+ · (Profit|Loss|Total|Cost) [+−]?\d[\d,.]*/,
-    arrives: /^arrives in \d+(s|m|h|h \d+m|d|d \d+h)$/,
-    nextStop: /^next stop .+ in \d+(s|m|h|h \d+m|d|d \d+h)$/,
+    // the one fleet line (UX plan A2, tests/fleet.oneLine.spec.ts): where she is bound and the one time-to-arrive text
+    arrives: /^to .+ · (\d+(s|m|h|h \d+m|d|d \d+h)|due)$/,
+    // Trade's own cell beside it: the city her trip ends at, past the stop she is sailing to
+    nextStop: /^then .+$/,
     profit: 'Profit',
     loss: 'Loss',
   },
   'ko-KR': {
-    inPort: '정박 중',
     docked: '정박 중',
     noBuyer: '안 삼',
     time: /^\d+\S*$/,
@@ -127,8 +127,8 @@ const WORDS = {
     days: /^\d[\d.,]*일 · \d+\S*$/,
     bought: /^.+ \d[\d,]*개 구매 · 비용 \d[\d,.]*/,
     sailed: /^.+(으)?로 출항 · (이익|손실|합계|비용) [+−]?\d[\d,.]*/,
-    arrives: /^\d\d:\d\d · \d+\S* 도착$/,
-    nextStop: /^다음 기항 .+ \d\d:\d\d · \d+\S*$/,
+    arrives: / · \S+$/,
+    nextStop: /^then .+$/,
     profit: '이익',
     loss: '손실',
   },
@@ -195,7 +195,8 @@ for (const locale of LOCALES) {
           await expect(place).toContainText(name)
           if (!phone) {
             await expect(status).toHaveAttribute('data-state', 'docked')
-            await expect(status).toContainText(W.inPort)
+            // the one fleet line (UX plan A2): in port it is her city's name, as on every other screen
+            await expect(status.getByTestId('fleet-line')).toHaveText(name)
             await expect(status.getByTestId('trade-status-place')).toContainText(name)
           }
         })
@@ -306,7 +307,7 @@ for (const locale of LOCALES) {
             await expect(status).toHaveAttribute('data-to', to)
             await expect(status.getByRole('meter')).toBeVisible()
             await expect(status).toHaveAttribute('data-next', '')
-            expect(oneLine(await status.getByTestId('trade-status-arrives').innerText()), `${where}: the line gives no arrival clock`).toMatch(W.arrives)
+            expect(oneLine(await status.getByTestId('fleet-line').innerText()), `${where}: the line gives no arrival clock`).toMatch(W.arrives)
             expect((await boxOf(page, 'trade-status')).height, `${where}: the line under way is taller than its place`).toBeLessThanOrEqual(84)
           }
           await expect(board).toHaveAttribute('data-city', to, { timeout: 30_000 })
@@ -389,7 +390,8 @@ for (const locale of LOCALES) {
           if (orders > 1) {
             expect(next, `${where}: a trip of ${orders} orders has no next stop on the line`).not.toBe('')
             expect(next, `${where}: the next stop is the destination`).not.toBe(to)
-            expect(oneLine(await status.getByTestId('trade-status-next').innerText()), `${where}: the line does not name the next stop and its clock`).toMatch(W.nextStop)
+            expect(oneLine(await status.getByTestId('trade-status-next').innerText()), `${where}: the line does not name the city her trip ends at`).toMatch(W.nextStop)
+            expect(oneLine(await status.getByTestId('fleet-line').innerText()), `${where}: the line gives no clock to the stop she is sailing to`).toMatch(W.arrives)
             expect(chips.order, `${where}: the stop on the way has taken the board's chips`).not.toContain(next)
           }
         }

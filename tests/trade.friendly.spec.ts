@@ -5,7 +5,7 @@ import { hiddenAtLaunch } from './launchList.fixture'
 
 // FRIENDLIER PLAY, SLICE 2 (the owner, 2026-12-06, row 395: "the playful experience is somewhat unfriendly"; the two play reviews in
 // docs/design/review-2026-12-06/). Driven on the served build, at the desk's narrowest glass (1280) and on a phone:
-//   * ONE CLOCK: Trade's line says "arrives in 4m", never a wall-clock instant beside the game's clock (desktop #4, phone #7);
+//   * ONE CLOCK: Trade's line says "to Porto · 4m", never a wall-clock instant beside the game's clock (desktop #4, phone #7);
 //   * THE HOLD NAMES ITS MEASURE: the amount in units, the hold "168 of 180 tons", and never past her hull while the order is sent
 //     (desktop #5: "336 / 180" for 400 ms);
 //   * THE AMOUNT FITS: a three-digit figure is not cut at 1280 (desktop #19);
@@ -108,8 +108,9 @@ for (const glass of GLASSES) {
       const status = page.getByTestId('trade-status')
       await expect(status).toHaveAttribute('data-state', 'sailing')
       if (!phone) {
-        const line = status.locator('[data-testid="trade-status-arrives"], [data-testid="trade-status-next"]').first()
-        await expect(line).toHaveText(/ in \d+(s|m|h|h \d+m|d|d \d+h)$|^arrives in \d/)
+        // the one fleet line (UX plan A2): "to <city> · 4m"
+        const line = status.getByTestId('fleet-line')
+        await expect(line).toHaveText(/^to .+ · (\d+(s|m|h|h \d+m|d|d \d+h)|due)$/)
         expect(await line.innerText(), 'the line prints a wall-clock time').not.toMatch(/\d\d:\d\d/)
       }
 

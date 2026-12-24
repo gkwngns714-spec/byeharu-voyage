@@ -1,16 +1,15 @@
 import { Flag } from '../../components/ui'
 import { FleetRow, type FleetMeter } from '../../components/fleet'
-import { fleetHoldTotal, fleetHoldUsed, fleetStoresSpace, inBattle, voyageFraction, whereabouts, whereLine, worstHullFraction } from '../../domain/fleet'
+import { fleetHoldTotal, fleetHoldUsed, fleetLine, fleetStoresSpace, worstHullFraction } from '../../domain/fleet'
 import { formatOfTotal, formatPct, formatVoyageDays } from '../../lib/format'
 import type { FleetView, WorkerRow } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import { berthOf, canSend, hullTone } from './fleetBerth'
-import { fleetDue } from './fleetLine'
 import { openSend } from '../../live/openSend'
 
 // ONE FLEET, ONE ROW (UX plan 2026-12-15, slice B8; the row itself is components/fleet/FleetRow.tsx).
 //
-// This file only READS: it turns a fleet and her served worker row into what the row prints (where, when, three meters) and hands the
+// This file only READS: it turns a fleet and her served worker row into what the row prints (the one line, three meters) and hands the
 // Send press to `openSend`. Her state is the served one (fleetBerth.ts: `public.fleet_state_of`); nothing is derived a second way.
 // Her ships, her top cargo and her income an hour are not on the row (PLAN section 7: Fleets); her ships are in her tray (FleetFold.tsx).
 
@@ -45,10 +44,13 @@ export function FleetCard({
   const hullMeter: FleetMeter = { figure: formatPct(hull), pct: hull * 100, tone: hullTone(hull) }
   const supplies: FleetMeter = { figure: formatVoyageDays(fleet.endurance_days), pct: stores && stores.capT > 0 ? (stores.aboardT / stores.capT) * 100 : undefined, tone: 'success' }
   const port = fleet.port ? portByCode[fleet.port] : undefined
-  const to = fleet.voyage?.to ?? null
   const send = canSend(fleet, worker)
+  const line = fleetLine(fleet, name, nowMs)
+  // the city she left is the worker read's (world.workers), so it stands beside the line, not in it
+  const from = berth === 'sea' && worker?.progress?.from_port ? name(worker.progress.from_port) : null
   return (
     <FleetRow
+      size="card"
       fleetId={fleet.id}
       name={fleet.name}
       ships={fleet.ships}
@@ -57,15 +59,14 @@ export function FleetCard({
       wide={wide}
       open={open}
       onOpen={onOpen}
-      where={
+      line={
         <>
-          {port?.nation && <Flag code={port.nation} name={nationNameOf(nationByCode, port.nation)} />}
-          <span className="min-w-0 break-words">{fleet.port ? name(fleet.port) : whereLine(whereabouts(fleet), name)}</span>
+          {line.where.kind === 'docked' && port?.nation && <Flag code={port.nation} name={nationNameOf(nationByCode, port.nation)} />} {line.text}
         </>
       }
-      sea={berth === 'sea' ? { from: worker?.progress?.from_port ? name(worker.progress.from_port) : null, to: to ? name(to) : whereLine(whereabouts(fleet), name), fraction: voyageFraction(fleet) } : null}
-      due={fleetDue(fleet, nowMs)}
-      battle={inBattle(fleet)}
+      battle={line.battle}
+      from={from}
+      passage={berth === 'sea' ? { fraction: line.fraction } : null}
       onSend={send ? () => openSend({ fleetId: fleet.id }) : null}
       hold={hold}
       hull={hullMeter}

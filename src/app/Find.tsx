@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { useNavigate } from 'react-router-dom'
 import { goTo, inOpenSquares, useGoTo } from '../chart'
 import { Crate, DetailPage, Field, Icon, KEEP_WORDS_CLASS, MARK_PLATE_CLASS, PRESS_ROW_CLASS, SHEET_COLUMN_CLASS, categoryLabel, type IconName } from '../components/ui'
-import { fleetCargoByCode, whereabouts, whereLine } from '../domain/fleet'
+import { fleetCargoByCode, fleetLine, whereabouts } from '../domain/fleet'
 import { useCommandDraft } from '../domain/order'
 import { useT } from '../lib/i18n'
 import { useMapSquares } from '../live/useMapSquares'
@@ -174,7 +174,7 @@ function FindPage() {
                 id={f.key}
                 mark={<Mark icon="ship" />}
                 name={f.name}
-                line={whereLine(whereabouts(f.fleet), (code) => portNameOf(portByCode, code), nowMs)}
+                line={fleetLine(f.fleet, (code) => portNameOf(portByCode, code), nowMs).text}
                 lands={t('shell.tab_Fleets')}
                 onPress={() => toFleet(f.key)}
               />

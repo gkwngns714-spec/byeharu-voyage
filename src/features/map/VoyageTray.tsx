@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Bar, Button, Figure, Icon, Row, Tray, TrayTitle, type TrayDetent, Clip } from '../../components/ui'
 import {
-  formatArrival,
   formatRealShort,
   formatDucatsDelta,
   formatFixed,
   formatInt,
   formatMiles,
   formatVoyageDays,
-  pointLabel,
   realMsToVoyageDays,
 } from '../../lib/format'
 import {
@@ -21,7 +19,8 @@ import {
   type HullClass,
   type MapPort,
 } from '../../chart'
-import { fleetParts } from './fleetLine'
+import { FleetLineText } from '../../components/fleet'
+import { fleetLine } from '../../domain/fleet'
 import { useWorld } from '../../live/worldStore'
 import { routeTitle } from '../../domain/route'
 import type { FleetShip } from '../../lib/rpc'
@@ -247,6 +246,9 @@ export function VoyageTray({
   const stores = fleet.fleet.enduranceDays
   const own = useWorld((s) => s.fleets.find((f) => f.id === fleet.fleet.id))
   const ships = own?.ships
+  const line = own ? fleetLine(own, nameOf, nowMs) : null
+  // the flag of the city the line names: the one she lies in, or the one she is bound for
+  const linePort = line === null ? null : line.where.kind === 'docked' ? line.where.port : line.where.kind === 'sailing' ? line.where.to : null
   // 0157: the captains you keep — the ones a cabin of hers can seat
   const roster = useWorld((s) => s.officers)
   const kept = useMemo(() => (roster?.officers ?? []).filter((o) => o.hired), [roster])
@@ -288,7 +290,20 @@ export function VoyageTray({
               <GoToLink to={{ kind: 'fleet', id: fleet.fleet.id }}>{fleet.fleet.name}</GoToLink>
             </span>
           }
-          line={<PlaceLine parts={fleetParts(fleet, portsByCode, nowMs)} />}
+          // the one line every screen prints for her (domain/fleet `fleetLine`), each place in it a link
+          line={
+            line && (
+              <FleetLineText
+                line={
+                  <>
+                    {linePort && <PortFlag code={linePort} />} <PlaceLine parts={line.parts} />
+                  </>
+                }
+                battle={line.battle}
+                fleetId={fleet.fleet.id}
+              />
+            )
+          }
           trailing={
             // THE ONE SEND (UX plan B4): her tray's door is Send, the tray over the map. "Set route", the old route bar (Row 209), is a
             // standing job's door and is drawn with the jobs (launch list `jobs`).
@@ -329,27 +344,10 @@ export function VoyageTray({
           sheet with five facts in it still reads as empty. Two columns put the same facts in half
           the height and let the eye take them in as a block. */}
       <dl className="grid grid-cols-2 gap-x-gutter gap-y-2 py-2">
-        {fleet.fleet.kind === 'anchored' && <Fact label={t('map.anchored')} value={<GoToLink to={{ kind: 'point', at: fleet.at }}>{pointLabel(fleet.at)}</GoToLink>} />}
-        {fleet.fleet.kind === 'docked' && <Fact label={t('map.inPort')} value={<span className="inline-flex items-center gap-1.5"><PortFlag code={fleet.fleet.portCode} /><GoToLink to={{ kind: 'port', code: fleet.fleet.portCode }}>{nameOf(fleet.fleet.portCode)}</GoToLink></span>} />}
+        {/* WHERE SHE IS, WHERE SHE IS BOUND AND WHEN SHE ARRIVES are the line under her name (UX plan A2: said once). Here: what only
+            this tray says about her passage. */}
         {voyage && (
           <>
-            {/* 0039: a destination is a port, or a pinpointed spot of open water. */}
-            <Fact
-              label={t('map.boundFor')}
-              value={
-                voyage.destinationCode ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <PortFlag code={voyage.destinationCode} />
-                    <GoToLink to={{ kind: 'port', code: voyage.destinationCode }}>{nameOf(voyage.destinationCode)}</GoToLink>
-                  </span>
-                ) : voyage.destPoint ? (
-                  <GoToLink to={{ kind: 'point', at: voyage.destPoint }}>{pointLabel(voyage.destPoint)}</GoToLink>
-                ) : (
-                  '—'
-                )
-              }
-            />
-            <Fact label={t('map.arrivesIn')} value={formatArrival(voyage.etaMs, nowMs)} />
             <Fact label={t('map.sailed')} value={`${formatInt(voyage.sailedNm)} / ${formatMiles(voyage.totalNm)}`} />
             {voyage.departedMs !== null && (
               <Fact label={t('map.atSea')} value={formatRealShort(nowMs - voyage.departedMs)} />

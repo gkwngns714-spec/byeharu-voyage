@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BarPlace, Clip, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, Row, ScrollPane, type IconName, type LoadStep } from '../../components/ui'
+import { BarPlace, Clip, DetailFolds, FOLD, FoldArea, FoldMark, Icon, LoadMeter, Note, ScrollPane, type IconName, type LoadStep } from '../../components/ui'
 import { useShellState } from '../../app/shellState'
-import { fleetPortCode, housePortCode, whereabouts, whereLine } from '../../domain/fleet'
+import { fleetLine, fleetPortCode, housePortCode } from '../../domain/fleet'
+import { FleetRow } from '../../components/fleet'
 import { useCommandDraft } from '../../domain/order'
 import { PortFlag } from '../../live/PortFlag'
 import { portNameOf, useWorld } from '../../live/worldStore'
@@ -102,8 +103,8 @@ export function CityScreen() {
 }
 
 /** THE HQ WITH NO CITY IN HAND (2026-11-02): the fleet in hand is bound for a cape or open water and the server names no HQ city, so
- *  there is no harbour to stand in. It says so, and lists YOUR FLEETS, each with what she is doing now (the one where-rule,
- *  `whereLine`, her countdown on the shell's clock), the one in hand in gold; a press on a fleet SELECTS her (the command draft's one
+ *  there is no harbour to stand in. It says so, and lists YOUR FLEETS, each with what she is doing now (the one fleet row and its
+ *  one line, domain/fleet `fleetLine`), the one in hand in gold; a press on a fleet SELECTS her (the command draft's one
  *  selection): bring one that lies in a harbour into hand and the page is that harbour. */
 function NoCity({ fleets, inHand }: { fleets: readonly FleetView[]; inHand: FleetView | null }) {
   const t = useT()
@@ -117,18 +118,23 @@ function NoCity({ fleets, inHand }: { fleets: readonly FleetView[]; inHand: Flee
         <section className="mt-2 flex min-h-0 flex-col rounded-tile bg-surface px-gutter pt-1" data-testid="city-nocity-fleets">
           <h2 className="pb-1 text-t-caption text-ink-faint">{t('command.fleets')}</h2>
           <ScrollPane className="min-h-0">
-            {fleets.map((f) => (
-              <Row
-                key={f.id}
-                label={f.name}
-                chevron
-                tone={f.id === inHand?.id ? 'accent' : 'default'}
-                onClick={() => selectFleet(f.id)}
-                data-testid="city-nocity-fleet"
-              >
-                <span className="block text-t-caption text-ink-faint">{whereLine(whereabouts(f), (code) => portNameOf(portByCode, code), nowMs)}</span>
-              </Row>
-            ))}
+            {fleets.map((f) => {
+              const line = fleetLine(f, (code) => portNameOf(portByCode, code), nowMs)
+              return (
+                <FleetRow
+                  key={f.id}
+                  size="compact"
+                  fleetId={f.id}
+                  name={f.name}
+                  line={line.text}
+                  battle={line.battle}
+                  chevron
+                  tone={f.id === inHand?.id ? 'accent' : 'default'}
+                  onPress={() => selectFleet(f.id)}
+                  data-testid="city-nocity-fleet"
+                />
+              )
+            })}
           </ScrollPane>
         </section>
       )}

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { CHART_CHROME, PlaceLine } from '../chart'
 import { Button, Chip, FigurePair, Icon, KEEP_WORDS_CLASS, Note, Row, Switch, Tray } from '../components/ui'
-import { fleetCargoByCode, whereabouts, whereParts } from '../domain/fleet'
+import { FleetLineText } from '../components/fleet'
+import { fleetCargoByCode, fleetLine } from '../domain/fleet'
 import { cityRefuses, KEEP_ALL, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
 import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
@@ -17,6 +18,7 @@ import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwa
 import { useSaleTotals } from '../live/useWeek'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { shown } from './launchList'
+import { useShellState } from './shellState'
 import { FaceOf, FindCity, Refused, SendLines, StopMark, StopRow } from './SendFaces'
 import { useFirstSail } from './useFirstSail'
 
@@ -263,7 +265,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
             ))}
           </div>
         )}
-        {here === null && <Row tone="muted" mark={<StopMark>{t('week.now')}</StopMark>} label={<PlaceLine parts={whereParts(whereabouts(fleet), name)} />} data-testid="send-now" />}
+        {here === null && <SendNow fleet={fleet} />}
         {stops.map((s, i) => {
           const leg = i < lead ? null : (served?.[i - lead] ?? null)
           const { sell, buy } = deals[i]
@@ -357,4 +359,14 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       )}
     </SendFrame>
   )
+}
+
+/** WHERE SHE IS NOW, when she is not in a city the route can start from: the one line every screen prints for her (domain/fleet
+ *  `fleetLine`), each place in it a link. A part of its own, so the clock it reads redraws this row and nothing else of the tray. */
+function SendNow({ fleet }: { fleet: FleetView }) {
+  const t = useT()
+  const { nowMs } = useShellState()
+  const portByCode = useWorld((s) => s.portByCode)
+  const now = fleetLine(fleet, (code) => portNameOf(portByCode, code), nowMs)
+  return <Row tone="muted" mark={<StopMark>{t('week.now')}</StopMark>} label={<FleetLineText line={<PlaceLine parts={now.parts} />} battle={now.battle} fleetId={fleet.id} />} data-testid="send-now" />
 }

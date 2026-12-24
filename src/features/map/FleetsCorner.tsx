@@ -1,6 +1,8 @@
 import { Corner, Icon, Row } from '../../components/ui'
+import { FleetRow } from '../../components/fleet'
+import { fleetLine } from '../../domain/fleet'
+import { useWorld } from '../../live/worldStore'
 import { CHART_CHROME, type ChartModel, type MapPort } from '../../chart'
-import { fleetLine } from './fleetLine'
 import { FleetHull } from './FleetHull'
 import { useT } from '../../lib/i18n'
 
@@ -12,8 +14,9 @@ import { useT } from '../../lib/i18n'
 // default. A `Corner` is the primitive that shape was reaching for: a 44px pill that says what is
 // inside it, a fold chevron, glass over the sea, and it never closes, so it can never be lost.
 //
-// One row per fleet: her name and `fleetLine` — the port she lies in, or where she is going and
-// when. No tonnage, no cargo, no condition: those are the Fleets tab's job, and a map that starts
+// One row per fleet, the compact `FleetRow`: her name and the one line every screen prints for her
+// (domain/fleet `fleetLine`: the port she lies in, or where she is going and when), read off the
+// served fleet the chart drew her from. No tonnage, no cargo, no condition: those are the Fleets tab's job, and a map that starts
 // answering them stops being a map. Pressing a row SELECTS (DESIGN §E.5 says so in as many words);
 // the screen also brings the chart to her, which is a view change and nothing else.
 //
@@ -36,6 +39,9 @@ export function FleetsCorner({
 }) {
   const t = useT()
   const fleets = model.fleets
+  // the served fleets the chart's marks were made from (chart/liveWorld.ts): the line is read off the fleet, never off her mark
+  const served = useWorld((s) => s.fleets)
+  const portName = (code: string) => portsByCode.get(code)?.name ?? code
   return (
     <Corner
       slot="top-left"
@@ -51,24 +57,27 @@ export function FleetsCorner({
         <Row tone="muted" hairline={false} label={t('map.noFleets')} />
       ) : (
         fleets.map((f, i) => {
-          const selected = selectedId === f.fleet.id
+          const own = served.find((x) => x.id === f.fleet.id)
+          if (!own) return null
+          const line = fleetLine(own, portName, nowMs)
           return (
-            <Row
+            <FleetRow
               key={f.fleet.id}
+              size="compact"
+              fleetId={f.fleet.id}
               // HER FLAGSHIP'S SILHOUETTE (slice 4), where a sail or an anchor glyph stood; in port or at sea is the line under her name.
               mark={<FleetHull fleet={f} />}
-              label={f.fleet.name}
-              tone={selected ? 'accent' : 'default'}
+              name={f.fleet.name}
+              line={line.text}
+              battle={line.battle}
               hairline={i < fleets.length - 1}
-              onClick={() => onSelect(f.fleet.id)}
+              onPress={() => onSelect(f.fleet.id)}
               // SELECTED IS A SHAPE, NOT ONLY A SHADE: a brass wash and a brass bar at her left edge, as the chart rings her.
-              className={`rounded-control px-2 ${selected ? 'bg-accent-soft shadow-[inset_3px_0_0_var(--color-accent)]' : ''}`}
-              aria-current={selected ? 'true' : undefined}
+              selected={selectedId === f.fleet.id}
+              tone={selectedId === f.fleet.id ? 'accent' : 'default'}
+              className="rounded-control px-2"
               data-testid="map-fleet-row"
-              data-selected={selected ? 'true' : undefined}
-            >
-              <span className="block text-t-caption text-ink-faint">{fleetLine(f, portsByCode, nowMs)}</span>
-            </Row>
+            />
           )
         })
       )}

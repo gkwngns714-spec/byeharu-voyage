@@ -1,12 +1,14 @@
 import { useMemo, type ReactNode } from 'react'
-import { Row, SheetSection, Skeleton, Clip } from '../../components/ui'
+import { Row, SheetSection, Skeleton } from '../../components/ui'
+import { FleetRow } from '../../components/fleet'
+import { fleetLine } from '../../domain/fleet'
+import { useWorld } from '../../live/worldStore'
 import { formatInt } from '../../lib/format'
 import { MerchantRow } from '../../live/MerchantRow'
 import { merchantParts } from '../../live/merchantLine'
 import { harbourSides } from '../../live/merchantGroups'
 import type { PortMerchant } from '../../lib/rpc'
 import { GoToLink, PlaceLine, type FleetOnChart, type MapPort } from '../../chart'
-import { fleetParts } from './fleetLine'
 import { FleetHull } from './FleetHull'
 import { useT } from '../../lib/i18n'
 
@@ -82,6 +84,8 @@ export function CityHarbour({
             <OwnRow
               key={f.fleet.id}
               f={f}
+              portName={portName}
+              nowMs={nowMs}
               onOpen={onOpenFleet}
               hairline={i < inPortCount - 1}
             />
@@ -104,8 +108,8 @@ export function CityHarbour({
             <OwnRow
               key={f.fleet.id}
               f={f}
-              // `to Lisbon · 11m` — her ETA, in the one where-line (fleetLine.ts).
-              line={<PlaceLine parts={fleetParts(f, portsByCode, nowMs)} />}
+              portName={portName}
+              nowMs={nowMs}
               onOpen={onOpenFleet}
               hairline={i < incomingCount - 1}
             />
@@ -156,33 +160,42 @@ function Section({
 }
 
 /** A fleet of yours: her silhouette, her name, and where she is in the one where-line. */
+/** ONE OF YOURS, the compact fleet row: her silhouette in brass, her name (a link to her on the chart) and the one line every screen
+ *  prints for her (`to Lisbon · 11m`; lying here, the city's name), each place in it a link. */
 function OwnRow({
   f,
-  line,
+  portName,
+  nowMs,
   onOpen,
   hairline,
 }: {
   f: FleetOnChart
-  line?: ReactNode
+  portName: (code: string) => string
+  nowMs: number
   onOpen: (fleetId: string) => void
   hairline: boolean
 }) {
+  // the served fleet her mark was made from (chart/liveWorld.ts): the line is read off the fleet, never off her mark
+  const own = useWorld((s) => s.fleets.find((x) => x.id === f.fleet.id))
+  if (!own) return null
+  const line = fleetLine(own, portName, nowMs)
   return (
-    <Row
+    <FleetRow
+      size="compact"
+      fleetId={f.fleet.id}
       // HER FLAGSHIP'S SILHOUETTE IN BRASS (2026-11-23, the visual overhaul's slice 4) says "yours": the English word "yours"
       // that stood at the right of the row (never in the dictionary) is gone, and her name is in the accent.
       mark={<FleetHull fleet={f} />}
-      label={
-        <span className="block min-w-0">
-          <Clip className="text-t-body text-accent">
-            <GoToLink to={{ kind: 'fleet', id: f.fleet.id }}>{f.fleet.name}</GoToLink>
-          </Clip>
-          {line !== undefined && <span className="block break-words text-t-caption text-ink-faint">{line}</span>}
+      name={
+        <span className="text-t-body text-accent">
+          <GoToLink to={{ kind: 'fleet', id: f.fleet.id }}>{f.fleet.name}</GoToLink>
         </span>
       }
+      line={<PlaceLine parts={line.parts} />}
+      battle={line.battle}
       chevron
       hairline={hairline}
-      onClick={() => onOpen(f.fleet.id)}
+      onPress={() => onOpen(f.fleet.id)}
       data-testid="map-harbour-own"
     />
   )

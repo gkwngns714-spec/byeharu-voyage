@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { driftedPoint, mapFleetsOf, type MapVoyage } from '../src/chart'
-import { fleetStatusTone, heldMs, heldUntilMs, inBattle } from '../src/domain/fleet'
-import { fleetDue } from '../src/features/fleets/fleetLine'
+import { fleetLine, fleetStatusTone, heldMs, heldUntilMs, inBattle } from '../src/domain/fleet'
 import { headline } from '../src/features/ledger/headline'
 import type { FleetView, RosterFleet } from '../src/lib/rpc'
 import { setLocale } from '../src/lib/i18n'
@@ -22,6 +21,8 @@ function sailingOf(f: FleetView): MapVoyage {
 const T0 = Date.UTC(2026, 10, 6, 12, 0, 0)
 test.beforeAll(() => setLocale('en'))
 const MIN = 60_000
+/** The countdown of the one fleet line (domain/fleet `fleetLine`). */
+const fleetDue = (f: FleetView, nowMs: number) => fleetLine(f, (c) => c, nowMs).due
 
 function rosterRow(holds?: { from: string; until: string }[]): RosterFleet {
   return {

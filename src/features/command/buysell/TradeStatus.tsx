@@ -1,10 +1,10 @@
 import { Bar } from '../../../components/ui'
-import { boundForLabel, voyageFraction, whereLine, whereabouts } from '../../../domain/fleet'
+import { fleetLine } from '../../../domain/fleet'
+import { FleetLineText } from '../../../components/fleet'
 import { routeOfFleet, routeStateWord } from '../../../domain/route'
 import { PortFlag } from '../../../live/PortFlag'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { useShellState } from '../../../app/shellState'
-import { formatArrivalIn } from '../../../lib/format'
 import type { FleetView } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { useTradeCity } from './tradeCity'
@@ -14,17 +14,19 @@ import { useTradeCity } from './tradeCity'
 // At sea the Trade screen said nothing of the passage: it opened the market of the harbour her leg ended at (a stop for
 // supplies on the way), named it "Not docked", and drew every card "Cargo full". One line says it now:
 //
-//   in port     In port · Lisbon
-//   under way   to Yeosu · arrives in 4m               and a bar of the miles sailed
-//               (a far trip, on a leg to a stop:)  to Yeosu · next stop Saint-Louis in 4m
+//   in port     Lisbon
+//   under way   to Yeosu · 4m                          and a bar of the miles sailed
+//               (a far trip, on a leg to a stop:)  to Saint-Louis · 4m  then Yeosu
+// THE LINE IS THE ONE EVERY SCREEN PRINTS FOR HER (UX plan 2026-12-15, item A2: domain/fleet `fleetLine`, drawn by the kit's
+// `FleetLineText`), so Trade, HQ, Fleets, Cargo and the Map say the same words. Trade's own cell beside it is the city her trip ends
+// at, when that is past the stop she is sailing to ("then Yeosu").
 //
 // ONE CLOCK (review 2026-12-06, desktop #4 / phone #7): the line used to print the real wall-clock instant beside the countdown
 // ("arrives 02:20 · 4m") under a top bar that shows the GAME's clock ("03:13"), so an arrival read as earlier than now. Only the time
 // left is printed now; the game clock in the top bar is the one clock on screen.
 //
-// NOTHING HERE IS A SECOND READING. Which state she is in, and the words "to X", are `domain/fleet`'s one rule and one
-// sentence (`whereabouts`, `whereLine`: the Map's fleet tray and the Fleets row read the same); the bar is `voyageFraction`,
-// the two served distances; the clock is the served arrival instant of the leg she is on. The DESTINATION is the one thing
+// NOTHING HERE IS A SECOND READING. Which state she is in, the words "to X" and the clock are the one line's (the served arrival
+// instant of the leg she is on); the bar is its `fraction`, the two served distances. The DESTINATION is the one thing
 // the voyage does not name on a far trip: `useTradeCity` reads it from her own queue (`boundFor`, domain/order), and the
 // board opens on the same city. The arrival at a far destination is not served, so it is not printed: on a leg to a stop
 // the clock stands beside the stop it belongs to.
@@ -51,8 +53,10 @@ export function TradeStatus({ fleet, compact = false, fill = false }: { fleet: F
   const book = useWorld((s) => s.routes)
   const { dest } = useTradeCity(fleet)
   const nameOf = (code: string) => portNameOf(portByCode, code)
-  const w = whereabouts(fleet)
-  const fraction = voyageFraction(fleet)
+  const said = fleetLine(fleet, nameOf, nowMs)
+  const w = said.where
+  const fraction = said.fraction
+  const words = <FleetLineText line={said.text} battle={said.battle} fleetId={fleet.id} />
   // `fill` (the desk's left pane, 2026-12-03): the compact lines across the whole pane, from its left edge, so a second line that comes or
   // goes changes no box
   const box = compact
@@ -73,16 +77,9 @@ export function TradeStatus({ fleet, compact = false, fill = false }: { fleet: F
     return (
       <div className={box} data-testid="trade-status" data-state={w.kind}>
         <span className={line} data-testid="trade-status-line">
-          {w.kind === 'docked' ? (
-            <>
-              <span className="text-ink-muted">{t('domain.inPort')}</span>
-              <span className="font-semibold" data-testid="trade-status-place">
-                <PortFlag code={w.port} /> {nameOf(w.port)}
-              </span>
-            </>
-          ) : (
-            <span className="font-semibold">{whereLine(w, nameOf)}</span>
-          )}
+          <span className="font-semibold" data-testid="trade-status-place">
+            {w.kind === 'docked' && <PortFlag code={w.port} />} {words}
+          </span>
         </span>
         {routeLine(line)}
       </div>
@@ -91,23 +88,16 @@ export function TradeStatus({ fleet, compact = false, fill = false }: { fleet: F
   // the destination past the stops on the way, when her queue names one; else the voyage's own end
   const to = dest ?? w.to
   const stop = w.to !== null && w.to !== to ? w.to : null
-  const eta = w.etaMs
-  // the time left only, "in 4m" (ONE CLOCK, above); no arrival served: a dash
-  // the one time-to-arrive text (lib/format/time.ts): "in 11m", "now" once her hour has come (it read "in 0s"), "soon" with no hour served
-  const clock = formatArrivalIn(eta, nowMs)
   return (
     <div className={box} data-testid="trade-status" data-state="sailing" data-to={to ?? ''} data-next={stop ?? ''}>
       <span className={line} data-testid="trade-status-line">
         <span className="font-semibold" data-testid="trade-status-place">
-          {to && <PortFlag code={to} />} {whereLine({ ...w, to }, nameOf)}
+          {w.to && <PortFlag code={w.to} />} {words}
         </span>
-        {stop ? (
+        {/* Trade's own cell: the city her trip ends at, past the stop she is sailing to */}
+        {stop && to && (
           <span className="text-ink-muted" data-testid="trade-status-next">
-            {t('desk.nextStop', { city: boundForLabel(w, nameOf) })} <span className="tabular-nums">{clock}</span>
-          </span>
-        ) : (
-          <span className="tabular-nums text-ink-muted" data-testid="trade-status-arrives">
-            {t('format.arrives', { t: clock })}
+            {t('desk.thenTo', { city: nameOf(to) })}
           </span>
         )}
       </span>
