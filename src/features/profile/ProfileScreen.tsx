@@ -16,6 +16,7 @@ import { SignOutPress } from '../../app/SignOutPress'
 import { shown } from '../../app/launchList'
 import { ChangePassword } from './ChangePassword'
 import { ReportProblem } from '../../live/ReportProblem'
+import { DeleteAccount } from '../../live/DeleteAccount'
 
 // THE ACCOUNT (redrawn 2026-12-04 in the port's language): the company's line (its flag, its name in the name face, its country
 // and founding day, and the one rename), the country, and beside them the language, the sign-in and the restart. Blocks of the
@@ -103,6 +104,9 @@ export function ProfileScreen() {
             <ReportProblem />
 
             {player?.restart && <RestartCompany name={player.company_name} card={player.restart} />}
+
+            {/* DELETE ACCOUNT, LAST ON THE PAGE (0593): under everything else, away from Log out; drawn only with a sign-in */}
+            <DeleteAccount name={player?.company_name ?? null} />
           </>
         }
       />

@@ -26,5 +26,12 @@ export const supportDict = defineDict({
     authSlow: 'Too many tries. Wait a minute.',
     authFailed: 'That did not work. Try again.',
     authNoServer: 'No server.',
+    // 0593: delete the account (live/DeleteAccount.tsx). The typed word's line is `profile.restartConfirm`.
+    delete: 'Delete account',
+    deleteForever: 'Delete forever',
+    deleting: 'Deleting…',
+    deleteWarning: 'Your account and your company are deleted: your email and sign-in, your company and its name, ships, cargo, captains, shares and levels. Your coin goes to your capital.',
+    deleteWarningBare: 'Your account is deleted: your email and your sign-in.',
+    deleteNoUndo: 'This cannot be undone.',
   },  ko: {},
 })

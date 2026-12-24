@@ -4,6 +4,7 @@ import { cmdFoundHouse } from '../../lib/rpc'
 import type { Refusal } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
 import { FoundingMap } from './FoundingMap'
+import { DeleteAccount } from '../../live/DeleteAccount'
 import { useT } from '../../lib/i18n'
 import { COIN } from '../../lib/format'
 import { COMPANY_NAME_MAX, companyNameToSend } from '../../domain/company'
@@ -122,6 +123,8 @@ export function SignTheBook() {
             <DeskBlock icon="ship" title={t('found.moreTitle')} data-testid="found-begin">
               <p className="text-t-title tabular-nums break-words text-ink">{t('found.more', { coin: COIN, capital: capital ?? t('found.yourCapital') })}</p>
             </DeskBlock>
+            {/* no company yet, so no Account page: the account can be deleted from here (0593; nothing is drawn without a sign-in) */}
+            <DeleteAccount name={null} />
           </>
         }
       />
