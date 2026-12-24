@@ -118,4 +118,13 @@ Trade has no strip in port (as before), so a note in port is not on that face; i
 
 ## Checks
 
-See the PR body for the run results.
+At d9fae5cc: CI `build` and `acceptance` green (all eight shards, db, npc). Locally, one group at a time under the PC's shared lock,
+2 workers, on a served build: 176 passed, 0 failed, 31 skipped; every skip is the launch list's (`hiddenAtLaunch`).
+
+The specs this slice edited that the launch list skips were run once on a throwaway build with their parts shown (nothing of it is
+committed): `trade.friendly` (390, 1280), `trade.flow`'s far trip (390, 1280), `desk.plan` and `hq.fleetSheet` (390, 1280) pass.
+`trade.map` fails there at its line 54 (`good-detail` is not on the glass after `sailFromHold`), in `Bill.tsx`, which this branch
+does not change; it was not run on main with its part shown, so whether it is older is not known.
+
+Not exercised by any run: `trade.flow`'s pin on a trip with a stop on the way (the far trip the world gives is one leg, so the
+`orders > 1` branch did not run).
