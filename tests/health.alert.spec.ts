@@ -5,8 +5,8 @@
 
 import { test, expect } from '@playwright/test'
 import {
-  HEALTH_KEYS, ISSUE_TITLE, LIFE_MS, MIN_LIFE_MS, PROOF_RUN_NAME, REPEAT_MS, TICK_MS,
-  alertDue, alertIssue, ask, decide, dispatchNext, handover, mayStart, newestKept, nextAskAt, parseHand, postAlert, readAnswer, readKept, watch,
+  HEALTH_KEYS, ISSUE_TITLE, LIFE_MS, MIN_LIFE_MS, PROOF_RUN_NAME, QUICK_LIMIT, REPEAT_MS, TICK_MS, WAITS_MS,
+  alertDue, alertIssue, ask, decide, dispatchNext, handText, handover, mayStart, newestKept, nextAskAt, parseHand, postAlert, readAnswer, readKept, rescue, settle, watch,
   type Artifact, type Asked, type Hand, type Issue, type KeptMark, type Run,
 } from '../scripts/ci/health-alert.mjs'
 
@@ -246,28 +246,78 @@ test('a new report and the proof are never held back by an hour, and have none',
 })
 
 // ── the chain ──────────────────────────────────────────────────────────────────────────────────────────────────
-const noHand: Hand = { nextAskAt: null, alerted: {} }
+const noHand: Hand = { nextAskAt: null, alerted: {}, quick: 0 }
 
 test('what a run hands on is read back, and anything else is nothing', () => {
-  expect(parseHand(JSON.stringify({ next_ask_at: 900_000, alerted: { clock: 5 } }))).toEqual({ nextAskAt: 900_000, alerted: { clock: 5 } })
-  for (const bad of [undefined, '', 'x', '[]', '7', '{"next_ask_at":"soon","alerted":[1]}', '{"alerted":{"clock":"then"}}']) expect(parseHand(bad)).toEqual(noHand)
+  expect(parseHand(JSON.stringify({ next_ask_at: 900_000, alerted: { clock: 5 } }))).toEqual({ nextAskAt: 900_000, alerted: { clock: 5 }, quick: 0 })
+  expect(parseHand(handText({ nextAskAt: 7, alerted: { cron: 3 }, quick: 2 }))).toEqual({ nextAskAt: 7, alerted: { cron: 3 }, quick: 2 })
+  for (const bad of [undefined, '', 'x', '[]', '7', '{"next_ask_at":"soon","alerted":[1],"quick":-1}', '{"alerted":{"clock":"then"},"quick":"2"}']) expect(parseHand(bad)).toEqual(noHand)
 })
 
 test('a new watch asks at once; a handed run asks when its predecessor said, never later than one tick on', () => {
-  expect(nextAskAt({ handed: false, hand: { nextAskAt: 5000, alerted: {} }, start: 1000 })).toBe(1000)
-  expect(nextAskAt({ handed: true, hand: { nextAskAt: 1000 + 14 * MIN, alerted: {} }, start: 1000 })).toBe(1000 + 14 * MIN)
-  expect(nextAskAt({ handed: true, hand: { nextAskAt: 0, alerted: {} }, start: 1000 })).toBe(1000)                       // already past: now
-  expect(nextAskAt({ handed: true, hand: { nextAskAt: 1000 + 9 * 60 * MIN, alerted: {} }, start: 1000 })).toBe(1000 + TICK_MS)   // nonsense: one tick
+  expect(nextAskAt({ handed: false, hand: { nextAskAt: 5000, alerted: {}, quick: 0 }, start: 1000 })).toBe(1000)
+  expect(nextAskAt({ handed: true, hand: { nextAskAt: 1000 + 14 * MIN, alerted: {}, quick: 0 }, start: 1000 })).toBe(1000 + 14 * MIN)
+  expect(nextAskAt({ handed: true, hand: { nextAskAt: 0, alerted: {}, quick: 0 }, start: 1000 })).toBe(1000)                       // already past: now
+  expect(nextAskAt({ handed: true, hand: { nextAskAt: 1000 + 9 * 60 * MIN, alerted: {}, quick: 0 }, start: 1000 })).toBe(1000 + TICK_MS)   // nonsense: one tick
   expect(nextAskAt({ handed: true, hand: noHand, start: 1000 })).toBe(1000)
 })
 
-test('no fast loop: a handed run that ends inside five minutes dispatches nothing; every other run hands on', () => {
-  expect(handover({ handed: true, livedMs: 20_000 }).dispatch).toBe(false)
-  expect(handover({ handed: true, livedMs: MIN_LIFE_MS - 1 }).why).toContain('the schedule restarts it')
-  expect(handover({ handed: true, livedMs: MIN_LIFE_MS })).toEqual({ dispatch: true, why: '' })
+test('no fast loop: a quick run still hands on, the third quick run in a row stops the chain, and a full run starts the count again', () => {
+  expect(QUICK_LIMIT).toBe(3)
+  // a run that lived five minutes or more: hands on, the count is 0 again
+  expect(handover({ handed: true, livedMs: MIN_LIFE_MS, quick: 2 })).toEqual({ dispatch: true, quick: 0, stopped: false, why: '' })
   expect(handover({ handed: true, livedMs: LIFE_MS }).dispatch).toBe(true)
-  // a new watch that alerts at its first ask hands on at once: its successor is a handed run, and sleeps first
-  expect(handover({ handed: false, livedMs: 8_000 }).dispatch).toBe(true)
+  // a new watch that alerts at its first ask, and a successor that started late and alerted at once: quick, and they hand on
+  expect(handover({ handed: false, livedMs: 8_000 })).toEqual({ dispatch: true, quick: 1, stopped: false, why: '' })
+  expect(handover({ handed: true, livedMs: 20_000, quick: 0 })).toEqual({ dispatch: true, quick: 1, stopped: false, why: '' })
+  expect(handover({ handed: true, livedMs: 20_000, quick: 1 })).toEqual({ dispatch: true, quick: 2, stopped: false, why: '' })
+  // the third in a row: nothing is dispatched, and the reason says the watch stopped and how to start it
+  const third = handover({ handed: true, livedMs: MIN_LIFE_MS - 1, quick: 2 })
+  expect(third.dispatch).toBe(false)
+  expect(third.stopped).toBe(true)
+  expect(third.why).toContain('the watch stops here: 3 runs in a row')
+  expect(third.why).toContain('gh workflow run health-alert.yml')
+})
+
+test('a side branch never chains on: its first run hands on once, its handed run hands nothing on and that is not a stop', () => {
+  expect(handover({ handed: false, livedMs: 2_000, sideBranch: true }).dispatch).toBe(true)
+  expect(handover({ handed: true, livedMs: 16 * MIN, sideBranch: true })).toEqual({ dispatch: false, quick: 0, stopped: false, why: 'a side branch: a handed run hands nothing on' })
+  expect(handover({ handed: true, livedMs: 2_000, sideBranch: true }).stopped).toBe(false)
+  // and a rescue on a side branch does nothing at all
+  expect(rescue({ hand: noHand, now: 0, runUrl: 'u', sideBranch: true })).toEqual({ tell: false, reasons: [], dispatch: false, hand: null })
+})
+
+test('when the mention could not be posted, the mark and the hours stay as they were, so the next ask alerts again', () => {
+  const v = decide({ ask: { kind: 'answer', answer: { ok: false, clock_ok: false, cron_failed: 0, reports_mark: 9 } }, prev: known(7) })
+  expect(v.keep).toBe(9)
+  const alerted = { clock: 500 }
+  expect(settle({ told: true, verdict: v, prev: known(7), alerted, alertedBefore: {} })).toEqual({ keep: 9, alerted })
+  const untold = settle({ told: false, verdict: v, prev: known(7), alerted, alertedBefore: {} })
+  expect(untold).toEqual({ keep: 7, alerted: {} })
+  // the next ask: the same report and the same clock are an alert again
+  const again = decide({ ask: { kind: 'answer', answer: { ok: false, clock_ok: false, cron_failed: 0, reports_mark: 9 } }, prev: known(untold.keep!) })
+  expect(again.kinds).toEqual(['clock', 'report'])
+  expect(alertDue({ kinds: again.kinds, alerted: untold.alerted, now: 900 }).due).toBe(true)
+  // with no mark before (the start) there is no report to lose: the start is kept either way
+  const start = decide({ ask: stopped(5), prev: { state: 'none' } })
+  expect(settle({ told: false, verdict: start, prev: { state: 'none' }, alerted: { clock: 1 }, alertedBefore: {} })).toEqual({ keep: 5, alerted: {} })
+})
+
+test('a run that broke before it could watch: the owner is told once an hour, a successor is dispatched, and the third in a row stops', () => {
+  const first = rescue({ hand: noHand, now: 1000, runUrl: 'https://x/runs/1' })
+  expect(first.tell).toBe(true)
+  expect(first.reasons[0]).toContain('broke before it could ask the game or hand the watch on: https://x/runs/1')
+  expect(first.dispatch).toBe(true)
+  expect(first.hand).toEqual({ nextAskAt: 1000 + TICK_MS, alerted: { start: 1000 }, quick: 1 })
+  // its successor breaks too, a minute on: dispatched again, but the owner was told inside the hour
+  const second = rescue({ hand: first.hand!, now: 61_000, runUrl: 'u' })
+  expect(second.tell).toBe(false)
+  expect(second.dispatch).toBe(true)
+  expect(second.hand!.quick).toBe(2)
+  // the third: the chain stops, and that is always told
+  const third = rescue({ hand: second.hand!, now: 121_000, runUrl: 'u' })
+  expect(third).toMatchObject({ tell: true, dispatch: false, hand: null })
+  expect(third.reasons[1]).toContain('the watch stops here')
 })
 
 test('the gate: one watch at a time, and a handover is not sent home by the net', () => {
@@ -298,7 +348,7 @@ test('the alert issue is the newest open one a bot opened under the title; a pul
   expect(alertIssue([])).toBeNull()
 })
 
-test('an alert comments on the open issue with a mention of the owner, or opens the issue; a refusal is tried again and never throws', async () => {
+test('an alert comments on the open issue with a mention of the owner, or opens the issue; a refusal is tried again over minutes and never throws', async () => {
   const github = (open: Issue[], answers: number[]) => {
     const calls: { url: string; method: string; body: Record<string, string> | null }[] = []
     let posts = 0
@@ -310,7 +360,7 @@ test('an alert comments on the open issue with a mention of the owner, or opens 
     }
     return { calls, fetchFn }
   }
-  const base = { repo: 'o/r', token: 't', owner: 'the-owner', reasons: ['the game clock is stopped', 'a new problem report came in'], runUrl: 'https://github.com/o/r/actions/runs/9', waitMs: 1 }
+  const base = { repo: 'o/r', token: 't', owner: 'the-owner', reasons: ['the game clock is stopped', 'a new problem report came in'], runUrl: 'https://github.com/o/r/actions/runs/9', waits: [1, 1] }
 
   const there = github([issue(12)], [201])
   expect(await postAlert({ ...base, fetchFn: there.fetchFn })).toEqual({ ok: true, how: 'comment', number: 12 })
@@ -337,23 +387,25 @@ test('an alert comments on the open issue with a mention of the owner, or opens 
   expect(refused.calls.filter((c) => c.method === 'POST')).toHaveLength(3)
   const down = async () => { throw new Error('fetch failed') }
   expect(await postAlert({ ...base, fetchFn: down })).toEqual({ ok: false, why: 'fetch failed' })
+  // the real waits: five tries over 3 minutes 40 seconds, growing, so a one-minute blip of GitHub's API does not lose an alert
+  expect(WAITS_MS).toEqual([10_000, 30_000, 60_000, 120_000])
 })
 
-test('the successor is dispatched on this branch with what is handed on; a refusal is tried three times and never throws', async () => {
+test('the successor is dispatched on this branch with what is handed on; a refusal is tried again and never throws', async () => {
   const calls: { url: string; body: unknown }[] = []
   const answers = [500, 204]
   const fetchFn = async (url: string, init: { method?: string; body?: string }) => {
     calls.push({ url, body: JSON.parse(init.body!) })
     return { status: answers[Math.min(calls.length - 1, answers.length - 1)], text: async () => '' }
   }
-  const inputs = { after: '77', hand: JSON.stringify({ next_ask_at: 5, alerted: {} }) }
-  expect(await dispatchNext({ repo: 'o/r', token: 't', ref: 'main', inputs, fetchFn, waitMs: 1 })).toEqual({ ok: true })
+  const inputs = { after: '77', hand: handText({ nextAskAt: 5, alerted: {}, quick: 0 }) }
+  expect(await dispatchNext({ repo: 'o/r', token: 't', ref: 'main', inputs, fetchFn, waits: [1, 1] })).toEqual({ ok: true })
   expect(calls).toHaveLength(2)
   expect(calls[1].url).toBe('https://api.github.com/repos/o/r/actions/workflows/health-alert.yml/dispatches')
   expect(calls[1].body).toEqual({ ref: 'main', inputs })
   let n = 0
   const refused = async () => { n++; return { status: 403, text: async () => '' } }
-  expect(await dispatchNext({ repo: 'o/r', token: 't', ref: 'main', inputs, fetchFn: refused, waitMs: 1 })).toEqual({ ok: false, why: 'the dispatch answered HTTP 403' })
+  expect(await dispatchNext({ repo: 'o/r', token: 't', ref: 'main', inputs, fetchFn: refused, waits: [1, 1] })).toEqual({ ok: false, why: 'the dispatch answered HTTP 403' })
   expect(n).toBe(3)
 })
 
@@ -372,24 +424,32 @@ function world(answerAt: (minute: number) => Asked, kept: { mark: KeptMark }) {
   return { clock, asks, deps }
 }
 
-/** Run the chain as the workflow does: a run ends, keeps its mark, and its successor starts `gapMs` later with what was handed on. */
-async function chain(w: ReturnType<typeof world>, kept: { mark: KeptMark }, untilMin: number, gapMs = 40_000) {
+/**
+ * Run the chain as the workflow does: a run ends, the owner is told (or not: `told`), the mark is kept, and its successor starts
+ * `gap(n)` ms later with what was handed on, as text. Stops when a run dispatches nothing.
+ */
+async function chain(w: ReturnType<typeof world>, kept: { mark: KeptMark }, untilMin: number, opts: { gap?: (run: number) => number; told?: (at: number) => boolean; sideBranch?: boolean; lifeMs?: number } = {}) {
   const alerts: { at: number; reasons: string[] }[] = []
   let handed = false
   let hand: Hand = noHand
   let runs = 0
+  let stopped = false
   while (w.clock.t < untilMin * MIN) {
     runs++
     const started = w.clock.t
-    const r = await watch({ handed, hand, ...w.deps })
-    if (r.ended === 'alert' && w.clock.t <= untilMin * MIN) alerts.push({ at: w.clock.t / MIN, reasons: r.verdict.reasons })
-    if (r.verdict.keep !== null) kept.mark = known(r.verdict.keep)                        // the workflow's upload
-    if (!handover({ handed, livedMs: w.clock.t - started }).dispatch) break
-    hand = parseHand(JSON.stringify({ next_ask_at: r.nextAskAt, alerted: r.alerted }))    // the dispatch input, as text
+    const lifeMs = opts.sideBranch ? (handed ? 0 : opts.lifeMs ?? 0) : LIFE_MS
+    const r = await watch({ handed, hand, lifeMs, ...w.deps })
+    const told = r.ended !== 'alert' || (opts.told ? opts.told(w.clock.t / MIN) : true)
+    if (r.ended === 'alert' && told && w.clock.t <= untilMin * MIN) alerts.push({ at: w.clock.t / MIN, reasons: r.verdict.reasons })
+    const s = settle({ told, verdict: r.verdict, prev: r.prev, alerted: r.alerted, alertedBefore: r.alertedBefore })
+    if (s.keep !== null) kept.mark = known(s.keep)                                        // the workflow's upload
+    const on = handover({ handed, livedMs: w.clock.t - started, quick: hand.quick, sideBranch: opts.sideBranch })
+    if (!on.dispatch) { stopped = on.stopped; break }
+    hand = parseHand(handText({ nextAskAt: r.nextAskAt, alerted: s.alerted, quick: on.quick }))   // the dispatch input, as text
     handed = true
-    w.clock.t += gapMs
+    w.clock.t += opts.gap ? opts.gap(runs) : 40_000
   }
-  return { alerts, runs }
+  return { alerts, runs, stopped }
 }
 
 test('a well game: one run asks every 15 minutes for 5 hours, passes, and names the next ask', async () => {
@@ -477,13 +537,47 @@ test('with no kept mark the first ask takes the mark as its start, and the same 
   expect(r.verdict.keep).toBe(6)
 })
 
-test('a broken successor cannot loop: an alert at once in a handed run ends the chain', async () => {
-  // a handed run with nothing readable in its hand asks at once; the clock is stopped; it alerts within seconds
+test('a successor that starts 12 minutes late and alerts at once does not end the chain: the asking goes on', async () => {
+  // the clock stops at 01:40 and a report comes in at 01:50. Run 1 alerts the clock at 01:45 and hands on (next ask 02:00).
   const kept = { mark: known(7) as KeptMark }
-  const w = world(() => stopped(7), kept)
-  const r = await watch({ handed: true, hand: parseHand('garbage'), ...w.deps })
-  expect(r.ended).toBe('alert')
-  expect(w.clock.t).toBe(0)
-  expect(handover({ handed: true, livedMs: w.clock.t }).dispatch).toBe(false)
-  expect(r.alerted).toEqual({ clock: 0 })
+  const w = world((m) => (m >= 100 ? { kind: 'answer', answer: { ok: false, clock_ok: false, cron_failed: 0, reports_mark: m >= 110 ? 8 : 7 } } : well(7)), kept)
+  // every successor starts 27 minutes after its predecessor ended: 12 minutes past the ask it was handed
+  const r = await chain(w, kept, 6 * 60, { gap: () => 27 * MIN })
+  // run 2 starts at 132, asks at once, sees the report: an alert seconds into its life. It is a quick run, and it hands on.
+  expect(r.alerts.slice(0, 2).map((a) => a.at)).toEqual([105, 132])
+  expect(r.stopped).toBe(false)
+  expect(w.clock.t).toBeGreaterThanOrEqual(6 * 60 * MIN)
+  // the chain went on: the clock is alerted again after its hour, by a later run
+  expect(r.alerts.length).toBeGreaterThanOrEqual(4)
+  expect(r.runs).toBeGreaterThanOrEqual(4)
+})
+
+test('a broken chain cannot loop: three runs in a row that end at once, and the third dispatches nothing', async () => {
+  // every run starts late AND finds a new report at once (a mark that rises every minute): each lives seconds
+  const kept = { mark: known(0) as KeptMark }
+  const w = world((m) => well(Math.floor(m) + 1), kept)
+  const r = await chain(w, kept, 24 * 60, { gap: () => 16 * MIN })
+  expect(r.runs).toBe(3)
+  expect(r.stopped).toBe(true)
+  expect(w.clock.t).toBeLessThan(60 * MIN)
+})
+
+test('a report whose mention failed is alerted again by the next ask, and kept only once it was told', async () => {
+  const kept = { mark: known(7) as KeptMark }
+  const w = world((m) => well(m >= 20 ? 8 : 7), kept)
+  // GitHub's issues are down until 00:40: the alert at 00:30 is not told
+  const r = await chain(w, kept, 3 * 60, { told: (at) => at >= 40 })
+  expect(r.alerts.map((a) => a.at)).toEqual([45])
+  expect(r.alerts[0].reasons[0]).toContain('mark 7 -> 8')
+  expect(kept.mark).toEqual(known(8))
+  expect(w.asks.slice(0, 5)).toEqual([0, 15, 30, 45, 60])
+})
+
+test('a test on a side branch is two runs: the first hands on, the second asks once and ends', async () => {
+  const kept = { mark: known(7) as KeptMark }
+  const w = world(() => well(7), kept)
+  const r = await chain(w, kept, 24 * 60, { sideBranch: true })
+  expect(r.runs).toBe(2)
+  expect(r.stopped).toBe(false)
+  expect(w.asks).toEqual([0, 15])
 })

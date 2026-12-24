@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# clear-of-midnight.sh MINUTES: a from-zero apply of the chain must not cross 00:00 UTC. If midnight is MINUTES away or
-# less, wait here until 00:05 UTC; otherwise start now.
+# clear-of-midnight.sh MINUTES: the NIGHTLY from-zero apply of the chain must not cross 00:00 UTC. If midnight is MINUTES
+# away or less, wait here until 00:05 UTC; otherwise start now. The workflows call it for the schedule only: a pull
+# request, a push and a run started by hand are never held.
 #
 # WHY (2026-12-24): some frozen self-asserts read the wall clock, and a scene that starts before midnight UTC and steps
 # past it fails. 0418 spends the pirates' daily room at "now" and builds again ten minutes on; from 23:50 UTC that second

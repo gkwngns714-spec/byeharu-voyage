@@ -104,8 +104,8 @@ on:
   # main. Every other run builds on a kept snapshot.
   # 2026-12-24: 18:23 UTC -> 00:23 UTC (09:23 KST). GitHub started the 18:23 run 4 to 5 hours late (and 13 to
   # 20 hours late before 12-17), which put the from-zero apply across midnight UTC, where 0418's self-assert
-  # fails (scripts/ci/clear-of-midnight.sh). The hour only spares the wait: `select` is what keeps a
-  # from-zero apply off midnight, however late the schedule starts.
+  # fails (scripts/ci/clear-of-midnight.sh). The hour only spares the wait: `select` is what keeps the
+  # nightly apply off midnight, however late the schedule starts.
   schedule:
     - cron: '23 0 * * *'
 
@@ -143,9 +143,9 @@ jobs:
   # exemption, on a push to main the decision to run the from-zero NET instead (header, JOB 2).
   select:
     runs-on: ubuntu-latest
-    # 10 -> 260 on 2026-12-24 for its last step alone: a from-zero run that would cross midnight UTC waits
-    # here for it (245 minutes at most). Every other step is seconds.
-    timeout-minutes: 260
+    # 260 for the nightly schedule alone (2026-12-24), for its last step: a scheduled from-zero run that would
+    # cross midnight UTC waits here for it (245 minutes at most). Every other run keeps 10.
+    timeout-minutes: ${{ github.event_name == 'schedule' && 260 || 10 }}
     outputs:
       legs: ${{ steps.sel.outputs.legs }}
       # 'false' only when this run has a diff (a pull request, or a push whose previous commit is
@@ -253,8 +253,10 @@ jobs:
       # LAST, so every job that applies the chain starts after it: a from-zero apply reads the wall clock in
       # some frozen self-asserts, and one that steps over 00:00 UTC fails (0418, red at 23:53 UTC on
       # 2026-12-23, run 51461127828). 240 = the limit of the from-zero disposable-chain job.
-      - name: A from-zero apply does not cross midnight UTC (within 240 minutes of it, wait until 00:05)
-        if: steps.sel.outputs.cold == 'true'
+      # THE NIGHTLY SCHEDULE ONLY. A pull request, a push to main and a dispatch are never held: a from-zero
+      # apply of theirs that meets 0418 between 23:50 and 00:00 UTC fails there, and that red is this one.
+      - name: The nightly from-zero apply does not cross midnight UTC (within 240 minutes of it, wait until 00:05)
+        if: github.event_name == 'schedule'
         run: bash scripts/ci/clear-of-midnight.sh 240
 
   # ═══════════════════════════════════════════════════════════════════════════════════════════

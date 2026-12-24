@@ -35,8 +35,15 @@ run-name: "${{ inputs.force_fail && 'Game health: proof of the alert' || 'Game h
 # mark, not a time window, so a late or skipped ask neither misses a report nor repeats one.
 #
 # NEVER TWO WATCHES: the `watch` job is one concurrency group, so GitHub runs one at a time; a successor waits there the few seconds
-# its predecessor needs to end. NO FAST LOOP: a successor sleeps to its next ask before anything else, and a handed run that ends
-# inside 5 minutes dispatches nothing (the schedule restarts the watch).
+# its predecessor needs to end. NO FAST LOOP: a successor sleeps to its next ask before anything else; a run that ends inside
+# 5 minutes still hands on, but the third such run in a row dispatches nothing and a mention says the watch stopped.
+#
+# A RUN THAT BREAKS BEFORE IT WATCHES (checkout, the gate, a step that dies): the `rescue` job mentions the owner (once an hour) and
+# dispatches a successor, counted as one of those quick runs. NOT COVERED, by anything a workflow can do: a runner GitHub loses, a
+# run cancelled by hand, and a rescue whose own checkout fails. Then nothing asks until the schedule's next run (hours).
+#
+# A SIDE BRANCH (a test of this file before a merge): a watch there asks once (or `life_minutes`), mentions nobody, and its
+# successor asks once and hands nothing on. force_fail mentions the owner on any branch: that is what it is for.
 #
 # TO STOP THE WATCH: disable this workflow (Actions, "Game health", "Disable workflow"), then cancel the running run. A cancelled run
 # hands nothing on, so cancelling alone stops it only until the next scheduled run.
@@ -58,7 +65,7 @@ on:
         required: false
         default: false
       life_minutes:
-        description: "a test on a side branch only: how many minutes this run watches before it hands on (empty = 300)"
+        description: "a side branch only (a test): how many minutes this run watches before it hands on (empty = one ask)"
         type: string
         required: false
         default: ''
@@ -102,6 +109,8 @@ jobs:
     needs: gate
     if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      settled: ${{ steps.watch.outputs.settled }}   # 'true' = the script reached its end; anything else and `rescue` acts
     timeout-minutes: 330   # 5 hours of asking, a successor's first sleep of 15 minutes at most, and room
     # One at a time, by GitHub: two watches side by side would both read the same kept mark and alert twice.
     concurrency:
@@ -114,7 +123,9 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Watch (ends at an alert, or after 5 hours)
+        id: watch
         env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           HEALTH_URL: ${{ secrets.VITE_SUPABASE_URL }}
           HEALTH_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           GH_TOKEN: ${{ github.token }}   # the kept mark (the newest `health-mark` artifact of this branch) and the mention
@@ -140,6 +151,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEALTH_OUT: health-alert
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: node scripts/ci/health-alert.mjs handover
 
       - name: The verdict (a failure here is the alert)
@@ -148,6 +160,26 @@ jobs:
           test -f health-alert/verdict.json || { echo "::error title=Game health alert::the check did not finish (no verdict)"; exit 1; }
           jq -r '.reasons[]' health-alert/verdict.json
           [ "$(jq -r '.fail' health-alert/verdict.json)" = "false" ]
+
+  # A run that broke before its script could decide anything: the gate failed, or the watch failed without `settled`. Not when the
+  # run was cancelled (a person stopped it, or GitHub replaced a waiting run with a newer one).
+  rescue:
+    name: the watch broke before it could hand on
+    needs: [gate, watch]
+    if: ${{ always() && !cancelled() && !inputs.force_fail && (needs.gate.result == 'failure' || (needs.watch.result == 'failure' && needs.watch.outputs.settled != 'true')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/health-alert.mjs
+          sparse-checkout-cone-mode: false
+      - name: Tell the owner and dispatch a successor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAND: ${{ inputs.hand }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node scripts/ci/health-alert.mjs rescue
 
   proof:
     name: force_fail (the proof of the alert)

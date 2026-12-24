@@ -32,8 +32,16 @@
 //
 // NEVER TWO WATCHES: the workflow's `watch` job is one concurrency group (GitHub runs one at a time), and before it the `gate`
 //   (`mayStart`) sends home a run that finds an older watch alive, so the net's runs end in seconds instead of queueing.
-// NO FAST LOOP: a successor first sleeps to its next ask, so the chain is one run in 15 minutes at the fastest; a handed run that
-//   ends inside 5 minutes (MIN_LIFE) dispatches nothing (`handover`): the chain stops and the schedule restarts it.
+// NO FAST LOOP: a successor first sleeps to its next ask, so the chain is one run in 15 minutes at the fastest. A run that ends
+//   inside 5 minutes (MIN_LIFE) is QUICK; it still hands on (a successor that started late and alerted at once is quick and
+//   healthy), but the count of quick runs in a row travels in `hand`, and the third in a row dispatches nothing (`handover`): a
+//   mention says the watch stopped, and the schedule restarts it.
+// A RUN THAT BREAKS BEFORE IT WATCHES (checkout, the gate, the runner's start): the workflow's `rescue` job (`rescueCommand`) tells
+//   the owner and dispatches a successor, counted as a quick run. NOT COVERED: a runner GitHub loses or a run cancelled by hand
+//   (no job of that run runs again), and a rescue whose own checkout fails. Then nothing asks until the schedule's next run.
+// THE TELLING CAN FAIL (GitHub's issues API down for the 3 min 40 s of tries): the run still fails, but the reports mark is NOT
+//   moved and the hours are not started (`settle`), so the next ask alerts the same report and the same trouble again.
+// A SIDE BRANCH (not the default branch; a test): a watch there mentions nobody, and its successor asks once and hands nothing on.
 // force_fail (a manual run): asks once, alerts and fails, beside the watch; it reads no mark and keeps none.
 //
 // THE KEPT MARK IS READ HERE (`readKept`): the repository's artifacts named `health-mark`, the newest one this branch's runs made that
@@ -44,9 +52,10 @@
 //   node scripts/ci/health-alert.mjs watch      the watch (env: HEALTH_URL, HEALTH_KEY, GH_TOKEN, AFTER, HAND, LIFE_MINUTES; HEALTH_OUT a
 //                                               folder for mark.json, verdict.json and handover.json)
 //   node scripts/ci/health-alert.mjs handover   dispatch the successor handover.json names (after the mark is uploaded)
+//   node scripts/ci/health-alert.mjs rescue     this run broke before it could watch or hand on: tell the owner, dispatch a successor
 //   node scripts/ci/health-alert.mjs proof      force_fail: ask once, alert, fail
 // The decisions are pure and tests/health.alert.spec.ts runs them on samples: `decide` (one answer), `alertDue` (the hour),
-// `handover` and `nextAskAt` (the chain), `mayStart` (the gate), `readAnswer`, `newestKept`, `alertIssue`; and `watch`, `ask`,
+// `handover`, `nextAskAt`, `settle` and `rescue` (the chain), `mayStart` (the gate), `readAnswer`, `newestKept`, `alertIssue`; and `watch`, `ask`,
 // `readKept`, `postAlert` and `dispatchNext` with a stand-in clock and fetch.
 
 import { execFileSync } from 'node:child_process'
@@ -63,7 +72,9 @@ export const PROOF_RUN_NAME = 'Game health: proof of the alert'   // the workflo
 export const TICK_MS = 15 * 60_000      // one ask every 15 minutes (the owner's decision)
 export const LIFE_MS = 5 * 3_600_000    // one run watches for 5 hours (GitHub ends a job at 6), then hands on
 export const REPEAT_MS = 60 * 60_000    // one kind of trouble alerts at most once in this long
-export const MIN_LIFE_MS = 5 * 60_000   // a handed run that ends sooner dispatches no successor
+export const MIN_LIFE_MS = 5 * 60_000   // a run that ends sooner is a QUICK run
+export const QUICK_LIMIT = 3            // this many quick runs in a row end the chain (no fast loop)
+export const WAITS_MS = [10_000, 30_000, 60_000, 120_000]   // between the five tries of a mention or a dispatch: 3 min 40 s in all
 const GH_HEADERS = (token) => ({ Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' })
 const PER_PAGE = 100
 
@@ -204,7 +215,7 @@ export function alertDue({ kinds, alerted = {}, now, repeatMs = REPEAT_MS }) {
 }
 
 // ── the chain: one run hands the watch to the next ─────────────────────────────────────────────────────────────
-/** What a predecessor handed over (the dispatch input `hand`, JSON): {nextAskAt, alerted}. Anything unreadable is nothing. Pure. */
+/** What a predecessor handed over (the dispatch input `hand`, JSON): {nextAskAt, alerted, quick}. Anything unreadable is nothing. Pure. */
 export function parseHand(text) {
   let o = null
   try { o = JSON.parse(text || 'null') } catch { /* nothing handed */ }
@@ -212,8 +223,11 @@ export function parseHand(text) {
   if (o && o.alerted && typeof o.alerted === 'object' && !Array.isArray(o.alerted)) {
     for (const [k, at] of Object.entries(o.alerted)) if (Number.isFinite(at)) alerted[k] = at
   }
-  return { nextAskAt: o && Number.isFinite(o.next_ask_at) ? o.next_ask_at : null, alerted }
+  return { nextAskAt: o && Number.isFinite(o.next_ask_at) ? o.next_ask_at : null, alerted, quick: o && Number.isInteger(o.quick) && o.quick > 0 ? o.quick : 0 }
 }
+
+/** The dispatch input `hand`, as text. Pure. */
+export const handText = ({ nextAskAt: at, alerted, quick }) => JSON.stringify({ next_ask_at: at, alerted, quick })
 
 /** When this run asks first: at once, or (a handed run) at the instant its predecessor named, never later than one tick on. Pure. */
 export function nextAskAt({ handed, hand, start, tickMs = TICK_MS }) {
@@ -222,14 +236,43 @@ export function nextAskAt({ handed, hand, start, tickMs = TICK_MS }) {
 }
 
 /**
- * Does this run dispatch a successor when it ends? Yes, but for a handed run that ended inside `minLifeMs`: a successor sleeps to
- * its next ask, so one that is over in minutes is broken, and dispatching on would be a fast loop. Pure.
+ * Does this run dispatch a successor when it ends? `quick` is how many runs in a row before it ended inside `minLifeMs`.
+ * - A side branch (a test): the first run hands on, a handed run does not, so a test's chain is two runs.
+ * - A run that lived `minLifeMs` or longer: yes, and the count starts again at 0.
+ * - A quick run: yes, with the count one higher, until `quickLimit` in a row: then no (`stopped`), which is what keeps a broken
+ *   chain from looping fast. A successor that started late and alerted at once is one quick run; its own successor sleeps first.
+ * Returns {dispatch, quick, stopped, why}. Pure.
  */
-export function handover({ handed, livedMs, minLifeMs = MIN_LIFE_MS }) {
-  if (handed && livedMs < minLifeMs) {
-    return { dispatch: false, why: `a handed run that ended after ${Math.round(livedMs / 1000)} s: the watch stops here and the schedule restarts it` }
+export function handover({ handed, livedMs, quick = 0, sideBranch = false, minLifeMs = MIN_LIFE_MS, quickLimit = QUICK_LIMIT }) {
+  if (sideBranch && handed) return { dispatch: false, quick: 0, stopped: false, why: 'a side branch: a handed run hands nothing on' }
+  if (livedMs >= minLifeMs) return { dispatch: true, quick: 0, stopped: false, why: '' }
+  const n = quick + 1
+  if (n >= quickLimit) {
+    return { dispatch: false, quick: n, stopped: true, why: `the watch stops here: ${n} runs in a row ended within ${Math.round(minLifeMs / 60_000)} minutes. Nothing asks the game until the schedule restarts the watch; start it by hand: gh workflow run ${WORKFLOW_FILE}` }
   }
-  return { dispatch: true, why: '' }
+  return { dispatch: true, quick: n, stopped: false, why: '' }
+}
+
+/**
+ * After an alert was (or was not) told to the owner: what to keep and hand on. Told: the new mark and the started hours. NOT told
+ * (the mention could not be posted): the mark as it was before this ask and the hours as they were, so the next ask finds the
+ * same report and the same trouble and alerts again. Pure.
+ */
+export function settle({ told, verdict, prev, alerted, alertedBefore }) {
+  if (told) return { keep: verdict.keep, alerted }
+  return { keep: prev.state === 'known' ? prev.mark : verdict.keep, alerted: alertedBefore }
+}
+
+/**
+ * A run that broke before it could watch or hand on (the workflow's `rescue` job): it counts as a quick run. Returns what to do:
+ * {tell, reasons, dispatch, hand}. The owner is told at most once an hour (kind 'start'), and always when the chain stops. Pure.
+ */
+export function rescue({ hand, now, runUrl, sideBranch = false, tickMs = TICK_MS }) {
+  if (sideBranch) return { tell: false, reasons: [], dispatch: false, hand: null }
+  const on = handover({ handed: true, livedMs: 0, quick: hand.quick })
+  const hour = alertDue({ kinds: ['start'], alerted: hand.alerted, now })
+  const reasons = [`a run of the watch broke before it could ask the game or hand the watch on: ${runUrl}`, ...(on.stopped ? [on.why] : ['a successor is dispatched; it asks in 15 minutes'])]
+  return { tell: hour.due || on.stopped, reasons, dispatch: on.dispatch, hand: on.dispatch ? { nextAskAt: now + tickMs, alerted: hour.alerted, quick: on.quick } : null }
 }
 
 /**
@@ -256,8 +299,8 @@ export function alertIssue(issues, title = ISSUE_TITLE) {
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
 
-/** Comment on the open alert issue, or open it. Tried `tries` times. Never throws: {ok, how, number} or {ok: false, why}. */
-export async function postAlert({ repo, token, owner, reasons, runUrl, fetchFn = fetch, tries = TRIES, waitMs = 5000 }) {
+/** Comment on the open alert issue, or open it. Tried once and again after each of `waits`. Never throws: {ok, how, number} or {ok: false, why}. */
+export async function postAlert({ repo, token, owner, reasons, runUrl, fetchFn = fetch, waits = WAITS_MS }) {
   const headers = { ...GH_HEADERS(token), 'Content-Type': 'application/json' }
   const body = [
     `@${owner} the game needs a look.`,
@@ -269,8 +312,8 @@ export async function postAlert({ repo, token, owner, reasons, runUrl, fetchFn =
     '_One comment an alert; one kind of trouble at most once an hour. Close this issue when read: the next alert opens a new one._',
   ].join('\n')
   let why = 'never tried'
-  for (let i = 0; i < tries; i++) {
-    if (i > 0) await pause(waitMs)
+  for (let i = 0; i <= waits.length; i++) {
+    if (i > 0) await pause(waits[i - 1])
     try {
       const list = await fetchFn(`https://api.github.com/repos/${repo}/issues?state=open&sort=created&direction=desc&per_page=100`, { headers, signal: AbortSignal.timeout(20000) })
       if (list.status !== 200) throw new Error(`the issue list answered HTTP ${list.status}`)
@@ -287,11 +330,11 @@ export async function postAlert({ repo, token, owner, reasons, runUrl, fetchFn =
   return { ok: false, why }
 }
 
-/** Dispatch the successor on `ref` with `inputs`. Tried `tries` times. Never throws: {ok} or {ok: false, why}. */
-export async function dispatchNext({ repo, token, ref, inputs, fetchFn = fetch, tries = TRIES, waitMs = 5000 }) {
+/** Dispatch the successor on `ref` with `inputs`. Tried once and again after each of `waits`. Never throws: {ok} or {ok: false, why}. */
+export async function dispatchNext({ repo, token, ref, inputs, fetchFn = fetch, waits = WAITS_MS }) {
   let why = 'never tried'
-  for (let i = 0; i < tries; i++) {
-    if (i > 0) await pause(waitMs)
+  for (let i = 0; i <= waits.length; i++) {
+    if (i > 0) await pause(waits[i - 1])
     try {
       const res = await fetchFn(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
         method: 'POST',
@@ -311,8 +354,9 @@ export async function dispatchNext({ repo, token, ref, inputs, fetchFn = fetch, 
 // ── the watch ──────────────────────────────────────────────────────────────────────────────────────────────────
 /**
  * Ask every `tickMs` until an alert is due ('alert') or `lifeMs` is over ('life'). The clock, the sleep, the ask and the read of the
- * kept mark are given, so the spec runs five hours in no time. Returns {ended, verdict, asked, prev, alerted, asks, nextAskAt}:
- * the last ask's verdict (its `keep` is the mark to keep), the hours to hand on, and when the successor asks.
+ * kept mark are given, so the spec runs five hours in no time. Returns {ended, verdict, asked, prev, alerted, alertedBefore, asks,
+ * nextAskAt}: the last ask's verdict (its `keep` is the mark to keep when the owner was told: `settle`), the hours to hand on (and as
+ * they were before the last ask), and when the successor asks.
  */
 export async function watch({ handed, hand, askFn, readKeptFn, now = Date.now, sleep = pause, tickMs = TICK_MS, lifeMs = LIFE_MS, log = console.log }) {
   const start = now()
@@ -324,10 +368,11 @@ export async function watch({ handed, hand, askFn, readKeptFn, now = Date.now, s
     if (asks > 1 && prev.state === 'unreadable') prev = await readKeptFn()   // a mark that could not be read is read again at every ask
     const asked = await askFn()
     const verdict = decide({ ask: asked, prev })
+    const alertedBefore = alerted
     const hour = alertDue({ kinds: verdict.kinds, alerted, now: now() })
     alerted = hour.alerted
     const next = at + tickMs
-    const out = { verdict, asked, prev, alerted, asks, nextAskAt: next }
+    const out = { verdict, asked, prev, alerted, alertedBefore, asks, nextAskAt: next }
     if (hour.due) return { ended: 'alert', ...out }
     log(`ask ${asks} at ${new Date(now()).toISOString()}: ${verdict.reasons.length > 0 ? `still unwell, alerted inside the hour (${verdict.kinds.join(', ')})` : 'well'}`)
     if (next > start + lifeMs) return { ended: 'life', ...out }
@@ -375,58 +420,73 @@ async function gateCommand() {
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `go=${verdict.go}\n`)
 }
 
+const sideBranch = () => Boolean(env.DEFAULT_BRANCH) && env.GITHUB_REF_NAME !== env.DEFAULT_BRANCH
+const dispatchInputs = (hand) => ({ after: String(env.GITHUB_RUN_ID || ''), hand: handText(hand) })
+
 async function watchCommand() {
   const startedAt = Date.now()
   const out = outDir()
   mkdirSync(out, { recursive: true })
   const handed = Boolean(env.AFTER)
   const hand = parseHand(env.HAND)
+  const side = sideBranch()
   const readKeptFn = () => (env.GH_TOKEN && env.GITHUB_REPOSITORY && env.GITHUB_REF_NAME
     ? readKept({ repo: env.GITHUB_REPOSITORY, branch: env.GITHUB_REF_NAME, token: env.GH_TOKEN, dir: out })
     : Promise.resolve({ state: 'unreadable', why: 'GH_TOKEN, GITHUB_REPOSITORY or GITHUB_REF_NAME is not set for this run' }))
-  console.log(`${handed ? `handed on by run ${env.AFTER}` : 'a new watch'}; first ask at ${new Date(nextAskAt({ handed, hand, start: startedAt })).toISOString()}`)
+  console.log(`${handed ? `handed on by run ${env.AFTER}` : 'a new watch'}${side ? ' on a side branch (a test: nobody is mentioned)' : ''}; first ask at ${new Date(nextAskAt({ handed, hand, start: startedAt })).toISOString()}`)
+  // how long this run watches: 5 hours; on a side branch one ask, or the minutes a test names (the workflow's input `life_minutes`)
+  const lifeMs = side ? (/^\d+$/.test(env.LIFE_MINUTES || '') && !handed ? Number(env.LIFE_MINUTES) * 60_000 : 0) : LIFE_MS
 
-  let fail, tellOwner, reasons, warnings, keep, alerted, next, lines
+  let fail, reasons, warnings, keep, alerted, next, lines, record
   try {
-    // LIFE_MINUTES: a test's short watch on a side branch (the workflow's input `life_minutes`); the watch itself never sets it
-    const lifeMs = /^\d+$/.test(env.LIFE_MINUTES || '') ? Number(env.LIFE_MINUTES) * 60_000 : LIFE_MS
     const w = await watch({ handed, hand, askFn: askGame, readKeptFn, lifeMs })
     const answer = w.asked.kind === 'answer' ? w.asked.answer : null
-    fail = tellOwner = w.ended === 'alert'
-    reasons = fail ? w.verdict.reasons : []
-    warnings = fail ? w.verdict.warnings : [...w.verdict.warnings, ...w.verdict.reasons.map((r) => `still so at the last ask, alerted inside the hour: ${r}`)]
-    keep = w.verdict.keep
-    alerted = w.alerted
+    fail = w.ended === 'alert'
+    reasons = fail ? [...w.verdict.reasons] : []
+    warnings = fail ? [...w.verdict.warnings] : [...w.verdict.warnings, ...w.verdict.reasons.map((r) => `still so at the last ask, alerted inside the hour: ${r}`)]
+    let told = true
+    if (fail && side) warnings.push('a side branch: the owner is not mentioned')
+    else if (fail) told = (await tell(reasons)).ok
+    const kept = settle({ told, verdict: w.verdict, prev: w.prev, alerted: w.alerted, alertedBefore: w.alertedBefore })
+    if (!told) warnings.push('the mention could not be posted: the mark and the hours stay as they were, so the next ask alerts again')
+    keep = kept.keep
+    alerted = kept.alerted
     next = w.nextAskAt
     lines = [
       `- asked ${w.asks} time(s); the last answer: \`${answer ? JSON.stringify(answer) : w.asked.why}\``,
       `- kept mark before the last ask: ${w.prev.state === 'known' ? w.prev.mark : w.prev.state}${w.prev.why ? ` (${w.prev.why})` : ''}; kept now: ${keep === null ? 'nothing' : keep}`,
     ]
-    writeFileSync(path.join(out, 'verdict.json'), JSON.stringify({ fail, ended: w.ended, asks: w.asks, reasons, warnings, answer, prev: w.prev, keep, alerted }, null, 2) + '\n')
+    record = { ended: w.ended, asks: w.asks, answer, prev: w.prev, keep }
   } catch (e) {
     // the check itself broke: the run fails; the owner is told at most once an hour, like any other kind of trouble
     const hour = alertDue({ kinds: ['crash'], alerted: hand.alerted, now: Date.now() })
     fail = true
-    tellOwner = hour.due
     reasons = [`the check itself broke: ${String(e && e.stack ? e.stack : e).slice(0, 400)}`]
     warnings = []
     keep = null
-    alerted = hour.alerted
+    alerted = hour.due && !side && !(await tell(reasons)).ok ? hand.alerted : hour.alerted
     next = Date.now() + TICK_MS
     lines = []
-    writeFileSync(path.join(out, 'verdict.json'), JSON.stringify({ fail, ended: 'crash', reasons, warnings, alerted }, null, 2) + '\n')
+    record = { ended: 'crash' }
   }
   if (keep !== null) writeFileSync(path.join(out, 'mark.json'), JSON.stringify({ mark: keep }) + '\n')
-  if (tellOwner) await tell(reasons)
 
-  const on = handover({ handed, livedMs: Date.now() - startedAt })
+  const on = handover({ handed, livedMs: Date.now() - startedAt, quick: hand.quick, sideBranch: side })
   if (on.dispatch) {
-    writeFileSync(path.join(out, 'handover.json'), JSON.stringify({ after: String(env.GITHUB_RUN_ID || ''), hand: JSON.stringify({ next_ask_at: next, alerted }) }) + '\n')
+    writeFileSync(path.join(out, 'handover.json'), JSON.stringify(dispatchInputs({ nextAskAt: next, alerted, quick: on.quick })) + '\n')
     lines.push(`- the watch is handed on; the successor asks at ${new Date(next).toISOString()}`)
+  } else if (on.stopped) {
+    // the chain ends here on purpose: that is an alert of its own, whatever this run's last ask said
+    fail = true
+    reasons.push(on.why)
+    await tell([on.why])
   } else {
     warnings.push(on.why)
   }
+  writeFileSync(path.join(out, 'verdict.json'), JSON.stringify({ fail, ...record, reasons, warnings, alerted }, null, 2) + '\n')
   report(fail ? 'ALERT' : 'well', lines, reasons, warnings)
+  // the script reached its end: whatever it decided about the handover stands, and the `rescue` job has nothing to do
+  if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, 'settled=true\n')
 }
 
 async function handoverCommand() {
@@ -437,7 +497,18 @@ async function handoverCommand() {
   if (sent.ok) { console.log(`the successor is dispatched on ${env.GITHUB_REF_NAME}`); return }
   const reason = `the watch could not be handed on (${sent.why}): nothing asks the game until the schedule restarts the watch. Start it by hand: gh workflow run ${WORKFLOW_FILE}`
   console.log(`::error title=Game health alert::${reason}`)
-  await tell([reason])
+  if (!sideBranch()) await tell([reason])
+  process.exitCode = 1
+}
+
+async function rescueCommand() {
+  const todo = rescue({ hand: parseHand(env.HAND), now: Date.now(), runUrl: runUrl(), sideBranch: sideBranch() })
+  for (const r of todo.reasons) console.log(`::error title=Game health alert::${r}`)
+  if (todo.tell) await tell(todo.reasons)
+  if (!todo.dispatch) { console.log('no successor is dispatched'); return }
+  const sent = await dispatchNext({ repo: env.GITHUB_REPOSITORY, token: env.GH_TOKEN, ref: env.GITHUB_REF_NAME, inputs: dispatchInputs(todo.hand) })
+  if (sent.ok) { console.log(`a successor is dispatched on ${env.GITHUB_REF_NAME}`); return }
+  await tell([`the watch broke and could not be restarted (${sent.why}): nothing asks the game until the schedule restarts it. Start it by hand: gh workflow run ${WORKFLOW_FILE}`])
   process.exitCode = 1
 }
 
@@ -453,7 +524,7 @@ async function proofCommand() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const commands = { gate: gateCommand, watch: watchCommand, handover: handoverCommand, proof: proofCommand }
+  const commands = { gate: gateCommand, watch: watchCommand, handover: handoverCommand, rescue: rescueCommand, proof: proofCommand }
   const command = commands[process.argv[2]]
   if (!command) { console.error(`usage: node scripts/ci/health-alert.mjs ${Object.keys(commands).join(' | ')}`); process.exit(2) }
   await command()

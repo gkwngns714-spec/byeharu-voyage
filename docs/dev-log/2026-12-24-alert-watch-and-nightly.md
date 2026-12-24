@@ -39,9 +39,17 @@ Two CI problems. No migration, no client change, nothing written to production.
   successor in the dispatch input `hand`. A watch the net restarted starts with none, so it alerts a lasting outage once more.
 - **A new report: exactly once**, by the kept mark (`health-mark`, unchanged). It is never held back by an hour.
 - **Never two watches.** The `watch` job is one concurrency group. The gate is only what keeps the net's runs from queueing.
-- **No fast loop.** A successor sleeps before it asks, so the chain is one run in 15 minutes at the fastest. A handed run that
-  ends inside 5 minutes dispatches nothing; the net restarts the watch.
-- **If the handover fails** (the dispatch is refused three times): a mention says so, and the run fails.
+- **No fast loop.** A successor sleeps before it asks, so the chain is one run in 15 minutes at the fastest. A run that ends
+  inside 5 minutes still hands on (a successor GitHub started late, which alerts at once, is such a run and is healthy); the
+  count of such runs in a row travels in `hand`, and the third in a row dispatches nothing and mentions that the watch stopped.
+- **A run that breaks before it watches** (checkout, the gate, a step that dies): the `rescue` job mentions the owner (once an
+  hour) and dispatches a successor, counted as one of those quick runs.
+- **The mention and the dispatch are tried five times over 3 minutes 40 seconds** (waits of 10, 30, 60, 120 seconds).
+- **If the handover fails** after those tries: a mention says so, and the run fails.
+- **If the mention fails** after those tries: the run still fails, but the reports mark is not moved and the hours are not
+  started, so the next ask alerts the same report and the same trouble again.
+- **A side branch** (a test before a merge): a watch there asks once, mentions nobody, and its successor asks once and hands
+  nothing on.
 - **force_fail** is now its own job: it asks once, posts the mention and fails, beside the watch. It reads no mark and keeps none.
 - Permissions: `contents: read`, `actions: write` (the dispatch), `issues: write` (the mention). No new secret, no outside service.
 
@@ -54,8 +62,8 @@ Two CI problems. No migration, no client change, nothing written to production.
 - To stop the watch: disable the workflow, then cancel the running run.
 
 ### Known limits
-- The first run of a watch that the net restarted comes when GitHub runs the schedule: up to 7 hours after a watch broke. A broken
-  handover says so with a mention; a run that GitHub kills or that is cancelled by hand does not.
+- NOT COVERED, by anything a workflow can do: a runner GitHub loses, a run cancelled by hand, and a rescue whose own checkout
+  fails. No job of that run runs again, so nobody is told and nothing asks until GitHub next runs the schedule (up to 7 hours).
 - The mail depends on the owner's GitHub notification settings (mail for mentions). Only the proof shows it.
 - A run GitHub kills in the middle loses nothing that was alerted (an alert ends the run and keeps its mark first).
 
@@ -73,14 +81,17 @@ Both schedules started 4 to 5 hours late in the last week and 13 to 20 hours lat
 created 07:37 to 14:08 UTC). So no cron line keeps a run off midnight.
 
 ### What changed
-- `scripts/ci/clear-of-midnight.sh`: if 00:00 UTC is 240 minutes away or less, wait until 00:05 UTC. The migrations workflow runs
-  it as the last step of `select` when the run applies from zero; chain baseline runs it in a job of its own before `baseline`.
+- `scripts/ci/clear-of-midnight.sh`: if 00:00 UTC is 240 minutes away or less, wait until 00:05 UTC. For the nightly SCHEDULE
+  only: the migrations workflow runs it as the last step of `select`, chain baseline in a job of its own before `baseline`. A
+  pull request, a push to main and a run started by hand are never held; a from-zero apply of theirs that meets 0418 between
+  23:50 and 00:00 UTC fails there.
 - The two crons move to 00:23 and 01:47 UTC, only to spare the wait.
 - Limits: chain baseline 120 -> 240 minutes; the migrations `disposable-chain` job 240 for the net (schedule, dispatch, a cold
   push), 120 as before for a pull request.
-- `scripts/db/baseline/catalog.sql`: a CHECK is digested without its brackets, so the two printings of one rule are equal. The
-  printing brackets every operation, so the words in their order are the rule; only the grouping of a flat AND / OR is no longer
-  compared. Views, policies and column defaults are still compared to the character; none differs today.
+- `scripts/db/baseline/catalog.sql`: before a CHECK is digested, the one redundant bracket is taken out: "((" (A >= B) AND
+  (C <= D) ") AND " becomes "(" (A >= B) AND (C <= D) " AND ". AND is associative, so no rule changes meaning, and nothing else
+  is touched: `(a OR b) AND c` and `a OR (b AND c)` still differ. Not covered: a BETWEEN whose sides hold brackets more than one
+  deep, and any other printing a dump changes (views, policies, defaults are compared to the character; none differs today).
 
 ### Not changed, and why
 - **0486** and **proof 206**: the fix for 0486 is a frozen-assert patch in `src/lib/db/frozenAsserts.ts` (the probe sets
@@ -89,14 +100,18 @@ created 07:37 to 14:08 UTC). So no cron line keeps a run off midnight.
 - Nothing here shows a fault in the live game. 0418 and 0486 fail in their probes' scenes, not in the functions they test.
 
 ## Checked
-- `tests/health.alert.spec.ts`: 30 of 30. The chain on a stand-in clock: a well game asks 21 times in 5 hours and hands on; a
+- `tests/health.alert.spec.ts`: 36 of 36. The chain on a stand-in clock: a well game asks 21 times in 5 hours and hands on; a
   clock that stops at 01:40 alerts at 01:45, then once an hour, and every quarter is asked through five failed runs; a report in
   the middle of a watch alerts once; an unreadable mark; a broken successor ends the chain.
 - `tsc -b`, `eslint`, `actionlint` on the three workflows: clean.
-- The catalog: on PGlite, the chain's printing and the dump's printing of the three constraints give the same line, and a changed
-  rule gives another. On the baseline of run 50948749745 (12-22): the new file changes the 592 CHECK lines and no other; the
-  gates behind the red one (content, cron, D-base = D-pglite) are equal.
+- The catalog: on PGlite, the chain's printing of the three constraints, digested by the new file, gives to the character the
+  three lines CI's D-base recorded in run 50948749745 (12-22); `(a OR b) AND c` and `a OR (b AND c)` give two lines. On that
+  run's baseline the new file changes no line at all, and the gates behind the red one (content, cron, D-base = D-pglite) are
+  equal.
 - `clear-of-midnight.sh` on six instants: starts at 19:59 and 00:00, waits from 20:00 to 23:59:59.
+- On the branch, before the merge: force_fail opened issue #1034 with the mention (run 51484021530); a watch handed on to a run
+  whose actor is `github-actions[bot]`, which slept to its ask at the named second (runs 51484195365, 51484250863); a third run
+  went home at the gate (51484496256); the cancelled successor dispatched nothing.
 
 ## To prove after the merge
 1. `gh workflow run health-alert.yml -f force_fail=true`. The run fails within a minute. Two mails: GitHub's "run failed", and
