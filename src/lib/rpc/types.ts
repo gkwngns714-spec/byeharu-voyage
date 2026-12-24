@@ -341,6 +341,9 @@ export type SquareOffer =
       /** What the square would be to her: 'ports', 'step' (no harbour, leads to a square of ports) or 'none'; null with no company. */
       use: 'ports' | 'step' | 'none' | null
       refusal: { code: string; sentence: string; figures?: RefusalFigures } | null
+      /** 0592: null when a ship she owns could use the square; else her best wave resistance and the least that would do. The square
+       *  is still sold (a ship sold to her would do): the tray says this before she pays. Absent on a server before 0592. */
+      hull?: { wave: number; needs_wave: number } | null
     }
 
 /** 0591 — `cmd.open_square(square)`: the square opened, what it cost (the `step`th of her ladder), her purse after, and her chart as it now stands. */

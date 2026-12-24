@@ -19,6 +19,11 @@ import { headline } from '../src/features/ledger/headline'
 // on a broken slate edge), and an empty square's tray says "No ports here" before she pays. A SQUARE OF NO USE IS NOT SOLD: the last
 // walk runs in a world whose Canaries' sea asks a hull no ship sold to her has (one row of sea_zones, the spec's own patch): that
 // square is not marked for sale, its tray says why and has no Open.
+// HER OWN SHIPS ARE ASKED BEFORE SHE PAYS (server 0592, proof 286; the review of 0591): the square is sold by the best hull she holds OR
+// IS SOLD, so a company whose own ships are too weak could pay and then be refused at every harbour. A third world: the Canaries' sea
+// asks wave 13, one more than a new company's Barca (12) and within the best hull sold (15). The square is still for sale, and its tray
+// says "Your ships cannot sail here yet. Wave resistance 12 / 13" above Open; pressing Open moves nothing. In the world as it stands
+// (the sea asks 10) the same tray says "Ships can sail there" and nothing of her hull.
 
 test('her chart is read as the server serves it: the price, the squares for sale and their harbours; the world\'s squares carry none', () => {
   const mine = readMapSquares({
@@ -58,10 +63,11 @@ test('the same square pressed again closes its tray; the book says what a square
 // A new company has 40,000 at most (less after her first cargo), so with 60,000 more she can pay the first square (50,000) and
 // cannot pay the second (100,000). The coin is credited as she is founded (the page founds her on its first boot).
 const EXTRA = 60_000
-const world = (noHull: boolean) => patchedWorldImage(noHull ? 'map-open-square-no-hull' : 'map-open-square', async (pg) => {
+const WORLDS = { asItStands: ['map-open-square', null], noHull: ['map-open-square-no-hull', 99], shortHull: ['map-open-square-short-hull', 13] } as const
+const world = (kind: keyof typeof WORLDS) => patchedWorldImage(WORLDS[kind][0], async (pg) => {
   await pg.exec(`
     update public.world_config set value = 'true'::jsonb where key = 'map_squares_on';
-    ${noHull ? "update public.sea_zones set wave_min = 99 where code = 'NOR-MAC';" : ''}
+    ${WORLDS[kind][1] === null ? '' : `update public.sea_zones set wave_min = ${WORLDS[kind][1]} where code = 'NOR-MAC';`}
     create function public.spec_open_square_purse() returns trigger
     language plpgsql security definer set search_path = public, pg_temp as $$
     begin
@@ -118,7 +124,7 @@ for (const glass of [
     test('a closed square says its price, takes a press, asks once more, and opens for her', async ({ page, request, baseURL }) => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(900_000)
-      await serveWorldImage(page, await world(false))
+      await serveWorldImage(page, await world('asItStands'))
       await page.goto('map')
       await ready(page)
       await expect(page.getByTestId('map-view')).toBeVisible({ timeout: 60_000 })
@@ -167,7 +173,9 @@ for (const glass of [
       await expect(tray).toHaveAttribute('data-square', 'N15W030')
       await expect(page.getByTestId('map-square-price')).toHaveText(/50,000/)
       await expect(page.getByTestId('map-square-ports')).toHaveText('3')
-      await expect(page.getByTestId('map-square-reach')).toBeVisible()
+      await expect(page.getByTestId('map-square-reach')).toHaveText('Ships can sail there')
+      // her own ship can enter this sea (a Barca, wave 12, against 10): nothing is said of her hull (0592)
+      await expect(page.getByTestId('map-square-hull')).toHaveCount(0)
       await shot(page, `${glass.tag}-2-tray`)
 
       // OPEN ASKS ONCE MORE: Cancel moves no coin and leaves the square closed
@@ -225,7 +233,7 @@ for (const glass of [
     test('a sea no ship sold to her can enter: its square is not for sale, says why, and has no Open', async ({ page, request, baseURL }) => {
       test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
       test.setTimeout(900_000)
-      await serveWorldImage(page, await world(true))
+      await serveWorldImage(page, await world('noHull'))
       await page.goto('map')
       await ready(page)
       await expect(page.getByTestId('map-view')).toBeVisible({ timeout: 60_000 })
@@ -254,6 +262,54 @@ for (const glass of [
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(wide).toBeLessThanOrEqual(0)
       await shot(page, `${glass.tag}-6-no-port`)
+    })
+
+    test('her own ships cannot enter the sea yet: the square is still for sale and the tray says so before Open and Pay', async ({ page, request, baseURL }) => {
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      test.setTimeout(900_000)
+      await serveWorldImage(page, await world('shortHull'))
+      await page.goto('map')
+      await ready(page)
+      await expect(page.getByTestId('map-view')).toBeVisible({ timeout: 60_000 })
+      await southWest(page)
+      // still for sale at the first price: a ship sold to her would do
+      await expect(closed(page, 'N15W030')).toHaveAttribute('data-for-sale', 'true')
+      await expect(closed(page, 'N15W030').getByTestId('map-square-price-mark')).toContainText('50,000')
+      const at = await glassPoint(page, 26.5, -22)
+      await page.mouse.click(at.x, at.y)
+      await expect(page.getByTestId('map-square-tray')).toHaveAttribute('data-square', 'N15W030')
+      const hull = page.getByTestId('map-square-hull')
+      await expect(hull).toHaveText(/Your ships cannot sail here yet\. Wave resistance\s12\s\/\s13/)
+      // "Ships can sail there" is not said of ships she does not own
+      await expect(page.getByTestId('map-square-reach')).toHaveCount(0)
+      // it stands ABOVE Open, whole on the glass, and the page does not move sideways
+      const open = page.getByTestId('map-square-open')
+      await expect(open).toBeVisible()
+      const before = (await hull.boundingBox())!
+      expect(before.x).toBeGreaterThanOrEqual(0)
+      expect(before.x + before.width).toBeLessThanOrEqual(glass.width + 0.5)
+      expect(before.y + before.height).toBeLessThanOrEqual((await open.boundingBox())!.y + 0.5)
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(wide).toBeLessThanOrEqual(0)
+      await shot(page, `${glass.tag}-7-hull-short`)
+      // Open asks once more with the line still there, and the press moves nothing above it
+      await open.click()
+      await expect(page.getByTestId('map-square-pay')).toBeVisible()
+      await expect(hull).toBeVisible()
+      const after = (await hull.boundingBox())!
+      expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(0.5)
+      expect(after.y + after.height).toBeLessThanOrEqual((await page.getByTestId('map-square-pay').boundingBox())!.y + 0.5)
+      await shot(page, `${glass.tag}-8-hull-short-ask`)
+      await page.getByTestId('map-square-cancel').click()
+      await page.getByTestId('map-square-tray').getByTestId('tray-close').click()
+      // the empty step beside it leads to the same ports: its tray says the same
+      const empty = await glassPoint(page, 26.5, -10)
+      await page.mouse.click(empty.x, empty.y)
+      await expect(page.getByTestId('map-square-tray')).toHaveAttribute('data-square', 'N15W015')
+      await expect(page.getByTestId('map-square-no-ports')).toContainText('No ports here')
+      await expect(page.getByTestId('map-square-hull')).toHaveText(/Your ships cannot sail here yet\. Wave resistance\s12\s\/\s13/)
+      await shot(page, `${glass.tag}-9-hull-short-step`)
     })
   })
 }

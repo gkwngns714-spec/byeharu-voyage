@@ -77,6 +77,9 @@ export const mapDict = defineDict({
     squarePrice: 'Price',
     squareReach: 'Ships can sail there',
     squareNoReach: 'No sea route yet',
+    // 0592: no ship she owns can enter the square's sea yet (the server's word, world.square_offer `hull`); said before she pays,
+    // with her wave resistance against the ask in the seas' own words (seas.wallWaves).
+    squareHullShort: 'Your ships cannot sail here yet',
     squareNoPorts: 'No ports here',
     squareStep: 'A step to the next square',
     squarePort1: '1 port',

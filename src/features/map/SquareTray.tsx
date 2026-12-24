@@ -11,7 +11,7 @@ import { useWorld } from '../../live/worldStore'
 // moment"; server 0591). The map's tray for one square: what lies in it, what it costs, and Open. Open asks once more (Pay / Cancel)
 // before any coin moves. Every figure and every reason is the server's (`world.square_offer`, `cmd.open_square`): the price, the
 // harbours in it, how many a ship could sail to at once, and why it cannot be opened (not next to her map, no port in it open to
-// her company yet, not enough coins).
+// her company yet, not enough coins), and (0592) that no ship she owns can sail there yet, which does not stop the sale.
 // Nothing here decides one. After the press the server's own chart is put in the store, so every map of the game shows the square open.
 
 type Offer = Extract<SquareOffer, { on: true; square: string }>
@@ -75,7 +75,8 @@ export function SquareTray({ square, onClose, onOpened }: { square: MapSquare; o
             value={<span data-testid="map-square-ports">{formatInt(offer.harbours)}</span>}
             hairline={!opened}
           >
-            {!opened && offer.harbours > 0 && (
+            {/* 0592: "Ships can sail there" is said of the ships she OWNS; when none of them can (the server's `hull`), the line below says so */}
+            {!opened && offer.harbours > 0 && !offer.hull && (
               <span className="block text-t-caption text-ink-muted" data-testid="map-square-reach">
                 {offer.reach > 0 ? t('map.squareReach') : t('map.squareNoReach')}
               </span>
@@ -85,6 +86,12 @@ export function SquareTray({ square, onClose, onOpened }: { square: MapSquare; o
               <span className="block text-t-caption text-ink-muted" data-testid="map-square-no-ports">
                 {t('map.squareNoPorts')}
                 {offer.use === 'step' ? `. ${t('map.squareStep')}` : ''}
+              </span>
+            )}
+            {/* the square is still sold (a ship sold to her would do), so she is told BEFORE Open and Pay: her wave resistance against the ask */}
+            {!opened && offer.hull && (
+              <span className="block text-t-caption text-warning" data-testid="map-square-hull">
+                {t('map.squareHullShort')}. {t('seas.wallWaves', { have: formatInt(offer.hull.wave), need: formatInt(offer.hull.needs_wave) })}
               </span>
             )}
           </Row>
