@@ -2507,6 +2507,12 @@ export interface CompanyRestarted {
   closed: { ducats: number; port: string; debts_paid: number; dividends: number; requests: number; contracts_cancelled: number; contracts_failed: number; fleets: number; ships: number }
 }
 
+/** 0593 — `cmd.delete_account`: the account is deleted. `closed` is what her company left (null: she had none). Refusals: E_NOT_SIGNED_IN,
+ *  E_CONFIRM, E_ACCOUNT_DELETED, E_IN_BATTLE, E_CONTRACT_OUT, E_NO_HARBOUR, E_BUSY; from the server function also E_SIGN_IN_LEFT. */
+export interface AccountDeleted {
+  closed: CompanyRestarted['closed'] | null
+}
+
 /** 0352 — one row of the Reputation book, as the card serves it. `delta` is positive for an earn, negative for a spend. */
 export interface ReputationRow {
   seq: number

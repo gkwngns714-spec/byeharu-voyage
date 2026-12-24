@@ -212,6 +212,7 @@ import type {
   CompanyRenamed,
   ProblemReported,
   CompanyRestarted,
+  AccountDeleted,
   HqOpenView,
   MySquares,
   SquareOffer,
@@ -1535,6 +1536,12 @@ export function worldSquareOffer(square: string): Promise<RpcResult<SquareOffer>
 /** Open one map square for coins (0591). The server judges: it must touch your map and your purse must cover its price. */
 export function cmdOpenSquare(square: string): Promise<RpcResult<SquareOpened>> {
   return call<SquareOpened>('cmdOpenSquare', [square])
+}
+
+/** Delete your own account (0593). `confirm` is your company's name, typed (the word DELETE with no company). The server takes the
+ *  account from the session. Screens do not call this: the auth store does (`deleteAccount`), which also removes the sign-in. */
+export function cmdDeleteAccount(confirm: string): Promise<RpcResult<AccountDeleted>> {
+  return call<AccountDeleted>('cmdDeleteAccount', [confirm])
 }
 
 /** Close your company and found again (0509). `confirm` is your company's name, typed; the new name and country are the server's to judge. */

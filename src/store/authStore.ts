@@ -4,6 +4,9 @@ import { hasCloud, supabase } from '../lib/supabase'
 import { signedInBySignUp } from './signUpResult'
 import { markKnownBrowser } from './knownBrowser'
 import { authErrorKey, type AuthErrorKey } from './authError'
+import { cmdDeleteAccount } from '../lib/rpc'
+import { fromError, fromPayload, type RpcResult } from '../lib/rpc/result'
+import type { AccountDeleted } from '../lib/rpc/types'
 
 /**
  * Where this session's authority lives.
@@ -32,6 +35,8 @@ interface AuthState {
   signOut: () => Promise<void>
   /** Change the signed-in account's password (Account). */
   changePassword: (password: string) => Promise<{ error: AuthErrorKey | null }>
+  /** Delete the signed-in account for good (0593). `confirm` is the company's name, typed (DELETE with no company). */
+  deleteAccount: (confirm: string) => Promise<RpcResult<AccountDeleted>>
   /** Wire up auth listening. Call once on app mount. */
   init: () => () => void
 }
@@ -50,7 +55,7 @@ interface AuthState {
  */
 interface AuthFixtureWindow {
   __BV_AUTH_FIXTURE__?: { email: string | null; refuse?: { name?: string; code?: string; message: string } }
-  __BV_AUTH_CALLS__?: { signOut: number }
+  __BV_AUTH_CALLS__?: { signOut: number; deleteAccount?: number }
 }
 const authFixture = () => (typeof window === 'undefined' ? undefined : (window as AuthFixtureWindow).__BV_AUTH_FIXTURE__)
 
@@ -59,6 +64,9 @@ const noCloud = (): AuthErrorKey => {
   const refuse = authFixture()?.refuse
   return refuse ? authErrorKey(refuse) : 'support.authNoServer'
 }
+
+/** What a delete that the server's function could not answer says (not deployed, or it failed before its own answer). */
+const DELETE_FAULT_SENTENCE = 'That did not work. Nothing was deleted. Try again.'
 
 export const useAuthStore = create<AuthState>((set) => ({
   mode: hasCloud ? 'cloud' : 'local',
@@ -105,6 +113,47 @@ export const useAuthStore = create<AuthState>((set) => ({
       return
     }
     await supabase.auth.signOut()
+  },
+
+  /**
+   * DELETE THE ACCOUNT (0593; the app stores ask for it: who can sign up can delete the account inside the app).
+   *
+   * Two things end, in this order: the game's side (`cmd.delete_account`: the company closes by the one way a company closes, and what
+   * names the player is removed, in one transaction), then the sign-in itself. A database function may not remove a sign-in: Supabase
+   * removes one through its admin call, which needs the service key, and that key is never in a browser. So signed in to a server this
+   * asks the server's own `delete-account` function (supabase/functions/delete-account), which calls the door WITH THIS SESSION (the
+   * account is the session's; no id is sent) and then removes the sign-in. Its answer is the door's own envelope, read by the one reader.
+   *
+   * After it the session in this browser is closed without asking the server (there is none left to ask), `authed` goes false and the
+   * gate lands on the sign-in page. A refusal changes nothing here and is handed back to be printed.
+   *
+   * NO SERVER (a local build): there is no sign-in to remove. The door alone is asked, and only a spec's signed-in captain
+   * (`__BV_AUTH_FIXTURE__`) has a gate to close; the screens do not draw the press for a browser-only world.
+   */
+  deleteAccount: async (confirm) => {
+    if (!supabase) {
+      const r = await cmdDeleteAccount(confirm)
+      if (r.ok && authFixture() !== undefined) {
+        const w = window as AuthFixtureWindow
+        w.__BV_AUTH_CALLS__ = { signOut: w.__BV_AUTH_CALLS__?.signOut ?? 0, deleteAccount: (w.__BV_AUTH_CALLS__?.deleteAccount ?? 0) + 1 }
+        w.__BV_AUTH_FIXTURE__ = undefined
+        set({ session: null, user: null, authed: false, loading: false })
+      }
+      return r
+    }
+    let r: RpcResult<AccountDeleted>
+    try {
+      const { data, error } = await supabase.functions.invoke<unknown>('delete-account', { body: { confirm } })
+      if (error) throw error
+      r = fromPayload<AccountDeleted>(data)
+    } catch (err) {
+      // no connection says so (the one reader); any other fault of the function is not a player's words
+      const fault = fromError(err)
+      return { ok: false, refusal: fault.code === 'E_TRANSPORT' ? fault : { ...fault, code: 'E_SERVER', sentence: DELETE_FAULT_SENTENCE } }
+    }
+    // the sign-in is gone on the server: close this browser's copy of the session without asking it
+    if (r.ok) await supabase.auth.signOut({ scope: 'local' })
+    return r
   },
 
   init: () => {

@@ -748,6 +748,10 @@ const TABLE = {
     schema: 'cmd', fn: 'restart_company', mutates: true,
     args: [{ name: 'p_confirm', type: 'text' }, { name: 'p_company_name', type: 'text' }, { name: 'p_nation_code', type: 'text' }],
   },
+  // 0593: the caller's own account is deleted (her company's name typed, or DELETE with no company): the company closes by the one
+  // way a company closes, and what names her is removed. No player id. The sign-in itself is removed by the server's delete-account
+  // function (supabase/functions/delete-account), which calls this door with her own session; store/authStore.ts is the one caller.
+  cmdDeleteAccount: { schema: 'cmd', fn: 'delete_account', mutates: true, args: [{ name: 'p_confirm', type: 'text' }] },
   // 0512 (the owner, 2026-11-25: "HQ can be assigned on any city"): the read before opening her next HQ in a city, and the door. Dark: {on: false} / E_NOT_IN_USE.
   worldHqOpen: { schema: 'world', fn: 'hq_open', args: [{ name: 'p_port', type: 'text' }] },
   cmdOpenHq: { schema: 'cmd', fn: 'open_hq', mutates: true, args: [{ name: 'p_port', type: 'text' }] },

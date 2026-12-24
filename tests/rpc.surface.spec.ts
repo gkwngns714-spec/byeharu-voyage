@@ -1827,6 +1827,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // Pin moved deliberately 2026-11-25 with migration 0509 (docs/dev-log/2026-11-25-restart-company.md): THE CALLER'S COMPANY IS CLOSED AND A NEW ONE FOUNDED. Her name typed, a
       // name, a country; no player id. Dark (E_NOT_IN_USE) until restart_enabled. Landed WITH the face (src/features/profile/RestartCompany.tsx).
       'cmdRestartCompany',
+      // Pin moved deliberately 2026-12-24 with migration 0593 (docs/dev-log/2026-12-24-delete-account.md): THE CALLER'S OWN ACCOUNT IS DELETED. The company's name typed (DELETE with no
+      // company); no player id, the account is the session's. Asked by store/authStore.ts `deleteAccount` alone (signed in to a server: through the server function that also removes the
+      // sign-in). Landed WITH the face (src/live/DeleteAccount.tsx).
+      'cmdDeleteAccount',
       // Pin moved deliberately 2026-11-30 with the desktop review (row 391): 0512's open-HQ read and door, live since batch 3 and called by no face
       // until now. `world.hq_open(p_port)` reads what the next HQ asks there for the caller; `cmd.open_hq(p_port)` opens it. Neither takes a player id.
       'worldHqOpen', 'cmdOpenHq',
