@@ -1,9 +1,10 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
 ## NOW 2026-12-24 KST, after launch (PC 디폴리스)
-**PROD HEAD 0590, client c0ba027. Next migration 0591 (taken by the squares). Nothing is half deployed.**
+**PROD HEAD 0591, client 53ac11a. Next migration 0592. Nothing is half deployed.**
 Read on prod 01:01 UTC 12-24, read only: health ok, no failed job since the deploys of 12-21, no open problem report, prices lit gentle and no company sale counted this week. 6 accounts; none created since launch.
-1. **Squares for coins, #1027 (0591), head e3ed118b, draft: BUILT, in review and CI.** Boards equal the door (kept table `sea_leg_squares`), dead-end N45W045 off sale by rule, proof 257 mended. Prod pre-check read 12-24: every value as expected, `seed_world` matches. Then deploy with bv-deploy.sh, prod-check-0591, kept-check, 30-minute watch.
+1. **Squares for coins: LIVE 04:41 UTC 12-24 (#1027, 0591, merged 53ac11a0, client 53ac11a).** After-checks: prod-check-0591 all as expected, kept-check 131 sampled, 0 differ, beat 155 ms, 27 jobs, version.json reads 53ac11a. None sold yet. Still to read: the 30-minute check and main's Acceptance. Rollback: `revoke execute on function cmd.open_square(text) from authenticated`.
+   From the review, not fixed: (a) a square is sold by the best hull sold to her, not the ships she owns (0591:508), so a company whose ships are all wave 6 or 8 could pay for the Canaries and be refused by the hull; fix next. (b) If the owner opens a world square by hand, a company with no square can be shown a route the door refuses. (c) For-sale marks are read at game open, stale on a second device until reload.
 2. **Health alert: LIVE (#1033, ce307c0e).** One run asks every 15 minutes for 5 hours and hands on; alerts are a mention on an issue "Game health alert". First watch 51493668371 started 02:41 UTC; its log and the handover are to be read about 07:41 UTC. The owner still has to confirm that the mail for #1034 arrived. At the first real alert, the `rescue` job must show as skipped.
    Nightly reds: chain baseline green on the final version (51490426405), first green since 12-12 or earlier; 0418 no longer runs near midnight UTC. Open: 0486's and proof 206's rare reds, branch nightly-dice.
 3. **A2 one fleet line, #1035: NOT mergeable yet.** Review: the HQ row grew 12 px (hq.weekNews red), arrival time lost in a battle at sea, card height moves; being fixed with the three leftover renderers. Then A3 to A9.
