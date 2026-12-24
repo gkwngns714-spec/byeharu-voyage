@@ -2,7 +2,7 @@
 // is large enough on the glass, its name and the word for it. Drawn in the view's own units (x = longitude, y = minus the
 // latitude), over the marks and the names: nothing of a closed square shows through. What is in one (a port, a ship, a sea
 // name) is not handed to the chart at all (./squares.ts); this only paints the dark. The squares are the server's.
-// 0589 (owner 2026-12-21, plan R3): a closed square her company may open (`forSale`, the server's word) is drawn lighter, edged in
+// 0591 (owner 2026-12-21, plan R3): a closed square her company may open (`forSale`, the server's word) is drawn lighter, edged in
 // brass, and carries its price and the word for the press (`sale`); the press itself is the screen's (features/map: a tap on the
 // chart is resolved by the surface, never here). `opened` is the square she has just opened: its dark lifts and a brass edge
 // fades, once (the moment).
@@ -29,9 +29,9 @@ export function SquaresLayer({ squares, box, unitsPerPx, closedWord, lock = true
   closedWord: string
   /** The lock and the name; false (the minimap) draws the dark alone. */
   lock?: boolean
-  /** 0589: what a square for sale says: its price (already in the screen's figures) and the word for the press. Null: nothing is sold on this chart. */
+  /** 0591: what a square for sale says: its price (already in the screen's figures) and the word for the press. Null: nothing is sold on this chart. */
   sale?: { price: string; word: string; ports: (n: number) => string; noPorts: string } | null
-  /** 0589: the id of the square just opened, for the moment; null at rest. */
+  /** 0591: the id of the square just opened, for the moment; null at rest. */
   opened?: string | null
 }) {
   const closed = closedSquaresIn(squares, { minLon: box.x, maxLon: box.x + box.width, minLat: -(box.y + box.height), maxLat: -box.y })
@@ -54,7 +54,7 @@ export function SquaresLayer({ squares, box, unitsPerPx, closedWord, lock = true
         const tall = (y1 - y0) / unitsPerPx
         const named = lock && wide >= NAME_MIN_PX && tall >= WORDS_MIN_PX
         const priced = lock && sale !== null && wide >= PRICE_MIN_PX && tall >= WORDS_MIN_PX
-        // 0589: A SQUARE OF PORTS STANDS OUT FROM AN EMPTY STEP. Ports: lighter, a whole brass edge, brass words and how many ports. A step
+        // 0591: A SQUARE OF PORTS STANDS OUT FROM AN EMPTY STEP. Ports: lighter, a whole brass edge, brass words and how many ports. A step
         // (no harbour in it; it leads to a square that has some): darker, a broken slate edge, slate words and "No ports here".
         const selling = q.forSale && sale !== null
         const step = selling && q.use === 'step'

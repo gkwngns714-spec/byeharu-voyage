@@ -7,7 +7,7 @@ import { readMapSquares, squaresLimit } from '../src/chart/squares'
 import { toggleSelection } from '../src/chart/hitTest'
 import { headline } from '../src/features/ledger/headline'
 
-// A COMPANY OPENS THE NEXT SQUARE (owner 2026-12-21, remaster plan R3; server 0589, proof 284). Before this a closed square said
+// A COMPANY OPENS THE NEXT SQUARE (owner 2026-12-21, remaster plan R3; server 0591, proof 284). Before this a closed square said
 // "Closed" and took no press. Now her chart is her company's own (world.my_squares): a closed square that touches her map says its
 // price on the chart, a press on it opens its tray (what it holds, the price, Open), Open asks once more (Pay / Cancel), and Pay
 // opens it: the dark lifts, the square is hers on every map, and the next square outward is for sale at the next price. A square she
@@ -40,7 +40,7 @@ test('her chart is read as the server serves it: the price, the squares for sale
   expect(mine.squares.map((s) => s.use)).toEqual([null, 'ports', 'step', null, null])
   // the box the charts are locked to is the open squares' and nothing of the sale moves it
   expect(squaresLimit(mine)).toEqual({ minLon: -37.5, maxLon: 7.5, minLat: 22.5, maxLat: 52.5 })
-  // the snapshot's squares (a visitor, or a server before 0589): no price, nothing for sale
+  // the snapshot's squares (a visitor, or a server before 0591): no price, nothing for sale
   const world = readMapSquares({ size: 15, squares: [{ id: 'N15W030', name: 'Macaronesia', lat: 15, lon: -30, open: false }] })!
   expect(world.price).toBeNull()
   expect(world.squares[0]).toMatchObject({ forSale: false, harbours: null })
@@ -234,8 +234,9 @@ for (const glass of [
       await expect(closed(page, 'N15W030')).toHaveCount(1)
       await expect(closed(page, 'N15W030')).not.toHaveAttribute('data-for-sale', 'true')
       await expect(closed(page, 'N15W030').getByTestId('map-square-price-mark')).toHaveCount(0)
-      // other squares are still for sale
-      expect(await page.locator('[data-testid="map-square-closed"][data-for-sale="true"]').count()).toBeGreaterThanOrEqual(1)
+      // nor is the empty square beside it: a step is sold only when it leads to a port she could then open (0591; it was sold before, a step to nowhere)
+      await expect(closed(page, 'N15W015')).toHaveCount(1)
+      await expect(closed(page, 'N15W015')).not.toHaveAttribute('data-for-sale', 'true')
       const at = await glassPoint(page, 26.5, -22)
       await page.mouse.click(at.x, at.y)
       const tray = page.getByTestId('map-square-tray')

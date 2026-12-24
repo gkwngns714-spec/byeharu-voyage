@@ -157,10 +157,10 @@ export interface LiveWorld {
   /** Which backend answered. Display only — nothing branches on it. */
   mode: 'local' | 'cloud' | null
 
-  /** 0589: THE CHART IN SQUARES AS HER COMPANY SEES IT (`world.my_squares`): the world's open squares and the ones she opened, her
+  /** 0591: THE CHART IN SQUARES AS HER COMPANY SEES IT (`world.my_squares`): the world's open squares and the ones she opened, her
    *  next price, the squares for sale. Read once when the world opens (before `ready`, so the map is never drawn locked to another
    *  chart) and set again by the one press that changes it (`setMySquares`, features/map/SquareTray.tsx). Null: dark, not read
-   *  yet, or a server before 0589; the charts then read the snapshot's squares (live/useMapSquares.ts). */
+   *  yet, or a server before 0591; the charts then read the snapshot's squares (live/useMapSquares.ts). */
   mySquares: MySquares
   setMySquares: (squares: MySquares) => void
   /** The static world: ports, goods, ship classes, config knobs, the verb grammar. Published in
@@ -389,7 +389,7 @@ export interface LiveWorld {
 /** THE SERVED COPIES, untouched (src/live/worldNames.ts): the store publishes them re-named for the
  *  viewer's language, and re-derives from these on a switch — never from an already-named copy. */
 let servedSnapshot: WorldSnapshot | null = null
-/** 0589: the company `mySquares` was read for (null: a visitor with no company). */
+/** 0591: the company `mySquares` was read for (null: a visitor with no company). */
 let squaresFor: string | null = null
 const servedMarkets = new Map<string, MarketView>()
 
@@ -859,7 +859,7 @@ export const useWorld = create<LiveWorld>((set, get) => {
     // is ever drawn from a snapshot the store holds but the chart has not seen.
     registerHullClasses(snap.value.ship_classes)
     await get().refresh()
-    // 0589: her chart in squares, before the world is published (a failed read leaves the world's squares)
+    // 0591: her chart in squares, before the world is published (a failed read leaves the world's squares)
     const mine = await worldMySquares()
     squaresFor = get().player?.id ?? null
     set({
@@ -949,7 +949,7 @@ export const useWorld = create<LiveWorld>((set, get) => {
       readAt: Date.now(),
     })
     askLevelUp(player.ok ? player.value.player : null)
-    // 0589: her chart in squares belongs to her company: a company founded (or closed and founded again) after the world opened reads its own
+    // 0591: her chart in squares belongs to her company: a company founded (or closed and founded again) after the world opened reads its own
     const who = player.ok ? (player.value.player?.id ?? null) : squaresFor
     if (get().phase === 'ready' && who !== squaresFor) {
       squaresFor = who

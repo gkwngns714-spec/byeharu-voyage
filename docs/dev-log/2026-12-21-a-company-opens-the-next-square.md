@@ -1,4 +1,4 @@
-# 2026-12-21: a company opens the next map square for coins (migration 0589)
+# 2026-12-21: a company opens the next map square for coins (migration 0591; it was numbered 0586, then 0589, before those numbers went live)
 
 The owner, the day before launch ("do all the recommendations", decision 2): after the second ship there is nothing to buy, and a
 closed map square says nothing and takes no press. The fix is the remaster plan's slice R3
@@ -126,7 +126,7 @@ against 3 ms. `world.my_squares` 31 to 44 ms, `world.square_offer` 71 to 97 ms, 
 measured on production.
 
 ## Second review, 2026-12-21 (an independent reviewer, the evening before launch)
-Four things were found on the local world and mended in the same file (0589 was applied nowhere).
+Four things were found on the local world and mended in the same file (0591 was applied nowhere).
 
 1. **Two squares were sold with ports and no way in** (the Red Sea N15E030, Basra's N30E045). `public.square_open_refusal` now refuses
    a square of ports while `public.square_reach` is 0, with `E_SQUARE_NO_PORT` ("No ship of yours can sail to a port in Red Sea yet.
@@ -152,7 +152,7 @@ Four things were found on the local world and mended in the same file (0589 was 
    she makes for is open to her and a square on the course is shut, the door now says "A map square on the way to Las Palmas closed"
    (one more hunk in `public.sea_gate`; the figures carry `on_way`). By hand she sails Lisbon, Tenerife, Las Palmas (proof 284).
 
-**NOT MENDED, for the lead (they are not small):**
+**NOT MENDED in the second review (the first two were mended on 2026-12-24: see "Third pass" below):**
 - **The boards still call Lisbon to Las Palmas direct.** `voyage.reach_passage` shuts a harbour by its own square and never walks a
   course's squares, so it offers no way by Tenerife, and a Repeat job Lisbon to Las Palmas (or Saint-Louis) pauses with the plain
   sentence above. With the world's squares alone no pair of open harbours within 1,700 nm crosses a shut square (0 of 2,150 pairs,
@@ -174,22 +174,86 @@ own and 127 to 137 ms with one to four; `public.sea_routes` to all harbours 176 
 `world.good_board` 399 to 439 ms with no square, 509 to 550 ms with squares. `voyage.reach_passage` is not on any beat: the Trade
 boards and `world.actions` ask it when a player opens them, and the job tick (every 2 minutes, at most 1,500 ms of planning a run)
 asks it once a "best" job planned and for a fixed job only when its direct leg is shut.
-For companies with no square of their own, 234 answers were read on the world before 0589 and after it and are the same to the
+For companies with no square of their own, 234 answers were read on the world before 0591 and after it and are the same to the
 letter (four nations, the squares dark, lit, and lit with the sea conditions biting: route tags, passages from five harbours with and
 without a stores cap, the door to every harbour with and without a course, later legs of a plan, the leg judge, HQ and harbour
 refusals, a job's sails to seventeen harbours, the move home, a real SAIL, a fleet anchored at sea, a merchant).
+
+## Third pass, 2026-12-24 (after launch): the boards say what the door says; a step leads to a port; 0591
+The slice was held until after launch. Main moved to 0590 (0586 safety, 0587 quest 8, 0588 alerts, 0589 prices, 0590 a push is not a
+failed job), so the file is **0591**. Of those five only 0589 cuts a body this file cuts (`public.client_rpc_entry_points`, at another
+line); every hunk here is still found once (the file's own check, applied on the 0590 world). Proof 284 kept its number (285 is the
+price fall's).
+
+**1. The hole: the boards and the door disagreed.** `voyage.reach_passage` shut a harbour by its own square and never asked a course's
+squares: Lisbon to Las Palmas read as direct, the door refused it and a Repeat job paused. The door knows a course's squares by walking
+it (`public.course_squares`, about 15 ms a course in the in-browser database); the boards judge about 4,000 legs a call.
+- **`public.sea_leg_squares`, kept:** one row a stored course each way (64,256 rows), holding the answer of that same walk
+  (`public.leg_squares_walked`: the square of the harbour she leaves, then `public.course_squares` of `public.sea_course`). It is one rule
+  with a kept answer, not a second rule: the seed is that function's text asked of every pair on this chain's world
+  (`scripts/build-leg-squares.mjs`, 458 s on 5 processes), the file refuses a world other than the one the seed was walked on, walks one
+  row in about 500 again, and a trigger on `public.sea_courses` re-walks a harbour's rows when its courses are written (nothing writes
+  that table at rest). Both ways are kept because the walk is not the same both ways: for 6 of Lisbon's 253 courses the squares touched
+  differ between the course out and the course back (a sample that grazes an edge).
+- **The boards** (`voyage.reach_passage`, one more hunk, the seventh): a leg whose kept squares hold one shut to her is shut. Her board now
+  reaches Las Palmas by Tenerife (741.3 nm against 692.1 direct) and Saint-Louis by Tenerife (1,446.0 against 1,435.7), and a Repeat job
+  Lisbon to Las Palmas sails by Tenerife and is not paused (proof 284). With the step N15W015 hers too, Las Palmas is direct again.
+- **The route tags** (`public.leg_squares`): read the kept squares in place of walking the course on every call.
+- **Decided by default: the boards read the kept squares only for a company that holds a square of her own.** With the world's squares
+  alone, none of the 8,190 stored courses between two harbours of open squares crosses a shut one, so there is nothing to find for a
+  company that opened nothing, and asking cost her passages about as much again (147 to 160 ms a call before, 267 to 286 ms with every
+  company asked, measured before the condition was added). Proof 284 holds the world to that count; the day the owner's hand shuts a
+  square between two open harbours it fails and the condition goes (one line of the hunk).
+- **Not done:** the route tag of a leg across a shut square on the way still names that square by its own name ("Macaronesia and the
+  Canary Current closed"), where the door says "A map square on the way to Las Palmas closed". Both refuse the same leg.
+
+**2. A step leads to a port.** `public.squares_use` called an empty square a step when it shared a side with a square of ports. That sold
+N45W045 beside Flores' square, which no course to a port crosses. Now a step is the ONE other shut square on a way in to a port of a
+square still shut to her (a stored course from a harbour she may enter today, within her navigation, through no sea her hulls cannot
+enter). So with the step hers that square of ports has a way in and can itself be sold. No square is named in the rule.
+**For sale to a new company at Lisbon: 4 squares** (N15W030 the Canaries, N30W045 Flores, N60E045 Pustozersk; the step N15W015). After the
+Canaries: N00W030, N15W015, N30W045, N60E045 (N15W045 and N45W045 were also sold there before, as steps that led nowhere).
+The ways in are now read once for all squares from the kept table, inside `public.squares_use` (it also answers `reach`);
+`public.square_reach` is that figure for one square. It asked the three nearest harbours; every harbour within her navigation answers now.
+An empty square that leads to no port is refused "... has no ports and leads to none yet." (S15W030 The Doldrums, south of N00W030,
+is one: proof 284's buying chain went through it and now goes east, to N00W015.)
+
+**3. Proof 257 was red on bfa0ac82** ("0553's hunk 1 of voyage.reach_passage is not in the live body once"). Why: the proof rebuilds
+0552's body by reversing 0553's hunk, text for text, and this file's "coin opens the level" cuts two lines INSIDE that hunk
+(`v_closed` became `case when v_paid[..] then v_hull else v_closed end`), so 0553's words were no longer in the live body. The proof's
+hunk now carries those two lines as they read today, in its old text and its new alike: the copy it builds is today's body with 0553's
+cut alone taken out, and the six passages, two boards and 254 dues must still be the same. They are (4 markers of 4). Nothing was
+loosened: the same answers are compared, on the body as it now stands.
+
+**Checked (local, the in-browser database; other builders' jobs were using this PC, so figures are ranges):**
+- The answers of companies with no square of their own: **219 read on the world before this pass's file and after it, the same to the
+  letter** (four nations PRT, ENG, ESP, FRA; the squares dark, lit, lit with the sea conditions biting: route tags to every harbour and
+  three longer routes, passages from five harbours with and without a stores cap, the door to every harbour with a course and without,
+  HQ and harbour refusals, every square's refusal, a job's trips to seventeen harbours, the move home and the repair, a good's board, a
+  merchant). Three kinds (trips, move home, board) carry prices, clock times and company ids that differ between two builds of the
+  SAME world, so they were compared with ids and figures masked; a control (the old world built twice) also read 219 the same.
+  This is not the earlier pass's list of 234: that script was not in the repository.
+- Speed, the same script on the old file and the new one, five calls each: `voyage.reach_passage` no square 163 to 250 ms before,
+  139 to 157 ms after; one square 365 to 472 before, 307 to 345 after; four squares 391 to 539 before, 320 to 335 after (the runs were
+  minutes apart on a busy machine: read it as "not slower", not as "faster"). `public.sea_routes` to all harbours 392 to 588 before,
+  135 to 151 after (the course is no longer walked). `world.good_board` no square 1,117 to 1,377 before, 795 to 841 after; with squares
+  1,385 to 1,806 before, 1,159 to 1,334 after. `world.my_squares` 264 to 510 before, 106 to 214 after. `world.square_offer` 119 to 408
+  before, 117 to 209 after. `public.square_open_refusal` 80 to 273 before, 89 to 110 after. `public.sea_gate` 4 to 6 before, 2 to 3 after.
+  Not measured on production.
+- The table: 19 MB (15 MB of rows, 4.4 MB its key), written once by the migration; nothing writes it at rest.
+- The file applies with its receipt in 16 to 26 s (8 to 19 s before this pass); once, with the machine busy, 117 s. Its own budget is 240 s.
 
 ## Proofs
 - The migration's own probe (rolled back): the answers of a company that opened nothing are the same before and after, the squares
   lit (route tags to every harbour, passages, HQ refusal at every harbour, the refusal of every square, the door, the move home, the
   repair); then two companies and a merchant at Lisbon.
-- `scripts/db/proofs/284_a_company_opens_the_next_square.sql`: eight markers. `SQ_PORT_OPEN` reads the seas as they stand and asks the door
+- `scripts/db/proofs/284_a_company_opens_the_next_square.sql`: nine markers (`SQ_BOARD_IS_DOOR` came with the third pass). `SQ_PORT_OPEN` reads the seas as they stand and asks the door
   itself (and that the Red Sea's and Basra's squares are not sold); `SQ_SAILS_REAL` walks the real doors (`cmd.issue` SAIL, SELL, BUY;
   `cmd.set_fleet_job` and the tick for Repeat; Flores there and home; a forged first point).
 - `tests/map.openSquare.spec.ts`: the running game at 390 and 1440.
-- Production, read only: `scripts/ops/harness/open-squares/prod-check-0589.sql` (before and after), `opened.sql` (what was sold).
+- Production, read only: `scripts/ops/harness/open-squares/prod-check-0591.sql` (before and after), `kept-check.sql` (after: the kept squares against the walk), `opened.sql` (what was sold).
 
 ## Rollback
 Quick: `revoke execute on function cmd.open_square(text) from authenticated` (nothing more is sold; what is opened stays). Full: a
-forward migration reversing the hunks, re-creating `public.leg_squares(uuid, uuid)` and dropping the fifteen functions, the table, the
-knob and the word.
+forward migration reversing the hunks, re-creating `public.leg_squares(uuid, uuid)` and dropping the trigger, the seventeen functions,
+the two tables, the knob and the word.

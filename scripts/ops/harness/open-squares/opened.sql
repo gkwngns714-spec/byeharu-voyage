@@ -1,4 +1,4 @@
--- 0589 AFTER (read only, any time after the push): what has been sold. One statement, no function called.
+-- 0591 AFTER (read only, any time after the push): what has been sold. One statement, no function called.
 --   Per square: how many companies opened it and the coin paid; `companies` is every company of people that opened at least one.
 begin transaction read only;
 select c.square_id, s.name, count(*) as companies_opened, sum(c.price) as coin_paid, min(c.opened_at) as first_at, max(c.opened_at) as last_at,

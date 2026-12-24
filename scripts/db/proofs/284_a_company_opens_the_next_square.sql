@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
--- PROOF 284 - A COMPANY OPENS THE NEXT SQUARE  (migration 0589; owner 2026-12-21, remaster plan R3)
+-- PROOF 284 - A COMPANY OPENS THE NEXT SQUARE  (migration 0591; owner 2026-12-21, remaster plan R3)
 --
 --   ON A NOISY WORLD: ten companies of people at Lisbon, the squares lit. The odd ones open the Canaries' square, three of them a
 --   second and a third square outward; the even ones open nothing. Each reads her own chart and nobody else's; the world's squares,
@@ -21,6 +21,15 @@
 --                         cmd.issue and a Repeat job Lisbon to Flores sails. A LEG'S START IS THE SERVER'S: a course whose first
 --                         point is Flores' roads while she lies at Lisbon is refused E_OFF_COURSE, and the same water from where
 --                         she lies is refused by her level
+-- @pass SQ_BOARD_IS_DOOR  THE BOARD SAYS WHAT THE DOOR SAYS (public.sea_leg_squares, the kept squares of every stored course). The
+--                         Canaries' square hers: her board (voyage.reach_passage) reaches Las Palmas and Saint-Louis by a harbour between,
+--                         not direct (the direct course crosses a square still shut to her: the door refuses it), and each leg of that
+--                         passage passes the door. Of every passage the board offers from Lisbon, to her and to a company that opened
+--                         nothing, no leg crosses a square the door would refuse, by the door's own walk (public.course_squares). A
+--                         Repeat job Lisbon to Las Palmas sails by the harbour between and is not paused. The step east of the Canaries
+--                         hers too: Las Palmas is direct on the board and at the door. With the world's squares alone no stored course
+--                         between two harbours of open squares crosses a shut one. 600 kept rows are what the walk answers
+--                         (public.leg_squares_walked) and a row of stored courses written again re-walks its kept squares
 -- @pass SQ_PER_COMPANY    each of the ten reads her own chart: the square she opened is open to her alone; the world's test and the
 --                         world's served squares are unmoved; a merchant is never refused; a company that opened nothing reads the
 --                         world's squares
@@ -34,7 +43,7 @@
 -- @pass SQ_SAILS          a company that opened the Canaries' square is not refused there by it (the door, a route's tag, a trade's
 --                         harbour, an HQ); a company that did not is, as before
 -- @pass SQ_DOORS          authenticated executes cmd.open_square, world.my_squares and world.square_offer; anon and service_role do
---                         not (production's default grant planted first); the rule and the table are for no client; the writers law zero
+--                         not (production's default grant planted first); the rule and the two tables are for no client; the writers law zero
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- One leg by the real door: provision, SAIL (a course proposed as a client proposes it), bring her in. Raises when the door refuses.
 create function pg_temp.leg_284(p_fleet uuid, p_dest text, out nm numeric)
@@ -69,10 +78,10 @@ declare
   v_g text; v_g2 text; v_mac text; v_j record; v_txt text; v_plan text; v_lpa uuid := (select p.id from public.ports p where p.code = 'LPA' and p.kind = 'HARBOUR');
   v_flo uuid := (select p.id from public.ports p where p.code = 'FLO' and p.kind = 'HARBOUR'); v_fnc uuid := (select p.id from public.ports p where p.code = 'FNC' and p.kind = 'HARBOUR');
   v_g3 text; v_way jsonb; v_nosale text := '';
-  c_chain constant text[] := array['N15W030', 'N00W030', 'S15W030'];
+  c_chain constant text[] := array['N15W030', 'N00W030', 'N00W015'];   -- south, then east: each touches her map only once the one before is hers (the third was S15W030, an empty square that leads to no port: not sold since a step must lead to one)
 begin
   if to_regprocedure('cmd.open_square(text)') is null or to_regclass('public.company_squares') is null then
-    raise exception 'PROOF 284: 0589 is not in this world';
+    raise exception 'PROOF 284: 0591 is not in this world';
   end if;
   update public.world_config set value = 'true'::jsonb where key in ('map_squares_on', 'sea_courses_enabled', 'hq_cities_enabled');
   v_sq := public.harbour_square(v_ten);
@@ -84,7 +93,7 @@ begin
 
   -- THE NOISE: ten companies; the odd ones open the Canaries; 1, 3 and 5 go on outward (two, three, three squares)
   for i in 1 .. c_n loop
-    v_uid := ('00000000-0589-4000-8000-0000000284' || lpad(i::text, 2, '0'))::uuid;
+    v_uid := ('00000000-0591-4000-8000-0000000284' || lpad(i::text, 2, '0'))::uuid;
     v_u := v_u || v_uid;
     v_p := v_p || public.new_house(v_uid, 'Casa Prova 284 ' || i, 'PRT');
     v_f := v_f || (select f.id from public.fleets f where f.player_id = v_p[i]);
@@ -106,13 +115,21 @@ begin
       world.square_offer(sq.id) ->> 'reach');
     if sq.n = 0 then
       v_steps := v_steps + 1;
-      -- a step: no harbour, not all land, and a square still shut to her beside it holds a harbour her hulls can enter
+      -- a step LEADS TO A PORT: no harbour, not all land, and a stored course from a harbour of a square open to her to a harbour of a square
+      -- still shut to her crosses it and no other shut square, by the door's own walk (the kept rows only find the candidates)
       if sq.use <> 'step' or sq.name = 'Land'
-         or not exists (select 1 from public.map_squares a join public.map_squares b
-                           on (b.lon_min = a.lon_min and abs(b.lat_min - a.lat_min) = 15) or (b.lat_min = a.lat_min and abs(b.lon_min - a.lon_min) in (15, 345))
-                         where a.id = sq.id and public.square_shut_for(v_p[10], b.id)
-                           and (select u.use from public.squares_use(v_p[10]) u where u.id = b.id) = 'ports') then
-        raise exception 'PROOF 284 FAIL: the empty square % is for sale and leads to no square of ports', sq.id;
+         or not exists (select 1
+                          from (select k.from_port, k.to_port from public.sea_leg_squares k
+                                 where k.squares @> array[sq.id]
+                                   and not public.square_shut_for(v_p[10], public.harbour_square(k.from_port))
+                                   and public.square_shut_for(v_p[10], public.harbour_square(k.to_port))
+                                   and (select count(*) from unnest(k.squares) u(s) where public.square_shut_for(v_p[10], u.s)) = 2
+                                 order by k.from_port, k.to_port limit 3) c
+                         where (select count(*) from unnest(public.course_squares(public.sea_course(c.from_port, c.to_port), c.to_port)) u(s)
+                                 where public.square_shut_for(v_p[10], u.s) and u.s in (sq.id, public.harbour_square(c.to_port))) = 2
+                           and not exists (select 1 from unnest(public.course_squares(public.sea_course(c.from_port, c.to_port), c.to_port)) u(s)
+                                            where public.square_shut_for(v_p[10], u.s) and u.s not in (sq.id, public.harbour_square(c.to_port)))) then
+        raise exception 'PROOF 284 FAIL: the empty square % is for sale and no course to a port crosses it alone', sq.id;
       end if;
       continue;
     end if;
@@ -155,6 +172,11 @@ begin
      or cmd.open_square('N75E015') ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT'     -- Longyearbyen: no hull sold to her enters the Arctic
      or cmd.open_square('N15E000') ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT'     -- all land
      or cmd.open_square('N75W030') ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT'     -- a dead end
+     -- N45W045 lies beside Flores' square and was sold as a step: no course to a port crosses it. Not sold, refused before her purse is read.
+     or not public.square_touches_open(v_p[10], 'N45W045') or (select u.harbours from public.squares_use(v_p[10]) u where u.id = 'N45W045') <> 0
+     or (select u.use from public.squares_use(v_p[10]) u where u.id = 'N45W045') <> 'none'
+     or cmd.open_square('N45W045') ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT'
+     or exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where e ->> 'id' = 'N45W045' and e ? 'for_sale')
      or exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where e ->> 'id' in ('N75E015', 'N15E000', 'N75W030') and e ? 'for_sale')
      or exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where (e ->> 'for_sale')::boolean and e ->> 'name' = 'Land')
      or (select p.ducats from public.players p where p.id = v_p[10]) <> v_purse or exists (select 1 from public.company_squares c where c.player_id = v_p[10]) then
@@ -326,7 +348,127 @@ begin
     v_txt, v_g, v_g2, v_mac;
   v_names := '';
 
-  -- THE REST READS THE SQUARES ALONE: the seas' own levels and hulls are put out (they are not 0589's; SQ_PORT_OPEN above read them as they stand)
+  -- SQ_BOARD_IS_DOOR (the seas as they stand; company 7 pays for the Canaries' square, company 8 opens nothing; rolled back)
+  v_ok := false;
+  begin
+    update public.world_config set value = to_jsonb(0) where key = 'hazard_p_max';
+    update public.world_config set value = to_jsonb(600000) where key = 'fleet_jobs_budget_ms';
+    update public.world_config set value = 'true'::jsonb where key in ('fleet_jobs_enabled');
+    update public.ships s set crew = c.crew_required from public.ship_classes c where c.id = s.class_id and s.fleet_id in (v_f[7], v_f[8]);
+    update public.ports p set crew_pool = greatest(p.crew_pool, 200) where p.id = v_lis;
+    perform cmd.assume_identity(v_u[7]);
+    v_r := cmd.open_square(v_sq);
+    if (v_r ->> 'ok')::boolean is not true then raise exception 'PROOF 284 FAIL: company 7 could not open the Canaries'' square: %', v_r - 'squares'; end if;
+    -- her board: Las Palmas and Saint-Louis by a harbour between; the direct course is the door's to refuse; each leg of the passage passes the door
+    for v_j in select r.code, r.port_id, r.nm, r.direct_nm, r.stops from voyage.reach_passage(v_p[7], v_f[7], v_lis) r where r.code in ('LPA', 'SAI') loop
+      if v_j.nm is null or cardinality(v_j.stops) < 1 or v_j.nm <= v_j.direct_nm
+         or public.sea_gate(v_p[7], v_f[7], v_j.port_id, public.sea_course(v_lis, v_j.port_id)) #>> '{figures,on_way}' is distinct from 'true'
+         or exists (select 1
+                      from unnest(array['LIS'] || v_j.stops || v_j.code) with ordinality s(code, i)
+                      join unnest(array['LIS'] || v_j.stops || v_j.code) with ordinality e(code, i) on e.i = s.i + 1
+                      join public.ports pa on pa.code = s.code and pa.kind = 'HARBOUR'
+                      join public.ports pb on pb.code = e.code and pb.kind = 'HARBOUR'
+                     where public.sea_gate(v_p[7], v_f[7], pb.id, public.sea_course(pa.id, pb.id)) is not null) then
+        raise exception 'PROOF 284 FAIL: her board does not reach % by a harbour between with every leg open at the door: % (direct at the door: %)',
+          v_j.code, to_jsonb(v_j), public.sea_gate(v_p[7], v_f[7], v_j.port_id, public.sea_course(v_lis, v_j.port_id));
+      end if;
+      v_names := v_names || format('%s by %s (%s nm, direct %s); ', v_j.code, array_to_string(v_j.stops, ', '), v_j.nm, v_j.direct_nm);
+    end loop;
+    if v_names not like '%LPA by%SAI by%' or exists (select 1 from voyage.reach_passage(v_p[8], v_f[8], v_lis) r where r.code in ('LPA', 'SAI', 'TEN') and r.nm is not null) then
+      raise exception 'PROOF 284 FAIL: Las Palmas and Saint-Louis are not both reached by her board, or a company that opened nothing reaches the Canaries: %', v_names;
+    end if;
+    -- every passage the board offers from Lisbon, to her and to the company that opened nothing: no leg crosses a square the door would refuse
+    with leg as materialized (
+      select distinct pl.p, s.code as a, e.code as b
+        from (values (v_p[7], v_f[7]), (v_p[8], v_f[8])) pl(p, f)
+       cross join lateral voyage.reach_passage(pl.p, pl.f, v_lis) r
+       cross join lateral unnest(array['LIS'] || r.stops || r.code) with ordinality s(code, i)
+        join lateral unnest(array['LIS'] || r.stops || r.code) with ordinality e(code, i) on e.i = s.i + 1
+       where r.nm is not null),
+    walked as materialized (
+      select d.a, d.b, public.course_squares(public.sea_course(pa.id, pb.id), pb.id) as squares
+        from (select distinct l.a, l.b from leg l) d
+        join public.ports pa on pa.code = d.a and pa.kind = 'HARBOUR'
+        join public.ports pb on pb.code = d.b and pb.kind = 'HARBOUR')
+    select count(*) filter (where public.square_refusal(l.p, w.squares) is not null), count(*) into i, k
+      from leg l join walked w on w.a = l.a and w.b = l.b;
+    if i <> 0 or k < 40 then
+      raise exception 'PROOF 284 FAIL: % of the % legs the boards offer from Lisbon cross a square the door would refuse', i, k;
+    end if;
+    -- THE WORLD'S SQUARES ALONE CUT NO LEG BETWEEN TWO HARBOURS OF OPEN SQUARES, over every stored course. This is why the boards read the kept
+    -- squares only for a company that holds a square of her own (voyage.reach_passage, 0591's hunk 7): for any other there is nothing to
+    -- find. The day this fails (the owner's hand shut a square between two open harbours), that condition must go.
+    with h as materialized (select p.id, public.square_shut(public.harbour_square(p.id)) as shut from public.ports p where p.kind = 'HARBOUR'),
+    w as materialized (select coalesce(array_agg(s.id), '{}'::text[]) as shut from public.map_squares s where public.square_shut(s.id))
+    select count(*), count(*) filter (where q.squares && w.shut) into k, i
+      from public.sea_leg_squares q
+      join h a on a.id = q.from_port and not a.shut
+      join h b on b.id = q.to_port and not b.shut
+     cross join w;
+    if i <> 0 or k < 1000 then
+      raise exception 'PROOF 284 FAIL: % of the % stored courses between two harbours of open squares cross a shut square: the boards must read the kept squares for every company (voyage.reach_passage, the condition on v_paid)', i, k;
+    end if;
+    v_names := v_names || format('none of the %s stored courses between harbours of the world''s open squares crosses a shut one; ', k);
+    -- A REPEAT JOB Lisbon to Las Palmas: it sails by the harbour between and is not paused (it paused: the board said direct, the door refused)
+    select g.code into v_g from public.goods g
+     where public.port_offers(v_lis, g.id) and exists (select 1 from public.port_goods pg where pg.port_id = v_lpa and pg.good_id = g.id)
+       and not public.culture_refuses((select p.culture from public.ports p where p.id = v_lpa), g.culture_mask)
+     order by g.code limit 1;
+    v_r := cmd.set_fleet_job(v_f[7], 'fixed', jsonb_build_object('good', v_g, 'buy', 'LIS', 'sell', 'LPA'));
+    if v_g is null or (v_r ->> 'ok')::boolean is not true then raise exception 'PROOF 284 FAIL: the Repeat job to Las Palmas was not set (%): %', v_g, v_r; end if;
+    update public.fleet_jobs set next_at = null where fleet_id = v_f[7];
+    call public.tick_fleet_jobs(false);
+    if not exists (select 1 from public.voyages v where v.fleet_id = v_f[7] and v.status = 'SAILING') then
+      update public.fleet_jobs set next_at = null where fleet_id = v_f[7];
+      call public.tick_fleet_jobs(false);
+    end if;
+    select * into v_j from public.fleet_jobs j where j.fleet_id = v_f[7];
+    select string_agg(o.raw_text, ' / ' order by o.seq) into v_txt from public.orders o where o.fleet_id = v_f[7] and o.plan_id = v_j.last_plan;
+    if v_j.paused_reason is not null
+       or not exists (select 1 from public.voyages v join public.ports d on d.id = v.dest_port_id
+                       where v.fleet_id = v_f[7] and v.status = 'SAILING' and d.code <> 'LPA' and public.harbour_square(d.id) = v_sq)
+       or v_txt not like '%SAIL%SAIL%LPA%SELL%' then
+      raise exception 'PROOF 284 FAIL: the Repeat job Lisbon to Las Palmas did not sail by the harbour between: % / %', v_txt, to_jsonb(v_j);
+    end if;
+    v_names := v_names || format('Repeat LIS>LPA sails %s; ', (select d.code from public.voyages v join public.ports d on d.id = v.dest_port_id where v.fleet_id = v_f[7] and v.status = 'SAILING'));
+    -- the step east of the Canaries hers too: Las Palmas is direct, on the board and at the door
+    update public.players set ducats = 5000000 where id = v_p[7];
+    v_r := cmd.open_square('N15W015');
+    if (v_r ->> 'ok')::boolean is not true
+       or not exists (select 1 from voyage.reach_passage(v_p[7], v_f[7], v_lis) r where r.code = 'LPA' and r.nm = r.direct_nm and cardinality(r.stops) = 0)
+       or public.square_refusal(v_p[7], public.course_squares(public.sea_course(v_lis, v_lpa), v_lpa)) is not null then
+      raise exception 'PROOF 284 FAIL: with the step hers Las Palmas is not direct on her board, or the door still refuses the course: % / %',
+        v_r - 'squares', (select to_jsonb(r) from voyage.reach_passage(v_p[7], v_f[7], v_lis) r where r.code = 'LPA');
+    end if;
+    -- THE KEPT ROWS ARE THE WALK'S ANSWER (600 of them), and a row of stored courses written again re-walks its own
+    select count(*), count(*) filter (where q.squares is distinct from public.leg_squares_walked(q.from_port, q.to_port)) into k, i
+      from (select s.* from public.sea_leg_squares s order by md5(s.from_port::text || s.to_port::text) limit 600) q;
+    if k <> 600 or i <> 0 or (select count(*) from public.sea_leg_squares) <> 2 * (select sum(cardinality(c.tos)) from public.sea_courses c) then
+      raise exception 'PROOF 284 FAIL: % of % kept rows are not what the walk answers, or the table is not one row a stored course each way', i, k;
+    end if;
+    select c.port_id into v_uid from public.sea_courses c order by cardinality(c.tos), c.port_id limit 1;
+    update public.sea_leg_squares set squares = array['S90W180'] where from_port = v_uid;
+    select count(*) into k from public.sea_leg_squares s where s.from_port = v_uid and s.squares = array['S90W180'];
+    update public.sea_courses set tos = tos where port_id = v_uid;
+    if k < 1 or (select count(*) from public.sea_leg_squares s join public.ports hb on hb.id = s.to_port
+                  where s.from_port = v_uid and hb.code = any ((select c.tos from public.sea_courses c where c.port_id = v_uid)::text[])
+                    and s.squares is not distinct from public.leg_squares_walked(s.from_port, s.to_port))
+                 <> (select cardinality(c.tos) from public.sea_courses c where c.port_id = v_uid) then
+      raise exception 'PROOF 284 FAIL: a row of stored courses written again did not re-walk its kept squares';
+    end if;
+    v_ok := true;
+    raise exception using errcode = 'ZX284', message = 'BOARD_ROLLBACK_284';
+  exception when sqlstate 'ZX284' then
+    null;
+  end;
+  if not v_ok or exists (select 1 from public.company_squares c where c.player_id in (v_p[7], v_p[8])) then
+    raise exception 'PROOF 284 FAIL: the board was not read to the end';
+  end if;
+  raise notice 'PASS: SQ_BOARD_IS_DOOR - the Canaries'' square hers, her board reaches %no leg the boards offer from Lisbon crosses a square the door would refuse (two companies); with the step hers Las Palmas is direct; 600 kept rows are the walk''s answer and a row written again is re-walked',
+    v_names;
+  v_names := '';
+
+  -- THE REST READS THE SQUARES ALONE: the seas' own levels and hulls are put out (they are not 0591's; SQ_PORT_OPEN above read them as they stand)
   update public.sea_zones set title_min = 1, wave_min = 0;
   for i in 1 .. c_n loop
     continue when i % 2 = 0;
@@ -435,7 +577,7 @@ begin
      or cmd.open_square('N99W999') ->> 'error_code' is distinct from 'E_NO_SUCH_SQUARE' or (select count(*) from public.company_squares c where c.player_id = v_p[1]) <> 2 then
     raise exception 'PROOF 284 FAIL: an open square, a square opened already or no such square is not refused by its own word';
   end if;
-  perform cmd.assume_identity('00000000-0589-4000-8000-000000028499'::uuid);
+  perform cmd.assume_identity('00000000-0591-4000-8000-000000028499'::uuid);
   if cmd.open_square(c_chain[1]) ->> 'error_code' is distinct from 'E_NO_HOUSE' or (world.my_squares() ->> 'company')::boolean is not false then
     raise exception 'PROOF 284 FAIL: a caller with no company is sold a square';
   end if;
@@ -463,21 +605,24 @@ begin
 
   -- SQ_DOORS
   grant execute on function public.square_shut_for(uuid, text), public.square_touches_open(uuid, text), public.square_price_for(uuid), public.square_reach(uuid, text),
-                            public.company_seas_shut(uuid), public.company_seas_closed(uuid), public.squares_use(uuid), public.square_paid(uuid, uuid), public.leg_title(uuid, uuid, uuid, jsonb), public.sea_closed_hull(uuid, uuid, text[]), public.square_open_refusal(uuid, text), public.leg_squares(uuid, uuid, uuid) to service_role;   -- production's default grant on a new public function
+                            public.company_seas_shut(uuid), public.company_seas_closed(uuid), public.squares_use(uuid), public.square_paid(uuid, uuid), public.leg_title(uuid, uuid, uuid, jsonb), public.sea_closed_hull(uuid, uuid, text[]), public.square_open_refusal(uuid, text), public.leg_squares(uuid, uuid, uuid), public.leg_squares_walked(uuid, uuid), public.sea_leg_squares_keep() to service_role;   -- production's default grant on a new public function
   revoke all on function public.square_shut_for(uuid, text), public.square_touches_open(uuid, text), public.square_price_for(uuid), public.square_reach(uuid, text),
-                         public.company_seas_shut(uuid), public.company_seas_closed(uuid), public.squares_use(uuid), public.square_paid(uuid, uuid), public.leg_title(uuid, uuid, uuid, jsonb), public.sea_closed_hull(uuid, uuid, text[]), public.square_open_refusal(uuid, text), public.leg_squares(uuid, uuid, uuid) from public, anon, authenticated, service_role;   -- the migration's own line
+                         public.company_seas_shut(uuid), public.company_seas_closed(uuid), public.squares_use(uuid), public.square_paid(uuid, uuid), public.leg_title(uuid, uuid, uuid, jsonb), public.sea_closed_hull(uuid, uuid, text[]), public.square_open_refusal(uuid, text), public.leg_squares(uuid, uuid, uuid), public.leg_squares_walked(uuid, uuid), public.sea_leg_squares_keep() from public, anon, authenticated, service_role;   -- the migration's own line
   if exists (select 1 from unnest(array['cmd.open_square(text)', 'world.my_squares()', 'world.square_offer(text)']) q
               where not has_function_privilege('authenticated', q, 'execute') or has_function_privilege('anon', q, 'execute') or has_function_privilege('service_role', q, 'execute'))
      or exists (select 1 from unnest(array['public.square_shut_for(uuid,text)', 'public.square_touches_open(uuid,text)', 'public.square_price_for(uuid)', 'public.square_reach(uuid,text)',
-                                            'public.company_seas_shut(uuid)', 'public.company_seas_closed(uuid)', 'public.squares_use(uuid)', 'public.square_paid(uuid,uuid)', 'public.leg_title(uuid,uuid,uuid,jsonb)', 'public.sea_closed_hull(uuid,uuid,text[])', 'public.square_open_refusal(uuid,text)', 'public.leg_squares(uuid,uuid,uuid)']) q, unnest(array['anon', 'authenticated', 'service_role']) r
+                                            'public.company_seas_shut(uuid)', 'public.company_seas_closed(uuid)', 'public.squares_use(uuid)', 'public.square_paid(uuid,uuid)', 'public.leg_title(uuid,uuid,uuid,jsonb)', 'public.sea_closed_hull(uuid,uuid,text[])', 'public.square_open_refusal(uuid,text)', 'public.leg_squares(uuid,uuid,uuid)', 'public.leg_squares_walked(uuid,uuid)', 'public.sea_leg_squares_keep()']) q, unnest(array['anon', 'authenticated', 'service_role']) r
                  where has_function_privilege(r, q, 'execute'))
      or has_table_privilege('anon', 'public.company_squares', 'select,insert,update,delete')
      or has_table_privilege('authenticated', 'public.company_squares', 'select,insert,update,delete')
      or not (select c.relrowsecurity from pg_class c where c.oid = 'public.company_squares'::regclass)
+     or has_table_privilege('anon', 'public.sea_leg_squares', 'select,insert,update,delete')
+     or has_table_privilege('authenticated', 'public.sea_leg_squares', 'select,insert,update,delete')
+     or not (select c.relrowsecurity from pg_class c where c.oid = 'public.sea_leg_squares'::regclass)
      or to_regprocedure('public.leg_squares(uuid,uuid)') is not null
      or (select count(*) from public.client_rpc_entry_points() e where e.fn is not null and e.function_name in ('open_square', 'my_squares', 'square_offer')) <> 3
      or (select count(*) from public.client_executable_writers()) <> 0 then
     raise exception 'PROOF 284 FAIL: a door is open to the wrong role, the rule or the table is open to a client, or the writers law is broken';
   end if;
-  raise notice 'PASS: SQ_DOORS - authenticated executes cmd.open_square, world.my_squares and world.square_offer, anon and service_role do not; the rule and the table are for no client role and not service_role; three declared entry points; the writers law reads zero';
+  raise notice 'PASS: SQ_DOORS - authenticated executes cmd.open_square, world.my_squares and world.square_offer, anon and service_role do not; the rule and the two tables are for no client role and not service_role; three declared entry points; the writers law reads zero';
 end $p$;

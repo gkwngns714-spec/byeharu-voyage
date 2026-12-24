@@ -88,8 +88,13 @@ $h$  -- 0553: THE SEAS OF BOTH LISTS, ASKED ONCE. The routes' reader answers eac
     from jsonb_array_elements(v_sell) with ordinality b(e, i)
     join jsonb_array_elements(v_seas) with ordinality s(sea, i) on s.i = b.i + v_nbuy;
 $h$),
+  -- 0591 CUT TWO LINES OF THIS HUNK AGAIN (coin opens the level: a leg with a harbour of a square she paid for at either end is judged by her hull
+  -- alone, 'case when v_paid[..] then v_hull else v_closed end' where 0553 wrote 'v_closed'), so 0553's own words are no longer in the live body and
+  -- this proof failed on 'hunk 1 ... is not in the live body once'. The hunk below is 0553's with those two lines as they read today, in its old
+  -- text and its new alike: the copy made from it is today's body with 0553's cut alone taken out, and the passages must still be the same. (No
+  -- company here holds a square of her own, so v_paid is null and every such line reads v_closed, as 0553 wrote it.)
   ('voyage.reach_passage(uuid,uuid,uuid,numeric)', 1,
-$h$    select array_agg(coalesce(not s.zones && v_closed, true) or x.to_port is not null order by a.i, b.j)   -- 0513: or on her pass home
+$h$    select array_agg(coalesce(not s.zones && (case when v_paid[a.i] or v_paid[b.j] then v_hull else v_closed end), true) or x.to_port is not null order by a.i, b.j)   -- 0513: or on her pass home
       into ok
 $h$,
 $h$    -- 0553: ONLY THE LEGS BETWEEN HARBOURS OPEN TO HER ARE ASKED OF THE SEAS AND SEARCHED. Which harbours are open is read here, before the legs (the
@@ -97,7 +102,7 @@ $h$    -- 0553: ONLY THE LEGS BETWEEN HARBOURS OPEN TO HER ARE ASKED OF THE SEAS
     -- never looked at (no passage reaches it), so the searches below are the same searches over fewer legs: the same passages. With her way home
     -- shut to her every harbour is open (0513) and every leg is kept, as before.
     if not v_beyond then
-      select array_agg(a.id = p_from or coalesce(not s.zones && v_closed, true) order by a.i)
+      select array_agg(a.id = p_from or coalesce(not s.zones && (case when v_paid[a.i] then v_hull else v_closed end), true) order by a.i)
         into v_open
         from unnest(v_ids) with ordinality a(id, i)
         left join public.sea_leg_asks s on s.from_port = a.id and s.to_port = a.id;
@@ -105,7 +110,7 @@ $h$    -- 0553: ONLY THE LEGS BETWEEN HARBOURS OPEN TO HER ARE ASKED OF THE SEAS
         from unnest(v_at, v_aw) q(o, w)
        where v_open[(q.o - 1) / v_n + 1] and v_open[(q.o - 1) % v_n + 1];
     end if;
-    select array_agg(coalesce(not s.zones && v_closed, true) or x.to_port is not null order by a.i, b.j)   -- 0513: or on her pass home
+    select array_agg(coalesce(not s.zones && (case when v_paid[a.i] or v_paid[b.j] then v_hull else v_closed end), true) or x.to_port is not null order by a.i, b.j)   -- 0513: or on her pass home
       into ok
 $h$),
   ('public.port_dues(uuid,uuid,numeric)', 1,

@@ -320,12 +320,12 @@ export interface WorldSnapshot {
   map_squares?: SnapshotMapSquares | null
 }
 
-/** 0589 — `world.my_squares()`: the chart in squares as the caller's company sees it, in the snapshot's shape (read only through
+/** 0591 — `world.my_squares()`: the chart in squares as the caller's company sees it, in the snapshot's shape (read only through
  *  src/chart/squares.ts `readMapSquares`), with her next square's `price` and, on a shut square that touches her map and is of use
  *  to her, `for_sale`, `harbours` and `use` ('ports' or 'step'). Null while the squares are dark. */
 export type MySquares = (SnapshotMapSquares & { company: boolean; price: number | null }) | null
 
-/** 0589 — `world.square_offer(square)`: what opening one square asks and brings. `reach`: how many of its `harbours` a ship of hers
+/** 0591 — `world.square_offer(square)`: what opening one square asks and brings. `reach`: how many of its `harbours` a ship of hers
  *  could sail to at once. `refusal` null: the press would open it; else the door's own reason. */
 export type SquareOffer =
   | { on: false }
@@ -343,7 +343,7 @@ export type SquareOffer =
       refusal: { code: string; sentence: string; figures?: RefusalFigures } | null
     }
 
-/** 0589 — `cmd.open_square(square)`: the square opened, what it cost (the `step`th of her ladder), her purse after, and her chart as it now stands. */
+/** 0591 — `cmd.open_square(square)`: the square opened, what it cost (the `step`th of her ladder), her purse after, and her chart as it now stands. */
 export interface SquareOpened {
   square: string
   name: string
