@@ -13,7 +13,6 @@ export const cargoDict = defineDict({
     byGood: 'By good',
     failed: 'Not loaded',
     nothing: 'Nothing held',
-    atSea: 'At sea',
     storageOf: '{city} storage',
     paid: 'paid {price}',
     places: { one: '{n} place', other: '{n} places' },

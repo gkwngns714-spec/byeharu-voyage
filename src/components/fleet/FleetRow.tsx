@@ -1,20 +1,95 @@
 import type { ReactNode } from 'react'
-import { Bar, Button, FleetPicture, FOLD, FoldArea, FoldMark, Icon, JETTY_CARD_CLASS, type BarTone, type BerthState, type IconName } from '../ui'
+import { Bar, Button, Clip, FleetPicture, FOLD, FoldArea, FoldMark, Icon, JETTY_CARD_CLASS, Row, type BarTone, type BerthState, type IconName, type RowTone } from '../ui'
 import { useT } from '../../lib/i18n'
 import type { FleetView } from '../../lib/rpc'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
-// THE FLEET ROW: ONE FLEET, ONE ROW (UX plan 2026-12-15, slice B8; PLAN section 7 "Fleets" and section 8)
+// THE FLEET ROW: ONE FLEET, ONE ROW, ONE LINE OF WORDS (UX plan 2026-12-15, slices B8 and A2; PLAN sections 7 and 8)
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 //
-// Her name (on her picture, once), where she is, when she arrives, Hold / Hull / Supplies, and Send. Nothing else: no ship rows, no top
-// cargo, no income. Pressing her picture opens her tray (her ships and Rename); Send opens the one Send (live/openSend.ts).
+// WHAT A FLEET IS DOING IS DRAWN HERE AND NOWHERE ELSE. The words are the domain's one line (domain/fleet/fleetLine.ts: where she is
+// and the countdown beside it); this file is the one place they are put on the glass, in three sizes of the same thing:
+//   `FleetRow size="card"`     Fleets: her picture (the press that opens her tray), the line, Send, Hold / Hull / Supplies
+//   `FleetRow size="compact"`  a list of fleets (HQ's week, the Map's corner, a city's incoming, HQ with no city): her name, the line
+//                              under it, and the screen's own right-hand cell (Send, a chevron, nothing)
+//   `FleetLineText`            under a title that already carries her name (a Cargo block, her Map tray, Send, her orders, Trade)
+// A fleet in one state reads the same words in all of them (tests/fleet.oneLine.spec.ts): every line is `data-testid="fleet-line"`.
 //
-// PURE PROPS. The design system knows nothing above it (tests/sections.spec.ts): the screen that draws her reads the world and hands
-// this row what to print (features/fleets/FleetCard.tsx). Her state is the SERVED one (docs/STATS_ONE_COUNT.md): `state` comes from the
-// served worker row, and nothing here derives a second one.
+// THE LINE, AND BESIDE IT ITS NOTES AND THE CITY SHE LEFT. The line is where she is and, at sea, when she arrives. What else is
+// counting (a battle, the navy, her peace, her port time, a repair) is a NOTE, a cell of its own (`fleet-note`); the city she left,
+// where a read serves it, is another (`fleet-from`). A cell never breaks inside itself; the cells wrap as whole cells.
 //
-// A FIXED SHAPE: the task line is one height whatever she is doing, so a read that changes it moves nothing.
+// A FIXED SHAPE (review of #1035: the card's 44-px task box was 58 to 80 px with a long name, a battle or her peace). A place that
+// must not move keeps the room of its longest real case from the first frame (`lines`, and the card's three rows), so a fleet that
+// leaves, lands, fights or is given peace changes no box (tests/fleet.lineHeight.spec.ts feeds the longest names and every note).
+//
+// PURE PROPS. The design system knows nothing above it (tests/sections.spec.ts): the screen that draws her reads the world, asks
+// `fleetLine` and hands this file what to print. Her state is the SERVED one (docs/STATS_ONE_COUNT.md): the card's `state` comes from
+// the served worker row, and nothing here derives a second one.
+
+/** The one line, as the screen hands it over. */
+export interface FleetLineProps {
+  /** The domain's line (`fleetLine`): its plain words, or the same pieces with each place a link. A screen may stand a flag before it. */
+  line: ReactNode
+  /** She is in a battle: the line reads as a warning. */
+  battle: boolean
+  /** What else is counting (`fleetLine(...).notes`), each a cell of its own beside the line. */
+  notes?: readonly string[]
+  /** At sea, where a read serves it: the name of the city she left. A cell of its own beside the line, never inside it. */
+  from?: string | null
+}
+
+/** The room a place keeps for the line's cells, in 20-px lines: its longest real case, held from the first frame. */
+const LINES = { 2: 'min-h-10', 3: 'min-h-15' } as const
+
+/** THE NOTES: what else is counting beside her arrival, each a whole cell. */
+export function FleetNoteText({ notes, battle, className = '' }: { notes: readonly string[]; battle: boolean; className?: string }) {
+  return (
+    // the notes' own slot, there from the first frame (it has no box of its own: its cells are the row's)
+    <span className="contents" data-testid="fleet-notes">
+      {notes.map((n, i) => (
+        <span key={i} className={`whitespace-nowrap tabular-nums ${battle ? 'text-warning' : ''} ${className}`} data-testid="fleet-note">
+          {n}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/** THE CITY SHE LEFT, where a read serves it. */
+function FleetFromText({ from, className = '' }: { from: string; className?: string }) {
+  const t = useT()
+  return (
+    <span className={`min-w-0 break-words text-ink-muted ${className}`} data-testid="fleet-from">
+      {t('fleets.from', { city: from })}
+    </span>
+  )
+}
+
+/** THE LINE: what she is doing; beside it what else is counting, and the city she left where one is served.
+ *  `lines`: the place keeps that many lines from the first frame (a fixed shape). `part`: Trade's phone strip prints the line's clock
+ *  alone, the bar above it having said where (`fleet-clock`). */
+export function FleetLineText({
+  line,
+  battle,
+  notes,
+  from,
+  fleetId,
+  className = '',
+  lines,
+  part = 'line',
+}: FleetLineProps & { fleetId: string; className?: string; lines?: keyof typeof LINES; part?: 'line' | 'clock' }) {
+  return (
+    <span className={`inline-flex min-w-0 max-w-full flex-wrap content-start items-baseline gap-x-2 ${lines ? `w-full leading-5 ${LINES[lines]}` : ''} ${className}`}>
+      <span className={`min-w-0 break-words tabular-nums ${battle ? 'text-warning' : ''}`} data-testid={part === 'line' ? 'fleet-line' : 'fleet-clock'} data-fleet-id={fleetId}>
+        {line}
+      </span>
+      {/* a screen that prints her notes in a cell of its own (HQ: beside her figures) hands none here, and no slot is drawn */}
+      {notes !== undefined && <FleetNoteText notes={notes} battle={battle} />}
+      {from && <FleetFromText from={from} />}
+    </span>
+  )
+}
 
 /** One of the three meters: the figure printed, the bar's fill (undefined: no bar served, the space is held) and its tone. */
 export interface FleetMeter {
@@ -23,7 +98,8 @@ export interface FleetMeter {
   tone: BarTone
 }
 
-export interface FleetRowProps {
+interface CardProps extends FleetLineProps {
+  size: 'card'
   fleetId: string
   name: string
   ships: FleetView['ships']
@@ -34,14 +110,8 @@ export interface FleetRowProps {
    *  plate drops it, so it is on the glass once. */
   open: boolean
   onOpen: () => void
-  /** Where she lies, drawn as the screen likes (a flag and a city's name), or the sea's words. */
-  where: ReactNode
-  /** At sea: the city she left, the city she is bound for, and how far along (0 to 1, null: not served). */
-  sea: { from: string | null; to: ReactNode; fraction: number | null } | null
-  /** When she arrives, or the moment she comes free ("due", "3h 20m"). */
-  due: string | null
-  /** The due word reads warning while she is in a battle. */
-  battle: boolean
+  /** At sea: how far along (0 to 1, null: not served), drawn as a bar under the line. Null in port. */
+  passage: { fraction: number | null } | null
   /** Present while she can sail: the Send press. */
   onSend: (() => void) | null
   hold: FleetMeter
@@ -49,7 +119,76 @@ export interface FleetRowProps {
   supplies: FleetMeter
 }
 
+interface CompactProps extends FleetLineProps {
+  size: 'compact'
+  fleetId: string
+  /** Her name, as the screen prints it (plain, or a link to her on the chart). */
+  name: ReactNode
+  /** The row leads a block of its own (HQ's week): her name is a heading. In a list it is a label. */
+  lead?: boolean
+  /** Her silhouette, where a list draws one. */
+  mark?: ReactNode
+  /** THE SCREEN'S OWN RIGHT-HAND CELL (PLAN section 8): Send on HQ. */
+  end?: ReactNode
+  /** A press on the row (it selects or opens her); a row that carries a control of its own has none. */
+  onPress?: () => void
+  chevron?: boolean
+  tone?: RowTone
+  hairline?: boolean
+  /** She is the one selected: a brass wash and a brass bar at her left edge, as the chart rings her. */
+  selected?: boolean
+  className?: string
+  /** What the screen says under her line (HQ: her stops and her week's figures). */
+  children?: ReactNode
+  'data-testid'?: string
+}
+
+export type FleetRowProps = CardProps | CompactProps
+
 export function FleetRow(p: FleetRowProps) {
+  return p.size === 'card' ? <FleetCardRow {...p} /> : <FleetCompactRow {...p} />
+}
+
+function FleetCompactRow(p: CompactProps) {
+  // A LEAD ROW IS A HEADING, NOT A LIST ROW (HQ's week: the block it leads is the list item, with its own padding). Her name on the
+  // heading's own line, the line under it, the screen's cell at the right: 48 px beside Send, as it stood before this slice. Drawn
+  // on the list `Row` it took that row's 52-px floor and 8 px above and below, HQ grew 12 px a fleet and "Last week" left the
+  // phone's glass (tests/hq.weekNews.spec.ts, red on CI at 5c2419df).
+  if (p.lead) {
+    return (
+      <div className={`flex min-w-0 items-start gap-3 ${p.className ?? ''}`} data-fleet-id={p.fleetId} data-testid={p['data-testid']}>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <Clip className="font-name text-t-heading font-bold text-ink">{p.name}</Clip>
+          <FleetLineText line={p.line} battle={p.battle} notes={p.notes} from={p.from} fleetId={p.fleetId} className="min-h-5 text-t-label text-ink-muted" />
+          {p.children}
+        </div>
+        {p.end !== undefined && <span className="flex shrink-0">{p.end}</span>}
+      </div>
+    )
+  }
+  return (
+    <Row
+      mark={p.mark}
+      label={<Clip>{p.name}</Clip>}
+      value={p.end}
+      end={p.end !== undefined}
+      chevron={p.chevron}
+      tone={p.tone}
+      hairline={p.hairline}
+      onClick={p.onPress}
+      className={`${p.selected ? 'bg-accent-soft shadow-[inset_3px_0_0_var(--color-accent)]' : ''} ${p.className ?? ''}`}
+      aria-current={p.selected ? 'true' : undefined}
+      data-selected={p.selected ? 'true' : undefined}
+      data-fleet-id={p.fleetId}
+      data-testid={p['data-testid']}
+    >
+      <FleetLineText line={p.line} battle={p.battle} notes={p.notes} from={p.from} fleetId={p.fleetId} className="text-t-caption text-ink-faint" />
+      {p.children}
+    </Row>
+  )
+}
+
+function FleetCardRow(p: CardProps) {
   const t = useT()
   const hasShips = p.ships.length > 0
   return (
@@ -71,23 +210,26 @@ export function FleetRow(p: FleetRowProps) {
           </span>
         </button>
         <div className="flex flex-col gap-3 px-3 pb-3 pt-2 lg:gap-4 lg:px-4 lg:pb-4">
-          <div className="flex min-h-11 min-w-0 items-center gap-2.5" data-testid="fleet-task" data-berth={p.state}>
+          {/* ONE HEIGHT IN EVERY STATE: three rows of their own, the line, its notes, and the city she left with how far along she
+              is. Each holds its longest real case on one line at 390, so nothing here grows when she fights or is given peace. */}
+          <div className="flex h-17 min-w-0 items-center gap-2.5" data-testid="fleet-task" data-berth={p.state}>
             {!hasShips ? (
               <span className="text-t-body text-ink-muted">{t('fleets.noShips')}</span>
-            ) : p.sea ? (
-              <>
-                {p.sea.from && <span className="shrink-0 text-t-label text-ink">{p.sea.from}</span>}
-                <Bar pct={(p.sea.fraction ?? 0) * 100} tone="info" label={t('fleets.howFar')} className="min-w-12 flex-1" />
-                <span className="shrink-0 text-t-label text-ink">{p.sea.to}</span>
-                {p.due && <span className={`shrink-0 text-t-body font-semibold tabular-nums ${p.battle ? 'text-warning' : 'text-info'}`}>{p.due}</span>}
-              </>
             ) : (
               <>
-                <span className="flex min-w-0 flex-1 items-center gap-2 text-t-body text-ink">
-                  {p.where}
-                  {p.due && <span className={`shrink-0 text-t-caption tabular-nums ${p.battle ? 'text-warning' : 'text-ink-muted'}`}>{p.due}</span>}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex h-6 min-w-0 items-center text-t-body text-ink">
+                    <FleetLineText line={p.line} battle={p.battle} fleetId={p.fleetId} className="flex-nowrap whitespace-nowrap" />
+                  </span>
+                  <span className="flex h-5 min-w-0 items-center gap-x-2 text-t-caption text-ink-muted">
+                    <FleetNoteText notes={p.notes ?? []} battle={p.battle} />
+                  </span>
+                  <span className="flex h-6 min-w-0 items-center gap-x-2 text-t-caption">
+                    {p.from && <FleetFromText from={p.from} className="shrink-0 whitespace-nowrap" />}
+                    {p.passage && <Bar pct={(p.passage.fraction ?? 0) * 100} tone="info" label={t('fleets.howFar')} className="min-w-12 flex-1" />}
+                  </span>
                 </span>
-                {p.onSend && (
+                {!p.passage && p.onSend && (
                   <Button variant="primary" className="shrink-0 gap-2" onClick={p.onSend} data-testid="fleet-send-open">
                     <Icon name="sailing" size={18} />
                     {t('fleets.send')}

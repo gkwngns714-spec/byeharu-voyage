@@ -1,4 +1,5 @@
 import { Bar, Countdown, FleetPicture, FOLD, FoldMark, Icon, KEEP_WORDS_CLASS, Portrait, StateGlyph } from '../../../components/ui'
+import { fleetLine } from '../../../domain/fleet'
 import { formatArrival } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import { useWorld } from '../../../live/worldStore'
@@ -42,9 +43,15 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
   const halted = rowHalted(row)
   const served = rateWords(row.rates, t)
   const rate = halted ? { ...served, coin: null } : served
-  const said = note ?? row.stopSaid ?? (mend ? row.wait!.sentence : null) ?? actionWord(row.action, t, names)
+  const fleet = useWorld((s) => (row.kind === 'fleet' ? s.fleets.find((f) => f.id === row.id) : undefined))
+  const ships = fleet?.ships
+  // A FLEET THAT ONLY SAILS (action `sail`: no job, a passage) has no job to say: her line is where she is bound and when she arrives,
+  // in the one fleet line's words (UX plan 2026-12-15, item A2: domain/fleet `fleetLine`), and its clock is said there, once. Every
+  // other action is her JOB's own sentence (workerRows.ts `actionWord`: the good, the harbours of the run, the land), not her state.
+  const passage = row.action.kind === 'sail' && fleet ? fleetLine(fleet, names.port, nowMs).full : null
+  const said = note ?? row.stopSaid ?? (mend ? row.wait!.sentence : null) ?? passage ?? actionWord(row.action, t, names)
+  const sailsOnly = said === passage && passage !== null
   const left = row.figures.find((f) => f.key === 'left') ?? null
-  const ships = useWorld((s) => (row.kind === 'fleet' ? s.fleets.find((f) => f.id === row.id)?.ships : undefined))
   return (
     <button
       type="button"
@@ -94,7 +101,7 @@ export function WorkerRow({ row, names, nowMs, onPress, folds = true, pill, fixC
               stood out of its box over the bar. The box is at least that, and as wide as its clock. */}
           <span className="h-[1.125rem] min-w-12 shrink-0 whitespace-nowrap text-right text-t-caption tabular-nums text-ink-muted" data-testid="corp-worker-clock">
             {/* under way: the clock to her arrival; waiting for a price (0497): the clock to the server's next ask, as served */}
-            {row.bar ? <span data-testid="corp-worker-due">{formatArrival(row.bar.toMs, nowMs)}</span> : row.wait && row.wait.retryMs > nowMs ? <span data-testid="corp-worker-retry"><Countdown untilMs={row.wait.retryMs} nowMs={nowMs} /></span> : null}
+            {sailsOnly ? null : row.bar ? <span data-testid="corp-worker-due">{formatArrival(row.bar.toMs, nowMs)}</span> : row.wait && row.wait.retryMs > nowMs ? <span data-testid="corp-worker-retry"><Countdown untilMs={row.wait.retryMs} nowMs={nowMs} /></span> : null}
           </span>
         </span>
       </span>

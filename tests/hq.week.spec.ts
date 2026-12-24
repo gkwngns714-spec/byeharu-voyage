@@ -54,7 +54,7 @@ for (const glass of [
     // W2
     for (const row of await rows.all()) {
       await expect(row.locator('.font-name')).toHaveText(/\S/)
-      await expect(row.getByTestId('hq-route-where')).toHaveText(/Lisbon/)
+      await expect(row.getByTestId('fleet-line')).toHaveText(/Lisbon/)
       await expect(row).toContainText('Earned')
       // no plan yet: the row says so, and prints no Planned figure and no dash for one
       await expect(row).toContainText('No plan')

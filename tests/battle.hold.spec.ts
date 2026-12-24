@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { driftedPoint, mapFleetsOf, type MapVoyage } from '../src/chart'
-import { fleetStatusTone, heldMs, heldUntilMs, inBattle } from '../src/domain/fleet'
-import { fleetDue } from '../src/features/fleets/fleetLine'
+import { fleetLine, fleetStatusTone, heldMs, heldUntilMs, inBattle } from '../src/domain/fleet'
 import { headline } from '../src/features/ledger/headline'
 import type { FleetView, RosterFleet } from '../src/lib/rpc'
 import { setLocale } from '../src/lib/i18n'
@@ -22,6 +21,8 @@ function sailingOf(f: FleetView): MapVoyage {
 const T0 = Date.UTC(2026, 10, 6, 12, 0, 0)
 test.beforeAll(() => setLocale('en'))
 const MIN = 60_000
+/** The notes of the one fleet line (domain/fleet `fleetLine`): what is counting beside her arrival. */
+const fleetDue = (f: FleetView, nowMs: number) => fleetLine(f, (c) => c, nowMs).notes.join(' · ')
 
 function rosterRow(holds?: { from: string; until: string }[]): RosterFleet {
   return {
@@ -90,6 +91,9 @@ test('the card counts the battle, in port and at sea, and only the battle', () =
   const sea = { ...base, busy_until: iso(T0 + 7 * MIN + 24_000) } as FleetView
   expect(inBattle(sea)).toBe(true)
   expect(fleetDue(sea, T0)).toBe('In battle 7m')
+  // the battle's clock never takes her arrival's place: the line still says where she is bound and when (review of #1035)
+  expect(fleetLine(sea, (c) => c, T0).text).toMatch(/^to FNC · \S+/)
+  expect(fleetLine(sea, (c) => c, T0).full).toMatch(/^to FNC · \S.* · In battle 7m$/)
   // 0333: the navy on her way is on the card; arrived, or none coming, the card says only the battle
   expect(fleetDue({ ...sea, navy_at: iso(T0 + 5 * MIN + 10_000) }, T0)).toBe('In battle 7m · Navy arrives 5m')
   expect(fleetDue({ ...sea, navy_at: iso(T0 - 1_000) }, T0)).toBe('In battle 7m')
@@ -104,6 +108,11 @@ test('the card counts the battle, in port and at sea, and only the battle', () =
   const yard = { ...base, voyage: null, port: 'LIS', status: 'REPAIRING', busy_until: iso(T0 + 90_000) } as FleetView
   expect(inBattle(yard)).toBe(false)
   expect(fleetDue(yard, T0)).not.toContain('In battle')
+  // a repair's time is named, and past its instant the word stands without a clock (review of #1035: "Lisbon · 12m", "Lisbon · due")
+  expect(fleetLine(yard, (c) => c, T0).full).toBe('LIS · Repairing 2m')
+  expect(fleetLine(yard, (c) => c, T0 + 5 * MIN).full).toBe('LIS · Repairing')
+  // a fleet with no place is told in plain words, never the served code
+  expect(fleetLine({ ...base, voyage: null, port: null, anchor: null, status: 'UNABLE_TO_SAIL' } as FleetView, (c) => c, T0).text).toBe('cannot sail')
   expect(inBattle({ ...base, busy_until: null })).toBe(false)
 })
 
