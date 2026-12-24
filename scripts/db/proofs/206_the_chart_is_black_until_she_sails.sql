@@ -3,7 +3,10 @@
 --
 --   The owner: "The MAP itself will be black, and your fleet will provide a radius ... larger based on your NAVIGATION SKILL ... where
 --   your fleets moved and been will be in grey". Played on the proof's own company and its own hand-made courses: nothing here reads a
---   price, a roll of the sea's dice or how old the world is. Rolled back by proof.mjs.
+--   price or how old the world is. THE SEA'S DICE ARE STILLED (hazard_p_max 0, read back) inside the transaction proof.mjs rolls back:
+--   every trip here is settled one second after the eta read at its departure, and a STORM or a CALM on the way moves that eta, so she
+--   had not arrived; the proof then docked her by hand and her next voyage.depart met voyages_one_sailing_per_fleet (run 50170599594,
+--   2026-12-17: "CF_DARK - her voyage ended SAILING", then the duplicate key). CF_DARK now refuses a trip that did not arrive.
 --
 -- @pass CF_DARK      dark: an arrival through the real arm writes no chart row, the read is {"on": false}, the backfill is the only thing that may write
 -- @pass CF_ARRIVAL   lit: ONE row for her company after an arrival, the squares under both ends of the course set, none out of her sight of it; the same course again writes nothing
@@ -29,6 +32,10 @@ begin
   if v_la.lat is null or v_sa.lat is null then
     raise exception 'CF_DARK: Lisbon or Setubal has no roadstead in this world: the scene proves nothing';
   end if;
+  update public.world_config set value = to_jsonb(0) where key = 'hazard_p_max';
+  if public.wc_num('hazard_p_max') <> 0 then
+    raise exception 'CF_DARK: the sea''s dice were not stilled (hazard_p_max %): a storm or a calm would keep her out and the scene proves nothing', public.wc_num('hazard_p_max');
+  end if;
   v_segs := voyage.segments_from_course(jsonb_build_array(jsonb_build_array(v_la.lat, v_la.lon), jsonb_build_array(v_sa.lat, v_sa.lon)));
   v_a := public.new_house(c_a, 'Casa da Carta 206', 'PRT');
   select f.id into v_f from public.fleets f where f.player_id = v_a;
@@ -38,6 +45,9 @@ begin
   v_voy := voyage.depart(v_f, v_segs, v_lis, v_set, now() - interval '20 seconds');
   select v.eta into v_eta from public.voyages v where v.id = v_voy;
   perform voyage.settle(v_f, v_eta + interval '1 second');
+  if (select v.status from public.voyages v where v.id = v_voy) is distinct from 'ARRIVED' then
+    raise exception 'CF_DARK: she did not arrive (her voyage is %), so the arrival arm was never asked: the scene proves nothing', (select v.status from public.voyages v where v.id = v_voy);
+  end if;
   perform public.chart_mark(v_a, v_voy);   -- and called outright: still nothing while dark
   perform cmd.assume_identity(c_a);
   if exists (select 1 from public.company_chart) or world.chart() is distinct from '{"on": false}'::jsonb then

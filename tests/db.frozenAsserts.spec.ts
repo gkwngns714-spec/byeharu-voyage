@@ -48,6 +48,29 @@ test('the patched asserts can still fail', async () => {
   // Cleared only below 1e6, so step (h)'s spent allowance (1e8) still refuses and its assert still fails.
   expect(sqlToApply(f315)).toContain('qty < 1000000;\n  v_res := cmd.enqueue(')
   expect(f315.sql).toContain("error_code' is distinct from 'E_DAILY_CAP'")
+  // 0478, 0486, 0554: the dice are stilled by ONE added line, inside the probe that the file's own sentinel rolls back,
+  // and the raises that judge her arrival are the file's own.
+  const KNOB = "    update public.world_config set value = to_jsonb(0.0) where key = 'hazard_p_max';"
+  for (const [num, raises] of [
+    ['0478', ["raise exception '0478 self-assert FAIL: dark, an arrival or a sale wrote the logbook or told it, or the read is not {\"on\": false}';"]],
+    [
+      '0486',
+      [
+        "raise exception '0486 self-assert FAIL: her pick was not settled at her arrival to the ducat: % / % / ledger %', v_r, to_jsonb(v_c), v_led;",
+        "raise exception '0486 self-assert FAIL: left alone, the safe default was not settled: %', to_jsonb(v_c);",
+      ],
+    ],
+    ['0554', ["raise exception '0554 self-assert FAIL: her arrival did not settle the answered event by her order to the ducat: %"]],
+  ] as const) {
+    const f = files.find((x) => x.name.startsWith(`2026081800${num}_`))!
+    const out = sqlToApply(f)
+    const knob = out.indexOf(`${KNOB}\n    -- (a) DARK`)
+    expect(knob, num).toBeGreaterThan(out.indexOf('THE PROBE, rolled back by a raised sentinel ──\n'))
+    expect(knob, num).toBeLessThan(out.indexOf(`message = 'PROBE_ROLLBACK_${num}'`))
+    expect(out.split('\n').filter((line) => !f.sql.split('\n').includes(line)), num).toEqual([KNOB])
+    expect(out.length - f.sql.length, num).toBe(KNOB.length + 1)
+    for (const r of raises) expect(out, num).toContain(r)
+  }
   // 0154: both arrival comparisons still judge, and the two raises and every other clause are the file's own.
   const f154 = files.find((x) => x.name.startsWith('20260818000154_'))!
   const out154 = sqlToApply(f154)
