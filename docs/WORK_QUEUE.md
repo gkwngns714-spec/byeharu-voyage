@@ -1,5 +1,14 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
+## NOW 2026-12-24 KST, after launch (PC 디폴리스)
+**PROD HEAD 0590, client c0ba027. Next migration 0591 (taken by the squares). Nothing is half deployed.**
+Read on prod 01:01 UTC 12-24, read only: health ok, no failed job since the deploys of 12-21, no open problem report, prices lit gentle and no company sale counted this week. 6 accounts; none created since launch.
+Building, one branch each (none live):
+1. **Squares for coins, #1027, branch build-squares:** renumber to 0591, one answer for boards and door (Las Palmas), dead-end step N45W045 off sale, proof 257 red.
+2. **Alert and nightly reds, branch alert-and-nightly:** the "15-minute" health alert really ran every 4 to 7 hours (GitHub throttles the schedule). Nightly reds: 0418's self-assert (ran 23:53 UTC, likely the midnight room renewal), 0486's (cause unknown), Chain baseline red every night since 12-13 or earlier.
+3. **A2 one fleet line, branch ux-a2-fleet-line**, client only. Then A3 to A9.
+Then: one review each, deploy one at a time. Owed: `prod-kept-0584.sql` after Mon 28 Dec 00:02 KST. The fresh start of the owner's own company is still NOT RUN (scripts on the home PC). The hidden parts (fleet page first) are the owner's to decide now that launch is past.
+
 ## NOW 2026-12-22 KST, launch day (home PC)
 **PROD HEAD 0590. Next migration 0591. The owner said yes 2026-12-22: "yes deploy them all, gentle prices, leave the five companies", then "next time dont ask, you do it".**
 1. **#1026 safety, 0586: LIVE.** Main's one red on it (`rpc.surface.spec.ts:897`, 29 against 30) was the test's float division; fixed by #1031.
