@@ -202,7 +202,7 @@ it (`public.course_squares`, about 15 ms a course in the in-browser database); t
 - **Decided by default: the boards read the kept squares only for a company that holds a square of her own.** With the world's squares
   alone, none of the 8,190 stored courses between two harbours of open squares crosses a shut one, so there is nothing to find for a
   company that opened nothing, and asking cost her passages about as much again (147 to 160 ms a call before, 267 to 286 ms with every
-  company asked, measured before the condition was added). Proof 284 holds the world to that count; the day the owner's hand shuts a
+  company asked, measured on a quiet PC before the condition was added). Proof 284 holds the world to that count; the day the owner's hand shuts a
   square between two open harbours it fails and the condition goes (one line of the hunk).
 - **Not done:** the route tag of a leg across a shut square on the way still names that square by its own name ("Macaronesia and the
   Canary Current closed"), where the door says "A map square on the way to Las Palmas closed". Both refuse the same leg.
@@ -233,13 +233,13 @@ loosened: the same answers are compared, on the body as it now stands.
   merchant). Three kinds (trips, move home, board) carry prices, clock times and company ids that differ between two builds of the
   SAME world, so they were compared with ids and figures masked; a control (the old world built twice) also read 219 the same.
   This is not the earlier pass's list of 234: that script was not in the repository.
-- Speed, the same script on the old file and the new one, five calls each: `voyage.reach_passage` no square 163 to 250 ms before,
-  139 to 157 ms after; one square 365 to 472 before, 307 to 345 after; four squares 391 to 539 before, 320 to 335 after (the runs were
-  minutes apart on a busy machine: read it as "not slower", not as "faster"). `public.sea_routes` to all harbours 392 to 588 before,
-  135 to 151 after (the course is no longer walked). `world.good_board` no square 1,117 to 1,377 before, 795 to 841 after; with squares
-  1,385 to 1,806 before, 1,159 to 1,334 after. `world.my_squares` 264 to 510 before, 106 to 214 after. `world.square_offer` 119 to 408
-  before, 117 to 209 after. `public.square_open_refusal` 80 to 273 before, 89 to 110 after. `public.sea_gate` 4 to 6 before, 2 to 3 after.
-  Not measured on production.
+- Speed, local in-browser database, five calls each, the old file then the new one then the old one again, one run at a time. The PC was busy with other work throughout, so only large differences mean anything; nothing was measured on production.
+  - **No square of her own (every company today):** `voyage.reach_passage` 262 to 388 ms old, 317 to 397 ms new (one first call 564); `world.good_board` 1,329 to 2,083 old, 1,515 to 1,846 new; `public.sea_gate` 5 to 8 both. No difference these runs can show.
+  - **Holding a square, slower:** `voyage.reach_passage` with one square 412 to 742 ms old, 509 to 838 new; with four 436 to 575 old, 589 to 669 new: about 100 to 200 ms more a call (it reads one kept row for each of about 4,000 legs). `world.good_board` with one square 1,705 to 2,065 old, 2,244 to 2,735 new; with four 1,864 to 2,465 old, 1,959 to 2,135 new.
+  - **Faster:** `public.sea_routes` to all harbours 555 to 1,317 old, 224 to 527 new (the course is no longer walked); `world.my_squares` 406 to 663 old, 176 to 347 new.
+  - **Same:** `world.square_offer` 139 to 567 old, 155 to 560 new; `public.square_open_refusal` 126 to 201 old, 152 to 428 new.
+  - `reach_passage` is on no beat by itself: the boards ask it on a press, the job tick asks it for a job's legs. A job tick of a company holding squares pays the extra once per passage read.
+  - An earlier run, minutes before on the same loaded PC, read the new file as faster everywhere; it is not relied on.
 - The table: 19 MB (15 MB of rows, 4.4 MB its key), written once by the migration; nothing writes it at rest.
 - The file applies with its receipt in 16 to 26 s (8 to 19 s before this pass); once, with the machine busy, 117 s. Its own budget is 240 s.
 
