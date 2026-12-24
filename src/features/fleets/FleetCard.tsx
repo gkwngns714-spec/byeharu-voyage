@@ -64,7 +64,7 @@ export function FleetCard({
           {line.where.kind === 'docked' && port?.nation && <Flag code={port.nation} name={nationNameOf(nationByCode, port.nation)} />} {line.text}
         </>
       }
-      battle={line.battle}
+      battle={line.battle} notes={line.notes}
       from={from}
       passage={berth === 'sea' ? { fraction: line.fraction } : null}
       onSend={send ? () => openSend({ fleetId: fleet.id }) : null}

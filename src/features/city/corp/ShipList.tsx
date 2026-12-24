@@ -33,7 +33,7 @@ export function ShipList({ captains }: { captains: readonly YourCaptain[] }) {
       <ul className="flex flex-col gap-3">
         {fleets.map((f) => (
           <li key={f.id}>
-            <CompanyFleet fleet={f} where={fleetLine(f, (c) => portNameOf(portByCode, c), nowMs).text} ashore={ashore} onShip={(ship) => setOpen({ fleet: f.id, ship })} />
+            <CompanyFleet fleet={f} where={fleetLine(f, (c) => portNameOf(portByCode, c), nowMs).full} ashore={ashore} onShip={(ship) => setOpen({ fleet: f.id, ship })} />
           </li>
         ))}
       </ul>

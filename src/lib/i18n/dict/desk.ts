@@ -122,7 +122,6 @@ export const deskDict = defineDict({
     legLine: '{from} → {to}',
     atSea: 'At sea',
     /** review 2026-12-06: the top bar names where she is; under way, where she is bound */
-    atSeaTo: 'At sea → {city}',
     // Trade's bill line at a city she does not lie in: its prices are to read, not to trade on
     pricesOnly: 'Prices only',
     // THE PLAN'S MINI ROUTE MAP (owner row 191, docs/COMMAND_REDESIGN.md §3)

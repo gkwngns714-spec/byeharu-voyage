@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, Chip, FigurePair, Note, Paper, Row, Tray, useBackLayer, type TrayDetent } from '../../../components/ui'
 import { useShellState } from '../../../app/shellState'
 import { fleetLine } from '../../../domain/fleet'
-import { FleetRow } from '../../../components/fleet'
+import { FleetNoteText, FleetRow } from '../../../components/fleet'
 import { useT } from '../../../lib/i18n'
 import type { FleetView, WeekPlan } from '../../../lib/rpc'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
@@ -81,6 +81,11 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
             {t('week.repeatOn')}
           </Chip>
         )}
+        {/* WHAT ELSE IS COUNTING FOR HER (a battle, the navy, her peace, her port time): the line's notes, at the right of her figures.
+            They stand in this row's own height, so the row is one height in every state and HQ keeps its length. */}
+        <span className="ml-auto flex min-w-0 flex-col items-end text-t-caption text-ink-muted" data-testid="hq-route-notes">
+          <FleetNoteText notes={line.notes} battle={line.battle} />
+        </span>
       </div>
     </li>
   )

@@ -4,7 +4,7 @@ import { formatDucats, formatInt, formatKnots, formatOfTotal } from '../../lib/f
 import type { ArmadaView, Armadas as ArmadasRead, FleetView, Refusal } from '../../lib/rpc'
 import { armadaTotals, cmdArmadaDisband, cmdArmadaForm, fleetsOf, useArmadas } from '../../live/armadas'
 import { portNameOf, useWorld } from '../../live/worldStore'
-import { fleetLine, whereabouts, whereLine } from '../../domain/fleet'
+import { fleetLine } from '../../domain/fleet'
 import { FleetLineText } from '../../components/fleet'
 import { useShellState } from '../../app/shellState'
 import { useT } from '../../lib/i18n'
@@ -67,11 +67,13 @@ export function Armadas() {
 /** Where an armada is, in the page's words: the port she lies in, at sea, or apart. */
 function useWhere(): (a: ArmadaView, members: readonly FleetView[]) => string {
   const t = useT()
+  const { nowMs } = useShellState()
   const portByCode = useWorld((s) => s.portByCode)
   return (a, members) => {
     if (a.state === 'APART') return t('fleets.armadaApart')
+    // she sails as one: her lead's line is hers, the one every screen prints for a fleet (domain/fleet `fleetLine`)
     const lead = members[0]
-    return lead ? whereLine(whereabouts(lead), (code) => portNameOf(portByCode, code)) : ''
+    return lead ? fleetLine(lead, (code) => portNameOf(portByCode, code), nowMs).full : ''
   }
 }
 
@@ -285,5 +287,5 @@ function MemberLine({ fleet }: { fleet: FleetView }) {
   const { nowMs } = useShellState()
   const portByCode = useWorld((s) => s.portByCode)
   const line = fleetLine(fleet, (code) => portNameOf(portByCode, code), nowMs)
-  return <FleetLineText line={line.text} battle={line.battle} fleetId={fleet.id} />
+  return <FleetLineText line={line.text} battle={line.battle} notes={line.notes} fleetId={fleet.id} />
 }

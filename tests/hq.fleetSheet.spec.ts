@@ -14,7 +14,7 @@ import { formatPriceFigure } from '../src/lib/format'
 // At 390 x 844 and 1280 x 800, English, in the corp world with the stored courses lit and every company ship founded LADEN: 20 Baltic
 // Amber bought at 500, 10 Black Coral that cost nothing, 10 Burma Rubies of unknown cost. A press on her fleet's row under the Land
 // party opens a sheet (idle: Assign; on a job: her own), and that sheet says:
-//   * where she is: "At Lisbon"; under way "At sea  Lisbon → <harbour>  arrives in <time>";
+//   * where she is, in the one fleet line's words (UX plan A2): "Lisbon"; under way "to <harbour> · <time>" and beside it "from Lisbon";
 //   * one bill a good aboard: its whole name and its units; Bought (each, total); Sell (the harbour, each, total); the profit;
 //   * goods that cost nothing say "Not bought", never a zero; goods of unknown cost say no Bought line and no profit;
 //   * under way every good is quoted at her destination, and her job is said on the sheet.
@@ -159,7 +159,8 @@ for (const size of SIZES)
     const lies = assign.getByTestId('corp-sheet-where')
     await expect(lies).toHaveAttribute('data-kind', 'docked')
     await expect(lies).toHaveAttribute('data-at', 'LIS')
-    await expect(lies).toHaveText(/^At\s*Lisbon$/)
+    await expect(lies).toHaveText(/^Lisbon$/)
+    await expect(lies.getByTestId('fleet-line')).toHaveText('Lisbon')
     await cargoLaw(assign, 'LIS', /^Lisbon$/, 'in port')
     expect(await sideways(page), 'Assign scrolls sideways').toBe(false)
     await page.screenshot({ path: `${OUT}/in-port-${size.width}.png` })
@@ -187,12 +188,13 @@ for (const size of SIZES)
     await expect(sails).toHaveAttribute('data-from', 'LIS')
     const to = (await sails.getAttribute('data-to'))!
     expect(to, 'no destination is said').toBeTruthy()
-    await expect(sails).toHaveText(/^At sea\s*Lisbon → \S.*arrives in \d+\s?\S+$/)
+    await expect(sails.getByTestId('fleet-line')).toHaveText(/^to \S.* · (\d+s|\d+m|\d+h( \d+m)?|\d+d( \d+h)?|due)$/)
+    await expect(sails.getByTestId('fleet-from')).toHaveText('from Lisbon')
     // her job is said on the sheet, and its harbours are the ones she sails between
     await expect(own.getByTestId('corp-sheet-action')).toHaveText(/\S+ · Lisbon → \S+/)
     // under way no run is quoted: the cargo's bills are the bills
     await expect(own.getByTestId('corp-sheet-bill')).toHaveCount(0)
-    const place = (await own.getByTestId('corp-sheet-place').innerText()).replace(/^Lisbon → /, '')
+    const place = (await sails.getByTestId('fleet-line').innerText()).replace(/^to /, '').replace(/ · [^·]*$/, '')
     const atSea = await cargoLaw(own, to, new RegExp(`^${place.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), 'under way')
     // every good aboard is a bill (the run's own good with them when it is another)
     expect(await own.getByTestId('corp-sheet-hold').count()).toBe(Number(await own.getByTestId('corp-sheet-cargo').getAttribute('data-goods')))

@@ -368,5 +368,5 @@ function SendNow({ fleet }: { fleet: FleetView }) {
   const { nowMs } = useShellState()
   const portByCode = useWorld((s) => s.portByCode)
   const now = fleetLine(fleet, (code) => portNameOf(portByCode, code), nowMs)
-  return <Row tone="muted" mark={<StopMark>{t('week.now')}</StopMark>} label={<FleetLineText line={<PlaceLine parts={now.parts} />} battle={now.battle} fleetId={fleet.id} />} data-testid="send-now" />
+  return <Row tone="muted" mark={<StopMark>{t('week.now')}</StopMark>} label={<FleetLineText line={<PlaceLine parts={now.parts} />} battle={now.battle} notes={now.notes} fleetId={fleet.id} />} data-testid="send-now" />
 }

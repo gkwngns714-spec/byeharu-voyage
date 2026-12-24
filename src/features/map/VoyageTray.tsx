@@ -300,7 +300,9 @@ export function VoyageTray({
                   </>
                 }
                 battle={line.battle}
+                notes={line.notes}
                 fleetId={fleet.fleet.id}
+                lines={2}
               />
             )
           }

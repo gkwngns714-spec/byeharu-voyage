@@ -174,7 +174,7 @@ function FindPage() {
                 id={f.key}
                 mark={<Mark icon="ship" />}
                 name={f.name}
-                line={fleetLine(f.fleet, (code) => portNameOf(portByCode, code), nowMs).text}
+                line={fleetLine(f.fleet, (code) => portNameOf(portByCode, code), nowMs).full}
                 lands={t('shell.tab_Fleets')}
                 onPress={() => toFleet(f.key)}
               />

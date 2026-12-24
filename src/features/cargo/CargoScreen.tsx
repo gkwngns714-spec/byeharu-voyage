@@ -188,8 +188,8 @@ function FleetBlock({ fleet, onOpen, on }: { fleet: CargoFleet; onOpen: (code: s
   const sea = fleet.voyage !== null || fleet.port === null
   return (
     <Card icon="ship" title={fleet.name} data-testid="cargo-fleet" data-fleet={fleet.id} data-sea={sea}>
-      <p className={`min-h-5 text-t-label ${sea ? 'text-accent' : 'text-ink-muted'}`} data-testid="cargo-where">
-        {line && <FleetLineText line={line.text} battle={line.battle} from={line.where.kind === 'sailing' ? fleet.voyage?.from?.name : null} fleetId={fleet.id} />}
+      <p className={`min-h-10 text-t-label ${sea ? 'text-accent' : 'text-ink-muted'}`} data-testid="cargo-where">
+        {line && <FleetLineText line={line.text} battle={line.battle} notes={line.notes} from={line.where.kind === 'sailing' ? fleet.voyage?.from?.name : null} fleetId={fleet.id} lines={2} />}
       </p>
       <Room used={Math.max(0, fleet.hold.cap - fleet.hold.free)} cap={fleet.hold.cap} word={t('cargo.cargo')} />
       <Lines goods={fleet.goods} onOpen={onOpen} on={on} />

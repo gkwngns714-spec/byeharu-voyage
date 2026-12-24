@@ -1,6 +1,6 @@
 import { Bar } from '../../../components/ui'
 import { fleetLine } from '../../../domain/fleet'
-import { FleetLineText } from '../../../components/fleet'
+import { FleetLineText, FleetNoteText } from '../../../components/fleet'
 import { routeOfFleet, routeStateWord } from '../../../domain/route'
 import { PortFlag } from '../../../live/PortFlag'
 import { portNameOf, useWorld } from '../../../live/worldStore'
@@ -56,15 +56,27 @@ export function TradeStatus({ fleet, compact = false, fill = false }: { fleet: F
   const said = fleetLine(fleet, nameOf, nowMs)
   const w = said.where
   const fraction = said.fraction
-  const words = <FleetLineText line={said.text} battle={said.battle} fleetId={fleet.id} />
+  // THE PHONE'S STRIP SAYS WHEN, THE BAR ABOVE IT SAYS WHERE (review of #1035: the whole line stood in this 40-px box and was 54 to
+  // 72 px with a long name). Trade's top bar prints where she is bound in the line's own words (CommandScreen `TradePlace`), so the
+  // strip beside her name prints the line's clock and its notes and no place a second time: two lines at most, whatever she is doing.
+  const phone = compact && !fill
+  const words = phone ? (
+    w.kind === 'sailing' ? (
+      <FleetLineText part="clock" line={said.arrive} battle={said.battle} notes={said.notes} fleetId={fleet.id} className="justify-end" />
+    ) : (
+      <FleetNoteText notes={said.notes} battle={said.battle} />
+    )
+  ) : (
+    <FleetLineText line={said.text} battle={said.battle} notes={said.notes} fleetId={fleet.id} />
+  )
   // `fill` (the desk's left pane, 2026-12-03): the compact lines across the whole pane, from its left edge, so a second line that comes or
   // goes changes no box
   const box = compact
     ? fill
       ? 'relative flex h-10 w-full min-w-0 flex-col items-start justify-center pb-1 text-left'
-      : 'relative ml-auto flex h-10 min-w-0 flex-col items-end justify-center pb-1 text-right'
+      : 'relative ml-auto flex h-10 w-max min-w-16 max-w-38 shrink-0 flex-col items-end justify-center pb-1 text-right'
     : 'mb-2 flex min-h-10 flex-col justify-center gap-1 rounded-md bg-surface-2 px-3 py-1'
-  const line = compact ? `flex flex-wrap items-baseline ${fill ? 'justify-start' : 'justify-end'} gap-x-1.5 text-t-caption text-ink` : 'flex flex-wrap items-baseline gap-x-2 text-t-label text-ink'
+  const line = compact ? `flex max-w-full flex-wrap items-baseline ${fill ? 'justify-start' : 'justify-end'} gap-x-1.5 text-t-caption text-ink` : 'flex flex-wrap items-baseline gap-x-2 text-t-label text-ink'
   const bar = compact ? 'absolute inset-x-0 bottom-0' : ''
   const route = book?.enabled ? routeOfFleet(book, fleet.id) : null
   const routeLine = (cls: string) =>
@@ -78,10 +90,11 @@ export function TradeStatus({ fleet, compact = false, fill = false }: { fleet: F
       <div className={box} data-testid="trade-status" data-state={w.kind}>
         <span className={line} data-testid="trade-status-line">
           <span className="font-semibold" data-testid="trade-status-place">
-            {w.kind === 'docked' && <PortFlag code={w.port} />} {words}
+            {!phone && w.kind === 'docked' && <PortFlag code={w.port} />} {words}
           </span>
         </span>
-        {routeLine(line)}
+        {/* the phone's two lines: a second note takes the route line's place while it stands */}
+        {!(phone && said.notes.length > 1) && routeLine(line)}
       </div>
     )
   }
@@ -92,10 +105,10 @@ export function TradeStatus({ fleet, compact = false, fill = false }: { fleet: F
     <div className={box} data-testid="trade-status" data-state="sailing" data-to={to ?? ''} data-next={stop ?? ''}>
       <span className={line} data-testid="trade-status-line">
         <span className="font-semibold" data-testid="trade-status-place">
-          {w.to && <PortFlag code={w.to} />} {words}
+          {!phone && w.to && <PortFlag code={w.to} />} {words}
         </span>
-        {/* Trade's own cell: the city her trip ends at, past the stop she is sailing to */}
-        {stop && to && (
+        {/* Trade's own cell: the city her trip ends at, past the stop she is sailing to (on a phone the bar above says it) */}
+        {!phone && stop && to && (
           <span className="text-ink-muted" data-testid="trade-status-next">
             {t('desk.thenTo', { city: nameOf(to) })}
           </span>

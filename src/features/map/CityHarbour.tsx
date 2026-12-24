@@ -192,7 +192,7 @@ function OwnRow({
         </span>
       }
       line={<PlaceLine parts={line.parts} />}
-      battle={line.battle}
+      battle={line.battle} notes={line.notes}
       chevron
       hairline={hairline}
       onPress={() => onOpen(f.fleet.id)}

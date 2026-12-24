@@ -114,7 +114,7 @@ const WORDS = {
     // the one fleet line (UX plan A2, tests/fleet.oneLine.spec.ts): where she is bound and the one time-to-arrive text
     arrives: /^to .+ · (\d+(s|m|h|h \d+m|d|d \d+h)|due)$/,
     // Trade's own cell beside it: the city her trip ends at, past the stop she is sailing to
-    nextStop: /^then .+$/,
+    nextStop: /^to .+ · (\d+(s|m|h|h \d+m|d|d \d+h)|due) then .+$/,
     profit: 'Profit',
     loss: 'Loss',
   },
@@ -127,8 +127,8 @@ const WORDS = {
     days: /^\d[\d.,]*일 · \d+\S*$/,
     bought: /^.+ \d[\d,]*개 구매 · 비용 \d[\d,.]*/,
     sailed: /^.+(으)?로 출항 · (이익|손실|합계|비용) [+−]?\d[\d,.]*/,
-    arrives: / · \S+$/,
-    nextStop: /^then .+$/,
+    arrives: /^.+ · \d+\S*$/,
+    nextStop: /^.+ · \d+\S* then .+$/,
     profit: '이익',
     loss: '손실',
   },
@@ -310,6 +310,14 @@ for (const locale of LOCALES) {
             expect(oneLine(await status.getByTestId('fleet-line').innerText()), `${where}: the line gives no arrival clock`).toMatch(W.arrives)
             expect((await boxOf(page, 'trade-status')).height, `${where}: the line under way is taller than its place`).toBeLessThanOrEqual(84)
           }
+          if (phone) {
+            // ON A PHONE the bar above says where ("to <city>") and the strip beside her name says when: the line's clock, in a box
+            // of one height (40 px) whatever she is doing
+            await expect(status).toHaveAttribute('data-state', 'sailing', { timeout: 30_000 })
+            expect(oneLine(await status.getByTestId('fleet-clock').innerText()), `${where}: the strip gives no arrival clock`).toMatch(/^(\d+(s|m|h|h \d+m|d|d \d+h)|due)$/)
+            await expect(status.getByTestId('fleet-line'), `${where}: the strip says where a second time`).toHaveCount(0)
+            expect((await boxOf(page, 'trade-status')).height, `${where}: the strip is not its one height`).toBe(40)
+          }
           await expect(board).toHaveAttribute('data-city', to, { timeout: 30_000 })
           await expect(place).toHaveAttribute('data-port', to)
           const chips = await chipsOf(page)
@@ -375,10 +383,28 @@ for (const locale of LOCALES) {
         await act.click()
         await expect(page.getByTestId('trade-toast')).toContainText(W.sailed, { timeout: 60_000 })
         await expect(face.getByTestId('trade-board')).toHaveAttribute('data-city', to, { timeout: 60_000 })
-        // the top bar names where she is: under way, "At sea → <to>" (review 2026-12-06, phone #6), never the city in hand alone
+        // the top bar names where she is (review 2026-12-06, phone #6), never the city in hand alone
         await expect(page.getByTestId('trade-place')).toHaveAttribute('data-state', 'sailing', { timeout: 60_000 })
         await expect(page.getByTestId('trade-place')).toHaveAttribute('data-port', to)
-        if (locale === 'en-US') await expect(page.getByTestId('trade-place')).toContainText(/^At sea → \S/)
+        if (locale === 'en-US')
+          // THE TOP BAR SAYS WHERE SHE IS IN THE ONE FLEET LINE'S WORDS (UX plan A2), without a clock: "to <the harbour her leg ends at>". The
+          // board shows the city her trip ends at (`data-port`): when that is past a stop on the way, the bar adds "then <that city>".
+          {
+            const bar = page.getByTestId('trade-place')
+            const city = oneLine(await page.locator(`[data-testid="city-chip"][data-port="${to}"]`).first().getByTestId('city-chip-name').innerText())
+            const next = (await bar.getAttribute('data-next')) ?? ''
+            const said = oneLine(await bar.getByTestId('trade-place-line').innerText())
+            if (next === '') {
+              expect(said, 'the bar does not say where she is bound').toBe(`to ${city}`)
+              await expect(bar.getByTestId('trade-place-then')).toHaveCount(0)
+            } else {
+              expect(next, 'the stop on the way is the city the board shows').not.toBe(to)
+              expect(said, 'the bar does not name the stop she is sailing to').toMatch(/^to \S/)
+              expect(said, 'the bar names the last city as where she is bound now').not.toBe(`to ${city}`)
+              expect(oneLine(await bar.getByTestId('trade-place-then').innerText()), 'the bar does not name the city the board shows').toBe(`then ${city}`)
+            }
+            expect(oneLine(await bar.innerText()), 'a countdown stands in the top bar').not.toMatch(/\d+(s|m|h|d)\b/)
+          }
         const chips = await chipsOf(page)
         expect(chips.order[0], `${where}: the chips do not start at her destination`).toBe(to)
         const orders = Number((await face.getByTestId('command-queue').innerText()).replace(/\D+/g, ' ').trim().split(' ')[0])
@@ -390,8 +416,12 @@ for (const locale of LOCALES) {
           if (orders > 1) {
             expect(next, `${where}: a trip of ${orders} orders has no next stop on the line`).not.toBe('')
             expect(next, `${where}: the next stop is the destination`).not.toBe(to)
-            expect(oneLine(await status.getByTestId('trade-status-next').innerText()), `${where}: the line does not name the city her trip ends at`).toMatch(W.nextStop)
-            expect(oneLine(await status.getByTestId('fleet-line').innerText()), `${where}: the line gives no clock to the stop she is sailing to`).toMatch(W.arrives)
+            // THE NEXT STOP AND ITS CLOCK, then the city her trip ends at: "to <stop> · 4m" "then <last city>". The clock stands beside the
+            // stop it belongs to (the one fleet line), and the two cells are read as the one sentence they make.
+            const toStop = oneLine(await status.getByTestId('fleet-line').innerText())
+            const thenCity = oneLine(await status.getByTestId('trade-status-next').innerText())
+            expect(toStop, `${where}: the line gives no clock to the stop she is sailing to`).toMatch(W.arrives)
+            expect(`${toStop} ${thenCity}`, `${where}: the line does not name the next stop with its clock, then the city her trip ends at`).toMatch(W.nextStop)
             expect(chips.order, `${where}: the stop on the way has taken the board's chips`).not.toContain(next)
           }
         }

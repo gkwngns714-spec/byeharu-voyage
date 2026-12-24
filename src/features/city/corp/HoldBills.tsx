@@ -1,7 +1,7 @@
 import { Hint, Skeleton } from '../../../components/ui'
-import { boundForLabel, fleetCargo, paidPerTun, whereabouts, whereLine } from '../../../domain/fleet'
+import { FleetLineText } from '../../../components/fleet'
+import { fleetCargo, fleetLine, paidPerTun } from '../../../domain/fleet'
 import { useShellState } from '../../../app/shellState'
-import { formatRealShort } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import type { FleetView } from '../../../lib/rpc'
 import { useFleetHold } from '../../../live/useFleetHold'
@@ -12,7 +12,7 @@ import { billOfAboard, billOfHold } from './billOf'
 // WHERE SHE IS, AND WHAT SHE CARRIES (owner row 404, 2026-12-07: "when i press gaviota, my fleet in hq below party, i want to see what
 // i have in ship (quantity), how much it bought, and how much it will sell. where it is and where it is heading.")
 //
-//     At sea   Lisbon → Seville   arrives in 12m
+//     to Seville · 12m   from Lisbon
 //     Cargo
 //     Raw Silk  80 units          Each    Total
 //     Bought                       493   39,440
@@ -20,37 +20,31 @@ import { billOfAboard, billOfHold } from './billOf'
 //     Tax                                 1,200
 //     Profit                             +7,520
 //
-// WHERE: her fleet as world.fleets serves it (the one rule, domain/fleet `whereabouts`), the harbour she left as world.workers serves it,
-// and the bar's own arrival instant. CARGO: one bill a good aboard (RunBill, the block every run on HQ is said in). The units are her
+// WHERE: the one line every screen prints for her (UX plan 2026-12-15, item A2: domain/fleet `fleetLine`), and beside it the harbour
+// she left as world.workers serves it. CARGO: one bill a good aboard (RunBill, the block every run on HQ is said in). The units are her
 // ships' own; what she paid, the harbour of the sale, the sale, the tax and the profit are world.fleet_hold's (0560: world.quote at that
 // harbour's price now, asked once when the sheet opens). Nothing is worked out here. A figure not served is left out: goods of unknown
 // cost say no Bought line and no profit; goods that were not bought say so; a harbour that does not trade a good says no Sell line.
 // A server before 0560 refuses the read: the bills then say the good, its units and what she paid a unit, as before.
 
-/** Where she lies, or where she sails from and to and when she arrives. `from`: the harbour she left (a CODE), `etaMs`: her arrival. */
-export function FleetWhere({ fleet, from, etaMs }: { fleet: FleetView; from: string | null; etaMs: number | null }) {
-  const t = useT()
+/** Where she lies, or where she is bound and when she arrives: the one fleet line. `from`: the harbour she left (a CODE). */
+export function FleetWhere({ fleet, from }: { fleet: FleetView; from: string | null }) {
   const { nowMs } = useShellState()
   const portByCode = useWorld((s) => s.portByCode)
   const name = (code: string) => portNameOf(portByCode, code)
-  const w = whereabouts(fleet)
+  const line = fleetLine(fleet, name, nowMs)
+  const w = line.where
   const sailing = w.kind === 'sailing'
-  const eta = sailing ? (etaMs ?? w.etaMs) : null
-  const place = sailing ? `${from ? name(from) : ''} → ${boundForLabel(w, name)}`.trim() : whereLine(w, name)
   return (
     <div
-      className="flex flex-wrap items-baseline gap-x-2 border-b border-hairline py-2 text-t-body"
+      className="flex flex-wrap items-baseline gap-x-2 border-b border-hairline py-2 text-t-body text-ink"
       data-testid="corp-sheet-where"
       data-kind={w.kind}
       data-at={w.kind === 'docked' ? w.port : undefined}
       data-from={sailing ? (from ?? undefined) : undefined}
       data-to={sailing ? (w.to ?? undefined) : undefined}
     >
-      <span className="whitespace-nowrap text-ink-muted">{t(sailing ? 'corp.atSea' : 'corp.at')}</span>
-      <span className="min-w-0 break-words text-ink" data-testid="corp-sheet-place">{place}</span>
-      {eta !== null && eta > nowMs && (
-        <span className="whitespace-nowrap tabular-nums text-ink-muted" data-testid="corp-sheet-arrives">{t('corp.arrivesIn', { t: formatRealShort(eta - nowMs) })}</span>
-      )}
+      <FleetLineText line={line.text} battle={line.battle} notes={line.notes} from={sailing && from ? name(from) : null} fleetId={fleet.id} />
     </div>
   )
 }

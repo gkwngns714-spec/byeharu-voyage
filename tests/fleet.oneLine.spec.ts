@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { reachable, ready, WORLD_BOOT_MS } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { SECOND_FLEET_SQL } from './twoFleets.fixture'
-import { sail } from './sendTray.fixture'
+import { sendFarthest } from './sendFromMap.fixture'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // ONE FLEET LINE (UX plan 2026-12-15, item A2: docs/design/ux-review-2026-12-15/PLAN.md section 8, STRUCTURE.md 3.3)
@@ -13,10 +13,12 @@ import { sail } from './sendTray.fixture'
 //
 // A company of two fleets at Lisbon (tests/twoFleets.fixture.ts), at 390 x 844 and 1440 x 900:
 //   L1  IN PORT: HQ, Fleets, Cargo, the Map's corner and her Map tray print one line for each fleet, and it is the same line.
-//   L2  AT SEA: one fleet is sent from the Map. The same five places (and Trade's line, when she is the fleet in hand) print the same
-//       place ("to <city>") and a countdown in the one time-to-arrive text. The other fleet still reads her city everywhere.
+//   L2  AT SEA: one fleet is sent from the Map. The same five places and Trade (she is the fleet in hand there) print the same place
+//       ("to <city>") and a countdown in the one time-to-arrive text. The other fleet still reads her city everywhere. A screen is
+//       read only once it is the one on the glass, inside its own block for her; a screen that says nothing of her fails.
 //   L3  The city she left stands beside the line, never in it: Fleets and Cargo name the same one.
 //   L4  Nothing scrolls sideways on any of the screens read.
+//   L5  Trade's top bar says the same place in the same words, without a countdown; in port it is her city's name.
 // Before this slice the same fleet at sea read "to Cadiz · 3m" on HQ and the Map, "Lisbon [bar] Cadiz 3m" on Fleets and
 // "At sea · Lisbon → Cadiz · 3m" on Cargo (seen red on that code: docs/dev-log/2026-12-24-a2-one-fleet-line.md).
 
@@ -29,9 +31,17 @@ const SCREENS = ['/city', '/fleets', '/cargo', '/map'] as const
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-/** Every line drawn for this fleet on the glass now. */
-async function linesOf(page: Page, fleet: string): Promise<string[]> {
-  const all = page.locator(`[data-testid="fleet-line"][data-fleet-id="${fleet}"]`)
+/** THE SCREEN'S OWN BLOCK FOR THIS FLEET. A line is read inside it, so a row of the screen just left is never read for this one. */
+const BLOCK: Record<string, (fleet: string) => string> = {
+  '/city': (f) => `[data-testid="hq-route-row"][data-fleet="${f}"]`,
+  '/fleets': (f) => `[data-testid="fleet-card"][data-fleet-id="${f}"]`,
+  '/cargo': (f) => `[data-testid="cargo-fleet"][data-fleet="${f}"]`,
+  '/command': () => '[data-testid="trade-status"]',
+}
+
+/** Every line drawn for this fleet in this screen's own block now. */
+async function linesOf(page: Page, to: string, fleet: string): Promise<string[]> {
+  const all = page.locator(`${BLOCK[to](fleet)} [data-testid="fleet-line"][data-fleet-id="${fleet}"]`)
   const out: string[] = []
   for (const el of await all.all()) if (await el.isVisible()) out.push(oneLine(await el.innerText()))
   return out
@@ -48,7 +58,9 @@ async function read(page: Page, to: (typeof SCREENS)[number], fleet: string, sho
   if (to !== '/map') {
     // the read that draws her block may still be on its way: the first line that stands is the screen's
     let lines: string[] = []
-    await expect.poll(async () => (lines = await linesOf(page, fleet)).length, { message: `${to} prints no line for the fleet`, timeout: 60_000 }).toBeGreaterThan(0)
+    await expect(page, `the press did not open ${to}`).toHaveURL(new RegExp(`${to}/?([?#].*)?$`), { timeout: 30_000 })
+    await expect(page.locator(BLOCK[to](fleet)).first(), `${to} draws no block for the fleet`).toBeVisible({ timeout: 60_000 })
+    await expect.poll(async () => (lines = await linesOf(page, to, fleet)).length, { message: `${to} prints no line for the fleet`, timeout: 60_000 }).toBeGreaterThan(0)
     said[to] = lines
   } else {
     await page.waitForSelector('[data-testid="map-chart"]', { timeout: 60_000 })
@@ -98,53 +110,15 @@ for (const glass of [
         for (const { where, line } of all) expect(line, `${where} reads differently from HQ`).toBe(said['/city'][0])
         expect(said['/city'][0]).toBe('Lisbon')
       }
+      // L5: in port Trade's top bar is her city's name
+      await page.getByTestId('nav-cell-/command').first().click()
+      await expect(page.getByTestId('trade-place')).toHaveAttribute('data-state', 'docked', { timeout: 60_000 })
+      expect(oneLine(await page.getByTestId('trade-place').innerText())).toBe('Lisbon')
     })
 
     let sailing = ''
     await test.step('send one fleet to sea from the Map', async () => {
-      await page.getByTestId('nav-cell-/map').first().click()
-      await page.waitForSelector('[data-testid="map-chart"]', { timeout: 60_000 })
-      // close her tray, so a tap on the chart is a tap on a city
-      const tray = page.getByTestId('map-detail-tray')
-      if (await tray.count()) await tray.getByTestId('tray-close').click()
-      await expect(tray).toHaveCount(0)
-      await page.waitForTimeout(1500)
-      // the harbour FARTHEST from the chart's centre that stands clear of the chrome: the longest passage the glass offers
-      const at = await page.evaluate(() => {
-        const chart = document.querySelector('[data-testid="map-chart"]')?.getBoundingClientRect()
-        if (!chart) return null
-        const cx = chart.left + chart.width / 2
-        const cy = chart.top + chart.height / 2
-        const found: { x: number; y: number; d: number }[] = []
-        for (const e of document.querySelectorAll('[data-testid="map-ports"] [data-port-code]')) {
-          const r = e.getBoundingClientRect()
-          const x = r.x + r.width / 2
-          const y = r.y + r.height / 2
-          if (r.width <= 0 || x < chart.left + 40 || x > chart.right - 40 || y < chart.top + 90 || y > chart.bottom - 70) continue
-          if (!document.elementFromPoint(x, y)?.closest('[data-testid="map-view"]')) continue
-          found.push({ x, y, d: Math.hypot(x - cx, y - cy) })
-        }
-        return found.sort((a, b) => b.d - a.d)
-      })
-      expect(at && at.length > 0, 'no harbour on the chart to sail to').toBe(true)
-      let sent = false
-      for (const p of at!) {
-        await page.mouse.click(p.x, p.y)
-        const press = page.getByTestId('map-send-fleet')
-        if (!(await press.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) continue
-        await press.click()
-        const ok = await page
-          .locator('[data-testid="send-sheet"] [data-testid="map-send-ratio-send"]:enabled')
-          .waitFor({ state: 'visible', timeout: 60_000 })
-          .then(() => true, () => false)
-        if (ok) {
-          await sail(page)
-          sent = true
-          break
-        }
-        await page.goBack()
-      }
-      expect(sent, 'no city on the glass could be sailed to').toBe(true)
+      await sendFarthest(page)
       await page.getByTestId('nav-cell-/fleets').first().click()
       const atSea = page.locator('[data-testid="fleet-card"][data-berth="sea"]')
       await expect(atSea, 'no fleet is at sea').toHaveCount(1, { timeout: 60_000 })
@@ -154,15 +128,28 @@ for (const glass of [
 
     await test.step('L2, L3: at sea, every screen prints the same place and the one clock', async () => {
       const said = await readAll(page, sailing, `${w}-sea`)
-      // Trade prints the line of the fleet in hand (on a wide glass, and beside her name on a phone)
+      // TRADE shows the fleet that was sent (she is the fleet in hand): its absence fails. On a wide glass the pane prints the line; on
+      // a phone the top bar says where and the strip beside her name says when, the one line in two places and no place said twice.
       await page.getByTestId('nav-cell-/command').first().click()
-      await page.waitForTimeout(1500)
-      const trade = await linesOf(page, sailing)
-      if (trade.length > 0) said['/command'] = trade
+      const status = page.getByTestId('trade-status')
+      await expect(status, 'Trade does not show the fleet that was sent').toHaveAttribute('data-state', 'sailing', { timeout: 60_000 })
+      const bar = page.getByTestId('trade-place')
+      await expect(bar, `Trade's top bar says nothing of the fleet that was sent`).toHaveAttribute('data-state', 'sailing')
+      // L5: Trade's top bar says the same place and no countdown (the shell has one clock)
+      const barSaid = oneLine(await bar.getByTestId('trade-place-line').innerText())
+      const clock = status.locator(`[data-testid="fleet-clock"][data-fleet-id="${sailing}"]`)
+      if (await clock.count()) {
+        expect(await linesOf(page, '/command', sailing), 'the phone strip says where a second time').toEqual([])
+        said['/command'] = [`${barSaid} · ${oneLine(await clock.innerText())}`]
+      } else {
+        let lines: string[] = []
+        await expect.poll(async () => (lines = await linesOf(page, '/command', sailing)).length, { message: 'Trade prints neither the line nor its clock for her', timeout: 30_000 }).toBe(1)
+        said['/command'] = lines
+      }
       await page.screenshot({ path: `${SHOTS}/${w}-sea-command.png` })
       console.log(`@${w} at sea: ${JSON.stringify(said)}`)
       const all = Object.entries(said).flatMap(([where, lines]) => lines.map((line) => ({ where, line })))
-      expect(all.length, 'a screen prints no line').toBeGreaterThanOrEqual(5)
+      expect(Object.keys(said).sort(), 'a screen prints no line').toEqual(['/cargo', '/city', '/command', '/fleets', '/map corner', '/map tray'])
       const place = said['/city'][0].split(' · ')[0]
       expect(place, 'HQ does not say where she is bound').toMatch(/^to \S/)
       for (const { where, line } of all) {
@@ -171,19 +158,24 @@ for (const glass of [
         expect(clock ?? '', `${where} prints no countdown in the one time text ("${line}")`).toMatch(CLOCK)
         expect(more, `${where} prints more than where and when ("${line}")`).toEqual([])
       }
+      console.log(`@${w} at sea, Trade's top bar: ${JSON.stringify(oneLine(await bar.innerText()))}`)
+      expect(barSaid, `Trade's top bar names another place than HQ`).toBe(place)
+      expect(oneLine(await bar.innerText()), 'a countdown stands in the top bar').not.toMatch(/\d+(s|m|h|d)\b/)
       // the other fleet still lies in her city, in the same words
       const other = fleets.find((f) => f !== sailing)!
       await page.getByTestId('nav-cell-/cargo').first().click()
-      await expect.poll(() => linesOf(page, other), { timeout: 60_000 }).toEqual(['Lisbon'])
-      // L3: the city she left, beside the line, where the read serves it (the same one on Cargo and Fleets)
-      const fromCargo = page.locator(`[data-testid="cargo-fleet"][data-fleet="${sailing}"] [data-testid="fleet-from"]`)
-      if (await fromCargo.count()) {
-        const left = oneLine(await fromCargo.innerText())
-        expect(left).toBe('from Lisbon')
-        await page.getByTestId('nav-cell-/fleets').first().click()
-        const fromFleets = page.locator(`[data-testid="fleet-card"][data-fleet-id="${sailing}"] [data-testid="fleet-from"]`)
-        if (await fromFleets.count()) expect(oneLine(await fromFleets.innerText())).toBe(left)
-      }
+      await expect(page).toHaveURL(/\/cargo\/?([?#].*)?$/)
+      await expect.poll(() => linesOf(page, '/cargo', other), { timeout: 60_000 }).toEqual(['Lisbon'])
+      // L3: the city she left stands beside the line on Cargo and on Fleets, the same one. Its absence on either fails.
+      const fromCargo = page.locator(`${BLOCK['/cargo'](sailing)} [data-testid="fleet-from"]`)
+      await expect(fromCargo, 'Cargo does not say the city she left').toHaveCount(1, { timeout: 60_000 })
+      const left = oneLine(await fromCargo.innerText())
+      expect(left).toBe('from Lisbon')
+      await page.getByTestId('nav-cell-/fleets').first().click()
+      await expect(page).toHaveURL(/\/fleets\/?([?#].*)?$/)
+      const fromFleets = page.locator(`${BLOCK['/fleets'](sailing)} [data-testid="fleet-from"]`)
+      await expect(fromFleets, 'Fleets does not say the city she left').toHaveCount(1, { timeout: 60_000 })
+      expect(oneLine(await fromFleets.innerText())).toBe(left)
     })
   })
 }

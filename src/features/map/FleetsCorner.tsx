@@ -69,7 +69,7 @@ export function FleetsCorner({
               mark={<FleetHull fleet={f} />}
               name={f.fleet.name}
               line={line.text}
-              battle={line.battle}
+              battle={line.battle} notes={line.notes}
               hairline={i < fleets.length - 1}
               onPress={() => onSelect(f.fleet.id)}
               // SELECTED IS A SHAPE, NOT ONLY A SHADE: a brass wash and a brass bar at her left edge, as the chart rings her.

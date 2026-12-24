@@ -33,7 +33,7 @@
 //   docked     `Lisbon`
 //   anchored   `anchored · 33.0°N 15.0°W`
 //   sailing    `to Cádiz` / `to 33.0°N 15.0°W` / `to open sea`, and ` · 4m` when a clock is given
-//   unplaced   the served status, lower-case (`adrift`)
+//   unplaced   the served status in plain words (`adrift`, `cannot sail`)
 //
 // Pure: no React, no store, no clock (an instant is passed in).
 
@@ -138,6 +138,13 @@ export function boundForLabel(
   return pieceText(boundForPiece(w, portName))
 }
 
+/** A fleet with no place, in plain words: the served status is a code (`UNABLE_TO_SAIL`), never printed raw. */
+function statusWords(status: string): string {
+  if (status === 'ADRIFT') return t('domain.adrift')
+  if (status === 'UNABLE_TO_SAIL') return t('domain.cannotSail')
+  return status.toLowerCase().replace(/_/g, ' ')
+}
+
 /** THE ONE SENTENCE ABOUT WHERE SHE IS, in pieces (see `WherePiece`). */
 export function whereParts(w: Whereabouts, portName: (code: string) => string, nowMs?: number): WherePiece[] {
   switch (w.kind) {
@@ -153,7 +160,7 @@ export function whereParts(w: Whereabouts, portName: (code: string) => string, n
       return [...to, ` · ${formatArrival(w.etaMs, nowMs)}`]
     }
     case 'unplaced':
-      return [w.status.toLowerCase()]
+      return [statusWords(w.status)]
   }
 }
 

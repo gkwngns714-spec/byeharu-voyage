@@ -120,7 +120,7 @@ export function Queue({
       {fleet.voyage && line.where.kind === 'sailing' && (
         <Row
           mark={<Icon name="ship" size={18} className="text-info" />}
-          label={<FleetLineText line={line.text} battle={line.battle} fleetId={fleet.id} />}
+          label={<FleetLineText line={line.text} battle={line.battle} notes={line.notes} fleetId={fleet.id} />}
           tone={picked === 'voyage' ? 'accent' : 'default'}
           onClick={onPick ? () => onPick(picked === 'voyage' ? null : { kind: 'voyage' }) : undefined}
           aria-pressed={onPick ? picked === 'voyage' : undefined}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { BarPlace, Note, Sheet } from '../../components/ui'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
+import { fleetPlace } from '../../domain/fleet'
 import { useCommandDraft } from '../../domain/order'
 import { portNameOf, useWorld } from '../../live/worldStore'
 import { Trade } from './buysell/Trade'
@@ -59,24 +60,30 @@ export function CommandScreen() {
   )
 }
 
-/** The top bar's place: WHERE SHE LIES, with its flag (b-port.md: "where you are"); at sea, "At sea → Porto".
- *  Review 2026-12-06 (phone #6): it named the city in hand, so a price chip pressed ("Sale") or her destination right after Buy & sell
- *  ("Agadir", 13 minutes away) read as where the ship was. A chip only picks whose prices the board shows; the board's own line says so
- *  ("Sale · Not docked", TradeStatus). `data-port`: the port she lies at, else the one she is bound for; `data-state` which. */
+/** The top bar's place: WHERE SHE IS, in the one fleet line's words (UX plan 2026-12-15, item A2: domain/fleet `fleetPlace`, the line
+ *  every screen prints for her, without its countdown: the shell has one clock, the week's). In port: the city and its flag. Under
+ *  way: "to Porto", the harbour her leg ends at. THE BOARD UNDER IT SHOWS THE CITY HER TRIP ENDS AT (`dest`, tradeCity.ts): when that is
+ *  past the stop she is sailing to, the bar says so beside it, "then Agadir", as Trade's line does (TradeStatus.tsx).
+ *  Review 2026-12-06 (phone #6): the bar names where the SHIP is, never the city in hand alone (a price chip only picks whose prices
+ *  the board shows). `data-port`: the port she lies at, else the city her trip ends at; `data-state` which; `data-next`: the stop. */
 function TradePlace({ fleet, title }: { fleet: FleetView; title: string }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const { docked, dest } = useTradeCity(fleet)
+  const name = (code: string) => portNameOf(portByCode, code)
+  const leg = fleet.voyage?.to ?? null
+  const stop = dest !== null && leg !== null && leg !== dest ? leg : null
   return (
     <BarPlace>
       {docked ? (
         <span className="inline-flex items-center gap-2" data-testid="trade-place" data-port={docked} data-state="docked">
           <PortFlag code={docked} size="title" />
-          {portNameOf(portByCode, docked)}
+          {fleetPlace(fleet, name)}
         </span>
       ) : dest ? (
-        <span className="inline-flex items-center gap-2" data-testid="trade-place" data-port={dest} data-state="sailing">
-          {t('desk.atSeaTo', { city: portNameOf(portByCode, dest) })}
+        <span className="inline-flex flex-wrap items-baseline gap-x-2" data-testid="trade-place" data-port={dest} data-state="sailing" data-next={stop ?? ''}>
+          <span data-testid="trade-place-line">{fleetPlace(fleet, name)}</span>
+          {stop && <span data-testid="trade-place-then">{t('desk.thenTo', { city: name(dest) })}</span>}
         </span>
       ) : (
         title

@@ -80,7 +80,7 @@ export {
 } from './where'
 
 // WHAT ONE OF YOUR FLEETS IS DOING — the one line every screen prints (where she is and the countdown beside it).
-export { LINE_JOIN, fleetLine, type FleetLine } from './fleetLine'
+export { LINE_JOIN, fleetLine, fleetPlace, type FleetLine } from './fleetLine'
 
 // WHAT EACH SHIP FIGURE DECIDES — the one sentence per stat that COMPENDIUM, FLEETS and PORT all
 // compose. It lives in this section because what a stat decides is a fact about the fleet rules,

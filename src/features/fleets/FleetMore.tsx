@@ -51,7 +51,7 @@ export function FleetMore({ fleet, onClose }: { fleet: FleetView; onClose: () =>
         {/* THE VOYAGE, only while there is one: where it is heading, how far along, and when. The
             ETA is the server's and the position its closed form — nothing here interpolates. */}
         {fleet.voyage && fraction !== null && (
-          <Row label={<FleetLineText line={line.text} battle={line.battle} fleetId={fleet.id} />} hairline={false} data-testid="fleet-passage">
+          <Row label={<FleetLineText line={line.text} battle={line.battle} notes={line.notes} fleetId={fleet.id} />} hairline={false} data-testid="fleet-passage">
             <Bar
               pct={fraction * 100}
               tone="info"

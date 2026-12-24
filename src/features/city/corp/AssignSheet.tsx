@@ -93,7 +93,7 @@ export function AssignSheet({ ask, onClose }: { ask: AssignAsk; onClose: () => v
     <DetailPage title={t('corp.assign')} word={title} onClose={onClose} data-testid="hq-sheet-assign">
       {fleet !== null && laden && (
         <div className="mb-4">
-          <FleetWhere fleet={fleet} from={hers?.from ?? null} etaMs={hers?.bar?.toMs ?? null} />
+          <FleetWhere fleet={fleet} from={hers?.from ?? null} />
           <HoldBills fleet={fleet} />
         </div>
       )}
@@ -705,9 +705,9 @@ export function WorkerSheet({ worker, onClose }: { worker: string; onClose: () =
           <Row label={<span data-testid="corp-sheet-action">{actionWord(row.action, t, names)}</span>} hairline={false}>
             <Bar pct={fill} tone={row.state === 'stopped' ? 'danger' : 'accent'} label={t('corp.trip')} className="mt-1" figure={row.bar ? <span className="text-t-caption tabular-nums text-ink-muted">{formatArrival(row.bar.toMs, nowMs)}</span> : undefined} />
           </Row>
-          {/* WHERE SHE IS AND WHAT SHE CARRIES (owner row 404): the harbour she lies in, or the two she sails between and when she arrives;
+          {/* WHERE SHE IS AND WHAT SHE CARRIES (owner row 404): the one fleet line (where she lies, or where she is bound and when she arrives) and the harbour she left;
               then one bill a good aboard: its units, what she paid, and what it sells for where it is bound (HoldBills.tsx) */}
-          {fleetOf && <FleetWhere fleet={fleetOf} from={row.from} etaMs={row.bar?.toMs ?? null} />}
+          {fleetOf && <FleetWhere fleet={fleetOf} from={row.from} />}
           {fleetOf && <HoldBills fleet={fleetOf} />}
           {row.captain && <Row mark={<Icon name="captain" size={20} className="text-accent" />} label={row.captain.name} value={<span className="text-t-caption text-ink-muted">{row.captain.grade}</span>} />}
           {(rate.coin !== null || rate.goods !== null || rate.xp !== null) && (

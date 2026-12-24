@@ -127,7 +127,7 @@ function NoCity({ fleets, inHand }: { fleets: readonly FleetView[]; inHand: Flee
                   fleetId={f.id}
                   name={f.name}
                   line={line.text}
-                  battle={line.battle}
+                  battle={line.battle} notes={line.notes}
                   chevron
                   tone={f.id === inHand?.id ? 'accent' : 'default'}
                   onPress={() => selectFleet(f.id)}
