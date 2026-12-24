@@ -18,9 +18,13 @@ account, Sign in and Report a problem: no picture, nothing that says what the ga
 - **A pasted link looks right** (`index.html`): title "Byeharu Voyage: a trading game", a description, Open Graph and Twitter tags,
   and a 1200x630 picture (`public/front/share.jpg`). A route's tab title still ends with the name alone ("Trade · Byeharu Voyage"):
   the name is one constant now (`src/app/gameName.ts`).
-- **The pictures** (`public/front/`, made by `scripts/front-shots.mjs`): real screens of a LOCAL build's own world (one ship,
-  "Gaivota", at Lisbon; no account, no other player's company, no email). Six WebP cuts, 45 to 69 KB each (a wide and a phone cut per
-  screen; the browser fetches one per screen), and the share JPEG. The script refuses a cloud build.
+- **The pictures** (`public/front/`, taken by `tests/frontShots.take.ts`, run with `playwright.front-shots.config.ts`): real screens
+  of a LOCAL build's own world (one ship, "Gaivota"; no account, no other player's company, no email). The world is played first with
+  the specs' own helpers: from each harbour one unit of the cheaper goods is bought to read what the harbours on her chips pay, the
+  cargo that pays best is carried there and sold, and she trades on until HQ's week has earnings to show; then a second cargo is sent,
+  so HQ and the Map show the ship under way. One played world gives both cuts, taken out of the game's night. No figure is written
+  into the page. Six WebP cuts (a wide and a phone cut per screen; the browser fetches
+  one per screen) and the share JPEG. A cloud build is skipped.
 - Two small moves so the first script can ask without loading the Supabase client: `hasCloud` lives in `src/lib/cloud.ts`, and the
   specs' auth fixture reader in `src/store/authFixture.ts`. Same values, same readers.
 
@@ -34,7 +38,7 @@ account, Sign in and Report a problem: no picture, nothing that says what the ga
 | Sail the map: send your fleet from port to port. The map shows where your ships are. | Send; the Map picture shows the ship at Lisbon |
 | Quests show you what to do first. | The quest line in the top bar, "Quest 2/9 · Sail your first cargo · Show me" (`app/QuestBar.tsx`) |
 | HQ shows what your fleets earned this week. | HQ's "This week", "Earned", "Last week" (`dict/week.ts`; the HQ picture) |
-| Five screens: HQ, Trade, Cargo, Map and Fleets. | `app/launchList.ts`, the five shown screens |
+| Open the map: start with part of the map. Open the next square with coins. | 0570/0573: `map_squares_on` lit on production, 15 of 288 squares open to all; 0591 (live 2026-12-24): a closed square that touches her open map is pressed on the Map and opened for coin (`features/map/SquareTray.tsx`, `cmd.open_square`; first price 50,000). The tray is not on the launch list's hidden parts |
 
 Left out on purpose: weekly price changes (0572 is live dark until the owner lights `week_prices_enabled`), other players and
 rankings (hidden), any count of players, any review, any contact.
@@ -48,3 +52,11 @@ rankings (hidden), any count of players, any review, any contact.
 ## Checks
 See the pull request: tsc, eslint, build, `tests/front.page.spec.ts` at 390 and 1440, and the sign-in, shell, first-load and launch
 specs.
+
+## 2026-12-24, after the owner's look (approved, two changes)
+- origin/main merged (the one fleet line #1035, squares for coins 0591); every picture retaken on that build.
+- HQ no longer looks empty: the pictures are taken after played trades, with the ship at sea and the week's real earnings on HQ.
+  "No news" stays: the week's news is the server's own line, and the local world has none to give.
+- The margins of a new company are thin (a whole hold moves the price against her), so the camera trades until the week is up, and
+  fails rather than take a week that lost money.
+- "Five screens" gave way to "Open the map".

@@ -9,14 +9,15 @@ import { useT } from '../../lib/i18n'
 // the first script can draw it before the game is fetched (main.tsx) and the route table can draw the same page for a visitor who
 // comes back to the root (App.tsx `FrontGate`); the host hands it `go`, its one way out.
 //
-// THE PICTURES are real screens of the local world (scripts/front-shots.mjs makes them from a build with no cloud): no player's
+// THE PICTURES are real screens of the local world (tests/frontShots.take.ts plays that world and takes them, from a build with no cloud): no player's
 // company, no email. Each has a phone cut and a wide cut; the browser fetches the one its width asks for.
 
 const SHOTS = `${import.meta.env.BASE_URL}front/`
 
 type Shot = 'hq' | 'trade' | 'map'
-/** Each wide cut's height in the file (all are 1,680 wide; a phone cut is 780 x 1,200): scripts/front-shots.mjs. */
+/** Each cut's height in the file (a wide cut is 1,680 wide, a phone cut 780): tests/frontShots.take.ts. */
 const WIDE_HEIGHT: Record<Shot, number> = { hq: 810, trade: 1050, map: 1050 }
+const PHONE_HEIGHT: Record<Shot, number> = { hq: 1200, trade: 1200, map: 1200 }
 
 /** One screen of the game, in a brass edge. The box keeps its shape before the picture lands (width and height are the files' own). */
 function Screen({ shot, alt, first = false }: { shot: Shot; alt: string; first?: boolean }) {
@@ -26,7 +27,7 @@ function Screen({ shot, alt, first = false }: { shot: Shot; alt: string; first?:
       <img
         src={`${SHOTS}${shot}-phone.webp`}
         width={780}
-        height={1200}
+        height={PHONE_HEIGHT[shot]}
         alt={alt}
         loading={first ? 'eager' : 'lazy'}
         fetchPriority={first ? 'high' : 'auto'}
@@ -95,7 +96,7 @@ export function FrontPage({ go }: { go: (to: string) => void }) {
             <Fact title={t('front.startTitle')} body={t('front.startBody')} />
             <Fact title={t('front.questsTitle')} body={t('front.questsBody')} />
             <Fact title={t('front.weekTitle')} body={t('front.weekBody')} />
-            <Fact title={t('front.screensTitle')} body={t('front.screensBody')} />
+            <Fact title={t('front.openTitle')} body={t('front.openBody')} />
           </section>
           <Hairline />
         </div>

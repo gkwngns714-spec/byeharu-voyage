@@ -21,8 +21,9 @@ export const frontDict = defineDict({
     questsBody: 'Quests show you what to do first.',
     weekTitle: 'Each week',
     weekBody: 'HQ shows what your fleets earned this week.',
-    screensTitle: 'Five screens',
-    screensBody: 'HQ, Trade, Cargo, Map and Fleets.',
+    // 0591: a closed square next to her open map is pressed and opened for coin (features/map/SquareTray.tsx)
+    openTitle: 'Open the map',
+    openBody: 'Start with part of the map. Open the next square with coins.',
     endTitle: 'Start your company',
   },
   ko: {},
