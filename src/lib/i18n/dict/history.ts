@@ -69,6 +69,7 @@ export const historyDict = defineDict({
     armadaSailed: 'Armada {armada} departed{bound}.',
     roomFleet: 'Fleet room bought, {amount}.',
     roomShip: 'Ship room bought, {amount}.',
+    squareOpened: '{square} opened, {amount}.',
     /** 0556: the starter fleet, bought at a yard for coin alone. */
     fleetBought: 'Fleet {fleet} bought, {amount}.',
     broughtIn: '{fleet} brought in for repair at {port}.',

@@ -70,6 +70,21 @@ export const mapDict = defineDict({
     miniSize: 'Resize',
     // 0570 (owner row 413): a closed square of the map, drawn dark with a lock.
     squareClosed: 'Closed',
+    // 0591 (owner 2026-12-21, plan R3): a closed square is pressed: what it holds, its price, Open, and one more ask before coin moves.
+    squareOpen: 'Open',
+    squareOpened: 'Open',
+    squarePorts: 'Ports',
+    squarePrice: 'Price',
+    squareReach: 'Ships can sail there',
+    squareNoReach: 'No sea route yet',
+    squareNoPorts: 'No ports here',
+    squareStep: 'A step to the next square',
+    squarePort1: '1 port',
+    squarePortsN: '{n} ports',
+    squareAsk: 'Pay {price}?',
+    squarePay: 'Pay',
+    squareCancel: 'Cancel',
+    squareDone: '{square} is open',
     openSea: 'Open sea',
     // owner 2026-12-15: a fleet sent to any point of open sea (features/map/seaPoint.ts): a double press on the Map, or the
     // Send sheet's Sea point typed in degrees. Land or a closed square says why and sends nothing.

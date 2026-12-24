@@ -213,6 +213,9 @@ import type {
   ProblemReported,
   CompanyRestarted,
   HqOpenView,
+  MySquares,
+  SquareOffer,
+  SquareOpened,
   HqOpened,
   FineReceipt,
   TaxSet,
@@ -1517,6 +1520,21 @@ export function worldHqOpen(port: string): Promise<RpcResult<HqOpenView>> {
 /** Open your next HQ in a city (0512): its gold to that city, the Reputation spent. The server judges every need. */
 export function cmdOpenHq(port: string): Promise<RpcResult<HqOpened>> {
   return call<HqOpened>('cmdOpenHq', [port])
+}
+
+/** The chart in squares as your company sees it (0591): the world's open squares and the ones you opened; null while the squares are dark. */
+export function worldMySquares(): Promise<RpcResult<MySquares>> {
+  return call<MySquares>('worldMySquares', [])
+}
+
+/** What opening one map square asks and brings (0591): its price, its harbours, and the server's reason when you cannot. */
+export function worldSquareOffer(square: string): Promise<RpcResult<SquareOffer>> {
+  return call<SquareOffer>('worldSquareOffer', [square])
+}
+
+/** Open one map square for coins (0591). The server judges: it must touch your map and your purse must cover its price. */
+export function cmdOpenSquare(square: string): Promise<RpcResult<SquareOpened>> {
+  return call<SquareOpened>('cmdOpenSquare', [square])
 }
 
 /** Close your company and found again (0509). `confirm` is your company's name, typed; the new name and country are the server's to judge. */
