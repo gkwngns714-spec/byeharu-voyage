@@ -15,6 +15,13 @@
 --                  moved)
 --   C column       type, not-null, identity, generated, md5 of its default expression
 --   K constraint   type, md5 of pg_get_constraintdef
+--                  (a CHECK is read WITHOUT ITS PARENTHESES, 2026-12-24: PostgreSQL does not print a CHECK the way it
+--                  stored it. `x between 3 and 24 and y` is stored as (x >= 3 AND x <= 24) AND y and printed
+--                  (((x >= 3) AND (x <= 24)) AND (y)); read back from a dump, the same text is stored flat and printed
+--                  ((x >= 3) AND (x <= 24) AND (y)). The same rule, two printings, so the chain and its own dump
+--                  differed on armadas_name_check (0367) and map_squares_lat_min_check / _lon_min_check (0570) and the
+--                  nightly gate was red from 2026-12-13. The printing brackets every operation, so the words in
+--                  their order are the rule; only the grouping of a flat AND / OR is not compared.)
 --   G trigger      enabled state (tgenabled), md5 of pg_get_triggerdef
 --   F routine      md5 of pg_get_functiondef, ACL, owner, volatility, security definer
 --                  (a timestamptz literal in a body is read as '<applied>': 0076 writes THE INSTANT IT
@@ -65,7 +72,7 @@ lines(l) as (
      and not exists (select 1 from ext where ext.classid = 'pg_class'::regclass and ext.objid = c.oid)
   union all
   select format('K %s.%s %s %s %s', ns.nspname, coalesce(c.relname, t.typname, '-'), k.conname, k.contype,
-                md5(pg_get_constraintdef(k.oid)))
+                md5(case when k.contype = 'c' then translate(pg_get_constraintdef(k.oid), '()', '') else pg_get_constraintdef(k.oid) end))
     from pg_constraint k
     join ns on ns.oid = k.connamespace
     left join pg_class c on c.oid = k.conrelid

@@ -100,10 +100,14 @@ on:
   pull_request:
   # A dispatch is a from-zero apply (the net), like the schedule.
   workflow_dispatch:
-  # THE NIGHTLY FROM-ZERO NET (2026-10-18): 18:23 UTC = 03:23 KST, once a day, the whole chain from
-  # 0001 on a fresh volume, on main. Every other run builds on a kept snapshot.
+  # THE NIGHTLY FROM-ZERO NET (2026-10-18): once a day, the whole chain from 0001 on a fresh volume, on
+  # main. Every other run builds on a kept snapshot.
+  # 2026-12-24: 18:23 UTC -> 00:23 UTC (09:23 KST). GitHub started the 18:23 run 4 to 5 hours late (and 13 to
+  # 20 hours late before 12-17), which put the from-zero apply across midnight UTC, where 0418's self-assert
+  # fails (scripts/ci/clear-of-midnight.sh). The hour only spares the wait: `select` is what keeps a
+  # from-zero apply off midnight, however late the schedule starts.
   schedule:
-    - cron: '23 18 * * *'
+    - cron: '23 0 * * *'
 
 # A newer push to a PR cancels the older run. A push to MAIN never cancels one (2026-10-15), and
 # since 2026-10-18 each push to main is its OWN group: GitHub keeps at most ONE PENDING run per
@@ -139,7 +143,9 @@ jobs:
   # exemption, on a push to main the decision to run the from-zero NET instead (header, JOB 2).
   select:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 10 -> 260 on 2026-12-24 for its last step alone: a from-zero run that would cross midnight UTC waits
+    # here for it (245 minutes at most). Every other step is seconds.
+    timeout-minutes: 260
     outputs:
       legs: ${{ steps.sel.outputs.legs }}
       # 'false' only when this run has a diff (a pull request, or a push whose previous commit is
@@ -243,6 +249,13 @@ jobs:
             echo "from zero (a PR: allowed; main: the net runs): $cold — $(jq -r '.growth.why | join("; ")' diff.json)"
           fi
           echo "cold=$cold" >> "$GITHUB_OUTPUT"
+
+      # LAST, so every job that applies the chain starts after it: a from-zero apply reads the wall clock in
+      # some frozen self-asserts, and one that steps over 00:00 UTC fails (0418, red at 23:53 UTC on
+      # 2026-12-23, run 51461127828). 240 = the limit of the from-zero disposable-chain job.
+      - name: A from-zero apply does not cross midnight UTC (within 240 minutes of it, wait until 00:05)
+        if: steps.sel.outputs.cold == 'true'
+        run: bash scripts/ci/clear-of-midnight.sh 240
 
   # ═══════════════════════════════════════════════════════════════════════════════════════════
   # 1. The fast gate: the whole chain + all four proofs, on real PostgreSQL, no Docker.
@@ -497,6 +510,12 @@ jobs:
     # + the restore path is ~105; 120 is that plus room. A non-exempt PR never reaches the apply:
     # it fails the "law" step below in seconds once the wait is over.
     #
+    # 2026-12-24: 240 FOR THE NET (the schedule, a dispatch, a cold push to main), 120 as before for the rest.
+    # The start step below has had 220 minutes for a fresh volume since 2026-11-15, but this job ended at 120,
+    # so the job's limit was the real one: the nightly net was cancelled at 120 minutes, still applying, on
+    # 2026-12-14, 12-19 and 12-20 (runs 49240306336, 50541948816, 50684133468), and the two that passed took
+    # 92 and 113 minutes (50938445119, 51195883145). 590 migrations no longer fit in 120.
+    #
     # 2026-10-11: 30 -> 60, and NOT because this job grew. It passed at 16m44s on the first push of
     # PR #94 and was CANCELLED at 30m26s on the second, inside the same step ("Start disposable local
     # Supabase"), on a commit whose only changes were a workflow comment and a doc row. That is a
@@ -515,7 +534,7 @@ jobs:
     # that earns them back: give scripts/db/proof.mjs a connection-string path so the proofs run on
     # THIS job's real Postgres 17 instead of a second apply on wasm — one chain apply in CI instead
     # of two, and the proofs run on the engine production actually uses.
-    timeout-minutes: 120
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.select.outputs.cold == 'true')) && 240 || 120 }}
     env:
       # 'true' = this run applies the WHOLE chain from zero ON PURPOSE — the net: the nightly
       # schedule, a dispatch, or a push to main whose diff changed the chain machinery or an old
