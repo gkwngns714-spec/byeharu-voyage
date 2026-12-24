@@ -1,5 +1,16 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
+## HAND-OFF 2026-12-24 ~17:40 KST (PC 디폴리스 shut down by the owner; all agents stopped)
+**PROD HEAD 0592, client c55f19b. Next migration 0593 (branch delete-account). No deploy is half done.** The game is online but NOT announced: never call it launched.
+LIVE today: health alert every 15 minutes (#1033; first watch asked 21 of 21 and handed on), squares for coins (#1027, 0591), one fleet line = A2 (#1035), a square's tray says when her own ships cannot sail there (#1038, 0592; prod-check read after the push, as expected).
+Go on in this order:
+1. **Front page, #1036, branch front-page.** The owner saw it and APPROVED it 12-24 with two changes (HQ picture with a ship at sea and real earnings; "Five screens" replaced by "Open the map"). Read the PR body for what is finished; then CI green, merge, check version.json and the page signed out. No need to ask him again.
+2. **Nightly dice, #1037, branch nightly-dice, head 6c98ab8d.** All 22 checks passed. Read chain-baseline run 51537611443 (from zero); green = merge. Causes proven, no live-game bug.
+3. **Delete account, branch delete-account (WIP, 0593).** Needed for the app stores. Cannot be undone for a player: full review before any deploy.
+4. **App stores (owner 12-24: "앱스토어에 올리고 싶어").** Google Play first, then Apple, by wrapping the web game (no Unity). Owner opens the Google Play developer account and finds 12 Android testers for 14 days. Ours: delete account, privacy page, forgotten-password email (needs an email service account from him), the app wrapper, store page and age rating. Own domain: he buys the name.
+5. A3 to A9 of the UX plan. `trade.map` fails at its line 54 when its hidden part is shown: check whether main does too.
+Owed: main Acceptance on c55f19b5; the owner's word that the mail for issue #1034 (12-24 10:37 KST) arrived; `prod-kept-0584.sql` after Mon 28 Dec 00:02 KST; fresh start of the owner's own company (home PC scripts).
+
 ## NOW 2026-12-24 KST, after launch (PC 디폴리스)
 **PROD HEAD 0591, client 53ac11a. Next migration 0592. Nothing is half deployed.**
 Read on prod 01:01 UTC 12-24, read only: health ok, no failed job since the deploys of 12-21, no open problem report, prices lit gentle and no company sale counted this week. 6 accounts; none created since launch.
