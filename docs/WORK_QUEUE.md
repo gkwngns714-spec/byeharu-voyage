@@ -3,11 +3,13 @@
 ## NOW 2026-12-24 KST, after launch (PC 디폴리스)
 **PROD HEAD 0590, client c0ba027. Next migration 0591 (taken by the squares). Nothing is half deployed.**
 Read on prod 01:01 UTC 12-24, read only: health ok, no failed job since the deploys of 12-21, no open problem report, prices lit gentle and no company sale counted this week. 6 accounts; none created since launch.
-Building, one branch each (none live):
-1. **Squares for coins, #1027, branch build-squares:** renumber to 0591, one answer for boards and door (Las Palmas), dead-end step N45W045 off sale, proof 257 red.
-2. **Alert and nightly reds, branch alert-and-nightly:** the "15-minute" health alert really ran every 4 to 7 hours (GitHub throttles the schedule). Nightly reds: 0418's self-assert (ran 23:53 UTC, likely the midnight room renewal), 0486's (cause unknown), Chain baseline red every night since 12-13 or earlier.
-3. **A2 one fleet line, branch ux-a2-fleet-line**, client only. Then A3 to A9.
-Then: one review each, deploy one at a time. Owed: `prod-kept-0584.sql` after Mon 28 Dec 00:02 KST. The fresh start of the owner's own company is still NOT RUN (scripts on the home PC). The hidden parts (fleet page first) are the owner's to decide now that launch is past.
+1. **Squares for coins, #1027 (0591), head e3ed118b, draft: BUILT, in review and CI.** Boards equal the door (kept table `sea_leg_squares`), dead-end N45W045 off sale by rule, proof 257 mended. Prod pre-check read 12-24: every value as expected, `seed_world` matches. Then deploy with bv-deploy.sh, prod-check-0591, kept-check, 30-minute watch.
+2. **Health alert: LIVE (#1033, ce307c0e).** One run asks every 15 minutes for 5 hours and hands on; alerts are a mention on an issue "Game health alert". First watch 51493668371 started 02:41 UTC; its log and the handover are to be read about 07:41 UTC. The owner still has to confirm that the mail for #1034 arrived. At the first real alert, the `rescue` job must show as skipped.
+   Nightly reds: chain baseline green on the final version (51490426405), first green since 12-12 or earlier; 0418 no longer runs near midnight UTC. Open: 0486's and proof 206's rare reds, branch nightly-dice.
+3. **A2 one fleet line, #1035: NOT mergeable yet.** Review: the HQ row grew 12 px (hq.weekNews red), arrival time lost in a battle at sea, card height moves; being fixed with the three leftover renderers. Then A3 to A9.
+4. **Front page, branch front-page (owner 12-24: "there is no website for the game").** Signed-out visitors see what the game is, pictures, Play. DRAFT ONLY: the owner looks at it before it goes live. No own domain; he would have to buy one.
+PC rule today: heavy runs take turns on `~/dev/.bv-heavy.lock` (the owner's lottery jobs share this PC).
+Owed: `prod-kept-0584.sql` after Mon 28 Dec 00:02 KST. The fresh start of the owner's own company is still NOT RUN (scripts on the home PC). The hidden parts (fleet page first) are the owner's to decide.
 
 ## NOW 2026-12-22 KST, launch day (home PC)
 **PROD HEAD 0590. Next migration 0591. The owner said yes 2026-12-22: "yes deploy them all, gentle prices, leave the five companies", then "next time dont ask, you do it".**
