@@ -924,7 +924,8 @@ test('world.contracts() posts requests for goods a port does not sell, and cmd.f
     expect(r.premium_ducats).toBeGreaterThan(0)
     expect(r.mid_at_post).toBeGreaterThan(0)
     // 0311: the budget left pays for what is served, and the price each is the quay's sale price plus the bonus
-    expect(r.qty).toBe(Math.floor(r.premium_ducats / r.premium_per_unit))
+    // (counted in hundredths: the server divides exactly, and 2-decimal coin divided as floats can read 29.999... for 30: main's red of 2026-12-21)
+    expect(r.qty).toBe(Math.floor((r.premium_ducats * 100) / Math.round(r.premium_per_unit * 100)))
     expect(isNum(r.sale_price) && r.sale_price > 0).toBe(true)
     expect(Math.abs(r.price_each - (r.sale_price + r.premium_per_unit))).toBeLessThanOrEqual(0.011)
     expect(r.expires_day).toBeGreaterThan(r.posted_day)
@@ -1659,6 +1660,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // argument, no player id; the week, the next turn, her ledger by fleet this week and last; lit the list standing. A READ. The My route card.
       // and world.port_prices(port) - a harbour's id, no player id; dark {on: false}; one city's prices she knows. A READ (the card's Buy / Sell).
       'worldWeekPrices', 'worldPortPrices',
+      // Pin moved deliberately 2026-12-21 with migration 0589 (a city pays less the more it is sold; the owner's launch decision 1):
+      // world.sale_totals(fleet, sales) - her fleet's id and her plan's sales, no player id; dark {on: false}; what each planned sale pays
+      // by the server's one rule. A READ: the Send tray's Planned (live/useWeek.ts useSaleTotals).
+      'worldSaleTotals',
       // Pin moved deliberately 2026-12-14 with migration 0576 (the week tells its news; owner row 413 R2): world.week_news() - no argument, no
       // player id; the weekly turn's WEEK_PRICE lines (at most two) in the news shape, dark {on: false, items: []}. A READ. HQ's My route and Trade.
       'worldWeekNews',
@@ -2107,6 +2112,8 @@ test('the registry and the client grants are one set, and the merchant cores are
     // 0413: the one counter of the market's periods and its inverse. Server-only: the readers that need them are definers.
     'public.clock_count(text, timestamptz)',
     'public.clock_start(text, bigint)',
+    // 0588: the game's health as of an instant. Server-only: anon asks public.health_ping() (below), never the reading itself.
+    'public.health_at(timestamptz)',
   ]
   const reachable = await db.callAs<string[] | null>(
     `select jsonb_agg(f) as result from unnest($1::text[]) f
@@ -2114,6 +2121,17 @@ test('the registry and the client grants are one set, and the merchant cores are
     [cores],
   )
   expect(reachable ?? []).toEqual([])
+  // 0588: the game's health for anyone (.github/workflows/health-alert.yml asks it with the anon key): a STABLE read, for anon alone,
+  // and no client call (not in the catalogue, not in the registry).
+  expect(
+    await db.callAs<Record<string, boolean>>(
+      `select jsonb_build_object(
+         'anon', has_function_privilege('anon', 'public.health_ping()', 'execute'),
+         'authenticated', has_function_privilege('authenticated', 'public.health_ping()', 'execute'),
+         'stable', (select p.provolatile = 's' from pg_proc p where p.oid = 'public.health_ping()'::regprocedure),
+         'registered', exists (select 1 from public.client_rpc_entry_points() e where e.function_name = 'health_ping')) as result`,
+    ),
+  ).toEqual({ anon: true, authenticated: false, stable: true, registered: false })
 })
 
 test('a fault crosses the boundary as a refusal, not as a stack trace', async () => {

@@ -128,7 +128,7 @@ export function SellLine({ fleet, r, sheet, open, onOpen }: { fleet: FleetView; 
         <span data-testid="sell-line-units">{formatInt(on ? qty : r.units)}</span>
         {/* goods that cost her nothing (a Land haul, spoils) were not bought: no "paid 0" (owner row 399) */}
         {paid !== null && paid > 0 && <span data-testid="sell-line-paid" data-each={paid}> · {t('desk.paidN', { n: formatPriceFigure(paid) })}</span>}{' '}
-        <UsualPct share={usualShare(r.row)} side="sell" />
+        <UsualPct share={usualShare(r.row, 'sell')} side="sell" />
       </span>
       {/* the line's own profit of the trip (`trip_net`, served: after its tax, wages and dock fee) */}
       {on && line && line.trip_net !== null && (

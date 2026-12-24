@@ -14,6 +14,9 @@
 // THE FIGURES (her plan's arithmetic, never advice): cost = Σ units × the seen buy price; planned = Σ, over what she sells, units × (the
 // seen sell price − what it cost her: the seen buy price on this trip, or the cargo's recorded cost a unit when it is aboard now); a sale
 // whose cost or price is not known counts as `unknown` and adds nothing. Hold = the most tuns aboard at any point of the trip.
+// A LOT'S SALE IS THE SERVER'S FIGURE (0589: a city pays less for a good the more of it was sold there this week, so a lot is not units x
+// the listed price): `planSales` names each sale of the plan, world.sale_totals answers what each pays by the server's one rule, and
+// `planFigures` uses that total. Nothing of the rule is here. With no answer (dark, or not answered yet) a sale is units x the seen price.
 //
 // REPEAT is the fleet's job (0481 `fixed`: one good bought at one harbour and sold at another, the harbours between as its stops): a plan
 // of exactly that shape can be repeated; any other shape cannot yet (`repeatJob` null).
@@ -85,6 +88,19 @@ export interface PlanFigures {
   unpriced: number
 }
 
+/** A sale of her plan, as the server is asked what it pays (world.sale_totals): the stop, its city, the good and the units she carries in. */
+export interface PlanSale {
+  stop: number
+  port: string
+  good: string
+  units: number
+}
+
+/** Every sale of her plan, in order: at each stop, each good she sells there and the units she carries into it. */
+export function planSales(codes: readonly string[], deals: readonly StopDeal[], into: readonly Readonly<Record<string, number>>[]): PlanSale[] {
+  return deals.flatMap((d, i) => d.sell.filter((g) => (into[i]?.[g] ?? 0) > 0).map((g) => ({ stop: i, port: codes[i], good: g, units: into[i][g] })))
+}
+
 /** The lines she runs at each stop, after its SAIL: the sales first (the hold makes room), then the buys. */
 export function stopLines(deals: readonly StopDeal[]): PlanLine[][] {
   return deals.map((d) => [
@@ -96,12 +112,14 @@ export function stopLines(deals: readonly StopDeal[]): PlanLine[][] {
 }
 
 /** Her plan, added up at the prices she knows. `aboard`: what the fleet carries now (units and its recorded cost a unit, null unknown);
- *  `prices[i]`: the known prices at stop i; `bulk`: tuns a unit of a good. */
+ *  `prices[i]`: the known prices at stop i; `bulk`: tuns a unit of a good; `lot`: what the server says the sale of `units` of a good at
+ *  stop i pays in all (world.sale_totals; null: not answered, so units x the seen price). */
 export function planFigures(
   deals: readonly StopDeal[],
   prices: readonly (Readonly<Record<string, KnownPrice>> | null)[],
   aboard: Readonly<Record<string, { units: number; paid: number | null }>>,
   bulk: (good: string) => number,
+  lot: (stop: number, good: string, units: number) => number | null = () => null,
 ): PlanFigures {
   const held = new Map<string, { units: number; paid: number | null }>()
   for (const [g, a] of Object.entries(aboard)) if (a.units > 0) held.set(g, { ...a })
@@ -117,8 +135,9 @@ export function planFigures(
       const h = held.get(g)
       if (!h || h.units <= 0) continue
       const sell = at?.[g]?.sell ?? null
-      if (sell === null || h.paid === null) unknown += 1
-      else planned += h.units * (sell - h.paid)
+      const total = lot(i, g, h.units) ?? (sell === null ? null : h.units * sell)
+      if (total === null || h.paid === null) unknown += 1
+      else planned += total - h.units * h.paid
       held.delete(g)
     }
     for (const [g, n] of Object.entries(d.buy)) {

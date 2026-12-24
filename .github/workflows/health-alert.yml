@@ -1,0 +1,79 @@
+name: Game health (every 15 minutes; a failed run emails the owner)
+
+# ══ THE ALERT (the owner's launch decision 5, 2026-12-21) ════════════════════════════════════════════════════════════════════════
+# Every 15 minutes this asks production ONE thing, public.health_ping() (migration 0588), with the anon key the public client ships
+# with (the same two repository secrets deploy-pages.yml builds the client from; no new secret). The answer is two booleans and two
+# counts: {ok, clock_ok, cron_failed, reports_mark}. The run FAILS, and GitHub emails the owner, when:
+#   - the game is not ok: the arrivals beat has not run for 10 minutes, or a cron run failed in the last 30 minutes;
+#   - the ask itself failed three times, or the answer is not those four keys;
+#   - a NEW problem report came in (once a report: see below);
+#   - the last kept mark could not be read; or `force_fail` was asked (the proof that a failure reaches the owner).
+# scripts/ci/health-alert.mjs decides; tests/health.alert.spec.ts runs its decision on sample answers.
+#
+# ALERT ONCE A REPORT, WITH NO COMMIT AND NO CACHE: `reports_mark` is the highest report id, so it only rises. Each run uploads the
+# mark it saw as the artifact `health-mark` (a few bytes, kept 30 days) and the next run reads the newest one of this branch (the
+# script lists the artifacts with this run's token and unzips it). An
+# Actions cache would not do (it is evicted, and cache-janitor.yml deletes caches; artifacts are neither); a repository variable needs
+# a token GITHUB_TOKEN is not. The rule is a mark, not a time window, so a late or skipped run neither misses a report nor repeats one.
+#
+# BEFORE THE MIGRATION IS LIVE: schedules run on main only, and bv-deploy.sh pushes 0588 before it merges this file. If the function
+# is still not there (404 PGRST202) and no mark was ever kept, the run passes with a warning; once a mark is kept, it fails.
+#
+# COST TO THE DATABASE: one stable read every 15 minutes, bounded (0588's header). It reads production; it writes nothing.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'   # off the hour and the quarter, when GitHub's scheduler is least crowded
+  workflow_dispatch:
+    inputs:
+      force_fail:
+        description: "true = fail this run after the check (proves the alert email)"
+        type: boolean
+        required: false
+        default: false
+
+# One at a time: two runs side by side would both read the same kept mark and alert twice.
+concurrency:
+  group: health-alert-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read   # the one script
+  actions: read    # list and download the last run's `health-mark` artifact
+
+jobs:
+  health:
+    name: ask the game how it is
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/health-alert.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Ask the game, and decide
+        env:
+          HEALTH_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          HEALTH_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          GH_TOKEN: ${{ github.token }}   # reads the last kept mark: the newest `health-mark` artifact of this branch
+          FORCE_FAIL: ${{ inputs.force_fail || false }}
+          HEALTH_OUT: health-alert
+        run: node scripts/ci/health-alert.mjs
+
+      # Before the verdict fails the run: an alerted report must not be alerted again by the next run.
+      - name: Keep the mark for the next run
+        if: always() && hashFiles('health-alert/mark.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: health-mark
+          path: health-alert/mark.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: The verdict (a failure here is the alert)
+        if: always()
+        run: |
+          test -f health-alert/verdict.json || { echo "::error title=Game health alert::the check did not finish (no verdict)"; exit 1; }
+          jq -r '.reasons[]' health-alert/verdict.json
+          [ "$(jq -r '.fail' health-alert/verdict.json)" = "false" ]
