@@ -1,67 +1,141 @@
-name: Game health (every 15 minutes; a failed run emails the owner)
+name: Game health (asked every 15 minutes; an alert mentions the owner and fails the run)
+# the gate does not count the proof as a watch, by this name (PROOF_RUN_NAME in the script)
+run-name: "${{ inputs.force_fail && 'Game health: proof of the alert' || 'Game health watch' }}"
 
-# ══ THE ALERT (the owner's launch decision 5, 2026-12-21) ════════════════════════════════════════════════════════════════════════
+# ══ THE ALERT (the owner's launch decision 5, 2026-12-21; a watch since 2026-12-24) ══════════════════════════════════════════════
 # Every 15 minutes this asks production ONE thing, public.health_ping() (migration 0588), with the anon key the public client ships
 # with (the same two repository secrets deploy-pages.yml builds the client from; no new secret). The answer is two booleans and two
-# counts: {ok, clock_ok, cron_failed, reports_mark}. The run FAILS, and GitHub emails the owner, when:
+# counts: {ok, clock_ok, cron_failed, reports_mark}. An ALERT is:
 #   - the game is not ok: the arrivals beat has not run for 10 minutes, or a cron run failed in the last 30 minutes;
 #   - the ask itself failed three times, or the answer is not those four keys;
 #   - a NEW problem report came in (once a report: see below);
-#   - the last kept mark could not be read; or `force_fail` was asked (the proof that a failure reaches the owner).
-# scripts/ci/health-alert.mjs decides; tests/health.alert.spec.ts runs its decision on sample answers.
+#   - the last kept mark could not be read; the check itself broke; or the watch could not be handed on.
+# scripts/ci/health-alert.mjs decides (its header is the full account); tests/health.alert.spec.ts runs its decisions on samples.
 #
-# ALERT ONCE A REPORT, WITH NO COMMIT AND NO CACHE: `reports_mark` is the highest report id, so it only rises. Each run uploads the
-# mark it saw as the artifact `health-mark` (a few bytes, kept 30 days) and the next run reads the newest one of this branch (the
-# script lists the artifacts with this run's token and unzips it). An
-# Actions cache would not do (it is evicted, and cache-janitor.yml deletes caches; artifacts are neither); a repository variable needs
-# a token GITHUB_TOKEN is not. The rule is a mark, not a time window, so a late or skipped run neither misses a report nor repeats one.
+# WHY A WATCH (2026-12-24): GitHub does not run a 15-minute schedule every 15 minutes. This one ran every 4 to 7 hours (12-21 23:29,
+# 12-22 04:05, 11:21, 18:01, 22:53, 12-23 03:12, 10:11, 17:22, 22:05 UTC), so a stopped game could go unseen for hours. Now ONE RUN
+# WATCHES: it asks every 15 minutes for 5 hours (a job ends at 6), then dispatches its successor with its own token (GitHub lets
+# GITHUB_TOKEN start workflow_dispatch runs; `actions: write`), which asks on at the next quarter. The schedule below is only THE NET:
+# a scheduled run that finds a watch alive goes home in seconds (the `gate` job); one that finds none becomes the watch.
 #
-# BEFORE THE MIGRATION IS LIVE: schedules run on main only, and bv-deploy.sh pushes 0588 before it merges this file. If the function
-# is still not there (404 PGRST202) and no mark was ever kept, the run passes with a warning; once a mark is kept, it fails.
+# AN ALERT, AT ONCE (never at the end of the 5 hours): the script comments on the open issue "Game health alert" with a mention of
+# the owner (it opens the issue when there is none; `issues: write`), the successor is dispatched, and the run ends FAILED.
+#   WHY THE MENTION: GitHub mails a failed run only to the user who triggered it ("you'll receive a notification when any workflow
+#   runs that you've triggered have completed"; a scheduled run counts as triggered by the user who last changed its cron line).
+#   A run the watch dispatched was triggered by github-actions[bot], so its failure mails NOBODY. A mention is mailed whoever
+#   triggered the run. So the mention is the alert; the failed run is the red mark in the list (and a second mail when the run was
+#   the schedule's or a person's).
+#   NOT EVERY 15 MINUTES: one kind of trouble (clock, cron, ask, ...) alerts at most once in 60 minutes. Inside its hour the watch
+#   does not fail: it goes on asking. The hours travel to the successor in the dispatch input `hand`.
 #
-# COST TO THE DATABASE: one stable read every 15 minutes, bounded (0588's header). It reads production; it writes nothing.
+# ALERT ONCE A REPORT, WITH NO COMMIT AND NO CACHE: `reports_mark` is the highest report id, so it only rises. A run uploads the mark
+# it saw as the artifact `health-mark` when it ends (a few bytes, kept 30 days) and the next run reads the newest one of this branch
+# (the script lists the artifacts with this run's token and unzips it). An Actions cache would not do (it is evicted, and
+# cache-janitor.yml deletes caches; artifacts are neither); a repository variable needs a token GITHUB_TOKEN is not. The rule is a
+# mark, not a time window, so a late or skipped ask neither misses a report nor repeats one.
+#
+# NEVER TWO WATCHES: the `watch` job is one concurrency group, so GitHub runs one at a time; a successor waits there the few seconds
+# its predecessor needs to end. NO FAST LOOP: a successor sleeps to its next ask before anything else; a run that ends inside
+# 5 minutes still hands on, but the third such run in a row dispatches nothing and a mention says the watch stopped.
+#
+# A RUN THAT BREAKS BEFORE IT WATCHES (checkout, the gate, a step that dies): the `rescue` job mentions the owner (once an hour) and
+# dispatches a successor, counted as one of those quick runs. NOT COVERED, by anything a workflow can do: a runner GitHub loses, a
+# run cancelled by hand, and a rescue whose own checkout fails. Then nothing asks until the schedule's next run (hours).
+#
+# A SIDE BRANCH (a test of this file before a merge): a watch there asks once (or `life_minutes`), mentions nobody, and its
+# successor asks once and hands nothing on. force_fail mentions the owner on any branch: that is what it is for.
+#
+# TO STOP THE WATCH: disable this workflow (Actions, "Game health", "Disable workflow"), then cancel the running run. A cancelled run
+# hands nothing on, so cancelling alone stops it only until the next scheduled run.
+# TO PROVE THE ALERT: run it by hand with force_fail (`gh workflow run health-alert.yml -f force_fail=true`). It asks once, posts the
+# mention and fails, beside the watch, and touches no mark.
+# AFTER A CHANGE TO THIS FILE OR THE SCRIPT: the running watch still runs the old one; its successor (5 hours at most) runs the new.
+#
+# COST: to the database, one stable read every 15 minutes, bounded (0588's header); it reads production and writes nothing. To
+# GitHub, one runner all day: standard runners are free in a public repository, which this is.
 
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'   # off the hour and the quarter, when GitHub's scheduler is least crowded
+    - cron: '7,22,37,52 * * * *'   # THE NET: GitHub runs it every few hours, and that is enough to restart a watch that broke
   workflow_dispatch:
     inputs:
       force_fail:
-        description: "true = fail this run after the check (proves the alert email)"
+        description: "true = ask once, alert and fail (proves the mention and the mail)"
         type: boolean
         required: false
         default: false
-
-# One at a time: two runs side by side would both read the same kept mark and alert twice.
-concurrency:
-  group: health-alert-${{ github.ref_name }}
-  cancel-in-progress: false
+      life_minutes:
+        description: "a side branch only (a test): how many minutes this run watches before it hands on (empty = one ask)"
+        type: string
+        required: false
+        default: ''
+      after:
+        description: "set by the watch, not by hand: the run that hands the watch on"
+        type: string
+        required: false
+        default: ''
+      hand:
+        description: "set by the watch, not by hand: when to ask next and what was alerted in the last hour (JSON)"
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read   # the one script
-  actions: read    # list and download the last run's `health-mark` artifact
+  actions: write   # list the runs and the `health-mark` artifact (read); dispatch the successor (write)
+  issues: write    # the mention: a comment on the alert issue, or the issue itself
 
 jobs:
-  health:
-    name: ask the game how it is
+  gate:
+    name: is a watch already running?
+    if: ${{ !inputs.force_fail }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/health-alert.mjs
+          sparse-checkout-cone-mode: false
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AFTER: ${{ inputs.after }}
+        run: node scripts/ci/health-alert.mjs gate
+
+  watch:
+    name: ask the game every 15 minutes
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      settled: ${{ steps.watch.outputs.settled }}   # 'true' = the script reached its end; anything else and `rescue` acts
+    timeout-minutes: 330   # 5 hours of asking, a successor's first sleep of 15 minutes at most, and room
+    # One at a time, by GitHub: two watches side by side would both read the same kept mark and alert twice.
+    concurrency:
+      group: health-alert-${{ github.ref_name }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: scripts/ci/health-alert.mjs
           sparse-checkout-cone-mode: false
 
-      - name: Ask the game, and decide
+      - name: Watch (ends at an alert, or after 5 hours)
+        id: watch
         env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           HEALTH_URL: ${{ secrets.VITE_SUPABASE_URL }}
           HEALTH_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          GH_TOKEN: ${{ github.token }}   # reads the last kept mark: the newest `health-mark` artifact of this branch
-          FORCE_FAIL: ${{ inputs.force_fail || false }}
+          GH_TOKEN: ${{ github.token }}   # the kept mark (the newest `health-mark` artifact of this branch) and the mention
+          AFTER: ${{ inputs.after }}
+          HAND: ${{ inputs.hand }}
+          LIFE_MINUTES: ${{ inputs.life_minutes }}
           HEALTH_OUT: health-alert
-        run: node scripts/ci/health-alert.mjs
+        run: node scripts/ci/health-alert.mjs watch
 
-      # Before the verdict fails the run: an alerted report must not be alerted again by the next run.
+      # Before the successor starts and before the verdict fails the run: an alerted report must not be alerted again.
       - name: Keep the mark for the next run
         if: always() && hashFiles('health-alert/mark.json') != ''
         uses: actions/upload-artifact@v4
@@ -71,9 +145,62 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      # Only when the script wrote handover.json: a cancelled or killed run hands nothing on.
+      - name: Hand the watch on (dispatch the successor)
+        if: always() && hashFiles('health-alert/handover.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEALTH_OUT: health-alert
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node scripts/ci/health-alert.mjs handover
+
       - name: The verdict (a failure here is the alert)
         if: always()
         run: |
           test -f health-alert/verdict.json || { echo "::error title=Game health alert::the check did not finish (no verdict)"; exit 1; }
+          jq -r '.reasons[]' health-alert/verdict.json
+          [ "$(jq -r '.fail' health-alert/verdict.json)" = "false" ]
+
+  # A run that broke before its script could decide anything: the gate failed, or the watch failed without `settled`. Not when the
+  # run was cancelled (a person stopped it, or GitHub replaced a waiting run with a newer one).
+  rescue:
+    name: the watch broke before it could hand on
+    needs: [gate, watch]
+    if: ${{ always() && !cancelled() && !inputs.force_fail && (needs.gate.result == 'failure' || (needs.watch.result == 'failure' && needs.watch.outputs.settled != 'true')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/health-alert.mjs
+          sparse-checkout-cone-mode: false
+      - name: Tell the owner and dispatch a successor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAND: ${{ inputs.hand }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node scripts/ci/health-alert.mjs rescue
+
+  proof:
+    name: force_fail (the proof of the alert)
+    if: ${{ inputs.force_fail }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/health-alert.mjs
+          sparse-checkout-cone-mode: false
+      - name: Ask once, mention the owner, and fail
+        env:
+          HEALTH_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          HEALTH_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          HEALTH_OUT: health-alert
+        run: node scripts/ci/health-alert.mjs proof
+      - name: The verdict (this failure is the proof)
+        if: always()
+        run: |
+          test -f health-alert/verdict.json || { echo "::error title=Game health alert::the proof did not finish (no verdict)"; exit 1; }
           jq -r '.reasons[]' health-alert/verdict.json
           [ "$(jq -r '.fail' health-alert/verdict.json)" = "false" ]

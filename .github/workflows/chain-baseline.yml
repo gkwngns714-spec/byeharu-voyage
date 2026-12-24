@@ -38,8 +38,10 @@ on:
         default: zero
         options: [zero, snapshot]
   schedule:
-    # 04:47 KST, after the nightly from-zero net (03:23 KST) has finished.
-    - cron: '47 19 * * *'
+    # 01:47 UTC (10:47 KST), after the nightly from-zero net (00:23 UTC). It was 19:47 UTC; GitHub started it 4 to 6 hours
+    # late, which put the from-zero apply across midnight UTC (see the `midnight` job). The hour only spares the wait: the
+    # `midnight` job is what keeps the apply off midnight, however late the schedule starts.
+    - cron: '47 1 * * *'
 
 permissions:
   contents: read
@@ -49,11 +51,28 @@ concurrency:
   group: chain-baseline-${{ github.run_id }}
 
 jobs:
+  # The nightly from-zero apply does not cross 00:00 UTC (scripts/ci/clear-of-midnight.sh says why: 0418's self-assert,
+  # red on 2026-12-20 at 23:52 UTC). Its own job, so the wait is not taken from the baseline job's time. The schedule
+  # only: a run started by hand is never held (near midnight UTC it may meet 0418 and fail there).
+  midnight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 255
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci/clear-of-midnight.sh
+          sparse-checkout-cone-mode: false
+      - if: github.event_name == 'schedule'
+        run: bash scripts/ci/clear-of-midnight.sh 240
+
   baseline:
+    needs: midnight
     runs-on: ubuntu-latest
     # Measured 2026-10-27 (runs 40510624409 / 40510679437): from-zero D-chain 50m17s / 64m47s, then
     # build 6 s, D-base 69-71 s, D-pglite 17-20 s, lines and gates ~1 min: job 53m01s / 67m40s.
-    timeout-minutes: 120
+    # 2026-12-24: 120 -> 240. The chain is 590 files now: D-chain took 88 min on 2026-12-22 (run 50948749745), and the
+    # runs of 12-09, 12-10, 12-11, 12-12 and 12-22 (51203034608) were cancelled at 120 min, still applying.
+    timeout-minutes: 240
     env:
       SUPABASE_CLI_VERSION: 2.114.0
       MODE: ${{ inputs.chain || 'zero' }}
