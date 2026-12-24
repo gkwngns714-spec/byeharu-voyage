@@ -41,7 +41,7 @@ async function choose(): Promise<BackendKind> {
   // Imported dynamically, not at module load: `src/lib/supabase.ts` reads `import.meta.env` while
   // being defined, which is a Vite substitution. Keeping it behind the decision means the RPC
   // surface can be imported — and proved — by a plain Node process that has no Vite in it.
-  const { hasCloud, supabase } = await import('../supabase')
+  const [{ hasCloud }, { supabase }] = await Promise.all([import('../cloud'), import('../supabase')])
   if (hasCloud && supabase) {
     setBackend(createCloudBackend(supabase))
     console.info('[rpc] cloud: Supabase project, PostgREST, schemas world/cmd')

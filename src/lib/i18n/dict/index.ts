@@ -19,6 +19,7 @@ import { fightDict } from './fight'
 import { fleetsDict } from './fleets'
 import { formatDict } from './format'
 import { foundDict } from './found'
+import { frontDict } from './front'
 import { historyDict } from './history'
 import { hqDict } from './hq'
 import { innDict } from './inn'
@@ -69,6 +70,7 @@ export const DICT = {
   fleets: fleetsDict,
   format: formatDict,
   found: foundDict,
+  front: frontDict,
   history: historyDict,
   hq: hqDict,
   inn: innDict,
