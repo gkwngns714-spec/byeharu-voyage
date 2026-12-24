@@ -42,6 +42,21 @@
 // self-assert, from its live text: the two row sets are blanked BEFORE they are sorted. Rows that tie
 // are then identical, and every row still counts, so a real difference still fails.
 //
+// 2026-12-24, 0486: 0019's dice again, on a longer trip. 0486's probe sails two trips of one voyage-day and a half
+// and settles each one second after the eta it read at the departure. On that one day voyage.hazard_roll may draw a
+// STORM or a CALM (the voyage id is gen_random_uuid()); their delay hours move the eta, she has not arrived, and
+// voyage.settle never reaches public.sea_choice_settle: "0486 self-assert FAIL: left alone, the safe default was not
+// settled: {... "state": "open" ...}" (chain-baseline run 51467451977, from zero, 2026-12-24; ten other nights
+// passed). What the probe proves is the choice and its settle at her arrival; the sea's delays are proved elsewhere.
+// The patch stills the dice inside the probe, which rolls back. scripts/ops/harness/frozen-dice/proof-0486-dice.mjs
+// makes the calm on purpose: red with that text as written, green patched, and red again when she is settled before
+// her arrival.
+// 0478 and 0554 play the same trip the same way (settled one second after the eta read at the departure) and carry
+// the same one line. Neither has reddened a night yet: 0478 failed once on this PC while the world for the 0486 proof
+// was being built ("dark, an arrival or a sale wrote the logbook or told it ..."), and under a calm made on purpose
+// (scripts/ops/harness/frozen-dice/calm-before.mjs <number>) both are red as written, every time, and green patched.
+// 0526, which sails the same trip, is green under that calm as written: it reads the voyage's status and needs no patch.
+//
 // WHY NOT EDIT THE FILES. An applied migration is history (supabase/migrations/README.md §1), and
 // editing one moves every prefix-cache key after it, prunes every kept snapshot and sends CI from
 // zero — the owner's law is that a pull request's CI never does that. So the files stay byte for
@@ -239,6 +254,30 @@ export const FROZEN_ASSERT_PATCHES: readonly FrozenAssertPatch[] = [
       '    end loop;\n' +
       "    v_open := (select count(*) from public.trade_contracts t where t.port_id = v_port and t.status = 'open' and t.size = 'hold');\n",
     why: "0473 (7): 0466's dice again. The probe's two hold jobs at LIS are drawn from the game day (4 real hours); v_now is the day's first second, so the hour of day moves nothing, but on 14 of 240 game days measured there a drawn good is dear or thin, the lot falls under hold_request_units_min and the writer posts nothing (main, run 45529660879, from zero, 2026-11-25 02:46 UTC; game days 623208, 623242, 623274 and 623292 fail locally as written and pass patched). The probe now runs at the first harbour, LIS first, whose two posts land today, tried in a rolled-back block; if none does, it stays at LIS and fails as written",
+  },
+  {
+    file: '20260818000478_the_logbook.sql',
+    find: "    -- (a) DARK: an arrival and a sale write nothing and add nothing; the dock fee is its pre-image's, even with a finished set on her row\n",
+    replace:
+      "    update public.world_config set value = to_jsonb(0.0) where key = 'hazard_p_max';\n" +
+      "    -- (a) DARK: an arrival and a sale write nothing and add nothing; the dock fee is its pre-image's, even with a finished set on her row\n",
+    why: "0478 (a)-(c): no hazard on the probe's three trips (Lisbon to Setubal, settled one second after the eta read at departure; a STORM or a CALM moves the eta -> no arrival -> no VOYAGE_REPORT, and the next trip of the same fleet meets voyages_one_sailing_per_fleet); inside the rolled-back probe",
+  },
+  {
+    file: '20260818000486_choices_at_sea.sql',
+    find: '    -- (a) DARK: a departure sets nothing, the door refuses, the read is {"on": false}, the settle is nothing\n',
+    replace:
+      "    update public.world_config set value = to_jsonb(0.0) where key = 'hazard_p_max';\n" +
+      '    -- (a) DARK: a departure sets nothing, the door refuses, the read is {"on": false}, the settle is nothing\n',
+    why: "0486 (c), (d): no hazard on the probe's trips (random voyage id -> a STORM or a CALM on the trip's one voyage-day -> delay hours move the eta -> not arrived at the eta read at departure -> the choice stays open: chain-baseline run 51467451977, from zero, 2026-12-24); inside the rolled-back probe",
+  },
+  {
+    file: '20260818000554_the_sea_is_answered_before_she_sails.sql',
+    find: "    -- (a) DARK: the door refuses, the read is {\"on\": false}, a fleet with no row fights, a pressed FIGHT keeps no row\n",
+    replace:
+      "    update public.world_config set value = to_jsonb(0.0) where key = 'hazard_p_max';\n" +
+      "    -- (a) DARK: the door refuses, the read is {\"on\": false}, a fleet with no row fights, a pressed FIGHT keeps no row\n",
+    why: "0554 (d): no hazard on the probe's trip (0486's dice: a STORM or a CALM moves the eta -> not arrived one second after the eta read at departure -> the answered event stays open); inside the rolled-back probe",
   },
   digestSortsBlankedRows('20260818000266_a_lap_starts_in_its_own_job.sql', '0266', 'uuid,uuid,uuid'),
   digestSortsBlankedRows('20260818000269_the_quay_writes_down_its_long_holds.sql', '0269', 'uuid,uuid,uuid'),
