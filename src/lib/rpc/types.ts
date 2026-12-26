@@ -2144,6 +2144,8 @@ export interface TradeRequest {
   /** 0466, 0598 — a hold job's whole pay, served as one figure: what the sale of the units left pays now (world.quote's total: the week's
    *  fall walked) plus the bonus on them; null on a city's request. Before 0598 it was the units x (the next unit's price + the bonus). */
   total?: number | null
+  /** 0598 — a hold job's city cannot pay for the whole sale now (its purse is short): a delivery is then cut or refused. Absent before 0598. */
+  city_short?: boolean | null
   /** 0473 — a hold job's harbour that sells the good (the nearest a Barca sails to and back in half the time the job stands), and a Barca's
    *  real sailing seconds to it from this harbour, served; null on a city's request (and absent from a server before 0473). */
   from?: { code: string; name: string; nm: number | null; sail_seconds: number | null } | null

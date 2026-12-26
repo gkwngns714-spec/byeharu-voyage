@@ -41,11 +41,13 @@ interface Priced {
  *                 last answer, and is not `loading` (useServedRead.ts).
  * @param ask      The dry-run RPC — read through a ref by useServedRead, so a fresh closure per
  *                 render is fine.
+ * @param trigger  WHAT RE-ASKS, when it is not the world's beat: a number the caller moves when the answer is due again (a job's dry
+ *                 run is asked once for her fleet as it stands: features/command/buysell/JobsFace.tsx). Absent: the beat, as before.
  */
-export function usePreviewRead(subject: string | null, ask: () => Promise<RpcResult<ManifestPreview>>): PreviewRead {
+export function usePreviewRead(subject: string | null, ask: () => Promise<RpcResult<ManifestPreview>>, trigger?: number): PreviewRead {
   const read = useServedRead<Priced>(subject, async () => {
     const r = await ask()
     return ok<Priced>(r.ok ? { estimate: r.value.estimate, refusal: null } : { estimate: null, refusal: r.refusal })
-  }, { name: 'cmdPreview', cache: false })
+  }, { name: 'cmdPreview', cache: false, trigger })
   return { estimate: read.view?.estimate ?? null, refusal: read.view?.refusal ?? null, loading: read.loading }
 }

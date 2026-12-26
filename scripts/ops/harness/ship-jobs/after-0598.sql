@@ -4,7 +4,8 @@
 -- Expect a game day later (the jobs posted before the file have run out): no open hold job at a harbour of a shut square unless a
 --   company reads boards there; no seller in a shut square or a gated sea; the farthest seller 10.0 minutes or under; no job with under
 --   45 minutes at its posting (`shortest_clock_min`); the bonus between about 960 and 4,800; about 2 hold jobs at each of the open
---   squares' harbours. `delivered_24h` counts companies' deliveries of hold jobs: the figure this slice is for.
+--   squares' harbours (`harbours_with_two`: the wind now gives a harbour its second job; it gave none before). `delivered_24h` counts
+--   companies' deliveries of hold jobs: the figure this slice is for. A delivered job's SOLD event carries `bonus`, inside its trip_net.
 begin transaction read only;
 select
   (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key like 'hold_request%' or c.key = 'contracts_enabled') as knobs,
@@ -12,6 +13,7 @@ select
   (select jsonb_build_object(
             'open', count(*),
             'harbours', count(distinct t.port_id),
+            'harbours_with_two', (select count(*) from (select t2.port_id from public.trade_contracts t2 where t2.size = 'hold' and t2.status = 'open' group by t2.port_id having count(*) >= 2) z),
             'at_shut_squares', count(*) filter (where public.square_shut(public.harbour_square(t.port_id))),
             'seller_in_shut_square', count(*) filter (where t.source_port_id is not null and public.square_shut(public.harbour_square(t.source_port_id))),
             'seller_in_gated_sea', count(*) filter (where t.source_port_id is not null and public.sea_refusal(1, (select sc.wave from public.ship_classes sc where sc.code = 'barca'), array[public.harbour_zone(t.source_port_id)]) is not null),

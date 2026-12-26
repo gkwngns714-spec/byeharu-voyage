@@ -15,7 +15,8 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 // THE WORLD is production's (seen prices, the week's list, the week's fall at half share 1, fleet jobs, the map squares and the hold
 // jobs lit). She is founded at Lisbon with 60 cardamom and 30 wine on board, and Lisbon has one job standing for 40 cardamom, written
 // as public.hold_request_post writes a row (the dice of the day decide what Lisbon would ask for by itself: a spec cannot wait for
-// cardamom). The figures read are the server's: the row's pay is world.contracts' total, and the delivery moves her purse by it.
+// cardamom). The figures read are the server's: a row's "Pays" is world.contracts' total; where she lies with the good on board the
+// row says "You get", the delivery's own dry run, and the delivery moves her purse by exactly that.
 // 390 and 1280.
 
 hiddenAtLaunch('shipJobs')
@@ -75,6 +76,8 @@ for (const glass of [
     await expect(strip).toBeVisible({ timeout: 90_000 })
     await expect(strip).toContainText('Lisbon wants 40 Cardamom')
     await expect(strip.getByTestId('job-here-deliver')).toBeEnabled()
+    await expect(strip, 'the strip never said what she would get').toHaveAttribute('data-get', /\d/, { timeout: 60_000 })
+    await expect(strip).toContainText('You get')
     expect(await sideways(page), 'Sell scrolls sideways').toBe(false)
     await shot(page, `ship-jobs-sell-${glass.width}`)
 
@@ -92,7 +95,17 @@ for (const glass of [
     await expect(row.getByTestId('job-left')).toHaveText(/^\d+h( \d+m)? left$/)
     const pays = Number(await row.getAttribute('data-total'))
     expect(pays, 'the job says no pay').toBeGreaterThan(0)
-    expect(coins(await row.getByTestId('job-pays').locator('b').innerText())).toBe(pays)
+    // where she lies with the good on board the row says what HER purse would get for what she carries (the delivery's own dry run,
+    // after the sale's tax, wages and dock fee): "You get", never over the city's figure for the lot
+    const cell = row.getByTestId('job-pays')
+    await expect(cell, 'the dry run of her delivery never answered').toHaveAttribute('data-get', /\d/, { timeout: 60_000 })
+    const get = Number(await cell.getAttribute('data-get'))
+    await expect(cell).toContainText('You get')
+    expect(coins(await cell.locator('b').innerText())).toBe(get)
+    expect(get, `she would get ${get} of a lot that pays ${pays}`).toBeLessThanOrEqual(pays)
+    // the other job of the city (not hers to deliver) says the city's figure, "Pays"
+    const others = face.locator('[data-testid="job-row"]:not([data-good="cardamom"])')
+    if ((await others.count()) > 0) await expect(others.first().getByTestId('job-pays')).toContainText('Pays')
     // at most two a city, and the row never says where to buy
     expect(await face.getByTestId('job-row').count()).toBeLessThanOrEqual(2)
     await expect(page.getByTestId('request-from')).toHaveCount(0)
@@ -130,8 +143,11 @@ for (const glass of [
     await expect(row).toBeVisible({ timeout: 60_000 })
     const purse = coins(await page.getByTestId('purse').innerText())
     await row.locator('xpath=ancestor::*[@data-good-line][1]').getByTestId('job-deliver').click()
-    await expect(page.getByTestId('trade-toast')).toContainText(/^Delivered 40 Cardamom · \+/, { timeout: 60_000 })
-    await expect.poll(async () => coins(await page.getByTestId('purse').innerText()) - purse, { message: `the row said ${pays}`, timeout: 30_000 }).toBe(pays)
+    const toast = page.getByTestId('trade-toast')
+    await expect(toast).toContainText(/^Delivered 40 Cardamom · \+/, { timeout: 60_000 })
+    // the toast and the row said what her purse got
+    expect(coins((await toast.innerText()).replace(/^Delivered 40 Cardamom · /, ''))).toBe(get)
+    await expect.poll(async () => coins(await page.getByTestId('purse').innerText()) - purse, { message: `the row said she gets ${get}`, timeout: 30_000 }).toBe(get)
     await shot(page, `ship-jobs-delivered-${glass.width}`)
     await expect(row).toHaveCount(0, { timeout: 90_000 })
     // the 20 cardamom the job did not want are still hers

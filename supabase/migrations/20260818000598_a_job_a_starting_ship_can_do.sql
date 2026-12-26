@@ -49,9 +49,28 @@
 --       (6,000 to 9,150), for two legs in place of one; and a harbour posts at most two a game day (4 hours), so it is no printer.
 --   J7. THE BOARD'S TOTAL IS WHAT THE SALE PAYS: world.contracts serves, for a hold job, world.quote's total for the whole lot (the
 --       walk cmd.do_sell pays down, with no terms of her own) plus the bonus on the units it takes.
+--   J9. THE BONUS IS IN THE TRIP'S ONE PROFIT. A delivery is a sale (cmd.do_sell, its SOLD event with `trip_net`, 0474) and then the bonus,
+--       paid as its own ledger row (PREMIUM) and told on a FULFILLED event. HQ's Earned (world.week_prices), the week's race (0594) and
+--       the arrival card all read the ONE profit of a week, public.week_profit: the sum of her SOLD events' trip_net. So a job that paid
+--       4,000 read as the goods' own small gain or loss on all three. Now the sale itself tells it: cmd.run_fulfil names the job's
+--       bonus a unit for its one sale (a setting of this transaction, cleared right after), and cmd.do_sell adds the bonus on the
+--       units it sells to that sale's trip_net and tells it beside it (`bonus`): trip_net = profit - tax - wages - dock fee + bonus,
+--       on the SOLD event and in the sale's answer (so the receipt's line and the dry run say it too). ONE definition, changed in ONE
+--       place, for a company and for a merchant house alike (both deliver through cmd.run_fulfil); public.week_profit,
+--       world.week_prices and the race are not touched. The events table is append-only (an UPDATE is refused), so the figure is
+--       written once, by the sale. The ledger is as it was: the sale is the SELL row, the bonus the PREMIUM row; the FULFILLED
+--       event still tells the bonus. A sale whose cost is not on record has no trip_net and still has none (`bonus` is told).
+--       0597 (the storm, in work) re-cuts cmd.do_sell's trip_net too: its four hunks are the v_trip declaration, the v_trip line and
+--       the two lines that write it; this file's three are the v_tax declaration, the dock-fee block under the v_trip line and the
+--       event's last line. They share no line, and this file applies after 0597 or without it (- sea, then + bonus).
+--   J10. A CITY THAT CANNOT PAY SAYS SO. world.contracts serves `city_short` on a hold job: the purses lit and the city's purse under
+--       the sale's total now (cmd.do_sell then shrinks the sale or refuses it, 0122). The client says it on the row.
 --   J8. THE WIND POSTS WHERE SOMEBODY CAN SAIL. public.tick_contract_wind's step (C) leaves the harbours of a square shut to the
 --       world alone (163 of 254 today). A company that opened such a square reads its cities' boards, and the read posts (0466's
---       rule, unchanged). FEWER ROWS A MINUTE, not more.
+--       rule, unchanged). FEWER ROWS A MINUTE, not more. AND IT ASKS THEM IN AN ORDER THAT TURNS EACH MINUTE ALONE: 0466 asked the
+--       fewest-jobs-first, so the five harbours that can never post (no seller near: Angra, Ponta Delgada, Reykjavik, Patras, Split)
+--       stood first every minute, took all three asks, and no harbour got its second job from the wind (240 minutes played: 86
+--       jobs, one a harbour). By the minute's hash alone every harbour under its cap is asked in its turn.
 --   C1. THE COURIER CONTRACTS (0483, contracts_enabled, lit on production; hidden since the launch list, owner row 410): every open,
 --       untaken contract is lapsed through its one settler (public.courier_settle: the reward goes home to its house or city, a
 --       company's goods to her Storage), and THE SWITCH IS PUT OFF, unless a contract is being carried (status 'taken': its
@@ -62,14 +81,16 @@
 --       pays them). Off, the job byeharu-voyage:contracts reads one knob a run and writes nothing.
 --       THE WAY BACK: update public.world_config set value = 'true'::jsonb where key = 'contracts_enabled'; the houses post again
 --       within minutes (3 a run, to 43).
--- THE HUNKS (this file re-cuts three live bodies; each hunk once in its body and reversing to its pre-image; it supersedes no rule
+-- THE HUNKS (this file re-cuts five live bodies; each hunk once in its body and reversing to its pre-image; it supersedes no rule
 --   of 0466 or 0473 but the ones named above):
 --   public.hold_request_post   H1 declare; H2 J3, J1 and the lot's weight drawn before the good (its own draw, keyed as before: no
 --                              other draw moves); H3 J2 on the sellers, J5 and J4 on the candidates; H4 J2 on the source picked;
 --                              H5 the weight's old draw removed.
---   world.contracts            H1 J7.
---   public.tick_contract_wind  H1 J8.
--- NOT CHANGED: a city-sized request, the delivery and its pay (cmd.fulfil, cmd.run_fulfil), partial and late (below), the purse
+--   world.contracts            H1 J7 and J10.
+--   public.tick_contract_wind  H1 J8 (where); H2 J8 (the order).
+--   cmd.run_fulfil             H1 J9 (the bonus a unit named for its one sale).
+--   cmd.do_sell                H1 declare; H2 J9 (trip_net); H3 J9 (`bonus` on the event).
+-- NOT CHANGED: a city-sized request's draw, what a delivery or a sale pays and to whom (no coin moves differently), partial and late (below), the purse
 --   rule, the merchants, the read's other fields, the arrivals beat, any cron job.
 -- WHAT A DELIVERY DOES (unchanged, read in cmd.run_fulfil, and said by the client before she commits):
 --   PART OF THE LOT: she is paid for what she brings, the sale and the bonus a unit; the job stays open for the rest.
@@ -83,7 +104,7 @@
 -- ROLLBACK (forward, owner only): QUICK, the knobs: hold_request_source_max_s 86400, hold_request_left_min_s 0,
 --   hold_request_value_min 0, hold_request_fall_share 1000, the two premium knobs back to 0.2 / 0.3 (jobs as before, but for J2, J7 and
 --   J8); or hold_requests_enabled false (no new job; open ones drain). contracts_enabled true puts the courier contracts back. Full:
---   a new migration reversing the seven hunks (their OLD texts are below verbatim) and deleting the four knobs.
+--   a new migration reversing the twelve hunks (their OLD texts are below verbatim) and deleting the four knobs.
 -- SELF-ASSERT: each hunk once and reversing; no other function moved; the hunked bodies' grants, volatility, definer, search path and
 --   owner unmoved; the knobs; the courier switch read by its own family alone, no courier contract left open, the switch off (or a
 --   carried contract named). DARK IS TODAY (rolled back, hold_requests_enabled off): the writer posts nothing and the probe harbour's
@@ -97,7 +118,7 @@
 do $m$
 declare
   c_hunked constant text[] := array['public.hold_request_post(uuid,timestamp with time zone)', 'world.contracts(uuid)',
-                                    'public.tick_contract_wind(boolean,uuid)'];
+                                    'public.tick_contract_wind(boolean,uuid)', 'cmd.run_fulfil(uuid,uuid)', 'cmd.do_sell(uuid,jsonb)'];
   v_t0        timestamptz := clock_timestamp();
   v_h         record;
   x           record;
@@ -134,6 +155,7 @@ begin
      or to_regprocedure('public.square_shut(text)') is null or to_regprocedure('public.harbour_square(uuid)') is null
      or to_regprocedure('public.harbour_zone(uuid)') is null or to_regprocedure('public.sea_refusal(integer,numeric,text[],jsonb,integer)') is null
      or to_regprocedure('public.courier_settle(uuid,text,text,timestamp with time zone)') is null
+     or to_regprocedure('cmd.run_fulfil(uuid,uuid)') is null or to_regprocedure('public.treasury_balance(uuid)') is null
      or to_regprocedure('public.news_update(text,text,text)') is null
      or not exists (select 1 from public.world_config where key = 'hold_request_trip_share') then
     raise exception '0598 refuses: 0473 (a job''s source), 0483 (the courier contracts), 0570/0573 (the squares) or 0589 (the week''s fall) is not in this world';
@@ -269,11 +291,56 @@ $h$        'total', case when c.size = 'hold' then round(floor(c.premium_ducats 
 $h$        -- 0598 (J7): WHAT THE WHOLE LOT PAYS: the sale as the city pays it now (world.quote: the walk cmd.do_sell pays down, the week's
         -- fall in it, with no terms of her own) plus the bonus on the units it takes. It was units x (the next unit's price + the bonus).
         'total', case when c.size = 'hold' then (select (qs.total + ceil(c.premium_per_unit * qs.units))::bigint
-                                                    from world.quote(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), 'sell') qs) end,$h$),
+                                                    from world.quote(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), 'sell') qs) end,
+        -- 0598 (J10): the city's purse does not cover that sale now (lit purses: cmd.do_sell then shrinks the sale or refuses it, 0122)
+        'city_short', case when c.size = 'hold' then public.city_treasury_on()
+                                and public.treasury_balance(c.port_id) < (select qs.total from world.quote(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), 'sell') qs) end,$h$),
   ('public.tick_contract_wind(boolean,uuid)', 1,
 $h$       where p.kind = 'HARBOUR' and o.n < public.wc_int('hold_request_open_max') and p.id <> all (v_asked)$h$,
 $h$       where p.kind = 'HARBOUR' and o.n < public.wc_int('hold_request_open_max') and p.id <> all (v_asked)
-         and not public.square_shut(public.harbour_square(p.id))   -- 0598 (J8): where somebody can sail; a square a company opened is wound by her read$h$);
+         and not public.square_shut(public.harbour_square(p.id))   -- 0598 (J8): where somebody can sail; a square a company opened is wound by her read$h$),
+  ('public.tick_contract_wind(boolean,uuid)', 2,
+$h$       order by o.n, md5(p.id::text || floor(extract(epoch from v_now0) / 60)::text)$h$,
+$h$       -- 0598 (J8): by the minute's hash ALONE. Fewest-first put the harbours that can never post (no seller near) first every minute:
+       -- they took every ask and no harbour got its second job
+       order by md5(p.id::text || floor(extract(epoch from v_now0) / 60)::text)$h$),
+  ('cmd.run_fulfil(uuid,uuid)', 1,
+$h$  v_rcpt := cmd.run_manifest(p_fleet, jsonb_build_array(
+              jsonb_build_object('side', 'sell', 'good', g.code, 'qty', v_qty)));
+$h$,
+$h$  -- 0598 (J9): THE BONUS IS IN THE TRIP'S ONE PROFIT. The sale below is told the job's bonus a unit (for this transaction, this
+  -- one sale: cleared right after), and cmd.do_sell adds it, on the units it sells, to its SOLD event's trip_net (`bonus` beside it).
+  perform set_config('byeharu.job_bonus_each', c.premium_per_unit::text, true);
+  v_rcpt := cmd.run_manifest(p_fleet, jsonb_build_array(
+              jsonb_build_object('side', 'sell', 'good', g.code, 'qty', v_qty)));
+  perform set_config('byeharu.job_bonus_each', '', true);
+$h$),
+  ('cmd.do_sell(uuid,jsonb)', 1,
+$h$  v_tax     bigint := 0;   -- 0122: the profit tax this sale pays
+$h$,
+$h$  v_tax     bigint := 0;   -- 0122: the profit tax this sale pays
+  v_bonus   bigint;        -- 0598: a job's bonus on this sale (cmd.run_fulfil hands the bonus a unit over); null: a plain sale
+$h$),
+  ('cmd.do_sell(uuid,jsonb)', 2,
+$h$  if v_call is not null then
+    update public.fleets set call_fee = null where id = p_fleet;
+  end if;
+$h$,
+$h$  -- 0598 (J9): a job's delivery (cmd.run_fulfil, and it alone, names the bonus a unit for this one sale): the bonus on the units sold,
+  -- rounded up to the coin as cmd.run_fulfil pays it, is part of what the trip left. A plain sale: nothing is read but the setting.
+  v_bonus := ceil(nullif(current_setting('byeharu.job_bonus_each', true), '')::numeric * q.units)::bigint;
+  if v_bonus is not null then
+    v_trip := v_trip + v_bonus;
+  end if;
+  if v_call is not null then
+    update public.fleets set call_fee = null where id = p_fleet;
+  end if;
+$h$),
+  ('cmd.do_sell(uuid,jsonb)', 3,
+$h$      || public.nation_race_sale(f.player_id, f.port_id, q.total)));$h$,
+$h$      || public.nation_race_sale(f.player_id, f.port_id, q.total)
+      -- 0598 (J9): a job's bonus, told beside the trip_net it is part of (absent on a plain sale)
+      || case when v_bonus is not null then jsonb_build_object('bonus', v_bonus) else '{}'::jsonb end));$h$);
 
   for v_h in select h.fn from hunks_0598 h group by h.fn order by h.fn loop
     v_def := replace(pg_get_functiondef(v_h.fn::regprocedure), E'\r', '');
@@ -344,7 +411,7 @@ $h$       where p.kind = 'HARBOUR' and o.n < public.wc_int('hold_request_open_ma
   -- ── 6. DARK IS TODAY (rolled back, the jobs off): the city's own board the same, no hold job from the writer ──
   begin
     update public.world_config set value = 'false'::jsonb where key = 'hold_requests_enabled';
-    select coalesce(jsonb_agg(e - 'id' order by e ->> 'good', e ->> 'expires_day'), '[]'::jsonb) into v_board1
+    select coalesce(jsonb_agg(e - 'id' - 'city_short' order by e ->> 'good', e ->> 'expires_day'), '[]'::jsonb) into v_board1   -- the one new key (null on a city's request)
       from jsonb_array_elements(world.contracts(v_port) -> 'contracts') e where e ->> 'size' = 'city';
     if v_board1 is distinct from v_board0 then
       raise exception '0598 self-assert FAIL: the jobs off, the city''s own requests at the probe harbour moved: % / %', v_board0, v_board1;

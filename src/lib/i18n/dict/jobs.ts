@@ -14,6 +14,8 @@ export const jobsDict = defineDict({
     deliver: 'Deliver',
     delivering: 'Delivering…',
     delivered: 'Delivered {n} {good} · +{total}',
+    // the city's purse does not cover the sale now (0598 `city_short`)
+    cityShort: 'City is short of coin',
     none: 'No jobs here now',
     loading: 'Reading the jobs…',
     // the job's tray
@@ -27,7 +29,6 @@ export const jobsDict = defineDict({
     lateRule: 'Late',
     lateSays: 'No bonus. The goods stay yours.',
     youGet: 'You get',
-    for: 'for {n}',
     notHere: 'Bring it to {city}',
     // Sell, where she lies with a job's good on board
     here: '{city} wants {n} {good}',

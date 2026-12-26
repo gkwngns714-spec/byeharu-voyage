@@ -1,7 +1,8 @@
 -- 0598, BEFORE the deploy. Read-only, one statement, no volatile function. What the file is written against, on production:
 --   knobs       the hold-job knobs as they stand (expect premium 0.2 / 0.3, no source_max_s / left_min_s / value_min / fall_share),
 --               the switches the file reads (hold_requests_enabled, contracts_enabled, map_squares_on, price_fall_*), game_day_seconds.
---   anchors     each of the seven hunks' first lines occurs ONCE in its live body (the file refuses to apply otherwise).
+--   anchors     a line of each hunk occurs ONCE in its live body (the file refuses to apply otherwise): every figure is 1. The three
+--               `sell_*` anchors are cmd.do_sell's; they hold with 0597 (the storm) applied before, or without it.
 --   hold_jobs   the open hold jobs: how many, how many at harbours of squares shut to the world (0598 stops the wind there; they drain in
 --               one game day), how many whose seller lies in a shut square, the farthest seller in minutes of a Barca's sailing.
 --   courier     the courier contracts by status. `taken` must be 0 for the switch to go off (a carried one holds a company's collateral;
@@ -22,7 +23,17 @@ select
     'read_total',   (select (length(d) - length(replace(d, 'round(floor(c.premium_ducats / c.premium_per_unit) * (q.bid + c.premium_per_unit))::bigint end,', ''))) / length('round(floor(c.premium_ducats / c.premium_per_unit) * (q.bid + c.premium_per_unit))::bigint end,')
                        from (select replace(pg_get_functiondef('world.contracts(uuid)'::regprocedure), E'\r', '') as d) x),
     'wind_where',   (select (length(d) - length(replace(d, 'o.n < public.wc_int(''hold_request_open_max'') and p.id <> all (v_asked)', ''))) / length('o.n < public.wc_int(''hold_request_open_max'') and p.id <> all (v_asked)')
-                       from (select replace(pg_get_functiondef('public.tick_contract_wind(boolean,uuid)'::regprocedure), E'\r', '') as d) x)) as anchors,
+                       from (select replace(pg_get_functiondef('public.tick_contract_wind(boolean,uuid)'::regprocedure), E'\r', '') as d) x),
+    'wind_order', (select (length(d) - length(replace(d, '       order by o.n, md5(p.id::text || floor(extract(epoch from v_now0) / 60)::text)', ''))) / length('       order by o.n, md5(p.id::text || floor(extract(epoch from v_now0) / 60)::text)')
+                       from (select replace(pg_get_functiondef('public.tick_contract_wind(boolean,uuid)'::regprocedure), E'\r', '') as d) x),
+    'fulfil_sale', (select (length(d) - length(replace(d, '  v_rcpt := cmd.run_manifest(p_fleet, jsonb_build_array(', ''))) / length('  v_rcpt := cmd.run_manifest(p_fleet, jsonb_build_array(')
+                       from (select replace(pg_get_functiondef('cmd.run_fulfil(uuid,uuid)'::regprocedure), E'\r', '') as d) x),
+    'sell_tax_declare', (select (length(d) - length(replace(d, '  v_tax     bigint := 0;   -- 0122: the profit tax this sale pays', ''))) / length('  v_tax     bigint := 0;   -- 0122: the profit tax this sale pays')
+                       from (select replace(pg_get_functiondef('cmd.do_sell(uuid,jsonb)'::regprocedure), E'\r', '') as d) x),
+    'sell_call_fee', (select (length(d) - length(replace(d, '    update public.fleets set call_fee = null where id = p_fleet;', ''))) / length('    update public.fleets set call_fee = null where id = p_fleet;')
+                       from (select replace(pg_get_functiondef('cmd.do_sell(uuid,jsonb)'::regprocedure), E'\r', '') as d) x),
+    'sell_event_end', (select (length(d) - length(replace(d, '      || public.nation_race_sale(f.player_id, f.port_id, q.total)));', ''))) / length('      || public.nation_race_sale(f.player_id, f.port_id, q.total)));')
+                       from (select replace(pg_get_functiondef('cmd.do_sell(uuid,jsonb)'::regprocedure), E'\r', '') as d) x)) as anchors,
   (select jsonb_build_object(
             'open', count(*),
             'at_shut_squares', count(*) filter (where public.square_shut(public.harbour_square(t.port_id))),
