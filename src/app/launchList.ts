@@ -20,6 +20,9 @@ export const LAUNCH = {
   fleets: true,
   history: true,
   account: true,
+  // BACK SINCE LAUNCH (worthy plan 2026-12-27, slice 3): the world events, named a day ahead: one line on HQ's week paper and on
+  // Trade, a ring on the Map (0599)
+  events: true,
   // HIDDEN AT LAUNCH (each comes back on its own, after launch: docs/design/launch-2w-2026-12-08/PLAN.md "After launch").
   stats: false,
   lanes: false,
@@ -53,7 +56,6 @@ export const LAUNCH = {
   plates: false, // HQ's building plates on the picture (Market, Production, Port, Inn; City hall is `townHall`) and the press on a moored ship (UX plan B6); hidden, `/city?place=` opens HQ itself
   hqBooks: false, // HQ's old desk and books: the worker rows, sea choice cards, the While away block, Storage, Ledger and Report, HQ cities (UX plan B6)
   skills: false, // skill lines inside Trade's good tray
-  events: false, // the world-event line
   language: false, // the language switch (Korean is parked); hidden, the game is English to every browser (launchLocale.ts)
   mapTools: false, // the Map's filter menu (Prices stays as one press), the minimap and the pointer coordinates
   fog: false, // the black fog drawn over a square's open water

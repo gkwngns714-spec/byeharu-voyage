@@ -9,11 +9,13 @@ import { shown } from '../app/launchList'
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // The server decides everything: which events, where, when each starts and ends, and whether it is on now (`live`). This module only
 // asks, and keeps the last answer, while at least one screen that shows them is mounted:
-//   · switched on (`on`) ..... every 60 s, and again just after the soonest start or end it served (so a famine opens on time)
+//   · switched on (`on`) ..... every 5 min (0599: two events a day at fixed hours, named a day ahead; HQ's paper now shows one, so
+//                              this is asked wherever she is), and again just after the soonest start or end it served (so a famine
+//                              opens on time)
 //   · dark (`on` false) ...... every 5 min: a world with no events is barely asked
 // and never while the tab is hidden. A failed read keeps the last answer. Dark, the list is empty and every screen draws nothing.
 
-const LIT_MS = 60_000
+const LIT_MS = 300_000
 const DARK_MS = 300_000
 /** After a served edge, this long before it is asked about (the server's clock and ours differ by a beat). */
 const EDGE_GRACE_MS = 1_500

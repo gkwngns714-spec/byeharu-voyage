@@ -5,7 +5,7 @@ import { useShellState } from '../app/shellState'
 import { PortFlag } from './PortFlag'
 import { portNameOf, useWorld } from './worldStore'
 import { useWorldEvents } from './useWorldEvents'
-import { eventEffectWords, eventWhenWords } from './worldEventWords'
+import { eventEffectWords, eventLeftWords, eventWhenWords } from './worldEventWords'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE WORLD EVENTS, WHERE A PLAYER LOOKS (0469): the Trade line (every event, each a press that puts its harbour in hand). One read (./useWorldEvents.ts); everything printed is served: the kind, the harbour, the
@@ -22,6 +22,7 @@ const TONE: Record<string, string> = {
 function EventWords({ e, nowMs, showPort }: { e: WorldEvent; nowMs: number; showPort: boolean }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
+  const left = eventLeftWords(e, t)
   return (
     <>
       <span className={`font-medium ${TONE[e.code] ?? 'text-ink'}`} data-testid="world-event-kind">
@@ -35,9 +36,14 @@ function EventWords({ e, nowMs, showPort }: { e: WorldEvent; nowMs: number; show
       <span className="tabular-nums text-ink" data-testid="world-event-effect">
         {eventEffectWords(e, t)}
       </span>
-      <span className="tabular-nums text-ink-faint" data-testid="world-event-when">
+      <span className="tabular-nums text-ink-muted" data-testid="world-event-when">
         {eventWhenWords(e, nowMs, t)}
       </span>
+      {left !== null && (
+        <span className="tabular-nums text-ink-muted" data-testid="world-event-left">
+          {left}
+        </span>
+      )}
     </>
   )
 }

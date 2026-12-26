@@ -34,6 +34,35 @@ begin
 end
 $function$
 ;
+-- 0599 gave public.event_want two more conditions (a good the city sells itself, a seller set aside); this proof is of the 27 as
+-- 0487 wrote them, so it goes back to 0487's text here
+CREATE OR REPLACE FUNCTION public.event_want(p_port uuid, p_good uuid)
+ RETURNS TABLE(mult numeric, cap numeric)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+begin
+  -- 0487: plpgsql so its plan is kept for the session (PostgreSQL 17 plans a SQL body again at every call); the body is its SQL body, word for word
+  return query
+  -- 0469: a world event's want for this good at this harbour NOW: the multiple (the strongest running WANT whose categories hold the
+  -- good) and the units a want-period it buys at it. No row dark, in an open economy (the city pays from its purse, as 0255's wants),
+  -- or when no such event is running. Read only by world.want_left, THE one reader of a want.
+  select public.want_mult_of(max(k.magnitude_pct)), round(public.wc_num('world_event_want_cap_pct') * max(pg.stock_target), 2)
+    from public.active_buffs ab
+    join public.buff_kinds k on k.code = ab.kind_code
+    join public.goods g on g.id = p_good
+    join public.port_goods pg on pg.port_id = p_port and pg.good_id = p_good
+   where public.world_events_on() and coalesce(public.economy_closed(), false)
+     and ab.subject_id = p_port and ab.starts_at <= now() and ab.ends_at > now()
+     and k.subject_kind = 'PORT' and k.effect = 'WANT' and g.category = any (k.categories)
+  having count(*) > 0
+
+  ;
+end
+$function$
+;
 create function pg_temp.p190_wrap(p_src text, p_set boolean) returns text language sql immutable as $w$
   select E'\n#variable_conflict use_column\nbegin\n'
          || E'  -- 0487: plpgsql so its plan is kept for the session (PostgreSQL 17 plans a SQL body again at every call); the body is its SQL body, word for word\n'

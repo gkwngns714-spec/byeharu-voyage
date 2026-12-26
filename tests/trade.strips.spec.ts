@@ -71,7 +71,7 @@ for (const size of SIZES) {
 
 for (const size of SIZES) {
   test(`at launch, Trade at ${size.width}×${size.height}: no countdown, no sort chips, no More, no guide line`, async ({ page, request, baseURL }) => {
-    test.skip(shown('levels') || shown('events') || shown('jobs') || shown('answers') || shown('insurance') || shown('skills'), 'a part of it is shown again')
+    test.skip(shown('levels') || shown('jobs') || shown('answers') || shown('insurance') || shown('skills'), 'a part of it is shown again')
     test.setTimeout(240_000)
     test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
     await page.setViewportSize(size)

@@ -646,6 +646,11 @@ export interface WeekNews {
   on: boolean
   week: string | null
   items: NewsItem[]
+  /** 0599: Saturday's rumour about next week's list (kind WEEK_RUMOUR, from Saturday 12:00 Korean time), or, for the first days of a
+   *  week, how last week's rumours turned out (WEEK_RUMOUR_HELD, WEEK_RUMOUR_FAILED). At most two; absent on an older server. */
+  rumours?: NewsItem[]
+  /** 0599: when this week's rumour is told (null dark, or once it is told). The client asks once more just after it. */
+  rumour_at?: string | null
 }
 
 /** 0572 — world.port_prices(port): one city's prices she knows. `{on: false}` dark (seen prices off). `live`: the city is in her light
@@ -2897,6 +2902,11 @@ export interface WorldEvent {
   ends_at: string
   /** On now (it has started); otherwise announced. The server's reading at `now`. */
   live: boolean
+  /** 0599, a WANT that is on: how much of what the city pays the event's price for is still unsold this want-period, in percent of
+   *  the whole (0 to 100). Absent while it is only announced, and for a TOLL. */
+  left_pct?: number | string | null
+  /** 0599, a WANT that is on and filled (`left_pct` 0): when the city wants more (the next want-period), if that is before the end. */
+  more_at?: string | null
 }
 
 /** Dark (`world_events_enabled` false): `{on: false}` and nothing else. */
