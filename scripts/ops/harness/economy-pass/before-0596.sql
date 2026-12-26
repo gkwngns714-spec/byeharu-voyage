@@ -1,5 +1,7 @@
 -- BEFORE 0596 (read only, one statement, the catalog and three small tables): the bodies this file cuts are the ones it was written
 -- against, the knobs as they stand, the standing jobs that will get five more runs, and who holds a square.
+-- Expect: the three hunk_*_once 1, applied_already false, price_fall_half_share 1, price_fall_min_target 400, square_prices
+--   [50000, 100000, 200000, 400000, 800000], no job_runs_max.
 -- Run (the file opens its own read-only transaction): npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/before-0596.sql
 begin transaction read only;
 select jsonb_build_object(

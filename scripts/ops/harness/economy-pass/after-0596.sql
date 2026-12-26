@@ -1,10 +1,12 @@
 -- AFTER 0596 (read only, one statement): the three knobs as written, the column there, every standing job with its count, and the
 -- week's most sold rows (what the stronger fall now bites on). Read once after the push and once 30 minutes on.
+-- Expect: price_fall_half_share 0.3, price_fall_min_target 2000 (read it with the other knobs below), square_prices
+--   [50000, 200000, 600000, 1500000, 4000000], job_runs_max 5, trips_column true, failed_job_runs_30m 0, the merchants as before.
 -- Run (the file opens its own read-only transaction): npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/after-0596.sql
 begin transaction read only;
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
-  'knobs', (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key in ('price_fall_enabled', 'price_fall_half_share', 'square_prices', 'job_runs_max')),
+  'knobs', (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key in ('price_fall_enabled', 'price_fall_half_share', 'price_fall_min_target', 'square_prices', 'job_runs_max')),
   'trips_column', exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'fleet_jobs' and c.column_name = 'trips'),
   'merchants', (select jsonb_build_object('houses', count(*), 'coin', sum(p.ducats), 'under_1000', count(*) filter (where p.ducats < 1000)) from public.players p where p.is_npc),
   'jobs', (select coalesce(jsonb_agg(jsonb_build_object('kind', j.kind, 'paused', j.paused_reason, 'trips', j.trips, 'runs', j.runs, 'last', j.last ->> 'sentence') order by j.since), '[]'::jsonb) from public.fleet_jobs j),

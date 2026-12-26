@@ -9,13 +9,15 @@
 --
 -- 1. A CITY PAYS CLEARLY LESS THE SECOND AND THIRD TIME  (knobs price_fall_half_share, price_fall_min_target)
 --      OLD: price_fall_half_share production 1 (lit "gentle" by the owner's word of 2026-12-22; the chain's own value 0.2, 0589);
---           price_fall_min_target 400.   NEW: 0.2 and 2000, everywhere.
+--           price_fall_min_target 400.   NEW: 0.3 and 2000, everywhere.
 --      The rule is 0589's, unchanged (public.price_fall_at): the city pays half its list after
 --      `half share x greatest(the row's depth, min target)` units sold there in the week, by every company together. At 1 a starter's
 --      hold was 2 to 10 % of that, so the fall was never met: three full holds running were paid 100 / 98 / 95 % of the list.
---      At 0.2 over a depth of at least 2,000 (half at 400 units or more: over two Barca holds of a bulky good) they are paid
---      94 / 67 / 42 % at the median market near Lisbon, and 88 / 49 / 25 % at the shallowest tenth (holds.mjs). The floor is raised
---      with the share because at 0.2 x 400 = 80 units a small market paid half for the END OF THE FIRST hold: a first cargo must gain.
+--      At 0.3 over a depth of at least 2,000 (half at 600 units or more: over three Barca holds of a bulky good) they are paid
+--      97 / 82 / 62 % at the median market near Lisbon, and 94 / 67 / 43 % at the shallowest tenth (holds.mjs). The floor is raised
+--      with the share because at a share of 400 a small market paid half for the END OF THE FIRST hold: a first cargo must gain.
+--      0.3, not the 0.2 first built (the lead, 2026-12-27: a newcomer's first two hours matter most): at 0.2 England's guided first
+--      two hours fell by half on a thin list; at 0.3 by 30 %.
 --      BACK: update public.world_config set value = '1'::jsonb where key = 'price_fall_half_share';
 --            update public.world_config set value = '400'::jsonb where key = 'price_fall_min_target';
 --
@@ -54,7 +56,7 @@
 
 do $m$
 declare
-  c_half   constant numeric := 0.2;
+  c_half   constant numeric := 0.3;
   c_floor  constant numeric := 2000;
   c_ladder constant jsonb := '[50000, 200000, 600000, 1500000, 4000000]'::jsonb;
   c_runs   constant int := 5;

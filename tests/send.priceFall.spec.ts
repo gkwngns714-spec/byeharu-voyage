@@ -129,6 +129,8 @@ for (const glass of [
 // with 60 of it and 30 wine aboard.
 const FILLED = `
   update public.world_config set value = 'true'::jsonb where key in ('week_prices_enabled', 'price_fall_enabled');
+  update public.world_config set value = '0.2'::jsonb where key = 'price_fall_half_share';   -- this spec's own knobs: "two halves' worth" below is 0.4 x the depth
+  update public.world_config set value = '400'::jsonb where key = 'price_fall_min_target';
   select public.week_turn(now());
   update public.port_goods set stock_target = greatest(stock_target, 760)
    where port_id = (select id from public.ports where code = 'LIS') and good_id in (select id from public.goods where code in ('cardamom', 'wine'));

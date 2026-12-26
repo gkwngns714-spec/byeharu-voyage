@@ -36,7 +36,7 @@ const LIT = ['seen_prices_enabled', 'week_prices_enabled', 'price_fall_enabled',
 const BEFORE = { name: 'before', half: 1, floor: 400, squares: [50000, 100000, 200000, 400000, 800000], runs: 0 }
 const AFTER = {
   name: 'after',
-  half: Number(arg('half', '0.2')),
+  half: Number(arg('half', '0.3')),
   floor: Number(arg('floor', '2000')),
   squares: arg('squares', '50000,200000,600000,1500000,4000000').split(',').map(Number),
   runs: Number(arg('runs', '5')),

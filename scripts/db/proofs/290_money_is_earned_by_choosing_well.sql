@@ -8,8 +8,8 @@
 --                   public.company_squares, kept as it was) the second; one that holds more squares than the ladder is long, the last;
 --                   each figure is above the one before it
 -- @pass EP_FALL     the same hold of the same good sold to the same city three times in the week pays clearly less each time: the
---                   second hold under 80 % of the first, the third under 80 % of the second (through cmd.do_sell); with the knobs
---                   at the old 1 and 400 the second hold paid over 85 % of the first. The first hold still pays over 90 % of the list
+--                   second hold under 88 % of the first, the third under 85 % of the second (through cmd.do_sell); with the knobs
+--                   at the old 1 and 400 the second hold paid over 88 % of the first. The first hold still pays over 90 % of the list
 -- @pass EP_RUNS     a fixed job at its buy harbour, one run under the knob: the tick starts the run and counts it (trips = the knob);
 --                   a job at the knob: the tick stops it with E_RUNS_DONE and "5 runs done", sends nothing, and HQ's read
 --                   (world.workers) serves her stopped with that code and sentence; set again it is at 0 and the tick starts a run
@@ -100,7 +100,7 @@ begin
       if v_n = 1 then v_new := v_new || (v_r ->> 'total')::numeric; else v_old := v_old || (v_r ->> 'total')::numeric; end if;
     end loop;
   end loop;
-  if v_new[1] < 0.90 * v_list or v_new[2] >= 0.80 * v_new[1] or v_new[3] >= 0.80 * v_new[2] or v_old[2] < 0.85 * v_old[1] then
+  if v_new[1] < 0.90 * v_list or v_new[2] >= 0.88 * v_new[1] or v_new[3] >= 0.85 * v_new[2] or v_old[2] < 0.88 * v_old[1] then
     raise exception 'EP_FALL: three holds pay % (list %); at the old knob %', v_new, v_list, v_old;
   end if;
   raise notice 'PASS: EP_FALL — 180 cardamom at Setubal, list %: three holds in one week pay % / % / % (% %% / % %% / % %% of the list); at the old knobs (1, 400) they paid % / % / %',

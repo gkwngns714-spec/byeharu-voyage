@@ -10,13 +10,17 @@ the first map square, all five squares were bought in the first evening, and one
 
 | Setting | Old | New | Why | Back, one line |
 |---|---|---|---|---|
-| `price_fall_half_share` | production 1 (the owner's "gentle prices", 2026-12-22); the chain 0.2 | **0.2** | at 1 a third full hold still paid 95 % of the list: the fall was never met | `update public.world_config set value = '1'::jsonb where key = 'price_fall_half_share';` |
-| `price_fall_min_target` | 400 | **2,000** | at 0.2 x 400 a small market paid half for the END of a first hold (80 units); the depth now counts as at least 2,000, so half is at 400 units or more | `update public.world_config set value = '400'::jsonb where key = 'price_fall_min_target';` |
+| `price_fall_half_share` | production 1 (the owner's "gentle prices", 2026-12-22); the chain 0.2 | **0.3** | at 1 a third full hold still paid 95 % of the list: the fall was never met | `update public.world_config set value = '1'::jsonb where key = 'price_fall_half_share';` |
+| `price_fall_min_target` | 400 | **2,000** | with a floor of 400 a small market paid half for the END of a first hold; the depth now counts as at least 2,000, so half is at 600 units or more | `update public.world_config set value = '400'::jsonb where key = 'price_fall_min_target';` |
 | `square_prices` | 50,000 / 100,000 / 200,000 / 400,000 / 800,000 (1.55M in all) | **50,000 / 200,000 / 600,000 / 1,500,000 / 4,000,000** (6.35M in all) | the first is one evening; each next is 2.5 to 4 times dearer; the last is weeks | `update public.world_config set value = '[50000, 100000, 200000, 400000, 800000]'::jsonb where key = 'square_prices';` |
 | `job_runs_max` (new) | no limit | **5** | Repeat is a helper, not an engine | `update public.world_config set value = '0'::jsonb where key = 'job_runs_max';` (0 = no limit) |
 
 The fall's rule (`public.price_fall_at`, 0589), the squares' rule (`public.square_price_for`, 0591) and a job's plan are not rewritten.
 To go back to the owner's gentle prices, run the first two lines of the last column.
+
+**0.3, not the 0.2 first built** (the lead, 2026-12-27: a newcomer's first two hours matter most). Measured at 0.2, 0.25 and 0.3 below:
+England's guided first two hours on the chain's list fall from +72,481 to +35,321 at 0.2, +40,978 at 0.25 and +50,515 at 0.3.
+The third full hold pays 42 %, 53 % and 62 % of the list at the median market. 0.4 would leave it at 74 %.
 
 **Repeat, on the server.** Nothing ended a standing job before. (`fleet_jobs_runs` 12 is not a limit on runs: it is how many of her
 best sales a Best job tries for one it can sail. 0492's `times` belongs to bring-home jobs, behind a dark switch.) Now a `best` or
@@ -50,25 +54,26 @@ goods at half the chain's list, which gives trips of that size from Lisbon only.
 | List | Player | | Earned in 2 h | 25,000 earned at | First square at | Earned in the week | Squares in the week | Different trades |
 |---|---|---|---|---|---|---|---|---|
 | capital at half | guided | before | +552,503 | 8 min | 17 min (3 squares in 2 h) | +1,423,256 | 4 (the fourth on day 2) | 58 (quicksilver to Setubal 6 times) |
-| | | after | +89,052 | 7 min | 33 min | +443,624 | 2 (200,000 on day 6) | 73 (none more than 3 times) |
+| | | after | +100,961 | 8 min | 46 min | +705,530 | 2 (200,000 on day 2) | 73 (none more than 3 times) |
 | | ordinary (2 dice) | before | +57,789 / +77,051 | 11 min | 78 / 85 min | +360,899 / +429,920 | 3 | 31 to 38 |
-| | | after | +45,556 / +57,311 | 16 min | 98 / 159 min | +125,087 / +184,566 | 1 | 34 |
+| | | after | +58,360 / +122,387 | 11 min | 67 / 100 min | +204,782 / +234,746 | 1 | 33 to 35 |
 | | greedy | before | +116,559 | 10 min | 40 min | +1,060,414 | 4 | 68 |
-| | | after | +57,625 | 9 min | 166 min | +640,660 | 2 (200,000 on day 5) | 38 |
+| | | after | +114,567 | 10 min | 39 min | +634,828 | 2 (200,000 on day 3) | 50 |
 | the chain's | guided | before | +52,290 | 67 min | 115 min | +319,221 | 2 | 44 |
-| | | after | +50,239 | 77 min | 120 min | +175,295 | 1 | 72 |
+| | | after | +60,118 | 74 min | 95 min | +230,714 | 1 | 70 |
 | | ordinary (2 dice) | before | +36,461 / +39,164 | 85 / 86 min | 140 / 149 min | +156,011 / +224,495 | 2 | 36 to 38 |
-| | | after | +31,997 / +38,794 | 63 / 104 min | 158 / 241 min | +114,396 / +143,052 | 1 | 38 to 39 |
+| | | after | +34,754 / +32,775 | 84 / 90 min | 155 / 219 min | +163,713 / +198,871 | 1 | 35 to 40 |
 | | greedy | before | +97,146 | 38 min | 66 min | +887,268 | 4 | 63 |
-| | | after | +57,506 | 40 min | 89 min | +421,603 | 2 | 42 |
+| | | after | +75,323 | 34 min | 72 min | +638,109 | 2 | 61 |
 
-Costs (wages, stores, dock fees) were 632 to 2,408 coins a week: still under 1 % of profit. No first cargo lost money. Of the trips
-in the 2-hour runs after the change, two closed at a loss (of about 500).
+Costs (wages, stores, dock fees) were 624 to 2,408 coins a week: still under 1 % of profit. No first cargo lost money. Of the trips
+in the 2-hour runs at 0.2, two closed at a loss (of about 500).
 
 Read with care: the guided player on the half-price list is the one who exploits the gap. Before, her purse doubled on each
 quicksilver trip and she had three squares in 2 hours. After, the second and third hold of a good pay less, so she made 73 different
-trades in the week where she made 58 with one of them 6 times. Buying a square early also takes the coin a dear cargo needs: in one
-run with the first square at 100,000 the same player earned +278,060 in 2 hours, with it at 50,000 +89,052. The figures move a lot
+trades in the week where she made 58 with one of them 6 times. The "after" rows are at the chosen 0.3; at the 0.2 first built
+the same players earned less (guided +89,052 in 2 hours and +443,624 in the week on the half-price list). Buying a square early also takes the coin a dear cargo needs: in one
+run at 0.2 with the first square at 100,000 the same player earned +278,060 in 2 hours, with it at 50,000 +89,052. The figures move a lot
 with the order of purchases.
 
 ### A Barca's first, second, third and fourth hold of one good at one city in one week
@@ -80,16 +85,18 @@ per cent of the city's list, by `public.price_fall_at`.
 |---|---|---|---|---|
 | 1 x 400 (production today) | full hold | 100 / 98 / 95 / 90 | 99 / 95 / 87 / 77 | 100 / 99 / 98 / 97 |
 | 0.2 x 400 (the first candidate) | full hold | 94 / 67 / 42 / 27 | 86 / 44 / 22 / 12 | 98 / 87 / 71 / 55 |
-| **0.2 x 2,000 (chosen)** | full hold | **94 / 67 / 42 / 27** | 88 / 49 / 25 / 14 | 98 / 87 / 71 / 55 |
-| | what 40,000 buys | 98 / 87 / 71 / 55 | 93 / 63 / 38 / 23 | 100 / 100 / 99 / 98 |
-| 0.3 x 2,000 (the softer step) | full hold | 97 / 82 / 62 / 45 | 94 / 67 / 43 / 27 | 99 / 94 / 84 / 73 |
+| 0.2 x 2,000 (first built) | full hold | 94 / 67 / 42 / 27 | 88 / 49 / 25 / 14 | 98 / 87 / 71 / 55 |
+| 0.25 x 2,000 | full hold | 96 / 76 / 53 / 37 | 91 / 59 / 34 / 21 | 99 / 91 / 79 / 66 |
+| **0.3 x 2,000 (chosen)** | full hold | **97 / 82 / 62 / 45** | 94 / 67 / 43 / 27 | 99 / 94 / 84 / 73 |
+| | what 40,000 buys | 99 / 94 / 84 / 73 | 96 / 79 / 57 / 40 | 100 / 100 / 100 / 99 |
+| 0.4 x 2,000 | full hold | 98 / 89 / 74 / 59 | 96 / 78 / 57 / 40 | 99 / 96 / 91 / 83 |
 | 0.2 x 3,000 | full hold | 97 / 79 / 58 / 42 | 92 / 62 / 38 / 24 | 98 / 88 / 72 / 57 |
 
-Proof 290 sells three holds of 180 cardamom at Setubal through `cmd.do_sell`: 169,404 / 124,964 / 80,898 (94 / 70 / 45 % of the
+Proof 290 sells three holds of 180 cardamom at Setubal through `cmd.do_sell`: 174,696 / 149,786 / 115,965 (97 / 83 / 65 % of the
 list); at the old knobs 176,415 / 159,576 / 133,604. At the live game's silk (347 in Lisbon, 714 at Sanlucar) a full hold would pay
-about 671, then 478, then 300 a unit at a median market: two holds gain, the third does not, and Malaga (563) is next.
+about 693, then 585, then 443, then 321 a unit at a median market: three holds gain, each less, the fourth does not.
 
-### Other founding countries (the chain's list, first 2 hours)
+### Other founding countries (the chain's list, first 2 hours; "after" here is at 0.2, except England's second line)
 
 | Country | | Guided | Ordinary (3 dice) | 25,000 earned at (ordinary) |
 |---|---|---|---|---|
@@ -97,6 +104,9 @@ about 671, then 478, then 300 a unit at a median market: two holds gain, the thi
 | | after | +51,409 | +27,524 to +37,128 | 82 to 109 min |
 | England | before | +72,481 | +28,478 to +50,191 | 72 to 107 min |
 | | after | +35,321 | +24,880 to +29,210 | 95 to 129 min, one not in 2 h |
+| | after at 0.3 | +50,515 | +17,842 to +20,643 | not in 2 h (three dice) |
+| England, capital at half | before | +93,375 | +52,089 to +58,900 | 12 to 14 min |
+| | after at 0.3 | +60,778 | +50,021 to +57,861 | 5 to 7 min |
 | Netherlands | before | +68,888 | +27,596 to +59,151 | 98 to 133 min |
 | | after | +31,775 | +24,997 to +36,376 | 98 to 109 min, one not in 2 h |
 
@@ -120,8 +130,8 @@ earn about two thirds of what Spain does. France, Venice and the other founding 
 
 - A merchant's sale is still not counted (`price_fall_npc_share` 0), no coin is taken from a house, and no knob of theirs moved.
   A house is paid less only at a market row a company sold into this week, and its planner already reads that price.
-- How many rows that is, from the played week: the busiest player (guided, half-price list) sold into 74 market rows; 23 of them
-  paid under 90 % at the week's end and none under half. Before: 59 rows, 3 under 90 %. The world has 159,766 market rows. With 6
+- How many rows that is, from the played week: the busiest player (guided, half-price list) sold into 74 market rows; 8 of them
+  paid under 90 % at the week's end and none under half (23 at 0.2). Before: 59 rows, 3 under 90 %. The world has 159,766 market rows. With 6
   accounts that is at most about 140 rows a week, back to full at Monday's turn.
 - Square prices move more of a company's coin into her home city's purse (kind SQUARE, no coin made or removed). The run limit lowers
   a company's trading, not a house's.
@@ -142,16 +152,22 @@ runs a job means fewer rows a day, not more. The file's self-assert took 315 ms 
 - `tests/map.openSquare.spec.ts` and `tests/quests.bar.spec.ts` set the old ladder in their own worlds (they test the screens).
 - tsc, eslint, vite build; `tests/sections.spec.ts`, `tests/duplication.spec.ts`, `tests/db.budget.spec.ts`, `tests/news.lint.spec.ts`,
   `tests/hq.fix.spec.ts`, `tests/arrival.repeat.spec.ts`, `tests/map.openSquare.spec.ts`, `tests/quests.bar.spec.ts`,
-  `tests/ux.prices.spec.ts`, `tests/trade.honestPrices.spec.ts`, `tests/send.priceFall.spec.ts` (headless, a preview on port 4596).
+  `tests/ux.prices.spec.ts`, `tests/trade.honestPrices.spec.ts`, `tests/send.priceFall.spec.ts`, `tests/harness.guard.spec.ts`
+  (headless, a preview on port 4596).
+- `tests/send.priceFall.spec.ts` was red on main on some weeks' lists: its one full load could fall by less than the chip's rounding
+  (half a coin a unit). Its world now makes every row of Porto 6.25 Barca holds deep with its own knobs, so a full load is paid
+  about 15 % under the list whatever the good; its second world sets the knobs its figures were written at (0.2, 400).
+- The three prod files open `begin transaction read only;` and end `rollback;`; `scripts/ops/harness/read-only.mjs` accepts each.
 
 ## Not done, and risks
 
-- **The first square may be slow for a player who does not read prices.** Ordinary play reached 50,000 at 98 to 159 minutes on the
-  half-price list (78 to 85 before), and 158 to 241 on the chain's thin list. The brief asked for 45 to 90. The first figure was
+- **The first square may be slow for a player who does not read prices.** Ordinary play reached 50,000 at 67 to 100 minutes on the
+  half-price list (78 to 85 before), and 155 to 219 on the chain's thin list. The brief asked for 45 to 90. The first figure was
   left at 50,000 for that reason; the lead's own proposal (about 20 times higher) would put it out of the first week for her.
-- **On a thin list the stronger fall halves a newcomer's first two hours** outside Portugal (England guided +72,481 to +35,321) and
-  the second fleet's 25,000 came at 82 to 129 minutes, for two of nine ordinary players not within 2 hours. On production's list
-  as seen today it comes in 7 to 16 minutes. If production's gaps close, soften with `price_fall_half_share` 0.3 (one line).
+- **On a thin list England's first two hours are still down by about a third at 0.3** (guided +72,481 to +50,515; on the half-price
+  list +93,375 to +60,778), and its three ordinary players did not earn the second fleet's 25,000 within 2 hours on the thin list
+  (72 to 101 minutes before). On the half-price list it comes in 5 to 11 minutes. If production's gaps close, soften with
+  `price_fall_half_share` 0.4 (one line); the third hold then pays 74 %.
 - **A second fleet was not played**, nor a bigger ship. Both raise earnings; they also fill a city's count twice as fast.
 - **Repeat's 1.68M in 6.4 hours was not reproduced**: in these runs a press made 0 to 5 runs before or after, because the job's own
   price limits stopped it. The limit of 5 is proved on the server by proof 290, not by the play.
