@@ -48,6 +48,7 @@ export function GoodRow({
   crate = false,
   nameClass = '',
   nameTestid,
+  ring,
   before,
   beside,
   end,
@@ -72,6 +73,8 @@ export function GoodRow({
   /** The name's own tone, and its test id. */
   nameClass?: string
   nameTestid?: string
+  /** Her level of the good, as a small ring after its name (live/MasteryMark.tsx). It stands in the name's own line: the row is as high. */
+  ring?: ReactNode
   /** A press of its own before the row (Sell's tick) and one after it (Buy's Add): they stand beside the row's press, never inside it. */
   before?: ReactNode
   beside?: ReactNode
@@ -85,6 +88,7 @@ export function GoodRow({
         {good.name}
       </Clip>
       <GoodKind compact goodClass={good.goodClass} />
+      {ring}
     </span>
   )
   const flanked = before !== undefined || beside !== undefined
