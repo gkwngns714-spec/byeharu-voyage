@@ -19,6 +19,8 @@ export interface DeskGoodState {
   focus: string | null
   /** The side the desk's panel opens on for a good handed over (X1: a Sell pressed on the HQ Market opens the desk on Sell). */
   side: 'buy' | 'sell'
+  /** Trade's third face, Jobs, is the one open (the city's ship jobs: features/command/buysell/JobsFace.tsx). Not kept over a reload. */
+  jobs: boolean
   /** A city or a good was handed over from another screen and Trade has not opened on it yet (Trade takes it once, and clears it). Not
    *  kept over a reload: Trade then opens as it always does, at the city she lies in. */
   asked: boolean
@@ -37,8 +39,9 @@ export const useDeskGood = create<DeskGoodState>()(
       code: null,
       focus: null,
       side: 'buy',
+      jobs: false,
       asked: false,
-      open: (code, focus = null, side = 'buy') => set({ code, focus, side, asked: true }),
+      open: (code, focus = null, side = 'buy') => set({ code, focus, side, jobs: false, asked: true }),
       pick: (code) => set({ code }),
       setFocus: (focus) => set((s) => (s.focus === focus ? { asked: true } : { focus, code: null, asked: true })),
       close: () => set({ code: null, focus: null }),

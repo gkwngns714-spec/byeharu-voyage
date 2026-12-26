@@ -9,7 +9,7 @@
 -- @pass SR_PURSE     lit, a harbour whose surplus does not cover the bonus posts none
 -- @pass SR_SIZE      lit, the wind job tops the harbour up one a pass to hold_request_open_max hold jobs (receipt 'hold'), each in its bounds, beside the city's own
 -- @pass SR_ESCROW    lit purses: each job's budget is its escrow, and left the city as a BOUNTY flow of the same figure
--- @pass SR_READ      the read serves size 'hold' and total = units x (today's bid + the bonus); the bonus is 20-30 % of the mid
+-- @pass SR_READ      the read serves size 'hold' and total = the sale's quote for the lot (world.quote) + the bonus (0598; it was units x (today's bid + the bonus)); the bonus is the knobs' share of the mid
 -- @pass SR_FITS      the whole lot goes aboard the starter hull, empty
 -- @pass SR_DELIVER   the company delivers the whole lot: the bonus is the whole budget, the job is spent, Reputation and the book of deliveries move
 -- @pass SR_MERCHANTS merchants are never offered a hold job, even with contract_npc_after_hours 0
@@ -146,8 +146,11 @@ begin
   v_a := (select e from jsonb_array_elements(world.contracts(v_port) -> 'contracts') e where e ->> 'id' = v_id::text);
   v_bid := (select q.bid from world.price(v_port, c.good_id) q);
   if v_a ->> 'size' <> 'hold' or (v_a ->> 'qty')::numeric <> c.qty
-     or (v_a ->> 'total')::bigint <> round(c.qty * (v_bid + c.premium_per_unit))::bigint
-     or c.premium_per_unit < 0.2 * c.mid_at_post - 0.01 or c.premium_per_unit > 0.3 * c.mid_at_post + 0.01
+     -- 0598: the total is what the sale pays (world.quote's walk for the whole lot) plus the bonus on the units it takes
+     or (v_a ->> 'total')::bigint <> (select (q.total + ceil(c.premium_per_unit * q.units))::bigint from world.quote(v_port, c.good_id, c.qty, 'sell') q)
+     -- 0598: the bonus is the knobs' (0.12 to 0.20 since 0598; they were 0.2 to 0.3)
+     or c.premium_per_unit < public.wc_num('hold_request_premium_pct_min') * c.mid_at_post - 0.01
+     or c.premium_per_unit > public.wc_num('hold_request_premium_pct_max') * c.mid_at_post + 0.01
      or exists (select 1 from jsonb_array_elements(world.contracts(v_port) -> 'contracts') e where e ->> 'size' = 'city' and e ->> 'total' is not null) then
     raise exception 'PROOF 169 FAIL: the read: %', v_a;
   end if;
