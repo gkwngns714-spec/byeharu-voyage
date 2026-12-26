@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import type { Session, User } from '@supabase/supabase-js'
-import { hasCloud, supabase } from '../lib/supabase'
+import { hasCloud } from '../lib/cloud'
+import { supabase } from '../lib/supabase'
+import { authFixture, type AuthFixtureWindow } from './authFixture'
 import { signedInBySignUp } from './signUpResult'
 import { markKnownBrowser } from './knownBrowser'
 import { authErrorKey, type AuthErrorKey } from './authError'
@@ -35,24 +37,6 @@ interface AuthState {
   /** Wire up auth listening. Call once on app mount. */
   init: () => () => void
 }
-
-/**
- * THE TEST'S SIGNED-IN CAPTAIN (tests/menu.logout.spec.ts, owner row 409). The served build the specs run against is a LOCAL build:
- * there is no session there, so the Log out press is (rightly) dead and its confirm step and its way out could never be proved. A
- * spec that sets `window.__BV_AUTH_FIXTURE__` before the app loads gets a session-shaped state in a local build: mode `cloud`, a user
- * with that email, the gate open. `signOut` then closes it exactly as a real session's end does (`authed` false, so the gate lands on
- * the sign-in page) and counts the call in `__BV_AUTH_CALLS__`. It is read ONLY when no cloud is configured: a cloud build (the
- * live game) never looks at it. The same shape as the battle gallery's `__BV_BATTLE_FIXTURE__`.
- *
- * A SIGNED-OUT VISITOR (tests/auth.errors.spec.ts, launch 2026-12-22): `email: null` is the live game's cold start, nobody signed in and
- * no world opened, so the gate stays shut on the sign-in page. `refuse` is what the auth server answers a sign-in, a sign-up or a
- * password change there, handed through the same reader a real refusal goes through (store/authError.ts).
- */
-interface AuthFixtureWindow {
-  __BV_AUTH_FIXTURE__?: { email: string | null; refuse?: { name?: string; code?: string; message: string } }
-  __BV_AUTH_CALLS__?: { signOut: number }
-}
-const authFixture = () => (typeof window === 'undefined' ? undefined : (window as AuthFixtureWindow).__BV_AUTH_FIXTURE__)
 
 /** No server is configured (a local build): the fixture's refusal when a spec set one, else "No server." */
 const noCloud = (): AuthErrorKey => {
