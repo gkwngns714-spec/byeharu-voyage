@@ -1724,9 +1724,9 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // not hers refused; dark E_NOT_IN_USE. Landed WITH the faces (HQ's decision card, While away's lines, the arrival card's line).
       'worldSeaChoices', 'cmdSeaChoose',
       // Pin moved deliberately 2026-12-07 with migration 0554 (owner row 402: sea choices answered before she sails): world.sea_orders(fleet,
-      // cargo, danger) - her own fleet, no player id; dark {on: false}; lit her standing answer to each kind with the options' coin. A read.
+      // cargo, to: 0597, the code of the harbour she sails for) - her own fleet, no player id; dark {on: false}; lit her standing answer with the options' coin. A read.
       // And its door, no player id: cmd.sea_order(fleet, kind, option); a fleet not hers refused; dark E_NOT_IN_USE. Landed WITH the face
-      // (src/live/SeaOrders.tsx on the Buy & sell sheet and the map's Send tray).
+      // (0597: src/live/StormOrder.tsx on the Send tray and the Buy & sell sheet).
       'worldSeaOrders', 'cmdSeaOrder',
       // Pin moved deliberately 2026-12-07 with migration 0561 (owner row 405: the Report is a voyage log): world.report_log(before, limit) -
       // no player id (the company is the caller's); her fleets' last stops, newest first, bundled by stop. A read. Landed WITH the face

@@ -66,6 +66,7 @@ const EXTRA = 60_000
 const WORLDS = { asItStands: ['map-open-square', null], noHull: ['map-open-square-no-hull', 99], shortHull: ['map-open-square-short-hull', 13] } as const
 const world = (kind: keyof typeof WORLDS) => patchedWorldImage(WORLDS[kind][0], async (pg) => {
   await pg.exec(`
+    update public.world_config set value = '[50000, 100000, 200000, 400000, 800000]'::jsonb where key = 'square_prices';   -- this spec's own ladder (0596 moved the knob; the screens are what is tested, not the figures)
     update public.world_config set value = 'true'::jsonb where key = 'map_squares_on';
     ${WORLDS[kind][1] === null ? '' : `update public.sea_zones set wave_min = ${WORLDS[kind][1]} where code = 'NOR-MAC';`}
     create function public.spec_open_square_purse() returns trigger

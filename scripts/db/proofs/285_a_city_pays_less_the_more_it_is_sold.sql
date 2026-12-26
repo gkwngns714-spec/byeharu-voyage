@@ -61,6 +61,10 @@ begin
   if v_set is null or v_good is null then
     raise exception 'PROOF 285 FAIL: Setubal or cardamom is not in this world';
   end if;
+  -- THIS PROOF'S OWN KNOBS: the figures below are 0589's as it was written (half share 0.2 of a depth of at least 400). 0596 moved the
+  -- depth's floor to 2,000 for the game; the rule proved here is the same, read at the knobs this proof was measured with.
+  update public.world_config set value = '0.2'::jsonb where key = 'price_fall_half_share';
+  update public.world_config set value = '400'::jsonb where key = 'price_fall_min_target';
   v_a := public.new_house(c_a, 'Casa da Queda 285', 'PRT');
   v_b := public.new_house(c_b, 'Casa Segunda 285', 'PRT');
   v_n := public.new_house(c_n, 'Casa Mercante 285', 'PRT');

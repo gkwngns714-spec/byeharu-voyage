@@ -4,6 +4,7 @@ import { formatDucats, formatInt, formatPrice, formatPriceFigure, formatRealShor
 import type { TradeRequest } from '../lib/rpc'
 import { properName, useT } from '../lib/i18n'
 import { openSend } from './openSend'
+import { shown } from '../app/launchList'
 import { useWorld } from './worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -124,7 +125,8 @@ export function RequestBoard({
                 : t('trade.bonusLine', { price: formatPrice(r.premium_per_unit), left: formatDucats(r.premium_ducats) })}
             </span>
             {/* 0473: where a hold job's good is sold, and a Barca's sailing time there: both served (world.contracts `from`) */}
-            {hold && r.from && (
+            {/* an answer (owner row 411: planning is hers): drawn only while the launch list shows the answers */}
+            {hold && r.from && shown('answers') && (
               <button
                 type="button"
                 className="flex min-h-11 min-w-11 items-center gap-1 text-left text-t-caption text-accent disabled:text-ink-faint"

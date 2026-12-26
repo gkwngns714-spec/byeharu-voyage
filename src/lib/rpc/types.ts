@@ -2141,8 +2141,11 @@ export interface TradeRequest {
   /** 0466 — 'city': the harbour's own request, sized by its budget; 'hold': a load a small ship can carry, with a deadline of hours.
    *  Absent before 0466 (read as 'city'). */
   size?: 'city' | 'hold'
-  /** 0466 — a hold job's whole pay: the units left x (today's bid + the bonus), served as one figure; null on a city's request. */
+  /** 0466, 0598 — a hold job's whole pay, served as one figure: what the sale of the units left pays now (world.quote's total: the week's
+   *  fall walked) plus the bonus on them; null on a city's request. Before 0598 it was the units x (the next unit's price + the bonus). */
   total?: number | null
+  /** 0598 — a hold job's city cannot pay for the whole sale now (its purse is short): a delivery is then cut or refused. Absent before 0598. */
+  city_short?: boolean | null
   /** 0473 — a hold job's harbour that sells the good (the nearest a Barca sails to and back in half the time the job stands), and a Barca's
    *  real sailing seconds to it from this harbour, served; null on a city's request (and absent from a server before 0473). */
   from?: { code: string; name: string; nm: number | null; sail_seconds: number | null } | null
@@ -3800,7 +3803,7 @@ export interface SeaOutcome {
   kind: SeaChoiceKind
 }
 
-/** 0486: one choice at sea. `id` is her voyage's; `deadline` her arrival (the safe default applies then); `best` the highest expected coin. */
+/** 0486: one choice at sea. `id` is her voyage's; `deadline` her arrival (her answer, or the safe default, applies then). 0597: no `best`. */
 export interface SeaChoice {
   id: string
   kind: SeaChoiceKind
@@ -3814,7 +3817,6 @@ export interface SeaChoice {
   danger: number
   guns: number
   options: SeaOption[]
-  best: string
   chosen: string | null
   state: 'open' | 'settled' | 'lapsed'
   by: 'you' | 'default' | 'order' | null
@@ -3828,8 +3830,10 @@ export type SeaChoicesView =
   | { on: true; company: false }
   | { on: true; company: true; open: SeaChoice[]; recent: SeaChoice[] }
 
-/** 0554 `world.sea_orders(fleet, cargo, danger)`: her fleet's standing answer to each kind of sea choice, with the kind's options at the
- *  stake this trip would set. Dark, or not her fleet: `{on: false}`. */
+/** 0554, 0597 `world.sea_orders(fleet, cargo, to, from)` (`from` null: her next trip, `cargo` what the plan buys where she lies; `from` a
+ *  harbour's code: a later trip of the plan, `cargo` the whole cargo she carries on it): her fleet's standing answer to each kind of sea choice that can be met (0597: a
+ *  storm alone), with the kind's options at the stake this cargo sets and, for a storm, the level of her harbours' waters (`to`: the
+ *  code of the harbour she sails for). Dark, not her fleet, or a company still in her first sales: `{on: false}`. */
 export type SeaOrdersView =
   | { on: false }
   | {
@@ -3839,6 +3843,10 @@ export type SeaOrdersView =
       /** The share of long trips that meet an event, and the shortest trip that can (real seconds). */
       chance: number
       min_s: number
+      /** 0597: the storm's danger: the higher authored level (1-5) of the sea she leaves and the sea she makes. */
+      level?: number
+      /** 0597: a trip of this many real seconds or more meets a storm at `chance`; a shorter one in proportion to its length. */
+      full_s?: number
       kinds: { kind: SeaChoiceKind; order: string; options: SeaOption[] }[]
     }
 

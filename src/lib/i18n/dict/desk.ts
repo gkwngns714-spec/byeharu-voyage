@@ -29,7 +29,7 @@ export const deskDict = defineDict({
     logOpenSea: 'Open sea',
     logWay: 'On the way',
     logEach: '{n} × {price}',
-    sea_STORM: 'Storm',
+    sea_STORM: 'Gale',
     sea_CALM: 'Calm',
     sea_PIRATES: 'Pirates',
     sea_BATTLE: 'Battle',

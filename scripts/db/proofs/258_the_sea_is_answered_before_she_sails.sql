@@ -9,10 +9,10 @@
 --   against raiders nobody chose; the Go sheet's read; and the dark world, which is the world before.
 --
 -- @pass SO_DARK     dark: an event is set unanswered and served as open; the door refuses E_NOT_IN_USE; the read is {"on": false}; a fleet with no order fights and a pressed FIGHT keeps no row
--- @pass SO_DEFAULT  lit, no answer kept: her departure's event is answered at once with the kind's SAFE option, by 'order', is not served as open, and her arrival settles the safe end to the ducat
+-- @pass SO_DEFAULT  lit, no answer kept: her departure's event is answered at once with the kind's SAFE option, by 'order' (0597: and still served as open, hers to change until she lands), and her arrival settles the safe end to the ducat
 -- @pass SO_KEPT     lit, an answer kept for every kind: the next event takes her kept answer for its kind, and her arrival settles that option's own end (public.sea_choice_result) to the ducat, by 'order'
 -- @pass SO_RAID     lit: a company's fleet with no order and no hull that can fire is PAY in the read, the frozen segments and a battle's opening stance; a pressed FIGHT is kept and fights; a merchant's fleet still fights
--- @pass SO_READ     the Go sheet's read: the stake is her cargo aboard plus the plan's cargo at sea_choices_stake_pct, each kind's options are the one table's at that stake and danger; another company's fleet and choices-at-sea dark are {"on": false}
+-- @pass SO_READ     the Go sheet's read: the stake is her cargo aboard plus the plan's cargo at sea_choices_stake_pct, each kind's options are the one table's at that stake (0597: a storm's at the level of her harbours' waters, worked out by the server from the harbour named); another company's fleet and choices-at-sea dark are {"on": false}
 -- @pass SO_DOORS    the two doors are authenticated alone and registered; every core and the table are no client's
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -61,6 +61,9 @@ begin
   update public.world_config set value = 'false'::jsonb where key = 'sea_orders_enabled';
   update public.world_config set value = to_jsonb(1) where key = 'sea_choices_chance';
   update public.world_config set value = to_jsonb(0) where key = 'sea_choices_trip_min_s';
+  -- 0597: this proof holds 0554's law for every kind, so the three kinds are drawn as 0486 wrote them and her first sales are not asked
+  update public.world_config set value = 'false'::jsonb where key = 'sea_choices_storm_only';
+  update public.world_config set value = to_jsonb(0) where key in ('sea_choices_after_sales', 'sea_choices_full_s');   -- and every trip at the full chance
   perform cmd.assume_identity(c_a);
   v_fire := public.hulls_can_fire(voyage.fleet_hulls(v_fa));
   v_want := case when v_fire then 'FIGHT' else 'PAY' end;
@@ -93,8 +96,8 @@ begin
   select v.eta into v_eta from public.voyages v where v.id = v_vy;
   select o.e into v_opt from jsonb_array_elements(v_c.options) o(e) where (o.e->>'safe')::boolean;
   if v_c.voyage_id is null or v_c.state <> 'open' or v_c.chosen is distinct from v_opt->>'key' or v_c.decided_by is distinct from 'order'
-     or jsonb_array_length(world.sea_choices()->'open') <> 0 then
-    raise exception 'SO_DEFAULT: the event was not answered at once with the safe option, or it is still asked: %', to_jsonb(v_c);
+     or jsonb_array_length(world.sea_choices()->'open') <> 1 or world.sea_choices() #>> '{open,0,chosen}' <> v_opt->>'key' then
+    raise exception 'SO_DEFAULT: the event was not answered at once with the safe option, or it is not served open with that answer (0597): %', to_jsonb(v_c);
   end if;
   perform voyage.settle(v_fa, v_eta + interval '1 second');
   select * into v_c from public.sea_choices c where c.voyage_id = v_vy;
@@ -104,7 +107,7 @@ begin
      or world.sea_choices() #>> '{recent,0,by}' <> 'order' then
     raise exception 'SO_DEFAULT: her arrival did not settle the safe end by her order: % / ledger %', to_jsonb(v_c), v_led - v_led0;
   end if;
-  raise notice 'PASS: SO_DEFAULT — no answer kept: % answered % at her departure, never asked, settled % at her arrival by order', v_c.kind, v_opt->>'key', v_c.outcome->>'amount';
+  raise notice 'PASS: SO_DEFAULT — no answer kept: % answered % at her departure, served open with that answer, settled % at her arrival by order', v_c.kind, v_opt->>'key', v_c.outcome->>'amount';
 
   -- SO_KEPT
   v_r := cmd.sea_order(v_fa, 'storm', 'push');
@@ -162,14 +165,14 @@ begin
   update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
   update public.ships set cargo = jsonb_build_object(v_good, 100), cargo_basis = jsonb_build_object(v_good, 500) where fleet_id = v_fa;
   v_read := world.sea_orders(v_fa, 0, null);
-  if (v_read->>'on')::boolean is not true or (v_read->>'stake')::bigint <> 5000 or (v_read->>'chance')::numeric <> 1 or jsonb_array_length(v_read->'kinds') <> 3
+  if (v_read->>'on')::boolean is not true or (v_read->>'stake')::bigint <> 10000 or (v_read->>'chance')::numeric <> 0.40 or jsonb_array_length(v_read->'kinds') <> 3
      or v_read #>> '{kinds,0,order}' <> 'push' or v_read #>> '{kinds,1,order}' <> 'dive' or v_read #>> '{kinds,2,order}' <> 'hail'
-     or v_read #> '{kinds,0,options}' <> public.sea_choice_options('storm', 5000, 1, v_guns)
-     or v_read #> '{kinds,2,options}' <> public.sea_choice_options('sail', 5000, 1, v_guns) then
+     or v_read #> '{kinds,0,options}' <> public.sea_choice_options('storm', 10000, public.storm_level(v_lis, v_lis), v_guns)
+     or v_read #> '{kinds,2,options}' <> public.sea_choice_options('sail', 10000, 1, v_guns) then
     raise exception 'SO_READ: the read is not her answers at her cargo''s stake: %', left(v_read::text, 500);
   end if;
-  v_read := world.sea_orders(v_fa, 30000, 4);
-  if (v_read->>'stake')::bigint <> 8000 or v_read #> '{kinds,0,options}' <> public.sea_choice_options('storm', 8000, 4, v_guns)
+  v_read := world.sea_orders(v_fa, 30000, (select p.code from public.ports p where p.id = v_to));
+  if (v_read->>'stake')::bigint <> 16000 or v_read #> '{kinds,0,options}' <> public.sea_choice_options('storm', 16000, public.storm_level(v_lis, v_to), v_guns)
      or (world.sea_orders(v_fa, 100000000, null)->>'stake')::bigint <> public.wc_int('sea_choices_stake_max') then
     raise exception 'SO_READ: the plan''s cargo or the danger is not in the read: %', left(v_read::text, 500);
   end if;
@@ -180,14 +183,14 @@ begin
   if world.sea_orders(v_fa, 0, null) is distinct from '{"on": false}'::jsonb then
     raise exception 'SO_READ: with choices at sea dark the read is not {"on": false}';
   end if;
-  raise notice 'PASS: SO_READ — stake 5,000 from her cargo, 8,000 with a 30,000 plan, held to the ceiling; options the one table''s; a stranger''s fleet and choices dark {"on": false}';
+  raise notice 'PASS: SO_READ — stake 10,000 from her cargo, 16,000 with a 30,000 plan, held to the ceiling; options the one table''s; a stranger''s fleet and choices dark {"on": false}';
 
   -- SO_DOORS
   select count(*) into v_n from (values ('anon'), ('authenticated'), ('service_role')) r(role),
          (values ('public.sea_orders_on()'), ('public.hulls_can_fire(jsonb)'), ('public.raid_order_of(uuid)'), ('public.sea_order_of(uuid,text)')) f(fn)
    where has_function_privilege(r.role, f.fn::regprocedure, 'execute');
   if v_n <> 0 or has_function_privilege('anon', 'cmd.sea_order(uuid,text,text)', 'execute') or not has_function_privilege('authenticated', 'cmd.sea_order(uuid,text,text)', 'execute')
-     or has_function_privilege('anon', 'world.sea_orders(uuid,bigint,numeric)', 'execute') or not has_function_privilege('authenticated', 'world.sea_orders(uuid,bigint,numeric)', 'execute')
+     or has_function_privilege('anon', 'world.sea_orders(uuid,bigint,text,text)', 'execute') or not has_function_privilege('authenticated', 'world.sea_orders(uuid,bigint,text,text)', 'execute')
      or has_table_privilege('authenticated', 'public.fleet_sea_orders', 'select,insert,update,delete') or has_table_privilege('anon', 'public.fleet_sea_orders', 'select,insert,update,delete')
      or (select count(*) from public.client_rpc_entry_points() e where (e.schema_name, e.function_name) in (('cmd', 'sea_order'), ('world', 'sea_orders')) and e.fn is not null) <> 2 then
     raise exception 'SO_DOORS: a door is not authenticated alone and registered, or a core or the table is a client''s';

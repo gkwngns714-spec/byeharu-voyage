@@ -60,6 +60,10 @@ const ALLOW: Record<string, { n: number; why: string }> = {
     n: 1,
     why: 'a refused basket line\'s reason ("Not enough coin"), in the row\'s second line of fixed height: a sentence, never a name',
   },
+  'src/features/command/buysell/JobsFace.tsx': {
+    n: 1,
+    why: 'why a ship job\'s delivery is refused now, in the row\'s second line of fixed height (as Buy and Sell): a sentence, never a name',
+  },
   'src/features/command/buysell/SellFace.tsx': {
     n: 1,
     why: 'a refused sell line\'s reason ("The city buys 2 more today"), in the row\'s second line of fixed height: a sentence, never a name',

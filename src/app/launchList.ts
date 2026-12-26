@@ -43,7 +43,7 @@ export const LAUNCH = {
   answers: false, // every place the game names the best sale / profit / run (PLAN section 6; true puts all eight back)
   insurance: false, // Insure (Trade bill, Send, Map send, insured-voyages list) and its reads
   bargain: false, // Trade's Bargain press
-  seaOrders: false, // sea orders (the chips and tray that say what a fleet does at sea)
+  seaOrders: true, // STORM AHEAD (0597, worthy-2026-12-27 slice 1): the storm line on Send (live/StormOrder.tsx) and the storm strip on a fleet's row at sea (live/StormAhead.tsx), with their one read; false hides both and asks nothing
   townHall: false, // HQ's City hall plate and sheet (the nation race and its reads)
   room: false, // Fleets' room card ("Buy Fleets", "Ships each", level lines)
   shipStats: false, // Attack / Accuracy / Reach, the Stats tray, "Lv N" on a ship
@@ -59,6 +59,7 @@ export const LAUNCH = {
   fog: false, // the black fog drawn over a square's open water
   // BROUGHT BACK, SMALLER (the worthy plan 2026-12-27, docs/design/worthy-2026-12-27.md: one hidden part at a time, on a screen that exists).
   mastery: true, // a good's level (0479): the ring on a good she has sold (Trade, Cargo), the line when a level is won, her specialty on Account. Not the Levels page, the logbook or You: those stay with `levels`, `logbook`, `you`
+  shipJobs: true, // Trade's third face, Jobs: the hold-sized jobs a city posts (0466, 0598), and Deliver where her fleet lies. Not `requests`: the city-sized requests, her own orders and the courier contracts stay hidden
 } as const satisfies Record<string, boolean>
 
 export type LaunchPart = keyof typeof LAUNCH
