@@ -1020,6 +1020,10 @@ $h$  perform public.week_rumour_close(v_week);   -- 0599: whether last week's ru
     update public.price_weeks set ended_at = now() where ended_at is null and week_start <> v_week;
     insert into public.price_weeks (week_start, turned_at, ended_at, pairs, news) values (v_week, v_week, null, 1, '[]'::jsonb)
       on conflict (week_start) do update set ended_at = null, rumours = null;
+    -- the other harbours of Lisbon's square list nothing in this scene: on a live world their own gaps are candidates too, and one was
+    -- drawn (production, 2026-12-26: the file refused itself)
+    update public.port_goods pg set list_mid = null
+     where pg.port_id <> v_lis and pg.list_mid is not null and not public.square_shut(public.harbour_square(pg.port_id));
     update public.port_goods set list_mid = null where port_id = v_lis;
     update public.port_goods pg set list_mid = world.mid_price(pg.port_id, pg.good_id, pg.stock) where pg.port_id = v_lis;
     select pr.good_id into v_a from public.price_record_pairs() pr join public.port_goods pg on pg.port_id = pr.port_id and pg.good_id = pr.good_id
