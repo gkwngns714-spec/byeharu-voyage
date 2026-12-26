@@ -216,10 +216,10 @@ export function PriceTable({
                     {away !== null && <span data-testid="price-row-away">{away} · </span>}
                     <span data-testid="price-row-age">{ageOf(r)}</span>
                   </span>
-                  <span className={`text-right text-t-label tabular-nums ${r.best_buy ? 'font-semibold text-success' : 'text-ink'}`} data-testid="price-row-buy">
+                  <span className={`text-right text-t-label tabular-nums ${answers && r.best_buy ? 'font-semibold text-success' : 'text-ink'}`} data-testid="price-row-buy">
                     {r.buy !== null ? formatPriceFigure(r.buy) : ''}
                   </span>
-                  <span className={`text-right text-t-label tabular-nums ${r.best_sell ? 'font-semibold text-success' : 'text-ink'}`} data-testid="price-row-sell">
+                  <span className={`text-right text-t-label tabular-nums ${answers && r.best_sell ? 'font-semibold text-success' : 'text-ink'}`} data-testid="price-row-sell">
                     {r.sell !== null ? formatPriceFigure(r.sell) : ''}
                   </span>
                   {lot && <LotEach sale={lots.get(r.port)} />}

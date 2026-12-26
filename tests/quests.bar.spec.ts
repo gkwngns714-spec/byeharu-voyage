@@ -332,6 +332,7 @@ test('the next square: harbours before empty steps, her own ships asked, never a
 // has 40,000 at most; the first square is 50,000). `wave`: what the Canaries' sea asks (13 is one more than a new company's Barca).
 const squareWorld = (name: string, extra: number, wave: number | null) => patchedWorldImage(name, async (pg) => {
   await pg.exec(`${WORLD_PLANNED}
+    update public.world_config set value = '[50000, 100000, 200000, 400000, 800000]'::jsonb where key = 'square_prices';   -- this spec's own ladder (0596 moved the knob; the screens are what is tested, not the figures)
     update public.world_config set value = 'true'::jsonb where key = 'map_squares_on';
     ${wave === null ? '' : `update public.sea_zones set wave_min = ${wave} where code = 'NOR-MAC';`}
     ${extra === 0 ? '' : `
