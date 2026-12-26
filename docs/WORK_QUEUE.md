@@ -1,14 +1,14 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
-## NOW 2026-12-27 KST (owner: "fix all without asking me", then "run multiple agents to make this game a game")
-**PROD HEAD 0593. 0594 = week race (#1043), 0595 = less waiting (branch less-waiting); next free 0596. Delete-account must renumber from 0593.**
-1. **LIVE:** coins load again (0593, #1040); database 1,404 -> 943 MB (six indexes rebuilt; read daily.sql, rebuild when it warns); nightly dice (#1037); cache janitor keeps npc hand-offs (#1041); **front page (#1036, c46a0d78, read signed out at 1440 and 390, Play opens sign-up)**; **the next map square is the standing goal after the quests (#1042, bfbe08c3, seen on the owner's screen)**.
-2. **Honest prices, #1044, branch honest-prices, client only:** Buy says "N each", the Prices table has "Sell ×N", Sell at another city shows the hold's lot. Reviewed; merge when every check passes.
-3. **The week is a race, #1043, branch week-race, 0594.** Reviewed by a second agent: count, access and cost sound. Being fixed: "1 of 1" for minutes at the week's turn; last week's place lost on a restart; Podium's layer. Pushed within 3 hours after Sunday 15:00 UTC the week is whole at once; at another time HQ says "Ranking starts next week" until the turn. Old rows kept in ~/bv-backups/houses_week-before-0594 (home PC). Check: scripts/ops/harness/week-race/prod-check-0594.sql.
-4. **Less waiting, branch less-waiting, 0595:** the second-fleet quest right after the route, the arrival card, something to press at sea. In work.
-5. **For the owner's word (measured with production's settings in a local world; no economy knob touched):** (a) one good trip from Lisbon (quicksilver to Cadiz, +55,013, about 6 min) pays for the second fleet and the first square; all five squares take 51 to 82 min. Proposed: square prices about 20 times higher; price fall half share 1 -> 0.2 (against his "gentle prices" of 12-22). (b) Repeat: one press earned 1.68M in 6.4 h on a deep market. No player uses it. Proposed: cap a press at about 5 runs rather than remove it.
-6. Next, no knob needed: the local world lights production's switches (src/lib/db/localDb.ts), so tests and players of the preview see the real game.
-Left: delete account (#1039), then the app stores; A3 to A9.
+## NOW 2026-12-27 KST (owner: "keep going without my permissions, add and remove parts of the game for better experience ... make this game worthy")
+**PROD HEAD 0595, client 642eee5. 0596 to 0598 = release 2 (#1047), 0599 = news-ahead. Delete-account must renumber after them.**
+The plan: docs/design/worthy-2026-12-27.md on branch `worthy-plan` (his reference games: Uncharted Waters Origin, Melvor Idle, RuneScape 3, EVE Online, Tribal Wars).
+1. **LIVE:** coins load (0593); database 1,404 -> 943 MB; front page (#1036); next square as standing goal (#1042); honest prices (#1044); **release 1 (#1043, 642eee5): the week race (0594), second fleet as quest 6, the arrival card waits, Next stop at sea (0595), your goods (mastery rings).** Read after the push: heads and chains as expected, no company lost a quest step, beat 118 ms, first count 247 houses in 0.5 s. HQ says "Ranking starts next week" until Sunday 15:00 UTC 12-27: **read prod-check-0594.sql after 15:12 UTC: week_whole true.**
+2. **Release 2, #1047 (carries #1048 and #1049):** 0596 a city pays less for the 2nd and 3rd hold (half share 1 -> 0.3, min target 400 -> 2000: tightens his "gentle prices" of 12-22), squares 50k / 200k / 600k / 1.5M / 4M, Repeat stops after 5 runs; 0597 Storm ahead (15 trips in 100 after the sixth sale; Shelter or Push on, odds shown; a loss counts in Earned); 0598 Ship jobs (a third face on Trade; the bonus counts in Earned; the hidden courier contracts switched off). Joined proofs 285, 288 to 292 pass. In CI and under a second review. Before and after reads: scripts/ops/harness/economy-pass, storm-ahead, ship-jobs. Every knob's way back is in its migration's header.
+3. **News ahead, branch news-ahead, 0599:** famine or festival told a day ahead, Saturday's rumour. In work.
+4. Main's Acceptance on ef0a804 was red on `send.priceFall` (its margin is under the rounding in some weeks); fixed in release 2.
+Known: 6 accounts; nobody but the owner has played past the first minute, and all of them came before the guided quests. New players are what is missing now.
+Left: delete account (#1039), then the app stores; A3 to A9; local world lit like production (src/lib/db/localDb.ts).
 
 ## HAND-OFF 2026-12-24 ~17:40 KST (PC 디폴리스 shut down by the owner; all agents stopped)
 **PROD HEAD 0592, client c55f19b. Next migration 0593 (branch delete-account). No deploy is half done.** The game is online but NOT announced: never call it launched.
