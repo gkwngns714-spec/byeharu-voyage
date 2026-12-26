@@ -748,6 +748,9 @@ $h$      ('world',       'sea_orders',            'uuid, bigint, text, text'),$h
     update public.world_config set value = 'true'::jsonb where key in ('sea_choices_enabled', 'sea_orders_enabled');
     update public.world_config set value = to_jsonb(1) where key = 'sea_choices_chance';
     update public.world_config set value = to_jsonb(0) where key in ('sea_choices_trip_min_s', 'sea_choices_full_s');
+    -- no day's hazard on the scene's voyages (as proof 258): a gale or a calm delays her past the eta the scene settles at, and her
+    -- storm then stays open (seen on PR #1047's run, 2026-12-26). The sea choice is not the day's hazard
+    update public.world_config set value = to_jsonb(0) where key = 'hazard_p_max';
     v_lvl := public.storm_level(v_from, v_to);
 
     -- (a) IN HER FIRST SALES: the sheet shows nothing and her departure meets nothing

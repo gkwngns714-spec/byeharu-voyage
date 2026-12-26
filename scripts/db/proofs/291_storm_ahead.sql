@@ -70,6 +70,8 @@ begin
   update public.world_config set value = to_jsonb(1) where key = 'sea_choices_chance';
   -- every trip is asked at the full chance here (sea_choices_full_s 0); ST_BY_LENGTH holds the scaling
   update public.world_config set value = to_jsonb(0) where key in ('sea_choices_trip_min_s', 'sea_choices_after_sales', 'sea_choices_full_s');
+  -- no day's hazard on these voyages (as proof 258): a gale or a calm would delay her past the eta the scenes settle at
+  update public.world_config set value = to_jsonb(0) where key = 'hazard_p_max';
   insert into public.port_treasury (port_id) select p.id from public.ports p where p.kind = 'HARBOUR' on conflict (port_id) do nothing;
   update public.port_treasury set ducats = 50000000;
   v_a := public.new_house(c_a, 'Casa da Borrasca 291', 'PRT');
