@@ -254,7 +254,8 @@ GitHub evicted was main's small Supabase snapshot (`sbdb-*`), so every PR's `dis
      each, after 60 minutes unused). The newest holds the last four prefix lengths, which is all
      anything restores;
    - main's `sbdb-*` past the newest four;
-   - then, if the total is still over **7 GB**, pull-request entries, least recently used first.
+   - then, if the total is still over **7 GB**, pull-request entries, least recently used first (never an
+     `npc-on-*` handoff under 3 hours old: its shards still have to read it).
      It never deletes main's entries under that rule. If main alone is over 7 GB, it warns.
 
    Run it by hand with `DRY_RUN=1 GITHUB_REPOSITORY=gkwngns714-spec/byeharu-voyage bash scripts/ci/cache-janitor.sh`

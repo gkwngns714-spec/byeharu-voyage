@@ -24,7 +24,10 @@
 #   4. On main, `sbdb-*`: every entry but the newest SBDB_KEEP (default 4) by creation. A PR's
 #      `choose` finds the longest kept prefix of its chain; older ones are only shorter prefixes.
 #   5. THE BUDGET GUARD: if what remains is still over BUDGET_GB (default 7), a pull request's
-#      entries are deleted, least recently used first, until it is not. Main's entries are never
+#      entries are deleted, least recently used first, until it is not, but never an `npc-on-*` handoff (rule 2
+#      ages it out): its shards are still to read it. 2026-12-26: main alone stood at 7.4 GB, so the guard took
+#      each PR's 35 MB handoff minutes after it was saved, and #1036's npc shards failed twice on the miss.
+#      Main's entries are never
 #      deleted by the guard; if main alone is over the budget the run warns and says so.
 # It never deletes main's newest entry of any family, and never main's newest SBDB_KEEP snapshots.
 #
@@ -89,8 +92,8 @@ jq -r --slurpfile prs "$tmp/prs.json" \
   | ([$all[] | select(.id as $i | ($gone | any(.[]; . == $i)) | not)]) as $left
   | ($budget_gb * 1073741824) as $budget
   | ([$left[].size_in_bytes] | add // 0) as $total
-  # the guard: a pull request'"'"'s entries, least recently used first, until under the budget
-  | (reduce ([$left[] | select(.main | not)] | sort_by(.used))[] as $c
+  # the guard: a pull request'"'"'s entries (never a handoff its shards still wait for), least recently used first, until under the budget
+  | (reduce ([$left[] | select((.main | not) and .fam != "npc-on")] | sort_by(.used))[] as $c
         ({total: $total, out: []};
          if .total > $budget then {total: (.total - $c.size_in_bytes), out: (.out + [$c + {why: "over the \($budget_gb) GB budget (pull-request entry, least recently used)"}])}
          else . end)) as $guard

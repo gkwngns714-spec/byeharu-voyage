@@ -1,3 +1,4 @@
+import { GAME_NAME } from './gameName'
 import { useEffect } from 'react'
 import { QuestBar } from './QuestBar'
 import type { QuestLine } from './questLine'
@@ -53,8 +54,8 @@ import { useLocale, useT } from '../lib/i18n'
 /** 0241: how long the capital's gift shows beside the purse. */
 const GIFT_SHOW_MS = 2 * 60_000
 
-/** The site's own name, as index.html wrote it: the tail of every route's title. */
-const SITE = typeof document === 'undefined' ? '' : document.title
+/** The title index.html wrote (the name and what the game is): put back when the shell leaves. A route's own title ends with the name alone. */
+const SITE_TITLE = typeof document === 'undefined' ? '' : document.title
 
 /** `quest`: what the quest line says (questLine.ts; null: no line). `questInBar`: it stands on the bar's own line, not under it. */
 export function TopBar({ placeRef, quest, questInBar }: { placeRef: (el: HTMLElement | null) => void; quest: QuestLine | null; questInBar: boolean }) {
@@ -92,9 +93,9 @@ function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => voi
 
   const word = tabWord(locale, pathname)
   useEffect(() => {
-    document.title = SITE ? `${word} · ${SITE}` : word
+    document.title = `${word} · ${GAME_NAME}`
     return () => {
-      document.title = SITE
+      document.title = SITE_TITLE
     }
   }, [word])
 
