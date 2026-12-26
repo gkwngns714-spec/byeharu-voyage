@@ -16,7 +16,7 @@ export const frontDict = defineDict({
     tradePicture: 'The Trade screen: goods and their prices in a port',
     mapTitle: 'Sail the map',
     mapBody: 'Send your fleet from port to port. The map shows where your ships are.',
-    mapPicture: 'The Map screen: ports along a coast, with a ship in harbour',
+    mapPicture: 'The Map screen: ports along a coast, with a ship at sea',
     questsTitle: 'Quests',
     questsBody: 'Quests show you what to do first.',
     weekTitle: 'Each week',

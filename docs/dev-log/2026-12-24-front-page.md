@@ -40,7 +40,7 @@ account, Sign in and Report a problem: no picture, nothing that says what the ga
 | HQ shows what your fleets earned this week. | HQ's "This week", "Earned", "Last week" (`dict/week.ts`; the HQ picture) |
 | Open the map: start with part of the map. Open the next square with coins. | 0570/0573: `map_squares_on` lit on production, 15 of 288 squares open to all; 0591 (live 2026-12-24): a closed square that touches her open map is pressed on the Map and opened for coin (`features/map/SquareTray.tsx`, `cmd.open_square`; first price 50,000). The tray is not on the launch list's hidden parts |
 
-Left out on purpose: weekly price changes (0572 is live dark until the owner lights `week_prices_enabled`), other players and
+Left out on purpose: weekly price changes, other players and
 rankings (hidden), any count of players, any review, any contact.
 
 ## Decided by default (the owner may reverse any)
@@ -58,5 +58,5 @@ specs.
 - HQ no longer looks empty: the pictures are taken after played trades, with the ship at sea and the week's real earnings on HQ.
   "No news" stays: the week's news is the server's own line, and the local world has none to give.
 - The margins of a new company are thin (a whole hold moves the price against her), so the camera trades until the week is up, and
-  fails rather than take a week that lost money.
+  fails rather than take a week that lost money. Retaken 2026-12-27: the ship at sea, +123 earned, and the phone cut of HQ reaches it.
 - "Five screens" gave way to "Open the map".

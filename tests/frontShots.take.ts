@@ -38,10 +38,11 @@ type Carry = { code: string; city: string; home: string; here: number; there: nu
 const GROUND = ['CAD', 'GIB', 'SVQ', 'SNL', 'MLG']
 /** A sale must stand this far over the cost to be worth a whole hold (a sale of many units pays less a unit than a sale of one). */
 const MARGIN = 1.03
-/** A good is sampled (one unit bought to read its sale elsewhere) only under this price: a sample is sold wherever she lands next. */
-const SAMPLE_UNDER = 150
-/** HQ's week is worth a picture from this much earned; she trades on until it is, for at most this many passages. */
-const WORTH = 100
+/** A good is sampled (one unit bought to read its sale elsewhere) only under this price. The dear goods are where a short hop pays (a new
+ *  company at Lisbon: cardamom to Setubal), so they are sampled too; only what a new purse cannot carry a hold of is left out. */
+const SAMPLE_UNDER = 1500
+/** HQ's week is worth a picture as soon as it is up (a short hop pays a new company 10 to 17%, a whole week's trading takes hours); she trades on until it is, for at most this many passages. */
+const WORTH = 1
 const LEGS = 12
 
 /** PNG bytes re-encoded by the browser (WebP or JPEG), so the repository carries no image library. */
@@ -114,8 +115,8 @@ async function payingCarry(page: Page): Promise<Carry> {
   await toFace(face, 'buy')
   await expect(face.locator(BUYABLE).first()).toBeVisible({ timeout: 60_000 })
   const here: Prices = Object.fromEntries(await face.locator(BUYABLE).evaluateAll((es) => es.map((e) => [e.getAttribute('data-good') ?? '', Number(e.getAttribute('data-price'))])))
-  // a sample is sold at a loss wherever it does not pay, so only the cheaper goods are sampled
-  const sampled = Object.keys(here).filter((code) => here[code] < SAMPLE_UNDER).slice(0, 8)
+  // a sample is sold at a loss wherever it does not pay, so a good dearer than a new purse can fill a hold with is not sampled
+  const sampled = Object.keys(here).filter((code) => here[code] < SAMPLE_UNDER).slice(0, 12)
   for (const code of sampled) await buyHere(page, code, 1)
   let best: Carry | null = null
   let onward: Carry | null = null
@@ -217,6 +218,11 @@ test("the front page's pictures: played, then taken", async ({ page }) => {
   console.log(`HQ says ${JSON.stringify((await page.locator('main').first().innerText()).replace(/\s+/g, ' ').slice(0, 400))}`)
   for (const cut of CUTS) {
     await glass(page, cut.width, cut.hqHeight)
+    // on a phone her row stands under the harbour and the week's paper: down to it, so the cut shows what she earned
+    if (cut.name === 'phone') {
+      await page.getByText('Earned', { exact: true }).first().evaluate((e) => e.scrollIntoView({ block: 'center' }))
+      await page.waitForTimeout(500)
+    }
     await write(page, `hq-${cut.name}.webp`, 'image/webp', 0.82, cut.scale / DENSITY)
   }
   // the share picture: the same HQ, at a link preview's own shape
