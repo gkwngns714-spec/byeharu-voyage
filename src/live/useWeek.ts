@@ -1,7 +1,8 @@
 import { formatRealShort, instantMs } from '../lib/format'
-import { worldPortPrices, worldSaleTotals, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PortPrices, type SaleAsk, type SaleTotal, type WeekPlan, type WeekPrices } from '../lib/rpc'
+import { ok, worldPortPrices, worldSaleTotals, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PortPrices, type RpcResult, type SaleAsk, type SaleTotal, type SaleTotals, type WeekPlan, type WeekPrices } from '../lib/rpc'
 import { SESSION_MS } from '../store/resourceCache'
 import { useServedRead } from './useServedRead'
+import { useSettled } from './useSettled'
 import { useWorld } from './worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -77,6 +78,41 @@ export function useSaleTotals(fleetId: string, sales: readonly SaleAsk[]): reado
   const question = sales.length > 0 ? JSON.stringify(sales) : null
   const { view } = useServedRead(question === null ? null : fleetId, () => worldSaleTotals(fleetId, sales), { name: 'worldSaleTotals', question })
   return question !== null && view && view.on ? view.sales : null
+}
+
+/** The most sales one call of world.sale_totals reads (0589: "the first 24 are read"). */
+const SALES_A_CALL = 24
+
+/** The asked sales, 24 a call, answered as one list in the asked order. Dark, or a call refused: that answer alone. */
+async function askLots(fleetId: string, sales: readonly SaleAsk[]): Promise<RpcResult<SaleTotals>> {
+  const all: SaleTotal[] = []
+  for (let i = 0; i < sales.length; i += SALES_A_CALL) {
+    const r = await worldSaleTotals(fleetId, sales.slice(i, i + SALES_A_CALL))
+    if (!r.ok || !r.value.on) return r
+    all.push(...r.value.sales)
+  }
+  return ok<SaleTotals>({ on: true, sales: all })
+}
+
+/** WHAT A LOT WOULD BRING, WHERE SHE LOOKS (world.sale_totals, 0589; the Prices table's lot column and Trade's Sell at another city):
+ *  the same server rule as `useSaleTotals`, for sales she has not planned: a good's lot at each city of a list, or her hold at one
+ *  city. The server answers only what she may see (a city in her light: what the sale pays now; one her fleets saw: that price walked
+ *  down the week's fall; else no figure). One row an asked sale, in the asked order; null until it answers, with nothing asked, or
+ *  dark. ASKED ON DEMAND, NEVER ON A TIMER: once the asked sales have stood still, and again only when `stamp` moves (her fleet's
+ *  version: a trade of hers landed). */
+export function useLotSales(fleetId: string | null, sales: readonly SaleAsk[], stamp: number | null = null): readonly SaleTotal[] | null {
+  const text = fleetId !== null && sales.length > 0 ? JSON.stringify(sales) : ''
+  const settled = useSettled(text)
+  const question = text !== '' && settled === text ? `${settled}:${stamp ?? '-'}` : null
+  const { view } = useServedRead<SaleTotals>(text === '' ? null : fleetId, () => askLots(fleetId as string, JSON.parse(settled) as SaleAsk[]), {
+    name: 'worldLotSales',
+    question,
+    trigger: 0,
+    freshMs: 30_000,
+  })
+  // an answer for other sales than the ones now asked is not shown
+  if (question === null || !view || !view.on || view.sales.length !== sales.length) return null
+  return view.sales.every((s, i) => s.port === sales[i].port && s.good === sales[i].good && s.units === sales[i].units) ? view.sales : null
 }
 
 /** The two periods her week is told in: the one running and the one before it. */

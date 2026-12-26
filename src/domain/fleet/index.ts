@@ -31,6 +31,7 @@ export {
   // `FleetView.free_hold`, as the rule above says.
   fleetHoldBreakdown,
   fleetHoldTotal,
+  fleetHoldUnits,
   fleetHoldUsed,
   // WHERE HER NEXT ORDER HAPPENS — the one answer, for the four places that spelt it out inline.
   fleetPortCode,

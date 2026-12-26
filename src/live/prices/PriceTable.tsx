@@ -2,13 +2,15 @@ import { useMemo, useState } from 'react'
 import { Button, Chip, Hint, Icon, KEEP_WORDS_CLASS, Skeleton, goodIcon } from '../../components/ui'
 import { setMapLayer } from '../../chart'
 import { Place, PlaceName } from '../../components/place'
-import { cargoPort } from '../../domain/fleet'
+import { cargoPort, fleetHoldUnits } from '../../domain/fleet'
 import { formatInt, formatPriceDelta, formatPriceFigure, formatRealShort, formatRelative } from '../../lib/format'
 import { useT } from '../../lib/i18n'
-import type { GoodPriceRow, GoodPricesSort } from '../../lib/rpc'
+import type { GoodPriceRow, GoodPricesSort, SaleTotal } from '../../lib/rpc'
+import { useManifest } from '../../store/manifest'
 import { usePins, usePinsStore } from '../pins'
 import { useGoodPrices } from '../useGoodPrices'
 import { usePlace, usePlaceName } from '../usePlace'
+import { useLotSales } from '../useWeek'
 import { useWorld } from '../worldStore'
 import { firstSort, isBest, sortPriceRows } from './priceRows'
 import { shown } from '../../app/launchList'
@@ -26,6 +28,11 @@ import { shown } from '../../app/launchList'
 //   a row         the city's whole name on a line of its own, the best one marked; under it how long it is away (the one time text),
 //                 the price's age ("live" in her light, else "seen 3 h ago": the last price a fleet of hers saw), and in the
 //                 table's columns Buy, Sell, and the Profit on her hold
+//   the lot       "×72": what EACH unit of a lot of the good sells for at that city, on average (the listed Sell is the price of ONE
+//                 unit; a lot moves it). The lot is what she carries of the good, else what she has put in her basket, else a whole
+//                 hold of it. The server's figure (world.sale_totals, 0589: a city in her light answers what the sale pays now; a
+//                 city her fleets saw, that price walked down the week's fall), so only for cities whose prices she may see. A FACT
+//                 A CITY, IN THE TABLE'S OWN ORDER: it sorts nothing, marks nothing and names no best (owner row 411).
 //   the place     the city pressed (the first row until one is): its name and its presses, Sail here among them (components/place)
 //
 // NOTHING IS WORKED OUT HERE. Every figure is `world.good_prices`'s (0563): the prices, the seconds away, the profit (units aboard x
@@ -64,6 +71,21 @@ export function PriceTable({
   const [pressed, setPressed] = useState<string | null>(null)
   const picked = rows.find((r) => r.port === pressed) ?? rows[0] ?? null
 
+  // THE LOT: what she carries of the good, else her basket's count of it, else a whole hold; asked for the cities that pay for it
+  const code = view?.good.code ?? known?.code ?? ''
+  const lotFleet = fleets.find((f) => f.id === (fleet ?? view?.fleet ?? view?.rows.find((r) => r.fleet !== null)?.fleet)) ?? null
+  const staged = useManifest((s) => (lotFleet && s.key?.fleet === lotFleet.id ? (s.lines.find((l) => l.side === 'buy' && l.good === code)?.qty ?? 0) : 0))
+  const lotUnits = held ? (view?.held ?? 0) : staged > 0 ? staged : lotFleet && known ? fleetHoldUnits(lotFleet, known.bulk) : 0
+  const lotAsks = useMemo(
+    () => (code && lotUnits > 0 ? (view?.rows ?? []).filter((r) => r.sell !== null).map((r) => ({ port: r.port, good: code, units: lotUnits })) : []),
+    [view, code, lotUnits],
+  )
+  const lotSales = useLotSales(lotFleet?.id ?? null, lotAsks, lotFleet?.version ?? null)
+  const lots = useMemo(() => new Map((lotSales ?? []).filter((s) => s.total !== null).map((s) => [s.port, s])), [lotSales])
+  const lot = lotSales !== null
+  const cols = (answers ? 4 : 3) + (lot ? 1 : 0)
+  const span = cols === 5 ? 'col-span-5' : cols === 4 ? 'col-span-4' : 'col-span-3'
+
   // HER PIN: the server keeps it and judges the cap; its refusal is said under the press
   const pins = usePins()
   const pinned = pins.goods.some((g) => g.id === good)
@@ -82,7 +104,6 @@ export function PriceTable({
     setPinning(false)
   }
 
-  const code = view?.good.code ?? known?.code ?? ''
   const name = known?.name ?? view?.good.name ?? ''
   // what the asked fleet paid a unit (every row of one fleet carries the same figure); with no fleet asked a row names its own
   const paid = fleet !== null ? (view?.rows.find((r) => r.paid !== null)?.paid ?? null) : null
@@ -95,7 +116,7 @@ export function PriceTable({
   const ageOf = (r: GoodPriceRow): string => (r.live ? t('prices.live') : t('prices.seen', { t: formatRelative(nowMs - r.age_s * 1000, nowMs) }))
 
   return (
-    <div className="flex min-w-0 flex-col gap-3" data-testid="price-table" data-good={code} data-sort={sort} data-ready={view ? 'true' : undefined}>
+    <div className="flex min-w-0 flex-col gap-3" data-testid="price-table" data-good={code} data-sort={sort} data-ready={view ? 'true' : undefined} data-lot={lot ? lotUnits : undefined}>
       {/* THE GOOD, AND ITS PIN */}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-md bg-surface-2 p-3">
         <span className="flex min-w-0 flex-1 basis-40 items-center gap-2">
@@ -152,11 +173,16 @@ export function PriceTable({
         <>
           {/* ONE GRID, its three figure columns as wide as their widest figure: every row is a line of it (subgrid), so the figures stand
               in columns and a long name turns inside its own cell. Nothing scrolls sideways. */}
-          <div className={`grid min-w-0 ${answers ? 'grid-cols-[minmax(0,1fr)_auto_auto_auto]' : 'grid-cols-[minmax(0,1fr)_auto_auto]'} gap-x-3`} data-testid="price-rows">
-            <div className={`${answers ? 'col-span-4' : 'col-span-3'} grid grid-cols-subgrid px-2 pb-1 text-t-caption text-ink-faint`} aria-hidden="true">
+          <div className={`grid min-w-0 ${GRID[cols]} gap-x-3`} data-testid="price-rows">
+            <div className={`${span} grid grid-cols-subgrid px-2 pb-1 text-t-caption text-ink-faint`} aria-hidden="true">
               <span>{t('prices.city')}</span>
               <span className="text-right">{t('prices.buy')}</span>
               <span className="text-right">{t('prices.sell')}</span>
+              {lot && (
+                <span className="text-right tabular-nums" data-testid="price-lot-head">
+                  {t('prices.lotN', { n: formatInt(lotUnits) })}
+                </span>
+              )}
               {answers && <span className="text-right">{t('prices.profit')}</span>}
             </div>
             {rows.map((r) => {
@@ -169,7 +195,7 @@ export function PriceTable({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPressed(r.port)}
-                  className={`${answers ? 'col-span-4' : 'col-span-3'} grid min-h-11 grid-cols-subgrid items-baseline gap-y-0.5 rounded px-2 py-2 text-left transition ${on ? 'bg-accent-soft ring-1 ring-accent' : 'hover:bg-surface-2'}`}
+                  className={`${span} grid min-h-11 grid-cols-subgrid items-baseline gap-y-0.5 rounded px-2 py-2 text-left transition ${on ? 'bg-accent-soft ring-1 ring-accent' : 'hover:bg-surface-2'}`}
                   data-testid="price-row"
                   data-port={r.port}
                   data-live={r.live ? 'true' : 'false'}
@@ -178,7 +204,7 @@ export function PriceTable({
                 >
                   {/* THE NAME HAS THE ROW'S WHOLE WIDTH (it is printed whole, and turns at a space); its figures stand under it, in the
                       table's columns, beside how far and how old */}
-                  <span className={`${answers ? 'col-span-4' : 'col-span-3'} flex min-w-0 flex-wrap items-baseline gap-x-2`}>
+                  <span className={`${span} flex min-w-0 flex-wrap items-baseline gap-x-2`}>
                     <RowName code={r.port} />
                     {best && (
                       <span className="rounded-chip border border-success px-1.5 text-t-caption font-semibold text-success" data-testid="price-row-best">
@@ -196,6 +222,7 @@ export function PriceTable({
                   <span className={`text-right text-t-label tabular-nums ${r.best_sell ? 'font-semibold text-success' : 'text-ink'}`} data-testid="price-row-sell">
                     {r.sell !== null ? formatPriceFigure(r.sell) : ''}
                   </span>
+                  {lot && <LotEach sale={lots.get(r.port)} />}
                   {answers && (
                     <span
                       className={`text-right text-t-label tabular-nums ${r.profit === null ? '' : r.profit >= 0 ? 'text-success' : 'text-danger'}`}
@@ -215,6 +242,7 @@ export function PriceTable({
               row={picked}
               here={hereOf(picked)}
               away={picked.seconds !== null ? formatRealShort(picked.seconds * 1000) : null}
+              lot={lots.get(picked.port)}
               onTrade={(side) => via(() => onTrade(picked.port, code, side, picked.fleet))}
               via={via}
             />
@@ -222,6 +250,24 @@ export function PriceTable({
         </>
       )}
     </div>
+  )
+}
+
+/** The grid of the table, by how many columns it has (the city, Buy, Sell, and the lot and the Profit where they are shown). */
+const GRID: Record<number, string> = {
+  3: 'grid-cols-[minmax(0,1fr)_auto_auto]',
+  4: 'grid-cols-[minmax(0,1fr)_auto_auto_auto]',
+  5: 'grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]',
+}
+
+/** What each unit of the lot sells for at a row's city, on average: the served total over the asked units. Empty where the server
+ *  answers no figure. */
+function LotEach({ sale }: { sale: SaleTotal | undefined }) {
+  const each = sale && sale.total !== null && sale.units > 0 ? sale.total / sale.units : null
+  return (
+    <span className="text-right text-t-label tabular-nums text-ink" data-testid="price-row-lot" data-total={sale?.total ?? undefined} data-units={sale?.units}>
+      {each !== null ? formatPriceFigure(each) : ''}
+    </span>
   )
 }
 
@@ -234,12 +280,15 @@ function PickedPlace({
   row,
   here,
   away,
+  lot,
   onTrade,
   via,
 }: {
   row: GoodPriceRow
   here: boolean
   away: string | null
+  /** What the lot sells for here (world.sale_totals); undefined: no figure. */
+  lot: SaleTotal | undefined
   onTrade: (side: 'buy' | 'sell') => void
   via: (act: () => void) => void
 }) {
@@ -263,6 +312,15 @@ function PickedPlace({
           )
         }
       />
+      {/* THE LOT HERE, IN FULL: what it sells for in all, and each */}
+      {lot && lot.total !== null && lot.units > 0 && (
+        <p className="mt-2 flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-t-label text-ink-muted" data-testid="price-place-lot" data-total={lot.total} data-units={lot.units}>
+          <span className="tabular-nums">{t('prices.lotN', { n: formatInt(lot.units) })}</span>
+          <span className="tabular-nums">
+            <b className="text-ink">{formatPriceFigure(lot.total)}</b> · {t('prices.each', { n: formatPriceFigure(lot.total / lot.units) })}
+          </span>
+        </p>
+      )}
     </div>
   )
 }
