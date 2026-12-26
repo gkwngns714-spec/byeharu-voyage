@@ -11,7 +11,7 @@ import { portNameOf, useWorld } from './worldStore'
 // STORM AHEAD, BEFORE SHE SAILS (0597, docs/design/worthy-2026-12-27.md slice 1): on the one Send sheet, under her stops, what a storm
 // would cost THIS plan and her fleet's standing answer to it:
 //
-//     Storm · 1 trip in 7
+//     Storm · 1 trip in 7                                   (a short hop meets fewer: the server's chance by the trip's length)
 //     Shelter −2,000 · Push on 75%: 0 · 25%: −8,000        one trip
 //     to Malaga  Shelter −2,600 · Push on 68%: 0 · 32%: −10,400   several trips: the one with the most to lose, named
 //     [ Shelter ]  [ Push on ]                              her last answer lit
@@ -35,13 +35,15 @@ export interface StormLeg {
   from: string | null
   to: string | null
   cargo: number
+  /** The trip's real seconds as the server quoted them; null: not known (the line then says no "1 trip in N"). */
+  secs?: number | null
 }
 
 type Lit = Extract<SeaOrdersView, { on: true }>
 interface Told {
   key: string
   /** The trip that can lose the most, as the server answered it; null: dark, or no trip of the plan can meet a storm. */
-  worst: { view: Lit; to: string | null } | null
+  worst: { view: Lit; to: string | null; secs: number | null } | null
   /** How many trips of the plan can meet one. */
   trips: number
 }
@@ -60,7 +62,7 @@ export function StormOrder({ fleetId, legs, className = '' }: { fleetId: string;
   const [order, setOrder] = useState<{ key: string; option: string } | null>(null)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
   const [busy, setBusy] = useState(false)
-  const key = `${fleetId}|${legs.map((l) => `${l.from ?? ''}>${l.to ?? ''}:${Math.round(l.cargo)}`).join('|')}`
+  const key = `${fleetId}|${legs.map((l) => `${l.from ?? ''}>${l.to ?? ''}:${Math.round(l.cargo)}:${l.secs == null ? '' : Math.round(l.secs)}`).join('|')}`
 
   useEffect(() => {
     let live = true
@@ -68,7 +70,7 @@ export function StormOrder({ fleetId, legs, className = '' }: { fleetId: string;
     const id = window.setTimeout(() => {
       void Promise.all(legs.map((l) => worldSeaOrders(fleetId, l.cargo, l.to, l.from))).then((answers) => {
         if (!live || answers.some((r) => !r.ok)) return
-        const lit = answers.flatMap((r, i) => (r.ok && r.value.on && stormOf(r.value) && r.value.stake > 0 ? [{ view: r.value, to: legs[i].to }] : []))
+        const lit = answers.flatMap((r, i) => (r.ok && r.value.on && stormOf(r.value) && r.value.stake > 0 ? [{ view: r.value, to: legs[i].to, secs: legs[i].secs ?? null }] : []))
         const worst = lit.reduce<Told['worst']>((best, x) => (best === null || most(x.view) > most(best.view) ? x : best), null)
         if (worst) last = worst
         setTold({ key, worst, trips: lit.length })
@@ -89,7 +91,11 @@ export function StormOrder({ fleetId, legs, className = '' }: { fleetId: string;
   if (!shown || !storm) return null
   const waiting = mine === null
   const view = shown.view
-  const every = view.chance > 0 ? Math.max(1, Math.round(1 / view.chance)) : null
+  // HOW OFTEN: the server's chance for a trip of `full_s` seconds or more, and in proportion for a shorter one (its own rule, at the
+  // seconds it quoted for this trip). A trip whose length is not known says nothing rather than the full chance.
+  const full = view.full_s ?? 0
+  const chance = full <= 0 ? view.chance : shown.secs == null ? 0 : view.chance * Math.min(1, shown.secs / full)
+  const every = chance > 0 ? Math.max(1, Math.round(1 / chance)) : null
   const answer = order?.key === fleetId ? order.option : storm.order
   const named = !waiting && (mine?.trips ?? 0) > 1 && shown.to !== null
 

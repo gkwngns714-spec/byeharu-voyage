@@ -14,16 +14,24 @@ import type { LedgerEvent, SeaChoice, SeaOption } from '../src/lib/rpc'
 //   S2  AT SEA her fleet's row (Fleets and HQ) shows the storm she met with the same figures, the answer she gave on Send lit, and
 //       until when she can change it; a press changes it.
 //   S3  THE ARRIVAL CARD says what happened, and her week's Earned is the card's Profit (the storm's loss is in both).
+//   S4  PLANNED AGAINST EARNED: the same trip with no storm leaves Planned less the sale's own tax, wages and dock fee; with the storm
+//       it leaves exactly the storm's line less than that.
 
 const WORLD = `
   update public.world_config set value = 'true'::jsonb
    where key in ('first_cargo_enabled', 'starter_fleet_enabled', 'week_prices_enabled', 'seen_prices_enabled', 'price_fall_enabled', 'fleet_jobs_enabled',
                  'sea_choices_enabled', 'sea_orders_enabled');
   update public.world_config set value = to_jsonb(1) where key = 'sea_choices_chance';
-  update public.world_config set value = to_jsonb(0) where key in ('sea_choices_trip_min_s', 'sea_choices_after_sales');
+  update public.world_config set value = to_jsonb(0) where key in ('sea_choices_trip_min_s', 'sea_choices_after_sales', 'sea_choices_full_s');
   insert into public.port_treasury (port_id) select p.id from public.ports p where p.kind = 'HARBOUR' on conflict (port_id) do nothing;
   update public.port_treasury set ducats = 50000000, reserve = 0;`
 const world = () => patchedWorldImage('storm-ahead', async (pg) => void (await pg.exec(WORLD)))
+// the same world with no storm on any trip: what the same first cargo leaves when the sea asks nothing
+const calmWorld = () =>
+  patchedWorldImage('storm-ahead-calm', async (pg) => void (await pg.exec(`${WORLD} update public.world_config set value = to_jsonb(0) where key = 'sea_choices_chance';`)))
+
+/** The first cargo's trip on the calm world: Send's Planned and the arrival's Profit. The stormy trips are held against it. */
+let calm: { planned: number; net: number } | null = null
 
 // ── PURE: the sentence, and the event the arrival card reads ──
 const option = (key: string, p: number, win: number, lose: number, safe: boolean): SeaOption => ({ key, p, win, lose, ev: Math.round(p * win + (1 - p) * lose), safe })
@@ -54,6 +62,41 @@ async function shoot(page: Page, name: string, out: (file: string) => string) {
 
 const plain = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim()
 const noOverflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+
+test.describe('the same trip with no storm', () => {
+  test.use({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+  test('no storm: the card has no storm line, and Earned is the card\'s Profit', async ({ page, request, baseURL }) => {
+    test.setTimeout(LANDING_TEST_TIMEOUT_MS + 300_000)
+    test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+    await serveWorldImage(page, await calmWorld())
+    await page.goto('command')
+    await ready(page)
+    const title = page.getByTestId('quest-title')
+    await expect(title).toHaveAttribute('data-city', /\S/, { timeout: 120_000 })
+    const city = (await title.getAttribute('data-city'))!
+    const name = (await title.innerText()).match(/ to (.+)$/)?.[1].trim() ?? null
+    await page.getByTestId('nav-cell-/fleets').first().click()
+    await page.getByTestId('fleet-send-open').first().click({ timeout: 120_000 })
+    const tray = sendTray(page)
+    await tray.getByTestId('send-add').click()
+    if (name) await tray.getByTestId('send-city-find').fill(name)
+    await tray.locator(`[data-testid="send-city-row"][data-port="${city}"]`).click()
+    expect(await answered(page), `${city} is refused`).toBe(true)
+    await expect(tray.getByTestId('storm-order')).toBeVisible({ timeout: 60_000 })
+    const planned = Number(await tray.getByTestId('week-figures').getAttribute('data-planned'))
+    await sail(page)
+    await page.getByTestId('nav-cell-/fleets').first().click()
+    const card = await arrivalCard(page, 'the calm trip')
+    await expect(card.getByTestId('arrival-sale').first()).toContainText(/^Sold \d/)
+    await expect(card.getByTestId('arrival-sea')).toHaveCount(0)
+    await expect(page.getByTestId('storm-ahead')).toHaveCount(0)
+    const net = Number(await card.getAttribute('data-net'))
+    // Planned is the sale less the cargo's cost; the card's Profit is that less the sale's own tax, wages and dock fee: never more
+    expect(net).toBeLessThanOrEqual(planned)
+    expect(planned - net, 'the sale\'s own tax, wages and dock fee').toBeLessThan(planned * 0.35)
+    calm = { planned, net }
+  })
+})
 
 for (const size of [
   { width: 390, height: 844 },
@@ -93,6 +136,7 @@ for (const size of [
       const terms = tray.getByTestId('storm-order-terms')
       await expect(terms).toHaveText(/Shelter \u2212[\d,]+.* · Push on \d+%: 0.* · \d+%: \u2212[\d,]+/)
       const stake = Number(await order.getAttribute('data-stake'))
+      const planned = Number(await tray.getByTestId('week-figures').getAttribute('data-planned'))
       expect(stake, 'the first cargo sets a stake').toBeGreaterThan(200)
       const sheet = plain(await terms.innerText())
       await expect(order).not.toContainText(/best/i)
@@ -147,6 +191,11 @@ for (const size of [
       await shoot(page, 'card', out)
       // the storm's loss is in the trip's Profit, and the week's Earned is that Profit
       const net = Number(await card.getAttribute('data-net'))
+      // S4: against the same trip with no storm (run above): the same Planned, and a Profit less by exactly the storm's line
+      if (calm) {
+        expect(planned, 'the same first cargo was planned').toBe(calm.planned)
+        expect(calm.net - net, 'the storm trip left exactly the storm\'s line less').toBe(-loss)
+      }
       await expect(page.getByTestId('hq-route-row').first()).toHaveAttribute('data-earned', String(net), { timeout: 120_000 })
       await expect(page.getByTestId('storm-ahead')).toHaveCount(0)
       await shoot(page, 'after', out)

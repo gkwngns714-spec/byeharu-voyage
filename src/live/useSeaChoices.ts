@@ -49,7 +49,10 @@ export async function chooseAtSea(choiceId: string, option: string): Promise<Ref
   if (s.pending !== null) return null
   s.start(choiceId)
   const done = await cmdSeaChoose(choiceId, option)
-  const refusal = done.ok ? null : done.refusal
+  // A STORM THAT WENT ON WITH A NEW LEG has a new id (0597: she turned at sea), and one that was settled is gone: the strip on the
+  // glass is a moment old. That is not hers to read as a refusal: the read is asked again and the strip shows what stands now.
+  const stale = !done.ok && (done.refusal.code === 'E_NO_CHOICE' || done.refusal.code === 'E_TOO_LATE')
+  const refusal = done.ok || stale ? null : done.refusal
   useSeaPicks.getState().done(choiceId, refusal)
   // answered, the choice no longer needs her: the badges' read is asked again (live/useNeeds.ts)
   if (refusal === null) askNeeds()

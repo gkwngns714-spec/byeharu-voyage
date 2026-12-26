@@ -63,7 +63,7 @@ begin
   update public.world_config set value = to_jsonb(0) where key = 'sea_choices_trip_min_s';
   -- 0597: this proof holds 0554's law for every kind, so the three kinds are drawn as 0486 wrote them and her first sales are not asked
   update public.world_config set value = 'false'::jsonb where key = 'sea_choices_storm_only';
-  update public.world_config set value = to_jsonb(0) where key = 'sea_choices_after_sales';
+  update public.world_config set value = to_jsonb(0) where key in ('sea_choices_after_sales', 'sea_choices_full_s');   -- and every trip at the full chance
   perform cmd.assume_identity(c_a);
   v_fire := public.hulls_can_fire(voyage.fleet_hulls(v_fa));
   v_want := case when v_fire then 'FIGHT' else 'PAY' end;
