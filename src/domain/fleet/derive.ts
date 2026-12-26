@@ -251,6 +251,15 @@ export function fleetHoldUsed(fleet: FleetView): number {
   return fleet.ships.reduce((n, s) => n + shipHoldUsed(s), 0)
 }
 
+/** A WHOLE HOLD OF ONE GOOD, in units: what her hold takes of it with nothing else aboard but her stores (`bulk`: the tons one unit
+ *  takes, `goods.bulk`). A count to ASK a price for ("what would a hold of this bring"), never a room check: what she can load now is
+ *  the server's (`world.buy_capacity`). 0 with no hold or no bulk. */
+export function fleetHoldUnits(fleet: Hulls, bulk: number): number {
+  if (!(bulk > 0)) return 0
+  const room = fleet.ships.reduce((n, s) => n + s.hold - shipStoresInHold(s), 0)
+  return Math.max(0, Math.floor(room / bulk))
+}
+
 /**
  * WHAT THE HOLD IS MADE OF — the owner, 2026-10-20 (docs/OWNER_REQUESTS.md row 179):
  *

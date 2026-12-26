@@ -4,7 +4,7 @@ import { shown } from '../../../app/launchList'
 import { usualShare, type TradeGoodRow } from '../../../domain/market'
 import { formatInt, formatPriceFigure, MINUS } from '../../../lib/format'
 import { useLocale, useT } from '../../../lib/i18n'
-import type { BestSale } from '../../../lib/rpc'
+import type { BestSale, SaleTotal } from '../../../lib/rpc'
 import { useMasteryLevels } from '../../../live/goodsMastery'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { AddPress } from './BuyBasket'
@@ -17,11 +17,13 @@ import { useShownSell } from './useShownSell'
 
 /** A GOOD OF THE CITY'S BOARD (the one GoodRow, components/goods): its crate, its name, its price and that price's share of the usual; on
  *  Buy, where she lies, Add. Pressed, its tray opens. The row is as high whatever it says. */
-export function TradeBoardRow({ r, side, pinned, sale, bidAt, open, onPress, basket }: {
+export function TradeBoardRow({ r, side, pinned, sale, lot, bidAt, open, onPress, basket }: {
   r: TradeGoodRow
   side: TradeFace
   pinned: boolean
   sale: BestSale | undefined
+  /** Sell, at a city she does not lie in: what all she carries of the good would sell for there (world.sale_totals); undefined: no figure. */
+  lot?: SaleTotal
   /** The city's port id when she does not lie there (useShownSell). */
   bidAt: string | null
   open: boolean
@@ -35,6 +37,11 @@ export function TradeBoardRow({ r, side, pinned, sale, bidAt, open, onPress, bas
   const mastered = useMasteryLevels().mastered(r.code)
   const buys = side === 'buy' && r.buy !== null
   const refusal = basket?.has(r.code) ? basket.refusalOf(r.code) : null
+  // in her basket: what a unit costs her at the count chosen (the dry run's cost over its count), beside the price of one. Said on the
+  // row only where it is another figure than the price of one beside it (the tray says it always, BuyBasket.tsx)
+  const line = basket?.has(r.code) ? (basket.preview.byGood.get(r.code)?.line ?? null) : null
+  const paid = line && line.qty > 0 ? line.total / line.qty : null
+  const each = paid !== null && r.buy !== null && formatPriceFigure(paid) !== formatPriceFigure(r.buy) ? paid : null
   return (
     <GoodRow
       good={{ code: r.code, name: r.name, category: r.category }}
@@ -45,7 +52,7 @@ export function TradeBoardRow({ r, side, pinned, sale, bidAt, open, onPress, bas
       nameClass={masteredTone(mastered, 'text-ink')}
       nameTestid="trade-good-name"
       beside={basket && r.buy !== null ? <AddPress r={r} basket={basket} /> : undefined}
-      value={buys && shown('answers') ? <SaleWords sale={sale} /> : undefined}
+      value={buys && shown('answers') ? <SaleWords sale={sale} /> : side === 'sell' && lot ? <LotWords lot={lot} /> : undefined}
       sub={
         refusal ? (
           <span className="block truncate text-t-caption text-danger" data-testid="trade-good-refusal">
@@ -58,6 +65,12 @@ export function TradeBoardRow({ r, side, pinned, sale, bidAt, open, onPress, bas
               {t(buys ? 'desk.buy' : 'desk.sell')} {buys ? <b className="tabular-nums text-ink">{formatPriceFigure(r.buy as number)}</b> : <SellPrice sell={sell} />}
             </span>{' '}
             <UsualPct share={usualShare(r.row, side)} side={side} />
+            {each !== null && (
+              <span className={`whitespace-nowrap tabular-nums transition-opacity ${basket?.preview.pending ? 'opacity-60' : ''}`} data-testid="trade-good-each" data-each={each}>
+                {' '}
+                · {t('prices.each', { n: formatPriceFigure(each) })}
+              </span>
+            )}
             {r.units > 0 && <span className="tabular-nums"> · {t('desk.aboardN', { n: formatInt(r.units) })}</span>}
             {pinned && (
               <span className="text-accent" data-testid="trade-good-pinned">
@@ -76,6 +89,19 @@ export function TradeBoardRow({ r, side, pinned, sale, bidAt, open, onPress, bas
       data-on={open ? 'true' : undefined}
       data-pinned={pinned ? 'true' : undefined}
     />
+  )
+}
+
+/** WHAT ALL SHE CARRIES OF THE GOOD WOULD SELL FOR at the city in hand (world.sale_totals, 0589): the total, and what that is a unit.
+ *  The row's listed Sell is the price of one unit; her whole lot moves it. A fact of this city: nothing is ranked. */
+export function LotWords({ lot }: { lot: SaleTotal }) {
+  const t = useT()
+  if (lot.total === null || !(lot.units > 0)) return null
+  return (
+    <span className="flex flex-col items-end text-right" data-testid="trade-good-lot" data-total={lot.total} data-units={lot.units}>
+      <b className="text-t-body tabular-nums text-ink">{formatPriceFigure(lot.total)}</b>
+      <span className="whitespace-nowrap text-t-caption tabular-nums text-ink-muted">{t('prices.each', { n: formatPriceFigure(lot.total / lot.units) })}</span>
+    </span>
   )
 }
 
