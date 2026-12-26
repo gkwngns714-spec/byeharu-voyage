@@ -4,6 +4,7 @@ import { Button, Clip, DeskBlock, Facts, Icon, LanguageSwitch, Note, PageSplit, 
 import { cmdChangeCountry, type Refusal } from '../../lib/rpc'
 import { HullCountry } from '../../live/HullCountry'
 import { NationPicker } from '../../live/NationPicker'
+import { SpecialtyLine } from '../../live/MasteryMark'
 import { useAuthStore } from '../../store/authStore'
 import { useWorld } from '../../live/worldStore'
 import { formatDate } from '../../lib/format'
@@ -54,6 +55,8 @@ export function ProfileScreen() {
                         <span className="whitespace-nowrap">{t('profile.since', { date: founded(player.founded_at, nowMs) })}</span>,
                       ]}
                     />
+                    {/* her best good (0479, launch part `mastery`): under her company's name */}
+                    <SpecialtyLine className="mt-0.5" />
                   </div>
                   </div>
                   {player.rename_free !== undefined && <RenameCompany name={player.company_name} free={player.rename_free} className="shrink-0 self-start sm:self-center" />}

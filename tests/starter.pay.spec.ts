@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { ready, reachable } from './appReady.fixture'
-import { arrivalCard, LANDING_TEST_TIMEOUT_MS, LANDS_WITHIN_MS } from './arrivalWait.fixture'
+import { arrivalCard, LANDING_TEST_TIMEOUT_MS } from './arrivalWait.fixture'
 import { buyHere, sailAndSell } from './deskMap.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 
@@ -82,17 +82,14 @@ for (const glass of [
       expect((await seen(page)).paid, 'a step was paid before it was met').toEqual([])
 
       await sailAndSell(page, code, city)
-      // P1, P2: the strip says the pay, and the purse grew by it, in one step of its own. On Trade the arrival card comes first; HQ's
-      // frame draws no arrival card (the plan's slice B6 joins it to the shared shell), so there the strip is what tells the landing.
+      // P1, P2: the strip says the pay, and the purse grew by it, in one step of its own. The arrival card comes first on both pages, and
+      // since 2026-12-27 it waits for a press while her fleet lies idle (src/app/arrivalWaits.ts); the strip is held until it is closed.
       const strip = page.getByTestId('starter-paid')
-      if (glass.on === 'HQ') {
-        await page.getByTestId('nav-cell-/city').click()
-        await expect(strip, `${code} to ${city}: no pay said on HQ`).toBeVisible({ timeout: LANDS_WITHIN_MS })
-      } else {
-        await arrivalCard(page, `${code} to ${city}`)
-        await page.getByTestId('arrival-close').click()
-        await expect(strip).toBeVisible({ timeout: 60_000 })
-      }
+      if (glass.on === 'HQ') await page.getByTestId('nav-cell-/city').click()
+      await arrivalCard(page, `${code} to ${city}`)
+      await expect(strip, 'the pay is said over the arrival card').toHaveCount(0)
+      await page.getByTestId('arrival-close').click()
+      await expect(strip, `${code} to ${city}: no pay said on ${glass.on}`).toBeVisible({ timeout: 60_000 })
       await expect(strip).toHaveText(`Done +${PAY.toLocaleString('en-US')}`)
       await page.screenshot({ path: info.outputPath(`starter-paid-${glass.width}.png`) })
       await expect(strip).toHaveCount(0, { timeout: 60_000 })
