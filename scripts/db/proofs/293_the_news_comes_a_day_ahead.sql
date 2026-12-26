@@ -9,10 +9,13 @@
 --
 -- @pass NA_HOURS    over ten days of the job's calls, an event starts at 12:00 and at 21:00 Korean time each day and at no other hour, none named more than 20 hours before; never more than three at once
 -- @pass NA_WHERE    every event named is a famine or a festival at a harbour in a square open to the world, and no blockade is named
--- @pass NA_BROUGHT  a famine pays x2 for a food the city does not sell and the plain price for one it sells: a hold bought at its own quay and sold back fetches less than it cost
+-- @pass NA_BROUGHT  a famine pays a quarter more (x1.25) for a food the city does not sell and the plain price for one it sells: a hold bought at its own quay and sold back fetches less than it cost
 -- @pass NA_STORED   a company that stored a food in the city before the famine sells it from Storage with no ship there, at the famine's price, under the week's list and the week's fall; the city's purse pays it
--- @pass NA_HOUSES   a merchant house selling the same food there is paid the plain price and fills none of the want; the company after it is still paid x2
--- @pass NA_LEFT     the read says how much of the want is left (all, about half with every second good sold out, none) and when it is all sold says when the city wants more
+-- @pass NA_HOUSES   a merchant house selling the same food there is paid the plain price and fills none of the want; the company after it is still paid x1.25
+-- @pass NA_ONECAP   the want of a good is ONE cap for the whole event (a tenth of the row's depth, never under 80 units): what was sold in an earlier want-period still counts, and a lot of three caps is paid the event's price on what is left of one and the plain price on the rest
+-- @pass NA_PURSE    a city whose purse covers the plain sale but not the sale at the event's price pays the part it can bear at the event's price and the rest plain, in one press; the tally is that part
+-- @pass NA_ARRIVAL  a planned sale (world.sale_totals) is priced with the event only if she arrives while it runs (not after its end, not before its start); a ship job's pay only if the event runs to the end of its offer
+-- @pass NA_PLANNER  a merchant house's leg is planned (public.npc_leg_lines) as if no event stood, the flag is cleared on its way out and taken back with a step that fails; with world_event_houses lit the same leg is planned with the event
 -- @pass NA_REACH    an event in a square shut to the world is not served to a company, and is served to the company that opened that square
 -- @pass NA_RUMOUR   through the weekly turn's own call: nothing before Saturday 12:00 Korean time; at the hour one strong and one weak pair are told, once; the lines say no figure
 -- @pass NA_JUDGED   at the next turn the pair whose list rose is "held" and the one that did not is "failed", each with the two lists' own figure; the read serves the rumour, then the results, then nothing
@@ -58,6 +61,15 @@ declare
   v_ga    uuid;
   v_gb    uuid;
   v_ev    record;
+  v_x2    uuid;
+  v_x2c   text;
+  v_x3    uuid;
+  v_x3c   text;
+  v_o     uuid;
+  v_oc    text;
+  v_dr    uuid;
+  v_drc   text;
+  v_note  text;
 begin
   update public.world_config set value = 'true'::jsonb
    where key in ('map_squares_on', 'world_events_enabled', 'week_prices_enabled', 'economy_closed', 'price_fall_enabled');
@@ -135,7 +147,7 @@ begin
   update public.port_goods set list_mid = null, week_sold = null, week_sold_from = null where port_id = v_p;
   update public.port_goods pg set list_mid = world.mid_price(pg.port_id, pg.good_id, pg.stock) where pg.port_id = v_p;
   delete from public.city_want_fills where port_id = v_p;
-  select pg.good_id, g.code, round(public.wc_num('world_event_want_cap_pct') * pg.stock_target, 2) into v_x, v_xc, v_cap
+  select pg.good_id, g.code, greatest(public.wc_num('world_event_want_min_units'), round(public.wc_num('world_event_want_cap_pct') * pg.stock_target, 2)) into v_x, v_xc, v_cap
     from public.port_goods pg join public.goods g on g.id = pg.good_id
    where pg.port_id = v_p and g.category = 'food' and not public.port_offers(pg.port_id, pg.good_id) and pg.stock_target >= 400
    order by g.code limit 1;
@@ -160,25 +172,25 @@ begin
 
   -- THE FAMINE IS ON
   insert into public.active_buffs (kind_code, subject_id, season, starts_at, ends_at, source)
-    values ('FAMINE', v_p, null, now() - interval '1 minute', now() + interval '5 hours', 'event:at:proof-293');
+    values ('FAMINE', v_p, null, now() - interval '3 hours', now() + interval '5 hours', 'event:at:proof-293');
   update public.port_goods pg set want_period = coalesce(pg.want_period, public.want_period(now()))
     from public.goods g where g.id = pg.good_id and pg.port_id = v_p and g.category in ('food', 'grain');
 
   -- ── NA_BROUGHT ──
-  if (select w.mult from world.want_left(v_p, v_x) w) is distinct from 2.00 or (select w.left_units from world.want_left(v_p, v_x) w) is distinct from v_cap
+  if (select w.mult from world.want_left(v_p, v_x) w) is distinct from 1.25 or (select w.left_units from world.want_left(v_p, v_x) w) is distinct from v_cap
      or exists (select 1 from world.want_left(v_p, v_y)) then
-    raise exception 'NA_BROUGHT: the famine does not want % at x2 up to %, or it wants % that the city sells itself', v_xc, v_cap, v_yc;
+    raise exception 'NA_BROUGHT: the famine does not want % at x1.25 up to %, or it wants % that the city sells itself', v_xc, v_cap, v_yc;
   end if;
-  if (select (e ->> 'wanted')::numeric from jsonb_array_elements(world.market(v_p) -> 'goods') e where (e ->> 'good_id')::uuid = v_x) is distinct from 2
+  if (select (e ->> 'wanted')::numeric from jsonb_array_elements(world.market(v_p) -> 'goods') e where (e ->> 'good_id')::uuid = v_x) is distinct from 1.25
      or (select e ? 'wanted' from jsonb_array_elements(world.market(v_p) -> 'goods') e where (e ->> 'good_id')::uuid = v_y) then
-    raise exception 'NA_BROUGHT: the market''s rows do not say it (% wanted 2, % nothing)', v_xc, v_yc;
+    raise exception 'NA_BROUGHT: the market''s rows do not say it (% wanted 1.25, % nothing)', v_xc, v_yc;
   end if;
   v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_y, 'qty_mode', 'ALL'));
   v_back := (v_r ->> 'total')::numeric;
   if v_back >= v_paid then
     raise exception 'NA_BROUGHT: 40 % bought at % for % sold back in the famine for %: the event prints coin', v_yc, v_code, v_paid, v_back;
   end if;
-  raise notice 'PASS: NA_BROUGHT — the famine at % wants % (the city does not sell it) at x2 for % units a want-period and not % (it sells it): 40 bought there for % sell back for %',
+  raise notice 'PASS: NA_BROUGHT — the famine at % wants % (the city does not sell it) at x1.25 for % units over the whole event and not % (it sells it): 40 bought there for % sell back for %',
     v_code, v_xc, v_cap, v_yc, v_paid, v_back;
 
   -- ── NA_HOUSES: the house sells first ──
@@ -208,7 +220,7 @@ begin
   v_bal1 := public.treasury_balance(v_p);
   select pl.ducats into v_coin1 from public.players pl where pl.id = v_a;
   if (v_r ->> 'total')::numeric is distinct from v_q.total
-     or v_q.total < 1.9 * v_q0.total or v_q.total > 2.0 * v_q0.total + 1
+     or v_q.total < 1.2 * v_q0.total or v_q.total > 1.25 * v_q0.total + 1
      or (v_d #>> '{estimate,total}')::numeric is distinct from v_q.total
      or v_coin1 - v_coin0 is distinct from (v_r ->> 'net')::numeric
      or v_bal0 - v_bal1 is distinct from (v_r ->> 'total')::numeric - (v_r ->> 'tax')::numeric
@@ -217,42 +229,159 @@ begin
       v_d #>> '{estimate,total}', v_coin0, v_coin1, v_bal0, v_bal1, v_r;
   end if;
   raise notice 'PASS: NA_STORED — 60 % stored before the famine sell from Storage with no ship there for % (plain %: x%), the dry run said the same; her purse +% (the sale less the city''s tax on her profit), the city''s purse −% (the same coin: none is made)',
-    v_xc, v_q.total, v_q0.total, round(v_q.total / v_q0.total, 2), v_coin1 - v_coin0, v_bal0 - v_bal1;
+    v_xc, v_q.total, v_q0.total, round(v_q.total::numeric / v_q0.total, 2), v_coin1 - v_coin0, v_bal0 - v_bal1;
   raise notice 'PASS: NA_HOUSES — a house''s 40 % fetched % (the plain price) and filled none of the want; the company after it was paid x% and her 60 units are the tally',
-    v_xc, v_left, round(v_q.total / v_q0.total, 2);
+    v_xc, v_left, round(v_q.total::numeric / v_q0.total, 2);
 
-  -- ── NA_LEFT ──
-  v_r := world.world_events();
-  select (e ->> 'left_pct')::numeric into v_left from jsonb_array_elements(v_r -> 'events') e where e ->> 'port_code' = v_code;
-  if v_left is distinct from 100
-     or (select e -> 'more_at' from jsonb_array_elements(v_r -> 'events') e where e ->> 'port_code' = v_code) <> 'null'::jsonb then
-    raise exception 'NA_LEFT: after her 60 units of a want of tens of thousands the read does not say (to the percent) all is left: %', v_r;
+  -- ── NA_ONECAP: her 60 units were sold a want-period ago; the cap is the event's, so they still count ──
+  update public.city_want_fills set period = period - 1 where port_id = v_p and good_id = v_x and period = public.want_period(now());
+  if (select w.left_units from world.want_left(v_p, v_x) w) is distinct from v_cap - 60 then
+    raise exception 'NA_ONECAP: a want-period later % units are wanted, not the cap % less the 60 sold', (select w.left_units from world.want_left(v_p, v_x) w), v_cap;
   end if;
-  -- every second good's cap sold: about half is left
-  insert into public.city_want_fills (port_id, good_id, period, units)
-  select z.port_id, z.good_id, public.want_period(now()), z.cap
-    from (select pg.port_id, pg.good_id, round(public.wc_num('world_event_want_cap_pct') * pg.stock_target, 2) as cap, row_number() over (order by g.code) as i
-            from public.port_goods pg join public.goods g on g.id = pg.good_id
-           where pg.port_id = v_p and g.category in ('food', 'grain') and pg.stock_target > 0 and not public.port_offers(pg.port_id, pg.good_id)) z
-   where z.i % 2 = 0
-  on conflict (port_id, good_id, period) do update set units = excluded.units;
-  select (e ->> 'left_pct')::numeric into v_left from jsonb_array_elements(world.world_events() -> 'events') e where e ->> 'port_code' = v_code;
-  if v_left is null or v_left < 25 or v_left > 75 then
-    raise exception 'NA_LEFT: with every second good sold out the read says % %% is left', v_left;
+  -- a lot of three caps: the event's price on what is left of the one cap, the plain price on the rest
+  select * into v_q from world.quote(v_p, v_x, 3 * v_cap, 'sell', null, null);
+  select * into v_q0 from (select set_config('byeharu.want_off', 'on', true)) s, world.quote(v_p, v_x, 3 * v_cap, 'sell', null, null) q;
+  perform set_config('byeharu.want_off', '', true);
+  select q.total into v_back from (select set_config('byeharu.want_off', 'on', true)) s, world.quote(v_p, v_x, v_cap - 60, 'sell', null, null) q;
+  perform set_config('byeharu.want_off', '', true);
+  if v_q.total <= v_q0.total or v_q.total > v_q0.total + 0.25 * v_back + 2
+     or (select k.magnitude_pct from public.buff_kinds k where k.code = 'FAMINE') <> 25
+     or (select k.magnitude_pct from public.buff_kinds k where k.code = 'FESTIVAL') <> 15 then
+    raise exception 'NA_ONECAP: % units fetch % against % plain: more than a quarter of the % units left of the cap (% plain)', 3 * v_cap, v_q.total, v_q0.total, v_cap - 60, v_back;
   end if;
-  insert into public.city_want_fills (port_id, good_id, period, units)
-  select pg.port_id, pg.good_id, public.want_period(now()), round(public.wc_num('world_event_want_cap_pct') * pg.stock_target, 2)
-    from public.port_goods pg join public.goods g on g.id = pg.good_id
-   where pg.port_id = v_p and g.category in ('food', 'grain') and pg.stock_target > 0 and not public.port_offers(pg.port_id, pg.good_id)
-  on conflict (port_id, good_id, period) do update set units = excluded.units;
-  v_d := world.world_events();
-  if (select (e ->> 'left_pct')::numeric from jsonb_array_elements(v_d -> 'events') e where e ->> 'port_code' = v_code) <> 0
-     or (select (e ->> 'more_at')::timestamptz from jsonb_array_elements(v_d -> 'events') e where e ->> 'port_code' = v_code)
-          is distinct from public.clock_start('want_period', public.want_period(now()) + 1) then
-    raise exception 'NA_LEFT: with all of it sold the read does not say nothing is left and when the city wants more: %', v_d;
+  raise notice 'PASS: NA_ONECAP — the cap of % is % units for the whole event (a tenth of its depth, at least 80): a want-period after her 60, % are left; % units fetch % against % plain (+%: a quarter of what the last % fetch plain, no more)',
+    v_xc, v_cap, v_cap - 60, 3 * v_cap, v_q.total, v_q0.total, v_q.total - v_q0.total, v_cap - 60;
+
+  -- ── NA_PURSE: another food the city does not sell; the purse covers the plain sale and half of what the event adds ──
+  select pg.good_id, g.code into v_x2, v_x2c from public.port_goods pg join public.goods g on g.id = pg.good_id
+   where pg.port_id = v_p and g.category = 'food' and not public.port_offers(pg.port_id, pg.good_id) and pg.stock_target >= 800 and pg.good_id <> v_x
+   order by g.code limit 1;
+  if v_x2 is null then
+    raise exception 'PROOF 293 FAIL: % has no second deep food it does not sell', v_code;
   end if;
-  raise notice 'PASS: NA_LEFT — her 60 units are nothing of a want of tens of thousands (100 %% left); with every second good sold out % %% is left; all sold, 0 %% and "more at" the next want-period (%)', v_left,
-    (select e ->> 'more_at' from jsonb_array_elements(v_d -> 'events') e where e ->> 'port_code' = v_code);
+  update public.fleets set port_id = v_p where id = v_fa;
+  update public.ships set cargo = jsonb_build_object(v_x2c, 60), cargo_basis = jsonb_build_object(v_x2c, 10) where id = v_ship;
+  select * into v_q from world.quote(v_p, v_x2, 60, 'sell', null, v_fa);
+  select * into v_q0 from (select set_config('byeharu.want_off', 'on', true)) s, world.quote(v_p, v_x2, 60, 'sell', null, v_fa) q;
+  perform set_config('byeharu.want_off', '', true);
+  v_bal0 := v_q0.total + floor((v_q.total - v_q0.total) / 2);
+  perform public.treasury_post(v_p, 'BUY', (v_bal0 - public.treasury_balance(v_p))::bigint, null, null);
+  if public.treasury_balance(v_p) <> v_bal0 or v_q.total <= v_bal0 then
+    raise exception 'PROOF 293 FAIL: the purse could not be set to % (it is %; the sale at the event''s price is %)', v_bal0, public.treasury_balance(v_p), v_q.total;
+  end if;
+  v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_x2, 'qty_mode', 'ALL'));
+  select f.units into v_left from public.city_want_fills f where f.port_id = v_p and f.good_id = v_x2 and f.period = public.want_period(now());
+  if (v_r ->> 'qty')::numeric is distinct from 60 or (v_r ->> 'total')::numeric <= v_q0.total or (v_r ->> 'total')::numeric > v_bal0
+     or (v_r ->> 'total')::numeric >= v_q.total
+     or coalesce(v_left, 0) <= 0 or v_left >= 60
+     or coalesce(current_setting('byeharu.event_part', true), '') <> '' or coalesce(current_setting('byeharu.want_off', true), '') = 'on' then
+    raise exception 'NA_PURSE: a purse of % (plain %, at the event''s price %) paid % for % units, % of them at the event''s price: %', v_bal0, v_q0.total, v_q.total,
+      v_r ->> 'total', v_r ->> 'qty', v_left, v_r;
+  end if;
+  raise notice 'PASS: NA_PURSE — 60 % fetch % plain and % at the famine''s price; a purse of % pays % in one press: % units at the famine''s price, the rest plain (it paid the plain % for all 60)',
+    v_x2c, v_q0.total, v_q.total, v_bal0, v_r ->> 'total', v_left, v_q0.total;
+  perform public.treasury_post(v_p, 'BUY', 10000000, null, null);
+
+  -- ── NA_ARRIVAL: the famine ends in 5 hours; a festival is named at another harbour for 2 hours from now ──
+  select p.id, p.code into v_o, v_oc from public.ports p
+   where p.kind = 'HARBOUR' and p.id <> v_p and not public.square_shut(public.harbour_square(p.id)) order by p.code limit 1;
+  select pg.good_id, g.code into v_dr, v_drc from public.port_goods pg join public.goods g on g.id = pg.good_id
+   where pg.port_id = v_o and g.category = 'drink' and pg.stock_target >= 400 and not public.port_offers(pg.port_id, pg.good_id) order by g.code limit 1;
+  if v_o is null or v_dr is null then
+    raise exception 'PROOF 293 FAIL: no second open harbour with a drink it does not sell';
+  end if;
+  insert into public.active_buffs (kind_code, subject_id, season, starts_at, ends_at, source)
+    values ('FESTIVAL', v_o, null, now() + interval '2 hours', now() + interval '6 hours', 'event:at:proof-293-next');
+  update public.port_goods set want_period = coalesce(want_period, public.want_period(now())) where port_id = v_o and good_id = v_dr;
+  update public.port_goods set list_mid = world.mid_price(port_id, good_id, stock) where port_id = v_o and good_id = v_dr and list_mid is null;
+  select pg.good_id, g.code into v_x3, v_x3c from public.port_goods pg join public.goods g on g.id = pg.good_id
+   where pg.port_id = v_p and g.category = 'food' and not public.port_offers(pg.port_id, pg.good_id) and pg.stock_target >= 400 and pg.good_id not in (v_x, v_x2)
+   order by g.code limit 1;
+  -- her fleet lies at the famine's harbour: it is in her light
+  update public.fleets set port_id = v_p where id = v_fa;
+  v_r := world.sale_totals(v_fa, jsonb_build_array(jsonb_build_object('port', v_code, 'good', v_x3c, 'units', 40)));   -- now: inside the famine
+  select q.total into v_back from world.quote(v_p, v_x3, 40, 'sell', null, v_fa) q;
+  select q.total into v_paid from (select set_config('byeharu.want_off', 'on', true)) s, world.quote(v_p, v_x3, 40, 'sell', null, v_fa) q;
+  perform set_config('byeharu.want_off', '', true);
+  if (v_r ->> 'on')::boolean is not true or (v_r #>> '{sales,0,live}')::boolean is not true
+     or (v_r #>> '{sales,0,total}')::numeric is distinct from v_back or v_back <= v_paid then
+    raise exception 'NA_ARRIVAL: a sale landed now is not planned at the famine''s price (% against % plain): %', v_back, v_paid, v_r;
+  end if;
+  v_d := world.sale_totals(v_fa, jsonb_build_array(jsonb_build_object('port', v_code, 'good', v_x3c, 'units', 40, 'in_s', 21600)));   -- six hours on: it is over
+  if (v_d #>> '{sales,0,total}')::numeric is distinct from v_paid then
+    raise exception 'NA_ARRIVAL: a sale she lands an hour after the famine ends is planned at % (plain %, at the famine''s price %)', v_d #>> '{sales,0,total}', v_paid, v_back;
+  end if;
+  -- the festival that has not begun: now is plain, three hours on is inside it
+  update public.fleets set port_id = v_o where id = v_fa;
+  select q.total into v_coin0 from world.quote(v_o, v_dr, 40, 'sell', null, v_fa) q;
+  v_r := world.sale_totals(v_fa, jsonb_build_array(jsonb_build_object('port', v_oc, 'good', v_drc, 'units', 40)));
+  v_d := world.sale_totals(v_fa, jsonb_build_array(jsonb_build_object('port', v_oc, 'good', v_drc, 'units', 40, 'in_s', 10800)));
+  if (v_r #>> '{sales,0,total}')::numeric is distinct from v_coin0 or (v_d #>> '{sales,0,total}')::numeric <= v_coin0
+     or (v_d #>> '{sales,0,total}')::numeric > 1.2 * v_coin0 + 1 then
+    raise exception 'NA_ARRIVAL: a festival two hours off: a sale now is planned at % (plain %), one three hours on at %', v_r #>> '{sales,0,total}', v_coin0, v_d #>> '{sales,0,total}';
+  end if;
+  -- a ship job's pay (world.contracts): the event is in it only when it runs from now to the end of the offer
+  if (select q.total from public.quote_span(v_p, v_x3, 40, now(), now() + interval '4 hours') q) is distinct from v_back
+     or (select q.total from public.quote_span(v_p, v_x3, 40, now(), now() + interval '6 hours') q) is distinct from v_paid
+     or position('public.quote_span(c.port_id, c.good_id' in pg_get_functiondef('world.contracts(uuid)'::regprocedure)) = 0
+     or position('from world.quote(c.port_id' in pg_get_functiondef('world.contracts(uuid)'::regprocedure)) > 0
+     or coalesce(current_setting('byeharu.event_span', true), '') <> '' then
+    raise exception 'NA_ARRIVAL: a job''s pay is not priced over its offer (to an hour before the famine''s end %, to an hour after it %)',
+      (select q.total from public.quote_span(v_p, v_x3, 40, now(), now() + interval '4 hours') q), (select q.total from public.quote_span(v_p, v_x3, 40, now(), now() + interval '6 hours') q);
+  end if;
+  raise notice 'PASS: NA_ARRIVAL — 40 % at %: planned at % landed now (the famine on) and at % landed six hours on (it is over); 40 % at % (a festival two hours off): % now, % three hours on; a job''s pay carries the event only when it runs to the offer''s end',
+    v_x3c, v_code, v_back, v_paid, v_drc, v_oc, v_coin0, v_d #>> '{sales,0,total}';
+  delete from public.active_buffs where source = 'event:at:proof-293-next';
+  update public.fleets set port_id = v_p where id = v_fa;
+
+  -- ── NA_PLANNER: a merchant route's leg into the famine's harbour, planned three ways ──
+  for v_ev in
+    select sr.id as route, p.id as src
+      from (select sr0.id, sr0.player_id from public.standing_routes sr0 join public.players pl on pl.id = sr0.player_id and pl.is_npc
+              join public.npc_houses nh on nh.player_id = sr0.player_id order by sr0.id limit 1) sr
+     cross join lateral (select p0.id from public.ports p0
+                          where p0.kind = 'HARBOUR' and p0.id <> v_p and not public.square_shut(public.harbour_square(p0.id))
+                          order by (select r.nm from voyage.reach_from(p0.id) r where r.port_id = v_p) nulls last, p0.code limit 12) p
+  loop
+    update public.world_config set value = 'true'::jsonb where key = 'world_event_houses';
+    v_r := public.npc_leg_lines(v_ev.route, v_ev.src, v_p, 500, 20, 6);
+    update public.world_config set value = 'false'::jsonb where key = 'world_event_houses';
+    v_d := public.npc_leg_lines(v_ev.route, v_ev.src, v_p, 500, 20, 6);
+    if coalesce(current_setting('byeharu.event_off', true), '') = 'on' then
+      raise exception 'NA_PLANNER: the flag outlived the plan';
+    end if;
+    update public.world_config set value = 'false'::jsonb where key = 'world_events_enabled';
+    if public.npc_leg_lines(v_ev.route, v_ev.src, v_p, 500, 20, 6) is distinct from v_d then
+      raise exception 'NA_PLANNER: a house''s leg from % is not planned as if no event stood: %', (select p.code from public.ports p where p.id = v_ev.src), v_d;
+    end if;
+    update public.world_config set value = 'true'::jsonb where key = 'world_events_enabled';
+    if v_r is distinct from v_d then
+      v_note := format('from %s: with the event''s price %s of profit, as a house is paid %s', (select p.code from public.ports p where p.id = v_ev.src), round((v_r ->> 'profit')::numeric), round((v_d ->> 'profit')::numeric));
+      exit;
+    end if;
+  end loop;
+  if v_note is null then
+    raise exception 'NA_PLANNER: no leg into % is planned differently with the event''s price: the scene proves nothing', v_code;
+  end if;
+  -- a step that fails takes the flag back with it
+  begin
+    perform public.event_seller(null, true);
+    if current_setting('byeharu.event_off', true) <> 'on' then
+      raise exception 'NA_PLANNER: a house''s planner is not set aside';
+    end if;
+    raise exception using errcode = 'ZX293', message = 'a planner fails';
+  exception when sqlstate 'ZX293' then null;
+  end;
+  if coalesce(current_setting('byeharu.event_off', true), '') = 'on' then
+    raise exception 'NA_PLANNER: the flag outlived a step that failed';
+  end if;
+  v_t := clock_timestamp();
+  for v_day in 1 .. 2000 loop
+    perform public.event_seller(null, true);
+    perform public.event_seller(null);
+  end loop;
+  raise notice 'PASS: NA_PLANNER — a merchant''s leg into % is planned as if no event stood (%); the flag is cleared on the way out and taken back with a failed step; setting and clearing it costs % ms a leg',
+    v_code, v_note, round((extract(epoch from clock_timestamp() - v_t) * 1000 / 2000)::numeric, 4);
 
   -- ── NA_REACH ──
   select p.id, public.harbour_square(p.id) into v_far, v_fsq from public.ports p

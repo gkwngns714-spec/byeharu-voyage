@@ -9,8 +9,8 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //   AHEAD   a famine named at Setubal for 19 hours from now, and Saturday's rumour told about a good Lisbon sells. HQ's week paper
 //           says where, when and for how long, which goods and how much more they pay, and the rumour under it; the Map rings
 //           Setubal (dashed: not on yet); Trade stands one line.
-//   ON      a festival on at Lisbon with a third of its want filled, a famine named for later, and last week's rumour judged at the
-//           turn. The paper tells the ONE event that is on (the time left, what is still wanted) and how the rumour turned out.
+//   ON      a festival on at Lisbon, a famine named for later, and last week's rumour judged at the turn. The paper tells the ONE
+//           event that is on (the time left) and how the rumour turned out.
 // In both the paper keeps its room (three rows) and nothing scrolls sideways. No line names where to buy or what is best.
 
 test.use({ locale: 'en-US', deviceScaleFactor: 2 })
@@ -40,11 +40,6 @@ const ON = `${LIT}
   select 'FESTIVAL', p.id, null, now() - interval '10 minutes', now() + interval '3 hours 50 minutes', 'event:at:spec-b' from public.ports p where p.code = 'LIS';
   insert into public.active_buffs (kind_code, subject_id, season, starts_at, ends_at, source)
   select 'FAMINE', p.id, null, now() + interval '9 hours', now() + interval '15 hours', 'event:at:spec-c' from public.ports p where p.code = 'SET';
-  -- a third of the festival's want is sold already this want-period
-  insert into public.city_want_fills (port_id, good_id, period, units)
-  select pg.port_id, pg.good_id, public.want_period(now()), round(public.wc_num('world_event_want_cap_pct') * pg.stock_target / 3, 2)
-    from public.port_goods pg join public.goods g on g.id = pg.good_id
-   where pg.port_id = ${LIS} and g.category in ('drink', 'gems', 'art') and pg.stock_target > 0 and not public.port_offers(pg.port_id, pg.good_id);
   -- last week: a list, a pair listed 30 % under the hidden market, the rumour told on its Saturday; then this week's turn judges it
   select public.week_turn(now() - interval '7 days');
   update public.port_goods pg set list_mid = pg.list_mid / 1.30 where pg.port_id = ${LIS} and pg.good_id = ${PAIR};
@@ -78,8 +73,7 @@ for (const size of SIZES) {
     await expect(event.getByTestId('hq-week-event-name')).toHaveText('Famine in Setubal')
     // the day and hour it starts on her own clock, and how long it lasts
     await expect(event.getByTestId('hq-week-event-when')).toHaveText(/^(Today|Tomorrow) \d\d:\d\d · 6h$/)
-    await expect(event.getByTestId('hq-week-event-effect')).toHaveText('Food, Grain it does not sell: ×2')
-    await expect(event.getByTestId('hq-week-event-left')).toHaveCount(0)
+    await expect(event.getByTestId('hq-week-event-effect')).toHaveText('Food, Grain it does not sell: ×1.25')
     const rumour = paper.getByTestId('week-rumour-line')
     await expect(rumour).toHaveCount(1, { timeout: 120_000 })
     await expect(rumour).toHaveText(/^Rumour: .+ may be dear in Lisbon next week$/)
@@ -130,8 +124,9 @@ for (const size of SIZES) {
     await expect(event).toHaveAttribute('data-live', 'true')
     await expect(event.getByTestId('hq-week-event-name')).toHaveText('Festival in Lisbon')
     await expect(event.getByTestId('hq-week-event-when')).toHaveText(/^3h \d+m left$/)
-    await expect(event.getByTestId('hq-week-event-effect')).toHaveText('Drink, Gems, Art it does not sell: ×1.75')
-    await expect(event.getByTestId('hq-week-event-left')).toHaveText('67% still wanted')
+    await expect(event.getByTestId('hq-week-event-effect')).toHaveText('Drink, Gems, Art it does not sell: ×1.15')
+    // no figure of what is left of the whole kind (it summed a hundred goods): a good's own row says Wanted
+    expect(await paper.innerText()).not.toMatch(/still wanted/)
     // Monday's answer to last week's rumour: the two lists' own figure
     const rumour = paper.getByTestId('week-rumour-line')
     await expect(rumour).toHaveCount(1, { timeout: 120_000 })
@@ -149,7 +144,7 @@ for (const size of SIZES) {
     const line = page.getByTestId('trade-strip').getByTestId('world-event')
     await expect(line).toHaveCount(1, { timeout: 120_000 })
     await expect(line).toHaveAttribute('data-port', 'LIS')
-    await expect(line.getByTestId('world-event-left')).toHaveText('67% still wanted')
+    await expect(line.getByTestId('world-event-effect')).toHaveText('Drink, Gems, Art it does not sell: ×1.15')
     expect(await sideways(page), 'Trade scrolls sideways').toBe(false)
     await line.scrollIntoViewIfNeeded()
     await shot(page, `on-trade-${size.width}`)

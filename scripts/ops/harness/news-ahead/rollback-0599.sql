@@ -1,6 +1,7 @@
 -- rollback-0599.sql: THE FORWARD ROLLBACK OF 0599, A DRAFT. The first rollback is the switches (world_events_enabled false,
--- week_rumour_enabled false). This file puts the bodies and knobs of before 0599 back: the three bodies 0599 replaced whole (as they
--- stood at 0595), its five hunks reversed, the knobs, the five functions, the column and the three news kinds removed.
+-- week_rumour_enabled false). This file puts the bodies, knobs and kinds of before 0599 back: the four bodies 0599 replaced whole (as
+-- they stood at 0598), its twelve hunks reversed, the knobs, the two magnitudes and blurbs, the seven functions, the column and the
+-- three news kinds removed.
 -- LOCAL ONLY while it carries the guard line below: strip it, number the file prod head + 1 and give it a self-assert before it is
 -- ever a migration. Events named under 0599 (source 'event:at:...') are left to run out.
 do $$ begin if inet_server_addr() is not null then raise exception 'local PGlite world only: this scene writes'; end if; end $$;
@@ -169,6 +170,33 @@ AS $function$
        order by pw.week_start desc limit 1) w on true
 $function$;
 
+CREATE OR REPLACE FUNCTION public.event_want(p_port uuid, p_good uuid)
+ RETURNS TABLE(mult numeric, cap numeric)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+#variable_conflict use_column
+begin
+  -- 0487: plpgsql so its plan is kept for the session (PostgreSQL 17 plans a SQL body again at every call); the body is its SQL body, word for word
+  return query
+  -- 0469: a world event's want for this good at this harbour NOW: the multiple (the strongest running WANT whose categories hold the
+  -- good) and the units a want-period it buys at it. No row dark, in an open economy (the city pays from its purse, as 0255's wants),
+  -- or when no such event is running. Read only by world.want_left, THE one reader of a want.
+  select public.want_mult_of(max(k.magnitude_pct)), round(public.wc_num('world_event_want_cap_pct') * max(pg.stock_target), 2)
+    from public.active_buffs ab
+    join public.buff_kinds k on k.code = ab.kind_code
+    join public.goods g on g.id = p_good
+    join public.port_goods pg on pg.port_id = p_port and pg.good_id = p_good
+   where public.world_events_on() and coalesce(public.economy_closed(), false)
+     and ab.subject_id = p_port and ab.starts_at <= now() and ab.ends_at > now()
+     and k.subject_kind = 'PORT' and k.effect = 'WANT' and g.category = any (k.categories)
+  having count(*) > 0
+
+  ;
+end
+$function$;
+
 do $r$
 declare
   v_def text;
@@ -177,27 +205,94 @@ declare
 begin
   create temp table back_0599 (fn text, ord int, new text, old text) on commit drop;
   insert into back_0599 values
-  ('public.event_want(uuid,uuid)', 1,
-$h$     and k.subject_kind = 'PORT' and k.effect = 'WANT' and g.category = any (k.categories)
-     -- 0599: only for a good the city does not sell itself (what is brought in: nothing bought at this quay is sold back here at the
-     -- event's price), and never for a seller public.event_seller has set aside (a merchant house)
-     and not public.port_offers(p_port, p_good)
-     and current_setting('byeharu.event_off', true) is distinct from 'on'$h$,
-$h$     and k.subject_kind = 'PORT' and k.effect = 'WANT' and g.category = any (k.categories)$h$),
   ('cmd.do_sell(uuid,jsonb)', 1,
 $h$  if g.id is null then raise exception 'E_NO_SUCH_GOOD: unknown good' using errcode = 'P0001'; end if;
   perform public.event_seller(f.player_id);   -- 0599 (dark: nothing): a world event's price is the companies'; a merchant house is served no event want$h$,
 $h$  if g.id is null then raise exception 'E_NO_SUCH_GOOD: unknown good' using errcode = 'P0001'; end if;$h$),
   ('cmd.do_sell(uuid,jsonb)', 2,
+$h$    -- 0599: A SHORT PURSE PAYS WHAT IT CAN OF A WORLD EVENT'S PRICE: the units it can bear at that price, the rest at the plain one
+    -- (public.event_part_fit leaves that count in byeharu.event_part; cleared after the tally below). It dropped the event's price for
+    -- the whole lot, while half the lot sold first was paid it in full.
+    if round(q.total / v_haul) > v_bal then
+      perform public.event_part_fit(f.port_id, g.id, v_qty, nullif((p_args->>'limit'), '')::numeric, p_fleet, v_bal * v_haul);
+      if coalesce(current_setting('byeharu.event_part', true), '') <> '' then
+        select * into q from world.quote(f.port_id, g.id, v_qty, 'sell',
+                                         nullif((p_args->>'limit'), '')::numeric, p_fleet);
+      end if;
+    end if;
+    -- 0263 (E6b fix, §4b): a short city drops its want premium FIRST — the whole lot re-priced at the normal price$h$,
+$h$    -- 0263 (E6b fix, §4b): a short city drops its want premium FIRST — the whole lot re-priced at the normal price$h$),
+  ('cmd.do_sell(uuid,jsonb)', 3,
 $h$  if current_setting('byeharu.want_off', true) = 'on' then   -- 0263: the premium was dropped for this sale only
     perform set_config('byeharu.want_off', '', true);
   end if;
   if current_setting('byeharu.event_off', true) = 'on' then   -- 0599: the seller was set aside for this sale only
     perform set_config('byeharu.event_off', '', true);
+  end if;
+  if coalesce(current_setting('byeharu.event_part', true), '') <> '' then   -- 0599: the purse's part was for this sale only
+    perform set_config('byeharu.event_part', '', true);
   end if;$h$,
 $h$  if current_setting('byeharu.want_off', true) = 'on' then   -- 0263: the premium was dropped for this sale only
     perform set_config('byeharu.want_off', '', true);
   end if;$h$),
+  ('public.storage_sale_for(uuid,uuid,uuid,numeric)', 1,
+$h$    if public.economy_closed() then v_haul := 1; end if;
+    -- 0599: a short purse pays what it can of a world event's price, the rest plain (public.event_part_fit, as cmd.do_sell asks it)
+    if round(q.total / v_haul) > v_bal then
+      perform public.event_part_fit(p_port, g.id, v_qty, null, null, v_bal * v_haul);
+      if coalesce(current_setting('byeharu.event_part', true), '') <> '' then
+        select * into q from world.quote(p_port, g.id, v_qty, 'sell', null, null);
+      end if;
+    end if;
+    if round(q.total / v_haul) > v_bal
+       and exists (select 1 from world.want_left(p_port, g.id) w where w.left_units > 0) then$h$,
+$h$    if public.economy_closed() then v_haul := 1; end if;
+    if round(q.total / v_haul) > v_bal
+       and exists (select 1 from world.want_left(p_port, g.id) w where w.left_units > 0) then$h$),
+  ('public.storage_sale_for(uuid,uuid,uuid,numeric)', 2,
+$h$  if current_setting('byeharu.want_off', true) = 'on' then
+    perform set_config('byeharu.want_off', '', true);
+  end if;
+  if coalesce(current_setting('byeharu.event_part', true), '') <> '' then   -- 0599: the purse's part was for this sale only
+    perform set_config('byeharu.event_part', '', true);
+  end if;
+
+  -- 0174: the townsfolk's premium, as cmd.do_sell posts it$h$,
+$h$  if current_setting('byeharu.want_off', true) = 'on' then
+    perform set_config('byeharu.want_off', '', true);
+  end if;
+
+  -- 0174: the townsfolk's premium, as cmd.do_sell posts it$h$),
+  ('public.npc_leg_lines(uuid,uuid,uuid,numeric,integer,numeric)', 1,
+$h$  select * into sr from public.standing_routes where id = p_route;
+  -- 0599 (dark: nothing): a merchant house plans with the price it will be paid: no world event's want is served to anything this
+  -- leg is ranked, sized or priced with. Cleared at the one way out below; a failure takes the setting back with the step that failed.
+  perform public.event_seller(sr.player_id, true);
+  select * into h from public.npc_houses where player_id = sr.player_id;$h$,
+$h$  select * into sr from public.standing_routes where id = p_route;
+  select * into h from public.npc_houses where player_id = sr.player_id;$h$),
+  ('public.npc_leg_lines(uuid,uuid,uuid,numeric,integer,numeric)', 2,
+$h$  perform public.event_seller(null);   -- 0599: the leg is priced: the next reader is nobody's plan
+  -- 0406: `cost` is what the kept parcels cost her at p_from: her cargo at cost when she makes p_to, the value public.npc_plan asks the dock fee for$h$,
+$h$  -- 0406: `cost` is what the kept parcels cost her at p_from: her cargo at cost when she makes p_to, the value public.npc_plan asks the dock fee for$h$),
+  ('world.sale_totals(uuid,jsonb)', 1,
+$h$        -- 0599: a world event's price counts only if she ARRIVES while it runs: `in_s`, the real seconds from now to her arrival at this
+        -- stop as her plan knows it (absent: now). It priced every stop as of now: an event over before she lands, or not begun.
+        select q.total into v_all
+          from public.quote_span(v_port, v_good, v_u0 + v_units,
+                 v_now + make_interval(secs => least(greatest(case when jsonb_typeof(e.v -> 'in_s') = 'number' then (e.v ->> 'in_s')::numeric else 0 end, 0), 2592000)::double precision),
+                 v_now + make_interval(secs => least(greatest(case when jsonb_typeof(e.v -> 'in_s') = 'number' then (e.v ->> 'in_s')::numeric else 0 end, 0), 2592000)::double precision),
+                 p_fleet) q;$h$,
+$h$        select q.total into v_all from world.quote(v_port, v_good, v_u0 + v_units, 'sell', null, p_fleet) q;$h$),
+  ('world.contracts(uuid)', 1,
+$h$
+                                                    -- 0599: a world event's price is in it only if the event runs from now to the offer's end (she may land any time between)
+                                                    from public.quote_span(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), now(), public.clock_start('game_day', c.expires_day)) qs) end,$h$,
+$h$
+                                                    from world.quote(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), 'sell') qs) end,$h$),
+  ('world.contracts(uuid)', 2,
+$h$(select qs.total from public.quote_span(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), now(), public.clock_start('game_day', c.expires_day)) qs) end,$h$,
+$h$(select qs.total from world.quote(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), 'sell') qs) end,$h$),
   ('public.week_turn(timestamp with time zone)', 1,
 $h$  if exists (select 1 from public.price_weeks w where w.ended_at is null and w.week_start >= v_week) then
     return public.week_rumour(p_now);   -- 0599: nothing to turn: Saturday's rumour, told once a week at its hour (dark, or not its hour: null)
@@ -225,12 +320,23 @@ end $r$;
 update public.world_config set value = '3600'::jsonb,
        description = '0469: how long before it starts an event is named (in the news, on the map, on Trade).'
  where key = 'world_event_lead_seconds';
+update public.world_config set value = '0.25'::jsonb,
+       description = '0469: the units a city buys at a famine''s or a festival''s price per want-period, as a fraction of its stock target of that good.'
+ where key = 'world_event_want_cap_pct';
+update public.buff_kinds set magnitude_pct = 100.00,
+       blurb = 'The harvest failed and the granaries are bare. The city pays double for food and grain brought in, for as long as it lasts.'
+ where code = 'FAMINE';
+update public.buff_kinds set magnitude_pct = 75.00,
+       blurb = 'The city keeps its feast days. Wine, fine things and jewels sell high while the streets are full.'
+ where code = 'FESTIVAL';
 insert into public.world_config (key, value, description) values
   ('world_event_slot_seconds', '3600'::jsonb, '0469: how often the server may name a world event, in real seconds (one draw a slot).'),
   ('world_event_chance', '0.5'::jsonb, '0469: the chance a slot names an event (when fewer than world_event_max are running or announced).');
-delete from public.world_config where key in ('world_event_hours', 'world_event_kinds', 'world_event_houses', 'week_rumour_enabled',
-                                              'week_rumour_hours', 'week_rumour_strong_pct', 'week_rumour_result_hours');
-drop function public.event_seller(uuid);
+delete from public.world_config where key in ('world_event_hours', 'world_event_kinds', 'world_event_houses', 'world_event_want_min_units',
+                                              'week_rumour_enabled', 'week_rumour_hours', 'week_rumour_strong_pct', 'week_rumour_result_hours');
+drop function public.event_seller(uuid, boolean);
+drop function public.event_part_fit(uuid, uuid, numeric, numeric, uuid, numeric);
+drop function public.quote_span(uuid, uuid, numeric, timestamptz, timestamptz, uuid);
 drop function public.week_rumour(timestamptz);
 drop function public.week_rumour_close(timestamptz);
 drop function public.week_rumour_at(timestamptz);
@@ -238,4 +344,9 @@ drop function public.week_rumour_on();
 alter table public.price_weeks drop column rumours;
 -- the three news kinds stay if a WEEK_RUMOUR row was ever posted (world_news names its kind); else:
 delete from public.news_kinds k where k.kind like 'WEEK_RUMOUR%' and not exists (select 1 from public.world_news n where n.kind = k.kind);
-select 'rolled back' as done;
+select jsonb_build_object('rolled back', true,
+  'whole', md5(replace(pg_get_functiondef('public.event_want(uuid,uuid)'::regprocedure), E'\r', '')) = '5b3516b5382f3c77b03ac3d75d7810c6'
+       and md5(replace(pg_get_functiondef('public.tick_world_events(timestamp with time zone)'::regprocedure), E'\r', '')) = '12a63e632d4143660ba1bc2e59d24887'
+       and md5(replace(pg_get_functiondef('world.world_events()'::regprocedure), E'\r', '')) = 'aad4712a5a1322d2f8c52599b3eb9546'
+       and md5(replace(pg_get_functiondef('world.week_news()'::regprocedure), E'\r', '')) = '122a2de793fc741a7aa24dbe62ba963d',
+  'do_sell', md5(replace(pg_get_functiondef('cmd.do_sell(uuid,jsonb)'::regprocedure), E'\r', '')) = 'c4bb24706bd2d055f35563e9b9e13a86') as done;

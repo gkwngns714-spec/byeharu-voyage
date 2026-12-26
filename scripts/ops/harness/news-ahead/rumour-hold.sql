@@ -1,6 +1,8 @@
 -- 0599, BEFORE week_rumour_enabled IS LIT: how often would a rumour have held? Read-only, one statement, no volatile function; the
--- hourly price record alone (public.price_history_hour), hours before the weekly list was lit on 2026-12-14 (after it a recorded
--- ask is the list, flat all week, and says nothing of the hidden market). ONE analytic read: the lead runs it once, off peak.
+-- hourly price record alone (public.price_history_hour), every whole week it holds up to last week. ONE analytic read: the lead runs
+-- it once, off peak, when the record holds whole weeks (on 2026-12-27 production did not hold one yet: `weeks` 0 means run it later).
+-- CAUTION: since the weekly list was lit (2026-12-14) a recorded ask is the list, flat all week: weeks after it show no gap and say
+-- nothing of the hidden market; only weeks recorded with the live market answer the question.
 -- THE REPLAY: for every recorded pair and every whole week in the record, the ask at Monday 00:00 Korean time (what a list would
 -- have been), at Saturday 12:00 (what the rumour would have read) and at the next Monday 00:00 (what the next list would have
 -- been). A pair whose Saturday price stood 10 to 60 % above Monday's is a candidate; STRONG at 25 % or more, WEAK under it.
@@ -12,7 +14,7 @@ begin transaction read only;
 with wk as (
   select g as week_start
     from generate_series(date_trunc('week', (select min(hour) from public.price_history_hour) at time zone 'Asia/Seoul') at time zone 'Asia/Seoul' + interval '7 days',
-                         timestamptz '2026-12-07 00:00:00+09', interval '7 days') g
+                         date_trunc('week', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul' - interval '7 days', interval '7 days') g
 ), t as (
   select w.week_start, a.port_id, a.good_id, a.ask_c as mon, s.ask_c as sat, n.ask_c as nxt
     from wk w

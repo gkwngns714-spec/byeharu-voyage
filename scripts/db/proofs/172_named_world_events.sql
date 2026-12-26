@@ -11,9 +11,9 @@
 -- @pass WE_DARK      dark: the job's call names nothing, the read is {"on": false}, a famine row written by hand acts on nothing
 -- @pass WE_NAME      lit: the job's call names one event at a harbour for the next fixed hour, with its world news; the read lists it (not live yet);
 --                    a second call names none
--- @pass WE_FAMINE    lit: a running famine at the first harbour: a food and a grain it does not sell are wanted x2, a cloth nothing, a food it sells nothing
---                    (the market's row says none); a sale's quote is about double
--- @pass WE_FESTIVAL  lit: a running festival at the next harbour: a drink it does not sell wanted 1.75, a food nothing
+-- @pass WE_FAMINE    lit: a running famine at the first harbour: a food and a grain it does not sell are wanted x1.25 (0599; it was x2), a cloth nothing, a food it sells nothing
+--                    (the market's row says none); a sale's quote is a quarter more
+-- @pass WE_FESTIVAL  lit: a running festival at the next harbour: a drink it does not sell wanted 1.15 (0599; it was 1.75), a food nothing
 -- @pass WE_BLOCKADE  lit: a running blockade at Cadiz adds 0.20 to its cut, in world.spread and in world.market's port line
 -- @pass WE_LIMITS    lit: at the most at once the job names none; an event ended more than a day ago is deleted, one ended an hour
 --                    ago is kept
@@ -137,32 +137,32 @@ begin
     values ('FAMINE', v_lis, null, now() - interval '1 minute', now() + interval '2 hours', 'event:proof-172-f');
   update public.port_goods set want_period = coalesce(want_period, public.want_period(now())) where port_id = v_lis and good_id in (v_grain, v_cloth);
   v_m := world.market(v_lis);
-  if (select w.mult from world.want_left(v_lis, v_food) w) is distinct from 2
-     or (select w.mult from world.want_left(v_lis, v_grain) w) is distinct from 2
+  if (select w.mult from world.want_left(v_lis, v_food) w) is distinct from 1.25
+     or (select w.mult from world.want_left(v_lis, v_grain) w) is distinct from 1.25
      or exists (select 1 from world.want_left(v_lis, v_cloth))
      or exists (select 1 from world.want_left(v_lis, v_sold))
      or (select e ? 'wanted' from jsonb_array_elements(v_m -> 'goods') e where (e ->> 'good_id')::uuid = v_sold) then
-    raise exception 'PROOF 172 FAIL: lit, the famine is not served as ruled (a food and a grain the city does not sell x2, cloth nothing, a food it sells nothing)';
+    raise exception 'PROOF 172 FAIL: lit, the famine is not served as ruled (a food and a grain the city does not sell x1.25, cloth nothing, a food it sells nothing)';
   end if;
   select q.avg_price into v_q1 from world.quote(v_lis, v_food, v_qty, 'sell', null, null) q;
-  -- only the units LEFT at the famine's cap (its 25 % less what was sold there this period) are paid x2, the rest at the plain price
+  -- only the units LEFT at the famine's cap (0599: one cap for the whole event) are paid x1.25, the rest at the plain price
   -- (0255's walk). A world whose merchants sold food at Lisbon this period leaves fewer than v_qty (main's red, 2026-11-22: 16.50 → 29.16,
   -- x1.77): the expected multiple is the served one, (2·min(left, qty) + rest) / qty, within 10 %.
   select least(v_qty, greatest(0, w.left_units)) into v_left from world.want_left(v_lis, v_food) w;
   v_left := coalesce(v_left, 0);
   if v_q0 is null or v_q1 is null or v_left <= 0
-     or v_q1 < v_q0 * (2 * v_left + (v_qty - v_left)) / v_qty * 0.9 or v_q1 > v_q0 * (2 * v_left + (v_qty - v_left)) / v_qty * 1.1 then
-    raise exception 'PROOF 172 FAIL: lit, a sale of % at the famine (% of them left at x2) is not paid as served (dark %, lit %)', v_qty, v_left, v_q0, v_q1;
+     or v_q1 < v_q0 * (1.25 * v_left + (v_qty - v_left)) / v_qty * 0.97 or v_q1 > v_q0 * (1.25 * v_left + (v_qty - v_left)) / v_qty * 1.03 then
+    raise exception 'PROOF 172 FAIL: lit, a sale of % at the famine (% of them left at x1.25) is not paid as served (dark %, lit %)', v_qty, v_left, v_q0, v_q1;
   end if;
-  raise notice 'PASS: WE_FAMINE — % food and grain it does not sell wanted x2, cloth and a food it sells nothing; a sale of % quoted % a unit (was %)', (select p.code from public.ports p where p.id = v_lis), v_qty, round(v_q1, 2), round(v_q0, 2);
+  raise notice 'PASS: WE_FAMINE — % food and grain it does not sell wanted x1.25, cloth and a food it sells nothing; a sale of % quoted % a unit (was %)', (select p.code from public.ports p where p.id = v_lis), v_qty, round(v_q1, 2), round(v_q0, 2);
 
   -- ── LIT: A FESTIVAL AT PORTO ──
   insert into public.active_buffs (kind_code, subject_id, season, starts_at, ends_at, source)
     values ('FESTIVAL', v_opo, null, now() - interval '1 minute', now() + interval '2 hours', 'event:proof-172-v');
-  if (select w.mult from world.want_left(v_opo, v_drink) w) is distinct from 1.75 or exists (select 1 from world.want_left(v_opo, v_ofood)) then
-    raise exception 'PROOF 172 FAIL: lit, the festival''s want is not drink x1.75 alone';
+  if (select w.mult from world.want_left(v_opo, v_drink) w) is distinct from 1.15 or exists (select 1 from world.want_left(v_opo, v_ofood)) then
+    raise exception 'PROOF 172 FAIL: lit, the festival''s want is not drink x1.15 alone';
   end if;
-  raise notice 'PASS: WE_FESTIVAL — %''s drink wanted x1.75, its food nothing', (select p.code from public.ports p where p.id = v_opo);
+  raise notice 'PASS: WE_FESTIVAL — %''s drink wanted x1.15, its food nothing', (select p.code from public.ports p where p.id = v_opo);
 
   -- ── LIT: A BLOCKADE OF CADIZ ──
   insert into public.active_buffs (kind_code, subject_id, season, starts_at, ends_at, source)
