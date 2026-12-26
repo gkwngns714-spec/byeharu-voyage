@@ -12,6 +12,8 @@ import { useWeek, useWeekLeft, weekResult, weekSum, type WeekRow } from '../../.
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { WeekRows, WeekSum } from '../../../live/WeekRows'
 import { openSend } from '../../../live/openSend'
+import { StormAhead } from '../../../live/StormAhead'
+import { shown } from '../../../app/launchList'
 import { signed } from '../board/rateLines'
 import { LastWeekPlace, WeekPlace } from './WeekRace'
 import { WeekPaperLines } from './WeekPaperLines'
@@ -71,6 +73,8 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
           </Button>
         }
       />
+      {/* 0597: a storm she met at sea asks here, on her own row (nothing is drawn, and no room taken, while none is met) */}
+      {shown('seaOrders') && fleet.voyage != null && <StormAhead fleetId={fleet.id} />}
       {plan ? (
         <p className="text-t-body break-words text-ink" data-testid="hq-route-stops">
           {stopsLine(plan.stops, name)}

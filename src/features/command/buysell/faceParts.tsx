@@ -12,19 +12,23 @@ export type TradeFace = 'buy' | 'sell'
 
 type Marks = { 'data-testid'?: string } & Record<`data-${string}`, string | number | boolean | undefined>
 
-/** BUY | SELL: the tab's two faces. A press only changes the face; the city in hand stays. */
-export function FaceTabs({ face, onFace }: { face: TradeFace; onFace: (f: TradeFace) => void }) {
+/** BUY | SELL (| JOBS): the tab's faces. A press only changes the face; the city in hand stays. `jobs`: the third face, Jobs (the ship
+ *  jobs of the city in hand, JobsFace.tsx), where the launch list shows it: whether it is the one open, and its press. Buy and Sell stay
+ *  the two sides of a trade (`TradeFace`); Jobs is a face beside them, not a third side. */
+export function FaceTabs({ face, onFace, jobs }: { face: TradeFace; onFace: (f: TradeFace) => void; jobs?: { open: boolean; onOpen: () => void } }) {
   const t = useT()
+  const shownFace: TradeFace | 'jobs' = jobs?.open ? 'jobs' : face
   return (
-    <div data-testid="trade-face" data-face={face}>
-      <Segmented<TradeFace>
+    <div data-testid="trade-face" data-face={shownFace}>
+      <Segmented<TradeFace | 'jobs'>
         fill
         label={t('desk.faces')}
-        value={face}
-        onChange={onFace}
+        value={shownFace}
+        onChange={(f) => (f === 'jobs' ? jobs?.onOpen() : onFace(f))}
         segments={[
           { id: 'buy', label: t('desk.buy'), testid: 'trade-face-buy' },
           { id: 'sell', label: t('desk.sell'), testid: 'trade-face-sell' },
+          ...(jobs ? [{ id: 'jobs' as const, label: t('jobs.face'), testid: 'trade-face-jobs' }] : []),
         ]}
       />
     </div>

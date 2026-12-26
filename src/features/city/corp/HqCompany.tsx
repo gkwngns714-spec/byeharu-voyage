@@ -5,7 +5,6 @@ import { litRace, useNationRace } from '../../../live/useNationRace'
 import { litSea, useSeaChoices } from '../../../live/useSeaChoices'
 import { JobsAway } from '../board/JobsAway'
 import { RaceBridge } from '../board/RaceBridge'
-import { SeaChoiceCard } from '../board/SeaChoiceCard'
 import { LedgerArea } from './LedgerArea'
 import type { Money } from './money'
 import { WarehouseArea } from './WarehouseArea'
@@ -17,7 +16,7 @@ import { shown } from '../../../app/launchList'
 //
 // HQ is a place now (features/city/CityScreen.tsx): the quay's picture (the doors and her fleets at the jetty), the desk (the hero figure
 // an hour, her fleets' rows and her rank) and the ONE paper (the best move). What stands under them, in one order:
-//   (when there)  a choice at sea that waits for her (0486), and WHILE AWAY (0481): what her standing jobs did since she last pressed OK
+//   (when there)  WHILE AWAY (0481; a storm she met is on her fleet row now, live/StormAhead.tsx): what her standing jobs did since she last pressed OK
 //   STORAGE       the home warehouse (WarehouseArea.tsx)
 //   LEDGER        the money by line: HQ's one money reading (money.ts), the hero's own
 //   (when lit)    the country race (0484)
@@ -31,7 +30,7 @@ export function HqCompany({ port, money }: { port: SnapshotPort | null; money: M
   // 0484: the country race (world.nation_race; dark: null, and nothing of it is drawn)
   const raceRead = useNationRace()
   const race = litRace(raceRead.view)
-  // 0486: her choices at sea (world.sea_choices; dark: null, and nothing of them is drawn)
+  // 0486: her settled choices at sea (world.sea_choices; dark: null), for the While away block
   const seaRead = useSeaChoices()
   const sea = litSea(seaRead.view)
   // NOTHING HERE MOVES BY ITSELF (2026-11-25): the Storage and the Ledger are FIXED SHAPES. A choice at sea, the news from away and the
@@ -40,9 +39,6 @@ export function HqCompany({ port, money }: { port: SnapshotPort | null; money: M
   const asking = (r: { view: unknown; loading: boolean }) => r.view === null && r.loading
   return (
     <div className="flex flex-col gap-6" data-testid="hq-company">
-      <HeldRoom name="hq-sea" asking={asking(seaRead)} className="gap-6">
-        {sea?.open.map((c) => <SeaChoiceCard key={c.id} c={c} />)}
-      </HeldRoom>
       {/* the away block reads the sea's settled choices too, so its room is held until both have answered */}
       <HeldRoom name="hq-away" asking={asking(awayRead) || asking(seaRead)}>
         {away && (

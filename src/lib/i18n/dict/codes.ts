@@ -222,6 +222,7 @@ export const codesDict = defineDict({
     E_STOP_PROFIT: 'Profit too low.',
     E_STOP_DAMAGE: 'Hull too damaged.',
     E_HULL_LOW: 'Hull low.',
+    E_RUNS_DONE: 'Runs done.',
     E_LAND_OUT: 'Party is out.',
     E_CAPTAIN_ROOM: 'Every captain place is taken.',
     E_NOT_ENOUGH_HONOR: 'Not enough badges.',

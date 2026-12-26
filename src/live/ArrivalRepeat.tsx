@@ -21,6 +21,7 @@ import { portNameOf, servedGoods, useWorld } from './worldStore'
 // her first run starts on the press). Every rule is the server's and its refusal is printed here in its words. Pressed, the card says in
 // plain words that she goes on by herself, the limits the server kept, and where Stop is (her row in HQ).
 // It is offered to a fleet with no job of her own: an arrival of a running job is that job's, not a trip to repeat.
+// ONE PRESS IS A FEW RUNS (0596): the server stops the job after job_runs_max loaded runs and her row in HQ says "5 runs done".
 //
 // AS A ROUTE (2026-11-16, the content plan's slice B; docs/design/content-plan-2026-11.md §5.3 no. 2), only where the jobs are dark and
 // routes are open: one press makes the trip a route (`tripRoute`: here and the harbour she came from, each selling everything, buying
@@ -91,13 +92,17 @@ export function ArrivalRepeat({
   return <JobOrRoute trip={trip} fleetId={base.fleetId} job={base.job} route={base.route} onHold={onHold} />
 }
 
+/** 0596: a job that has made the runs one press gives it (world_config job_runs_max) is stopped on this code and waits for her: the
+ *  trip she then sails is one to repeat, as for a fleet with no job. */
+const RUNS_DONE = 'E_RUNS_DONE'
+
 /** The one read that says whether the standing jobs are lit and whether she has one; its first answer decides, once. */
 function JobOrRoute({ trip, fleetId, job, route, onHold }: { trip: Trip; fleetId: string; job: TripJob; route: Offer | null; onHold: Hold }) {
   const view = useAwayReport().view
   const [as, setAs] = useState<'job' | 'route' | 'none' | null>(null)
   if (as === null && view !== null) {
     const lit = litAway(view)
-    setAs(lit ? (lit.jobs.some((j) => j.fleet === fleetId) ? 'none' : 'job') : !view.on && route ? 'route' : 'none')
+    setAs(lit ? (lit.jobs.some((j) => j.fleet === fleetId && j.paused !== RUNS_DONE) ? 'none' : 'job') : !view.on && route ? 'route' : 'none')
   }
   if (as === 'job') return <JobRepeat trip={trip} fleetId={fleetId} job={job} onHold={onHold} />
   if (as === 'route' && route) return <RouteRepeat offer={route} onHold={onHold} />

@@ -233,7 +233,7 @@ const SEA = (() => {
 })()
 
 test('HQ, a choice open at sea and news from away: on a second visit their room is held while both reads are late, and the workers under them stand still', async ({ page }) => {
-  hiddenAtLaunch('seaOrders')  // standing sea answers are hidden at launch (UX plan s.6: sea orders)
+  hiddenAtLaunch('hqBooks')  // the While away block is one of HQ's old books (0597: the open choice's card is gone; a storm is on her fleet row)
   test.setTimeout(600_000)
   await page.setViewportSize(PHONE)
   await serveWorldImage(
@@ -247,8 +247,7 @@ test('HQ, a choice open at sea and news from away: on a second visit their room 
   )
   await watchBoxes(page, { strip: '[data-testid="hq-bridge"]', workers: '[data-testid="corp-workers"]', route: '[data-testid="hq-route"]' }, '[data-testid="hq-company"]')
   await secondVisit(page, async () => {
-    await expect(page.getByTestId('hq-sea')).toBeVisible({ timeout: 180_000 })
-    await expect(page.getByTestId('hq-away-sea')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByTestId('hq-away-sea')).toBeVisible({ timeout: 180_000 })
   })
   const { moves, seen } = await movesOf(page)
   expect(seen, 'the watch saw no workers').toContain('workers#0')

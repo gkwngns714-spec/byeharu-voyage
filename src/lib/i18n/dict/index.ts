@@ -27,6 +27,7 @@ import { joinDict } from './join'
 import { landDict } from './land'
 import { logbookDict } from './logbook'
 import { masteryDict } from './mastery'
+import { jobsDict } from './jobs'
 import { mapDict } from './map'
 import { marketsDict } from './markets'
 import { needsDict } from './needs'
@@ -78,6 +79,7 @@ export const DICT = {
   land: landDict,
   logbook: logbookDict,
   mastery: masteryDict,
+  jobs: jobsDict,
   map: mapDict,
   markets: marketsDict,
   needs: needsDict,

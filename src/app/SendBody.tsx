@@ -13,6 +13,7 @@ import { useArmadas } from '../live/armadas'
 import { MakeReady } from '../live/MakeReady'
 import { RaidOrder } from '../live/RaidOrder'
 import { shutWord } from '../live/route/routeWords'
+import { StormOrder, type StormLeg } from '../live/StormOrder'
 import type { RouteBuilder } from '../live/route/useRouteBuilder'
 import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
 import { useSaleTotals } from '../live/useWeek'
@@ -140,6 +141,29 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     [sales, totals],
   )
   const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot), [deals, prices, aboard, bulk, lot])
+  // THE TRIPS A STORM CAN MEET (0597): one a harbour she sails for, each with the cargo she carries on it at what it cost (what she
+  // holds, less what she sells on the way, plus what she buys at the prices she knows). Her next trip is counted from where she is
+  // (the server knows, and adds her hold itself: it is handed what she buys where she lies); a later one from the stop before it.
+  const stormLegs = useMemo((): StormLeg[] => {
+    const held = new Map<string, { units: number; paid: number }>()
+    for (const [g, a] of Object.entries(aboard)) held.set(g, { units: a.units, paid: a.paid ?? 0 })
+    const worth = () => Math.round([...held.values()].reduce((n, h) => n + h.units * h.paid, 0))
+    const legs: StormLeg[] = here === null && codes.length > 0 ? [{ from: null, to: codes[0], cargo: 0 }] : []
+    deals.forEach((d, i) => {
+      let bought = 0
+      for (const g of d.sell) held.delete(g)
+      for (const [g, n] of Object.entries(d.buy)) {
+        if (n <= 0) continue
+        const price = prices[i]?.[g]?.buy ?? 0
+        const h = held.get(g)
+        held.set(g, { units: (h?.units ?? 0) + n, paid: h ? (h.units * h.paid + n * price) / (h.units + n) : price })
+        bought += n * price
+      }
+      if (i + 1 >= codes.length) return
+      legs.push(i === 0 && here !== null ? { from: null, to: codes[1], cargo: Math.round(bought) } : { from: codes[i], to: codes[i + 1], cargo: worth() })
+    })
+    return legs
+  }, [here, codes, deals, prices, aboard])
   const tunsIn = (held: Readonly<Record<string, number>>) => Object.entries(held).reduce((n, [g, u]) => n + u * bulk(g), 0)
   const capacity = Math.round((fleet.free_hold + tunsIn(aboardUnits)) * 10) / 10
   /** The most of a good that still fits at a stop: the hold, less what she keeps aboard there and the other goods she buys there. */
@@ -305,6 +329,8 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
         )}
         <Row mark={<Icon name="plus" size={18} className="text-accent" />} label={t('map.sendAdd')} tone="accent" chevron hairline={false} onClick={() => setFace({ kind: 'add' })} data-testid="send-add" />
         {figures.unknown > 0 && <p className="pb-2 text-t-caption text-ink-muted">{t('week.unknown', { n: figures.unknown })}</p>}
+        {/* 0597: what a storm would cost this cargo, and her fleet's standing answer to it (dark, or in her first quests: nothing) */}
+        {shown('seaOrders') && stormLegs.length > 0 && <StormOrder fleetId={fleet.id} legs={stormLegs} className="border-t border-hairline" />}
         {/* WHAT SHE LACKS to leave the quay, each with its press */}
         {stuck?.refused && <Refused refusal={stuck.refused} fixes={sail.fixes} busy={sail.busy} />}
         {stuck && fleet.port !== null && <MakeReady fleetId={fleet.id} onDone={sail.again} quiet />}

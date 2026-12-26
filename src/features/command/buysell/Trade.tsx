@@ -33,6 +33,7 @@ import { TradeToast } from '../../../live/TradeToast'
 import { useFirstCargo } from '../../../live/useFirstCargo'
 import { useLotSales } from '../../../live/useWeek'
 import { shown } from '../../../app/launchList'
+import { JobsFace, JobsHere } from './JobsFace'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE: ONE ROW A GOOD, ONE BILL LINE, ONE PRESS (UX plan 2026-12-15, slice B5: docs/design/ux-review-2026-12-15/PLAN.md §7 "Trade")
@@ -59,12 +60,15 @@ import { shown } from '../../../app/launchList'
 // only while the launch list shows `answers`.
 
 const ANSWERS = shown('answers')
+/** The third face, Jobs (the city's ship jobs), while the launch list shows it. */
+const JOBS = shown('shipJobs')
 /** No rows: one list for every render, so a sheet with nothing to show is not handed a new one each time. */
 const NO_ROWS: readonly TradeGoodRow[] = []
 const NO_ASKS: readonly SaleAsk[] = []
 
 // THE PRESSES ON THE GOOD AND THE CITY IN HAND. A face or a city pressed lets the good go: it belongs to where it was pressed.
-const setFace = (f: TradeFace) => useDeskGood.setState((s) => (s.side === f ? s : { side: f, code: null }))
+const setFace = (f: TradeFace) => useDeskGood.setState((s) => (s.side === f && !s.jobs ? s : { side: f, jobs: false, code: null }))
+const openJobs = () => useDeskGood.setState({ jobs: true, code: null })
 const pressCity = (code: string) => useDeskGood.setState((s) => (s.focus === code ? s : { focus: code, code: null }))
 const pressPlace = (code: string, good: string, side: TradeFace) => useDeskGood.setState({ focus: code, code: good, side })
 const letGo = () => useDeskGood.setState({ code: null })
@@ -76,6 +80,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const goodByCode = useWorld((s) => s.goodByCode)
   const picked = useDeskGood((s) => s.code)
   const side = useDeskGood((s) => s.side)
+  const jobsOpen = useDeskGood((s) => s.jobs) && JOBS
   const asked = useDeskGood((s) => s.asked)
   const { home, city, here, docked } = useTradeCity(fleet)
   const aboard = useMemo(() => fleetCargoByCode(fleet), [fleet])
@@ -92,7 +97,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
       return
     }
     if (was !== null && was.fleet === fleet.id && (docked === null || docked === was.docked)) return
-    useDeskGood.setState({ focus: null, code: null, side: laden ? 'sell' : 'buy' })
+    useDeskGood.setState({ focus: null, code: null, side: laden ? 'sell' : 'buy', jobs: false })
   }, [fleet.id, docked, asked, laden])
 
   const cityPort = city ? (portByCode[city] ?? null) : null
@@ -107,8 +112,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const listed = useMemo(() => tradeRows(quay.market?.goods ?? [], aboard, goodByCode), [quay.market, aboard, goodByCode])
   const board = useBoardOrder(`${fleet.id}:${city ?? ''}`, listed, sales)
   const holdRows = useMemo(() => listed.filter((r) => r.units > 0), [listed])
-  const sellHere = side === 'sell' && here
-  const buyHere = side === 'buy' && here
+  // (with Jobs open neither sheet is: no bill is asked for a face that is not drawn)
+  const sellHere = !jobsOpen && side === 'sell' && here
+  const buyHere = !jobsOpen && side === 'buy' && here
   const rows = side === 'buy' ? board.rows : holdRows
   // the city's port id when she does not lie there: what a carried good it does not list would fetch (useShownSell)
   const bidAt = here ? null : (cityPort?.id ?? null)
@@ -141,6 +147,8 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   // ── THE TOAST, and what follows a trade ──
   const [toast, setToast] = useState<string | null>(null)
   const clearToast = useCallback((was: string) => setToast((now) => (now === was ? null : now)), [])
+  /** A job's delivery, or its refusal, in the one toast (JobsFace.tsx). */
+  const said = (words: string) => words !== '' && setToast(words)
   // AFTER A SALE she stays on Sell while cargo is left, and is turned to Buy once the hold is empty. The press's answer comes before the
   // world is read back, so the turn waits for the read that shows her fleet after the sale (its version has moved).
   const soldFrom = useRef<number | null>(null)
@@ -293,11 +301,19 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const desk = (
     <section className="flex min-w-0 flex-col gap-2" data-testid="trade-board" data-city={city ?? ''} data-docked={here ? 'true' : 'false'} data-face={side}>
       <CityChips fleet={fleet.id} home={home} city={city} wide={wide} onCity={pressCity} />
-      <FaceTabs face={side} onFace={setFace} />
-      {bill}
-      {sorts}
-      {goods}
-      {buyHere && staged.map((r) => <BasketSizer key={r.code} fleet={fleet} r={r} basket={basket} />)}
+      <FaceTabs face={side} onFace={setFace} jobs={JOBS ? { open: jobsOpen, onOpen: openJobs } : undefined} />
+      {jobsOpen ? (
+        <JobsFace fleet={fleet} city={city} portId={cityPort?.id ?? null} here={here} aboard={aboard} onSaid={said} />
+      ) : (
+        <>
+          {bill}
+          {/* where she lies with a job's good on board: the job and its one press stand over her hold */}
+          {JOBS && sellHere && laden && city && cityPort && <JobsHere fleet={fleet} city={city} portId={cityPort.id} aboard={aboard} onSaid={said} />}
+          {sorts}
+          {goods}
+          {buyHere && staged.map((r) => <BasketSizer key={r.code} fleet={fleet} r={r} basket={basket} />)}
+        </>
+      )}
     </section>
   )
   const amount =

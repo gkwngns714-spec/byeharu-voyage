@@ -131,7 +131,7 @@ test.describe('the drive', () => {
     expect(await main.boundingBox()).toEqual(before.main)
     // PLAIN WORDS: she goes on by herself, the limits THE SERVER kept (her job's row in world.away_report), and where Stop is
     const set = page.getByTestId('arrival-repeat-set')
-    await expect(set).toContainText('repeats this trip by herself.')
+    await expect(set).toContainText('repeats this trip a few times, then waits for you.')
     await expect(set).toContainText('To stop her: HQ, her row, Stop.')
     await expect(set, 'the served job does not carry the buy limit').toHaveAttribute('data-under', String(limit), { timeout: 60_000 })
     await expect(set, 'the served job does not carry the sell limit').toHaveAttribute('data-over', String(limit))

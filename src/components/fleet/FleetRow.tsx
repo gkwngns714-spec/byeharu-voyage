@@ -116,6 +116,9 @@ interface CardProps extends FleetLineProps {
   onSend: (() => void) | null
   /** Present while she is at sea: the same Send, opened to plan her next stop (it runs when she lands). */
   onNext?: (() => void) | null
+  /** What the screen stands under her line while something at sea asks her (0597: a storm met, live/StormAhead.tsx). It draws
+   *  nothing, and takes no room, while nothing asks. */
+  under?: ReactNode
   hold: FleetMeter
   hull: FleetMeter
   supplies: FleetMeter
@@ -252,6 +255,7 @@ function FleetCardRow(p: CardProps) {
               </>
             )}
           </div>
+          {hasShips && p.under}
           {hasShips && (
             <div className={`grid gap-3 border-t border-edge pt-3 ${p.wide ? 'grid-cols-1 gap-4' : 'grid-cols-3'}`} data-testid="fleet-row-bars">
               <Meter icon="hold" word={t('fleets.hold')} m={p.hold} wide={p.wide} testid="fleet-meter-hold" />

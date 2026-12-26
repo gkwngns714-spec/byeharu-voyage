@@ -66,7 +66,7 @@ export function goOf(item: NeedItem, sheet: boolean): NeedGo {
       // Trade opens with her in hand: her hold is the Sell face's
       return { to: tab, first: () => item.fleet && useCommandDraft.getState().selectFleet(item.fleet) }
     case 'choice':
-      return { to: tab, selector: '[data-testid="hq-sea"]' }
+      return { to: tab, selector: '[data-testid="storm-ahead"]' }
     case 'shed':
     case 'storage':
       // without a Cargo tab a full Storage is HQ's own Storage page
