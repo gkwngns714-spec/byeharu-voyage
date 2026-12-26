@@ -19,10 +19,6 @@ export const eventsDict = defineDict({
     inTime: 'in {t}',
     ahead: '{day} · {t}',
     left: '{t} left',
-    // what is left of the city's want while it runs
-    wanted: '{pct}% still wanted',
-    filled: 'Filled',
-    filledUntil: 'Filled until {at}',
     // the kind and the city as one name on HQ's paper: "Famine in Seville"
     inCity: '{kind} in {city}',
     here: 'Here',

@@ -676,6 +676,9 @@ export interface SaleAsk {
   port: string
   good: string
   units: number
+  /** 0599: the real seconds from now to her arrival at that stop, as the plan knows it (whole minutes). A world event's price is counted
+   *  only if she arrives while it runs. Absent: the sale is priced as of now. */
+  in_s?: number
 }
 export interface SaleTotal extends SaleAsk {
   total: number | null
@@ -2905,11 +2908,6 @@ export interface WorldEvent {
   ends_at: string
   /** On now (it has started); otherwise announced. The server's reading at `now`. */
   live: boolean
-  /** 0599, a WANT that is on: how much of what the city pays the event's price for is still unsold this want-period, in percent of
-   *  the whole (0 to 100). Absent while it is only announced, and for a TOLL. */
-  left_pct?: number | string | null
-  /** 0599, a WANT that is on and filled (`left_pct` 0): when the city wants more (the next want-period), if that is before the end. */
-  more_at?: string | null
 }
 
 /** Dark (`world_events_enabled` false): `{on: false}` and nothing else. */

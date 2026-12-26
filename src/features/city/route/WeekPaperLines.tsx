@@ -6,7 +6,7 @@ import { PortFlag } from '../../../live/PortFlag'
 import { useWeekNews, useWeekRumours } from '../../../live/useWeek'
 import { useWorldEvents } from '../../../live/useWorldEvents'
 import { WeekLineRow } from '../../../live/WeekNewsLine'
-import { eventEffectWords, eventLeftWords, eventWhenWords, leadEvent } from '../../../live/worldEventWords'
+import { eventEffectWords, eventWhenWords, leadEvent } from '../../../live/worldEventWords'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════
@@ -14,7 +14,7 @@ import { portNameOf, useWorld } from '../../../live/worldStore'
 // ═══════════════════════════════════════════════════════════════════════════════════════
 // The paper stays calm on a phone: AT MOST ONE EVENT, ONE RUMOUR, and the room of three rows in all, held from the first frame.
 //   1. THE EVENT (two rows): the one running, else the next one named (live/worldEventWords.ts `leadEvent`). Where, when and for how
-//      long; which goods and how much more they pay; while it runs, the time left and how much of the city's want is still open.
+//      long; which goods and how much more they pay; while it runs, the time left.
 //      Only events in cities she can reach are served (world.world_events).
 //   2. THE RUMOUR (one row): Saturday's rumour about next week's list, or early in a week how last week's turned out. With two, the
 //      first stands here and each stands on Trade at its own city.
@@ -28,7 +28,6 @@ const ROWS = 3
 function EventRows({ e, nowMs }: { e: WorldEvent; nowMs: number }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
-  const left = eventLeftWords(e, t)
   const tone = e.code === 'FAMINE' ? 'text-warning' : e.code === 'FESTIVAL' ? 'text-accent' : 'text-danger'
   return (
     <li className="flex min-w-0 gap-2 text-t-caption text-ink" data-testid="hq-week-event" data-code={e.code} data-port={e.port_code} data-live={e.live || undefined}>
@@ -43,13 +42,8 @@ function EventRows({ e, nowMs }: { e: WorldEvent; nowMs: number }) {
             {eventWhenWords(e, nowMs, t)}
           </span>
         </span>
-        <span className="flex min-w-0 flex-wrap gap-x-2 tabular-nums">
-          <span data-testid="hq-week-event-effect">{eventEffectWords(e, t)}</span>
-          {left !== null && (
-            <span className="text-ink-muted" data-testid="hq-week-event-left">
-              {left}
-            </span>
-          )}
+        <span className="tabular-nums" data-testid="hq-week-event-effect">
+          {eventEffectWords(e, t)}
         </span>
       </span>
     </li>

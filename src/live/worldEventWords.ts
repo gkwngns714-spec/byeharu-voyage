@@ -4,7 +4,8 @@ import type { WorldEvent } from '../lib/rpc'
 import type { useT } from '../lib/i18n'
 
 // THE WORDS OF A WORLD EVENT (0469; named a day ahead since 0599), from what the server served: where, which goods, how much more
-// they pay, when and for how long, and, while it runs, the time left and how much of the city's want is still open.
+// they pay, when and for how long, and, while it runs, the time left. What is still wanted of ONE good is that good's own mark on
+// its market row ("Wanted"): no figure for the whole kind is printed (it summed a hundred goods and hardly moved).
 // Used by ./WorldEventLine.tsx (Trade) and features/city/route/WeekPaperLines.tsx (HQ's week paper). Information only: no line here
 // says what to carry from where (owner row 411).
 
@@ -40,16 +41,4 @@ export function eventWhenWords(e: WorldEvent, nowMs: number, t: T): string {
   const end = instantMs(e.ends_at) ?? nowMs
   if (e.live) return t('events.left', { t: formatRealShort(end - nowMs) })
   return t('events.ahead', { day: eventDayWords(start, nowMs, t), t: formatRealShort(end - start) })
-}
-
-/** WHAT IS LEFT OF THE CITY'S WANT while it runs (the server's figure): "64% still wanted", or, filled, when it wants more.
- *  Null while announced, for a toll, on a server that does not say, and while nothing of it is sold yet. */
-export function eventLeftWords(e: WorldEvent, t: T): string | null {
-  if (!e.live || e.left_pct === undefined || e.left_pct === null) return null
-  const pct = Math.round(Number(e.left_pct))
-  // all of it still wanted is the usual case and says nothing: the words stand once some of it is sold
-  if (pct >= 100) return null
-  if (pct > 0) return t('events.wanted', { pct: String(pct) })
-  const more = instantMs(e.more_at)
-  return more === null ? t('events.filled') : t('events.filledUntil', { at: formatClock(more) })
 }
