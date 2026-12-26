@@ -25,6 +25,9 @@ export const pricesDict = defineDict({
     cheap: 'Cheap',
     dear: 'Dear',
     mapOf: 'Prices: {good}',
+    // what a LOT of the good sells for (the listed Sell is one unit's price): the column's head, and the figure a unit
+    lotN: 'Sell ×{n}',
+    each: '{n} each',
   },
   ko: {},
 })

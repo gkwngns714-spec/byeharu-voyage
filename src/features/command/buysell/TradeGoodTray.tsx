@@ -3,7 +3,8 @@ import { Note, Row, Tray } from '../../../components/ui'
 import { fallOf, usualShare, type TradeGoodRow } from '../../../domain/market'
 import { PricesPress } from '../../../live/prices/PricesPress'
 import type { PricesAsk } from '../../../live/prices/pricesAsk'
-import type { FleetView } from '../../../lib/rpc'
+import { formatInt, formatPriceFigure } from '../../../lib/format'
+import type { FleetView, SaleTotal } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { shown } from '../../../app/launchList'
 import { HoldBest } from './HoldGoods'
@@ -21,6 +22,7 @@ export function TradeGoodTray({
   r,
   side,
   price,
+  lot,
   amount,
   trip,
   onPrices,
@@ -31,6 +33,8 @@ export function TradeGoodTray({
   side: TradeFace
   /** The side's price at the city in hand; null: no buyer; undefined: on the wire. */
   price: number | null | undefined
+  /** Sell, at a city she does not lie in: what all she carries of the good would sell for there (world.sale_totals); undefined: none. */
+  lot?: SaleTotal
   /** How many, where she can trade it; null: its price stands alone. */
   amount: ReactNode
   /** The good's trip (GoodTrip.tsx), while the launch list shows it. */
@@ -61,6 +65,21 @@ export function TradeGoodTray({
           }
           data-testid="good-tray-price"
         />
+        {/* the price above is ONE unit's; all she carries of it sells for this, and this each */}
+        {side === 'sell' && lot && lot.total !== null && lot.units > 0 && (
+          <Row
+            label={<span className="tabular-nums">{t('prices.lotN', { n: formatInt(lot.units) })}</span>}
+            value={
+              <span className="flex items-baseline gap-2 tabular-nums">
+                <span className="text-t-caption text-ink-muted">{t('prices.each', { n: formatPriceFigure(lot.total / lot.units) })}</span>
+                <b className="text-ink">{formatPriceFigure(lot.total)}</b>
+              </span>
+            }
+            data-testid="good-tray-lot"
+            data-total={lot.total}
+            data-units={lot.units}
+          />
+        )}
         {/* 0589: why the city pays less than its list here: the week's sales (the served `fall`); said where the price is */}
         {side === 'sell' && fallOf(r.row) < 1 && (
           <Note tone="neutral" data-testid="good-tray-fall" data-fall={fallOf(r.row)}>

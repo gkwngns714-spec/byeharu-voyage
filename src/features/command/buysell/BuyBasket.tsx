@@ -3,7 +3,7 @@ import { Button, Chip, KEEP_WORDS_CLASS, Note, Row, Stepper, useRememberedQuanti
 import type { TradeGoodRow } from '../../../domain/market'
 import { HOLD_BOUND, boundWhy, useBuyCapacity } from '../../../live/useBuyCapacity'
 import { useWorld } from '../../../live/worldStore'
-import { formatInt } from '../../../lib/format'
+import { formatInt, formatPriceFigure } from '../../../lib/format'
 import type { FleetView } from '../../../lib/rpc'
 import { seaWallOf } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
@@ -29,6 +29,8 @@ import { shown } from '../../../app/launchList'
 //
 // EVERY FIGURE IS SERVED: each line's ceiling is `world.buy_capacity`'s, each line's cost, the sum and the hold after are the dry run's
 // (`useTradeEachPreview`), asked for the lines as they stand once they have stood still. Nothing is priced or added up here.
+// WHAT SHE PAYS A UNIT AT THE COUNT CHOSEN stands beside the line's cost: the served cost over the served count ("151 each"). The
+// row's listed price is the price of ONE unit, and a count moves it; this is the figure a unit of this purchase costs her.
 // A LINE NOT SIZED YET (its ceiling is still on the wire) stands at 0 and is not sent.
 
 /** THE BUY FACE'S BILL LINE: her hold after, the cost, Buy. */
@@ -126,9 +128,16 @@ export function BuyAmount({ fleet, r, basket, named = false }: { fleet: FleetVie
         <span className={`min-w-0 text-t-label ${named ? `font-semibold text-ink ${KEEP_WORDS_CLASS}` : 'text-ink-muted'}`} data-name={named ? '' : undefined}>
           {named ? r.name : t('desk.cost')}
         </span>
-        <b className={`text-t-label font-bold tabular-nums text-ink transition-opacity ${basket.preview.pending ? 'opacity-60' : ''}`} data-testid="basket-line-cost">
-          {each?.line ? money(each.line.total) : ''}
-        </b>
+        <span className={`flex shrink-0 items-baseline gap-2 tabular-nums transition-opacity ${basket.preview.pending ? 'opacity-60' : ''}`}>
+          {each?.line && each.line.qty > 0 && (
+            <span className="text-t-caption text-ink-muted" data-testid="basket-line-each" data-each={each.line.total / each.line.qty}>
+              {t('prices.each', { n: formatPriceFigure(each.line.total / each.line.qty) })}
+            </span>
+          )}
+          <b className="text-t-label font-bold text-ink" data-testid="basket-line-cost">
+            {each?.line ? money(each.line.total) : ''}
+          </b>
+        </span>
       </div>
       {ceiling > 0 ? (
         <Stepper

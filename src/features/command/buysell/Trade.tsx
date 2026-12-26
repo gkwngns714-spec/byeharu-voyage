@@ -7,7 +7,7 @@ import { usePortMarket } from '../../../live/usePortMarket'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { useNearEvent } from '../../../live/eventReach'
 import { useShellState } from '../../../app/shellState'
-import type { BestSale, FleetView } from '../../../lib/rpc'
+import type { BestSale, FleetView, SaleAsk } from '../../../lib/rpc'
 import { useDeskGood } from '../../../store/deskGood'
 import { formatOfTotal, gameTimeOfDayMs } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
@@ -31,6 +31,7 @@ import { useTradeCity } from './tradeCity'
 import { TradeStatus } from './TradeStatus'
 import { TradeToast } from '../../../live/TradeToast'
 import { useFirstCargo } from '../../../live/useFirstCargo'
+import { useLotSales } from '../../../live/useWeek'
 import { shown } from '../../../app/launchList'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -60,6 +61,7 @@ import { shown } from '../../../app/launchList'
 const ANSWERS = shown('answers')
 /** No rows: one list for every render, so a sheet with nothing to show is not handed a new one each time. */
 const NO_ROWS: readonly TradeGoodRow[] = []
+const NO_ASKS: readonly SaleAsk[] = []
 
 // THE PRESSES ON THE GOOD AND THE CITY IN HAND. A face or a city pressed lets the good go: it belongs to where it was pressed.
 const setFace = (f: TradeFace) => useDeskGood.setState((s) => (s.side === f ? s : { side: f, code: null }))
@@ -116,6 +118,14 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const back = useBackLayer(letGo, row !== null)
   const pressGood = (r: TradeGoodRow) => (picked === r.code ? back() : useDeskGood.setState({ code: r.code }))
   const rowSell = useShownSell(row, bidAt)
+  // HER HOLD AT A CITY SHE DOES NOT LIE IN (Sell): what all she carries of each good would sell for there, the server's figure
+  // (world.sale_totals, 0589: only for a city whose prices she may see). Where she lies the Sell bill's own dry run says it.
+  const lotAsks = useMemo<readonly SaleAsk[]>(
+    () => (side === 'sell' && !here && city ? holdRows.slice(0, 24).map((r) => ({ port: city, good: r.code, units: r.units })) : NO_ASKS),
+    [side, here, city, holdRows],
+  )
+  const lotSales = useLotSales(fleet.id, lotAsks, fleet.version)
+  const lotOf = (code: string) => lotSales?.find((s) => s.good === code && s.total !== null)
   const rowPrice = side === 'buy' ? (row?.buy ?? null) : rowSell
 
   // HER FIRST CARGO (0569, live/useFirstCargo.ts), an answer: Trade opens ONCE on its sale at the city the server chose with it
@@ -243,6 +253,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                   side={side}
                   pinned={board.pinnedCodes.has(r.code)}
                   sale={sales?.get(r.code)}
+                  lot={lotOf(r.code)}
                   bidAt={bidAt}
                   open={picked === r.code}
                   onPress={() => pressGood(r)}
@@ -312,7 +323,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const over = (
     <>
       <TradeToast text={toast} onGone={clearToast} />
-      {row && <TradeGoodTray fleet={fleet} r={row} side={side} price={rowPrice} amount={amount} trip={trip} onPrices={pressPlace} onClose={back} />}
+      {row && <TradeGoodTray fleet={fleet} r={row} side={side} price={rowPrice} lot={lotOf(row.code)} amount={amount} trip={trip} onPrices={pressPlace} onClose={back} />}
     </>
   )
 
