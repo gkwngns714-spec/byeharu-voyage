@@ -57,6 +57,8 @@ export const LAUNCH = {
   language: false, // the language switch (Korean is parked); hidden, the game is English to every browser (launchLocale.ts)
   mapTools: false, // the Map's filter menu (Prices stays as one press), the minimap and the pointer coordinates
   fog: false, // the black fog drawn over a square's open water
+  // BROUGHT BACK, SMALLER (the worthy plan 2026-12-27, docs/design/worthy-2026-12-27.md: one hidden part at a time, on a screen that exists).
+  mastery: true, // a good's level (0479): the ring on a good she has sold (Trade, Cargo), the line when a level is won, her specialty on Account. Not the Levels page, the logbook or You: those stay with `levels`, `logbook`, `you`
 } as const satisfies Record<string, boolean>
 
 export type LaunchPart = keyof typeof LAUNCH

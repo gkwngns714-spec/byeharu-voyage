@@ -4,6 +4,7 @@ import { FleetLineText } from '../../components/fleet'
 import { GoodCount, GoodRow } from '../../components/goods'
 import { fleetLine } from '../../domain/fleet'
 import { GoodPanel, type GoodAsk, type GoodAt } from '../../live/GoodPanel'
+import { MasteryMark } from '../../live/MasteryMark'
 import { tabWord } from '../../app/navTabs'
 import { useShellState } from '../../app/shellState'
 import { formatArrivalIn, formatDucats, formatOfTotal, formatPrice, formatUnits, instantMs, tonsWord } from '../../lib/format'
@@ -162,6 +163,7 @@ function Lines({ goods, onOpen, on }: { goods: readonly CargoLine[]; onOpen: (co
         <GoodRow
           key={g.good}
           good={lineLook(g, catalogue[g.good]?.class)}
+          ring={<MasteryMark code={g.good} name={properName('good', g.good, g.name)} />}
           sub={<GoodCount qty={g.qty} paid={g.paid} />}
           value={<Figure value={formatPrice(Math.round(g.value))} />}
           onPress={() => onOpen(g.good)}
@@ -281,6 +283,7 @@ function ByGood({ cargo, onOpen, on }: { cargo: CargoRead; onOpen: (at: GoodAt, 
               <span className="flex min-w-0 items-center gap-2">
                 <Icon name={goodIcon(first.good, first.category)} size={20} className="shrink-0 text-accent" />
                 <span className="min-w-0 break-words">{look.name}</span>
+                <MasteryMark code={first.good} name={look.name} />
               </span>
             }
             data-testid="cargo-good"
