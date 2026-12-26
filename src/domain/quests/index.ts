@@ -37,12 +37,13 @@ export const QUEST_FACES: Readonly<Record<string, QuestFace>> = {
   buy: { to: '/command', ring: ['basket-add', 'trade-face-buy'] },
   // HQ's My route card, a fleet's Send press (opens the Send tray on the Map)
   plan_route: { to: '/city', ring: 'hq-route-plan' },
+  // the second fleet's offer: the New fleet row on Fleets, the one door to it (UX plan B8). Right after her first route (0595): it is
+  // what she can do while her only ship sails
+  fleet2: { to: '/fleets', ring: 'starter-fleet-buy' },
   // a good's row on Cargo (opens Store and Move); in the By good view, one place it lies; with nothing aboard, the By place blocks' own fleet
   cargo: { to: '/cargo', ring: ['cargo-line', 'cargo-lie', 'cargo-fleet'] },
   // the same press: Repeat is in the Send tray it opens
   repeat_route: { to: '/city', ring: 'hq-route-plan' },
-  // the second fleet's offer: the New fleet row on Fleets, the one door to it (UX plan B8)
-  fleet2: { to: '/fleets', ring: 'starter-fleet-buy' },
   // THE LAST STEP (0587): done only when the week turns, so the line prints it as a countdown ("Results in 6d 13h", QuestBar). Rings
   // HQ's "Last week" row (last week's planned against earned), else her fleet's week
   week_end: { to: '/city', ring: ['hq-route-last', 'hq-route-row'], needs: 'plan_route' },
