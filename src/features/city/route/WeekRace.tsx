@@ -2,7 +2,8 @@ import { FigurePair } from '../../../components/ui'
 import { formatInt } from '../../../lib/format'
 import { useT } from '../../../lib/i18n'
 import type { HousesLastWeek, HousesWeek } from '../../../lib/rpc'
-import { Podium } from '../../rank/Podium'
+import { raceWaitLine } from '../../../live/useHousesWeek'
+import { Podium } from '../../../live/Podium'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE WEEK IS A RACE (owner 2026-12-27: "make this game a game"; migration 0594)
@@ -12,9 +13,10 @@ import { Podium } from '../../rank/Podium'
 // this screen. Nothing is ranked here: the place, the count, the house ahead and the gap are served (world.houses_week, the read
 // Rank's Week board draws; live/useHousesWeek.ts).
 //   WeekPlace       under "This week": "412 of 874" and "3,200 behind Casa X". A company that has sold nothing this week reads an
-//                   invitation, not the last place; a week the houses were not counted whole in says when the ranking starts.
+//                   invitation, not the last place; a week the houses were not counted whole in says when the ranking starts, and
+//                   the minutes after a turn say the week has begun (live/useHousesWeek.ts `raceWaitLine`), never "1 of 1".
 //   LastWeekPlace   the head of the "Last week" tray: her final place, how it moved from the week before, and the top three on
-//                   Rank's own podium (rank/Podium.tsx).
+//                   the boards' one podium (live/Podium.tsx).
 // A FIXED SHAPE: WeekPlace keeps its two lines' room from the first frame, whatever is served.
 
 /** "412 of 874": a place among the houses, in Rank's own words. */
@@ -30,9 +32,10 @@ export function WeekPlace({ read }: { read: HousesWeek | null }) {
   let head: string | null = null
   let line: string | null = null
   let state = 'none'
-  if (read?.on && read.since !== undefined) {
-    state = 'soon'
-    line = t('week.raceSoon')
+  const wait = raceWaitLine(read, t)
+  if (wait !== null) {
+    state = read?.starting === true ? 'starting' : 'soon'
+    line = wait
   } else if (you !== null && you.net === 0) {
     state = 'invite'
     line = t('week.raceJoin', { n: formatInt(read?.houses ?? 0) })

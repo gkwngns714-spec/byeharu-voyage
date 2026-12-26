@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react'
-import { Bar, Figure, Flag, FlagSlot, Icon, Row, type BarTone } from '../../components/ui'
-import { formatInt } from '../../lib/format'
-import { useT } from '../../lib/i18n'
-import { nationNameOf, useWorld } from '../../live/worldStore'
+import { Bar, Figure, Flag, FlagSlot, Icon, Row, type BarTone } from '../components/ui'
+import { formatInt } from '../lib/format'
+import { useT } from '../lib/i18n'
+import { nationNameOf, useWorld } from './worldStore'
 
 // THE RANK BOARDS' TWO PICTURES (2026-11-23, the visual overhaul's slice 8: docs/design/visual-overhaul-2026-11-23.md §3.8). The three
 // boards (Week, Captains, Countries) read the same way: the top three stand on a PODIUM (the trophy over the first, each house's flag,
 // its whole name, its figure, and a step whose height is its figure against the first's), your own line is pinned at the head of the
 // list and lit, and every row is a mark, a figure and a bar — the place, the flag and the name, the figure at the right, and under them
 // a bar measured against the board's first row. Nothing is ranked or summed here: the places, ties and figures are the server's, in the
-// served order (rankFigures.ts says why), and a bar is only a served figure drawn against another served figure of the same list.
+// served order (features/rank/rankFigures.ts says why), and a bar is only a served figure drawn against another served figure of the same list.
+// IT STANDS HERE, not in the Rank screen (0594): HQ's "Last week" tray draws the same podium, and no screen imports another screen
+// (tests/sections.spec.ts). One podium, two screens.
 
 export interface PodiumStep {
   key: string

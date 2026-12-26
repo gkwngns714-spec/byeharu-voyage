@@ -17,7 +17,7 @@ import {
   type StackedPart,
   type TrayDetent,
 } from '../../components/ui'
-import { BoardRow, Pinned, Podium, type PodiumStep } from './Podium'
+import { BoardRow, Pinned, Podium, type PodiumStep } from '../../live/Podium'
 import { formatInt, formatRelative } from '../../lib/format'
 import { type PlayerHouse, type StandingsBoard } from '../../lib/rpc'
 import { HullCountry } from '../../live/HullCountry'
@@ -49,7 +49,7 @@ import { tabWord } from '../../app/navTabs'
 // whether you placed or stand off the board's end (0025 serves `you` off the end for exactly this), and lit again in its place when
 // you placed. It is pinned in the flow, not docked: it does not follow the scroll (the page pattern pins nothing that moves; it
 // stood in the panel's header and followed the scroll until 2026-11-03). Every row is the place, the flag and the whole name, the
-// figure, and a bar against the first row (Podium.tsx).
+// figure, and a bar against the first row (live/Podium.tsx).
 //
 // YOUR LINE OPENS THE FAME TRAY — the place, the country, the two fames the total is made of, the ports, the cities you are
 // mayor of, the total — and it slides over the side column and moves nothing, as it always did. The other rows are read-only,

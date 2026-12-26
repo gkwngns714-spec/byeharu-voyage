@@ -14,8 +14,9 @@
 --   (byeharu-voyage:history, minutes 12, 27, 42, 57; NEVER the beat) already settles the board on each run: public.houses_week_settle
 --   now ADDS the profit of the sales in the ledger window it has not yet counted (its own mark) to each house's week, and no longer
 --   recounts the cash of public.history_company_day.
---   public.history_mark   two columns (catalog only): houses_through (the board is counted up to here) and houses_since (the count
---                         has been unbroken since here).
+--   public.history_mark   three columns (catalog only): houses_through (the board is counted up to here), houses_since (the count
+--                         has been unbroken since here) and houses_whole (the weeks that ENDED counted whole: a later restart of
+--                         the count does not take a finished week's result away).
 --   public.houses_week    same table, same key; `week` is now the Monday of the Korean week and `net` the week's profit. Its old
 --                         rows (the cash of two UTC weeks, about 1,750) are removed here; three weeks are kept (this, the last and
 --                         the one before, so last week's place can say how it moved).
@@ -27,9 +28,11 @@
 --   world.houses_week()   RE-CUT, same door, same keys. Your figure is public.week_profit over this week, counted in the read: the
 --                         sum of the Earned HQ prints. Your place, tie and the house ahead are against the other houses' rows.
 --                         NEW KEYS: `since` (only while this week's count is not whole: then no place and no board are served,
---                         because the houses were not counted over the week her Earned covers) and `last` (last week once it is
---                         whole and final: its top three, how many houses, your final place, the house ahead, and `before`, your
---                         place the week before that when it was whole too). `through` and `age_seconds` are the board's own mark.
+--                         because the houses were not counted over the week her Earned covers), `starting` (only just after a
+--                         turn, until the job's count has reached the new week: no place and no board either, never "1 of 1")
+--                         and `last` (last week once it ended counted whole: its top three, how many houses, your final place,
+--                         the house ahead, and `before`, your place the week before that when it ended whole too). `through` and
+--                         `age_seconds` are the board's own mark.
 -- THE FIRST WEEK: the count starts at this file's first job run, from npc_retention_hours before it. Deployed within that time after
 --   a Monday 00:00 Korean time turn, the week is whole at once; deployed later, the place is first told after the next turn (the read
 --   says `since`, the client says when the ranking starts). Honest by construction, not by a backfill that cannot be made.
@@ -42,7 +45,7 @@
 --   one tiny table (three weeks, about 2,600 rows) and her own week's SELL rows, as world.week_prices reads them.
 --   -- budget: none (no table, no index, no cron job, no reschedule, no autovacuum or fillfactor setting; nothing on the beat).
 --   -- retention: three weeks of public.houses_week (public.houses_week_settle deletes every older week on each run), about 880 rows a week.
--- LOCKS: ALTER TABLE history_mark ADD COLUMN x2 (catalog only; it waits for a history run in flight, lock_timeout 5 s, and fails
+-- LOCKS: ALTER TABLE history_mark ADD COLUMN x3 (catalog only; it waits for a history run in flight, lock_timeout 5 s, and fails
 --   rather than wait longer); DELETE of the board's old rows; CREATE OR REPLACE x2. TIME: a second. statement_timeout 60 s.
 -- ROLLBACK (forward, owner only): QUICK, houses_board_enabled false (the read answers {"on": false}; HQ prints no place). Full: a new
 --   migration re-creating 0474's two bodies and deleting the board's rows; the two columns may stay.
@@ -50,8 +53,8 @@
 --   the read STABLE, registered, for authenticated alone; the settle and the table for no client. THE PROBE (rolled back; its window
 --   is the probe's own instant, so no real ledger row is read): dark the read answers {"on": false} and the settle null; lit, two
 --   probe merchants' sales and her own (26 + 5, 0583's figures) rank her 2nd, 969 behind, and a cargo bought moves nothing; a second
---   settle adds nothing; a week whose count is not whole serves no place; last week reads its top three, her final place and how it
---   moved. Proof 288 plays the job, the restart, the weeks kept and the cost.
+--   settle adds nothing; a week whose count is not whole, and a week the count has not reached yet, serve no place; last week reads
+--   its top three, her final place and how it moved, and still does after the count starts again. Proof 288 plays the job, the restart, the weeks kept and the cost.
 -- THE CLIENT (same PR) reads the same door; an older client reads the same keys it always did.
 -- VERSION: 0594 (0593 is the head; this file leans on 0467, 0473, 0572 and 0584).
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -92,7 +95,7 @@ begin
     raise exception '0594 refuses: 0572 (the week) or 0584 (the one profit of a week) is not in this world';
   end if;
   if exists (select 1 from information_schema.columns c
-              where c.table_schema = 'public' and c.table_name = 'history_mark' and c.column_name in ('houses_through', 'houses_since')) then
+              where c.table_schema = 'public' and c.table_name = 'history_mark' and c.column_name in ('houses_through', 'houses_since', 'houses_whole')) then
     raise exception '0594 refuses: it has been applied once';
   end if;
 
@@ -108,11 +111,14 @@ begin
     into v_cfg_before from public.world_config c;
 
   -- ── 2. THE MARKS, AND THE OLD MEASURE'S ROWS OUT ──
-  alter table public.history_mark add column houses_through timestamptz, add column houses_since timestamptz;
+  alter table public.history_mark add column houses_through timestamptz, add column houses_since timestamptz,
+                                  add column houses_whole date[] not null default '{}';
   comment on column public.history_mark.houses_through is
     '0594: the houses'' board (public.houses_week) has counted the ledger''s sales up to here. Written by public.houses_week_settle alone.';
   comment on column public.history_mark.houses_since is
     '0594: the houses'' board''s count has been unbroken since here: a week that starts before it was not counted whole, and is served no place.';
+  comment on column public.history_mark.houses_whole is
+    '0594: the weeks (their Mondays, as public.houses_week.week) that ENDED counted whole: stamped by public.houses_week_settle when its count passes a week''s end unbroken, kept as long as the week''s rows. A finished week keeps its result when the count later starts again.';
   -- the cash of two UTC weeks (0467 / 0474): another measure under the same key, so it goes (this table is not append-only)
   delete from public.houses_week;
   comment on table public.houses_week is
@@ -137,7 +143,8 @@ as $body$
 -- it goes: each run adds the sales of the window it has not counted, (history_mark.houses_through, history_mark.ledger_through], each
 -- to the week its instant falls in. A run that finds its mark older than a merchant's rows live starts the count again from the oldest
 -- instant every row still stands (never before this week's start) and writes that instant to houses_since: a week that starts before
--- it was not counted whole, and world.houses_week serves no place for it.
+-- it was not counted whole, and world.houses_week serves no place for it. A week whose end the count passes unbroken is stamped in
+-- houses_whole: it ended whole, and keeps its result whatever happens to the count after it.
 -- Lit, a run: a row at 0 for every house on the board this week (every merchant house; every company with a login), the window's
 -- profit added to the houses that sold, the marks moved, every week older than the one before last and every house off the board removed.
 declare
@@ -149,6 +156,7 @@ declare
   v_to    timestamptz;
   v_from  timestamptz;
   v_since timestamptz;
+  v_whole date[];
   v_again boolean := false;
   v_new   int;
   v_up    int := 0;
@@ -157,7 +165,7 @@ begin
   if not coalesce(public.wc('houses_board_enabled') = 'true'::jsonb, false) then
     return null;
   end if;
-  select m.ledger_through, m.houses_through, m.houses_since into v_to, v_from, v_since from public.history_mark m for update;
+  select m.ledger_through, m.houses_through, m.houses_since, m.houses_whole into v_to, v_from, v_since, v_whole from public.history_mark m for update;
   if v_from is null or v_since is null or v_from < v_keep then
     v_from  := greatest(v_keep, v_wk);
     v_since := v_from;
@@ -189,14 +197,20 @@ begin
     on conflict (week, player_id) do update set net = t.net + excluded.net;
     get diagnostics v_up = row_count;
   end if;
-  update public.history_mark set houses_through = greatest(coalesce(v_to, v_from), v_from), houses_since = v_since;
+  -- LAST WEEK ENDED WHOLE: the count has passed its end, unbroken since its start or before. Stamped once; the stamps live as long
+  -- as the rows do.
+  if v_to >= v_wk and v_since <= v_wk - interval '7 days' and not ((v_week - 7) = any (v_whole)) then
+    v_whole := v_whole || (v_week - 7);
+  end if;
+  v_whole := array(select w from unnest(v_whole) w where w >= v_week - 14 order by w);
+  update public.history_mark set houses_through = greatest(coalesce(v_to, v_from), v_from), houses_since = v_since, houses_whole = v_whole;
 
   delete from public.houses_week t
    where t.week < v_week - 14
       or not (t.player_id = any (v_board));
   get diagnostics v_gone = row_count;
 
-  return jsonb_build_object('week', v_week, 'written', v_up, 'new', v_new, 'removed', v_gone, 'since', v_since, 'again', v_again,
+  return jsonb_build_object('week', v_week, 'written', v_up, 'new', v_new, 'removed', v_gone, 'since', v_since, 'again', v_again, 'whole', to_jsonb(v_whole),
                             'ms', round(extract(epoch from clock_timestamp() - v_t0) * 1000));
 end
 $body$
@@ -217,8 +231,10 @@ as $body$
 -- 0594: THE WEEK IS A RACE. The week is public.week_start's (Monday 00:00 Korean time) and a house's figure the one profit of a week
 -- (public.week_profit: the sum of her sales' trip_net), HQ's Earned. YOUR figure is that rule asked in this read over this week (0473:
 -- live); the other houses' rows are the history job's count (`through`, `age_seconds`). `since`: this week's count is not whole (it
--- began after the week did), so no place and no board are served for it. `last`: last week, once it was counted whole and the job has
--- passed its end: its top three, its houses, your final place, the house ahead of you, and `before`, your place the week before that.
+-- began after the week did), so no place and no board are served for it. `starting`: just after a turn, the job's count has not
+-- reached this week yet (no row of it, or its mark is before the week's start): no place and no board either, for a board of her
+-- alone would read "1 of 1". `last`: last week, once it ENDED counted whole (history_mark.houses_whole): its top three, its houses,
+-- your final place, the house ahead of you, and `before`, your place the week before that when it ended whole too.
 declare
   v_me    uuid := public.current_player_id();
   v_wk    timestamptz := public.week_start(now());
@@ -226,6 +242,7 @@ declare
   v_size  int  := greatest(1, public.wc_int('standings_board_size'));
   v_at    timestamptz;
   v_since timestamptz;
+  v_whole date[];
   v_n     int;
   v_net   bigint;
   v_pos   int;
@@ -240,12 +257,11 @@ begin
   if not coalesce(public.wc('houses_board_enabled') = 'true'::jsonb, false) then
     return jsonb_build_object('on', false);
   end if;
-  select m.houses_through, m.houses_since into v_at, v_since from public.history_mark m;
+  select m.houses_through, m.houses_since, m.houses_whole into v_at, v_since, v_whole from public.history_mark m;
   select count(*)::int into v_n from public.houses_week w where w.week = v_week;
 
-  -- ── LAST WEEK: whole (counted from its start) and final (the job has passed its end) ──
-  if v_since is not null and v_since <= v_wk - interval '7 days' and v_at >= v_wk
-     and exists (select 1 from public.houses_week w where w.week = v_week - 7) then
+  -- ── LAST WEEK: it ended counted whole (stamped by the settle when its count passed the week's end unbroken) ──
+  if (v_week - 7) = any (v_whole) and exists (select 1 from public.houses_week w where w.week = v_week - 7) then
     select w.net into v_lnet from public.houses_week w where w.week = v_week - 7 and w.player_id = v_me;
     if v_lnet is not null then
       select jsonb_build_object('name', pl.company_name, 'gap', a.net - v_lnet) into v_ahead
@@ -256,8 +272,8 @@ begin
                                 'tied', count(*) filter (where w.net = v_lnet) > 0, 'net', v_lnet, 'ahead', v_ahead)
         into v_lyou
         from public.houses_week w where w.week = v_week - 7 and w.player_id <> v_me;
-      -- HOW IT MOVED: her place the week before, when that week was counted whole too and she was on its board
-      if v_since <= v_wk - interval '14 days' then
+      -- HOW IT MOVED: her place the week before, when that week ended whole too and she was on its board
+      if (v_week - 14) = any (v_whole) then
         select w.net into v_bnet from public.houses_week w where w.week = v_week - 14 and w.player_id = v_me;
         if v_bnet is not null then
           v_lyou := v_lyou || jsonb_build_object('before', (
@@ -293,6 +309,14 @@ begin
                               'age_seconds', case when v_at is null then null else round(extract(epoch from (now() - v_at)))::int end,
                               'houses', v_n, 'board_size', v_size, 'board', '[]'::jsonb, 'you', null,
                               'since', v_since, 'next', v_wk + interval '7 days', 'last', v_last);
+  end if;
+  -- ── THIS WEEK, NOT REACHED YET: just after a turn, until the job's next run. No row of the week, or a mark before its start: a
+  -- board of her alone would tell her "1 of 1". No place is told for these minutes. ──
+  if v_n = 0 or v_at is null or v_at < v_wk then
+    return jsonb_build_object('on', true, 'week', v_week, 'through', v_at,
+                              'age_seconds', case when v_at is null then null else round(extract(epoch from (now() - v_at)))::int end,
+                              'houses', v_n, 'board_size', v_size, 'board', '[]'::jsonb, 'you', null,
+                              'starting', true, 'last', v_last);
   end if;
 
   -- 0473 / 0594: YOUR figure, counted in this read: the one profit of this week (one range of your own SELL rows and their events,
@@ -370,7 +394,7 @@ $body$
      or (select count(*) from public.client_write_grants()) <> 0 then
     raise exception '0594 self-assert FAIL: the read is not STABLE and registered for authenticated alone, or a client reaches the settle or a table';
   end if;
-  if exists (select 1 from public.houses_week) or exists (select 1 from public.history_mark m where m.houses_through is not null or m.houses_since is not null) then
+  if exists (select 1 from public.houses_week) or exists (select 1 from public.history_mark m where m.houses_through is not null or m.houses_since is not null or m.houses_whole <> '{}') then
     raise exception '0594 self-assert FAIL: the board''s old rows are still here, or a mark is set before the first run';
   end if;
 
@@ -393,7 +417,7 @@ $body$
       (v_b, 900594, 'prt', 'A probe of migration 0594.', 'Probe', v_port, 1000, 0.1),
       (v_c, 900595, 'prt', 'A probe of migration 0594.', 'Probe', v_port, 1000, 0.1);
     -- the marks as a run just before this instant left them: the window is (now - 1 microsecond, now], the probe's rows alone
-    update public.history_mark set ledger_through = now(), houses_through = now() - interval '1 microsecond', houses_since = v_wk - interval '14 days';
+    update public.history_mark set ledger_through = greatest(now(), v_wk), houses_through = greatest(now(), v_wk) - interval '1 microsecond', houses_since = v_wk;
 
     -- her sales: 0583's two (a net of 26, and an old sale's profit of 5), and a cargo bought, which moves nothing
     select f.name into v_name from public.fleets f where f.player_id = v_a;
@@ -430,7 +454,7 @@ $body$
        or v_r -> 'you' -> 'ahead' ->> 'name' is distinct from 'Mercador Um 0594' or (v_r -> 'you' -> 'ahead' ->> 'gap')::bigint is distinct from 969
        or v_r -> 'board' -> 0 ->> 'company_name' is distinct from 'Mercador Um 0594' or (v_r -> 'board' -> 0 ->> 'net')::bigint is distinct from 1000
        or not (v_r -> 'board' -> 1 ->> 'is_you')::boolean or (v_r -> 'board' -> 1 ->> 'net')::bigint is distinct from 31
-       or v_r ? 'since' or (v_r ->> 'week')::date <> v_week then
+       or v_r ? 'since' or v_r ? 'starting' or (v_r ->> 'week')::date <> v_week then
       raise exception '0594 self-assert FAIL: her place is not 2nd, 969 behind, on her Earned (26 + 5): % / %', v_r -> 'you', v_r -> 'board';
     end if;
     -- her figure is the sum HQ's Earned prints (world.week_prices, the one week read)
@@ -445,11 +469,36 @@ $body$
       raise exception '0594 self-assert FAIL: a week not counted whole served a place: %', v_r;
     end if;
 
-    -- LAST WEEK (rows written by hand: the ledger is append-only, so no probe sale is dated into it), whole and final
-    update public.history_mark set houses_since = v_wk - interval '14 days', houses_through = greatest(now(), v_wk);
+    -- A WEEK THE COUNT HAS NOT REACHED (just after a turn: the mark before the week's start, or no row of the week yet) serves no
+    -- place and no board, and says it is starting: never a board of her alone
+    update public.history_mark set houses_since = v_wk, houses_through = v_wk - interval '1 microsecond';
+    v_r := world.houses_week();
+    if v_r -> 'you' <> 'null'::jsonb or v_r -> 'board' <> '[]'::jsonb or (v_r ->> 'starting')::boolean is not true or v_r ? 'since' then
+      raise exception '0594 self-assert FAIL: a week the count has not reached served a place: %', v_r;
+    end if;
+    update public.history_mark set houses_through = greatest(now(), v_wk);
+    create temp table held_0594 on commit drop as select * from public.houses_week w where w.week = v_week;
+    delete from public.houses_week w where w.week = v_week;
+    v_r := world.houses_week();
+    if v_r -> 'you' <> 'null'::jsonb or v_r -> 'board' <> '[]'::jsonb or (v_r ->> 'starting')::boolean is not true or (v_r ->> 'houses')::int <> 0 then
+      raise exception '0594 self-assert FAIL: a week with no row yet served her alone ("1 of 1"): %', v_r;
+    end if;
+    insert into public.houses_week select * from held_0594;
+
+    -- LAST WEEK (rows written by hand: the ledger is append-only, so no probe sale is dated into it): served once it ENDED whole.
+    -- The settle stamps it when its count passes the week's end unbroken, and the week before it was stamped a week ago.
     insert into public.houses_week (week, player_id, net) values
-      (v_week - 7, v_c, 9000000000000700), (v_week - 7, v_b, 9000000000000500), (v_week - 7, v_a, 9000000000000100),
-      (v_week - 14, v_a, 9000000000000050), (v_week - 14, v_b, 9000000000000010);
+      (v_week - 7, v_c, 9000000000000700), (v_week - 7, v_b, 9000000000000500), (v_week - 14, v_b, 9000000000000010);
+    if world.houses_week() -> 'last' <> 'null'::jsonb or (select m.houses_whole from public.history_mark m) <> '{}' then
+      raise exception '0594 self-assert FAIL: a last week not stamped whole is served, or was stamped by a count that began after it did';
+    end if;
+    update public.history_mark set houses_since = v_wk - interval '14 days', houses_whole = array[v_week - 14];
+    v_s := public.houses_week_settle(now());
+    if (select m.houses_whole from public.history_mark m) is distinct from array[v_week - 14, v_week - 7] then
+      raise exception '0594 self-assert FAIL: the settle did not stamp last week whole: %', v_s;
+    end if;
+    -- her own rows by hand, after the settle (the probe company has no login, so the settle keeps no row of hers)
+    insert into public.houses_week (week, player_id, net) values (v_week - 7, v_a, 9000000000000100), (v_week - 14, v_a, 9000000000000050);
     v_r := world.houses_week() -> 'last';
     if (v_r ->> 'week')::date is distinct from v_week - 7 or jsonb_array_length(v_r -> 'board') <> 3
        or v_r -> 'board' -> 0 ->> 'company_name' is distinct from 'Mercador Dois 0594' or not (v_r -> 'board' -> 2 ->> 'is_you')::boolean
@@ -457,6 +506,18 @@ $body$
        or v_r -> 'you' -> 'ahead' ->> 'name' is distinct from 'Mercador Um 0594'
        or (v_r -> 'you' -> 'before' ->> 'position')::int is distinct from 1 then
       raise exception '0594 self-assert FAIL: last week is not its top three, her 3rd place 400 behind, and 1st the week before: %', v_r;
+    end if;
+    -- THE COUNT STARTS AGAIN in the middle of this week (a mark older than a merchant's rows live): this week loses its place, a
+    -- week that ended whole keeps its result
+    -- (both marks are put before the oldest instant a merchant's rows stand, so the run finds a gap and a window with nothing in it)
+    update public.history_mark set houses_through = now() - make_interval(hours => public.wc_int('npc_retention_hours')) - interval '1 second',
+                                   ledger_through = now() - make_interval(hours => public.wc_int('npc_retention_hours')) - interval '1 second';
+    v_s := public.houses_week_settle(now());
+    insert into public.houses_week (week, player_id, net) values (v_week - 7, v_a, 9000000000000100), (v_week - 14, v_a, 9000000000000050);
+    update public.history_mark set houses_since = greatest(houses_since, v_wk + interval '1 microsecond');   -- as a restart later in the week leaves it
+    if not (v_s ->> 'again')::boolean or world.houses_week() -> 'last' is distinct from v_r or world.houses_week() -> 'you' <> 'null'::jsonb
+       or not (world.houses_week() ? 'since') then
+      raise exception '0594 self-assert FAIL: a count started again took last week''s result away, or kept this week''s place: % / %', v_s, world.houses_week();
     end if;
     raise exception using errcode = 'ZX594', message = 'PROBE_ROLLBACK_0594';
   exception when sqlstate 'ZX594' then
@@ -473,6 +534,6 @@ $body$
   if clock_timestamp() - v_t0 > interval '45 seconds' then
     raise exception '0594 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0594 self-assert ok: THE WEEK IS A RACE (the houses'' board is ranked by the one profit over the one week). No other function moved; grants and volatility unmoved; no knob moved; probe: dark nothing, lit her Earned 31 ranks 2nd, 969 behind the first merchant, a cargo bought moves nothing, a second settle adds nothing, a week not whole serves no place, last week reads its top three and how she moved. % ms.',
+  raise notice '0594 self-assert ok: THE WEEK IS A RACE (the houses'' board is ranked by the one profit over the one week). No other function moved; grants and volatility unmoved; no knob moved; probe: dark nothing, lit her Earned 31 ranks 2nd, 969 behind the first merchant, a cargo bought moves nothing, a second settle adds nothing, a week not whole or not reached serves no place, last week reads its top three and how she moved and keeps them when the count starts again. % ms.',
     round(extract(epoch from clock_timestamp() - v_t0) * 1000);
 end $m$;

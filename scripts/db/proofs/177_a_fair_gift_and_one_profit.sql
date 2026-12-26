@@ -184,6 +184,7 @@ begin
                                                                                          'cost', 2000, 'profit', 1000, 'tax', 100, 'wages', 50, 'dock_fee', 30, 'trip_net', 820)));
   perform public.credit(v_d, 'CAPITAL_GIFT', 40000, null);
   perform public.credit(v_d, 'BUILD', -20000, null);
+  perform public.houses_week_settle(now());   -- the count reaches this week (before it, the read tells no place: 0594 `starting`)
   v_r0 := world.houses_week();
   update public.world_config set value = 'true'::jsonb where key = 'fair_gift_enabled';
   v_r1 := world.houses_week();

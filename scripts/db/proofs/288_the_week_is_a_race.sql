@@ -14,8 +14,12 @@
 -- @pass WR_AGAIN    a mark older than a merchant's rows live starts the count again, never before this week's start; the read then
 --                   says `since` and serves no place and no board
 -- @pass WR_WEEKS    three weeks are kept (this, the last, the one before), an older one deleted
--- @pass WR_LAST     last week is served only when counted whole and final: its top three, her final place, the house ahead and how
---                   she moved from the week before; not whole or not final, it is not served
+-- @pass WR_TURN     just after a turn (the count's mark before the week's start, or no row of the week yet) no place and no board
+--                   are served and the read says `starting`: never a board of her alone ("1 of 1")
+-- @pass WR_LAST     last week is served only once it ENDED counted whole (the settle stamps it when its count passes the week's
+--                   end unbroken; a count that began after the week did never stamps it): its top three, her final place, the
+--                   house ahead and how she moved from the week before
+-- @pass WR_KEPT     a count started again in the middle of this week takes this week's place away and leaves last week's result
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════
 do $p$
 declare
@@ -46,7 +50,7 @@ begin
   update public.world_config set value = 'true'::jsonb where key = 'houses_board_enabled';
   update public.world_config set value = to_jsonb(0) where key = 'history_ledger_lag_seconds';   -- this transaction's rows are in the job's window
   -- the marks as a run just before this instant left them, the count unbroken for three weeks
-  update public.history_mark set ledger_through = now() - interval '1 microsecond', houses_through = now() - interval '1 microsecond', houses_since = v_wk - interval '21 days';
+  update public.history_mark set ledger_through = now() - interval '1 microsecond', houses_through = now() - interval '1 microsecond', houses_since = v_wk;
 
   -- ── WR_JOB ──
   perform public.credit(m1, 'SELL', 3000, public.emit_event(m1, 'SOLD', jsonb_build_object('port', 'LIS', 'fleet', v_f1, 'good', 'Salt', 'qty', 10, 'total', 3000, 'cost', 1900, 'profit', 1100, 'trip_net', 1000)));
@@ -92,7 +96,7 @@ begin
      or v_r -> 'board' -> 0 ->> 'company_name' <> 'Mercador Um 288' or (v_r -> 'board' -> 0 ->> 'position')::int <> 1
      or (select count(*) from jsonb_array_elements(v_r -> 'board') e where (e ->> 'is_you')::boolean and (e ->> 'position')::int = 2 and (e ->> 'net')::bigint = 400) <> 1
      or (v_r ->> 'houses')::int <> (select count(*) from public.houses_week w where w.week = v_week) + 1
-     or v_r ? 'since' or (v_r ->> 'week')::date <> v_week then
+     or v_r ? 'since' or v_r ? 'starting' or (v_r ->> 'week')::date <> v_week then
     raise exception 'PROOF 288 FAIL: her figure is not her Earned (%), or her place is not 2nd (tied), 600 behind: % / %', v_e, v_r -> 'you', v_r -> 'board';
   end if;
   raise notice 'PASS: WR_FIGURE — Earned % = her figure on the board; a buy, a wage, a gift and a hull order moved neither; 2nd (tied with Mercador Dois) of %, 600 behind Mercador Um', v_e, v_r ->> 'houses';
@@ -132,18 +136,47 @@ begin
   end if;
   raise notice 'PASS: WR_WEEKS — this week, the last and the one before kept; an older week deleted';
 
-  -- ── WR_LAST ── (her rows by hand: she has no login in this world, so the settle keeps no row of hers; the read only reads them)
+  -- ── WR_TURN ──
   perform cmd.assume_identity(c_a);
-  insert into public.houses_week (week, player_id, net) values (v_week - 7, v_a, 600), (v_week - 14, v_a, 5);
-  update public.history_mark set houses_since = v_wk - interval '7 days' + interval '1 second', houses_through = greatest(now(), v_wk);
-  if world.houses_week() -> 'last' <> 'null'::jsonb then
-    raise exception 'PROOF 288 FAIL: a last week not counted whole is served: %', world.houses_week() -> 'last';
-  end if;
-  update public.history_mark set houses_since = v_wk - interval '7 days', houses_through = v_wk - interval '1 second';
-  if world.houses_week() -> 'last' <> 'null'::jsonb then
-    raise exception 'PROOF 288 FAIL: a last week the job has not passed the end of is served: %', world.houses_week() -> 'last';
+  update public.history_mark set houses_since = v_wk, houses_through = v_wk - interval '1 microsecond';
+  v_r := world.houses_week();
+  if (v_r ->> 'starting')::boolean is not true or v_r -> 'you' <> 'null'::jsonb or v_r -> 'board' <> '[]'::jsonb or v_r ? 'since' then
+    raise exception 'PROOF 288 FAIL: a week whose start the count has not passed served a place: %', v_r;
   end if;
   update public.history_mark set houses_through = greatest(now(), v_wk);
+  create temp table held_288 on commit drop as select * from public.houses_week w where w.week = v_week;
+  delete from public.houses_week w where w.week = v_week;
+  v_r := world.houses_week();
+  if (v_r ->> 'starting')::boolean is not true or v_r -> 'you' <> 'null'::jsonb or v_r -> 'board' <> '[]'::jsonb or (v_r ->> 'houses')::int <> 0 then
+    raise exception 'PROOF 288 FAIL: a week with no row yet served her alone: %', v_r;
+  end if;
+  insert into public.houses_week select * from held_288;
+  if world.houses_week() ? 'starting' or (world.houses_week() -> 'you' ->> 'position')::int is null then
+    raise exception 'PROOF 288 FAIL: the week reached, the place is not served: %', world.houses_week();
+  end if;
+  raise notice 'PASS: WR_TURN — the mark before the week''s start, or no row of the week: `starting`, no place, no board, 0 houses; reached, her place again';
+
+  -- ── WR_LAST ── (the count unbroken since this week's start only: last week is not stamped, and not served)
+  v_s := public.houses_week_settle(now());
+  if (select m.houses_whole from public.history_mark m) <> '{}' or world.houses_week() -> 'last' <> 'null'::jsonb then
+    raise exception 'PROOF 288 FAIL: a last week the count began after the start of was stamped or served: %', v_s;
+  end if;
+  -- unbroken since last week's start, but the count has not passed its end: not stamped (a merchant's rows live long for this step,
+  -- so a mark a second before the week's start is not a gap)
+  update public.world_config set value = to_jsonb(400) where key = 'npc_retention_hours';
+  update public.history_mark set houses_since = v_wk - interval '7 days', ledger_through = v_wk - interval '1 second', houses_through = v_wk - interval '1 second';
+  v_s := public.houses_week_settle(now());
+  if (select m.houses_whole from public.history_mark m) <> '{}' or world.houses_week() -> 'last' <> 'null'::jsonb then
+    raise exception 'PROOF 288 FAIL: a last week the count has not passed the end of was stamped or served: %', v_s;
+  end if;
+  -- the count passes its end: stamped; the week before it was not whole, so no `before`
+  update public.history_mark set ledger_through = greatest(now(), v_wk), houses_through = greatest(now(), v_wk);
+  v_s := public.houses_week_settle(now());
+  if (select m.houses_whole from public.history_mark m) is distinct from array[v_week - 7] then
+    raise exception 'PROOF 288 FAIL: last week, counted whole to its end, was not stamped: %', v_s;
+  end if;
+  -- her rows by hand, after the settle: she has no login in this world, so the settle keeps no row of hers; the read only reads them
+  insert into public.houses_week (week, player_id, net) values (v_week - 7, v_a, 600), (v_week - 14, v_a, 5);
   v_r := world.houses_week() -> 'last';
   if (v_r ->> 'week')::date <> v_week - 7 or jsonb_array_length(v_r -> 'board') <> 3
      or v_r -> 'board' -> 0 ->> 'company_name' <> 'Mercador Dois 288' or not (v_r -> 'board' -> 1 ->> 'is_you')::boolean
@@ -151,12 +184,29 @@ begin
      or (v_r -> 'you' ->> 'position')::int <> 2 or (v_r -> 'you' ->> 'net')::bigint <> 600 or (v_r -> 'you' ->> 'tied')::boolean
      or v_r -> 'you' -> 'ahead' ->> 'name' <> 'Mercador Dois 288' or (v_r -> 'you' -> 'ahead' ->> 'gap')::bigint <> 100
      or v_r -> 'you' ? 'before' then
-    raise exception 'PROOF 288 FAIL: last week is not its top three and her 2nd place 100 behind, with no `before` (that week was not whole): %', v_r;
+    raise exception 'PROOF 288 FAIL: last week is not its top three and her 2nd place 100 behind, with no `before` (that week did not end whole): %', v_r;
   end if;
-  update public.history_mark set houses_since = v_wk - interval '14 days';
+  update public.history_mark set houses_whole = array[v_week - 14, v_week - 7];
   v_r := world.houses_week() -> 'last';
   if (v_r -> 'you' -> 'before' ->> 'position')::int <> 3 or (v_r -> 'you' -> 'before' ->> 'houses')::int <> 3 then
     raise exception 'PROOF 288 FAIL: the week before is not her 3rd of 3: %', v_r -> 'you';
   end if;
-  raise notice 'PASS: WR_LAST — last week: Mercador Dois, her (2nd, 100 behind), Mercador Um; 3rd of 3 the week before; not whole or not final, nothing';
+  raise notice 'PASS: WR_LAST — stamped only when counted whole to its end; last week: Mercador Dois, her (2nd, 100 behind), Mercador Um; 3rd of 3 the week before';
+
+  update public.world_config set value = to_jsonb((extract(epoch from v_keep) / 3600)::int) where key = 'npc_retention_hours';
+
+  -- ── WR_KEPT ── (both marks before the oldest instant a merchant's rows stand: a gap, and a window with nothing in it)
+  update public.history_mark set houses_through = now() - v_keep - interval '1 second', ledger_through = now() - v_keep - interval '1 second';
+  v_s := public.houses_week_settle(now());
+  insert into public.houses_week (week, player_id, net) values (v_week - 7, v_a, 600), (v_week - 14, v_a, 5);   -- hers again (no login: the settle removed them)
+  update public.history_mark set houses_since = greatest(houses_since, v_wk + interval '1 second');   -- as a restart later in the week leaves it
+  if not (v_s ->> 'again')::boolean or (select m.houses_whole from public.history_mark m) is distinct from array[v_week - 14, v_week - 7]
+     or world.houses_week() -> 'last' is distinct from v_r or world.houses_week() -> 'you' <> 'null'::jsonb or not (world.houses_week() ? 'since') then
+    raise exception 'PROOF 288 FAIL: a count started again took last week''s result away, or kept this week''s place: % / %', v_s, world.houses_week();
+  end if;
+  -- two weeks on, the stamps older than the rows are gone with them
+  if (public.houses_week_settle(now() + interval '14 days') -> 'whole') @> to_jsonb(array[v_week - 14]) then
+    raise exception 'PROOF 288 FAIL: a stamp outlived its week''s rows';
+  end if;
+  raise notice 'PASS: WR_KEPT — the count started again mid-week: this week says `since` and no place, last week''s top three and her place stand; old stamps go with their rows';
 end $p$;

@@ -15,12 +15,17 @@ sales' trip profit over the Korean week. A place ranked by one beside an Earned 
 - A merchant's ledger and events live only `npc_retention_hours`, so a week of them cannot be read at its end. The history job
   (minutes 12, 27, 42, 57; not the beat) already settled the board on each run. `public.houses_week_settle` now adds the profit
   of the sales in the ledger window it has not counted yet, and no longer recounts cash.
-- `public.history_mark` got two columns: `houses_through` (counted up to here) and `houses_since` (the count unbroken since here).
+- `public.history_mark` got three columns: `houses_through` (counted up to here), `houses_since` (the count unbroken since here)
+  and `houses_whole` (the weeks that ended counted whole).
 - A run that finds its mark older than a merchant's rows live starts the count again and says so in `houses_since`. A week that
   starts before `houses_since` was not counted whole: `world.houses_week` then serves `since` and no place, and HQ says
   "Ranking starts next week". No two figures that disagree are ever shown.
+- A week that ENDED counted whole is stamped in `houses_whole` when the count passes its end. A later restart of the count takes
+  this week's place away and leaves last week's result standing.
+- Just after a turn, until the job's count has reached the new week (about 12 minutes), no row of the week exists. The read then
+  serves `starting`, no place and no board, and HQ says "New week. Places in a few minutes": never "1 of 1".
 - `world.houses_week` (same door, same keys): her figure is `week_profit` over this week, counted in the read, so it is the sum of
-  the Earned HQ prints. New keys: `since`, `next`, and `last` (last week's top three, her final place, the house ahead, `before`).
+  the Earned HQ prints. New keys: `since`, `next`, `starting`, and `last` (last week's top three, her final place, the house ahead, `before`).
 - Three weeks of `public.houses_week` are kept (was two), about 880 rows a week.
 
 **Load:** fewer writes than before. The settle wrote every house whose cash moved in the window (about 800 rows a run); it now
@@ -33,7 +38,7 @@ time after a Monday 00:00 Korean time turn, the week is whole at once. Pushed la
 (the place line and the head of the Last week tray; the podium is Rank's own `Podium`). HQ asks when her Earned moves and once a
 minute, never on the beat.
 
-**Proofs:** 288 (the job's count, her figure = Earned, a company with no sale, the restart, the weeks kept, last week). 170, 176
+**Proofs:** 288 (the job's count, her figure = Earned, a company with no sale, the restart, the weeks kept, the turn, last week, last week kept through a restart). 170, 176
 and 177 were on the cash measure: 170 keeps the switch and who is on the board, 176 keeps the jobs (its live-week part is 288's),
 177's Week part now holds the sale's `trip_net`.
 

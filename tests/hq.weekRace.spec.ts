@@ -15,6 +15,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //   R4  "Last week" opens on her final place, how it moved, and the top three; her fleets' rows stand under them.
 //   R5  A company that has sold nothing reads an invitation, never a last place.
 //   R6  Nothing scrolls sideways at 390 or 1280.
+//   R7  Just after a turn, until the houses are counted into the new week, HQ says the week has begun: no place, never "1 of 1".
 
 test.use({ locale: 'en-US' })
 
@@ -22,7 +23,7 @@ const EARNED = 2_600_000
 
 /** At her founding (the flagship's insert, the last of public.new_house): the board lit and counted whole, the houses' three weeks,
  *  and, with `sold`, one sale of hers whose trip profit is EARNED. */
-const raceSql = (sold: boolean) => `
+const raceSql = (sold: boolean, turned = false) => `
   create function public.spec_week_race() returns trigger
   language plpgsql security definer set search_path = public, pg_temp as $$
   declare
@@ -33,7 +34,7 @@ const raceSql = (sold: boolean) => `
     if pg_trigger_depth() > 1 then return null; end if;
     if exists (select 1 from public.players p where p.id = new.player_id and p.is_npc) then return null; end if;
     update public.world_config set value = 'true'::jsonb where key = 'houses_board_enabled';
-    update public.history_mark set ledger_through = now(), houses_through = now(), houses_since = v_wk - interval '21 days';
+    update public.history_mark set ledger_through = now(), houses_through = now(), houses_since = v_wk - interval '21 days', houses_whole = array[v_week - 14, v_week - 7];
     delete from public.houses_week;
     insert into public.houses_week (week, player_id, net)
     select v_week, h.player_id, coalesce((array[9000000, 7000000, 5800000, 4000000, 3000000])[h.rn], 0)
@@ -47,6 +48,16 @@ const raceSql = (sold: boolean) => `
     union all select v_week - 7, new.player_id, 5500000
     union all select v_week - 14, new.player_id, 100;
     ${
+      turned
+        ? `-- THE TURN: no row of the new week yet, and the count's mark a second before the week's start. The job's runs in this tab
+    -- find no new window (the lag is a year) and no gap (a merchant's rows live long), so it stays the minute after a turn.
+    delete from public.houses_week where week = v_week;
+    update public.world_config set value = to_jsonb(31536000) where key = 'history_ledger_lag_seconds';
+    update public.world_config set value = to_jsonb(400) where key = 'npc_retention_hours';
+    update public.history_mark set ledger_through = v_wk - interval '1 second', houses_through = v_wk - interval '1 second';`
+        : ''
+    }
+    ${
       sold
         ? `select f.name into v_name from public.fleets f where f.id = new.fleet_id;
     perform public.credit(new.player_id, 'SELL', ${EARNED}, public.emit_event(new.player_id, 'SOLD', jsonb_build_object(
@@ -59,8 +70,8 @@ const raceSql = (sold: boolean) => `
     for each row when (new.is_flagship) execute function public.spec_week_race();
 `
 
-async function openHq(page: Page, sold: boolean) {
-  await serveWorldImage(page, await patchedWorldImage(sold ? 'week-race' : 'week-race-idle', async (pg) => void (await pg.exec(raceSql(sold)))))
+async function openHq(page: Page, sold: boolean, turned = false) {
+  await serveWorldImage(page, await patchedWorldImage(turned ? 'week-race-turned' : sold ? 'week-race' : 'week-race-idle', async (pg) => void (await pg.exec(raceSql(sold, turned)))))
   await page.goto('city')
   await ready(page)
   await expect(page.getByTestId('hq-route-row')).toHaveCount(1, { timeout: WORLD_BOOT_MS })
@@ -132,4 +143,18 @@ test('the week is a race: a company that has sold nothing reads an invitation, n
   await expect(page.getByTestId('hq-week-place-figure')).toHaveCount(0)
   await expect(place).not.toContainText(' of ')
   if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/week-race-idle-390.png`, fullPage: true })
+})
+
+test('the week is a race: just after a turn HQ says the week has begun, and tells no place', async ({ page, request, baseURL }) => {
+  test.setTimeout(600_000)
+  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openHq(page, true, true)
+  // R7
+  const place = page.getByTestId('hq-week-place')
+  await expect(place).toHaveAttribute('data-state', 'starting', { timeout: 180_000 })
+  await expect(page.getByTestId('hq-week-place-line')).toHaveText('New week. Places in a few minutes')
+  await expect(page.getByTestId('hq-week-place-figure')).toHaveCount(0)
+  await expect(place).not.toContainText(/\d of \d|houses|lead/i)
+  if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/week-race-turned-390.png`, fullPage: true })
 })

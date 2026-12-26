@@ -1,23 +1,24 @@
 -- 0594 PROD CHECK (read only). Run before the push, right after it, and once more after the next history run (minutes 12, 27, 42, 57).
 --   One statement; it calls no function but to_reg*, has_function_privilege and the STABLE public.week_start and public.wc_int.
---   before:      head 20260818000593; marks 0 (history_mark has neither column); board_on true; rows_this_week about 880 under the old
+--   before:      head 20260818000593; marks 0 (history_mark has none of the three columns); board_on true; rows_this_week about 880 under the old
 --                measure (read, not judged); read_stable true; settle_private true; probe_left 0.
---   after:       head 20260818000594; marks 2; rows_all 0 (the old measure's rows are out; the first run has not come yet);
---                through null, since null; read_stable true; settle_private true; probe_left 0.
+--   after:       head 20260818000594; marks 3; rows_all 0 (the old measure's rows are out; the first run has not come yet);
+--                through null, since null, whole {}; read_stable true; settle_private true; probe_left 0.
 --   after a run: rows_this_week = the houses on the board (about 880), rows_sold = the houses that sold in the counted window;
 --                through within 25 minutes of now; since = the later of this week's start and the first run less retention_hours;
 --                week_whole true only when since is at or before week_start (deployed within retention_hours after a Monday 00:00
 --                Korean time turn), else the place is first told after the next turn; last_run_houses is the job's own receipt
---                ({week, written, new, removed, since, again, ms}): again true on the first run only, ms to be read against the beat.
+--                ({week, written, new, removed, since, again, whole, ms}): again true on the first run only, ms to be read against the beat.
 begin transaction read only;
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select count(*) from information_schema.columns c
-         where c.table_schema = 'public' and c.table_name = 'history_mark' and c.column_name in ('houses_through', 'houses_since')) as marks,
+         where c.table_schema = 'public' and c.table_name = 'history_mark' and c.column_name in ('houses_through', 'houses_since', 'houses_whole')) as marks,
        (select c.value from public.world_config c where c.key = 'houses_board_enabled') as board_on,
        public.wc_int('npc_retention_hours') as retention_hours,
        public.week_start(now()) as week_start,
        to_jsonb(m) ->> 'houses_through' as through,
        to_jsonb(m) ->> 'houses_since' as since,
+       to_jsonb(m) -> 'houses_whole' as whole,
        coalesce((to_jsonb(m) ->> 'houses_since')::timestamptz <= public.week_start(now()), false) as week_whole,
        (select count(*) from public.houses_week) as rows_all,
        (select count(*) from public.houses_week w where w.week = (public.week_start(now()) at time zone 'Asia/Seoul')::date) as rows_this_week,

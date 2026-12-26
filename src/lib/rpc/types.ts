@@ -2788,7 +2788,9 @@ export interface HousesWeek {
    *  and `next` is the turn the first whole week starts at. */
   since?: string | null
   next?: string
-  /** 0594 — last week, once it was counted whole and its count is final; null or absent otherwise. */
+  /** 0594 — present (true) only just after a turn, until the job's count has reached the new week: `you` is null and `board` empty. */
+  starting?: boolean
+  /** 0594 — last week, once it ended counted whole; null or absent otherwise (a later restart of the count does not take it away). */
   last?: HousesLastWeek | null
 }
 

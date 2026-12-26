@@ -39,6 +39,8 @@ export const weekDict = defineDict({
     behind: '{gap} behind {name}',
     raceJoin: 'Sell a cargo to race {n} houses',
     raceSoon: 'Ranking starts next week',
+    // just after the week's turn, until the houses are counted into the new week (minutes)
+    raceStarting: 'New week. Places in a few minutes',
     up: 'Up {n}',
     down: 'Down {n}',
     samePlace: 'Same place',
