@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
-import type { MapSquare } from '../chart/squares'
-import { squareGoalOf, squareGoalOrder, squareGoalVerdict, type SquareGoal } from '../domain/squares'
+import { squareGoalOf, squareGoalOrder, squareGoalVerdict, type ChartSquare, type SquareGoal } from '../domain/squares'
 import { worldSquareOffer, type SquareOffer } from '../lib/rpc'
 import { useMapSquares } from './useMapSquares'
 import { useWorld } from './worldStore'
@@ -27,9 +26,9 @@ interface GoalState {
 
 const useGoal = create<GoalState>()(() => ({ key: null, asking: false, goal: null }))
 
-async function ask(key: string, size: number, order: readonly MapSquare[]): Promise<void> {
+async function ask(key: string, size: number, order: readonly ChartSquare[]): Promise<void> {
   useGoal.setState({ key, asking: true, goal: null })
-  const asked: { square: MapSquare; offer: SquareOffer | null }[] = []
+  const asked: { square: ChartSquare; offer: SquareOffer | null }[] = []
   for (const square of order) {
     const r = await worldSquareOffer(square.id)
     if (useGoal.getState().key !== key) return

@@ -1,4 +1,3 @@
-import type { MapSquare, MapSquares } from '../../chart/squares'
 import type { SquareOffer } from '../../lib/rpc'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -21,12 +20,22 @@ import type { SquareOffer } from '../../lib/rpc'
 /** At most this many offers are asked for one goal (each is one read of the server, made once per chart of hers). */
 export const SQUARE_GOAL_ASKS = 3
 
+/** What the goal asks of a square of her chart (chart/squares.ts `MapSquare` is one): a section of the game names no layer above it. */
+export interface ChartSquare {
+  readonly id: string
+  readonly lat: number
+  readonly lon: number
+  readonly forSale: boolean
+  readonly use: string | null
+  readonly harbours: number | null
+}
+
 type Offered = Extract<SquareOffer, { on: true; square: string }>
 
 /** The goal the line stands on. `hull` null: hers to open for `price` (her own ships can use it). Else the one thing in the way:
  *  her best wave resistance against the least that would do. */
 export interface SquareGoal {
-  readonly square: MapSquare
+  readonly square: ChartSquare
   /** Its centre, degrees: where the Map is taken to. */
   readonly at: { readonly lat: number; readonly lon: number }
   readonly price: number
@@ -34,9 +43,9 @@ export interface SquareGoal {
 }
 
 /** The squares for sale, in the order their offers are asked: harbours before empty steps, most harbours first, then by id. */
-export function squareGoalOrder(sq: MapSquares | null): MapSquare[] {
+export function squareGoalOrder(sq: { readonly squares: readonly ChartSquare[] } | null): ChartSquare[] {
   if (!sq) return []
-  const rank = (s: MapSquare) => (s.use === 'ports' ? 0 : 1)
+  const rank = (s: ChartSquare) => (s.use === 'ports' ? 0 : 1)
   return sq.squares
     .filter((s) => s.forSale && (s.use === 'ports' || s.use === 'step'))
     .sort((a, b) => rank(a) - rank(b) || (b.harbours ?? 0) - (a.harbours ?? 0) || a.id.localeCompare(b.id))
@@ -54,7 +63,7 @@ export function squareGoalVerdict(offer: SquareOffer | null): 'yes' | 'hull' | '
 
 /** The goal, from the squares in their asked order and each one's offer (null: not asked, or the read failed). The first 'yes' in
  *  the order; else the first 'hull'; else none. */
-export function squareGoalOf(size: number, asked: readonly { square: MapSquare; offer: SquareOffer | null }[]): SquareGoal | null {
+export function squareGoalOf(size: number, asked: readonly { square: ChartSquare; offer: SquareOffer | null }[]): SquareGoal | null {
   const of = (verdict: 'yes' | 'hull') => asked.find((a) => squareGoalVerdict(a.offer) === verdict) ?? null
   const pick = of('yes') ?? of('hull')
   if (!pick) return null
