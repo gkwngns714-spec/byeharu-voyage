@@ -7,6 +7,7 @@ import { formatInt, formatPriceFigure } from '../../../lib/format'
 import type { FleetView, SaleTotal } from '../../../lib/rpc'
 import { useT } from '../../../lib/i18n'
 import { shown } from '../../../app/launchList'
+import { MasteryLine } from '../../../live/MasteryMark'
 import { HoldBest } from './HoldGoods'
 import { SellPrice } from './SellPrice'
 import { UsualPct } from './UsualPct'
@@ -86,6 +87,8 @@ export function TradeGoodTray({
             {t('desk.muchSold')}
           </Note>
         )}
+        {/* her level of the good (0479, launch part `mastery`): how far to the next, and what it gives */}
+        <MasteryLine code={r.code} name={r.name} />
         {amount}
         {side === 'sell' && shown('answers') && <HoldBest fleet={fleet} goodId={r.goodId} className="" />}
         {r.goodId && <PricesPress good={r.goodId} fleet={fleet.id} onTrade={onPrices} className="w-full" data-testid="good-tray-prices" />}

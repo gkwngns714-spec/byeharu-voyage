@@ -38,6 +38,8 @@ const HIDDEN: readonly { part: LaunchPart; ids: readonly string[]; reads: readon
   { part: 'events', ids: ['world-events', 'world-event'], reads: ['worldWorldEvents'] },
   { part: 'fog', ids: [], reads: ['worldChart'] },
   { part: 'levels', ids: ['reputation'], reads: ['worldLevels'] },
+  // a good's level (0479): the row's ring, the tray's line, the line of a level won, her specialty on Account, and the one read they share
+  { part: 'mastery', ids: ['good-mastery', 'good-tray-mastery', 'mastery-up', 'mastery-toast', 'house-specialty'], reads: ['worldGoodsMastery'] },
   // `land`: world.land is NOT listed. Cargo's Bring home and HQ's Storage bar take the HOME CITY from it (live/useBringHome.ts useHomeCode,
   // corp/workerRows.ts useCorpLand): the one read that names it, and Bring home (owner row 408) is not hidden.
   { part: 'combat', ids: [], reads: ['worldFights'] },
