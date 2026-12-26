@@ -20,7 +20,7 @@ const rows = (
          join public.ports d on d.kind = 'HARBOUR' and d.id <> home.id and not public.square_shut(public.harbour_square(d.id))
          join lateral voyage.reach_from(home.id) rf on rf.port_id = d.id and rf.nm * 1.304 <= 900
          join public.port_goods ps on ps.port_id = d.id and ps.good_id = g.id),
-     k as (select * from (values (1, 400), (0.2, 400), (0.3, 2000), (0.2, 2000), (0.2, 3000), (0.1, 2000)) v(share, floor_units)),
+     k as (select * from (values (1, 400), (0.2, 400), (0.4, 2000), (0.3, 2000), (0.25, 2000), (0.2, 2000), (0.2, 3000)) v(share, floor_units)),
      sized as (select p.*, s.size, case s.size when 'full hold' then p.full_hold else p.starter end as units from pairs p cross join (values ('full hold'), ('40,000 coins')) s(size)),
      held as (
        select z.size, k.share || ' x max(depth, ' || k.floor_units || ')' as share, h.n, z.good, z.city,
