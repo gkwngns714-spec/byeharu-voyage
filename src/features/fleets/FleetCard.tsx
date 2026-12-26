@@ -68,6 +68,7 @@ export function FleetCard({
       from={from}
       passage={berth === 'sea' ? { fraction: line.fraction } : null}
       onSend={send ? () => openSend({ fleetId: fleet.id }) : null}
+      onNext={berth === 'sea' && fleet.ships.length > 0 ? () => openSend({ fleetId: fleet.id }) : null}
       hold={hold}
       hull={hullMeter}
       supplies={supplies}

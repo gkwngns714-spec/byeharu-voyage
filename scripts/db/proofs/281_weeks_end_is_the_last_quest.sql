@@ -6,8 +6,10 @@
 --   order it had before 0587 (the two rows put back, in a rolled-back block) and once as it is served now. A company's progress is
 --   not stored: world.quests() reads each step from what she did, so "what happens to a company on, before and past quest 8" is what
 --   the read answers for those facts under the old order and the new. Its own companies; rolled back by proof.mjs.
+--   SINCE 0595 (Second fleet moved up to place 6) the served order is no longer 0587's: BOTH orders are put back here, each in its own
+--   rolled-back block (pass 1 the order before 0587, pass 2 the order 0587 wrote). What 0595 moved is proof 289's.
 --
--- @pass Q8_ORDER          the chain is the same nine ids, places 1 to 9, Second fleet eighth and Week's end last; no fact changed
+-- @pass Q8_ORDER          the chain is the same nine ids, places 1 to 9, Week's end last and Second fleet before it; no fact changed
 -- @pass Q8_BEFORE         a company before quest 8 (at sail, prices, plan_route, cargo, repeat_route) stands at the same step, at the
 --                         same place, with the same steps done
 -- @pass Q8_ON             a company on quest 8 (the week not turned) keeps her 7 steps done and stands at Second fleet, place 8; with
@@ -25,8 +27,9 @@ declare
   c_ids    constant text[] := array['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'fleet2', 'week_end'];
   c_walk   constant text[] := array['new', 'sailed', 'bought', 'planned', 'stored', 'repeated', 'fleet2_early', 'turned', 'second'];
   c_a      constant uuid := '00000000-0587-4000-8000-000000028101';
-  c_new    constant text := E'    (8,  ''fleet2'',    ''goal''),\n    (9,  ''week_end'',  ''act'')';
-  c_old    constant text := E'    (8,  ''week_end'',  ''act''),\n    (99, ''fleet2'',    ''goal'')';
+  -- the chain's rows, between "(values" and ") as c(ord, id, kind)": each pass writes its own order there
+  c_rows   constant text := '\(values.*\) as c\(ord, id, kind\)';
+  v_now   text[];
   v_def   text; v_pass int; v_i int; v_at text; v_lived int := 0; v_reads int := 0;
   v_seen  jsonb := '{}'::jsonb;
   v_lis uuid; v_else uuid; v_third uuid; v_a uuid; v_fa uuid; v_f2 uuid;
@@ -35,8 +38,9 @@ declare
   -- one place, as read under the old order (w) and the new (n)
   w jsonb; n jsonb; w_done text[]; n_done text[]; w_at text; n_at text; w_place int; n_place int; v_last int := 0;
 begin
-  if (select array_agg(q.id order by q.ord) from public.quest_chain() q) is distinct from c_ids then
-    raise exception 'PROOF 281: 0587 is not in this world (the chain is not Week''s end last)';
+  select array_agg(q.id order by q.ord) into v_now from public.quest_chain() q;
+  if v_now[9] is distinct from 'week_end' or (select array_agg(u order by u) from unnest(v_now) u) is distinct from (select array_agg(u order by u) from unnest(c_ids) u) then
+    raise exception 'PROOF 281: 0587 is not in this world (the chain is not the nine steps with Week''s end last)';
   end if;
   select p.id into v_lis from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR';
   select p.id into v_else from public.ports p where p.kind = 'HARBOUR' and p.id <> v_lis order by p.code limit 1;
@@ -48,24 +52,24 @@ begin
     raise exception 'PROOF 281 FAIL: the chain is not the same nine ids at places 1 to 9';
   end if;
   v_def := replace(pg_get_functiondef('public.quest_chain()'::regprocedure), E'\r', '');
-  if (length(v_def) - length(replace(v_def, c_new, ''))) / length(c_new) <> 1 then
-    raise exception 'PROOF 281 FAIL: the two rows 0587 wrote are not in the chain''s body once';
+  if v_def !~ c_rows or array_position(v_now, 'fleet2') >= array_position(v_now, 'week_end') then
+    raise exception 'PROOF 281 FAIL: the chain''s rows are not where this proof writes them, or Second fleet does not stand before Week''s end';
   end if;
   -- the facts are 0581's: the read's body names no 0587 and still reads the week from public.week_start of her first route plan
   if (select p.prosrc from pg_proc p where p.oid = 'world.quests()'::regprocedure) ~ '0587'
      or (select p.prosrc from pg_proc p where p.oid = 'world.quests()'::regprocedure) !~ 'public\.week_start\(now\(\)\) > public\.week_start\(v_plan\)' then
     raise exception 'PROOF 281 FAIL: world.quests was re-cut, or the week''s fact is not the one 0574 wrote';
   end if;
-  raise notice 'PASS: Q8_ORDER - nine ids, places 1 to 9: %; world.quests is the body it was', array_to_string(c_ids, ' > ');
+  raise notice 'PASS: Q8_ORDER - nine ids, places 1 to 9: %; world.quests is the body it was', array_to_string(v_now, ' > ');
 
-  -- ── THE WALK, TWICE: pass 1 with the rows as they were before 0587, pass 2 as served ──
+  -- ── THE WALK, TWICE: pass 1 with the rows as they were before 0587, pass 2 as 0587 wrote them ──
   for v_pass in 1..2 loop
     begin
-      if v_pass = 1 then
-        execute replace(v_def, c_new, c_old);
-        if (select array_agg(q.id order by q.ord) from public.quest_chain() q) <> c_was then
-          raise exception 'PROOF 281 FAIL: the old order was not put back for pass 1';
-        end if;
+      execute regexp_replace(v_def, c_rows, '(values' || E'\n' || (
+        select string_agg(format('    (%s, %L, %L)', u.n, u.id, case u.id when 'prices' then 'look' when 'fleet2' then 'goal' else 'act' end), E',\n' order by u.n)
+          from unnest(case v_pass when 1 then c_was else c_ids end) with ordinality u(id, n)) || E'\n  ) as c(ord, id, kind)');
+      if (select array_agg(q.id order by q.ord) from public.quest_chain() q) <> (case v_pass when 1 then c_was else c_ids end) then
+        raise exception 'PROOF 281 FAIL: the order of pass % was not put back', v_pass;
       end if;
       v_a := public.new_house(c_a, 'Casa Prova 281', 'PRT');
       select f.id into v_fa from public.fleets f where f.player_id = v_a order by f.created_at limit 1;
@@ -127,7 +131,7 @@ begin
       v_lived := v_lived + 1;
     end;
   end loop;
-  if v_lived <> 2 or (select array_agg(q.id order by q.ord) from public.quest_chain() q) <> c_ids
+  if v_lived <> 2 or (select array_agg(q.id order by q.ord) from public.quest_chain() q) <> v_now
      or exists (select 1 from public.players p where p.company_name = 'Casa Prova 281') then
     raise exception 'PROOF 281 FAIL: the walk did not run twice to its end, or left the old order or its company behind';
   end if;

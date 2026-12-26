@@ -115,6 +115,8 @@ export const fleetsDict = defineDict({
     holdShare: '{what}, {pct}',
     // the renewal's fleet card (2026-12-03): one word per idea
     send: 'Send',
+    // at sea (2026-12-27, less waiting): the same Send, opened while she sails, so her next stop is planned before she lands
+    next: 'Next stop',
     hold: 'Hold',
     holdEmpty: 'Hold empty',
     income: 'Income',

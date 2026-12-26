@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Card, ListPanel, PageSplit, RankBars, Row, Skeleton, StackedBar, StatCell, type RankRow } from '../../components/ui'
-import { BoardRow, Pinned, Podium } from './Podium'
+import { BoardRow, Pinned, Podium } from '../../live/Podium'
 import { formatInt } from '../../lib/format'
 import { worldNationStandings } from '../../lib/rpc'
 import { HullCountry } from '../../live/HullCountry'
@@ -47,7 +47,7 @@ export function CountriesBoard() {
     tone: c.nation === mine?.nation ? 'accent' : 'neutral',
   }))
 
-  // A COUNTRY'S LINE (slice 8, Podium.tsx): its flag and name, the cities it holds, a bar against the first; home and won under it (the
+  // A COUNTRY'S LINE (slice 8, live/Podium.tsx): its flag and name, the cities it holds, a bar against the first; home and won under it (the
   // words a spec reads, tests/rank.countries.spec.ts), this week's and its givers after them. Every country is a `rank-country`, yours too.
   const widest = Math.abs(board.countries[0]?.held ?? 0)
   const row = (c: (typeof board.countries)[number], pinned = false) => (

@@ -24,6 +24,7 @@ import { ArrivalFound, ArrivalNewGood, ArrivalSetDone } from '../live/ArrivalLog
 import { MasteryUpChip } from '../live/MasteryUp'
 import { TRADE_TAB, tabWord } from './navTabs'
 import { setArrivalShown } from './arrivalShown'
+import { cardWaits, oneAFleet } from './arrivalWaits'
 import { useMapReady } from './mapReady'
 import { knownPortsOf, newHarbours } from './arrivalPorts'
 import { shown } from './launchList'
@@ -68,6 +69,10 @@ import { shown } from './launchList'
 // (src/live/ArrivalPirates.tsx: "Pirates: paid 1,200"). It never brings a card up by itself; one an early sighting already tells is not said twice.
 // 0479 (roadmap slice 11, goods mastery): a SOLD event's mastery names the sale line in gold when the good stands at the top of its
 // ladder (the server's `next` is null), and a level it raised is a chip under the line (src/live/MasteryUp.tsx). Dark: never there.
+
+// 2026-12-27: THE CARD WAITS FOR HER while a sale on it is one she may not have seen (arrivalWaits.ts): the fleet that sold lies idle at
+// that harbour and she has pressed nothing since. Any press outside it, a key or a change of tab starts the 20 s clock, as does the
+// fleet sailing on; a card holds one arrival a fleet. The clock itself was the first card's own choice (#572), not an owner's word.
 
 const SHOWN_MS = 20_000
 
@@ -142,7 +147,7 @@ function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: Play
 function merge(a: Card | null, b: Card): Card {
   if (!a) return b
   return {
-    arrivals: [...a.arrivals, ...b.arrivals],
+    arrivals: oneAFleet(a.arrivals, b.arrivals),
     levels: b.levels.reduce(
       (lines, y) =>
         lines.some((x) => x.track === y.track)
@@ -177,6 +182,10 @@ export function ArrivalCard() {
   const open = useRef(false)   // 0356: a card is on the glass (read by the store's listener, which outlives a render)
   const [logOpen, setLogOpen] = useState(false)   // 0353: a raid's log is open on the card, and the card waits
   const [repeatHeld, setRepeatHeld] = useState(false)   // slice B: Make route is on the wire or refused, and the card waits
+  // she has pressed outside the card, pressed a key or changed tab since its last arrival came: she is here, and the clock runs
+  const [acted, setActed] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const fleets = useWorld((s) => s.fleets)
 
   useEffect(() => {
     let before: PlayerHouse | null = null
@@ -213,6 +222,7 @@ export function ArrivalCard() {
         held = []
         heldSightings = []
         heldRaids = []
+        if (found.arrivals.length > 0) setActed(false)
         setCard((c) => merge(c, found))
         return
       }
@@ -238,11 +248,33 @@ export function ArrivalCard() {
   const mapReady = useMapReady((s) => s.ready)
   const waitsForMap = onTab(pathname, '/map') && !mapReady
 
+  // SHE MOVED ON: a change of tab (the page under the card is another one)
+  const [path, setPath] = useState(pathname)
+  if (path !== pathname) {
+    setPath(pathname)
+    if (card !== null) setActed(true)
+  }
+  // THE CARD WAITS FOR HER (arrivalWaits.ts): no clock while a sale on it is of a fleet lying idle there and she has not acted
+  const waits = card !== null && !acted && cardWaits(fleets, card.arrivals)
   useEffect(() => {
-    if (card === null || logOpen || repeatHeld || waitsForMap) return
+    if (!waits) return
+    const press = (e: Event) => {
+      if (e.type === 'pointerdown' && e.target instanceof Node && box.current?.contains(e.target)) return
+      setActed(true)
+    }
+    document.addEventListener('pointerdown', press, true)
+    document.addEventListener('keydown', press, true)
+    return () => {
+      document.removeEventListener('pointerdown', press, true)
+      document.removeEventListener('keydown', press, true)
+    }
+  }, [waits])
+
+  useEffect(() => {
+    if (card === null || logOpen || repeatHeld || waitsForMap || waits) return
     const id = window.setTimeout(() => setCard(null), SHOWN_MS)
     return () => window.clearTimeout(id)
-  }, [card, logOpen, repeatHeld, waitsForMap])
+  }, [card, logOpen, repeatHeld, waitsForMap, waits])
 
   useEffect(() => {
     open.current = card !== null
@@ -275,6 +307,8 @@ export function ArrivalCard() {
         aria-live="polite"
         data-testid="arrival-card"
         data-net={sales.length ? net : undefined}
+        data-waits={waits}
+        ref={box}
         className={FLOAT_CARD_CLASS}
       >
         <p className="text-t-label font-semibold">
