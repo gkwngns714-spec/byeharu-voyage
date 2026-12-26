@@ -6,6 +6,8 @@ import type { FleetView, WorkerRow } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import { berthOf, canSend, hullTone } from './fleetBerth'
 import { openSend } from '../../live/openSend'
+import { StormAhead } from '../../live/StormAhead'
+import { shown } from '../../app/launchList'
 
 // ONE FLEET, ONE ROW (UX plan 2026-12-15, slice B8; the row itself is components/fleet/FleetRow.tsx).
 //
@@ -69,6 +71,7 @@ export function FleetCard({
       passage={berth === 'sea' ? { fraction: line.fraction } : null}
       onSend={send ? () => openSend({ fleetId: fleet.id }) : null}
       onNext={berth === 'sea' && fleet.ships.length > 0 ? () => openSend({ fleetId: fleet.id }) : null}
+      under={berth === 'sea' && shown('seaOrders') ? <StormAhead fleetId={fleet.id} /> : undefined}
       hold={hold}
       hull={hullMeter}
       supplies={supplies}

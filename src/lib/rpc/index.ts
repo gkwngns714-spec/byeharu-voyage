@@ -952,8 +952,8 @@ export function cmdSeaChoose(choiceId: string, option: string): Promise<RpcResul
 
 /** 0554: her fleet's standing answers at sea, at the stake this trip would set (`cargo`: what the plan buys, at cost; `danger`: the
  *  course's worst water when the sheet knows it). Dark, or not her fleet: `{on: false}`. */
-export function worldSeaOrders(fleetId: string, cargo: number, danger: number | null): Promise<RpcResult<SeaOrdersView>> {
-  return call<SeaOrdersView>('worldSeaOrders', [fleetId, Math.max(0, Math.round(cargo)), danger])
+export function worldSeaOrders(fleetId: string, cargo: number, to: string | null): Promise<RpcResult<SeaOrdersView>> {
+  return call<SeaOrdersView>('worldSeaOrders', [fleetId, Math.max(0, Math.round(cargo)), to])
 }
 
 /** 0554: keep her fleet's standing answer to one kind of sea choice. Dark E_NOT_IN_USE; a wrong answer E_BAD_ORDER. */

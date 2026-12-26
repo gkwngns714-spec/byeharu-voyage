@@ -3800,7 +3800,7 @@ export interface SeaOutcome {
   kind: SeaChoiceKind
 }
 
-/** 0486: one choice at sea. `id` is her voyage's; `deadline` her arrival (the safe default applies then); `best` the highest expected coin. */
+/** 0486: one choice at sea. `id` is her voyage's; `deadline` her arrival (her answer, or the safe default, applies then). 0597: no `best`. */
 export interface SeaChoice {
   id: string
   kind: SeaChoiceKind
@@ -3814,7 +3814,6 @@ export interface SeaChoice {
   danger: number
   guns: number
   options: SeaOption[]
-  best: string
   chosen: string | null
   state: 'open' | 'settled' | 'lapsed'
   by: 'you' | 'default' | 'order' | null
@@ -3828,8 +3827,9 @@ export type SeaChoicesView =
   | { on: true; company: false }
   | { on: true; company: true; open: SeaChoice[]; recent: SeaChoice[] }
 
-/** 0554 `world.sea_orders(fleet, cargo, danger)`: her fleet's standing answer to each kind of sea choice, with the kind's options at the
- *  stake this trip would set. Dark, or not her fleet: `{on: false}`. */
+/** 0554, 0597 `world.sea_orders(fleet, cargo, to)`: her fleet's standing answer to each kind of sea choice that can be met (0597: a
+ *  storm alone), with the kind's options at the stake this cargo sets and, for a storm, the level of her harbours' waters (`to`: the
+ *  code of the harbour she sails for). Dark, not her fleet, or a company still in her first sales: `{on: false}`. */
 export type SeaOrdersView =
   | { on: false }
   | {
@@ -3839,6 +3839,8 @@ export type SeaOrdersView =
       /** The share of long trips that meet an event, and the shortest trip that can (real seconds). */
       chance: number
       min_s: number
+      /** 0597: the storm's danger: the higher authored level (1-5) of the sea she leaves and the sea she makes. */
+      level?: number
       kinds: { kind: SeaChoiceKind; order: string; options: SeaOption[] }[]
     }
 

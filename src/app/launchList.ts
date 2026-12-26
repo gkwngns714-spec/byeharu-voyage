@@ -43,7 +43,7 @@ export const LAUNCH = {
   answers: false, // every place the game names the best sale / profit / run (PLAN section 6; true puts all eight back)
   insurance: false, // Insure (Trade bill, Send, Map send, insured-voyages list) and its reads
   bargain: false, // Trade's Bargain press
-  seaOrders: false, // sea orders (the chips and tray that say what a fleet does at sea)
+  seaOrders: true, // STORM AHEAD (0597, worthy-2026-12-27 slice 1): the storm line on Send (live/StormOrder.tsx) and the storm strip on a fleet's row at sea (live/StormAhead.tsx), with their one read; false hides both and asks nothing
   townHall: false, // HQ's City hall plate and sheet (the nation race and its reads)
   room: false, // Fleets' room card ("Buy Fleets", "Ships each", level lines)
   shipStats: false, // Attack / Accuracy / Reach, the Stats tray, "Lv N" on a ship

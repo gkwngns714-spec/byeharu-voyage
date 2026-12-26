@@ -26,7 +26,7 @@ const HIDDEN: readonly { part: LaunchPart; ids: readonly string[]; reads: readon
   { part: 'answers', ids: ['price-row-best', 'price-row-profit', 'trade-no-gain', 'fleet-send-runs'], reads: [] },
   { part: 'insurance', ids: ['plan-insure', 'desk-insurance', 'map-send-insurance'], reads: ['worldInsurance'] },
   { part: 'bargain', ids: ['bargain', 'bargain-press'], reads: [] },
-  { part: 'seaOrders', ids: ['sea-orders', 'sea-order'], reads: ['worldSeaChoices'] },
+  { part: 'seaOrders', ids: ['storm-order', 'storm-ahead'], reads: ['worldSeaChoices', 'worldSeaOrders'] },
   { part: 'townHall', ids: ['city-building-hall'], reads: ['worldTownHall'] },
   { part: 'room', ids: ['fleet-room-have', 'fleet-room-buy'], reads: [] },
   { part: 'shipStats', ids: ['ship-stats', 'fleet-total-attack'], reads: [] },
