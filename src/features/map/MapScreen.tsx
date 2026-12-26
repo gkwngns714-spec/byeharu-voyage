@@ -827,6 +827,8 @@ function Chart({
       setMark({ at, seq: request.seq })
       // a go-to that asks for the harbour's tray (the goal card's press to the yard's city) selects it, so its Sail press is up
       if (request.target.kind === 'port' && request.target.open) setSelection({ kind: 'port', code: request.target.code })
+      // a go-to to a closed square (the quest line's next-square goal) brings its tray up, as her own press on the square would
+      if (request.target.kind === 'square') setSelection({ kind: 'square', id: request.target.id })
     }
   })
   const measured = surface.view !== null

@@ -1,5 +1,10 @@
+import { mkdirSync } from 'node:fs'
+import path from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
+import { readMapSquares } from '../src/chart/squares'
+import { goToPoint } from '../src/chart/goTo'
 import { QUEST_FACES, currentQuest } from '../src/domain/quests'
+import { SQUARE_GOAL_ASKS, squareGoalOf, squareGoalOrder, squareGoalVerdict } from '../src/domain/squares'
 import type { QuestStep } from '../src/lib/rpc'
 import { ready, reachable } from './appReady.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
@@ -12,6 +17,12 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //   Q4  HIDE in Menu takes the line away (the server's flag; proof 274); SHOW brings it back.
 // And every step's ring finds ONE shown button or row on its tab, never a whole list.
 //   Q5  WEEK'S END IS THE LAST STEP AND A COUNTDOWN (0587, launch decision 3): "Results in 6d 13h", the top bar's own week clock.
+//   Q6  THE NEXT SQUARE IS THE STANDING GOAL (owner 2026-12-27, "make this game a game"; src/domain/squares). Once her quests are
+//       done, or only the week's countdown is left, the line says "Open the next square · 31,000 / 50,000", and Show me takes the
+//       Map to that square with its tray up. With the coins in her purse it says so and rings the tray's Open; when she opens the
+//       square the line moves to the next one at the next price. A square no ship she OWNS can sail to (0592) is not offered to
+//       pay for: the next square her ships can use is the goal instead (and with none, the line says she needs a stronger ship). Menu's Hide quests hides it too. At 390 and 1280.
+//       QUEST_SQUARE_SHOTS=<dir> also writes the pictures there.
 
 const WORLD = `
   update public.world_config set value = 'true'::jsonb where key in ('first_cargo_enabled', 'starter_fleet_enabled', 'week_prices_enabled');
@@ -267,5 +278,234 @@ for (const size of [
     await expect(page).toHaveURL(/\/city$/)
     await expect(ringed(page)).toHaveCount(1, { timeout: 60_000 })
     expect(['hq-route-last', 'hq-route-row']).toContain(await ringed(page).getAttribute('data-testid'))
+  })
+}
+
+// ── Q6: THE NEXT SQUARE IS THE STANDING GOAL ──
+test('the next square: harbours before empty steps, her own ships asked, never a square she cannot use', () => {
+  const chart = readMapSquares({
+    size: 15, company: true, price: 50000,
+    squares: [
+      { id: 'N30W015', name: 'European Atlantic', lat: 30, lon: -15, open: true },
+      { id: 'N15W015', name: 'Macaronesia', lat: 15, lon: -15, open: false, for_sale: true, harbours: 0, use: 'step' },
+      { id: 'N45W030', name: 'Biscay', lat: 45, lon: -30, open: false, for_sale: true, harbours: 1, use: 'ports' },
+      { id: 'N15W030', name: 'Macaronesia', lat: 15, lon: -30, open: false, for_sale: true, harbours: 3, use: 'ports' },
+      { id: 'N00W030', name: 'Guinea', lat: 0, lon: -30, open: false },
+    ],
+  })!
+  // the order asked: most harbours first, an empty step last; a square not for sale is never asked
+  const order = squareGoalOrder(chart)
+  expect(order.map((s) => s.id)).toEqual(['N15W030', 'N45W030', 'N15W015'])
+  expect(squareGoalOrder(null)).toEqual([])
+  expect(order.length).toBeLessThanOrEqual(SQUARE_GOAL_ASKS)
+  const offer = (over: object = {}) => ({ on: true as const, square: 'x', name: 'x', open: false, price: 50000, harbours: 3, reach: 3, use: 'ports' as const, refusal: null, hull: null, ...over })
+  const short = { code: 'E_INSUFFICIENT_FUNDS', sentence: 'Not enough coins.' }
+  // the server's answers, read: hers now or once she has the coins; her hull in the way; anything else is not a goal
+  expect(squareGoalVerdict(offer())).toBe('yes')
+  expect(squareGoalVerdict(offer({ refusal: short }))).toBe('yes')
+  expect(squareGoalVerdict(offer({ hull: { wave: 12, needs_wave: 13 } }))).toBe('hull')
+  expect(squareGoalVerdict(offer({ refusal: { code: 'E_SQUARE_NO_PORT', sentence: 'No.' } }))).toBe('no')
+  expect(squareGoalVerdict(offer({ open: true }))).toBe('no')
+  expect(squareGoalVerdict(offer({ price: null }))).toBe('no')
+  expect(squareGoalVerdict({ on: false })).toBe('no')
+  expect(squareGoalVerdict(null)).toBe('no')
+  const [canaries, biscay, step] = order
+  // her ships can use the square of most harbours: that one, at its price, and the Map is taken to its centre
+  const first = squareGoalOf(15, [{ square: canaries, offer: offer({ refusal: short }) }])!
+  expect([first.square.id, first.price, first.hull, first.at]).toEqual(['N15W030', 50000, null, { lat: 22.5, lon: -22.5 }])
+  expect(goToPoint({ kind: 'square', id: first.square.id, at: first.at }, { portAt: () => null, drawnAt: () => null, rowOf: () => null })).toEqual({ lat: 22.5, lon: -22.5 })
+  // her ships cannot sail to the Canaries yet: the next square of harbours they can use, over the one she could not
+  const hull = { wave: 12, needs_wave: 13 }
+  expect(squareGoalOf(15, [{ square: canaries, offer: offer({ hull }) }, { square: biscay, offer: offer() }])!.square.id).toBe('N45W030')
+  // only an empty step is hers to use: that, over a square of harbours she could not sail to
+  const viaStep = squareGoalOf(15, [{ square: canaries, offer: offer({ hull }) }, { square: biscay, offer: null }, { square: step, offer: offer({ use: 'step', harbours: 0 }) }])!
+  expect([viaStep.square.id, viaStep.hull]).toEqual(['N15W015', null])
+  // none is hers to use: the first asked, with what is in the way (the line then says a stronger ship, never a price)
+  const blocked = squareGoalOf(15, [{ square: canaries, offer: offer({ hull }) }, { square: step, offer: offer({ hull }) }])!
+  expect([blocked.square.id, blocked.hull]).toEqual(['N15W030', hull])
+  // nothing sold to her: no goal
+  expect(squareGoalOf(15, [{ square: canaries, offer: offer({ refusal: { code: 'E_SQUARE_FAR', sentence: 'Far.' } }) }])).toBeNull()
+  expect(squareGoalOf(15, [])).toBeNull()
+})
+
+// The squares lit over Q5's world (a route planned, so Week's end can stand). `extra`: coins credited as she is founded (a new company
+// has 40,000 at most; the first square is 50,000). `wave`: what the Canaries' sea asks (13 is one more than a new company's Barca).
+const squareWorld = (name: string, extra: number, wave: number | null) => patchedWorldImage(name, async (pg) => {
+  await pg.exec(`${WORLD_PLANNED}
+    update public.world_config set value = 'true'::jsonb where key = 'map_squares_on';
+    ${wave === null ? '' : `update public.sea_zones set wave_min = ${wave} where code = 'NOR-MAC';`}
+    ${extra === 0 ? '' : `
+    create function public.spec_square_goal_purse() returns trigger
+    language plpgsql security definer set search_path = public, pg_temp as $$
+    begin
+      if pg_trigger_depth() > 1 then return null; end if;
+      if exists (select 1 from public.players p where p.id = new.player_id and p.is_npc) then return null; end if;
+      if exists (select 1 from public.ledger l where l.player_id = new.player_id and l.kind = 'SPEC') then return null; end if;
+      perform public.credit(new.player_id, 'SPEC', ${extra});
+      return null;
+    end $$;
+    create trigger spec_square_goal_purse after insert on public.ships
+      for each row when (new.is_flagship) execute function public.spec_square_goal_purse();`}`)
+})
+
+const SQUARE_SHOTS = process.env.QUEST_SQUARE_SHOTS ?? null
+async function squareShot(page: Page, name: string) {
+  if (!SQUARE_SHOTS) return
+  mkdirSync(SQUARE_SHOTS, { recursive: true })
+  await page.screenshot({ path: path.join(SQUARE_SHOTS, `${name}.png`) })
+}
+
+/** The line's words are whole and inside the top bar, beside Show me; the page does not scroll sideways. */
+const lineFaults = (page: Page) => page.evaluate(() => {
+  const out: string[] = []
+  const bar = document.querySelector('[data-testid="top-bar"]')!.getBoundingClientRect()
+  const words = document.querySelector<HTMLElement>('[data-testid="quest-words"]')!
+  const show = document.querySelector('[data-testid="quest-show"]')!.getBoundingClientRect()
+  const r = document.createRange()
+  r.selectNodeContents(words)
+  for (const b of r.getClientRects()) {
+    if (b.left < bar.left - 0.5 || b.right > bar.right + 0.5 || b.top < bar.top - 0.5 || b.bottom > bar.bottom + 0.5) out.push(`outside the bar: ${JSON.stringify(b)}`)
+    if (b.right > show.left + 0.5) out.push('the words run under Show me')
+  }
+  if (words.scrollWidth > words.clientWidth + 1 || getComputedStyle(words).textOverflow === 'ellipsis') out.push('the words are cut')
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) out.push('the page scrolls sideways')
+  const top = document.querySelector('#page')!.getBoundingClientRect().top
+  if (Math.abs(top - bar.bottom) > 1) out.push(`the page starts at ${top}, the bar ends at ${bar.bottom}`)
+  return out
+})
+
+/** The steps passed on the device (as Q5 does): the line stands where a company further on would. */
+const passOnDevice = (page: Page, passed: readonly string[]) => page.addInitScript((list) => {
+  const get = Storage.prototype.getItem
+  Storage.prototype.getItem = function (key: string) {
+    return key.startsWith('bv.quests.passed.') ? list : get.call(this, key)
+  }
+}, JSON.stringify(passed))
+
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+] as const) {
+  test.describe(`the next square is the goal at ${size.width}`, () => {
+    test.use({ locale: 'en-US', viewport: size, deviceScaleFactor: 2 })
+
+    test('only the countdown is left: the line says her coins against the price, Show me opens the square, Hide hides it', async ({ page, request, baseURL }) => {
+      test.setTimeout(600_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      await serveWorldImage(page, await squareWorld('quest-square-saving', 0, null))
+      await passOnDevice(page, CHAIN.filter((id) => id !== 'week_end'))
+      await page.goto('command')
+      await ready(page)
+      const line = page.getByTestId('top-bar').getByTestId('quest-bar')
+      // Week's end is the one step left, and it only counts down: the goal stands on the line, the week left stays in the bar
+      await expect(line).toHaveAttribute('data-quest', 'square', { timeout: 120_000 })
+      await expect(line).toHaveAttribute('data-square', 'N15W030')
+      await expect(line).toHaveAttribute('data-state', 'saving')
+      await expect(line.getByTestId('quest-title')).toHaveText('Open the next square')
+      await expect(line.getByTestId('quest-coins')).toHaveText(/^\d{1,2},\d{3} \/ 50,000$/)
+      await expect(line.getByTestId('quest-count')).toHaveCount(0)
+      await expect(page.getByTestId('bar-week')).toHaveText(/left$/, { timeout: 120_000 })
+      // her coins on the line are the purse's
+      const have = (await line.getByTestId('quest-coins').innerText()).split(' / ')[0]
+      await expect(page.getByTestId('purse')).toContainText(have)
+      expect(await lineFaults(page)).toEqual([])
+      await squareShot(page, `${size.width}-1-saving`)
+
+      // SHOW ME: the Map, that square's tray, its price; she cannot pay yet, so nothing is rung and there is no Open
+      await line.getByTestId('quest-show').click()
+      await expect(page).toHaveURL(/\/map$/)
+      const tray = page.getByTestId('map-square-tray')
+      await expect(tray).toHaveAttribute('data-square', 'N15W030', { timeout: 120_000 })
+      await expect(page.getByTestId('map-square-price')).toHaveText(/50,000/)
+      await expect(page.getByTestId('map-square-ports')).toHaveText('3')
+      await expect(page.getByTestId('map-square-hull')).toHaveCount(0)
+      await expect(page.getByTestId('map-square-open')).toHaveCount(0)
+      await expect(ringed(page)).toHaveCount(0)
+      // the square itself is on the glass
+      await expect(page.locator('[data-testid="map-square-closed"][data-square="N15W030"]')).toHaveCount(1)
+      await expect(line).toHaveAttribute('data-quest', 'square')
+      expect(await lineFaults(page)).toEqual([])
+      await page.waitForTimeout(1500)
+      await squareShot(page, `${size.width}-2-saving-map`)
+      await tray.getByTestId('tray-close').click()
+
+      // HIDE QUESTS hides the goal too
+      await page.getByTestId('nav-bar').getByText('Menu').click()
+      await expect(page.getByTestId('menu-quests')).toHaveText('Hide quests')
+      await page.getByTestId('menu-quests').click()
+      await expect(page.getByTestId('quest-bar')).toHaveCount(0)
+      await page.getByTestId('nav-bar').getByTestId('nav-cell-/command').click()
+      await expect(page).toHaveURL(/\/command$/)
+      await page.waitForTimeout(4000)
+      await expect(page.getByTestId('quest-bar')).toHaveCount(0)
+    })
+
+    test('her quests are done and the coins are hers: the line says so, rings Open, and moves to the next square once she pays', async ({ page, request, baseURL }) => {
+      test.setTimeout(600_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      await serveWorldImage(page, await squareWorld('quest-square-ready', 60_000, null))
+      await passOnDevice(page, CHAIN)
+      await page.goto('city')
+      await ready(page)
+      const line = page.getByTestId('top-bar').getByTestId('quest-bar')
+      await expect(line).toHaveAttribute('data-quest', 'square', { timeout: 120_000 })
+      await expect(line).toHaveAttribute('data-state', 'ready')
+      await expect(line.getByTestId('quest-title')).toHaveText('You can open the next square')
+      await expect(line.getByTestId('quest-coins')).toHaveText('50,000')
+      expect(await lineFaults(page)).toEqual([])
+      await squareShot(page, `${size.width}-3-ready`)
+
+      await line.getByTestId('quest-show').click()
+      await expect(page).toHaveURL(/\/map$/)
+      await expect(page.getByTestId('map-square-tray')).toHaveAttribute('data-square', 'N15W030', { timeout: 120_000 })
+      const open = page.getByTestId('map-square-open')
+      await expect(open).toHaveAttribute('data-quest-ring', '', { timeout: 60_000 })
+      await expect(ringed(page)).toHaveCount(1)
+      // Show me pressed nothing: no coin is asked for yet
+      await expect(page.getByTestId('map-square-confirm')).toHaveCount(0)
+      await page.waitForTimeout(1500)
+      await squareShot(page, `${size.width}-4-ready-map`)
+
+      // she opens it: the goal is the next square, at the next price, and her coins are short of it again
+      await open.click()
+      await expect(ringed(page)).toHaveCount(0)
+      await page.getByTestId('map-square-pay').click()
+      await expect(page.getByTestId('map-square-done')).toBeVisible({ timeout: 60_000 })
+      await expect(line).toHaveAttribute('data-state', 'saving', { timeout: 60_000 })
+      await expect(line).not.toHaveAttribute('data-square', 'N15W030')
+      await expect(line.getByTestId('quest-title')).toHaveText('Open the next square')
+      await expect(line.getByTestId('quest-coins')).toHaveText(/^\d{1,3},\d{3} \/ 100,000$/)
+      expect(await lineFaults(page)).toEqual([])
+      await squareShot(page, `${size.width}-5-next`)
+    })
+
+    test('no ship she owns can sail to the Canaries yet: the goal is a square her ships can use, never that one', async ({ page, request, baseURL }) => {
+      test.setTimeout(600_000)
+      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+      await serveWorldImage(page, await squareWorld('quest-square-hull', 60_000, 13))
+      await passOnDevice(page, CHAIN)
+      await page.goto('city')
+      await ready(page)
+      const line = page.getByTestId('top-bar').getByTestId('quest-bar')
+      await expect(line).toHaveAttribute('data-quest', 'square', { timeout: 120_000 })
+      // the Canaries' square has the most harbours and is asked first; its offer says her hull is short (wave 12 / 13), so the next
+      // square of harbours is asked and is the goal: one her own ship can sail to
+      await expect(line).toHaveAttribute('data-state', 'ready')
+      const square = (await line.getAttribute('data-square'))!
+      expect(square).not.toBe('N15W030')
+      await expect(line.getByTestId('quest-title')).toHaveText('You can open the next square')
+      expect(await lineFaults(page)).toEqual([])
+      await squareShot(page, `${size.width}-6-hull`)
+      // Show me: that square's tray, with harbours, nothing said of her hull, and Open rung
+      await line.getByTestId('quest-show').click()
+      await expect(page).toHaveURL(/\/map$/)
+      await expect(page.getByTestId('map-square-tray')).toHaveAttribute('data-square', square, { timeout: 120_000 })
+      await expect(page.getByTestId('map-square-ports')).not.toHaveText('0')
+      await expect(page.getByTestId('map-square-reach')).toHaveText('Ships can sail there')
+      await expect(page.getByTestId('map-square-hull')).toHaveCount(0)
+      await expect(page.getByTestId('map-square-open')).toHaveAttribute('data-quest-ring', '', { timeout: 60_000 })
+      await page.waitForTimeout(1500)
+      await squareShot(page, `${size.width}-7-hull-map`)
+    })
   })
 }

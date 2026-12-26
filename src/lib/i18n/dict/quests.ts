@@ -26,6 +26,12 @@ export const questsDict = defineDict({
     // the last step while the week runs (0587): the time left to the week's turn, the one week clock
     resultsIn: 'Results in {t}',
     fleet2: 'Second fleet',
+    // THE STANDING GOAL (owner 2026-12-27; domain/squares): the next square of the map. "Open the next square · 31,000 / 50,000";
+    // with the coins in her purse "You can open the next square · 50,000"; when no ship she owns could sail there yet (0592), that.
+    square: 'Open the next square',
+    squareCoins: '{have} / {price}',
+    squareReady: 'You can open the next square',
+    squareHull: 'Next square needs a stronger ship',
   },
   ko: {},
 })

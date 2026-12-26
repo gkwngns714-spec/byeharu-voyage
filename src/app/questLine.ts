@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { currentQuest } from '../domain/quests'
 import type { QuestStep } from '../lib/rpc'
+import type { SquareGoal } from '../domain/squares'
 import { stopRing } from '../live/questRing'
 import { useQuests, useQuestsWatch } from '../live/useQuests'
+import { useSquareGoal } from '../live/useSquareGoal'
 import { useWorld } from '../live/worldStore'
 
 // WHAT THE QUEST LINE SAYS NOW (0571; owner's UX plan 2026-12-15 §4), read once by the shell's frame (ShellFrame): the frame needs to
@@ -10,6 +12,11 @@ import { useWorld } from '../live/worldStore'
 //
 //   quest   the step she stands at: its place in the chain and the step
 //   done    a step that was on the line has just come back done: said for TICK_MS, then the next
+//   square  THE STANDING GOAL (owner 2026-12-27; domain/squares): the next square of the map, her coins against its price. It
+//           stands once her quests are done, and ALSO while only the week's countdown is left: the top bar's own line and HQ
+//           already print the week left, so the line is not spent on a third copy of it (decided by default). When the week
+//           turns, "Done · Week's end" is still said here, as for any step. "Hide quests" hides it with the chain. Where no
+//           square is for sale to her (the squares dark, a merchant) the countdown stands as before.
 //   room    nothing to say, the row kept empty (under the bar only; inside the bar it takes no room)
 //   null    no row
 //
@@ -23,19 +30,22 @@ const TICK_MS = 4_000
 export type QuestLine =
   | { kind: 'quest'; n: number; of: number; step: QuestStep }
   | { kind: 'done'; id: string }
+  | { kind: 'square'; goal: SquareGoal }
   | { kind: 'room' }
 
 export function useQuestLine(): QuestLine | null {
   useQuestsWatch()
-  const { ready, hidden, steps, passed, company } = useQuests()
+  const { ready, served, hidden, steps, passed, company } = useQuests()
   // the world still opening: her company is not known yet, and the room is already held for it; then her company, as the world says
   // it (the read's own `company` joins an effect later, and the room must not blink out for that one frame)
   const opening = useWorld((s) => s.phase === 'idle' || s.phase === 'opening')
   const known = useWorld((s) => (s.phase === 'ready' ? (s.player?.id ?? null) : null))
   const quest = ready && !hidden ? currentQuest(steps, passed) : null
   const id = quest?.step.id ?? null
+  // the goal is asked for only once the chain has nothing left for her to DO (domain/squares; live/useSquareGoal.ts)
+  const { goal, pending } = useSquareGoal(ready && served && !hidden && (quest === null || id === 'week_end'))
   const [held, setHeld] = useState(false)
-  if (quest !== null && !held) setHeld(true)
+  if ((quest !== null || goal !== null) && !held) setHeld(true)
   const [tick, setTick] = useState<string | null>(null)
   const shownId = useRef<string | null>(null)
 
@@ -54,6 +64,9 @@ export function useQuestLine(): QuestLine | null {
   }, [tick])
 
   if (tick !== null) return { kind: 'done', id: tick }
+  if (goal !== null) return { kind: 'square', goal }
   if (quest !== null) return { kind: 'quest', ...quest }
+  // the goal's first answer is on its way: its room is held, so the line does not leave and come back
+  if (pending) return { kind: 'room' }
   return opening || (known !== null && (company !== known || !ready || held)) ? { kind: 'room' } : null
 }

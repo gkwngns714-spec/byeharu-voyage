@@ -1,5 +1,8 @@
+import { goTo } from '../chart'
 import { Button } from '../components/ui'
 import { QUEST_FACES } from '../domain/quests'
+import type { SquareGoal } from '../domain/squares'
+import { formatInt } from '../lib/format'
 import { translateMaybe, useLocale, useT } from '../lib/i18n'
 import { useRingButton } from '../live/questRing'
 import { passQuest } from '../live/useQuests'
@@ -15,6 +18,8 @@ import { useShellState } from './shellState'
 //   Show me   goes to the step's tab and rings its button (live/questRing.ts). It presses nothing. Pressing the ringed button of a
 //             LOOK step passes it (she looked); an act step waits for the server to say she did it.
 // There is no Skip: the Menu's "Hide quests" does that job.
+// THE STANDING GOAL (owner 2026-12-27; domain/squares) stands on the same line once the chain has nothing left for her to do:
+// `Open the next square · 31,000 / 50,000`, and Show me takes the Map to that square with its tray up (the chart's one go-to).
 
 /** Under the bar's line: one row of 44 px, whatever it says. */
 const ROW = 'flex h-11 items-center gap-2 px-gutter text-t-label'
@@ -37,6 +42,7 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
   const title = (id: string) => translateMaybe(locale, 'quests', id) ?? translateMaybe('en', 'quests', id) ?? id
 
   if (line.kind === 'room') return inBar ? null : <div className={ROW} data-testid="quest-bar-room" aria-hidden />
+  if (line.kind === 'square') return <SquareGoalLine goal={line.goal} inBar={inBar} />
   const id = line.kind === 'done' ? line.id : line.step.id
   return (
     <div className={inBar ? IN_BAR : ROW} data-testid="quest-bar" data-place={inBar ? 'bar' : 'row'} data-quest={id} role="status">
@@ -74,6 +80,45 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
           </Button>
         </>
       )}
+    </div>
+  )
+}
+
+/** The next square of the map as the line's goal: her coins against its price; said plainly once she has them; and, when no ship
+ *  she owns could sail there yet, that instead of a price (she is not sent to pay for a square she cannot use). Show me opens the
+ *  square's tray on the Map, and rings its Open when the coins are hers. It presses nothing. */
+function SquareGoalLine({ goal, inBar }: { goal: SquareGoal; inBar: boolean }) {
+  const t = useT()
+  const ducats = useWorld((s) => s.ducats)
+  const show = useRingButton()
+  const state = goal.hull ? 'hull' : ducats !== null && ducats >= goal.price ? 'ready' : 'saving'
+  return (
+    <div className={inBar ? IN_BAR : ROW} data-testid="quest-bar" data-place={inBar ? 'bar' : 'row'} data-quest="square" data-square={goal.square.id} data-state={state} role="status">
+      <span className={`${WORDS} ${inBar ? '' : 'flex-1'}`} data-testid="quest-words">
+        <span className="font-bold" data-testid="quest-title">
+          {state === 'hull' ? t('quests.squareHull') : state === 'ready' ? t('quests.squareReady') : t('quests.square')}
+        </span>
+        {state !== 'hull' && (
+          <>
+            {' · '}
+            <span className="whitespace-nowrap tabular-nums text-ink-muted" data-testid="quest-coins">
+              {state === 'saving' && ducats !== null ? t('quests.squareCoins', { have: formatInt(Math.floor(ducats)), price: formatInt(goal.price) }) : formatInt(goal.price)}
+            </span>
+          </>
+        )}
+      </span>
+      <Button
+        variant="tonal"
+        size="sm"
+        className={`shrink-0 whitespace-nowrap ${inBar ? IN_BAR_BUTTON : ''}`}
+        data-testid="quest-show"
+        onClick={() => {
+          goTo({ kind: 'square', id: goal.square.id, at: goal.at })
+          if (state === 'ready') show('/map', 'map-square-open')
+        }}
+      >
+        {t('quests.showMe')}
+      </Button>
     </div>
   )
 }

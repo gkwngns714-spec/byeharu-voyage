@@ -28,6 +28,9 @@ export type GoToTarget =
    *  chart does not draw (a merchant resting in a harbour is served by that harbour alone). */
   | { readonly kind: 'fleet'; readonly id: string; readonly where?: Whereabouts }
   | { readonly kind: 'point'; readonly at: LatLon }
+  /** A closed square of the map (the quest line's next-square goal, 2026-12-27): the chart goes to its centre `at` and its tray
+   *  comes up (features/map/SquareTray.tsx), as if she had pressed the square. */
+  | { readonly kind: 'square'; readonly id: string; readonly at: LatLon }
 
 /** How long the marker rings a place, unless the next go-to moves it sooner. */
 export const GOTO_MARK_MS = 4000
@@ -102,7 +105,7 @@ export interface GoToWorld {
  * PURE, and the screen holds no second copy of it (tests/map.goto.spec.ts).
  */
 export function goToPoint(target: GoToTarget, world: GoToWorld): LatLon | null {
-  if (target.kind === 'point') return target.at
+  if (target.kind === 'point' || target.kind === 'square') return target.at
   if (target.kind === 'port') return world.portAt(target.code)
   const drawn = world.drawnAt(target.id)
   if (drawn) return drawn
