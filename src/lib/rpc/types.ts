@@ -3845,6 +3845,8 @@ export type SeaOrdersView =
       min_s: number
       /** 0597: the storm's danger: the higher authored level (1-5) of the sea she leaves and the sea she makes. */
       level?: number
+      /** 0597: a trip of this many real seconds or more meets a storm at `chance`; a shorter one in proportion to its length. */
+      full_s?: number
       kinds: { kind: SeaChoiceKind; order: string; options: SeaOption[] }[]
     }
 

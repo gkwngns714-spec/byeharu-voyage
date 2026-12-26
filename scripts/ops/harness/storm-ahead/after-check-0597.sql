@@ -2,7 +2,7 @@
 -- +1 minute after the deploy, then at +30 minutes and the next day.
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/storm-ahead/after-check-0597.sql
 -- Expected: head 20260818000597 or later; knobs {trip_min_s 0, appear_at 0, chance 0.15, stake_pct 0.2, stake_max 100000, stake_min 200,
--- keep_days 3, storm_only true, after_sales 6}; door true; cores_closed true; entries 1; probe_left 0; table true; beat_ms as before
+-- keep_days 3, storm_only true, after_sales 6, full_s 450} and sea_dues_share 0.5; door true; cores_closed true; entries 1; probe_left 0; table true; beat_ms as before
 -- the push (no beat step was added). storms: the events set since the push by state and who decided (order: her standing answer stood;
 -- you: she pressed at sea; default: none), all of kind storm; sea_money: the coin of the last 24 hours by option and end; dues: the
 -- coin waiting for companies' next sales (told: taken, not yet in a trip figure; owed: not yet paid). A handful of rows at most.
@@ -10,6 +10,7 @@ begin transaction read only;
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'knobs', (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key like 'sea\_choices\_%' and c.key <> 'sea_choices_enabled'),
   'sea_choices', (select c.value from public.world_config c where c.key = 'sea_choices_enabled'),
+  'sea_dues_share', (select c.value from public.world_config c where c.key = 'sea_dues_share'),
   'sea_orders', (select c.value from public.world_config c where c.key = 'sea_orders_enabled'),
   'door', has_function_privilege('authenticated', 'world.sea_orders(uuid,bigint,text,text)', 'execute') and not has_function_privilege('anon', 'world.sea_orders(uuid,bigint,text,text)', 'execute')
           and to_regprocedure('world.sea_orders(uuid,bigint,numeric)') is null,

@@ -65,7 +65,7 @@ begin
   update public.world_config set value = 'true'::jsonb where key = 'sea_choices_enabled';
   update public.world_config set value = to_jsonb(1) where key = 'sea_choices_chance';
   update public.world_config set value = to_jsonb(0) where key = 'sea_choices_trip_min_s';
-  update public.world_config set value = to_jsonb(0) where key = 'sea_choices_after_sales';   -- 0597: her first sales are not asked of this scene's new company
+  update public.world_config set value = to_jsonb(0) where key in ('sea_choices_after_sales', 'sea_choices_full_s');   -- 0597: her first sales are not asked of this scene's new company, and every trip is asked at the full chance
 
   -- ── SC_COST (1): a lit departure's plan ──
   v_t := clock_timestamp();

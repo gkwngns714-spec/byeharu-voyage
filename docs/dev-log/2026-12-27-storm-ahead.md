@@ -93,6 +93,8 @@ the level now beats both fixed answers.
 | `sea_choices_stake_min` | 200 | 200 (a cargo under it now meets no storm; it used to be played for 200) |
 | `sea_choices_storm_only` | new | true |
 | `sea_choices_after_sales` | new | 6 |
+| `sea_choices_full_s` | new | 450 |
+| `sea_dues_share` | new | 0.5 |
 | the table: Shelter | −0.25 of the stake | −0.20 |
 | the table: Push on holds at | 0.90 − 0.08 x piracy figure | 0.89 − 0.07 x level |
 
@@ -155,6 +157,28 @@ Found beside them, looking for one more way round:
 - **Storage in between** to dodge what is owed: closed (point 6). Selling at sea is not possible (a sale wants a quay), and a
   storm's stake is set as she leaves, so unloading after it changes nothing.
 - Left open, stated: a company that never makes a profit again never pays what she owes (nothing is forgiven, nothing is forced).
+
+## The last round
+
+- **A leg turned back in its first mile** (`cmd.divert`: ABORTED, back at the quay) keeps its storm: the row goes on with her next
+  leg from that harbour. A storm she carries is played for the greater of its stake and the cargo she now carries, and the greater
+  danger, so a storm met with a small cargo does not cover a great one loaded after it. A calm leg turned back keeps nothing: the
+  next leg is judged by its own draw. (Keeping a calm draw would let her test the sea with a small cargo and load the great one
+  knowing it was calm.)
+- **Lock order.** The sale, the Storage sale and the settle each take the company's row, then her dues. A job's delivery sells
+  through `cmd.do_sell`.
+- **Half.** A sale gives at most `sea_dues_share` (0.5) of its own profit toward what is owed. Coin already taken, which a sale
+  only tells, is not limited.
+- **A storm's id changes when she turns at sea.** A press on the old strip is not shown as a refusal: the read is asked again.
+- **Short hops.** With no shortest trip and a flat 15%, the 9 simulated trips of 1 to 3 minutes left 3.5% of their cargo's cost;
+  a sheltered storm (4%) turned 7 of the 9 into a loss, and a week of only such hops lost 17% of its profit. So the chance follows
+  the trip's length under a sea-day (`sea_choices_full_s` 450: chance x seconds / 450). A week then loses, by trip length
+  (always Shelter / always Push on / the lower average): 1 to 3 min 4.8 / 4.3 / 3.9%; 3 to 7 min 6.6 / 6.6 / 6.2%; 7 to 14 min
+  5.6 / 5.5 / 5.1%; all 122 trips 6.0 / 6.3 / 5.7% (15.8 storms). A route cut into hops meets no more storms than the same water
+  sailed in one. The Send line says "1 trip in N" for the trip shown, by the seconds the server quoted for it.
+- **Planned against Earned** (`tests/storm.ahead.spec.ts`, a served build): the same first cargo on a world with no storm, then with
+  one. Send's Planned is the sale less the cargo's cost; the card's Profit is that less the sale's own tax, wages and dock fee (8
+  coins of wages on this trip: they were never equal). With the storm the Profit is less by exactly the storm's line.
 
 ## Risks
 

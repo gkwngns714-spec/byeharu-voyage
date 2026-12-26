@@ -51,7 +51,8 @@
 --     arrival her purse pays what it holds; the rest is `owed` on the event and on public.sea_dues. Each later counted sale pays it
 --     out of ITS OWN PROFIT after tax, wages and the dock fee, to the harbour she sells in (SEA_LOSS), and tells it in `sea`. THE
 --     CAP: never out of what the cargo cost. A sale therefore always returns at least the coin to load the same cargo again, however
---     much is owed; a losing sale pays nothing. Nothing is forgiven and nothing bears interest. A sale from Storage pays it by the
+--     much is owed; a losing sale pays nothing. Nothing is forgiven and nothing bears interest. A sale gives no more than
+--     sea_dues_share (a half) of that profit, so she still grows while she pays. A sale from Storage pays it by the
 --     same cap (public.sea_dues_collect), so putting the cargo ashore is no way round it.
 --   A TRIP RUNS FROM HARBOUR TO HARBOUR (public.sea_choice_plan, three hunks; the review's points 1 and 2 and what was found beside
 --     them). A leg by way of a point of open sea, or a turn of the helm at sea, is the same trip: it is judged when she sails for a
@@ -59,6 +60,8 @@
 --     again draws the same answer); a storm met goes on with the fleet's next leg and is settled in the harbour she makes (an arrival
 --     at a point of open sea settles nothing). A storm belongs to its FLEET: another fleet of the company with a storm open shields
 --     nobody. sea_choices_trip_min_s is 0: no trip is too short to meet one (legs chained through near harbours escaped it).
+--     A leg turned back in its first mile (cmd.divert: ABORTED, back at the quay) keeps its storm too: the row goes on with her
+--     next leg from that harbour, played for the greater of its stake and the cargo she now carries.
 --   NO "BEST": the read no longer names the option with the highest expected coin (public.sea_choice_row loses `best`); the game gives
 --     no answers (owner row 411).
 -- THE KNOBS (old -> new; measured on the local world, docs/dev-log/2026-12-27-storm-ahead.md):
@@ -67,7 +70,9 @@
 --   So a storm costs a cargo 4% of what it cost for sure (Shelter), or 16% of it at the odds shown (Push on); measured over 122
 --   simulated trips of one Barca (a trip leaves 8.7% of its cargo's cost): 5.3% of the week's trading profit for a company that takes
 --   the lower average loss, 5.8% for one that always shelters (the answer of a player who is away), 4.9% for one that always pushes on.
---   new: sea_choices_storm_only true, sea_choices_after_sales 6
+--   new: sea_choices_storm_only true, sea_choices_after_sales 6, sea_choices_full_s 450, sea_dues_share 0.5
+--   THE CHANCE FOLLOWS THE TRIP'S LENGTH UNDER A SEA-DAY (sea_choices_full_s): with no shortest trip a hop of 1 to 3 minutes leaves
+--   3.5% of its cargo's cost and a sheltered storm takes 4%, which at a flat 15% was 17% of such a player's week; scaled, 4.8%.
 -- MONEY STAYS CLOSED: nothing is minted or burnt. A loss is paid by her purse to the purse of the harbour she made (public.pay_city,
 --   SEA_LOSS: 0486's path, unmoved), cut to what her purse holds; the city spends it as it spends any coin.
 -- SHE CAN ALWAYS TRADE AGAIN: the loss is taken from her PURSE at her arrival, never from her hold; what the purse cannot pay is
@@ -154,7 +159,11 @@ insert into public.world_config (key, value, description) values
   ('sea_choices_storm_only', 'true'::jsonb,
    '0597: true: an event met at sea is always a STORM (a wreck and a strange sail stay in the table and are not met: as built they pay with nothing risked). false: the kinds are drawn as 0486 wrote them (0.40 storm, 0.35 wreck, 0.25 sail).'),
   ('sea_choices_after_sales', to_jsonb(6),
-   '0597: a company meets no storm until she has sold this many cargoes (public.storm_ready): her first quests are sailed in peace. 0: from her first trip.');
+   '0597: a company meets no storm until she has sold this many cargoes (public.storm_ready): her first quests are sailed in peace. 0: from her first trip.'),
+  ('sea_choices_full_s', to_jsonb(450),
+   '0597: a trip of this many real seconds or more (450: one sea-day) meets an event at the full sea_choices_chance; a shorter trip in proportion to its length, so a route cut into short hops meets no more storms than the same water sailed in one. 0: every trip at the full chance.'),
+  ('sea_dues_share', to_jsonb(0.5),
+   '0597: the share of a sale''s own profit (after tax, wages and the dock fee) that goes to what she still owes the sea (public.sea_dues.owed); the rest is hers, so she grows while she pays. Coin a storm already took, which a sale only tells, is not limited by it.');
 
 -- ── 2. THE TABLE ──
 -- retention: none, bounded by one row a company that has met a storm; a row goes with its company (on delete cascade)
@@ -221,7 +230,7 @@ security definer
 set search_path = public, pg_temp
 as $body$
 -- 0597: A STORAGE SALE PAYS WHAT SHE OWES THE SEA TOO (public.storage_sale_for), so cargo put ashore and sold from Storage is no way
--- round it: out of that sale's own profit after tax (p_room), no more than she owes and no more than her purse holds, to the harbour
+-- round it: out of sea_dues_share of that sale's own profit after tax (p_room), no more than she owes or her purse holds, to the harbour
 -- it is sold in (SEA_LOSS). A Storage sale is in no trip figure (it has no fleet: public.week_profit does not count it), so neither is
 -- this coin. Answers the coin taken. A merchant, or a company that owes nothing: one primary-key probe.
 declare
@@ -230,7 +239,9 @@ begin
   if coalesce(p_room, 0) <= 0 then
     return 0;
   end if;
-  select least(d.owed, p_room) into v_take from public.sea_dues d where d.player_id = p_player and d.owed > 0 for update;
+  perform 1 from public.players p where p.id = p_player for update;   -- the company's row first, then her dues: public.sea_choice_settle's order
+  select least(d.owed, floor(p_room * least(1, greatest(0, public.wc_num('sea_dues_share'))))::bigint) into v_take
+    from public.sea_dues d where d.player_id = p_player and d.owed > 0 for update;
   v_take := least(coalesce(v_take, 0), greatest(0, (select p.ducats from public.players p where p.id = p_player)));
   if v_take <= 0 then
     return 0;
@@ -258,7 +269,8 @@ as $body$
 --             p_to, with p_cargo the WHOLE cargo she will carry on it, at cost (the plan knows it; her hold today does not).
 --   stake    what a storm on that trip would be played for: the cargo times sea_choices_stake_pct, to sea_choices_stake_max; 0 when
 --            that is under sea_choices_stake_min (such a cargo meets no storm): public.sea_choice_plan's own arithmetic.
---   chance   the share of trips of min_s real seconds or more that meet a storm.
+--   chance   the share of trips of full_s real seconds or more that meet a storm; a shorter trip meets one in proportion to its
+--            length (chance x seconds / full_s), and none under min_s.
 --   level    public.storm_level(from, to): the function her departure uses.
 --   kinds    storm (when she is past her first sales), and wreck and sail unless sea_choices_storm_only: her standing answer
 --            (public.sea_order_of) and the kind's options with their odds and coin from the ONE table (public.sea_choice_options) at
@@ -303,7 +315,7 @@ begin
   return jsonb_build_object(
     'on', true, 'stake', v_stake,
     'chance', public.wc_num('sea_choices_chance') * case when v_only then 1 else 0.40 end,
-    'min_s', public.wc_int('sea_choices_trip_min_s'), 'level', v_lvl, 'kinds', v_kinds);
+    'min_s', public.wc_int('sea_choices_trip_min_s'), 'full_s', public.wc_int('sea_choices_full_s'), 'level', v_lvl, 'kinds', v_kinds);
 end
 $body$;
 
@@ -387,6 +399,7 @@ $h$  v_stake bigint;
   v_home  boolean;   -- 0597: this leg leaves a harbour
   v_seed  uuid;      -- 0597: the voyage a trip's one draw is seeded by: the leg that left her last harbour
   v_from  uuid;      -- 0597: the harbour the trip left
+  v_went  boolean := false;   -- 0597: her fleet's open storm went on with this leg
 $h$),
   ('public.sea_choice_plan(uuid,timestamp with time zone)', 2,
 $h$    update public.sea_choices c set state = 'lapsed', settled_at = p_at, outcome = jsonb_build_object('lapsed', true)
@@ -399,15 +412,35 @@ $h$    -- 0597: A TRIP RUNS FROM HER LAST HARBOUR TO THE NEXT. A leg that leaves
     -- fleet left open (she came in another way: towed, sent home). Each fleet answers for itself: another fleet's storm is not asked.
     v_home := exists (select 1 from public.ports p where p.id = v.origin_port_id and p.kind = 'HARBOUR');
     if v_home then
-      update public.sea_choices c set state = 'lapsed', settled_at = p_at, outcome = jsonb_build_object('lapsed', true)
+      -- A LEG TURNED BACK IN ITS FIRST MILE (cmd.divert: ABORTED, and she lies at the quay she left) is still the same trip: her storm
+      -- goes on with the leg that now leaves that harbour. Any other open row of hers is ended (she came in another way: towed, sent home)
+      update public.sea_choices c set voyage_id = v.id
        where c.fleet_id = v.fleet_id and c.state = 'open' and c.voyage_id <> v.id
-         and not exists (select 1 from public.voyages x where x.id = c.voyage_id and x.status = 'SAILING');
+         and exists (select 1 from public.voyages x where x.id = c.voyage_id and x.status = 'ABORTED' and x.origin_port_id = v.origin_port_id);
+      v_went := found;
+      if not v_went then
+        update public.sea_choices c set state = 'lapsed', settled_at = p_at, outcome = jsonb_build_object('lapsed', true)
+         where c.fleet_id = v.fleet_id and c.state = 'open' and c.voyage_id <> v.id
+           and not exists (select 1 from public.voyages x where x.id = c.voyage_id and x.status = 'SAILING');
+      end if;
     else
       update public.sea_choices c set voyage_id = v.id
        where c.fleet_id = v.fleet_id and c.state = 'open' and c.voyage_id <> v.id;
-      if found then
-        return true;
-      end if;
+      v_went := found;
+    end if;
+    if v_went then
+      -- THE STORM SHE CARRIES IS PLAYED FOR WHAT SHE NOW CARRIES, NEVER FOR LESS: the stake is the greater of the stake it was set at
+      -- and this cargo's, the danger the greater of its own and this leg's waters. So a storm met with a small cargo and turned back
+      -- to the quay does not cover a great cargo loaded after it, and a calmer harbour chosen after it does not mend the odds.
+      update public.sea_choices c
+         set stake = n.stake, danger = n.danger, options = public.sea_choice_options(c.kind, n.stake, n.danger, c.guns)
+        from (select c0.voyage_id,
+                     greatest(c0.stake, least(public.wc_int('sea_choices_stake_max'),
+                                              round(public.fleet_stock_at_cost(v.fleet_id) * public.wc_num('sea_choices_stake_pct'))::bigint)) as stake,
+                     greatest(c0.danger, public.storm_level(case when v_home then v.origin_port_id end, v.dest_port_id)) as danger
+                from public.sea_choices c0 where c0.voyage_id = v.id and c0.kind = 'storm') n
+       where c.voyage_id = n.voyage_id and (c.stake <> n.stake or c.danger <> n.danger);
+      return true;
     end if;
 $h$),
   ('public.sea_choice_plan(uuid,timestamp with time zone)', 3,
@@ -444,7 +477,8 @@ $h$    -- 0597: a leg bound for open sea is asked nothing yet: the trip is judge
     end if;
     if v_secs < public.wc_num('sea_choices_trip_min_s')
        or exists (select 1 from public.sea_choices c where c.fleet_id = v.fleet_id and c.state = 'open')
-       or voyage.rng(v_seed, 0, 'sea_choice') >= public.wc_num('sea_choices_chance') then
+       -- 0597: a trip shorter than sea_choices_full_s meets an event in proportion to its length (a route cut into hops meets no more)
+       or voyage.rng(v_seed, 0, 'sea_choice') >= public.wc_num('sea_choices_chance') * least(1, v_secs / greatest(1, public.wc_num('sea_choices_full_s'))) then
       return false;
     end if;
     v_r := voyage.rng(v_seed, 0, 'sea_choice_kind');
@@ -530,11 +564,13 @@ $h$),
 $h$  v_trip := v_profit - v_tax - v_due - coalesce(v_call, 0);   -- 0490: profit - tax - wages - dock fee (0474's trip_net, moved here)
 $h$,
 $h$  -- 0597: WHAT THE SEA COST HER IS PART OF WHAT THE TRIP LEFT. A counted sale (one whose cost is on record: it has a trip_net) takes
-  -- the coin a storm already took from her purse (told) and pays what she still owes (owed) OUT OF ITS OWN PROFIT after tax, wages
-  -- and the dock fee: never out of what the cargo cost, so a sale always gives back at least the coin to load the same cargo again.
+  -- the coin a storm already took from her purse (told) and pays what she still owes (owed) OUT OF sea_dues_share (a half) OF ITS
+  -- OWN PROFIT after tax, wages and the dock fee: never out of what the cargo cost, so a sale gives back the coin to load the same
+  -- cargo again and half of what it earned beside.
   -- A sale with no cost on record takes nothing and clears nothing. A merchant has no row.
   if v_profit is not null then
-    select d.told, least(d.owed, greatest(0, v_profit - v_tax - v_due - coalesce(v_call, 0)))
+    perform 1 from public.players p where p.id = f.player_id for update;   -- the company's row first, then her dues: public.sea_choice_settle's order
+    select d.told, least(d.owed, floor(greatest(0, v_profit - v_tax - v_due - coalesce(v_call, 0)) * least(1, greatest(0, public.wc_num('sea_dues_share'))))::bigint)
       into v_sea, v_take
       from public.sea_dues d where d.player_id = f.player_id and (d.told <> 0 or d.owed > 0) for update;
     if v_sea is not null then
@@ -650,10 +686,11 @@ $h$      ('world',       'sea_orders',            'uuid, bigint, text, text'),$h
   if (select md5(string_agg(c.key || ':' || c.value::text || ':' || coalesce(c.description, ''), ',' order by c.key))
         from public.world_config c
        where c.key not in ('sea_choices_trip_min_s', 'sea_choices_appear_at', 'sea_choices_chance', 'sea_choices_stake_pct', 'sea_choices_stake_max',
-                           'sea_choices_storm_only', 'sea_choices_after_sales')) is distinct from (select pre.cfg from pre_0597 pre)
+                           'sea_choices_storm_only', 'sea_choices_after_sales', 'sea_choices_full_s', 'sea_dues_share')) is distinct from (select pre.cfg from pre_0597 pre)
      or public.wc_int('sea_choices_trip_min_s') <> 0 or public.wc_num('sea_choices_appear_at') <> 0 or public.wc_num('sea_choices_chance') <> 0.15
      or public.wc_num('sea_choices_stake_pct') <> 0.20 or public.wc_int('sea_choices_stake_max') <> 100000 or public.wc_int('sea_choices_stake_min') <> 200
-     or public.wc('sea_choices_storm_only') <> 'true'::jsonb or public.wc_int('sea_choices_after_sales') <> 6 then
+     or public.wc('sea_choices_storm_only') <> 'true'::jsonb or public.wc_int('sea_choices_after_sales') <> 6
+     or public.wc_int('sea_choices_full_s') <> 450 or public.wc_num('sea_dues_share') <> 0.5 then
     raise exception '0597 self-assert FAIL: the knobs are not as written, or another knob moved';
   end if;
   if (select count(*) from pg_proc p where p.oid = any (c_new::regprocedure[]::oid[]) and p.provolatile = 's') <> 4   -- the four reads; sea_dues_collect writes
@@ -710,7 +747,7 @@ $h$      ('world',       'sea_orders',            'uuid, bigint, text, text'),$h
     perform cmd.assume_identity(c_ua);
     update public.world_config set value = 'true'::jsonb where key in ('sea_choices_enabled', 'sea_orders_enabled');
     update public.world_config set value = to_jsonb(1) where key = 'sea_choices_chance';
-    update public.world_config set value = to_jsonb(0) where key = 'sea_choices_trip_min_s';
+    update public.world_config set value = to_jsonb(0) where key in ('sea_choices_trip_min_s', 'sea_choices_full_s');
     v_lvl := public.storm_level(v_from, v_to);
 
     -- (a) IN HER FIRST SALES: the sheet shows nothing and her departure meets nothing
@@ -810,7 +847,7 @@ $h$      ('world',       'sea_orders',            'uuid, bigint, text, text'),$h
     raise exception '0597 self-assert FAIL: the probe did not run to its end';
   end if;
   if exists (select 1 from public.players p where p.company_name like '% 0597' or p.auth_uid = c_ua) or exists (select 1 from public.sea_dues)
-     or public.wc_num('sea_choices_chance') <> 0.15 or public.wc_int('sea_choices_after_sales') <> 6
+     or public.wc_num('sea_choices_chance') <> 0.15 or public.wc_int('sea_choices_after_sales') <> 6 or public.wc_int('sea_choices_full_s') <> 450
      or public.current_player_id() is not null then
     raise exception '0597 self-assert FAIL: the probe left something behind';
   end if;

@@ -148,7 +148,12 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     const held = new Map<string, { units: number; paid: number }>()
     for (const [g, a] of Object.entries(aboard)) held.set(g, { units: a.units, paid: a.paid ?? 0 })
     const worth = () => Math.round([...held.values()].reduce((n, h) => n + h.units * h.paid, 0))
-    const legs: StormLeg[] = here === null && codes.length > 0 ? [{ from: null, to: codes[0], cargo: 0 }] : []
+    // a trip's real seconds, as the server quoted its leg (null until it has)
+    const secs = (k: number) => {
+      const days = route.served?.[k]?.days
+      return days == null ? null : voyageDaysToRealMs(days) / 1000
+    }
+    const legs: StormLeg[] = here === null && codes.length > 0 ? [{ from: null, to: codes[0], cargo: 0, secs: secs(0) }] : []
     deals.forEach((d, i) => {
       let bought = 0
       for (const g of d.sell) held.delete(g)
@@ -160,10 +165,12 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
         bought += n * price
       }
       if (i + 1 >= codes.length) return
-      legs.push(i === 0 && here !== null ? { from: null, to: codes[1], cargo: Math.round(bought) } : { from: codes[i], to: codes[i + 1], cargo: worth() })
+      // the leg that ends at stop i + 1 is the served leg i + 1 - lead (the stop she lies at has none)
+      const k = i + 1 - (here === null ? 0 : 1)
+      legs.push(i === 0 && here !== null ? { from: null, to: codes[1], cargo: Math.round(bought), secs: secs(k) } : { from: codes[i], to: codes[i + 1], cargo: worth(), secs: secs(k) })
     })
     return legs
-  }, [here, codes, deals, prices, aboard])
+  }, [here, codes, deals, prices, aboard, route.served])
   const tunsIn = (held: Readonly<Record<string, number>>) => Object.entries(held).reduce((n, [g, u]) => n + u * bulk(g), 0)
   const capacity = Math.round((fleet.free_hold + tunsIn(aboardUnits)) * 10) / 10
   /** The most of a good that still fits at a stop: the hold, less what she keeps aboard there and the other goods she buys there. */
