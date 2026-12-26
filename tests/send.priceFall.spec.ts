@@ -24,7 +24,21 @@ import { planDeals, planFigures, planSales, SELL_ALL, KEEP_ALL, type KnownPrice,
 
 test.use({ locale: 'en-US' })
 
-const LIT = `update public.world_config set value = 'true'::jsonb where key in ('seen_prices_enabled', 'price_fall_enabled');`
+// THIS SPEC'S OWN FALL, PLAINLY LARGER THAN THE ROUNDING. The test below sells one full load at Porto and asks that it is paid less
+// than the list by more than the chip's rounding (half a coin a unit) and by less than a quarter. With the game's knobs that turned on
+// the week's list: a deep row and a cheap good made the fall smaller than the rounding (red on some weeks). Here every row of Porto
+// is as deep as 6.25 Barca holds of its own good (its stock moved by the same share, so its price is the one it had), and the
+// knobs are this spec's: half is at 1.25 holds, so a full load is paid about 13 to 16 % under the list, whatever the good.
+const LIT = `
+  update public.world_config set value = 'true'::jsonb where key in ('seen_prices_enabled', 'price_fall_enabled');
+  update public.world_config set value = '0.2'::jsonb where key = 'price_fall_half_share';
+  update public.world_config set value = '1'::jsonb where key = 'price_fall_min_target';
+  update public.world_config set value = '2'::jsonb where key = 'price_fall_power';
+  update public.world_config set value = '0.1'::jsonb where key = 'price_fall_floor';
+  update public.port_goods pg
+     set stock = round(pg.stock * (1125 / g.bulk) / pg.stock_target, 2), stock_target = round(1125 / g.bulk, 2)
+    from public.goods g
+   where g.id = pg.good_id and pg.stock_target > 0 and pg.port_id = (select p.id from public.ports p where p.code = 'OPO');`
 
 test('the plan names its sales, and a sale the server answered is counted at the server\'s total', () => {
   const choices: StopChoice[] = [{ buy: { wine: 100 }, keep: 'all' }, SELL_ALL, KEEP_ALL]
@@ -115,6 +129,8 @@ for (const glass of [
 // with 60 of it and 30 wine aboard.
 const FILLED = `
   update public.world_config set value = 'true'::jsonb where key in ('week_prices_enabled', 'price_fall_enabled');
+  update public.world_config set value = '0.2'::jsonb where key = 'price_fall_half_share';   -- this spec's own knobs: "two halves' worth" below is 0.4 x the depth
+  update public.world_config set value = '400'::jsonb where key = 'price_fall_min_target';
   select public.week_turn(now());
   update public.port_goods set stock_target = greatest(stock_target, 760)
    where port_id = (select id from public.ports where code = 'LIS') and good_id in (select id from public.goods where code in ('cardamom', 'wine'));

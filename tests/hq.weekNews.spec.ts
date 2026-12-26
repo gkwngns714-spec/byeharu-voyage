@@ -58,6 +58,9 @@ test('HQ tells the week\'s news; Trade tells the one at its city; Last week open
   await expect(page.getByTestId('hq-route-last-sum')).toHaveText(`+${KEPT_EARNED}`, { timeout: 120_000 })
   const tray = page.getByTestId('hq-last-tray')
   for (const again of [false, true]) {
+    // the row is brought onto the glass first (0594: her place stands in the paper above, so on a phone the row can lie under the
+    // fold): the press itself must not be what scrolls the page
+    await last.scrollIntoViewIfNeeded()
     const before = await page.getByTestId('hq-route-row').first().boundingBox()
     await last.click()
     await expect(tray).toBeVisible()

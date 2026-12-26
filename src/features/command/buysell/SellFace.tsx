@@ -5,6 +5,7 @@ import { usualShare, type TradeGoodRow } from '../../../domain/market'
 import { formatInt, formatPriceFigure } from '../../../lib/format'
 import type { FleetView, Refusal } from '../../../lib/rpc'
 import { seaWallOf } from '../../../lib/rpc'
+import { MasteryMark } from '../../../live/MasteryMark'
 import { useLocale, useT } from '../../../lib/i18n'
 import { BargainPress } from './BargainPress'
 import { billMoney as money, billSigned as signed, purseMove, soldSum } from './billRules'
@@ -160,6 +161,7 @@ export function SellLine({ fleet, r, sheet, open, onOpen }: { fleet: FleetView; 
         selected={open}
         onPress={onOpen}
         nameTestid="sell-line-name"
+        ring={<MasteryMark code={r.code} name={r.name} />}
         before={tick}
         beside={fix || undefined}
         sub={sub}

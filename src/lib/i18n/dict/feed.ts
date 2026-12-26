@@ -98,7 +98,7 @@ export const feedDict = defineDict({
     repeat: 'Repeat',
     repeating: 'Repeating',
     repeatTrip: '{good} · {buy} → {sell}',
-    repeatOn: '{fleet} repeats this trip by herself.',
+    repeatOn: '{fleet} repeats this trip a few times, then waits for you.',
     repeatLimits: 'Buys under {under}, sells over {over}.',
     repeatStop: 'To stop her: HQ, her row, Stop.',
     // WHILE YOU WERE AWAY (src/app/AwayCard.tsx)

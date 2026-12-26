@@ -17,6 +17,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //   Q4  HIDE in Menu takes the line away (the server's flag; proof 274); SHOW brings it back.
 // And every step's ring finds ONE shown button or row on its tab, never a whole list.
 //   Q5  WEEK'S END IS THE LAST STEP AND A COUNTDOWN (0587, launch decision 3): "Results in 6d 13h", the top bar's own week clock.
+// 0595: SECOND FLEET IS THE SIXTH STEP, right after her first route (it was the eighth): what she can do while her only ship sails.
 //   Q6  THE NEXT SQUARE IS THE STANDING GOAL (owner 2026-12-27, "make this game a game"; src/domain/squares). Once her quests are
 //       done, or only the week's countdown is left, the line says "Open the next square · 31,000 / 50,000", and Show me takes the
 //       Map to that square with its tray up. With the coins in her purse it says so and rings the tray's Open; when she opens the
@@ -30,7 +31,9 @@ const WORLD = `
   update public.port_treasury set ducats = 50000000, reserve = 0;`
 const world = () => patchedWorldImage('quest-line', async (pg) => void (await pg.exec(WORLD)))
 
-const CHAIN = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'fleet2', 'week_end'] as const
+const CHAIN = ['found', 'sail', 'prices', 'buy', 'plan_route', 'fleet2', 'cargo', 'repeat_route', 'week_end'] as const
+/** The chain as 0587 served it (Second fleet eighth), before 0595 moved it up to sixth. */
+const CHAIN_0587 = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'fleet2', 'week_end'] as const
 /** The chain as it was served before 0587 (Week's end eighth, Second fleet last). */
 const CHAIN_WAS = ['found', 'sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route', 'week_end', 'fleet2'] as const
 
@@ -63,7 +66,9 @@ test('the line shows the first step open; what she skipped before stays passed, 
   expect(at(['found'])).toBe('sail')
   expect(at(['found', 'sail', 'buy'], ['prices'])).toBe('plan_route')
   // an old skip of Store goods holds; an id the chain no longer has is no harm
-  expect(at(['found', 'sail', 'prices', 'buy', 'plan_route'], ['cargo', 'look_port', 'trading2'])).toBe('repeat_route')
+  expect(at(['found', 'sail', 'prices', 'buy', 'plan_route', 'fleet2'], ['cargo', 'look_port', 'trading2'])).toBe('repeat_route')
+  // 0595: with her route planned and one fleet, the goal is the step shown, whatever she passed after it
+  expect(at(['found', 'sail', 'prices', 'buy', 'plan_route'], ['cargo'])).toBe('fleet2')
   // Week's end is read from a planned route: with that skipped, the line asks for the route, not for a week that cannot end
   // (0587: Week's end is the last step, so the goal stands before it)
   expect(at(['found', 'sail', 'prices', 'buy', 'cargo', 'repeat_route'], ['plan_route'])).toBe('fleet2')
@@ -79,21 +84,42 @@ test("Week's end is the last step: no company's step count falls, whichever orde
   const upTo = (id: string) => CHAIN_WAS.slice(0, CHAIN_WAS.indexOf(id as (typeof CHAIN_WAS)[number]))
   // BEFORE 8: the same step and the same number, old order and new
   for (const id of ['sail', 'prices', 'buy', 'plan_route', 'cargo', 'repeat_route']) {
-    expect(read(CHAIN, [...upTo(id)]), id).toBe(read(CHAIN_WAS, [...upTo(id)]))
+    expect(read(CHAIN_0587, [...upTo(id)]), id).toBe(read(CHAIN_WAS, [...upTo(id)]))
   }
   const seven = [...upTo('week_end')]
   // ON 8, one fleet: she read "8/9 Week's end" and waited; now the goal, at the same number
   expect(read(CHAIN_WAS, seven)).toBe('week_end 8/9')
-  expect(read(CHAIN, seven)).toBe('fleet2 8/9')
+  expect(read(CHAIN_0587, seven)).toBe('fleet2 8/9')
   // ON 8, a second fleet already: Week's end, now the ninth
   expect(read(CHAIN_WAS, [...seven, 'fleet2'])).toBe('week_end 9/9')
-  expect(read(CHAIN, [...seven, 'fleet2'])).toBe('week_end 9/9')
+  expect(read(CHAIN_0587, [...seven, 'fleet2'])).toBe('week_end 9/9')
   // PAST 8, one fleet: the same step, and her number does not fall from 9 to 8 though the step's place did
   expect(read(CHAIN_WAS, [...seven, 'week_end'])).toBe('fleet2 9/9')
-  expect(read(CHAIN, [...seven, 'week_end'])).toBe('fleet2 9/9')
+  expect(read(CHAIN_0587, [...seven, 'week_end'])).toBe('fleet2 9/9')
   // PAST 8, a second fleet: over
-  expect(read(CHAIN, [...CHAIN])).toBe('over')
-  expect(read(CHAIN_WAS, [...CHAIN])).toBe('over')
+  expect(read(CHAIN_0587, [...CHAIN_0587])).toBe('over')
+  expect(read(CHAIN_WAS, [...CHAIN_0587])).toBe('over')
+})
+
+test("Second fleet comes right after her first route: no company's step count falls (0595)", () => {
+  const read = (chain: readonly string[], done: readonly string[]) => {
+    const q = currentQuest(chain.map((id, i): QuestStep => ({ id, ord: i + 1, kind: id === 'prices' ? 'look' : 'act', done: done.includes(id) })), new Set())
+    return q ? `${q.step.id} ${q.n}/${q.of}` : 'over'
+  }
+  const five = ['found', 'sail', 'prices', 'buy', 'plan_route']
+  // BEFORE HER ROUTE IS PLANNED: the same step and the same number
+  for (const n of [1, 2, 3, 4]) expect(read(CHAIN, five.slice(0, n)), String(n)).toBe(read(CHAIN_0587, five.slice(0, n)))
+  // HER ROUTE PLANNED, ONE FLEET: the goal, at the number she had
+  expect(read(CHAIN_0587, five)).toBe('cargo 6/9')
+  expect(read(CHAIN, five)).toBe('fleet2 6/9')
+  expect(read(CHAIN_0587, [...five, 'cargo'])).toBe('repeat_route 7/9')
+  expect(read(CHAIN, [...five, 'cargo'])).toBe('fleet2 7/9')
+  expect(read(CHAIN, [...five, 'cargo', 'repeat_route'])).toBe(read(CHAIN_0587, [...five, 'cargo', 'repeat_route']))
+  // A SECOND FLEET ALREADY: the step she stood at, at the number she had
+  for (const more of [[], ['cargo'], ['cargo', 'repeat_route'], ['cargo', 'repeat_route', 'week_end']]) {
+    expect(read(CHAIN, [...five, 'fleet2', ...more]), more.join()).toBe(read(CHAIN_0587, [...five, 'fleet2', ...more]))
+  }
+  expect(read(CHAIN, [...five, 'fleet2'])).toBe('cargo 7/9')
 })
 
 for (const size of [
@@ -332,6 +358,7 @@ test('the next square: harbours before empty steps, her own ships asked, never a
 // has 40,000 at most; the first square is 50,000). `wave`: what the Canaries' sea asks (13 is one more than a new company's Barca).
 const squareWorld = (name: string, extra: number, wave: number | null) => patchedWorldImage(name, async (pg) => {
   await pg.exec(`${WORLD_PLANNED}
+    update public.world_config set value = '[50000, 100000, 200000, 400000, 800000]'::jsonb where key = 'square_prices';   -- this spec's own ladder (0596 moved the knob; the screens are what is tested, not the figures)
     update public.world_config set value = 'true'::jsonb where key = 'map_squares_on';
     ${wave === null ? '' : `update public.sea_zones set wave_min = ${wave} where code = 'NOR-MAC';`}
     ${extra === 0 ? '' : `

@@ -114,6 +114,8 @@ interface CardProps extends FleetLineProps {
   passage: { fraction: number | null } | null
   /** Present while she can sail: the Send press. */
   onSend: (() => void) | null
+  /** Present while she is at sea: the same Send, opened to plan her next stop (it runs when she lands). */
+  onNext?: (() => void) | null
   hold: FleetMeter
   hull: FleetMeter
   supplies: FleetMeter
@@ -221,12 +223,24 @@ function FleetCardRow(p: CardProps) {
                   <span className="flex h-6 min-w-0 items-center text-t-body text-ink">
                     <FleetLineText line={p.line} battle={p.battle} fleetId={p.fleetId} className="flex-nowrap whitespace-nowrap" />
                   </span>
-                  <span className="flex h-5 min-w-0 items-center gap-x-2 text-t-caption text-ink-muted">
-                    <FleetNoteText notes={p.notes ?? []} battle={p.battle} />
-                  </span>
-                  <span className="flex h-6 min-w-0 items-center gap-x-2 text-t-caption">
-                    {p.from && <FleetFromText from={p.from} className="shrink-0 whitespace-nowrap" />}
-                    {p.passage && <Bar pct={(p.passage.fraction ?? 0) * 100} tone="info" label={t('fleets.howFar')} className="min-w-12 flex-1" />}
+                  {/* AT SEA THERE IS A PRESS TOO (2026-12-27; the play test: one ship, nine minutes at sea, nothing to press): her next
+                      stop, planned in the one Send while she sails. It stands beside the two lower rows (20 + 24 px, a press's 44), so
+                      the line above keeps the row's whole width and the box its height. */}
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex h-5 min-w-0 items-center gap-x-2 text-t-caption text-ink-muted">
+                        <FleetNoteText notes={p.notes ?? []} battle={p.battle} />
+                      </span>
+                      <span className="flex h-6 min-w-0 items-center gap-x-2 text-t-caption">
+                        {p.from && <FleetFromText from={p.from} className="shrink-0 whitespace-nowrap" />}
+                        {p.passage && <Bar pct={(p.passage.fraction ?? 0) * 100} tone="info" label={t('fleets.howFar')} className="min-w-12 flex-1" />}
+                      </span>
+                    </span>
+                    {p.passage && p.onNext && (
+                      <Button variant="secondary" size="sm" className="shrink-0" onClick={p.onNext} data-testid="fleet-send-next">
+                        {t('fleets.next')}
+                      </Button>
+                    )}
                   </span>
                 </span>
                 {!p.passage && p.onSend && (

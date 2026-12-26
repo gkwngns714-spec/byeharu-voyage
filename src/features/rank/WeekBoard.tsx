@@ -3,12 +3,14 @@ import { formatInt, formatRelative } from '../../lib/format'
 import type { HouseWeekRow, HousesWeek } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
 import { useT } from '../../lib/i18n'
-import { BoardRow, Pinned, Podium } from './Podium'
+import { raceWaitLine } from '../../live/useHousesWeek'
+import { BoardRow, Pinned, Podium } from '../../live/Podium'
 
 // RANK → WEEK (0467, docs/design/content-plan-2026-11.md 5.3 item 5): the merchant houses and the companies with a login, by THIS WEEK's
-// profit (earned less lost, public.history_company_day), counted by the history job's run. ONE read, `world.houses_week()`, asked by
+// profit (0594: the sum of a house's sales' trip profit over the week of public.week_start, HQ's Earned), counted by the history
+// job's run. ONE read, `world.houses_week()` (live/useHousesWeek.ts; HQ's place reads the same), asked by
 // RankScreen (it decides whether this face exists: dark, the server answers {on: false} and the face is not offered). Nothing is ranked
-// here: every place, tie, count and gap is served. The page is Captains' pattern (2026-11-23, slice 8: Podium.tsx): MAIN the board as
+// here: every place, tie, count and gap is served. The page is Captains' pattern (2026-11-23, slice 8: live/Podium.tsx): MAIN the board as
 // one list card — the top three on a podium, your line pinned at its head and lit, every row the place, the flag and the whole name,
 // the profit and a bar against the first (green a gain, red a loss); SIDE your standing: the place "of 874", the profit, the house ahead.
 
@@ -78,7 +80,8 @@ export function WeekBoard({ read }: { read: HousesWeek | null }) {
           footer={settled === null ? undefined : <Hint data-testid="rank-week-counted">{t('rank.othersCounted', { when: settled })}</Hint>}
           data-testid="rank-week"
         >
-          {read.board.length === 0 && <Row label={t('rank.empty')} tone="muted" hairline={false} />}
+          {/* no board: the week is not counted whole, or has only just turned (HQ's own words), else there is nothing to rank */}
+          {read.board.length === 0 && <Row label={raceWaitLine(read, t) ?? t('rank.empty')} tone="muted" hairline={false} />}
           <Podium
             label={t('rank.podium')}
             unit={t('rank.profit')}

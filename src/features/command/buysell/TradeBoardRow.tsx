@@ -6,6 +6,7 @@ import { formatInt, formatPriceFigure, MINUS } from '../../../lib/format'
 import { useLocale, useT } from '../../../lib/i18n'
 import type { BestSale, SaleTotal } from '../../../lib/rpc'
 import { useMasteryLevels } from '../../../live/goodsMastery'
+import { MasteryMark } from '../../../live/MasteryMark'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { AddPress } from './BuyBasket'
 import { SellPrice } from './SellPrice'
@@ -51,6 +52,7 @@ export function TradeBoardRow({ r, side, pinned, sale, lot, bidAt, open, onPress
       onPress={onPress}
       nameClass={masteredTone(mastered, 'text-ink')}
       nameTestid="trade-good-name"
+      ring={<MasteryMark code={r.code} name={r.name} />}
       beside={basket && r.buy !== null ? <AddPress r={r} basket={basket} /> : undefined}
       value={buys && shown('answers') ? <SaleWords sale={sale} /> : side === 'sell' && lot ? <LotWords lot={lot} /> : undefined}
       sub={

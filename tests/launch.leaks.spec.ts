@@ -14,7 +14,8 @@ import { shown, type LaunchPart } from '../src/app/launchList'
 //      `/city?sheet=yard&at=…` and `?sheet=inn&at=…` opened the Port's yard and the Inn as sheets. While every door to them is
 //      hidden the address opens HQ itself (src/app/hqPlace.ts `sheetShown`).
 //   3. THE ARRIVAL CARD, THE REWARD STRIP AND HISTORY (its LEVEL_UP entries: src/features/ledger/ledgerFigures.ts `told`) named Mastery, Exploration (a level's track, the logbook's "Discovered") and Reputation.
-//      Those lines go with `levels` and `logbook`.
+//      Those lines go with `levels` and `logbook`. A good's Mastery has its own part since 2026-12-27 (`mastery`, the worthy plan's
+//      slice 4): while it is shown its line is no leak (tests/mastery.ring.spec.ts speaks for it), and the rest is still asked here.
 // Each block exists only while its part is hidden (not registered otherwise: no skip, so the CI's no-skips floor holds); the day the
 // part is shown its own specs speak for it.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -30,6 +31,9 @@ const GLASSES = [
 const NOT_SERVED = (base: string | undefined) => `nothing served at ${base} — run \`npm run preview\` (or set PLAYWRIGHT_BASE_URL) and re-run`
 /** A new company's HQ city, by its code. */
 const HOME = 'LIS'
+/** A good's mastery is its own launch part: shown, its chip, its toast and its word are not asked about. */
+const MASTERY_HIDDEN = !shown('mastery')
+const HIDDEN_WORDS = MASTERY_HIDDEN ? /mastery|exploration|reputation|level|discovered/i : /exploration|reputation|level|discovered/i
 const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]+/g
 
 /** The Korean on the glass: every run of Hangul in the page's words (and in its labels and titles). */
@@ -109,18 +113,18 @@ for (const glass of GLASSES) {
       await page.goto('command')
       await ready(page)
       // every reward line that ever stands in the top bar, from the first read on (it goes by itself after 4.5 s)
-      await page.evaluate(() => {
+      await page.evaluate((sel) => {
         const seen: string[] = []
         ;(window as unknown as { __strip: string[] }).__strip = seen
         const read = () => {
-          for (const e of document.querySelectorAll('[data-testid="level-up-row"], [data-testid="mastery-toast"]')) {
+          for (const e of document.querySelectorAll(sel)) {
             const k = `${e.getAttribute('data-testid')}: ${(e as HTMLElement).innerText.replace(/\s+/g, ' ')}`
             if (!seen.includes(k)) seen.push(k)
           }
         }
         new MutationObserver(read).observe(document.body, { childList: true, subtree: true })
         read()
-      })
+      }, MASTERY_HIDDEN ? '[data-testid="level-up-row"], [data-testid="mastery-toast"]' : '[data-testid="level-up-row"]')
       const { code, city } = await findCarry(page)
       await buyHere(page, code)
       await sailAndSell(page, code, city)
@@ -131,10 +135,10 @@ for (const glass of GLASSES) {
       const words = (await card.innerText()).replace(/\s+/g, ' ')
       console.log(`the arrival card at ${glass.width}: ${JSON.stringify(words)}`)
       await page.screenshot({ path: info.outputPath(`arrival-card-${glass.width}.png`) })
-      for (const id of ['arrival-level', 'arrival-reputation', 'mastery-up', 'arrival-discovered', 'arrival-new-good', 'arrival-set-done']) {
+      for (const id of ['arrival-level', 'arrival-reputation', ...(MASTERY_HIDDEN ? ['mastery-up'] : []), 'arrival-discovered', 'arrival-new-good', 'arrival-set-done']) {
         await expect(card.getByTestId(id), `the card draws ${id}`).toHaveCount(0)
       }
-      expect(words, 'the card names a hidden system').not.toMatch(/mastery|exploration|reputation|level|discovered/i)
+      expect(words, 'the card names a hidden system').not.toMatch(HIDDEN_WORDS)
       await card.getByTestId('arrival-close').click()
       await expect(card).toHaveCount(0)
       // a level the card held had its strip over the top bar once the card closed
@@ -147,7 +151,7 @@ for (const glass of GLASSES) {
       await expect(history.getByTestId('ledger-row').first(), 'History lists no entry: this reads nothing').toBeVisible({ timeout: 120_000 })
       const listed = (await history.innerText()).replace(/\s+/g, ' ')
       console.log(`History at ${glass.width}: ${JSON.stringify(listed.slice(0, 600))}`)
-      expect(listed, 'History names a hidden system').not.toMatch(/mastery|exploration|reputation|level|discovered/i)
+      expect(listed, 'History names a hidden system').not.toMatch(HIDDEN_WORDS)
     })
   })
 }
