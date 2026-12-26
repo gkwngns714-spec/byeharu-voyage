@@ -1,5 +1,14 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
+## NOW 2026-12-27 KST (owner: "fix all without asking me")
+**PROD HEAD 0593. Next migration 0594 (delete-account must renumber from 0593).**
+1. **The coins load again: 0593 LIVE (#1040, 27ea92a0), main Acceptance green, seen in the owner's top bar.** world.ledger failed on an event with two money lines (port fee and dividend).
+2. **Database 1,404 -> 943 MB.** Six swollen indexes rebuilt by the runbook's step 2 (`reindex index concurrently`), stats_city_good_pkey 337 -> 21 MB; beat unchanged. They swell again over weeks: read daily.sql, rebuild when it warns.
+3. **Nightly dice: MERGED (#1037).** From-zero proof 51537611443 green.
+4. **Front page #1036: pictures retaken (+123 earned, ship at sea), marked ready, in CI.** Merge when all checks pass, then read version.json and the page signed out.
+5. **Repeat: the owner is thinking of removing it.** Advice given: keep it. Trips are 3 to 14 minutes. No player fleet has a Repeat job today. Wait for his word; do not remove.
+Left: delete account (#1039), then the app stores; A3 to A9.
+
 ## HAND-OFF 2026-12-24 ~17:40 KST (PC 디폴리스 shut down by the owner; all agents stopped)
 **PROD HEAD 0592, client c55f19b. Next migration 0593 (branch delete-account). No deploy is half done.** The game is online but NOT announced: never call it launched.
 LIVE today: health alert every 15 minutes (#1033; first watch asked 21 of 21 and handed on), squares for coins (#1027, 0591), one fleet line = A2 (#1035), a square's tray says when her own ships cannot sail there (#1038, 0592; prod-check read after the push, as expected).
