@@ -2755,7 +2755,7 @@ export interface HouseWeekRow {
   nation: string | null
   /** True for a company (a player's), false for a merchant house. */
   company: boolean
-  /** This UTC week's profit: earned less lost (public.history_company_day). */
+  /** The week's profit (0594): the sum of the house's sales' trip profit over the week of `public.week_start`, HQ's Earned. */
   net: number
   is_you: boolean
 }
@@ -2783,6 +2783,29 @@ export interface HousesWeek {
     ahead: { name: string; gap: number } | null
     /** 0473 — your figure is counted in the read (the other rows are the history job's, `through` / `age_seconds`). */
     live?: boolean
+  } | null
+  /** 0594 — present only while this week's count is not whole (it began after the week did): then `you` is null and `board` empty,
+   *  and `next` is the turn the first whole week starts at. */
+  since?: string | null
+  next?: string
+  /** 0594 — last week, once it was counted whole and its count is final; null or absent otherwise. */
+  last?: HousesLastWeek | null
+}
+
+/** Last week of `world.houses_week()` (0594): its top three, how many houses, and your final place. */
+export interface HousesLastWeek {
+  week: string
+  houses: number
+  /** The top three, in the served order. */
+  board: HouseWeekRow[]
+  /** Your final line; null when you were not on last week's board. */
+  you: {
+    position: number
+    tied: boolean
+    net: number
+    ahead: { name: string; gap: number } | null
+    /** Your place the week before that, when it was counted whole too. */
+    before?: { position: number; houses: number }
   } | null
 }
 

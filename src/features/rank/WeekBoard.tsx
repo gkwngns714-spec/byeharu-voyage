@@ -6,7 +6,8 @@ import { useT } from '../../lib/i18n'
 import { BoardRow, Pinned, Podium } from './Podium'
 
 // RANK → WEEK (0467, docs/design/content-plan-2026-11.md 5.3 item 5): the merchant houses and the companies with a login, by THIS WEEK's
-// profit (earned less lost, public.history_company_day), counted by the history job's run. ONE read, `world.houses_week()`, asked by
+// profit (0594: the sum of a house's sales' trip profit over the week of public.week_start, HQ's Earned), counted by the history
+// job's run. ONE read, `world.houses_week()` (live/useHousesWeek.ts; HQ's place reads the same), asked by
 // RankScreen (it decides whether this face exists: dark, the server answers {on: false} and the face is not offered). Nothing is ranked
 // here: every place, tie, count and gap is served. The page is Captains' pattern (2026-11-23, slice 8: Podium.tsx): MAIN the board as
 // one list card — the top three on a podium, your line pinned at its head and lit, every row the place, the flag and the whole name,

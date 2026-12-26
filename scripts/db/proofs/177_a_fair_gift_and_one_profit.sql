@@ -13,8 +13,8 @@
 --                     all (at least one with a dock fee above 0)
 -- @pass GP_SALE       a call and a sale: the SOLD event's trip_net is profit - tax - wages - dock_fee, its wages are what the crew was
 --                     paid, its dock fee the call's, and her purse moved exactly trip_net + the goods' cost; a second sale there carries no fee
--- @pass GP_WEEK       the Week, dark and lit: lit it counts a sale and not a gift or a hull order, read live and after the history job
---                     adds the day (not_trade), the same figure; dark both are as before
+-- @pass GP_WEEK       the Week (0594: the one profit of a week) counts a sale's trip_net and not a gift or a hull order, the gift's
+--                     switch dark or lit; the settle writes the same figure; the history job still keeps the day's not_trade
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $p$
@@ -175,43 +175,37 @@ begin
   raise notice 'PASS: GP_SALE — % x5: profit %, tax %, wages %, dock fee % -> trip_net %; purse moved % (= trip_net + cost %); the second sale fee 0.',
     v_g1.code, v_ev ->> 'profit', v_ev ->> 'tax', v_ev ->> 'wages', v_ev ->> 'dock_fee', v_ev ->> 'trip_net', v_p1 - v_p0, v_ev ->> 'cost';
 
-  -- ── GP_WEEK ──
+  -- ── GP_WEEK ── (0594: the Week is the one profit of a week, public.week_profit; the gift's switch no longer reaches it)
   update public.world_config set value = 'true'::jsonb where key = 'houses_board_enabled';
+  update public.history_mark set ledger_through = now(), houses_through = now() - interval '1 microsecond', houses_since = public.week_start(now()) - interval '7 days';
   perform cmd.assume_identity(c_d);
-  perform public.credit(v_d, 'SELL', 3000, null);
+  select to_jsonb(f.name) into v_s from public.fleets f where f.player_id = v_d limit 1;
+  perform public.credit(v_d, 'SELL', 3000, public.emit_event(v_d, 'SOLD', jsonb_build_object('port', 'LIS', 'fleet', v_s #>> '{}', 'good', 'Salt', 'qty', 10, 'total', 3000,
+                                                                                         'cost', 2000, 'profit', 1000, 'tax', 100, 'wages', 50, 'dock_fee', 30, 'trip_net', 820)));
   perform public.credit(v_d, 'CAPITAL_GIFT', 40000, null);
   perform public.credit(v_d, 'BUILD', -20000, null);
   v_r0 := world.houses_week();
   update public.world_config set value = 'true'::jsonb where key = 'fair_gift_enabled';
   v_r1 := world.houses_week();
-  if (v_r0 -> 'you' ->> 'net')::bigint - (v_r1 -> 'you' ->> 'net')::bigint <> 20000 then
-    raise exception 'PROOF 177 FAILED: live, dark % and lit % differ by other than the gift less the order (20,000)', v_r0 -> 'you', v_r1 -> 'you';
+  if (v_r0 -> 'you' ->> 'net')::bigint is distinct from 820 or v_r1 -> 'you' is distinct from v_r0 -> 'you' then
+    raise exception 'PROOF 177 FAILED: the Week is not the sale''s trip_net (820), dark % and lit %', v_r0 -> 'you', v_r1 -> 'you';
   end if;
-  -- the history job adds her day and moves its mark (as public.tick_history does, in one transaction)
+  -- the history job still keeps her day's rows that are not trade (the company graph's own figure)
   perform public.history_ledger_add(now() - interval '1 millisecond', now());
-  update public.history_mark set ledger_through = now();
   select h.earned, h.lost, h.not_trade into v_day from public.history_company_day h where h.player_id = v_d and h.day = (now() at time zone 'UTC')::date;
   if v_day.not_trade is distinct from 20::bigint * 1000 then
     raise exception 'PROOF 177 FAILED: her day %, not_trade not 20,000', v_day;
   end if;
-  if world.houses_week() -> 'you' is distinct from v_r1 -> 'you' then
-    raise exception 'PROOF 177 FAILED: lit, settled % against live %', world.houses_week() -> 'you', v_r1 -> 'you';
-  end if;
-  update public.world_config set value = 'false'::jsonb where key = 'fair_gift_enabled';
-  if world.houses_week() -> 'you' is distinct from v_r0 -> 'you' then
-    raise exception 'PROOF 177 FAILED: dark, settled % against live %', world.houses_week() -> 'you', v_r0 -> 'you';
-  end if;
-  -- the settle: her row (she is on the board: a company with a login)
+  -- the settle: her row (she is on the board: a company with a login) is the figure the read served
   v_on := exists (select 1 from public.players p join auth.users u on u.id = p.auth_uid where p.id = v_d);
-  update public.world_config set value = 'true'::jsonb where key = 'fair_gift_enabled';
   perform public.houses_week_settle(now());
   if not v_on then
     raise exception 'PROOF 177 FAILED: the probe company D has no login, so the settle cannot be held';
   end if;
   if (select w.net from public.houses_week w where w.player_id = v_d
-                  and w.week = public.history_bucket((now() at time zone 'UTC')::date, 'week')) is distinct from (v_r1 -> 'you' ->> 'net')::bigint then
-    raise exception 'PROOF 177 FAILED: lit, the settle wrote % for her, live %', (select w.net from public.houses_week w where w.player_id = v_d), v_r1 -> 'you';
+                  and w.week = (public.week_start(now()) at time zone 'Asia/Seoul')::date) is distinct from (v_r1 -> 'you' ->> 'net')::bigint then
+    raise exception 'PROOF 177 FAILED: the settle wrote % for her, live %', (select w.net from public.houses_week w where w.player_id = v_d), v_r1 -> 'you';
   end if;
-  raise notice 'PASS: GP_WEEK — a sale 3,000, a gift 40,000, a hull order -20,000: dark %, lit % (live and settled the same; not_trade %; the settle wrote her row the same).',
-    v_r0 -> 'you' ->> 'net', v_r1 -> 'you' ->> 'net', v_day.not_trade;
+  raise notice 'PASS: GP_WEEK — a sale (trip_net 820), a gift 40,000, a hull order -20,000: her Week is % dark and lit (the sale''s profit alone; not_trade %; the settle wrote her row the same).',
+    v_r1 -> 'you' ->> 'net', v_day.not_trade;
 end $p$;

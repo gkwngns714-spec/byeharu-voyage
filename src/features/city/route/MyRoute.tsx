@@ -6,12 +6,15 @@ import { FleetNoteText, FleetRow } from '../../../components/fleet'
 import { useT } from '../../../lib/i18n'
 import type { FleetView, WeekPlan } from '../../../lib/rpc'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
-import { useWeek, useWeekLeft, useWeekNewsAt, weekResult, type WeekRow } from '../../../live/useWeek'
+import type { HousesLastWeek } from '../../../lib/rpc'
+import { useHousesWeek } from '../../../live/useHousesWeek'
+import { useWeek, useWeekLeft, useWeekNewsAt, weekResult, weekSum, type WeekRow } from '../../../live/useWeek'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 import { WeekNewsLine } from '../../../live/WeekNewsLine'
 import { WeekRows, WeekSum } from '../../../live/WeekRows'
 import { openSend } from '../../../live/openSend'
 import { signed } from '../board/rateLines'
+import { LastWeekPlace, WeekPlace } from './WeekRace'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ IS THE WEEK (UX plan 2026-12-15, slice B6: docs/design/ux-review-2026-12-15/PLAN.md sections 5 and 7; owner row 411, 2026-12-08:
@@ -20,12 +23,14 @@ import { signed } from '../board/rateLines'
 //
 // THE GAME NEVER GIVES THE ANSWER. Under HQ's picture stand only the week and what she chose:
 //   THIS WEEK    one paper: the time left to the week's turn (the one week clock, live/useWeek.ts `useWeekLeft`: the top bar prints
-//                the same) and the week's two news lines (world.week_news)
+//                the same), the week's two news lines (world.week_news), and HER PLACE among the trading houses with the gap to the
+//                house just ahead (0594, route/WeekRace.tsx: ranked by the Earned her rows print, over the same week)
 //   HER FLEETS   ONE ROW A FLEET, the only fleet list on HQ: her name, where she is and when she arrives (the one where-rule,
 //                domain/fleet `whereLine`), her stops, EARNED (big: the server's figure for this week, world.week_prices) with PLANNED
 //                beside it (her plan's figure at the prices she knew, kept on the server: 0584), and Send (the one Send, live/openSend.ts)
 //   LAST WEEK    one row with last week's Earned; a press opens the result in a tray (each fleet, Planned against Earned), any time,
-//                on any device: the week is kept on the server (0584; `weekResult`, the same rows History prints).
+//                on any device: the week is kept on the server (0584; `weekResult`, the same rows History prints). The tray opens
+//                on her final place, how it moved, and the top three (0594), once last week's ranking is served.
 //                It replaced the week-end card, which stood once and was gone when closed.
 // A FIXED SHAPE: every row and figure has its place from the first frame; a read only fills it (tests/pages.standStill.spec.ts).
 // The quest line rings `hq-route` (the rows), `hq-route-plan` (Send), `hq-route-row` and `hq-route-last` (domain/quests).
@@ -93,12 +98,13 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
 
 /** LAST WEEK'S RESULT, in the kit's tray over the page (opening it moves nothing): one row a fleet, Earned beside Planned. Back,
  *  Escape and its close are one step (useBackLayer). */
-function LastWeekTray({ rows, onClose }: { rows: readonly WeekRow[]; onClose: () => void }) {
+function LastWeekTray({ rows, race, onClose }: { rows: readonly WeekRow[]; race: HousesLastWeek | null; onClose: () => void }) {
   const t = useT()
   const [detent, setDetent] = useState<TrayDetent>('half')
   const back = useBackLayer(onClose)
   return (
     <Tray detent={detent} onDetentChange={(next) => (next === 'closed' ? back() : setDetent(next))} title={t('week.lastWeek')} mode="docked" data-testid="hq-last-tray">
+      <LastWeekPlace last={race} />
       <WeekRows rows={rows} rowTestId="hq-route-last-row" />
     </Tray>
   )
@@ -118,6 +124,9 @@ export function HqWeek() {
   // this week and last, a row a fleet: her plan and her Earned, both as the server keeps them (the one week read)
   const rows = weekResult(week, fleets, 'this')
   const last = weekResult(week, fleets, 'last')
+  // THE RACE (0594): asked again when her Earned moves and once a minute, never on the beat (live/useHousesWeek.ts)
+  const earned = weekSum(rows)
+  const race = useHousesWeek({ question: `earned:${earned ?? ''}`, trigger: Math.floor(nowMs / 60_000) }).view ?? null
   return (
     <section
       className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8 lg:gap-y-4"
@@ -139,6 +148,7 @@ export function HqWeek() {
         <div className="flex min-h-11 flex-col justify-center">
           {news.length > 0 ? <WeekNewsLine /> : <span className="text-t-caption text-ink-muted" data-testid="hq-week-nonews">{t('week.noNews')}</span>}
         </div>
+        <WeekPlace read={race} />
       </Paper>
       <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1" data-testid="hq-route">
         {/* her rows stand from the first frame (her fleets are the world's): the week's read only fills places already there */}
@@ -171,7 +181,7 @@ export function HqWeek() {
           />
         </div>
       )}
-      {lastOpen && <LastWeekTray rows={last} onClose={() => setLastOpen(false)} />}
+      {lastOpen && <LastWeekTray rows={last} race={race?.on ? (race.last ?? null) : null} onClose={() => setLastOpen(false)} />}
     </section>
   )
 }

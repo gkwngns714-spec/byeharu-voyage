@@ -19,7 +19,7 @@ import {
 } from '../../components/ui'
 import { BoardRow, Pinned, Podium, type PodiumStep } from './Podium'
 import { formatInt, formatRelative } from '../../lib/format'
-import { worldHousesWeek, type PlayerHouse, type StandingsBoard } from '../../lib/rpc'
+import { type PlayerHouse, type StandingsBoard } from '../../lib/rpc'
 import { HullCountry } from '../../live/HullCountry'
 import { useWorld } from '../../live/worldStore'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
@@ -27,7 +27,7 @@ import { CountriesBoard } from './CountriesBoard'
 import { WeekBoard } from './WeekBoard'
 import { BountyBoard } from './BountyBoard'
 import { usePirateBounties } from '../../live/usePirateBounties'
-import { useServedRead } from '../../live/useServedRead'
+import { useHousesWeek } from '../../live/useHousesWeek'
 import { leadersOf, linesOf, type Line } from './rankFigures'
 import { useLocale, useT } from '../../lib/i18n'
 import { tabWord } from '../../app/navTabs'
@@ -98,7 +98,7 @@ function RankBody() {
   // it is on (houses_board_enabled), and then the face a captain lands on until they pick another.
   // 0471: Bounties (the named pirates), offered only when the server says it is on (pirate_bounties_enabled), never the face landed on.
   const [picked, setPicked] = useState<'week' | 'captains' | 'countries' | 'bounties' | null>(null)
-  const weekRead = useServedRead('houses-week', worldHousesWeek, { name: 'worldHousesWeek' })
+  const weekRead = useHousesWeek()
   const week = weekRead.view
   const weekOn = week?.on === true
   // THE TABS WAIT FOR THE WEEK'S ANSWER (2026-11-23, third play-test finding 17): Rank opened on Captains and, 4 s later, Week
