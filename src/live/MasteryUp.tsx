@@ -1,8 +1,8 @@
-import { Icon, MasteryRing, goodIcon, masteredTone } from '../components/ui'
+import { Facts, Icon, MasteryRing, goodIcon, masteredTone } from '../components/ui'
 import { useT } from '../lib/i18n'
 import type { MasterySale } from '../lib/rpc'
 import { useWorld } from './worldStore'
-import { useMasteryLevels } from './goodsMastery'
+import { masteryGives, useMasteryLevels } from './goodsMastery'
 
 // A GOOD'S MASTERY ROSE (0479, roadmap 2026-11-23 slice 11). The server says it on the SOLD event (`mastery.up`); this draws it:
 //   THE CHIP under an arrival card's sale line (ArrivalCard.tsx): the good's mark in its level ring, popping, and "Mastery 3";
@@ -29,7 +29,11 @@ export function MasteryUpChip({ m, className = '' }: { m: MasterySale; className
       <MasteryRing level={m.level} top={top} size={26} label={t('mastery.ring', { good: name, n: m.level, top })} className="bv-level-pop">
         <Icon name={goodIcon(m.good, g?.category ?? '')} size={14} />
       </MasteryRing>
-      <span className={`font-semibold ${masteredTone(at, '')}`}>{t('mastery.up', { n: m.level })}</span>
+      <span className="min-w-0">
+        <span className={`font-semibold ${masteredTone(at, '')}`}>{t('mastery.up', { n: m.level })}</span>
+        {/* what the level won gives her (the served steps; nothing while the read has not landed) */}
+        <Facts className="block font-normal text-ink-muted" items={masteryGives(t, levels, m.level)} />
+      </span>
     </span>
   )
 }
