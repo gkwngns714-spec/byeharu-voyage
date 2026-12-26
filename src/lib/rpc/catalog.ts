@@ -478,6 +478,7 @@ const TABLE = {
       { name: 'p_fleet', type: 'uuid' },
       { name: 'p_cargo', type: 'bigint' },
       { name: 'p_to', type: 'text' },
+      { name: 'p_from', type: 'text' },
     ],
   },
   cmdSeaOrder: {

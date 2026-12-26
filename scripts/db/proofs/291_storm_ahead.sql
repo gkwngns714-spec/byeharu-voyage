@@ -13,8 +13,11 @@
 -- @pass ST_ODDS              over 2,000 voyages Push on holds within 0.04 of the odds shown at each of the five levels, and a trip meets a storm within 0.03 of the knob
 -- @pass ST_DEFAULT           her standing answer (none kept: Shelter) answers the storm at her departure and settles it by 'order'; served open, a press at sea changes it by 'you'; at her arrival or after, a press is refused E_TOO_LATE
 -- @pass ST_FIRST_SALES       with five sales she is shown no storm and meets none; with six she is shown one and meets it
--- @pass ST_POOREST           one ship, every coin in the cargo, Push on lost: nothing is taken (the full loss stays on the record), her cargo is whole, and her sale leaves her coin to trade again
--- @pass ST_TRIP_AND_WEEK     a storm's loss is paid by her purse to the harbour she made (her coin less, the city's more, by the same figure), is told in her next sale's trip_net (profit - tax - wages - dock fee - sea) and so in public.week_profit
+-- @pass ST_OWED              one ship, every coin in the cargo, Push on lost: the loss is owed whole and her cargo is whole; a sale pays it out of its own profit alone (a thin sale part, a losing sale nothing, a Storage sale too) and always leaves her the cargo's cost
+-- @pass ST_DUES              the coin a storm took is the company's to tell: cargo put ashore and a sale with no cost on record leave it; another fleet's counted sale tells it, once
+-- @pass ST_TRIP_AND_WEEK     a storm's loss is paid by her purse to the harbour she made (her coin less, the city's more, by the same figure), is told in her next sale's trip_net (profit - tax - wages - dock fee - sea) and so in public.week_profit, and the Report has no second line for it
+-- @pass ST_OPEN_SEA          a trip by way of a point of open sea is one trip: judged when she sails for the harbour, from her last harbour, by one draw; a stop set again keeps the answer and the storm; a point of open sea settles nothing
+-- @pass ST_EACH_FLEET        another fleet's open storm shields nobody: 10 of 10 departures meet their own, and both are served open
 -- @pass ST_ONE_KIND          with sea_choices_storm_only, 40 departures meet 40 storms and nothing else
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -54,6 +57,8 @@ declare
   v_found boolean;
   v_week  bigint;
   v_storms int;
+  v_fb    uuid;
+  v_vy2   uuid;
 begin
   if v_lis is null then
     raise exception 'ST: there is no Lisbon in this world';
@@ -208,7 +213,7 @@ begin
   update public.world_config set value = to_jsonb(0) where key = 'sea_choices_after_sales';
   raise notice 'PASS: ST_FIRST_SALES — five sales: the sheet {"on": false} and no storm; the sixth: shown and met';
 
-  -- ── ST_POOREST and ST_TRIP_AND_WEEK: Push on, lost. The voyage is the seed, so departures are tried until one loses (3 in 4 hold) ──
+  -- ── ST_OWED and ST_TRIP_AND_WEEK: Push on, lost. The voyage is the seed, so departures are tried until one loses (3 in 4 hold) ──
   perform cmd.sea_order(v_fa, 'storm', 'push');
   v_found := false;
   for v_tries in 1 .. 80 loop
@@ -220,53 +225,163 @@ begin
       end if;
       v_found := true;
       select v.eta into v_eta from public.voyages v where v.id = v_vy;
-      -- THE POOREST: her purse is empty when she lands
+      -- THE POOREST: her purse is empty when she lands. Nothing can be taken, so the whole loss is OWED; her cargo is whole
       begin
         update public.players set ducats = 0 where id = v_a;
         v_stock := public.fleet_stock_at_cost(v_fa);
         perform voyage.settle(v_fa, v_eta + interval '1 second');
         select * into v_c from public.sea_choices c where c.voyage_id = v_vy;
         if v_c.state <> 'settled' or (v_c.outcome->>'good')::boolean or (v_c.outcome->>'amount')::bigint <> 0 or (v_c.outcome->>'full')::bigint <> -8000
-           or (select f.call_sea from public.fleets f where f.id = v_fa) is not null
+           or (v_c.outcome->>'owed')::bigint <> 8000
+           or (select d.owed from public.sea_dues d where d.player_id = v_a) is distinct from 8000::bigint
+           or (select d.told from public.sea_dues d where d.player_id = v_a) <> 0
            or exists (select 1 from public.ledger l where l.player_id = v_a and l.kind = 'SEA_LOSS') then
-          raise exception 'ST: an empty purse was charged for the storm: %', to_jsonb(v_c);
+          raise exception 'ST: an empty purse: the loss is not owed whole: % / %', to_jsonb(v_c), (select to_jsonb(d) from public.sea_dues d where d.player_id = v_a);
         end if;
         if (select f.status from public.fleets f where f.id = v_fa) <> 'DOCKED' or public.fleet_stock_at_cost(v_fa) <> v_stock or v_stock <> 50000 then
           raise exception 'ST: the poorest company did not land with her whole cargo: stock % (was %)', public.fleet_stock_at_cost(v_fa), v_stock;
         end if;
+        -- (1) A SALE WITH NO COST ON RECORD takes nothing and clears nothing (it has no trip_net)
+        begin
+          update public.ships set cargo_basis = '{}'::jsonb where fleet_id = v_fa;
+          v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_gid));
+          if v_r->>'trip_net' is not null or coalesce((v_r->>'sea')::bigint, 0) <> 0
+             or (select d.owed from public.sea_dues d where d.player_id = v_a) <> 8000 then
+            raise exception 'ST: a sale with no cost on record told or paid the sea''s coin: %', v_r;
+          end if;
+          raise exception using errcode = 'ZQ291';
+        exception when sqlstate 'ZQ291' then null;
+        end;
+        -- (2) A SALE THAT BARELY PAYS: the cargo's cost is set 1,000 under what the harbour gives, so the sale's own profit is about
+        --     1,000: it pays no more than that profit after tax, wages and the dock fee, the rest stays owed, and she keeps the cost
+        begin
+          select q.total into v_week from world.quote(v_to, v_gid, 100, 'sell', null, v_fa) q;
+          update public.ships set cargo_basis = jsonb_build_object(v_good, (v_week - 1000) / 100.0) where fleet_id = v_fa;
+          v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_gid));
+          select p.ducats into v_purse from public.players p where p.id = v_a;
+          v_loss := (v_r->>'sea')::bigint;
+          if v_loss <= 0 or v_loss > 1000 or v_loss <> (v_r->>'profit')::bigint - (v_r->>'tax')::bigint - (v_r->>'wages')::bigint - (v_r->>'dock_fee')::bigint
+             or (v_r->>'trip_net')::bigint <> 0
+             or (select d.owed from public.sea_dues d where d.player_id = v_a) <> 8000 - v_loss
+             or (select coalesce(sum(l.ducats_delta), 0) from public.ledger l where l.player_id = v_a and l.kind = 'SEA_LOSS') <> -v_loss
+             or v_purse < (v_r->>'cost')::bigint then
+            raise exception 'ST: a sale that barely pays did not pay the sea out of its profit alone: % (purse %, owed %)', v_r, v_purse,
+              (select d.owed from public.sea_dues d where d.player_id = v_a);
+          end if;
+          v_note := format('a sale with a profit of 1,000 paid %s and left her %s (the cargo cost %s); %s still owed', v_loss, v_purse, v_r->>'cost', 8000 - v_loss);
+          raise exception using errcode = 'ZQ291';
+        exception when sqlstate 'ZQ291' then null;
+        end;
+        -- (3) A LOSING SALE pays nothing
+        begin
+          update public.ships set cargo_basis = jsonb_build_object(v_good, 1000000) where fleet_id = v_fa;
+          v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_gid));
+          if (v_r->>'sea')::bigint <> 0 or (select d.owed from public.sea_dues d where d.player_id = v_a) <> 8000 then
+            raise exception 'ST: a losing sale paid the sea: %', v_r;
+          end if;
+          raise exception using errcode = 'ZQ291';
+        exception when sqlstate 'ZQ291' then null;
+        end;
+        -- (4) HER CARGO PUT ASHORE AND SOLD FROM STORAGE pays it too (the Storage sale's own door)
+        begin
+          perform public.sea_dues_collect(v_a, v_to, 3000);
+          if (select d.owed from public.sea_dues d where d.player_id = v_a) <> 8000 then
+            raise exception 'ST: an empty purse was asked for the owed coin';
+          end if;
+          update public.players set ducats = 2500 where id = v_a;
+          v_loss := public.sea_dues_collect(v_a, v_to, 3000);   -- its own statement: an OR's terms are not evaluated in the order written
+          if v_loss <> 2500 or (select d.owed from public.sea_dues d where d.player_id = v_a) <> 5500
+             or (select p.ducats from public.players p where p.id = v_a) <> 0 then
+            raise exception 'ST: a Storage sale''s profit did not pay what her purse held of the owed coin';
+          end if;
+          raise exception using errcode = 'ZQ291';
+        exception when sqlstate 'ZQ291' then null;
+        end;
+        -- (5) A SALE THAT PAYS WELL pays it all, tells it, and she can load again
         v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_gid));
         select p.ducats into v_purse from public.players p where p.id = v_a;
-        if (v_r->>'sea')::bigint <> 0 or v_purse <= 0 or (v_r->>'total')::bigint <= 0 then
-          raise exception 'ST: the poorest company could not sell her cargo, or was left with nothing: % (purse %)', v_r, v_purse;
+        if (v_r->>'sea')::bigint <> 8000 or (select d.owed from public.sea_dues d where d.player_id = v_a) <> 0
+           or (v_r->>'trip_net')::bigint <> (v_r->>'profit')::bigint - (v_r->>'tax')::bigint - (v_r->>'wages')::bigint - (v_r->>'dock_fee')::bigint - 8000
+           or (select coalesce(sum(l.ducats_delta), 0) from public.ledger l where l.player_id = v_a and l.kind = 'SEA_LOSS') <> -8000
+           or v_purse < (v_r->>'cost')::bigint then
+          raise exception 'ST: the poorest company''s sale did not pay what she owed, or left her under the cargo''s cost: % (purse %)', v_r, v_purse;
         end if;
-        v_note := format('purse 0 at her arrival, Push on lost: taken 0 of 8,000; she sold her 100 %s for %s and holds %s', v_good, v_r->>'total', v_purse);
+        v_note := format('purse 0 at her arrival, Push on lost: taken 0, owed 8,000; %s; her full sale paid the 8,000 out of a profit of %s and left her %s', v_note, v_r->>'profit', v_purse);
         raise exception using errcode = 'ZQ291';
       exception when sqlstate 'ZQ291' then null;
       end;
-      raise notice 'PASS: ST_POOREST — % (departure % of the tries)', v_note, v_tries;
+      raise notice 'PASS: ST_OWED — % (departure % of the tries)', v_note, v_tries;
+      -- A PURSE THAT HOLDS PART: 3,000 taken now and told, 5,000 owed
+      begin
+        update public.players set ducats = 3000 where id = v_a;
+        perform voyage.settle(v_fa, v_eta + interval '1 second');
+        select * into v_c from public.sea_choices c where c.voyage_id = v_vy;
+        -- (the arrival's own fees may be charged first, so she pays what the purse still holds: at most 3,000)
+        if (v_c.outcome->>'amount')::bigint not between -3000 and -1 or (v_c.outcome->>'owed')::bigint <> 8000 + (v_c.outcome->>'amount')::bigint
+           or (select d.told from public.sea_dues d where d.player_id = v_a) <> -(v_c.outcome->>'amount')::bigint
+           or (select d.owed from public.sea_dues d where d.player_id = v_a) <> (v_c.outcome->>'owed')::bigint
+           or (select p.ducats from public.players p where p.id = v_a) <> 0 then
+          raise exception 'ST: a purse of 3,000 did not pay what it held and owe the rest: %', to_jsonb(v_c);
+        end if;
+        v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_gid));
+        if (v_r->>'sea')::bigint <> 8000 or (select d.told + d.owed from public.sea_dues d where d.player_id = v_a) <> 0 then
+          raise exception 'ST: her sale did not tell the coin taken and pay the coin owed, once each: %', v_r;
+        end if;
+        raise exception using errcode = 'ZQ291';
+      exception when sqlstate 'ZQ291' then null;
+      end;
       -- THE SAME STORM WITH COIN IN HER PURSE: the loss is hers, the city's gain, and in her sale's trip figure and the week's profit
       select p.ducats into v_purse from public.players p where p.id = v_a;
-      select t.ducats into v_city from public.port_treasury t where t.port_id = v_to;
       perform voyage.settle(v_fa, v_eta + interval '1 second');
       select * into v_c from public.sea_choices c where c.voyage_id = v_vy;
       v_loss := -(v_c.outcome->>'amount')::bigint;
-      if v_loss <> 8000 or (select coalesce(sum(l.ducats_delta), 0) from public.ledger l where l.player_id = v_a and l.kind = 'SEA_LOSS') <> -8000
-         or (select f.call_sea from public.fleets f where f.id = v_fa) is distinct from 8000::bigint then
-        raise exception 'ST: Push on lost and the loss is not 0.80 of the stake on her ledger and her fleet: %', to_jsonb(v_c);
+      if v_loss <> 8000 or (v_c.outcome->>'owed')::bigint <> 0
+         or (select coalesce(sum(l.ducats_delta), 0) from public.ledger l where l.player_id = v_a and l.kind = 'SEA_LOSS') <> -8000
+         or (select d.told from public.sea_dues d where d.player_id = v_a) is distinct from 8000::bigint
+         or (select d.owed from public.sea_dues d where d.player_id = v_a) <> 0 then
+        raise exception 'ST: Push on lost and the loss is not 0.80 of the stake on her ledger and kept for her next sale: %', to_jsonb(v_c);
       end if;
       -- the arrival also charges the dock fee and its like to the same city; the storm's own coin is told by its two rows
       if not exists (select 1 from public.treasury_flows t where t.port_id = v_to and t.kind = 'SEA_LOSS' and t.ducats = 8000 and t.player_id = v_a) then
         raise exception 'ST: the harbour she made was not paid the storm''s coin';
       end if;
+      -- ST_DUES: THE COIN IS THE COMPANY'S TO TELL, AND IS NEVER LOST. Her ship's cargo goes ashore (no sale of this fleet follows), a
+      -- sale with no cost on record passes it by, and ANOTHER fleet's counted sale tells it
+      begin
+        update public.ships set cargo = '{}'::jsonb, cargo_basis = '{}'::jsonb where fleet_id = v_fa;
+        v_fb := public.form_fleet(v_a, 'Segunda 291', v_to);
+        perform public.commission_ship(v_a, v_fb, 'barca', 'Segunda 291', true, true);
+        update public.ships set cargo = jsonb_build_object(v_good, 20) where fleet_id = v_fb;   -- no cost on record
+        v_r := cmd.do_sell(v_fb, jsonb_build_object('good', v_gid));
+        if v_r->>'trip_net' is not null or (select d.told from public.sea_dues d where d.player_id = v_a) <> 8000 then
+          raise exception 'ST: a sale with no cost on record took the coin a storm cost her: %', v_r;
+        end if;
+        update public.ships set cargo = jsonb_build_object(v_good, 20), cargo_basis = jsonb_build_object(v_good, 500) where fleet_id = v_fb;
+        v_r := cmd.do_sell(v_fb, jsonb_build_object('good', v_gid));
+        select coalesce(sum(w.n), 0) into v_week from public.week_profit(v_a, now() - interval '1 minute', now() + interval '1 minute') w;
+        if (v_r->>'sea')::bigint <> 8000 or (select d.told from public.sea_dues d where d.player_id = v_a) <> 0
+           or (v_r->>'trip_net')::bigint <> (v_r->>'profit')::bigint - (v_r->>'tax')::bigint - (v_r->>'wages')::bigint - (v_r->>'dock_fee')::bigint - 8000
+           or v_week <> (v_r->>'trip_net')::bigint then
+          raise exception 'ST: another fleet''s counted sale did not tell the coin: % / week %', v_r, v_week;
+        end if;
+        raise exception using errcode = 'ZQ291';
+      exception when sqlstate 'ZQ291' then null;
+      end;
+      raise notice 'PASS: ST_DUES — 8,000 taken from a fleet whose cargo then went ashore: a sale with no cost on record passed it by; another fleet''s sale told it (sea 8,000) and the week''s profit holds it';
       v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_gid));
       select e.payload into v_ev from public.events e where e.player_id = v_a and e.kind = 'SOLD' and e.payload ? 'trip_net' order by e.created_at desc, e.id desc limit 1;
       select coalesce(sum(w.n), 0) into v_week from public.week_profit(v_a, now() - interval '1 minute', now() + interval '1 minute') w;
       if (v_ev->>'sea')::bigint <> 8000
          or (v_ev->>'trip_net')::bigint <> (v_ev->>'profit')::bigint - (v_ev->>'tax')::bigint - (v_ev->>'wages')::bigint - (v_ev->>'dock_fee')::bigint - 8000
-         or v_week <> (v_ev->>'trip_net')::bigint or (select f.call_sea from public.fleets f where f.id = v_fa) is not null then
+         or v_week <> (v_ev->>'trip_net')::bigint or (select d.told from public.sea_dues d where d.player_id = v_a) <> 0 then
         raise exception 'ST: the storm''s loss is not in her sale''s trip figure or the week''s profit: % / week %', v_ev, v_week;
       end if;
-      raise notice 'PASS: ST_TRIP_AND_WEEK — Push on lost 8,000 of a 10,000 stake: her ledger -8,000, the city''s +8,000; her sale: profit % - tax % - wages % - dock % - sea 8,000 = trip_net %; week_profit %',
+      -- THE REPORT TELLS EACH COIN ONCE: the stop's lines and its sales' profit add up to what her purse moved there
+      v_read := world.report_log();
+      if (select count(*) from jsonb_array_elements(v_read->'stops') st, jsonb_array_elements(st->'money') m where m->>'kind' = 'SEA_LOSS') <> 0 then
+        raise exception 'ST: the Report tells the storm''s loss beside the profit that already holds it: %', left((v_read->'stops'->0)::text, 900);
+      end if;
+      raise notice 'PASS: ST_TRIP_AND_WEEK — Push on lost 8,000 of a 10,000 stake: her ledger -8,000, the city''s +8,000; her sale: profit % - tax % - wages % - dock % - sea 8,000 = trip_net %; week_profit %; the Report has no second line for it',
         v_ev->>'profit', v_ev->>'tax', v_ev->>'wages', v_ev->>'dock_fee', v_ev->>'trip_net', v_week;
       raise exception using errcode = 'ZP291';
     exception when sqlstate 'ZP291' then null;
@@ -276,6 +391,97 @@ begin
   if not v_found then
     raise exception 'ST: 80 departures and Push on never lost (it holds 3 in 4)';
   end if;
+
+  -- ── ST_OPEN_SEA: a trip by way of a point of open sea is one trip, drawn once, and a turn at sea sheds nothing ──
+  update public.world_config set value = to_jsonb(0.5) where key = 'sea_choices_chance';
+  v_n := 0;
+  v_storms := 0;
+  for v_tries in 1 .. 16 loop
+    begin
+      -- she leaves Lisbon for a point of open sea: nothing is asked yet
+      v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_to)), v_lis, null, v_day + interval '1 hour');
+      if exists (select 1 from public.sea_choices c where c.fleet_id = v_fa and c.state = 'open') then
+        raise exception 'ST: a leg bound for open sea was asked';
+      end if;
+      v_found := voyage.rng(v_vy, 0, 'sea_choice') < 0.5;   -- the trip's one draw, by the leg that left the harbour
+      update public.voyages set status = 'ARRIVED' where id = v_vy;
+      -- from anchor she sails for the harbour: the trip is judged now, from Lisbon
+      v_read := world.sea_orders(v_fa, 0, (select p.code from public.ports p where p.id = v_to));
+      v_vy2 := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_to)), null, v_to, v_day + interval '2 hours');
+      select * into v_c from public.sea_choices c where c.voyage_id = v_vy2;
+      if (v_c.voyage_id is not null) is distinct from v_found
+         or (v_found and (v_c.danger <> public.storm_level(v_lis, v_to) or v_c.options is distinct from (v_read #> '{kinds,0,options}'))) then
+        raise exception 'ST: a trip by open sea was not judged once, from her last harbour, as the sheet showed (drawn %): % / %', v_found, to_jsonb(v_c), v_read;
+      end if;
+      -- the stop is cancelled and set again (a turn at sea): the same answer, and a storm met goes on with her
+      update public.voyages set status = 'ARRIVED' where id = v_vy2;
+      v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_to)), null, v_to, v_day + interval '3 hours');
+      if (select count(*) from public.sea_choices c where c.fleet_id = v_fa and c.state = 'open' and c.voyage_id = v_vy) <> (case when v_found then 1 else 0 end)
+         or exists (select 1 from public.sea_choices c where c.fleet_id = v_fa and c.state <> 'settled' and c.voyage_id <> v_vy) then
+        raise exception 'ST: a stop set again shed her storm, or drew another (drawn %)', v_found;
+      end if;
+      if v_found then
+        -- an arrival at a point of open sea settles nothing; the harbour she makes settles it
+        update public.voyages set status = 'ARRIVED' where id = v_vy;
+        v_vy2 := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_to)), null, null, v_day + interval '4 hours');
+        v_r := public.sea_choice_settle(v_vy2);
+        if v_r is not null or (select c.state from public.sea_choices c where c.voyage_id = v_vy2) is distinct from 'open' then
+          raise exception 'ST: a storm was settled at a point of open sea, or did not follow her there';
+        end if;
+        update public.voyages set status = 'ARRIVED' where id = v_vy2;
+        v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_to)), null, v_to, v_day + interval '5 hours');
+        select v.eta into v_eta from public.voyages v where v.id = v_vy;
+        perform voyage.settle(v_fa, v_eta + interval '1 day');
+        if (select c.state from public.sea_choices c where c.voyage_id = v_vy) is distinct from 'settled' then
+          raise exception 'ST: the storm she carried was not settled in the harbour she made: %', (select to_jsonb(c) from public.sea_choices c where c.fleet_id = v_fa);
+        end if;
+        raise exception using errcode = 'ZS291';
+      end if;
+      raise exception using errcode = 'ZP291';
+    exception
+      when sqlstate 'ZS291' then v_storms := v_storms + 1; v_n := v_n + 1;
+      when sqlstate 'ZP291' then v_n := v_n + 1;
+    end;
+  end loop;
+  if v_n <> 16 or v_storms = 0 or v_storms = 16 then
+    raise exception 'ST: 16 trips by open sea at a chance of one half met % storms', v_storms;
+  end if;
+  update public.world_config set value = to_jsonb(1) where key = 'sea_choices_chance';
+  raise notice 'PASS: ST_OPEN_SEA — 16 trips Lisbon, a point of open sea, a harbour at chance 0.5: % met a storm, each as the leg that left Lisbon drew; judged from Lisbon as the sheet showed; a stop set again kept it; settled in the harbour, not at the point', v_storms;
+
+  -- ── ST_EACH_FLEET: one fleet's open storm shields no other fleet ──
+  begin
+    v_fb := public.form_fleet(v_a, 'Segunda 291', v_lis);
+    perform public.commission_ship(v_a, v_fb, 'barca', 'Segunda 291', true, true);
+    update public.ships set water_t = 500, food_t = 500, cargo = jsonb_build_object(v_good, 100), cargo_basis = jsonb_build_object(v_good, 10) where fleet_id = v_fb;   -- a decoy: 1,000 of cargo
+    v_vy2 := voyage.depart(v_fb, voyage.segments_from_course(public.sea_course(v_lis, v_to)), v_lis, v_to, now() - interval '30 seconds');
+    if not exists (select 1 from public.sea_choices c where c.voyage_id = v_vy2 and c.state = 'open' and c.stake = 200) then
+      raise exception 'ST: the decoy fleet met no storm';
+    end if;
+    v_storms := 0;
+    for v_tries in 1 .. 10 loop
+      begin
+        v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_to)), v_lis, v_to, now() - interval '20 seconds');
+        if exists (select 1 from public.sea_choices c where c.voyage_id = v_vy and c.state = 'open' and c.stake = 10000) then
+          if v_tries = 1 and (jsonb_array_length(world.sea_choices()->'open') <> 2
+                              or (select count(distinct o->>'fleet') from jsonb_array_elements(world.sea_choices()->'open') o) <> 2) then
+            raise exception 'ST: two fleets'' storms are not both served open: %', left((world.sea_choices()->'open')::text, 600);
+          end if;
+          raise exception using errcode = 'ZS291';
+        end if;
+        raise exception using errcode = 'ZP291';
+      exception
+        when sqlstate 'ZS291' then v_storms := v_storms + 1;
+        when sqlstate 'ZP291' then null;
+      end;
+    end loop;
+    if v_storms <> 10 then
+      raise exception 'ST: with another fleet''s storm open, 10 departures of a 50,000 cargo met % storms', v_storms;
+    end if;
+    raise exception using errcode = 'ZQ291';
+  exception when sqlstate 'ZQ291' then null;
+  end;
+  raise notice 'PASS: ST_EACH_FLEET — a decoy fleet''s storm open (stake 200): 10 of 10 departures of the 50,000 cargo met their own (stake 10,000); both are served open, one a fleet';
 
   -- ── ST_ONE_KIND ──
   v_storms := 0;

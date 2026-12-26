@@ -1,5 +1,5 @@
 import { Icon } from '../components/ui'
-import { formatDucatsDelta } from '../lib/format'
+import { formatDucatsDelta, formatInt } from '../lib/format'
 import { useT, type TKey } from '../lib/i18n'
 import { SEA_KIND_ICON, SEA_KIND_WORD, seaOptionWord, type SeaEnd } from './seaChoiceOf'
 
@@ -10,6 +10,7 @@ import { SEA_KIND_ICON, SEA_KIND_WORD, seaOptionWord, type SeaEnd } from './seaC
 //     Storm · Pushed on · held              the gamble came good: no coin moved
 //     Storm · Pushed on        −6,100       it did not
 //     Storm · Sheltered        −1,900       the sure loss
+//     Storm · Pushed on · owes 5,000  −1,100   her purse paid what it held; the rest is owed
 //
 // THE COIN IS IN HER TRIP'S PROFIT TOO (0597): the sale on this card is told after the storm's loss (the SOLD event's `trip_net`), as
 // it is after the dock fee and the wages, so Profit is what her purse moved and what the week's Earned and her place count.
@@ -30,6 +31,12 @@ export function ArrivalChoice({ s }: { s: SeaEnd }) {
         <span>{t(SEA_KIND_WORD[s.kind])}</span>
         <span>· {word ? t(word) : s.option}</span>
         {held && <span className="text-success">· {t('hq.seaHeld')}</span>}
+        {/* 0597: what her purse could not pay is owed: her next sales pay it out of their profit */}
+        {s.owed > 0 && (
+          <span className="text-warning" data-testid="arrival-sea-owed" data-owed={s.owed}>
+            · {t('hq.seaOwes', { n: formatInt(s.owed) })}
+          </span>
+        )}
       </span>
       {s.amount !== 0 && (
         <span className={`shrink-0 font-semibold tabular-nums ${s.amount < 0 ? 'text-danger' : 'text-success'}`}>{formatDucatsDelta(s.amount)}</span>

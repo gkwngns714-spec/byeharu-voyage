@@ -39,6 +39,8 @@ export interface SeaEnd {
   good: boolean
   /** The coin that moved (a loss negative), cut to the purse that paid it. */
   amount: number
+  /** 0597: the rest of a loss her purse could not pay; her next sales pay it out of their profit. */
+  owed: number
   /** 0554: `order` is her fleet's standing answer, given at her departure. */
   by: 'you' | 'default' | 'order'
 }
@@ -55,6 +57,7 @@ export function seaChoiceOf(e: LedgerEvent): SeaEnd | null {
     option: str(p, 'option') ?? '',
     good: p?.good === true,
     amount: num(p, 'amount') ?? 0,
+    owed: num(p, 'owed') ?? 0,
     by: str(p, 'by') === 'default' ? 'default' : str(p, 'by') === 'order' ? 'order' : 'you',
   }
 }

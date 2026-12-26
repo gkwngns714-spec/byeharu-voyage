@@ -3830,7 +3830,8 @@ export type SeaChoicesView =
   | { on: true; company: false }
   | { on: true; company: true; open: SeaChoice[]; recent: SeaChoice[] }
 
-/** 0554, 0597 `world.sea_orders(fleet, cargo, to)`: her fleet's standing answer to each kind of sea choice that can be met (0597: a
+/** 0554, 0597 `world.sea_orders(fleet, cargo, to, from)` (`from` null: her next trip, `cargo` what the plan buys where she lies; `from` a
+ *  harbour's code: a later trip of the plan, `cargo` the whole cargo she carries on it): her fleet's standing answer to each kind of sea choice that can be met (0597: a
  *  storm alone), with the kind's options at the stake this cargo sets and, for a storm, the level of her harbours' waters (`to`: the
  *  code of the harbour she sails for). Dark, not her fleet, or a company still in her first sales: `{on: false}`. */
 export type SeaOrdersView =

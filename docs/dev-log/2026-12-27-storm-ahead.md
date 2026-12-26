@@ -39,16 +39,16 @@ make this game worthy." The design was written without running a world, so its c
   of the stake. On average Push on loses less in home waters (level 1: the Channel, the Narrow Seas, the Baltic, the Adriatic),
   the two are level at 2 (the North Atlantic coast, Biscay, the Aegean: a sure 1 against 1 chance in 4 of losing 4), and Shelter
   loses less from 3 (the Mediterranean and beyond). Of 254 harbours 33 lie at level 1, 70 at level 2, 91 at level 3, 60 above.
-- **The loss is in her trip's profit.** The coin a storm took is kept on her fleet (`fleets.call_sea`, as the dock fee of the call is)
-  and her next sale takes it: `trip_net = profit − tax − wages − dock fee − sea`. The arrival card's Profit, the week's Earned and
+- **The loss is in her trip's profit.** The coin a storm took is kept for her company (`public.sea_dues`) and her next counted sale
+  takes it: `trip_net = profit − tax − wages − dock fee − sea`. The arrival card's Profit, the week's Earned and
   her place in the week's race then tell the storm with no change to any of them. The card prints the storm's own line as well, so
   the two figures on the card are "what the storm took" and "what the trip left after it", not two amounts to add.
 - **First quests.** Quest progress is stored nowhere (0571 reads it from what she did) and the route-plan step can be put off for
   ever, so the test is her sales: none before the sixth (`sea_choices_after_sales`).
 - **Where the coin goes.** To the purse of the harbour she made (`public.pay_city`, `SEA_LOSS`, 0486's path): nothing is minted or
   burnt. Proof 291 reads her ledger row and the city's row for the same figure.
-- **She can always trade again.** The loss is taken from her purse at arrival, never from her hold, and never more than the purse
-  holds. Proof 291 plays one ship with a purse of 0 and Push on lost: nothing is taken, her cargo is whole, she sells it.
+- **She can always trade again.** The loss is taken from her purse at arrival, never from her hold. What the purse cannot pay is
+  owed, and a later sale pays it only out of its own profit (see "After the review").
 
 ## The simulation
 
@@ -76,16 +76,16 @@ Loss as a share of trading profit (all 122 trips; the 67 short trips alone are w
 Chosen: a storm on 1 trip in 7, played for a fifth of the cargo. Shelter costs 4% of the cargo (about half a trip's profit); Push on
 risks 16% (about two trips' profit). A week costs 5 to 6% of profit whichever way she answers.
 
-"Always Push on" comes out a little under "the lower average loss" because the loss is cut to her purse: 35 of the 122 trips sailed
-with less coin than a lost Push on would take. A company that spends every coin on cargo is not charged what she does not have.
-That is the rule that keeps the poorest company trading; it also means a full hold bought with the last coin is safe from a storm.
-Not changed here; see Risks.
+That table cut a loss to her purse, as the first build did. With the rest owed (below) nothing is cut, and with no shortest trip
+every trip can meet one. The chosen row then reads: 17.4 storms, always Shelter 6.6%, always Push on 6.8%, the lower average loss
+6.2% (10th..90th week 3.6..9.0%; the 67 short trips: 6.5 / 6.4 / 6.0%). Still inside 3 to 8%, so the knobs stand, and choosing by
+the level now beats both fixed answers.
 
 ## Knobs (old to new)
 
 | knob | old | new |
 |---|---|---|
-| `sea_choices_trip_min_s` | 600 | 120 |
+| `sea_choices_trip_min_s` | 600 | 0 |
 | `sea_choices_appear_at` | 0.25 | 0 |
 | `sea_choices_chance` | 0.35 | 0.15 |
 | `sea_choices_stake_pct` | 0.10 | 0.20 |
@@ -124,13 +124,42 @@ Before: `scripts/ops/harness/storm-ahead/before-0597.sql`. After (at +1 and +30 
 Both switches are lit on production, so a storm is live for every company past her sixth sale from the push. The client should be
 merged right after it: until then a storm is answered by Shelter and told only on the arrival card.
 
+## After the review (the joined release, #1047)
+
+An adversarial review found ways round the storm. Each is closed in 0597 itself (it was applied nowhere) and held by proof 291.
+
+1. **A trip by way of a point of open sea met nothing** (the plan wanted a harbour at both ends). A trip now runs from her last
+   harbour to the next: it is judged when she sails for a harbour, from the harbour she last left, by ONE draw seeded by the leg
+   that left that harbour. A storm met goes on with the fleet's next leg and is settled in the harbour she makes.
+2. **One open storm shielded every other fleet of the company.** A storm belongs to its fleet now. Two open storms are two strips,
+   one on each fleet's row (the strip always read its own fleet's).
+3. **The Report told a loss twice.** `world.report_log` gives the sea's coin that a sale's net holds back to its own row, as it
+   does the dock fee, and takes a job's bonus (0598, in `trip_net` and a PREMIUM row) off its row. The bonus key is read in 0597 and
+   is simply absent until 0598, so no hunk has to follow 0598.
+4. **The coin could land on an unrelated trip or be lost** (`fleets.call_sea`). It is the company's now (`public.sea_dues.told`):
+   her next COUNTED sale takes it, whichever fleet sells. A sale with no cost on record takes nothing and clears nothing; cargo put
+   ashore or ships moved leave it where it is.
+5. **Send showed only the first leg, and odds for trips that could meet nothing.** The line asks the server for every trip of the
+   plan and shows the one that can lose the most, naming its harbour when there are several ("to Malaga"). A plan with no cargo on
+   any trip draws nothing. No trip is too short any more (`sea_choices_trip_min_s` 0), so no odds are shown for a trip that cannot
+   meet a storm.
+6. **Pushing on was free for a company with every coin in her cargo.** The rest of a loss is OWED (`sea_dues.owed`, `owed` on the
+   event; the arrival card says "owes 5,000"). Each later sale pays it out of ITS OWN PROFIT after tax, wages and the dock fee.
+   **The cap:** never out of what the cargo cost, so a sale always gives back at least the coin to load the same cargo again; a
+   losing sale pays nothing. A sale from Storage pays by the same cap, so putting the cargo ashore is no way round it.
+
+Found beside them, looking for one more way round:
+- **A turn of the helm shed a storm.** A storm is shown from the moment she sails, and a new course lapsed it with no coin moved.
+  The row now follows the fleet's next leg (the same hunk as point 1).
+- **Legs chained through near harbours** never reached 120 seconds: the shortest trip is 0 now.
+- **Storage in between** to dodge what is owed: closed (point 6). Selling at sea is not possible (a sale wants a quay), and a
+  storm's stake is set as she leaves, so unloading after it changes nothing.
+- Left open, stated: a company that never makes a profit again never pays what she owes (nothing is forgiven, nothing is forced).
+
 ## Risks
 
-- **A full hold bought with the last coin is safe from a storm** (the purse cut, above). Closing it means owing the loss to the next
-  sale; that is a change to the sale's money path and wants its own slice.
-- **The sheet shows the full coin**, not the coin cut to her purse. The arrival card shows what was taken.
-- **The Send line shows her next trip.** A route of several stops meets a storm a leg at most; each later leg's storm is shown on
-  her row at sea with its own figures.
-- **One open storm a company** (0486's rule, kept): with two fleets at sea the second meets none while the first's is open.
+- **A later trip's cargo on Send is the plan's own figure** (what she holds less what she sells, plus what she buys at prices she
+  knows); the storm met is played for the cargo aboard as she leaves that harbour.
+- **A merchant's sale now makes one primary-key probe** of `public.sea_dues` (a table with a row a company).
 - **The margin was measured on one Barca in a world with no other trader.** Read `sea_money` in the after-check against the week's
   Earned after two days; `sea_choices_chance` is the knob to move first.

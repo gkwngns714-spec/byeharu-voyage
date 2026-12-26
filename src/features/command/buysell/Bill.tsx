@@ -803,7 +803,7 @@ function TripAct({
           {/* 0477: her standing order when raiders close (drawn only while the early sighting is lit) */}
           {shown('combat') && <IfAttacked fleetId={fleet.id} />}
           {/* 0597: what a storm would cost this cargo, and her fleet's standing answer to it (the same line as the Send sheet's). Dark: nothing. */}
-          {sells && shown('seaOrders') && <StormOrder fleetId={fleet.id} cargo={side === 'buy' && total !== null ? -total : 0} to={sellAt} />}
+          {sells && shown('seaOrders') && <StormOrder fleetId={fleet.id} legs={[{ from: null, to: sellAt, cargo: side === 'buy' && total !== null ? -total : 0 }]} />}
           {fleet.ready_at && !fleet.voyage && <ReadyIn at={fleet.ready_at} />}
           {mine && <PlanVoyage fleet={fleet} board={b} buyRow={go.buyRow} sellRow={go.sellRow} />}
         </div>

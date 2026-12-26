@@ -42,6 +42,9 @@ test('a fleet reads its own storm among the open choices, and the arrival card r
   const ev = (payload: Record<string, unknown>) => ({ id: 'e1', kind: 'SEA_CHOICE', payload }) as unknown as LedgerEvent
   expect(seaChoiceOf(ev({ kind: 'storm', option: 'push', good: true, amount: 0, by: 'order' }))).toMatchObject({ option: 'push', good: true, amount: 0, by: 'order' })
   expect(seaChoiceOf(ev({ kind: 'storm', option: 'push', good: false, amount: -6100, by: 'you' }))).toMatchObject({ good: false, amount: -6100, by: 'you' })
+  // what her purse could not pay is owed, and the card says so
+  expect(seaChoiceOf(ev({ kind: 'storm', option: 'push', good: false, amount: -1100, full: -6100, owed: 5000, by: 'order' }))).toMatchObject({ amount: -1100, owed: 5000 })
+  expect(seaChoiceOf(ev({ kind: 'storm', option: 'shelter', good: true, amount: -1900, by: 'order' }))?.owed).toBe(0)
 })
 
 async function shoot(page: Page, name: string, out: (file: string) => string) {

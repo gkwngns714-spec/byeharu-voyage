@@ -190,7 +190,7 @@ begin
          (values ('public.sea_orders_on()'), ('public.hulls_can_fire(jsonb)'), ('public.raid_order_of(uuid)'), ('public.sea_order_of(uuid,text)')) f(fn)
    where has_function_privilege(r.role, f.fn::regprocedure, 'execute');
   if v_n <> 0 or has_function_privilege('anon', 'cmd.sea_order(uuid,text,text)', 'execute') or not has_function_privilege('authenticated', 'cmd.sea_order(uuid,text,text)', 'execute')
-     or has_function_privilege('anon', 'world.sea_orders(uuid,bigint,text)', 'execute') or not has_function_privilege('authenticated', 'world.sea_orders(uuid,bigint,text)', 'execute')
+     or has_function_privilege('anon', 'world.sea_orders(uuid,bigint,text,text)', 'execute') or not has_function_privilege('authenticated', 'world.sea_orders(uuid,bigint,text,text)', 'execute')
      or has_table_privilege('authenticated', 'public.fleet_sea_orders', 'select,insert,update,delete') or has_table_privilege('anon', 'public.fleet_sea_orders', 'select,insert,update,delete')
      or (select count(*) from public.client_rpc_entry_points() e where (e.schema_name, e.function_name) in (('cmd', 'sea_order'), ('world', 'sea_orders')) and e.fn is not null) <> 2 then
     raise exception 'SO_DOORS: a door is not authenticated alone and registered, or a core or the table is a client''s';

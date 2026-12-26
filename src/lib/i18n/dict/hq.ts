@@ -125,6 +125,8 @@ export const hqDict = defineDict({
     sea_did_shelter: 'Sheltered',
     sea_did_push: 'Pushed on',
     seaHeld: 'held',
+    seaOwes: 'owes {n}',
+    stormTo: 'to {city}',
     seaPicked: 'Chosen',
     seaDefault: 'Default',
     stormAhead: 'Storm ahead',
