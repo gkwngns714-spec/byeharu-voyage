@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
 import { knownBrowser } from '../../store/knownBrowser'
 import { Button, Field, HarbourScene, LanguageSwitch, Note, Paper, useWide } from '../../components/ui'
 import { HOME_TAB } from '../../app/navTabs'
+import { GAME_NAME } from '../../app/gameName'
+import { GameTitle } from '../../app/GameTitle'
 import { useT } from '../../lib/i18n'
 import { ReportProblemPress } from '../../live/ReportProblem'
 import { shown } from '../../app/launchList'
@@ -22,7 +24,12 @@ const DAWN = 6
 export function AuthPage() {
   const t = useT()
   const wide = useWide()
-  const [mode, setMode] = useState<Mode>(() => (knownBrowser() ? 'signin' : 'signup'))
+  // the front page's two presses say which (`?mode=`, app/frontDoor.ts); a bare /auth asks the browser's own mark
+  const [asked] = useSearchParams()
+  const [mode, setMode] = useState<Mode>(() => {
+    const m = asked.get('mode')
+    return m === 'signin' || m === 'signup' ? m : knownBrowser() ? 'signin' : 'signup'
+  })
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -59,7 +66,12 @@ export function AuthPage() {
     <div className="bv-sea flex min-h-[100dvh] flex-col items-center px-4 py-4 text-ink lg:py-6" data-testid="auth">
       <div className="flex w-full max-w-5xl flex-col gap-3">
         <header className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-          <h1 className="min-w-0 font-name text-t-hero font-bold break-words text-ink lg:text-t-grand">Byeharu Voyage</h1>
+          {/* the name is the way back to the front page (a signed-in player is sent on into the game from there) */}
+          <GameTitle>
+            <Link to="/" className="inline-flex min-h-11 items-center" data-testid="auth-front">
+              {GAME_NAME}
+            </Link>
+          </GameTitle>
           {shown('language') && <LanguageSwitch />}
         </header>
         <HarbourScene

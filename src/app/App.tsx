@@ -1,13 +1,15 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import { RequireAuth } from './RequireAuth'
+import { BootSkeleton } from './BootSkeleton'
 import { AppShell } from './AppShell'
 import { NewVersionToast } from './NewVersionToast'
 import { HOME_TAB, TRADE_TAB, routeShown } from './navTabs'
 import { LAUNCH_HOME } from './launchList'
 import { pageVarsClass } from '../components/ui'
 import { AuthPage } from '../features/auth/AuthPage'
+import { FrontPage } from '../features/front/FrontPage'
 import { CommandScreen } from '../features/command/CommandScreen'
 import { FleetsScreen } from '../features/fleets/FleetsScreen'
 import { CityScreen } from '../features/city/CityScreen'
@@ -64,9 +66,20 @@ function Part({ to, children }: { to: string; children: ReactNode }) {
   return routeShown(to) ? <OnDemand>{children}</OnDemand> : <Navigate to={LAUNCH_HOME} replace />
 }
 
+/** THE ROOT ADDRESS (2026-12-24): a signed-in player goes straight to HQ, a signed-out visitor reads the front page. While the store has
+ *  not answered, the boot placeholder stands, so a signed-in player never sees the front page drawn. The same one gate field as RequireAuth. */
+function FrontGate() {
+  const authed = useAuthStore((s) => s.authed)
+  const loading = useAuthStore((s) => s.loading)
+  const navigate = useNavigate()
+  if (loading) return <BootSkeleton />
+  if (authed) return <Navigate to={HOME_TAB} replace />
+  return <FrontPage go={navigate} />
+}
+
 // THE ROUTE TABLE. One destination per tab (src/app/navTabs.ts is the tab table; these are the
 // routes it names) under the ONE persistent shell. Everything authenticated sits inside
-// RequireAuth + AppShell. Outside it: /auth, HQ (/city, full-screen), and the galleries (/ui...), which read nothing from the world.
+// RequireAuth + AppShell. Outside it: the root (the front page for a signed-out visitor, FrontGate), /auth, HQ (/city, full-screen), and the galleries (/ui...), which read nothing from the world.
 // Any other path (an old /office, /port or /routes link among them) opens HOME_TAB.
 
 export function App() {
@@ -157,7 +170,7 @@ export function App() {
           <Route path="/logbook" element={<Part to="/logbook"><LogbookScreen /></Part>} />
           <Route path="/profile" element={<Part to="/profile"><ProfileScreen /></Part>} />
         </Route>
-        <Route path="/" element={<Navigate to={HOME_TAB} replace />} />
+        <Route path="/" element={<FrontGate />} />
         <Route path="*" element={<Navigate to={HOME_TAB} replace />} />
       </Routes>
       </div>
