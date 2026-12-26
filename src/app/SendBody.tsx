@@ -3,7 +3,7 @@ import { CHART_CHROME, PlaceLine } from '../chart'
 import { Button, Chip, FigurePair, Icon, KEEP_WORDS_CLASS, Note, Row, Switch, Tray } from '../components/ui'
 import { FleetLineText } from '../components/fleet'
 import { fleetCargoByCode, fleetLine } from '../domain/fleet'
-import { cityRefuses, KEEP_ALL, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
+import { cityRefuses, KEEP_ALL, planCosts, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
 import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
 import { formatInt, formatRealShort, formatVoyageDays, pointLabel, voyageDaysToRealMs } from '../lib/format'
@@ -144,9 +144,24 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       return Math.round(s / 60) * 60
     })
   }, [route.served, stops, lead])
+  // WHAT THE SERVER NEEDS TO TELL A SALE'S NET (0600): the lot's cost and her cargo at that stop (the plan's own figures), and the
+  // sea-days of the legs sailed to it (the server's own quote of each leg). Handed only once every leg to that stop is judged.
+  const costs = useMemo(() => planCosts(deals, prices, aboard), [deals, prices, aboard])
   const asks = useMemo(
-    () => sales.map(({ stop, port, good, units }) => ({ port, good, units, ...(arriveIn?.[stop] != null ? { in_s: arriveIn[stop] } : {}) })),
-    [sales, arriveIn],
+    () =>
+      sales.map(({ stop, port, good, units }) => {
+        const cost = costs.cost[`${stop}:${good}`]
+        const legs = stop < lead ? [] : (route.served?.slice(0, stop - lead + 1).map((l) => l.days) ?? null)
+        const told = cost != null && legs !== null && legs.every((d): d is number => d != null)
+        return {
+          port,
+          good,
+          units,
+          ...(arriveIn?.[stop] != null ? { in_s: arriveIn[stop] } : {}),
+          ...(told ? { cost, stop, hold: costs.hold[stop] ?? 0, legs: legs as number[] } : {}),
+        }
+      }),
+    [sales, arriveIn, costs, route.served, lead],
   )
   const totals = useSaleTotals(fleet.id, asks)
   const lot = useCallback(
@@ -157,7 +172,16 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     },
     [sales, totals],
   )
-  const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot), [deals, prices, aboard, bulk, lot])
+  // PLANNED IS WHAT EARNED WILL BE (0600): where the server told a sale's net (its tax, wages and dock fee off, by the sale's own rule)
+  const net = useCallback(
+    (stop: number, good: string, units: number) => {
+      const n = sales.findIndex((s) => s.stop === stop && s.good === good)
+      const told = n < 0 ? undefined : totals?.[n]
+      return told && told.port === sales[n].port && told.good === good && told.units === units ? (told.net ?? null) : null
+    },
+    [sales, totals],
+  )
+  const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot, net), [deals, prices, aboard, bulk, lot, net])
   // THE TRIPS A STORM CAN MEET (0597): one a harbour she sails for, each with the cargo she carries on it at what it cost (what she
   // holds, less what she sells on the way, plus what she buys at the prices she knows). Her next trip is counted from where she is
   // (the server knows, and adds her hold itself: it is handed what she buys where she lies); a later one from the stop before it.
@@ -255,7 +279,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       <p className={`${KEEP_WORDS_CLASS} min-h-[1lh] text-t-caption ${why ? 'text-warning' : 'text-ink-muted'}`} role="status" data-testid="send-status" data-why={why ? '' : undefined}>
         {why ?? note}
       </p>
-      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-planned={figures.planned} data-cost={figures.cost} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined}>
+      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-planned={figures.planned} data-cost={figures.cost} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
         <FigurePair
           label={t('week.time')}
           value={
