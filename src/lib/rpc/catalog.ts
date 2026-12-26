@@ -470,13 +470,14 @@ const TABLE = {
     ],
   },
   // 0554 — THE SEA IS ANSWERED BEFORE SHE SAILS (dark: the door E_NOT_IN_USE, the read {on: false}): her fleet's standing answers at sea.
+  // 0597: the read's third argument is the CODE of the harbour she sails for (the server works the storm's level out itself).
   worldSeaOrders: {
     schema: 'world',
     fn: 'sea_orders',
     args: [
       { name: 'p_fleet', type: 'uuid' },
       { name: 'p_cargo', type: 'bigint' },
-      { name: 'p_danger', type: 'numeric' },
+      { name: 'p_to', type: 'text' },
     ],
   },
   cmdSeaOrder: {

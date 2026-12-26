@@ -13,6 +13,7 @@ import { useArmadas } from '../live/armadas'
 import { MakeReady } from '../live/MakeReady'
 import { RaidOrder } from '../live/RaidOrder'
 import { shutWord } from '../live/route/routeWords'
+import { StormOrder } from '../live/StormOrder'
 import type { RouteBuilder } from '../live/route/useRouteBuilder'
 import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
 import { useSaleTotals } from '../live/useWeek'
@@ -140,6 +141,11 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     [sales, totals],
   )
   const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot), [deals, prices, aboard, bulk, lot])
+  // THE CARGO A STORM WOULD FIND (0597): what she buys where she lies, at the prices she knows; the server adds what she holds
+  const loads = useMemo(
+    () => (here === null ? 0 : Math.round(Object.entries(deals[0]?.buy ?? {}).reduce((n, [g, u]) => n + u * (prices[0]?.[g]?.buy ?? 0), 0))),
+    [here, deals, prices],
+  )
   const tunsIn = (held: Readonly<Record<string, number>>) => Object.entries(held).reduce((n, [g, u]) => n + u * bulk(g), 0)
   const capacity = Math.round((fleet.free_hold + tunsIn(aboardUnits)) * 10) / 10
   /** The most of a good that still fits at a stop: the hold, less what she keeps aboard there and the other goods she buys there. */
@@ -305,6 +311,8 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
         )}
         <Row mark={<Icon name="plus" size={18} className="text-accent" />} label={t('map.sendAdd')} tone="accent" chevron hairline={false} onClick={() => setFace({ kind: 'add' })} data-testid="send-add" />
         {figures.unknown > 0 && <p className="pb-2 text-t-caption text-ink-muted">{t('week.unknown', { n: figures.unknown })}</p>}
+        {/* 0597: what a storm would cost this cargo, and her fleet's standing answer to it (dark, or in her first quests: nothing) */}
+        {shown('seaOrders') && <StormOrder fleetId={fleet.id} cargo={loads} to={route.kept[0] ?? null} className="border-t border-hairline" />}
         {/* WHAT SHE LACKS to leave the quay, each with its press */}
         {stuck?.refused && <Refused refusal={stuck.refused} fixes={sail.fixes} busy={sail.busy} />}
         {stuck && fleet.port !== null && <MakeReady fleetId={fleet.id} onDone={sail.again} quiet />}
