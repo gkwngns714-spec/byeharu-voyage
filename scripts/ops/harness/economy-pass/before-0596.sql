@@ -1,6 +1,7 @@
 -- BEFORE 0596 (read only, one statement, the catalog and three small tables): the bodies this file cuts are the ones it was written
 -- against, the knobs as they stand, the standing jobs that will get five more runs, and who holds a square.
--- Run: npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/before-0596.sql
+-- Run (the file opens its own read-only transaction): npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/before-0596.sql
+begin transaction read only;
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'hunk_plan_once', (select (length(d) - length(replace(d, E'  v_s := public.job_keep(p_fleet);\n', ''))) / length(E'  v_s := public.job_keep(p_fleet);\n')
@@ -18,3 +19,4 @@ select jsonb_build_object(
   'squares_held', (select coalesce(jsonb_agg(jsonb_build_object('squares', s.n, 'companies', s.c) order by s.n), '[]'::jsonb)
                      from (select x.n, count(*) as c from (select cs.player_id, count(*) as n from public.company_squares cs group by cs.player_id) x group by x.n) s)
 ) as before_0596;
+rollback;

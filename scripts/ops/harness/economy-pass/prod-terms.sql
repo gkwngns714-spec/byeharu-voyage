@@ -3,7 +3,8 @@
 -- The chain's world has no such gap (its merchants do not trade), so the cause can only be read here: for each good Lisbon offers, the
 -- terms of its price in Lisbon and in six nearby harbours. stock far over stock_target = the merchants unload there (the rule);
 -- one row far from its neighbours on affinity, demand or haul = a data fault.
--- Run: npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/prod-terms.sql
+-- Run (the file opens its own read-only transaction): npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/prod-terms.sql
+begin transaction read only;
 select jsonb_agg(to_jsonb(t) order by t.good, t.port) as terms
   from (select g.code as good, p.code as port, g.base_value, g.bulk, round(pg.list_mid, 1) as list_mid, round(pg.list_mid / g.base_value, 2) as of_base,
                round(pg.stock) as stock, round(pg.stock_target) as depth, round(pg.stock / nullif(pg.stock_target, 0), 2) as stock_of_depth,
@@ -13,3 +14,4 @@ select jsonb_agg(to_jsonb(t) order by t.good, t.port) as terms
           join public.goods g on g.id = pg.good_id
          where p.code in ('LIS', 'SET', 'CAD', 'SNL', 'MLG', 'SAL', 'TAN')
            and public.port_offers((select l.id from public.ports l where l.code = 'LIS'), g.id)) t;
+rollback;

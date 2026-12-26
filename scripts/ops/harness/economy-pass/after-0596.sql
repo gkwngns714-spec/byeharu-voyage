@@ -1,6 +1,7 @@
 -- AFTER 0596 (read only, one statement): the three knobs as written, the column there, every standing job with its count, and the
 -- week's most sold rows (what the stronger fall now bites on). Read once after the push and once 30 minutes on.
--- Run: npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/after-0596.sql
+-- Run (the file opens its own read-only transaction): npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/after-0596.sql
+begin transaction read only;
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'knobs', (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key in ('price_fall_enabled', 'price_fall_half_share', 'square_prices', 'job_runs_max')),
@@ -15,3 +16,4 @@ select jsonb_build_object(
                                    where pg.week_sold_from = public.week_start(now()) and pg.week_sold > 0
                                    order by pg.week_sold desc limit 12) t)
 ) as after_0596;
+rollback;
