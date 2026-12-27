@@ -567,6 +567,21 @@ test.describe('parity: nothing else moves', () => {
   })
 })
 
+// A PICTURE FOR A READER'S EYE, NOT A CHECK. On a loaded CI machine Chromium sometimes answers the capture itself with "Unable to capture
+// screenshot" (seen on PR #1055 and #1058, neither of which touched this): the photo alone is taken again, at most twice. Any other error,
+// and every expect in this file, stands as it is.
+async function photo(page: Page, file: string) {
+  for (let left = 2; ; left--) {
+    try {
+      await page.screenshot({ path: file, fullPage: true })
+      return
+    } catch (e) {
+      if (left === 0 || !String(e).includes('Unable to capture screenshot')) throw e
+      await page.waitForTimeout(500)
+    }
+  }
+}
+
 test.describe('the pictures', () => {
   const OUT = path.join('docs', 'dev-log', '2026-11-06-cargo-colour')
   const KINDS: readonly { label: string; who: Who; regionsOn?: boolean }[] = [
@@ -617,7 +632,7 @@ test.describe('the pictures', () => {
           }
         }
       })
-      await page.screenshot({ path: path.join(OUT, `kinds-${dpr}x.png`), fullPage: true })
+      await photo(page, path.join(OUT, `kinds-${dpr}x.png`))
       await context.close()
     }
   })
@@ -650,7 +665,7 @@ test.describe('the pictures', () => {
       }
     })
     expect(await page.locator('svg[data-kind="pirate"] path[data-kind-mark]').count()).toBe(9)
-    await page.screenshot({ path: path.join(OUT_W17, 'four-kinds-day-night-2x.png'), fullPage: true })
+    await photo(page, path.join(OUT_W17, 'four-kinds-day-night-2x.png'))
     await context.close()
   })
 })
