@@ -7,7 +7,7 @@ import { formatInt } from '../../../lib/format'
 import { properName, useLocale, useT } from '../../../lib/i18n'
 import type { FleetJobRow, FleetView, WeekPlan } from '../../../lib/rpc'
 import { stopsAhead } from '../../../domain/order'
-import { repeatIdleOfJob, repeatIdleWords } from '../../fleets/repeatIdle'
+import { repeatIdleOfJob, repeatIdleWords } from '../../../domain/fleet'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
 import type { HousesLastWeek } from '../../../lib/rpc'
 import { useHousesWeek } from '../../../live/useHousesWeek'
@@ -69,9 +69,8 @@ function FleetRoute({ fleet, plan, earned, job, nowMs }: {
   // SAIL queued: a trip begun last week, a Repeat's run); else her Repeat's two ends. "No plan" is only a fleet with none of them.
   const ahead = stopsAhead(fleet, (c) => portByCode[c] !== undefined)
   const going = plan ? plan.stops : ahead.length > 0 ? ahead : repeating?.buy && repeating.sell ? [repeating.buy, ...(repeating.stops ?? []), repeating.sell] : null
-  // 0609: her Repeat is not working: why, in one sentence, beside her figures (Send stands on this row always)
+  // 0609: her Repeat is not working, and why (the away report's own word)
   const idle = repeatIdleOfJob(job, nowMs)
-  const idleWords = idle === null ? [] : [repeatIdleWords(t, locale, idle, nowMs)]
   return (
     <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-going={going ? going.join('>') : undefined} data-repeat-idle={idle?.kind} data-fleet={fleet.id} data-planned={plan ? (plan.week ?? plan.planned) : undefined} data-earned={earned ?? undefined}>
       {/* THE ONE FLEET ROW (compact): her name, the one line about what she is doing, and this screen's own cell, Send */}
@@ -112,9 +111,15 @@ function FleetRoute({ fleet, plan, earned, job, nowMs }: {
         {/* WHAT ELSE IS COUNTING FOR HER (a battle, the navy, her peace, her port time): the line's notes, at the right of her figures.
             They stand in this row's own height, so the row is one height in every state and HQ keeps its length. */}
         <span className="ml-auto flex min-w-0 flex-col items-end text-t-caption text-ink-muted" data-testid="hq-route-notes">
-          <FleetNoteText notes={[...line.notes, ...idleWords]} battle={line.battle} />
+          <FleetNoteText notes={line.notes} battle={line.battle} />
         </span>
       </div>
+      {/* 0609: her Repeat is not working: a line of its own, whole on a phone (drawn only then; Send stands on this row always) */}
+      {idle !== null && (
+        <p className="break-words text-t-caption text-warning" role="status" data-testid="repeat-idle" data-kind={idle.kind}>
+          {repeatIdleWords(t, locale, idle, nowMs)}
+        </p>
+      )}
     </li>
   )
 }

@@ -1,7 +1,7 @@
 import type { BarTone, BerthState } from '../../components/ui'
 import { instantMs } from '../../lib/format'
 import type { FleetView, WorkerRow } from '../../lib/rpc'
-import { RUNS_DONE } from './repeatIdle'
+import { RUNS_DONE } from '../../domain/fleet'
 
 // WHICH OF THE PORT'S THREE PICTURES HER CARD DRAWS (renewal 2026-12-03, b-port.md: "anchor Idle, crate Loading, sail At sea").
 // NOTHING IS DERIVED HERE (CLAUDE.md: ship states go through `public.fleet_state_of`). Her one state is the served `worker_state` of

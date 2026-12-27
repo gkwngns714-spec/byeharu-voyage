@@ -89,3 +89,6 @@ export { LINE_JOIN, fleetLine, fleetPlace, type FleetLine } from './fleetLine'
 export { SHIP_STATS, shipStatItems, type ShipStatGloss, type ShipStatKey } from './statGloss'
 export { heldMs, heldUntilMs, inBattle } from './hold'
 export { cargoPort, fixOf, sailFix, wreckFix, type WorkerFix } from './fix'
+
+// A Repeat that is not working says why (0609): the served reason of a standing job that waits or stopped, in one sentence.
+export { repeatIdleOfJob, repeatIdleOfWorker, repeatIdleWords, RUNS_DONE, type RepeatIdle } from './repeatIdle'

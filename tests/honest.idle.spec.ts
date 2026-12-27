@@ -26,7 +26,7 @@ import { loadChain } from '../src/lib/db/chainSource.node.mjs'
 import { askOfParams, hqHref } from '../src/app/hqPlace'
 import { stopsAhead } from '../src/domain/order'
 import { canSend } from '../src/features/fleets/fleetBerth'
-import { repeatIdleOfJob, repeatIdleOfWorker, repeatIdleWords } from '../src/features/fleets/repeatIdle'
+import { repeatIdleOfJob, repeatIdleOfWorker, repeatIdleWords } from '../src/domain/fleet'
 import { headline } from '../src/features/ledger/headline'
 import { t } from '../src/lib/i18n'
 import {
@@ -274,7 +274,10 @@ for (const size of [
       await page.goto('fleets')
       await ready(page)
       const card = page.getByTestId('fleet-card').first()
-      await expect(card.getByTestId('fleet-note').filter({ hasText: 'Repeat waits · nothing to buy now · asks again in' })).toBeVisible({ timeout: 180_000 })
+      const said = card.getByTestId('repeat-idle')
+      await expect(said).toHaveText(/^Repeat waits · nothing to buy now · asks again in \d+m$/, { timeout: 180_000 })
+      // whole on the glass: nothing of the sentence is cut off or hidden behind Send
+      expect(await said.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth)).toBe(true)
       await expect(card.getByTestId('fleet-send-open')).toBeVisible()
       expect(await sideways(page)).toBe(false)
       await shot('fleets-repeat-waits')
@@ -284,10 +287,12 @@ for (const size of [
       await ready(page)
       const hq = page.getByTestId('hq-route-row').first()
       await expect(hq).toHaveAttribute('data-repeat-idle', 'waits', { timeout: 180_000 })
-      await expect(hq.getByTestId('fleet-note').filter({ hasText: 'Repeat waits · nothing to buy now' })).toBeVisible()
+      await expect(hq.getByTestId('repeat-idle')).toHaveText(/^Repeat waits · nothing to buy now · asks again in \d+m$/)
+      expect(await hq.getByTestId('repeat-idle').evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth)).toBe(true)
       await expect(hq.getByTestId('hq-route-stops')).toHaveText(/^Lisbon → Set[úu]bal$/)
       await expect(hq.getByTestId('hq-route-plan')).toBeVisible()
       expect(await sideways(page)).toBe(false)
+      await hq.getByTestId('repeat-idle').scrollIntoViewIfNeeded()
       await shot('hq-repeat-waits')
       // her Repeat taken away (the chip's own press): the row is a plain idle fleet again
       await hq.getByTestId('hq-route-repeat').click()
