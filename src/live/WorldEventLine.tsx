@@ -35,7 +35,7 @@ function EventWords({ e, nowMs, showPort }: { e: WorldEvent; nowMs: number; show
       <span className="tabular-nums text-ink" data-testid="world-event-effect">
         {eventEffectWords(e, t)}
       </span>
-      <span className="tabular-nums text-ink-faint" data-testid="world-event-when">
+      <span className="tabular-nums text-ink-muted" data-testid="world-event-when">
         {eventWhenWords(e, nowMs, t)}
       </span>
     </>

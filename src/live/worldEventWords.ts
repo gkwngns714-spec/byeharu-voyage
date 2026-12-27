@@ -1,21 +1,44 @@
-import { formatRelative, instantMs } from '../lib/format'
+import { categoryLabel } from '../components/ui'
+import { formatClock, formatRealShort, instantMs } from '../lib/format'
 import type { WorldEvent } from '../lib/rpc'
 import type { useT } from '../lib/i18n'
 
-// THE WORDS OF A WORLD EVENT (0469), from what the server served: its effect and its time. Used by ./WorldEventLine.tsx.
+// THE WORDS OF A WORLD EVENT (0469; named a day ahead since 0599), from what the server served: where, which goods, how much more
+// they pay, when and for how long, and, while it runs, the time left. What is still wanted of ONE good is that good's own mark on
+// its market row ("Wanted"): no figure for the whole kind is printed (it summed a hundred goods and hardly moved).
+// Used by ./WorldEventLine.tsx (Trade) and features/city/route/WeekPaperLines.tsx (HQ's week paper). Information only: no line here
+// says what to carry from where (owner row 411).
 
 type T = ReturnType<typeof useT>
 
-/** What the event does, in one short line: "Food ×2", "Luxuries ×1.75", "Fees +20%". */
+/** THE ONE EVENT A SINGLE LINE TELLS (HQ's paper, Trade's strip): the one running (the soonest to end), else the next to start. */
+export function leadEvent(events: readonly WorldEvent[]): WorldEvent | null {
+  const at = (e: WorldEvent) => instantMs(e.live ? e.ends_at : e.starts_at) ?? Number.MAX_SAFE_INTEGER
+  const by = (a: WorldEvent, b: WorldEvent) => Number(b.live) - Number(a.live) || at(a) - at(b)
+  return [...events].sort(by)[0] ?? null
+}
+
+/** What the event does, in one short line: "Food, Grain it does not sell: ×2", "Fees +20%". The goods are the served kinds
+ *  (`categories`), named as every good's kind is named; the city pays the event's price only for goods it does not sell itself. */
 export function eventEffectWords(e: WorldEvent, t: T): string {
   if (e.effect === 'TOLL') return t('events.toll', { pct: String(Number(e.toll_pct ?? 0)) })
-  const mult = String(Number(e.mult ?? 1))
-  return e.categories.includes('food') || e.categories.includes('grain') ? t('events.wantFood', { mult }) : t('events.wantLuxury', { mult })
+  return t('events.pays', { goods: e.categories.map(categoryLabel).join(', '), mult: String(Number(e.mult ?? 1)) })
 }
 
-/** "ends in 3 h" while it is on, "starts in 40 min" while it is announced. */
+/** The day of an instant against now, on the reader's own calendar: "Today 21:00", "Tomorrow 12:00", else the time until it. */
+export function eventDayWords(atMs: number, nowMs: number, t: T): string {
+  // the count of whole days on the reader's own clock (her zone's offset at that instant)
+  const day = (ms: number) => Math.floor((ms - new Date(ms).getTimezoneOffset() * 60_000) / 86_400_000)
+  const ahead = day(atMs) - day(nowMs)
+  if (ahead === 0) return t('events.today', { at: formatClock(atMs) })
+  if (ahead === 1) return t('events.tomorrow', { at: formatClock(atMs) })
+  return t('events.inTime', { t: formatRealShort(atMs - nowMs) })
+}
+
+/** WHEN: announced, the day and hour it starts and how long it lasts ("Tomorrow 12:00 · 6h"); running, the time left ("4h 12m left"). */
 export function eventWhenWords(e: WorldEvent, nowMs: number, t: T): string {
-  const at = instantMs(e.live ? e.ends_at : e.starts_at) ?? nowMs
-  return t(e.live ? 'events.endsIn' : 'events.startsIn', { when: formatRelative(at, nowMs) })
+  const start = instantMs(e.starts_at) ?? nowMs
+  const end = instantMs(e.ends_at) ?? nowMs
+  if (e.live) return t('events.left', { t: formatRealShort(end - nowMs) })
+  return t('events.ahead', { day: eventDayWords(start, nowMs, t), t: formatRealShort(end - start) })
 }
-

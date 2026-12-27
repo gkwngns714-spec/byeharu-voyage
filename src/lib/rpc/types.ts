@@ -646,6 +646,11 @@ export interface WeekNews {
   on: boolean
   week: string | null
   items: NewsItem[]
+  /** 0599: Saturday's rumour about next week's list (kind WEEK_RUMOUR, from Saturday 12:00 Korean time), or, for the first days of a
+   *  week, how last week's rumours turned out (WEEK_RUMOUR_HELD, WEEK_RUMOUR_FAILED). At most two; absent on an older server. */
+  rumours?: NewsItem[]
+  /** 0599: when this week's rumour is told (null dark, or once it is told). The client asks once more just after it. */
+  rumour_at?: string | null
 }
 
 /** 0572 — world.port_prices(port): one city's prices she knows. `{on: false}` dark (seen prices off). `live`: the city is in her light
@@ -671,6 +676,9 @@ export interface SaleAsk {
   port: string
   good: string
   units: number
+  /** 0599: the real seconds from now to her arrival at that stop, as the plan knows it (whole minutes). A world event's price is counted
+   *  only if she arrives while it runs. Absent: the sale is priced as of now. */
+  in_s?: number
 }
 export interface SaleTotal extends SaleAsk {
   total: number | null

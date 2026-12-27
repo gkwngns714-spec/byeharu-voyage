@@ -6,7 +6,7 @@ import { useT } from '../../../lib/i18n'
 import type { WorldEvent } from '../../../lib/rpc'
 import { FirstVoyageLine } from '../../../live/FirstVoyageLine'
 import { firstVoyageShown, useFirstVoyage } from '../../../live/useFirstVoyage'
-import { useWeekNewsAt } from '../../../live/useWeek'
+import { useWeekToldAt } from '../../../live/useWeek'
 import { useWorldEvents } from '../../../live/useWorldEvents'
 import { WeekNewsLine } from '../../../live/WeekNewsLine'
 import { WorldEventsLine } from '../../../live/WorldEventLine'
@@ -22,7 +22,7 @@ import { stripOrder, type Strip } from './stripOrder'
 // ONE AUTHORITY: `stripOrder` below is the only place that says which strip stands and which go to More, for the phone and the laptop
 // alike. The strips themselves (WorldEventsLine, FirstVoyageLine, GoalCard) are unchanged and each draws itself.
 //   1. A WORLD EVENT near her (famine, festival, blockade): it changes what she buys, so it comes first. One event stands; the rest go to More.
-//   2. Else the week's price news at this city (0576: one line, the turn's own; none at most cities).
+//   2. Else the week's line at this city (0599: Saturday's rumour about it; 0576: the turn's own news of it; none at most cities).
 //   3. Else the first-voyage step (it pays and tells her what to do next).
 //   4. Else the goal card (the next title, or the second ship).
 // 3 and 4 are guides of their own, and at launch there is ONE guide, the quest line (owner's UX plan 2026-12-15 §4): both are hidden with
@@ -58,7 +58,7 @@ export function TradeStrips({
 }) {
   const t = useT()
   const events = useWorldEvents().filter(near)
-  const news = useWeekNewsAt(city).length > 0
+  const news = useWeekToldAt(city ?? '').length > 0
   const guides = shown('levels')
   const voyage = firstVoyageShown(useFirstVoyage(guides))
   const { first, rest } = stripOrder({ event: events.length > 0, news, voyage, goal: guides })
@@ -70,7 +70,7 @@ export function TradeStrips({
     s === 'event' ? (
       <WorldEventsLine key={s} city={city} onCity={onCity} near={leadOnly ? onlyLead : notLead} className="" />
     ) : s === 'news' ? (
-      <WeekNewsLine key={s} port={city} />
+      <WeekNewsLine key={s} port={city ?? ''} />
     ) : s === 'voyage' ? (
       <FirstVoyageLine key={s} />
     ) : (

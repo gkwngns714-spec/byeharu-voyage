@@ -9,12 +9,18 @@ export const eventsDict = defineDict({
     FAMINE: 'Famine',
     FESTIVAL: 'Festival',
     BLOCKADE: 'Blockade',
-    // what it does, said once, with the served figure
-    wantFood: 'Food ×{mult}',
-    wantLuxury: 'Luxuries ×{mult}',
+    // what it does, said once, with the served figures: the goods' kinds and what the city pays for them. The event's price is for
+    // what is brought in: a good the city sells itself is paid its plain price (0599, public.event_want), and the line says so
+    pays: '{goods} it does not sell: ×{mult}',
     toll: 'Fees +{pct}%',
-    endsIn: 'ends {when}',
-    startsIn: 'starts {when}',
+    // when (0599: named a day ahead): the reader's own day and hour, and how long it lasts; running, the time left
+    today: 'Today {at}',
+    tomorrow: 'Tomorrow {at}',
+    inTime: 'in {t}',
+    ahead: '{day} · {t}',
+    left: '{t} left',
+    // the kind and the city as one name on HQ's paper: "Famine in Seville"
+    inCity: '{kind} in {city}',
     here: 'Here',
   },
   ko: {
@@ -22,11 +28,7 @@ export const eventsDict = defineDict({
     FAMINE: '기근',
     FESTIVAL: '축제',
     BLOCKADE: '봉쇄',
-    wantFood: '식량 ×{mult}',
-    wantLuxury: '사치품 ×{mult}',
     toll: '수수료 +{pct}%',
-    endsIn: '{when} 종료',
-    startsIn: '{when} 시작',
     here: '여기',
   },
 })

@@ -8,15 +8,15 @@ import type { FleetView, WeekPlan } from '../../../lib/rpc'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
 import type { HousesLastWeek } from '../../../lib/rpc'
 import { useHousesWeek } from '../../../live/useHousesWeek'
-import { useWeek, useWeekLeft, useWeekNewsAt, weekResult, weekSum, type WeekRow } from '../../../live/useWeek'
+import { useWeek, useWeekLeft, weekResult, weekSum, type WeekRow } from '../../../live/useWeek'
 import { portNameOf, useWorld } from '../../../live/worldStore'
-import { WeekNewsLine } from '../../../live/WeekNewsLine'
 import { WeekRows, WeekSum } from '../../../live/WeekRows'
 import { openSend } from '../../../live/openSend'
 import { StormAhead } from '../../../live/StormAhead'
 import { shown } from '../../../app/launchList'
 import { signed } from '../board/rateLines'
 import { LastWeekPlace, WeekPlace } from './WeekRace'
+import { WeekPaperLines } from './WeekPaperLines'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // HQ IS THE WEEK (UX plan 2026-12-15, slice B6: docs/design/ux-review-2026-12-15/PLAN.md sections 5 and 7; owner row 411, 2026-12-08:
@@ -25,7 +25,8 @@ import { LastWeekPlace, WeekPlace } from './WeekRace'
 //
 // THE GAME NEVER GIVES THE ANSWER. Under HQ's picture stand only the week and what she chose:
 //   THIS WEEK    one paper: the time left to the week's turn (the one week clock, live/useWeek.ts `useWeekLeft`: the top bar prints
-//                the same), the week's two news lines (world.week_news), and HER PLACE among the trading houses with the gap to the
+//                the same), its lines (route/WeekPaperLines.tsx: one event named a day ahead, Saturday's rumour, the week's news
+//                in the room left), and HER PLACE among the trading houses with the gap to the
 //                house just ahead (0594, route/WeekRace.tsx: ranked by the Earned her rows print, over the same week)
 //   HER FLEETS   ONE ROW A FLEET, the only fleet list on HQ: her name, where she is and when she arrives (the one where-rule,
 //                domain/fleet `whereLine`), her stops, EARNED (big: the server's figure for this week, world.week_prices) with PLANNED
@@ -120,7 +121,6 @@ export function HqWeek() {
   const fleets = useWorld((s) => s.fleets)
   const week = useWeek()
   const left = useWeekLeft(nowMs)
-  const news = useWeekNewsAt(null)
   // the Repeat chip: the Send tray's own Repeat is a standing job of hers (0481 `fixed`), read from the one report of them
   const away = litAway(useAwayReport().view ?? null)
   const [lastOpen, setLastOpen] = useState(false)
@@ -148,10 +148,8 @@ export function HqWeek() {
         className="lg:col-start-1 lg:row-start-1"
         data-testid="hq-week-paper"
       >
-        {/* two lines' room from the first frame: the news read fills it and moves nothing */}
-        <div className="flex min-h-11 flex-col justify-center">
-          {news.length > 0 ? <WeekNewsLine /> : <span className="text-t-caption text-ink-muted" data-testid="hq-week-nonews">{t('week.noNews')}</span>}
-        </div>
+        {/* its lines: at most one event, one rumour, and the week's news in the room left (route/WeekPaperLines.tsx) */}
+        <WeekPaperLines />
         <WeekPlace read={race} />
       </Paper>
       <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1" data-testid="hq-route">

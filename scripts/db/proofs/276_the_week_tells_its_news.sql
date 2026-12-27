@@ -32,7 +32,7 @@ begin
 
   -- ── DARK, then the first list ──
   v_r := world.week_news();
-  if v_r <> jsonb_build_object('on', false, 'week', null, 'items', '[]'::jsonb) then raise exception 'WN_DARK: %', v_r; end if;
+  if v_r <> jsonb_build_object('on', false, 'week', null, 'items', '[]'::jsonb, 'rumours', '[]'::jsonb, 'rumour_at', null) then raise exception 'WN_DARK: %', v_r; end if;   -- 0599: + the rumour's two keys, empty
   update public.world_config set value = 'true'::jsonb where key = 'week_prices_enabled';
   perform public.week_turn(now());
   v_r := world.week_news();

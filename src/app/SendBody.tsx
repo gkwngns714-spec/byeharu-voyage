@@ -130,7 +130,24 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   // WHAT EACH SALE PAYS IS THE SERVER'S (0589: a city pays less for a good the more of it was sold there this week): asked for the plan's
   // sales, answered in their order; an answer for other units is not this plan's and is not used
   const sales = useMemo(() => planSales(codes, deals, into), [codes, deals, into])
-  const asks = useMemo(() => sales.map(({ port, good, units }) => ({ port, good, units })), [sales])
+  // WHEN SHE ARRIVES AT EACH STOP, as the plan's judged legs say (0599): a world event's price is counted only for a sale she lands
+  // while it runs. In whole minutes from now, so the question is the same from one second to the next; unknown until the legs are judged
+  const arriveIn = useMemo(() => {
+    const legs = route.served
+    if (legs === null) return null
+    let s = 0
+    return stops.map((_, i) => {
+      if (i < lead) return 0
+      const days = legs[i - lead]?.days
+      if (days == null) return null
+      s += voyageDaysToRealMs(days) / 1000
+      return Math.round(s / 60) * 60
+    })
+  }, [route.served, stops, lead])
+  const asks = useMemo(
+    () => sales.map(({ stop, port, good, units }) => ({ port, good, units, ...(arriveIn?.[stop] != null ? { in_s: arriveIn[stop] } : {}) })),
+    [sales, arriveIn],
+  )
   const totals = useSaleTotals(fleet.id, asks)
   const lot = useCallback(
     (stop: number, good: string, units: number) => {
