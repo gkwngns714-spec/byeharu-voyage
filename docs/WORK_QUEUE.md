@@ -1,7 +1,7 @@
 # WORK QUEUE: the owner's live list (rewritten clean 2026-10-18 ~14:05 UTC)
 
 ## NOW 2026-12-27 KST (owner: "keep going without my permissions, add and remove parts of the game for better experience ... make this game worthy")
-**PROD HEAD 0612, client d9ef57d (21:1x UTC 12-27). Nothing half deployed. 0607/301 belong to no-rumour; next free 0608, proof 302. Delete-account must renumber.**
+**PROD HEAD 0612, client d9ef57d (21:1x UTC 12-27). Nothing half deployed. 0613 / proof 307 belong to wreck-dive (#1068); 0610 and proof 304 stay unused; next free 0614, proof 308. Delete-account must renumber.**
 The plan: docs/design/worthy-2026-12-27.md (his reference games: Uncharted Waters Origin, Melvor Idle, RuneScape 3, EVE Online, Tribal Wars).
 1. **LIVE:** coins load (0593); database 1,404 -> 943 MB; front page (#1036); next square as standing goal (#1042); honest prices (#1044); **release 1 (#1043, 642eee5): the week race (0594), second fleet as quest 6, the arrival card waits, Next stop at sea (0595), your goods (mastery rings).** Read after the push: heads and chains as expected, no company lost a quest step, beat 118 ms, first count 247 houses in 0.5 s. HQ says "Ranking starts next week" until Sunday 15:00 UTC 12-27: **read prod-check-0594.sql after 15:12 UTC: week_whole true.**
 2. **LIVE: release 2 (#1047, 643f558, 22:25 UTC 12-26):** 0596 a city pays less for the 2nd and 3rd hold (half share 1 -> 0.3, min target 400 -> 2000: tightens his "gentle prices" of 12-22), squares 50k / 200k / 600k / 1.5M / 4M, Repeat stops after 5 runs; 0597 Storm ahead (15 trips in 100 after the sixth sale, fewer on short hops; Shelter or Push on, odds shown; a loss counts in Earned; what the purse cannot pay is owed, half of each later profit at most); 0598 Ship jobs (a third face on Trade). Read after the push: knobs right, 27 jobs, beat 116 ms. Jobs posted before the push may name sellers in shut squares; they run out within 6 hours. READ AGAIN on 12-28: storm-ahead/after-check-0597.sql (storms, sea_money against Earned) and ship-jobs/after-0598.sql (seller_in_shut_square falling to 0).
@@ -23,6 +23,16 @@ The plan: docs/design/worthy-2026-12-27.md (his reference games: Uncharted Water
 4. Main's Acceptance on ef0a804 was red on `send.priceFall` (its margin is under the rounding in some weeks); fixed in release 2.
 Known: 6 accounts; nobody but the owner has played past the first minute, and all of them came before the guided quests. New players are what is missing now.
 Left: delete account (#1039), then the app stores; A3 to A9; local world lit like production (src/lib/db/localDb.ts).
+
+## HAND-OFF 2026-12-28 ~07:10 KST (PC gkwng shut down by the owner; all agents stopped)
+**PROD HEAD 0612, client d9ef57d. No deploy is half done; every release up to #1067 is live.** New computer: docs/NEW_COMPUTER.md. Memory: the private `claude-memory` repo, `byeharu-voyage-resume-2026-12-28.md`.
+Go on in this order:
+1. **Main's Acceptance on d9ef57d (run 52172261706) was RED in one test of the 1,399 that ran:** `tests/send.roundSquares.spec.ts:78` (R1): `world.route_legs` gave no refusal (`shut` null) for the straight course Setubal to Las Palmas, where E_SEA_CLOSED was expected. It was green on a2d9277, 63435d2 and 225b03d. #1065 and #1067 do not touch squares or courses, so suspect something that varies (time, the built world); NOT proven. The failed job was rerun 22:1x UTC: read it first. Green: look for what varies. Red: a real fault, find it before the next release. Locally the spec printed nothing in 10 minutes (cause not looked at).
+2. **#1068 wreck-dive (0613, proof 307, branch wreck-dive, head 0e770dbf, WIP): a push-your-luck dive for the long waits, dark behind `wreck_dive_enabled`.** Its last two edits (words; lock order in both doors) were never run. Steps, knobs and faults: `docs/dev-log/2026-12-28-wreck-dive-HANDOVER.md` on the branch. To decide in review: a FULL hold sights no wreck, and most trips sail full, so as built most players would hardly meet one. Not reviewed by the lead yet.
+3. **Real people.** The owner has the invite text (5 to 10 people; do not remind them next day; 3 or 4 of 10 back unasked is a good sign). When they say it is sent, run `scripts/ops/harness/newcomers/newcomers.sql`. Before the invite, 5 others had signed up since October: one sailed, another bought, none ever sold.
+4. **Mon 4 Jan about 00:17 KST: the first week turn under 0611 (see 3k). The reminder lived in the closed session: nothing will fire. Do it by hand.**
+5. Then delete account #1039 (renumber), the app stores, A3 to A9.
+The owner's two ships still held 161 and 298 days of supplies when last seen; Make ready > Keep 7 days is theirs to press, never ours. Old local branches of this PC: `archive/pc-gkwng/*` on origin.
 
 ## HAND-OFF 2026-12-24 ~17:40 KST (PC 디폴리스 shut down by the owner; all agents stopped)
 **PROD HEAD 0592, client c55f19b. Next migration 0593 (branch delete-account). No deploy is half done.** The game is online but NOT announced: never call it launched.
