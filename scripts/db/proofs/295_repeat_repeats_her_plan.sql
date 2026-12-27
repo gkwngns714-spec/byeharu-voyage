@@ -11,7 +11,10 @@
 -- @pass RP_ALL      she planned all the hold takes: a job that names no units, or more than she can take, writes ALL, so a bigger ship later still fills
 -- @pass RP_SHORT    the quay's stock under her plan, then her coin under it: the run buys what it can, never more than planned, and is not stopped
 -- @pass RP_GUARD    the guard on her purse still holds: a plan her purse cannot bear beside the trip's costs is cut or waits, and never leaves her without coin
--- @pass RP_BAD      units that are no count (0, a word) are refused and no job is set; the kinds of job are five and only `fixed` reads units
+-- @pass RP_JUDGED   a run is judged on her units, not on all her hold takes: 1 unit planned where a full hold would pay is not started (it waits), and 10 planned that pay are started where a full hold would lose
+-- @pass RP_CARD     the arrival card's Repeat (its server half): a job set with the units that trip bought and the trip's two price limits keeps both, and its run buys those units
+-- @pass RP_WORDS    a run that waits because the quay has none of the good says "none for sale", one that waits because the quay has fewer than she planned says "too few for sale"
+-- @pass RP_BAD      units that are no count (0, a word) are refused and no job is set; the kinds of job are five and only `fixed` reads units (four functions)
 -- ══════════════════════════════════════════════════════════════════════════════════════
 
 do $p$
@@ -36,6 +39,7 @@ declare
   v_max   numeric;
   v_plan  jsonb;
   v_ok    boolean;
+  v_d     jsonb;
 
   -- her fleet back at Lisbon with an empty hold, no orders and no voyage, her purse as said: the start of a run
 begin
@@ -185,7 +189,123 @@ begin
   end;
   raise notice 'PASS: RP_GUARD — %; no order failed and the job was not stopped', v_line;
 
+  -- ── RP_JUDGED: her fleet at Lisbon again, empty, 40,000 in her purse ──
+  delete from public.orders where fleet_id = v_fa;
+  delete from public.voyages where fleet_id = v_fa;
+  update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
+  update public.ships set cargo = '{}'::jsonb, cargo_basis = '{}'::jsonb where fleet_id = v_fa;
+  update public.players set ducats = 40000 where id = v_a;
+  update public.fleet_jobs set last_plan = null, next_at = null, paused_reason = null, last = null where fleet_id = v_fa;
+  -- (a) 1 unit planned. All her hold takes would pay, and one unit does not pay the trip: the run is not started. The sale's harbour
+  --     lists the good a little over what Lisbon asks (the week's list, set here on that one row), so a unit's margin is small
+  update public.world_config set value = 'true'::jsonb where key = 'week_prices_enabled';
+  select q.avg_price into v_ten from world.quote(v_lis, v_gid, 1, 'buy', null, v_fa) q;
+  v_ok := false;
+  foreach v_have in array array[1.02, 1.04, 1.06, 1.08, 1.1, 1.13, 1.16, 1.2, 1.25, 1.3] loop
+    update public.port_goods set list_mid = round(v_ten * v_have, 4) where port_id = v_sid and good_id = v_gid;
+    update public.fleet_jobs set params = params - 'units' where fleet_id = v_fa;
+    v_plan := public.fleet_run_quote(v_a, v_fa, v_lis, v_g, v_sell, array[v_sell, 'LIS']);
+    update public.fleet_jobs set params = params || jsonb_build_object('units', 1) where fleet_id = v_fa;
+    v_r := public.fleet_run_quote(v_a, v_fa, v_lis, v_g, v_sell, array[v_sell, 'LIS']);
+    if (v_plan ->> 'net')::numeric > 0 and (v_r ->> 'net')::numeric <= 0 then
+      v_ok := true;
+      exit;
+    end if;
+  end loop;
+  if not v_ok or (v_plan ->> 'units')::numeric < 30 or (v_r ->> 'units')::numeric <> 1 then
+    raise exception 'RP_JUDGED: no listed price makes a full hold pay and one unit lose: full %, one %', v_plan, v_r;
+  end if;
+  begin
+    v_coin0 := (select pl.ducats from public.players pl where pl.id = v_a);
+    v_r := cmd.start_fleet_job(v_fa);
+    select * into v_j from public.fleet_jobs j where j.fleet_id = v_fa;
+    if public.fleet_cargo_qty(v_fa, v_g) > 0 or exists (select 1 from public.voyages v where v.fleet_id = v_fa and v.status = 'SAILING')
+       or (select pl.ducats from public.players pl where pl.id = v_a) <> v_coin0 or v_j.paused_reason is not null then
+      raise exception 'RP_JUDGED: one unit planned that does not pay was started: % / %', v_r, to_jsonb(v_j);
+    end if;
+    raise exception using errcode = 'ZD295', message = coalesce(v_j.last ->> 'sentence', v_r ->> 'sentence', 'waits');
+  exception when sqlstate 'ZD295' then
+    v_line := sqlerrm;
+  end;
+  v_line := format('1 planned: judged at %s (a full hold of %s was judged +%s), the run waits ("%s")', public.fleet_run_quote(v_a, v_fa, v_lis, v_g, v_sell, array[v_sell, 'LIS']) ->> 'net',
+                   v_plan ->> 'units', v_plan ->> 'net', v_line);
+  -- (b) 10 planned that pay, where all her hold takes would lose: the sale's harbour pays less the more it is sold (the week's fall),
+  --     set so that a full hold falls under its cost and ten units do not
+  update public.port_goods set list_mid = null where port_id = v_sid and good_id = v_gid;
+  update public.world_config set value = 'false'::jsonb where key = 'week_prices_enabled';
+  update public.world_config set value = 'true'::jsonb where key = 'price_fall_enabled';
+  update public.world_config set value = '1'::jsonb where key = 'price_fall_min_target';
+  update public.port_goods set week_sold = null, week_sold_from = null where port_id = v_sid and good_id = v_gid;
+  v_ok := false;
+  foreach v_have in array array[1, 0.5, 0.3, 0.2, 0.15, 0.1, 0.07, 0.05, 0.03, 0.02] loop
+    update public.world_config set value = to_jsonb(v_have) where key = 'price_fall_half_share';
+    update public.fleet_jobs set params = params - 'units' where fleet_id = v_fa;
+    v_plan := public.fleet_run_quote(v_a, v_fa, v_lis, v_g, v_sell, array[v_sell, 'LIS']);
+    update public.fleet_jobs set params = params || jsonb_build_object('units', 10) where fleet_id = v_fa;
+    v_r := public.fleet_run_quote(v_a, v_fa, v_lis, v_g, v_sell, array[v_sell, 'LIS']);
+    if coalesce((v_plan ->> 'net')::numeric, 0) <= 0 and (v_r ->> 'net')::numeric > 0 then
+      v_ok := true;
+      exit;
+    end if;
+  end loop;
+  if not v_ok or (v_r ->> 'units')::numeric <> 10 then
+    raise exception 'RP_JUDGED: no fall makes a full hold lose and ten units pay: full %, ten %', v_plan, v_r;
+  end if;
+  begin
+    v_d := cmd.start_fleet_job(v_fa);
+    select * into v_j from public.fleet_jobs j where j.fleet_id = v_fa;
+    if public.fleet_cargo_qty(v_fa, v_g) <> 10 or not exists (select 1 from public.voyages v where v.fleet_id = v_fa and v.status = 'SAILING') then
+      raise exception 'RP_JUDGED: ten units that pay were not started where a full hold would lose: % / %', v_d, to_jsonb(v_j);
+    end if;
+    raise exception using errcode = 'ZD295';
+  exception when sqlstate 'ZD295' then null;
+  end;
+  raise notice 'PASS: RP_JUDGED — %; 10 planned: judged +% and started with 10 aboard, where a full hold of % was judged %', v_line, v_r ->> 'net', v_plan ->> 'units', v_plan ->> 'net';
+  update public.world_config set value = 'false'::jsonb where key = 'price_fall_enabled';
+
+  -- ── RP_WORDS: the same 10 planned, the quay with none of the good, then with 4 ──
+  begin
+    update public.port_goods set stock = 0 where port_id = v_lis and good_id = v_gid;
+    v_plan := public.fleet_job_plan(v_fa);
+    update public.port_goods set stock = 4 where port_id = v_lis and good_id = v_gid;
+    v_r := public.fleet_job_plan(v_fa);
+    if v_plan ->> 'sentence' is distinct from 'none for sale' or not (v_plan ? 'wait')
+       or (v_r ? 'wait' and v_r ->> 'sentence' is distinct from 'too few for sale') then
+      raise exception 'RP_WORDS: an empty quay says %, four on the quay %', v_plan, v_r;
+    end if;
+    raise exception using errcode = 'ZE295', message = format('none on the quay: "%s"; four where she planned 10: %s', v_plan ->> 'sentence',
+      case when v_r ? 'wait' then '"' || (v_r ->> 'sentence') || '"' else 'the run starts with what there is' end);
+  exception when sqlstate 'ZE295' then
+    v_line := sqlerrm;
+  end;
+  raise notice 'PASS: RP_WORDS — % (it said "prices low" for both)', v_line;
+
+  -- ── RP_CARD: the arrival card's Repeat. It sends the good, the two harbours, the trip's two price limits, and (0601) the units that
+  --    trip bought. The settings are lit, as the card needs them ──
+  update public.world_config set value = 'true'::jsonb where key = 'passive_settings_enabled';
+  select q.avg_price into v_ten from world.quote(v_lis, v_gid, 12, 'buy', null, v_fa) q;
+  v_r := cmd.set_fleet_job(v_fa, 'fixed', jsonb_build_object('good', v_g, 'buy', 'LIS', 'sell', v_sell, 'units', 12, 'under', round(v_ten * 1.15, 2), 'over', round(v_ten * 1.15, 2)));
+  select * into v_j from public.fleet_jobs j where j.fleet_id = v_fa;
+  if (v_r ->> 'ok')::boolean is not true or (v_j.params ->> 'units')::numeric is distinct from 12 or (v_j.params ->> 'under')::numeric is distinct from round(v_ten * 1.15, 2) then
+    raise exception 'RP_CARD: the card''s job did not keep its units and its limits: % / %', v_r, v_j.params;
+  end if;
+  v_r := cmd.start_fleet_job(v_fa);
+  select * into v_j from public.fleet_jobs j where j.fleet_id = v_fa;
+  select o.raw_text into v_line from public.orders o where o.fleet_id = v_fa and o.plan_id = v_j.last_plan and o.raw_text like 'BUY %' order by o.seq limit 1;
+  v_have := public.fleet_cargo_qty(v_fa, v_g);
+  if v_have > 12 or (v_have < 1 and not (coalesce(v_j.last, '{}'::jsonb) ? 'wait')) or v_j.paused_reason is not null
+     or (v_line is not null and split_part(v_line, ' ', 3) ~ '^[0-9.]+$' and split_part(v_line, ' ', 3)::numeric > 12) then
+    raise exception 'RP_CARD: a job of 12 units and two limits: line %, she holds %: % / %', v_line, v_have, v_r, to_jsonb(v_j);
+  end if;
+  if v_have <> 12 then
+    raise exception 'RP_CARD: the scene''s limits let the buy through, and she holds % of the 12 (line %): %', v_have, v_line, to_jsonb(v_j);
+  end if;
+  raise notice 'PASS: RP_CARD — set as the arrival card sets it (12 units, buy under and sell over %): the job keeps both, its run''s line is "%" and she holds 12', round(v_ten * 1.15, 2), v_line;
+
   -- ── RP_BAD ──
+  delete from public.orders where fleet_id = v_fa;
+  delete from public.voyages where fleet_id = v_fa;
+  update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
   delete from public.fleet_jobs where fleet_id = v_fa;
   foreach v_line in array array['0', '"ten"', '-2'] loop
     v_ok := false;
@@ -202,8 +322,8 @@ begin
   if (select pg_get_constraintdef(c.oid) from pg_constraint c where c.conname = 'fleet_jobs_kind_check')
        is distinct from 'CHECK ((kind = ANY (ARRAY[''best''::text, ''fixed''::text, ''land''::text, ''round''::text, ''fetch''::text])))'
      or (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-          where n.nspname in ('public', 'cmd', 'world') and p.prosrc like '%fleet_job_units(%') <> 2 then
+          where n.nspname in ('public', 'cmd', 'world') and p.prosrc like '%fleet_job_units(%') <> 4 then
     raise exception 'RP_BAD: the kinds of job are not the five this proof names, or units are read somewhere else';
   end if;
-  raise notice 'PASS: RP_BAD — units 0, "ten" and -2 are refused (E_BAD_ORDER) and no job is set; five kinds of job exist (best, fixed, land, round, fetch) and units are read by the fixed job''s setter and its buy line alone';
+  raise notice 'PASS: RP_BAD — units 0, "ten" and -2 are refused (E_BAD_ORDER) and no job is set; five kinds of job exist (best, fixed, land, round, fetch) and units are read by the fixed job''s setter, its buy line, its run''s judge and its wait''s word alone';
 end $p$;

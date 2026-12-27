@@ -287,7 +287,7 @@ $h$);
   -- ── THE PROBE, rolled back ──
   -- IT STANDS ON NOTHING THE LIVE WORLD DECIDES (the review, 2026-12-27: it sold 100 units at a fixed cost at whatever the row had been
   -- sold that week, under whatever the day allowed). Inside it: no weather, no storm, no pirate and no raid on her way; the squares
-  -- dark; the day's allowance out of the way; the row's week of sales cleared and no event's or city's want on it; every purse full;
+  -- dark; the day's allowance out of the way; the row's week of sales cleared and no event's or city's want on it; the scene's two purses full;
   -- a good the harbour's culture takes; and the lot's cost taken from the quote itself (40 % of it), so the sale always leaves a
   -- profit, a tax and wages whatever the price is today. The departure is at a fixed hour of today; nothing reads the weekday.
   begin
@@ -297,11 +297,13 @@ $h$);
                    'world_events_enabled', 'premium_goods_enabled', 'bargain_total_enabled', 'sea_conditions_bite');
     update public.world_config set value = to_jsonb(0) where key = 'hazard_p_max';
     update public.world_config set value = to_jsonb(1000) where key = 'daily_cap_fraction';
-    insert into public.port_treasury (port_id) select p.id from public.ports p where p.kind = 'HARBOUR' on conflict (port_id) do nothing;
-    update public.port_treasury set ducats = 50000000;
     select p.id into v_lis from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR';
     select r.port_id, r.code into v_to, v_tocode from voyage.reach_from(v_lis) r join public.ports p on p.id = r.port_id and p.kind = 'HARBOUR'
      where r.nm >= 150 and public.sea_course(v_lis, r.port_id) is not null order by r.nm, r.code limit 1;
+    -- THE TWO PURSES THE SCENE USES, and no other (it filled all 254, and held their rows to the commit): Lisbon's, which pays her
+    -- founding (0234: her country's capital), and the sale's harbour's
+    insert into public.port_treasury (port_id) select u.pid from unnest(array[v_lis, v_to]) u(pid) where u.pid is not null on conflict (port_id) do nothing;
+    update public.port_treasury set ducats = 50000000 where port_id in (v_lis, v_to);
     select g.code, g.id into v_good, v_gid from public.goods g
      where g.bulk > 0 and not public.culture_refuses((select p.culture from public.ports p where p.id = v_to), g.culture_mask)
        and exists (select 1 from public.port_goods pg where pg.port_id = v_to and pg.good_id = g.id and pg.stock_target >= 400)

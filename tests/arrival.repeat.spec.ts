@@ -5,6 +5,7 @@ import { corpWorld } from './corpWorld.fixture'
 import { openGood } from './deskMap.fixture'
 import { serveWorldImage } from './worldImage.fixture'
 import { tripJob, tripJobParams } from '../src/live/tripJob'
+import { fillsHold } from '../src/domain/route'
 import type { LedgerEvent, SnapshotGood } from '../src/lib/rpc'
 import { hiddenAtLaunch } from './launchList.fixture'
 
@@ -35,8 +36,17 @@ test.describe('fixed facts', () => {
       ev('SOLD', '2026-12-07T00:10:00Z', { fleet: 'Other', port: 'SET', good: 'Cork', qty: 9, avg_price: 5, total: 45 }),
     ]
     const job = tripJob(trip, events, goods)
-    expect(job).toEqual({ good: 'PEP', buy: 'LIS', sell: 'SET', paid: 10, got: 15.5, limit: 12.75 })
-    expect(tripJobParams(job!)).toEqual({ good: 'PEP', buy: 'LIS', sell: 'SET', under: 12.75, over: 12.75 })
+    // 0601: the job carries the units THAT TRIP bought (its BOUGHT event: 40), so every run buys them and not all her hold takes
+    expect(job).toEqual({ good: 'PEP', buy: 'LIS', sell: 'SET', paid: 10, got: 15.5, limit: 12.75, units: 40 })
+    expect(tripJobParams(job!)).toEqual({ good: 'PEP', buy: 'LIS', sell: 'SET', under: 12.75, over: 12.75, units: 40 })
+    // "all" is decided by the tray's own rule (domain/route `fillsHold`): a load that filled her hold names no units, so the job stays "all"
+    expect(fillsHold(40, 40)).toBe(true)
+    expect(fillsHold(40, 90)).toBe(false)
+    expect(tripJobParams(job!, fillsHold(40, 40))).toEqual({ good: 'PEP', buy: 'LIS', sell: 'SET', under: 12.75, over: 12.75 })
+    // a BOUGHT event that names no count: no units (all), never a guess
+    const bare = tripJob(trip, [ev('BOUGHT', '2026-12-07T00:00:00Z', { fleet: 'Gaivota', port: 'LIS', good: 'Cork', avg_price: 4 }), ev('SOLD', '2026-12-07T00:10:00Z', { fleet: 'Gaivota', port: 'SET', good: 'Cork', qty: 9, avg_price: 6, total: 54 })], goods)
+    expect(bare?.units).toBeNull()
+    expect(tripJobParams(bare!)).not.toHaveProperty('units')
   })
 
   test('tripJob: of two goods carried, the one the sale paid most for', () => {
@@ -117,7 +127,10 @@ test.describe('the drive', () => {
     const buy = (await box.getAttribute('data-buy'))!
     const limit = Number(await box.getAttribute('data-limit'))
     expect(limit, 'the trip gave no limit').toBeGreaterThan(0)
-    await expect(page.getByTestId('arrival-repeat-trip')).toHaveText(/^.+ · .+ → .+$/)
+    // WHAT EVERY RUN WILL BUY (0601): the units this trip bought, or all her hold takes when that load filled it; the line says which
+    const load = (await box.getAttribute('data-units'))!
+    expect(load, 'the card does not say what a run buys').toMatch(/^(all|[1-9]\d*)$/)
+    await expect(page.getByTestId('arrival-repeat-trip')).toHaveText(load === 'all' ? /^Full hold, .+ · .+ → .+$/ : new RegExp(`^${load} .+ · .+ → .+$`))
     console.log(`card ${JSON.stringify((await card.innerText()).replace(/\s+/g, ' '))}`)
     await page.screenshot({ path: `${OUT}/1-repeat.png` })
 
@@ -136,6 +149,8 @@ test.describe('the drive', () => {
     await expect(set, 'the served job does not carry the buy limit').toHaveAttribute('data-under', String(limit), { timeout: 60_000 })
     await expect(set, 'the served job does not carry the sell limit').toHaveAttribute('data-over', String(limit))
     await expect(set).toContainText(/Buys under [0-9,.]+, sells over [0-9,.]+\./)
+    // the server kept her units (or none, for a full hold): the job's own row
+    await expect(set).toHaveAttribute('data-units', load, { timeout: 60_000 })
     // the card waits for her: it does not close by itself over what she must read
     await page.waitForTimeout(8_000)
     await expect(card).toBeVisible()

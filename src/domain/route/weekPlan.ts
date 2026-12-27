@@ -182,6 +182,11 @@ export function planCosts(
   return { cost, hold }
 }
 
+/** THE ONE RULE OF "ALL" (0601), shared by every door that sets a Repeat (the Send tray, the arrival card): a load that fills all the
+ *  hold takes of the good is not named to the job. The job then stays "all": a bigger ship later still fills. `room`: the most units of
+ *  the good her hold takes (her free hold and the goods she carries, over the good's bulk). */
+export const fillsHold = (units: number, room: number): boolean => units >= room
+
 /** The fleet job that repeats this plan (0481 `fixed`), or null when the plan is not one good bought at one stop and sold at a later one.
  *  `units` (0601): the units she planned to buy, so every run buys what she planned and not all her hold takes. It is left out when
  *  her plan is for all the hold takes at that stop (`whole`): the job then stays "all", and a bigger ship later still fills. */

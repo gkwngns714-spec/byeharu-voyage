@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Button, Note } from '../components/ui'
-import { whereabouts } from '../domain/fleet'
-import { routeOfFleet } from '../domain/route'
-import { formatPriceFigure } from '../lib/format'
+import { fleetCargoByCode, whereabouts } from '../domain/fleet'
+import { fillsHold, routeOfFleet } from '../domain/route'
+import { formatInt, formatPriceFigure } from '../lib/format'
 import { seaWallOf, type Refusal } from '../lib/rpc'
 import { properName, useT } from '../lib/i18n'
 import { tripRoute, type RouteStopDraft } from './standingRouteDraft'
@@ -120,25 +120,32 @@ function JobRepeat({ trip, fleetId, job, onHold }: { trip: Trip; fleetId: string
   // what the server kept (dark, 0516 keeps no limit): her job's own row in the read the press re-asks
   const kept = litAway(useAwayReport().view)?.jobs.find((j) => j.fleet === fleetId && j.kind === 'fixed')?.params ?? null
   useHold(pending || refusal !== null || started, onHold)
+  // EVERY RUN BUYS WHAT THIS TRIP BOUGHT (0601). "All" by the tray's own rule (domain/route `fillsHold`): a load that filled all her hold
+  // takes of the good is not named, so a bigger ship later still fills. Her hold as she lies now: her free room and what she carries
+  const fleet = useWorld((s) => s.fleets.find((f) => f.id === fleetId) ?? null)
+  const bulk = (g: string) => goodByCode[g]?.bulk ?? 1
+  const room = fleet === null ? Infinity : Math.floor((fleet.free_hold + Object.entries(fleetCargoByCode(fleet)).reduce((n, [g, u]) => n + u * bulk(g), 0)) / bulk(job.good) + 1e-6)
+  const whole = job.units === null || fillsHold(job.units, room)
   const start = async () => {
-    if (await setFleetJob(fleetId, 'fixed', tripJobParams(job), key)) setStarted(true)
+    if (await setFleetJob(fleetId, 'fixed', tripJobParams(job, whole), key)) setStarted(true)
   }
+  const goodName = properName('good', job.good, goodByCode[job.good]?.name ?? job.good)
   return (
-    <div className="mt-3" data-testid="arrival-repeat" data-as="job" data-good={job.good} data-buy={job.buy} data-sell={job.sell} data-limit={job.limit}>
+    <div className="mt-3" data-testid="arrival-repeat" data-as="job" data-good={job.good} data-buy={job.buy} data-sell={job.sell} data-limit={job.limit} data-units={whole ? 'all' : (job.units ?? undefined)}>
       {refusal && !started && (
         <Note tone="danger" code={refusal.code} figures={refusal.figures} sea={seaWallOf(refusal)} className="mb-2" data-testid="arrival-repeat-refusal">
           {refusal.sentence}
         </Note>
       )}
       {started ? (
-        <p className="mb-2 text-t-caption text-ink-muted" data-testid="arrival-repeat-set" data-under={kept?.under} data-over={kept?.over}>
+        <p className="mb-2 text-t-caption text-ink-muted" data-testid="arrival-repeat-set" data-under={kept?.under} data-over={kept?.over} data-units={kept === null ? undefined : typeof kept.units === 'number' ? kept.units : 'all'}>
           {t('feed.repeatOn', { fleet: trip.fleet })}
           {typeof kept?.under === 'number' && typeof kept.over === 'number' ? ` ${t('feed.repeatLimits', { under: formatPriceFigure(kept.under), over: formatPriceFigure(kept.over) })}` : ''}
           {` ${t('feed.repeatStop')}`}
         </p>
       ) : (
         <p className="mb-2 text-t-caption text-ink-muted" data-testid="arrival-repeat-trip">
-          {t('feed.repeatTrip', { good: properName('good', job.good, goodByCode[job.good]?.name ?? job.good), buy: portNameOf(portByCode, job.buy), sell: portNameOf(portByCode, job.sell) })}
+          {t('feed.repeatTrip', { good: whole ? t('week.loadFullOf', { good: goodName }) : t('week.loadUnits', { n: formatInt(job.units ?? 0), good: goodName }), buy: portNameOf(portByCode, job.buy), sell: portNameOf(portByCode, job.sell) })}
         </p>
       )}
       {/* `tonal`: the card is surface-2, and so is a `secondary` button, which read as a bare word on it */}

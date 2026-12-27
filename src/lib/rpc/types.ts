@@ -4024,6 +4024,8 @@ export type FleetJobKind = 'best' | 'fixed' | 'land' | 'round' | 'fetch'
 /** 0481: a job's settings as served (each kind its own): a fixed route's good and harbours, the Land haul's yard and good. */
 export interface FleetJobParams {
   good?: string
+  /** 0601: the units of the good a fixed run buys (what she planned, or what the trip she repeats bought). Absent: all her hold takes. */
+  units?: number
   buy?: string
   sell?: string
   stops?: string[]

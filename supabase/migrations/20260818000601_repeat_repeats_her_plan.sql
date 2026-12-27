@@ -1,6 +1,6 @@
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- news: none (Repeat does what the tray said: nothing new to press)
--- 0601 - REPEAT REPEATS HER PLAN  (two functions new, two hunks; no switch, no knob, no table, no cron job, no column)
+-- 0601 - REPEAT REPEATS HER PLAN  (three functions new, six hunks; no switch, no knob, no table, no cron job, no column)
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE REVIEW, 2026-12-27, played on a served build: she planned 10 raw silk at Lisbon ("Costs 4,357", Planned +695) and pressed
 --   Repeat. The job's first run bought 90 for 39,205 and left her 795 of her 40,000, while the tray and HQ kept showing the small
@@ -25,16 +25,25 @@
 --   public.fleet_job_plan (1 hunk)   asks it where it wrote coalesce(cut, BUY <good> ALL). Everything after it is as it was: the
 --                  guard on her purse (0502, public.run_need / public.run_cut) still cuts the BUY to what leaves the fees, the stores
 --                  and a repair, and a run that would not pay still waits (0498).
+--   public.fleet_run_quote (3 hunks)   A RUN IS JUDGED ON HER UNITS. The judge of a fixed run (0498) priced all her hold takes: 1 raw silk
+--                  planned was started because 90 would have paid +6,676, and left -52; a paying 10 waited because 90 would have lost.
+--                  Her job's units are now the most the judge buys (it reads her job's own row). No job, or no units: as before.
+--   public.fleet_job_wait_word(port, good, params, why)   WHY A RUN WAITS, IN ITS TRUE WORDS, asked by public.fleet_job_plan (1 hunk)
+--                  where it wrote the sentence itself: "none for sale" for a quay with none of the good (it said "prices low"), "too
+--                  few for sale" for a quay with fewer than she planned, else the words there were ("nothing to buy now", "the day's
+--                  allowance is spent", "prices low").
+-- EVERY DOOR THAT SETS A `fixed` JOB (three): the Send tray's Repeat (her plan's units), the arrival card's Repeat (the units that
+--   trip bought: its BOUGHT event), and HQ's Assign (hidden at launch; it offers a route, not a quantity, and stays "all"). "All" is
+--   one rule for the two that send units (src/domain/route `fillsHold`): a load that fills all the hold takes names none.
 -- THE KINDS OF JOB: five exist (public.fleet_jobs_kind_check: best, fixed, land, round, fetch). Repeat sets `fixed` and no other, so
 --   only `fixed` is touched. A plan Repeat cannot set (several goods, a load from Storage alone, a plan that buys nothing, a good
 --   sold where it was bought) is told so in the tray and is not set, as before.
 -- JOBS ALREADY STANDING AT THE DEPLOY keep running as they were set: their params name no `units`, and a job without them is planned
 --   to the letter as before (asserted: the line for a job with no units is the old line).
--- NOT CHANGED: any price, knob, switch, grant, the tick, the start, public.run_need, public.fleet_run_quote (a run is still judged on
---   the load her hold would take: a small planned load that would pay only as a full one is still started; it buys her quantity).
+-- NOT CHANGED: any price, knob, switch, grant, the tick, the start, public.run_need.
 -- ROWS: none. LOAD: one more public.fleet_buy_capacity a run of a job that names units (the run's judges already ask it).
 --   -- budget: none (no table, no cron job, no autovacuum or fillfactor setting). -- retention: none.
--- LOCKS: CREATE FUNCTION x2, CREATE OR REPLACE x2 by hunks (lock_timeout 5 s). TIME: under a second. BUDGET: statement_timeout 60 s.
+-- LOCKS: CREATE FUNCTION x3, CREATE OR REPLACE x3 by hunks (lock_timeout 5 s). TIME: under a second. BUDGET: statement_timeout 60 s.
 -- THIS NEEDS A db push BEFORE ITS CLIENT IS MERGED: the tray sends `units`; an older server ignores the key (0481's setter keeps only
 --   the keys it names) and runs BUY ALL as before.
 -- ROLLBACK (forward): a migration reversing the two hunks and dropping the two functions; a job that kept `units` then runs BUY ALL
@@ -49,8 +58,10 @@
 
 do $m$
 declare
-  c_hunked constant text[] := array['public.fleet_job_set_for(uuid,uuid,text,jsonb)', 'public.fleet_job_plan(uuid)'];
-  c_new    constant text[] := array['public.fleet_job_units(jsonb)', 'public.fleet_job_buy_line(uuid,text,jsonb,text)'];
+  c_hunked constant text[] := array['public.fleet_job_set_for(uuid,uuid,text,jsonb)', 'public.fleet_job_plan(uuid)',
+                                    'public.fleet_run_quote(uuid,uuid,uuid,text,text,text[])'];
+  c_new    constant text[] := array['public.fleet_job_units(jsonb)', 'public.fleet_job_buy_line(uuid,text,jsonb,text)',
+                                    'public.fleet_job_wait_word(uuid,text,jsonb,text)'];
   c_ua     constant uuid := '00000000-0601-4000-8000-0000000000a1';
   v_t0         timestamptz := clock_timestamp();
   x            record;
@@ -80,6 +91,7 @@ begin
     raise exception '0601 refuses: it has been applied once';
   end if;
   if to_regprocedure('public.fleet_job_set_for(uuid,uuid,text,jsonb)') is null or to_regprocedure('public.fleet_job_plan(uuid)') is null
+     or to_regprocedure('public.fleet_run_quote(uuid,uuid,uuid,text,text,text[])') is null
      or to_regprocedure('public.fleet_buy_capacity(uuid,uuid)') is null or to_regclass('public.fleet_jobs') is null or v_lis is null then
     raise exception '0601 refuses: the standing jobs (0481), the buy capacity (0351) or Lisbon is not in this world';
   end if;
@@ -153,6 +165,27 @@ begin
 end
 $body$
   $f$;
+  execute $f$
+create function public.fleet_job_wait_word(p_port uuid, p_good text, p_params jsonb, p_why text)
+returns text
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $body$
+  -- 0601: WHY A `fixed` RUN WAITS, IN ITS TRUE WORDS (public.fleet_job_plan, where the run's quote leaves nothing). It said "prices low"
+  -- for a quay with none of the good to sell. Now: the sale's harbour takes none today; the quay has none; the quay has fewer than she
+  -- planned (and so few do not pay the trip); she can buy none (her hold, her purse); else the prices.
+  select case when p_why = 'allowance' then 'the day''s allowance is spent'
+              when coalesce(q.stock, 0) < 1 then 'none for sale'
+              when p_why = 'buy' then 'nothing to buy now'
+              when public.fleet_job_units(p_params) is not null and q.stock < public.fleet_job_units(p_params) then 'too few for sale'
+              else 'prices low' end
+    from (select (select floor(pg.stock) from public.port_goods pg
+                   where pg.port_id = p_port and pg.good_id = (select g.id from public.goods g where g.code = p_good)) as stock) q
+$body$
+  $f$;
+  revoke all on function public.fleet_job_wait_word(uuid, text, jsonb, text) from public, anon, authenticated;
   revoke all on function public.fleet_job_units(jsonb) from public, anon, authenticated;
   revoke all on function public.fleet_job_buy_line(uuid, text, jsonb, text) from public, anon, authenticated;
 
@@ -167,7 +200,36 @@ $h$    -- 0601: `units`, the units she planned to buy a run (public.fleet_job_un
   ('public.fleet_job_plan(uuid)', 1,
 $h$                 || jsonb_build_array(jsonb_build_object('text', coalesce(v_end->>'buy', format('BUY %s ALL', v_g)))) || coalesce(v_s->'lines', '[]'::jsonb)$h$,
 $h$                 -- 0601: the units she planned, when the job names them and she can take them (public.fleet_job_buy_line); else the line as it was
-                 || jsonb_build_array(jsonb_build_object('text', public.fleet_job_buy_line(p_fleet, v_g, j.params, v_end->>'buy'))) || coalesce(v_s->'lines', '[]'::jsonb)$h$);
+                 || jsonb_build_array(jsonb_build_object('text', public.fleet_job_buy_line(p_fleet, v_g, j.params, v_end->>'buy'))) || coalesce(v_s->'lines', '[]'::jsonb)$h$),
+  ('public.fleet_job_plan(uuid)', 2,
+$h$                                      'sentence', case v_rq->>'why' when 'buy' then 'nothing to buy now'
+                                                                    when 'allowance' then 'the day''s allowance is spent' else 'prices low' end);$h$,
+$h$                                      'sentence', public.fleet_job_wait_word(f.port_id, v_g, j.params, v_rq->>'why'));   -- 0601: the true reason (it said "prices low" for an empty quay)$h$),
+  ('public.fleet_run_quote(uuid,uuid,uuid,text,text,text[])', 1,
+$h$  v_own   numeric;   -- 0516: whole units of the good aboard
+$h$,
+$h$  v_own   numeric;   -- 0516: whole units of the good aboard
+  v_full  numeric;   -- 0601: what she can buy (public.fleet_buy_capacity), before her job's units
+  v_plan  numeric;   -- 0601: the units her fixed job names (public.fleet_job_units), or null
+$h$),
+  ('public.fleet_run_quote(uuid,uuid,uuid,text,text,text[])', 2,
+$h$  v_u0 := coalesce((v_cap->>'max_qty')::numeric, 0);
+$h$,
+$h$  v_u0 := coalesce((v_cap->>'max_qty')::numeric, 0);
+  -- 0601: A RUN IS JUDGED ON WHAT SHE PLANNED, NOT ON ALL HER HOLD TAKES. Her fixed job's units are the most this run buys, so they
+  -- are the most it is judged on (it started a run of 1 unit that left a loss because 90 would have paid, and made a paying 10 wait
+  -- because 90 would have lost). No job of hers, or one that names no units: as before.
+  v_full := v_u0;
+  v_plan := (select public.fleet_job_units(j.params) from public.fleet_jobs j where j.fleet_id = p_fleet and j.kind = 'fixed');
+  if v_plan is not null and v_plan < v_u0 then
+    v_u0 := v_plan;
+  end if;
+$h$),
+  ('public.fleet_run_quote(uuid,uuid,uuid,text,text,text[])', 3,
+$h$  elsif v_n = v_u0 then
+    v_cost := (v_cap->>'est_total')::numeric;$h$,
+$h$  elsif v_n = v_full then   -- 0601: the capacity's own estimate is of all she can take; her units are quoted
+    v_cost := (v_cap->>'est_total')::numeric;$h$);
 
   for x in select distinct h.fn from hunks_0601 h loop
     v_pre := (select p.def from pre_0601 p where p.fn = x.fn);
@@ -197,9 +259,9 @@ $h$                 -- 0601: the units she planned, when the job names them and 
   begin
     update public.world_config set value = 'false'::jsonb where key in ('map_squares_on', 'price_fall_enabled', 'city_treasury_enabled', 'premium_goods_enabled');
     update public.world_config set value = to_jsonb(1000) where key = 'daily_cap_fraction';
-    -- a founding in a closed economy is paid out of a city's purse: the probe fills the purses it leans on
-    insert into public.port_treasury (port_id) select p.id from public.ports p where p.kind = 'HARBOUR' on conflict (port_id) do nothing;
-    update public.port_treasury set ducats = 50000000;
+    -- a founding in a closed economy is paid by her country's capital (0234): the probe fills that ONE purse (Lisbon's) and locks no other
+    insert into public.port_treasury (port_id) values (v_lis) on conflict (port_id) do nothing;
+    update public.port_treasury set ducats = 50000000 where port_id = v_lis;
     -- the goods Lisbon sells, asked once (public.port_offered_goods); the market is touched by port and good alone
     select g.code, g.id into v_g, v_gid from public.port_offered_goods(v_lis) o join public.goods g on g.id = o.good_id
      where g.bulk > 0 and g.bulk <= 1
@@ -232,6 +294,19 @@ $h$                 -- 0601: the units she planned, when the job names them and 
         public.fleet_job_buy_line(v_fa, v_g, jsonb_build_object('good', v_g, 'units', 5), format('BUY %s 2', v_g)),
         public.fleet_job_buy_line(v_fa, v_g, jsonb_build_object('good', v_g, 'units', 5), format('BUY %s 9', v_g)),
         public.fleet_job_buy_line(v_fa, v_g, jsonb_build_object('good', v_g, 'units', v_max), null);
+    end if;
+    -- why a run waits, in its true words: the quay's own stock decides (the row is touched by port and good alone)
+    update public.port_goods set stock = 0 where port_id = v_lis and good_id = v_gid;
+    if public.fleet_job_wait_word(v_lis, v_g, jsonb_build_object('units', 10), null) <> 'none for sale'
+       or public.fleet_job_wait_word(v_lis, v_g, jsonb_build_object('units', 10), 'buy') <> 'none for sale'
+       or public.fleet_job_wait_word(v_lis, v_g, '{}'::jsonb, 'allowance') <> 'the day''s allowance is spent' then
+      raise exception '0601 self-assert FAIL: an empty quay is not said so';
+    end if;
+    update public.port_goods set stock = 4 where port_id = v_lis and good_id = v_gid;
+    if public.fleet_job_wait_word(v_lis, v_g, jsonb_build_object('units', 10), null) <> 'too few for sale'
+       or public.fleet_job_wait_word(v_lis, v_g, '{}'::jsonb, null) <> 'prices low'
+       or public.fleet_job_wait_word(v_lis, v_g, '{}'::jsonb, 'buy') <> 'nothing to buy now' then
+      raise exception '0601 self-assert FAIL: a short quay, a low price or a full hold is not said so';
     end if;
     -- the reading of `units`: none, a whole number, and a figure that is no count refused
     if public.fleet_job_units('{}'::jsonb) is not null or public.fleet_job_units('{"units": null}'::jsonb) is not null
@@ -277,8 +352,8 @@ $h$                 -- 0601: the units she planned, when the job names them and 
   if clock_timestamp() - v_t0 > interval '45 seconds' then
     raise exception '0601 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0601 self-assert ok: REPEAT REPEATS HER PLAN. 2 hunks once each and reversing; no other function or knob moved; grants and volatility unmoved; the two functions server only. Probe (rolled back): %. % ms.',
-    v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
+  raise notice '0601 self-assert ok: REPEAT REPEATS HER PLAN. % hunks once each and reversing; no other function or knob moved; grants and volatility unmoved; the two functions server only. Probe (rolled back): %. % ms.',
+    (select count(*) from hunks_0601), v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0601;
   drop table pre_0601;
 end $m$;
