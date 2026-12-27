@@ -704,7 +704,7 @@ export interface SaleTotal extends SaleAsk {
 /** 0603 — world.plan_buys(fleet, plan): a step of her plan, in order: coin a sale before it brings (`gain`, as world.sale_totals told
  *  it), or a buy: her wish (`units`; 0 asks only the most) and the units of it her hold takes there by her plan (`room`). */
 export type PlanStep = { gain: number } | { port: string; good: string; units: number; room?: number }
-/** What a planned buy will really take: `most` the most that fits (hold, stock, day limit, purse), `fit` her wish held to it, `why` what
+/** What a planned buy will really take: `most` the most that fits, `bound` what sets it (hold, stock, daily cap, purse), `fit` her wish held to it, `why` what
  *  held it (the server's word: hold, stock, daily cap, purse; null when her wish fits), `cost` the lot's own price for `fit` units.
  *  `live`: the quay's own quote; else the price her fleets saw, flat. No price known: most, fit and cost null. */
 export interface PlanBuy {
@@ -712,6 +712,7 @@ export interface PlanBuy {
   good: string
   units: number
   most: number | null
+  bound: string | null
   fit: number | null
   why: string | null
   cost: number | null

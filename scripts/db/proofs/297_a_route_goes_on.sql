@@ -100,6 +100,7 @@ begin
            jsonb_build_object('port', 'LIS', 'good', v_good, 'units', 25, 'room', 100)));
   if (v_r -> 'buys' -> 0 ->> 'fit')::numeric is distinct from 13 or v_r -> 'buys' -> 0 ->> 'why' is distinct from 'purse'
      or (v_r -> 'buys' -> 0 ->> 'cost')::numeric is distinct from round(v_t13) or (v_r -> 'buys' -> 0 ->> 'most')::numeric is distinct from 13
+     or v_r -> 'buys' -> 0 ->> 'bound' is distinct from 'purse' or coalesce(v_r -> 'buys' -> 1 ->> 'bound', '') = ''   -- what sets the Max is always said
      or (v_r -> 'buys' -> 1 ->> 'fit')::numeric is distinct from 25 or v_r -> 'buys' -> 1 ->> 'why' is not null
      or jsonb_array_length(v_r -> 'buys') <> 2 then
     raise exception 'RG: the plan''s buys on a purse of % (13 cost %) answered %', ceil(v_t13), v_t13, v_r;
@@ -200,6 +201,13 @@ begin
     raise exception 'RG: a route stopped at % is not named: need % · orders %', v_tocode, v_need,
       (select jsonb_agg(jsonb_build_object('t', o.raw_text, 's', o.status, 'e', o.error_code) order by o.seq) from public.orders o where o.fleet_id = v_fc);
   end if;
+  -- ONE VOICE ON HER ROW: a Repeat that made its runs is said as that (her job's stop), never as a stopped route beside it
+  insert into public.fleet_jobs (fleet_id, player_id, kind, params, since, seen_at, paused_reason, last)
+  values (v_fc, v_c, 'best', '{}'::jsonb, now(), now(), 'E_RUNS_DONE', '{"sentence": "5 runs done"}'::jsonb);
+  if (select array_agg(it ->> 'kind') from jsonb_array_elements(world.needs_me() -> 'items') it where it ->> 'fleet' = v_fc::text) is distinct from array['stopped'] then
+    raise exception 'RG: a fleet whose Repeat has ended and whose last order stopped a route is said twice: %', world.needs_me();
+  end if;
+  delete from public.fleet_jobs where fleet_id = v_fc;
   -- any new order of hers clears it
   perform cmd.issue_lines(v_fc, jsonb_build_array(jsonb_build_object('text', format('BUY %s UPTO 1', v_good))), null);
   if exists (select 1 from jsonb_array_elements(world.needs_me() -> 'items') it where it ->> 'kind' = 'route') then

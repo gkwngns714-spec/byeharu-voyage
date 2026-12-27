@@ -246,8 +246,8 @@ as $body$
 --   p_plan: her plan's steps in order (the first 48 are read). A step is {gain: n} (coin a sale before it brings, as world.sale_totals
 --   told it) or a buy {port, good, units, room}: `units` her wish (0: only the most is asked), `room` the units of it her hold takes
 --   there by her plan (absent: her free hold now).
---   Answers {on, buys: [{port, good, units, most, fit, why, cost, live}]}, one row a buy, in order. The purse is walked: her coin now,
---   plus each gain, less each buy's cost. most: the most that fits (public.buy_fit: hold, stock, day's allowance, purse); fit: her
+--   Answers {on, buys: [{port, good, units, most, bound, fit, why, cost, live}]}, one row a buy, in order. The purse is walked: her coin now,
+--   plus each gain, less each buy's cost. most: the most that fits (public.buy_fit), bound: what sets it (hold, stock, daily cap, purse); fit: her
 --   wish held to it; why: what held it (hold, stock, daily cap, purse; null when her wish fits); cost: the lot's own price, the quote
 --   of `fit` units. live: where she lies or in her light, the quay's own quote and stock; else the price her fleets saw there, flat
 --   (public.seen_prices, not older than seen_price_keep_days) and no stock; no price known: most, fit and cost null.
@@ -316,7 +316,7 @@ begin
       v_coin := v_coin - v_cost;
     end if;
     v_out := v_out || jsonb_build_array(jsonb_build_object(
-      'port', e.v ->> 'port', 'good', e.v ->> 'good', 'units', v_units, 'most', v_most, 'fit', v_fit,
+      'port', e.v ->> 'port', 'good', e.v ->> 'good', 'units', v_units, 'most', v_most, 'bound', m ->> 'bound_by', 'fit', v_fit,
       'why', case when v_fit < v_units then m ->> 'bound_by' end, 'cost', round(v_cost), 'live', coalesce(v_live, false)));
   end loop;
   return jsonb_build_object('on', true, 'buys', v_out);

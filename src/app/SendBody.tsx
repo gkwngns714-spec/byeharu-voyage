@@ -532,7 +532,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
             room={(g) => room(open, g)}
             most={(g) => {
               const m = mostOf(g)
-              return m === null || m.most === null ? null : { n: m.most, why: capWhy(t, m.why ?? (m.most < room(open, g) ? null : 'hold')) }
+              return m === null || m.most === null ? null : { n: m.most, why: capWhy(t, m.bound) }
             }}
             onSell={(g) => {
               const was = chosen[open]
