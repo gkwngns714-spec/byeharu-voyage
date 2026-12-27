@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { formatRealShort, instantMs } from '../lib/format'
-import { ok, worldPortPrices, worldSaleTotals, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PortPrices, type RpcResult, type SaleAsk, type SaleTotal, type SaleTotals, type WeekNews, type WeekPlan, type WeekPrices } from '../lib/rpc'
+import { ok, worldPlanBuys, worldPortPrices, worldSaleTotals, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PlanBuy, type PlanStep, type PortPrices, type RpcResult, type SaleAsk, type SaleTotal, type SaleTotals, type WeekNews, type WeekPlan, type WeekPrices } from '../lib/rpc'
 import { SESSION_MS } from '../store/resourceCache'
 import { useServedRead } from './useServedRead'
 import { useSettled } from './useSettled'
@@ -109,6 +109,15 @@ export function useSaleTotals(fleetId: string, sales: readonly SaleAsk[]): { sal
   const question = sales.length > 0 ? JSON.stringify(sales) : null
   const { view, loading } = useServedRead(question === null ? null : fleetId, () => worldSaleTotals(fleetId, sales), { name: 'worldSaleTotals', question })
   return { sales: question !== null && view && view.on ? view.sales : null, waiting: question !== null && loading }
+}
+
+/** WHAT HER PLANNED BUYS WILL REALLY TAKE (world.plan_buys, 0603: the server's one measure of what fits, public.buy_fit). One row a buy
+ *  step, in the asked order; null until it answers or with no buy asked. Asked again when her plan's steps change, never on a timer.
+ *  `name`: two askers (the plan's own buys; the open stop's most) keep their answers apart. */
+export function usePlanBuys(fleetId: string, steps: readonly PlanStep[], name = 'worldPlanBuys'): { buys: readonly PlanBuy[] | null; waiting: boolean } {
+  const question = steps.some((s) => 'good' in s) ? JSON.stringify(steps) : null
+  const { view, loading } = useServedRead(question === null ? null : fleetId, () => worldPlanBuys(fleetId, steps), { name, question })
+  return { buys: question !== null && view ? view.buys : null, waiting: question !== null && loading }
 }
 
 /** The most sales one call of world.sale_totals reads (0589: "the first 24 are read"). */

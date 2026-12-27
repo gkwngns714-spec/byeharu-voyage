@@ -110,7 +110,8 @@ export function stopLines(deals: readonly StopDeal[]): PlanLine[][] {
     ...d.sell.map((g) => ({ text: `SELL ${g} ALL` })),
     ...Object.entries(d.buy)
       .filter(([, n]) => n > 0)
-      .map(([g, n]) => ({ text: `BUY ${g} ${Math.floor(n)}` })),
+      // 0603: a planned buy means "up to N": she buys what her coin, her hold, the stock and the day's limit allow, and sails on
+      .map(([g, n]) => ({ text: `BUY ${g} UPTO ${Math.floor(n)}` })),
   ])
 }
 
@@ -125,6 +126,7 @@ export function planFigures(
   lot: (stop: number, good: string, units: number) => number | null = () => null,
   net: (stop: number, good: string, units: number) => number | null = () => null,
   seen?: (stop: number, hold: number, sale: { good: string; units: number; cost: number | null } | null) => void,
+  lotCost: (stop: number, good: string, units: number) => number | null = () => null,
 ): PlanFigures {
   const held = new Map<string, { units: number; paid: number | null }>()
   for (const [g, a] of Object.entries(aboard)) if (a.units > 0) held.set(g, { ...a })
@@ -152,7 +154,10 @@ export function planFigures(
     }
     for (const [g, n] of Object.entries(d.buy)) {
       if (n <= 0) continue
-      const price = at?.[g]?.buy ?? null
+      // THE LOT'S OWN PRICE where the server told it (0603, world.plan_buys: a buy walks the quay's shelves, so the lot costs more a
+      // unit than the listed price); else the listed price
+      const told = lotCost(i, g, n)
+      const price = told !== null ? told / n : (at?.[g]?.buy ?? null)
       if (price === null) unpriced += 1
       else cost += n * price
       const h = held.get(g)
@@ -172,13 +177,23 @@ export function planCosts(
   deals: readonly StopDeal[],
   prices: readonly (Readonly<Record<string, KnownPrice>> | null)[],
   aboard: Readonly<Record<string, { units: number; paid: number | null }>>,
+  lotCost?: (stop: number, good: string, units: number) => number | null,
 ): { cost: Record<string, number | null>; hold: number[] } {
   const cost: Record<string, number | null> = {}
   const hold: number[] = []
-  planFigures(deals, prices, aboard, () => 1, undefined, undefined, (stop, h, sale) => {
-    if (sale === null) hold[stop] = h
-    else cost[`${stop}:${sale.good}`] = sale.cost === null ? null : Math.round(sale.cost)
-  })
+  planFigures(
+    deals,
+    prices,
+    aboard,
+    () => 1,
+    undefined,
+    undefined,
+    (stop, h, sale) => {
+      if (sale === null) hold[stop] = h
+      else cost[`${stop}:${sale.good}`] = sale.cost === null ? null : Math.round(sale.cost)
+    },
+    lotCost,
+  )
   return { cost, hold }
 }
 

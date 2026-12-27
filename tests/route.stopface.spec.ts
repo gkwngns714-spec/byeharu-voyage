@@ -68,6 +68,8 @@ test('a trade line is said as side, amount and limit — never ALL, never >=', (
   expect(words('SELL iron ALL AT >= 12.5', 'SELL')).toBe('Sell Iron · All · Min 12.5 🪙 each')
   expect(words('SELL black-pepper 20', 'SELL')).toBe('Sell Pepper · 20 units · Any price')
   expect(words('BUY iron ALL AT 12', 'BUY')).toBe('Buy Iron · All that fit · Max 12 🪙 each')
+  // 0603: a planned buy (the Send tray's line) is that many at most
+  expect(words('BUY iron UPTO 140', 'BUY')).toBe('Buy Iron · Up to 140 units · Any price')
   expect(words('PROVISION DAYS 5', 'PROVISION')).toBe('Resupply to 5 days')
   expect(words('SAIL Gaivota TO CAD', 'SAIL')).toBe('Sail Cádiz')
   for (const t of ['SELL iron ALL AT >= 12.5', 'BUY iron ALL', 'PROVISION DAYS 5']) {

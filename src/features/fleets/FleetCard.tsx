@@ -1,3 +1,4 @@
+import { RouteStopped } from '../../live/RouteStopped'
 import { Flag } from '../../components/ui'
 import { FleetRow, type FleetMeter } from '../../components/fleet'
 import { fleetHoldTotal, fleetHoldUsed, fleetLine, fleetStoresSpace, worstHullFraction } from '../../domain/fleet'
@@ -76,7 +77,7 @@ export function FleetCard({
       passage={berth === 'sea' ? { fraction: line.fraction } : null}
       onSend={send ? () => openSend({ fleetId: fleet.id }) : null}
       onNext={berth === 'sea' && fleet.ships.length > 0 ? () => openSend({ fleetId: fleet.id }) : null}
-      under={berth === 'sea' && shown('seaOrders') ? <StormAhead fleetId={fleet.id} /> : undefined}
+      under={berth === 'sea' ? (shown('seaOrders') ? <StormAhead fleetId={fleet.id} /> : undefined) : <RouteStopped fleetId={fleet.id} />}
       hold={hold}
       hull={hullMeter}
       supplies={supplies}

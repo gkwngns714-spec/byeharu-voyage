@@ -61,7 +61,7 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
   const goodName = (g: string) => properName('good', g, goodByCode[g]?.name ?? g)
   const line = fleetLine(fleet, name, nowMs)
   return (
-    <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan?.planned} data-earned={earned ?? undefined}>
+    <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan ? (plan.week ?? plan.planned) : undefined} data-earned={earned ?? undefined}>
       {/* THE ONE FLEET ROW (compact): her name, the one line about what she is doing, and this screen's own cell, Send */}
       <FleetRow
         size="compact"
@@ -89,7 +89,7 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
       <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
         <FigurePair label={t('week.earned')} value={earned === null ? '…' : signed(earned)} size="figure" tone={(earned ?? 0) > 0 ? 'success' : undefined} />
         {/* no plan, no Planned: an absent figure is an absence, never a dash (the line above says "No plan") */}
-        {plan && <FigurePair label={t('week.planned')} value={signed(plan.planned)} />}
+        {plan && <FigurePair label={t('week.planned')} value={signed(plan.week ?? plan.planned)} />}
         {repeating && (
           <Chip on onClick={() => void clearFleetJob(fleet.id)} data-testid="hq-route-repeat" data-units={typeof repeating.units === 'number' ? repeating.units : 'all'}>
             {t('week.repeatLoad', { load: typeof repeating.units === 'number' ? t('week.loadUnits', { n: formatInt(repeating.units), good: goodName(repeating.good ?? '') }) : t('week.loadFull') })}

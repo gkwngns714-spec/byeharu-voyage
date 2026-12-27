@@ -14,6 +14,7 @@ import { ArrivalRaids } from '../live/ArrivalRaids'
 import { bountyOf, type PaidBounty } from '../live/bountyPaid'
 import { bountyName } from '../live/bountyWords'
 import { ArrivalRepeat } from '../live/ArrivalRepeat'
+import { ArrivalShort } from '../live/ArrivalShort'
 import { ArrivalSighting } from '../live/ArrivalSighting'
 import { sightingOf, type Sighting } from '../live/sightingOf'
 import { ArrivalChoice } from '../live/ArrivalChoice'
@@ -344,6 +345,7 @@ export function ArrivalCard() {
           {s.mastery?.up && <MasteryUpChip m={s.mastery} className="mt-0.5" />}
           </div>
         ))}
+        <ArrivalShort arrivals={card.arrivals} />
         <ArrivalRaids ids={card.arrivals.map((a) => a.id)} onOpen={setLogOpen} />
         {card.sightings.map((s) => (
           <ArrivalSighting key={s.id} s={s} />

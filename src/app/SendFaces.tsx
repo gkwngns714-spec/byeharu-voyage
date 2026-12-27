@@ -91,6 +91,7 @@ export function SendLines({
   told,
   buys,
   room,
+  most,
   onSell,
   onBuy,
 }: {
@@ -103,6 +104,9 @@ export function SendLines({
   told: (good: string) => { unit: number; live: boolean } | null
   buys: Readonly<Record<string, number>>
   room: (good: string) => number
+  /** 0603: the most of a good the server says fits here (world.plan_buys: hold, stock, day limit, her purse as the plan leaves it)
+   *  and that limit's caption; null: not answered, so the hold's room stands. */
+  most: (good: string) => { n: number; why: string | null } | null
   onSell: (good: string) => void
   onBuy: (good: string, n: number) => void
 }) {
@@ -141,7 +145,16 @@ export function SendLines({
                   {t('week.buy')} {formatInt(r.buy ?? 0)} · {age(r)}
                 </span>
               </span>
-              <Stepper value={buys[r.good] ?? 0} onChange={(n) => onBuy(r.good, n)} max={room(r.good)} label={`${t('week.units')} ${name(r.good)}`} data-testid={`week-units-${r.good}`} />
+              <Stepper
+                value={buys[r.good] ?? 0}
+                onChange={(n) => onBuy(r.good, n)}
+                max={room(r.good)}
+                cap={most(r.good)?.n}
+                why={most(r.good)?.why ?? null}
+                label={`${t('week.units')} ${name(r.good)}`}
+                data-testid={`week-units-${r.good}`}
+                data-most={most(r.good)?.n}
+              />
             </li>
           ))}
         </ul>
