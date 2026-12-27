@@ -3,6 +3,7 @@
 -- word, for her (her identity for this transaction alone; functions tracked for it alone). A PROD CHECK: read-only, ONE statement; ROLLBACK.
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/reads-fast/profile-fleets.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

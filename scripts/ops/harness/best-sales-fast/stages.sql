@@ -13,6 +13,7 @@
 --   `quotes` reads its own terms, so it holds a quay read each: take n x quay's ms a call off it.
 -- Reads: the catalog, fleets, ships, players, ports, goods, port_goods and STABLE reads. Nothing is written. ROLLBACK: nothing.
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as materialized (
   select f.player_id as pl, f.id as fl, f.port_id as po, pt.code, p.ducats as purse,
          set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a, set_config('request.jwt.claims', json_build_object('sub', p.auth_uid)::text, true) as b

@@ -17,6 +17,7 @@
 --   takes a ship docked home with no lap). AFTER 0437 (+60 min): surplus 0 or a handful still on their last leg; laid_up = ships - in_service; in_service =
 --   the sum of the shares (100); every run succeeded. At +30 min: sea_funds near 0 (each recalled at her next port), surplus falling.
 begin transaction read only;
+set local statement_timeout = '15s';
 with c as (
   select x.fleet_id, x.nation_id, x.ord, x.laid_up_at, x.out_load, x.circuit_id, x.leg, x.home_port_id, f.status, f.port_id,
          coalesce((select z.ships from public.cargo_fleet_sizes z where z.nation_id = x.nation_id), 0) as share,

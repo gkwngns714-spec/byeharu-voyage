@@ -9,6 +9,7 @@
 --   each named one has an EVENT_<kind> news row posted at the same instant; a running blockade's harbour quotes a cut 0.20 over its
 --   own; world.world_events lists them. About 0.5 events an hour.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'switch', (select c.value from public.world_config c where c.key = 'world_events_enabled'),

@@ -10,6 +10,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, world_config by key, the catalog, ports and port_mayor (one row a city), world.tax_rate (STABLE) once a harbour. No function that writes is
 --   called. ROLLBACK: nothing (read only).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

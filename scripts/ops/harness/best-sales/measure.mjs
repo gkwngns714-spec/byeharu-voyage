@@ -43,7 +43,7 @@ for (const scene of scenes) {
   // a PROD CHECK run here loses its own transaction wrapper (this runner's transaction holds it) and the one table PGlite has not
   const sql = (await readFile(scene, 'utf8'))
     .replaceAll('\r', '')
-    .replace(/^begin transaction read only;$/m, '')
+    .replace(/^begin transaction read only;$/m, '').replace(/^set local statement_timeout = '15s';$/m, '')
     .replace(/^commit;$/m, '')
     .replace('(select max(version) from supabase_migrations.schema_migrations)', "'(not on PGlite)'::text")
   await db.exec('savepoint scene')

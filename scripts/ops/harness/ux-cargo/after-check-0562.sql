@@ -4,6 +4,7 @@
 -- Expected: head 20260818000562 (or later); read true; door true; entries 2; body_closed true; read_stable true; probe_left 0; beat_ms as
 -- before the deploy. moved: the moves since the deploy (none until the Cargo tab lands: no face calls the door yet).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'read', has_function_privilege('authenticated', 'world.cargo()', 'execute') and not has_function_privilege('anon', 'world.cargo()', 'execute'),
   'door', has_function_privilege('authenticated', 'cmd.move_cargo(uuid,uuid,uuid,numeric)', 'execute')

@@ -4,6 +4,7 @@
 -- Wanted: head 20260818000337; fn.present true, fn.vol 's', fn.secdef true, fn.cfg {"search_path=public, pg_temp"}; acl_as_sibling true (== world.levels()); anon_can_execute false; authenticated_can_execute true;
 --         registered true; levels_bite true (read, never set); one_registry_row true.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'fn', (select jsonb_build_object('present', true, 'vol', p.provolatile::text, 'secdef', p.prosecdef, 'cfg', coalesce(p.proconfig::text, ''), 'acl', coalesce(p.proacl::text, ''))

@@ -14,6 +14,7 @@
 -- the 30-minute window it is a bounded scan; drop `ledger_30m` if the beat is slow), npc_houses (a count). No function that writes is
 -- called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'gate', jsonb_build_object(

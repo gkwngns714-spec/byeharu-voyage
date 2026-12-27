@@ -6,6 +6,7 @@
 -- she reaches beyond Macaronesia: after 0401 it holds Guinea and Angola and no harbour of the Americas. The board's figures are too high where a
 -- straight line crosses land (a known gap, not this file's subject).
 begin transaction read only;
+set local statement_timeout = '15s';
 with recursive hz as materialized (
   select p.id, p.code, public.harbour_zone(p.id) as zone, r.roadstead_lat as lat, r.roadstead_lon as lon
     from public.ports p join public.sea_reaches r on r.port_id = p.id where p.kind = 'HARBOUR'),

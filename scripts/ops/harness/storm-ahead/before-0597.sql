@@ -7,6 +7,7 @@
 -- is (true: a job's reserve for a storm follows the new table); old_door true; call_fee true; name_free true; course true; open_rows: the events open at this moment (they are settled by the new
 -- table only if set after the push: an open row keeps the options it was set with).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
     ('public.sea_choice_options(text,bigint,numeric,numeric)', 1, $t$      (1, 'shelter', 1.0, -0.25, -0.25, true),
       (2, 'push',    round(least(0.95, greatest(0.30, 0.90 - 0.08 * coalesce(p_danger, 1))), 2), 0.0, -0.8, false)) s

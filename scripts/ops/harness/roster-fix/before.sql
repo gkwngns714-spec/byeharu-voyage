@@ -5,6 +5,7 @@
 -- AFTER, wanted: head 20260818000418; applied true; hunks {1: 0, 2: 0}; new_texts {1: 1, 2: 1}. Within 10 minutes of the deploy: roster.built rises by one, clock.added_at moves,
 --   spend_today does not move by it (BUILD_ROSTER is outside the room); then one more every pirate_add_minutes (10) while the room is spent. hoard stays above 400,000,000.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, old, new) as (values
   (1, E'    if public.pirate_spend_room(p_now) < v_slice or public.city_surplus(v_cap) < v_slice then\n      return null;\n    end if;\n',
       E'      return public.pirate_add_roster(p_now);   -- 0418: a wake the day''s room cannot pay'),

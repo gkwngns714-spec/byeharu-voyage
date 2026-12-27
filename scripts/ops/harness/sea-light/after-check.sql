@@ -14,6 +14,7 @@
 --   beats                    the arrivals beat over the last 30 minutes: WANTED errors 0, avg_ms <= 3000, p95_ms < 5000, no worse than the baseline.
 -- ROLLBACK, at once (owner): update public.world_config set value = 'false'::jsonb where key = 'sea_conditions_bite' returning key, value;
 begin transaction read only;
+set local statement_timeout = '15s';
 with lit as (
   select coalesce((select min(n.at) from public.world_news n where n.key = 'update:0398'), now()) as at
 )

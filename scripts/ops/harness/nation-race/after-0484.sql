@@ -13,6 +13,7 @@
 -- minutes), nation_race_book (this week's: a few hundred rows at most), nation_race_weeks (a row a week), reputation_kinds. No function
 -- that writes is called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'gate', jsonb_build_object(

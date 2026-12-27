@@ -1,6 +1,7 @@
 -- 0573 (owner row 413): read only. Every company fleet in, bound for or sailing from a harbour of a square that is not open (public.map_squares,
 -- 0570), and every company whose capital or an HQ lies in one. The owner chose a fresh world on launch day: nothing here is moved.
 begin transaction read only;
+set local statement_timeout = '15s';
 with sq as (select s.id, s.name from public.map_squares s where not s.open),
 fl as (
   select 'fleet' as what, pl.company_name as company, f.name as name, f.status as status,

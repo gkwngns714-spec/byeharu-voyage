@@ -19,6 +19,7 @@
 --   (mean 442-555 ms, p95 1.5-2.0 s); lap starts' late falls back toward 41-46 per ten minutes. If job.spent_ms stays pinned at 12,000 with due_left
 --   growing, the budget is under the demand: the owner raises npc_ask_job_ms. If quay_ms is most of what open_ms was, the opens were waiting, not working.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.npc_waiting_queue(timestamp with time zone)', E'    join public.npc_fleets nf on nf.fleet_id = ro.fleet_id\n'),
   (2, 'public.npc_waiting_queue(timestamp with time zone)', E'                      public.wc_int(''npc_replan_within_minutes'') as w_min) w\n'),

@@ -16,6 +16,7 @@
 --           (authenticated alone); open_to_others 0; old_leg false; leg_callers "sea_routes"; tbl true; kept true; kept_rows 64256;
 --           keeper 1; knob the ladder; word 1; news 1; squares 288, open 15 (the world's squares unmoved); probe_left 0; seed_world as before
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (
   select replace(pg_get_functiondef('public.square_refusal(uuid,text[])'::regprocedure), E'\r', '') as refusal,
          replace(pg_get_functiondef('voyage.reach_passage(uuid,uuid,uuid,numeric)'::regprocedure), E'\r', '') as reach,

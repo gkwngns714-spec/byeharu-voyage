@@ -7,6 +7,7 @@
 -- It answers: how far the nearest harbour that sells a hold job's good lies from the poster, in sailing minutes for a Barca, against the time left;
 -- and how many jobs could not be done there and back in time.
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select (select (value #>> '{}')::numeric from public.world_config where key = 'time_compression') as tc,
          (select (value #>> '{}')::numeric from public.world_config where key = 'game_day_seconds') as gds,

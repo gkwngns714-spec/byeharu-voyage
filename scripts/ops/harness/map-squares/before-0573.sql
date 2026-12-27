@@ -1,5 +1,6 @@
 -- 0573 PROD CHECK (read only): each hunk's pre-image is in its live body exactly once, the new names are free, the harbours the probe uses exist.
 begin transaction read only;
+set local statement_timeout = '15s';
 select t.o, t.fn,
        (length(replace(pg_get_functiondef(t.fn::regprocedure), E'\r', '')) - length(replace(replace(pg_get_functiondef(t.fn::regprocedure), E'\r', ''), t.old, ''))) / length(t.old) as found,
        (select count(*) from unnest(array['public.harbour_square(uuid)', 'public.port_square_refusal(uuid,uuid)', 'public.leg_squares(uuid,uuid)']) u(q) where to_regprocedure(u.q) is not null) as new_taken,

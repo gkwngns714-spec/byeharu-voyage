@@ -2,6 +2,7 @@
 -- Wanted, five rows: every new_times 1, every old_times 0, every volatility s, fleet_tag_in true, plain_tag_in false, tag_readers the board alone,
 -- sea_conditions_bite as before (this file sets no switch), news_rows 1, head 20260818000402.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(ord, fn, old, new) as (values
   (1, 'public.sea_routes(uuid,integer,numeric,jsonb)'::text, $h$FUNCTION public.sea_routes(p_title integer, p_wave numeric, p_routes jsonb)
 $h$, $h$FUNCTION public.sea_routes(p_fleet uuid, p_title integer, p_wave numeric, p_routes jsonb)

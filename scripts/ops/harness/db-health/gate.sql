@@ -19,6 +19,7 @@
 -- it out for the same reason). What to read instead: scripts/ops/harness/port-goods-vacuum/state.sql (heap pages, HOT share, blockers);
 -- docs/dev-log/2026-12-07-port-goods-vacuum.md has the healthy figures.
 begin transaction read only;
+set local statement_timeout = '15s';
 with beat as (
   select count(*) as beats, round(avg(b.ms)) as mean_ms,
          round((percentile_cont(0.95) within group (order by b.ms))::numeric) as p95_ms,

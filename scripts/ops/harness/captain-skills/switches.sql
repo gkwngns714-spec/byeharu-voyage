@@ -6,6 +6,7 @@
 --   reputation_on false: nothing can be spent (E_NOT_IN_USE).
 -- Wanted: 4 rows, each value a jsonb true or false. 0355 changes none of them.
 begin transaction read only;
+set local statement_timeout = '15s';
 select c.key, c.value, c.updated_at
   from public.world_config c
  where c.key in ('crew_bite', 'levels_bite', 'combat_bite', 'reputation_on')

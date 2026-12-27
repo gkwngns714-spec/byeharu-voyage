@@ -11,6 +11,7 @@
 -- Reads: the catalog (pg_get_functiondef of two functions: stable), world_config by key, events SOLD of 30 minutes (events_trades_window: a
 -- range), about 20 human companies (their Trading mark, one count of ships each). No game function is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values
   ('world.best_sales(uuid,uuid)', '  v_near_s  numeric := public.first_hour_near_seconds(public.current_player_id());' || chr(10), '0475 (A REAL CHOICE'),
   ('world.best_sales(uuid,uuid)', '           v_short or (exists (select 1 from pool) and not exists (select 1 from c))' || chr(10) || '      into v_best, v_far, v_short;' || chr(10), '0475 (lit): a good bought here'),

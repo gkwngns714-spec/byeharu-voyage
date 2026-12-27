@@ -12,6 +12,7 @@
 -- (player_id, created_at) index, reputation_book by player, fleets / ships / player_officers by player, ports / goods / ship_classes /
 -- officers. No function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values
   ('voyage.settle(uuid,timestamp with time zone)', '           where z.payload ? ''rounds''));', 'logbook_arrival'),
   ('cmd.do_sell(uuid,jsonb)', '      ''haggle_saved'', q.haggle_saved)));', 'logbook_sale'),

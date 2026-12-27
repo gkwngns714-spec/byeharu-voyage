@@ -6,6 +6,7 @@
 -- and is not called). One company's read is this statement's time less the baseline, less `worst`, divided by `companies`.
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/ux-prices/read-cost-0563.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 with co as materialized (
   select p.id as player_id, public.chart_sight_nm(p.id)::float8 as sight from public.players p where not p.is_npc
 ), fl as materialized (

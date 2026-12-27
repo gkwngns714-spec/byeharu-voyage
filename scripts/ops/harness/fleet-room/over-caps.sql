@@ -5,6 +5,7 @@
 -- Wanted: over_fleets, over_ships_a_fleet and over_hulls 0 in every row. A house over a cap meets E_SHIP_MAX, E_FLEET_MAX or E_FLEET_SHIP_MAX on her next new ship, new fleet or moved ship (the caps trigger, 0021),
 -- never on a voyage or a trade. `at_*` counts houses standing exactly at a cap: lit, their next hull or fleet is refused. `names` lists up to 20 houses over a cap.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h as (
   select p.id, p.company_name, p.is_npc,
          case when not p.is_npc then 'HUMAN'

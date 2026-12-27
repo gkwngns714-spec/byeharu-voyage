@@ -3,6 +3,7 @@
 -- production serves); callers 0 (no function calls the read, so no job, beat or merchant plan can be touched); needs true (the
 -- functions the hunks call are there); stable 's' (the read is STABLE, as its client grant expects).
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select max(version) from supabase_migrations.schema_migrations) as head,
   to_regprocedure('world.trip_laden(jsonb,numeric)') is not null as applied,

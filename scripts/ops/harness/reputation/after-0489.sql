@@ -8,6 +8,7 @@
 -- Reads: the catalog only (pg_proc, pg_trigger, pg_class, pg_namespace, supabase_migrations.schema_migrations). Nothing is written.
 -- ROLLBACK: nothing (ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        current_setting('server_version') as server,
        p.prosecdef as fn_definer,

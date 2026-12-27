@@ -8,6 +8,7 @@
 -- Expected: head 20260818000566 (0566, the migration before 0567 in the deploy order); hunk 1; here false; knob_free true; names_free true; lisbon_goods >= 1; harbours >= 2;
 -- storage_cap > 0; leans true. `lit`: the switches the read's items depend on (a dark one has no rows, so no item of its kind).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunk', (select (length(d) - length(replace(d, $t$      ('world',       'away_report',           ''),$t$, ''))) / length($t$      ('world',       'away_report',           ''),$t$)
              from (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') d) q),

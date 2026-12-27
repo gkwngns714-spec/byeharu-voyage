@@ -4,6 +4,7 @@
 -- fleets moved (prod: 5); refusals E_SEA_CLOSED only for legs beyond Europe; departures not near 0; beat avg under 2,000 ms, errors 0.
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/europe-only/after-check.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 with fl as materialized (
   select f.id, f.player_id, f.status, c.state, public.sea_home(f.player_id) as home,
          (select z.title_min from public.sea_leg_asks a join public.sea_zones z on z.code = a.zones[1] where a.from_port = public.sea_lies(f.id) and a.to_port = a.from_port) as lies_rung,

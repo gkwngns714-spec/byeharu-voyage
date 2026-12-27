@@ -24,6 +24,7 @@ const check = `-- 0448 PROD CHECK, BEFORE the deploy (and after it): every hunk 
 --   them inside a block it rolls back); newest_count not null (the row the file re-states once).
 -- AFTER, wanted: applied true; every \`n\` 0 (no old text stands inside its new text); second_rule 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h (fn, ord, old) as (values
 ${hunks.map((h) => `  ('${h.fn}', ${h.ord}, $h$${h.old}$h$)`).join(',\n')}
 ), body as (

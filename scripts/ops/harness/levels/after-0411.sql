@@ -8,6 +8,7 @@
 --   a gain, repair or share gains one call that leaves after one players probe (8 microseconds on PGlite).
 -- book.by_level is each level's company count, top level and experience granted so far: small tables (one row a company a level; bounded by the caps).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'voyage.settle(uuid,timestamp with time zone)', E'      perform public.reputation_arrival(f.player_id, v.id);\n'),
   (2, 'cmd.do_build(uuid,jsonb)', E'  perform public.reputation_built(f.player_id, v_ship, jsonb_build_object(''class'', c.code));\n'),

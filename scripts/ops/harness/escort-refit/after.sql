@@ -6,6 +6,7 @@
 --   minutes); each re-rated escort still `escorting` (mission ESCORT, escort_of set) with `has` = `wants` and a fresh `rated_at`;
 --   `navy_rated_10m` at most 20 (two a minute); `unpaid` 0 as before.
 begin transaction read only;
+set local statement_timeout = '15s';
 with nv as (
   select na.code, n.ord, n.fleet_id, n.mission, n.escort_of is not null as escorting, n.unpaid_since is not null as unpaid, f.status,
          (select string_agg(h.code || '*' || h.n, '+' order by h.code)

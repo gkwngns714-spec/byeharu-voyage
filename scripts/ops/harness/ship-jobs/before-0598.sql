@@ -9,6 +9,7 @@
 --               the file then leaves the switch lit and says so); `open` are lapsed by the file (at most about 45: a row and a money row each).
 --   wave        the starting hull's wave resistance (the sea rule asks it), and the harbours of open squares whose sea refuses a new company.
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select jsonb_object_agg(c.key, c.value) from public.world_config c
     where c.key like 'hold_request%' or c.key like 'price_fall_%'

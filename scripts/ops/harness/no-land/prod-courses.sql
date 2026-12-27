@@ -1,6 +1,7 @@
 -- READ ONLY, one statement: every distinct stored course prod holds (lanes, coast courses, route stops), as Postgres's own text,
 -- with the raster's md5 and the roadsteads, for scripts/db/audit-land-crossings.mjs (owner row 352). No function but md5/encode.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'at', now(),

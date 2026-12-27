@@ -8,6 +8,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, the catalog, and public.players (the companies of players only:
 --   counts, no name is printed). No function that writes is called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

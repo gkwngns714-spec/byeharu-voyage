@@ -4,7 +4,7 @@
 // Two callers, one rule:
 //   tests/harness.guard.spec.ts   imports the reader and holds the whole tree to it (README.md, "Two classes").
 //   every *.sh that sends a file to production (`db query --linked -f`) asks it first:
-//       node read-only.mjs <file.sql>     exit 0: a read-only prod check.  exit 3: REFUSING, with the reason.
+//       node read-only.mjs <file.sql>     exit 0: a read-only prod check that limits its own time.  exit 3: REFUSING, with the reason.
 //
 // THE RULE (readOnlyVerdict). With comments gone and every string and dollar-quoted literal one word:
 //   1. the FIRST statement is `begin transaction read only` (any case, any line ending, any length of header
@@ -12,7 +12,17 @@
 //   2. the LAST statement is `commit` or `rollback`;
 //   3. no statement holds a write verb (insert, update, delete, merge, truncate, create, alter, drop, grant,
 //      revoke, copy, refresh, call, perform, execute) or `explain analyze`. A hunk `$h$ … update … $h$` is DATA
-//      and is not a write; the body of a `do` block, and of an `execute` literal inside one, is CODE.
+//      and is not a write; the body of a `do` block, and of an `execute` literal inside one, is CODE;
+//   4. the SECOND statement, directly after the `begin`, LIMITS THE FILE'S OWN TIME:
+//          set local statement_timeout = '15s';
+//      at most 15 s (TIMEOUT_MAX_MS), and nothing later in the file names statement_timeout again or resets it.
+//
+// WHY 4 (2026-12-27 15:18 UTC): `news-ahead/rumour-hold.sql`, a pure read inside the wrapper, joined the hourly price
+// record to itself three times with no window. Production wrote its sort to temporary files until the disk was
+// full ("53100: could not write to file base/pgsql_tmp ... No space left on device"). No job failed and nothing
+// restarted, but a full disk stops the game. "Read only" says a check cannot change production; it does not say
+// it cannot hurt it. A statement cut at 15 s cannot run long enough to do that. `set local` is not a write: it
+// lasts for the transaction and a read-only transaction allows it.
 //
 // Until 2026-11-12 the shell scripts looked for the words in the file's first 40 or 400 BYTES. `combat-log/after.sql`
 // opens with a 700-byte header comment, so the 30-minute after-check of 0353 refused its own check on prod. A byte
@@ -29,10 +39,12 @@ const LIT = ' LIT '
 
 /** `top`: the file's top-level text — comments gone, every literal AND every dollar-quoted body one word, so
  *  splitting on ';' gives the top-level statements. `code`: as `top`, but a `do` body and an `execute` literal
- *  inside one are inlined (their own literals stripped, recursively), because that is where a scene writes. */
+ *  inside one are inlined (their own literals stripped, recursively), because that is where a scene writes.
+ *  `lits`: the text of each top-level '…' literal, in the order they stand (the timeout's value is read from it). */
 export function tokenize(text) {
   let top = ''
   let code = ''
+  const lits = []
   let i = 0
   let lastWord = ''
   const n = text.length
@@ -75,6 +87,7 @@ export function tokenize(text) {
       }
       top += LIT
       code += LIT
+      lits.push(text.slice(i + 1, j).replaceAll("''", "'"))
       i = j + 1
       continue
     }
@@ -112,7 +125,7 @@ export function tokenize(text) {
     code += c
     i++
   }
-  return { top, code }
+  return { top, code, lits }
 }
 
 /** The top-level statements of a tokenised file: lower case, one space between words, no empty ones. */
@@ -146,9 +159,36 @@ export const isReadOnlyTransaction = (stmts) =>
   /^(?:begin|start) (?:transaction |work )?read only$/.test(stmts[0]) &&
   /^(?:commit|rollback)$/.test(stmts[stmts.length - 1])
 
+/** The most a prod check may give one of its statements, and the line every prod check carries after its `begin`. */
+export const TIMEOUT_MAX_MS = 15_000
+export const TIMEOUT_LINE = "set local statement_timeout = '15s';"
+
+/** Milliseconds of a statement_timeout value as Postgres reads it (a bare number is milliseconds); null if it is not one. */
+export function timeoutMs(value) {
+  const m = /^(\d+(?:\.\d+)?)\s*(us|ms|s|min|h|d)?$/.exec(String(value).trim().toLowerCase())
+  if (!m) return null
+  return Number(m[1]) * { us: 0.001, ms: 1, s: 1000, min: 60_000, h: 3_600_000, d: 86_400_000 }[m[2] ?? 'ms']
+}
+
+/** RULE 4: why this file does not limit its own time, or '' when it does. `tokens` is tokenize()'s answer for a file
+ *  whose first statement is the read-only `begin` (which holds no literal, so the first literal is the timeout's). */
+export function timeoutFault(tokens) {
+  const stmts = statements(tokens.top)
+  const want = `the statement directly after "begin transaction read only" must be "${TIMEOUT_LINE}" (at most ${TIMEOUT_MAX_MS / 1000} s; a read with no limit filled production's disk on 2026-12-27)`
+  const m = /^set local statement_timeout (?:=|to) (.+)$/.exec(stmts[1] ?? '')
+  if (!m) return `it does not limit its own time: its second statement is "${(stmts[1] ?? '').slice(0, 60)}"; ${want}`
+  const ms = timeoutMs(m[1] === 'lit' ? (tokens.lits[0] ?? '') : m[1])
+  if (ms === null || !(ms > 0)) return `it does not limit its own time: its statement_timeout is not a time above zero; ${want}`
+  if (ms > TIMEOUT_MAX_MS) return `it gives itself ${ms / 1000} s: ${want}`
+  if ((tokens.code.match(/\bstatement_timeout\b/gi) ?? []).length !== 1 || tokens.lits.some((l) => /statement_timeout/i.test(l)) || /\breset\s+all\b/i.test(tokens.code))
+    return `it sets or resets statement_timeout a second time: ${want}, and nothing after it may move it`
+  return ''
+}
+
 /** THE RULE, for a file about to be sent to production. `text` is the file as read from disk (CRLF or LF). */
 export function readOnlyVerdict(text) {
-  const { top, code } = tokenize(text.replaceAll('\r', ''))
+  const tokens = tokenize(text.replaceAll('\r', ''))
+  const { top, code } = tokens
   const stmts = statements(top)
   if (!isReadOnlyTransaction(stmts))
     return {
@@ -157,6 +197,8 @@ export function readOnlyVerdict(text) {
     }
   const writes = writesIn(code)
   if (writes.length > 0) return { ok: false, reason: `it writes: ${writes.join(', ')}` }
+  const fault = timeoutFault(tokens)
+  if (fault !== '') return { ok: false, reason: fault }
   return { ok: true, reason: '' }
 }
 

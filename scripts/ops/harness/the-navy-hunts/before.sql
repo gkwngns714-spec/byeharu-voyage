@@ -2,6 +2,7 @@
 -- Generated from the migration's hunks. Every function read here is STABLE or immutable (pg_get_functiondef, to_regclass, to_regprocedure, replace, length). No game function is called.
 -- Wanted: every `times` 1; keys 0; columns 0; fn_pass null; navy_on false; pirates_bite false (W17's knob, present); pirate_objects all present (W17 deployed); navy_ships 0; hunt_rows 0; public_fights 0; head 20260818000339 (W17 deployed, this file not yet).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('public.tick_navy(timestamp with time zone,uuid)'::regprocedure, 1, $h$  v_s     text;
 begin

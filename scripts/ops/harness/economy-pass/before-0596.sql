@@ -4,6 +4,7 @@
 --   [50000, 100000, 200000, 400000, 800000], no job_runs_max.
 -- Run (the file opens its own read-only transaction): npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/before-0596.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'hunk_plan_once', (select (length(d) - length(replace(d, E'  v_s := public.job_keep(p_fleet);\n', ''))) / length(E'  v_s := public.job_keep(p_fleet);\n')

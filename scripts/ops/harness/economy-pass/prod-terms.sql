@@ -5,6 +5,7 @@
 -- one row far from its neighbours on affinity, demand or haul = a data fault.
 -- Run (the file opens its own read-only transaction): npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/economy-pass/prod-terms.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_agg(to_jsonb(t) order by t.good, t.port) as terms
   from (select g.code as good, p.code as port, g.base_value, g.bulk, round(pg.list_mid, 1) as list_mid, round(pg.list_mid / g.base_value, 2) as of_base,
                round(pg.stock) as stock, round(pg.stock_target) as depth, round(pg.stock / nullif(pg.stock_target, 0), 2) as stock_of_depth,

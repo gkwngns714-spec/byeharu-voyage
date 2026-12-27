@@ -10,6 +10,7 @@
 --   hired_1h and repaired_1h the hires and repairs of the hour (every company's, by hand too). A job that sits in waits_to_mend for hours
 --   with a full purse, a rising tick_fails_1h, or a job that goes from keep to keep without a run between, is the sign to turn the switch off.
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select max(version) from supabase_migrations.schema_migrations) as head,
   to_regprocedure('public.job_keep(uuid)') is not null as keep,

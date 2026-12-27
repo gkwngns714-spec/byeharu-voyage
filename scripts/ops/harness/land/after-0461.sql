@@ -7,6 +7,7 @@
 --   before (0461 adds none); smith_parties 0 (nobody can send a smith while dark).
 -- Generated from the migration's own hunks.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hn(ord, fn, new) as (values
   (1, 'public.land_terms(uuid,text)', $h$  v_short jsonb;
   -- 0461: a make job: its inputs a unit (have: in the home Storage), how many it can make, what is short

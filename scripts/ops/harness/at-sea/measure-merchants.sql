@@ -12,6 +12,7 @@
 --                many of those goods already have npc_buyers_per_good other merchants buying them there (a full harbour cannot give her a BUY).
 --   beat         the last 30 minutes of the arrivals ring: beats, mean / p95 ms, fleets and voyage-days settled a minute.
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select public.wc_int('npc_fleet_max') as fmax, public.wc_int('npc_buyers_per_good') as kmax, public.wc_int('npc_ask_broke_under') as broke
 ), m as (

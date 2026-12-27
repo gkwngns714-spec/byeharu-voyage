@@ -2,6 +2,7 @@
 -- Run only after before-0404.sql showed every volatility s or i. 15 rows, one a home. Wanted: open_both_ways 1 or more on EVERY row (0 on a row: the
 -- migration refuses itself there and nothing is written; tell the builder). first_loop is the harbour the house will be founded sailing to.
 begin transaction read only;
+set local statement_timeout = '15s';
 select h.code as home,
        (select count(*) from public.npc_known_legs(h.id) l) as remembered_legs,
        (select count(*) from public.npc_known_legs(h.id) l join public.ports p on p.id = l.to_port

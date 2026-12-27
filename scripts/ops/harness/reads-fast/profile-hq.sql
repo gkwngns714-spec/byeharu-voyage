@@ -1,6 +1,7 @@
 -- READS-FAST 3: ONE HQ board read of the owner's company, profiled (her identity set for this transaction alone; functions tracked for it alone).
 -- A PROD CHECK: read-only, ONE statement, the gate's beat first. world.hq_board is STABLE; nothing is written; ROLLBACK.
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

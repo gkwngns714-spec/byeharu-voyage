@@ -3,6 +3,7 @@
 -- Per job over the newest 4,000 runs of the log (about an hour): runs, runs a minute, seconds of work a minute, mean and longest run,
 -- failures. Run it before the switch is lit and an hour after: the fall is the load cut.
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (
   select j.jobname, r.status, r.start_time, extract(epoch from (r.end_time - r.start_time)) as s
     from cron.job_run_details r join cron.job j on j.jobid = r.jobid

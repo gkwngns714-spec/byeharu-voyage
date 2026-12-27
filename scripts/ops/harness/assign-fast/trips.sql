@@ -4,6 +4,7 @@
 --   asked), out_ms (the miles alone), back_ms (priced). The same harbours each run, so two runs compare: assign-fast/split.sql's are her cards', which move.
 -- Expect (locally): a direct trip 3 to 8 ms, one with a harbour between 40 to 100: almost all of it one voyage.reach_passage. Nothing is written.
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as materialized (
   select f.player_id as pl, f.id as fl, f.port_id as po, pt.code,
          set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a, set_config('request.jwt.claims', json_build_object('sub', p.auth_uid)::text, true) as b

@@ -4,6 +4,7 @@
 -- fixtures 14, fixtures_pass_rule 14, fixture_accounts 0, fixture_uids 14 (public.restart_refusal reads a retirement by its auth_uid),
 -- fixture_refusals 0, fixtures_busy 0; the knob seas_open_rung is 1. Then companies.sql for the 14 by name, and load.sql for the load.
 begin transaction read only;
+set local statement_timeout = '15s';
 with fx as (
   select p.* from public.players p
    where p.id in ('064b8bfd-f819-45b0-a7fd-7569f5bdbd71', '5319b578-1e92-49a1-9831-956f16aabde8', '09af2440-e2d4-4b3d-8caa-dc93b1eb0831', '3197ed35-4528-49ff-944e-eedec65fb3b1',

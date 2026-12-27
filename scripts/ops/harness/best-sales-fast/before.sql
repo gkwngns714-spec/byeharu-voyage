@@ -3,6 +3,7 @@
 -- Expect: head 20260818000535; bodies_off [] (each body 0536 cuts is the one it was matched on; a body listed is judged by its own hunk counts at
 --   the push); new_there []; long_tx 0. Digests: the local chain, to 0535.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

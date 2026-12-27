@@ -2,6 +2,7 @@
 -- Every function read here is STABLE: public.rich_cities_on, public.cargo_origins, public.realm_capital, public.cargo_circuit_of. No game function is called.
 -- Wanted: rich_on false; rich_keys as shipped; off_capital 0; away_from_capital 0; based 0; no_circuit 0; call_flows above 0 (the call still runs off) only after a :37 run with a short realm.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.rich_cities_on() as rich_on,
        (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key in ('convoy_rich_enabled', 'convoy_rich_ports', 'convoy_rebase_idle_days')) as rich_keys,
        (select count(*) from public.great_powers g where public.cargo_origins(g.nation_id) is distinct from array[public.realm_capital(g.nation_id)]) as off_capital,

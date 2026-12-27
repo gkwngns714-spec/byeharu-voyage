@@ -8,6 +8,7 @@
 --   switches: regard_enabled as the lead means it (lit, it puts the Wary band's factor on her war factor), attack_enabled false, the rest for the record;
 --   war_factor x wary_factor is what a crown port asks of her on its tax and dock fee; war_regard_base is where her regard with every crown starts.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select p.prosrc like '%0380: THE PIRATE POWER%' from pg_proc p where p.oid = 'world.snapshot()'::regprocedure) as snapshot_names_pirates,
        (select c.value from public.world_config c where c.key = 'pirates_joinable') as knob,

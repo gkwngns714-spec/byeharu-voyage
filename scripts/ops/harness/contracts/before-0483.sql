@@ -15,6 +15,7 @@
 -- goods, port_goods, port_specialties, sea_reaches, sea_courses, port_buildings, npc_houses, players (the houses' purses), and the STABLE
 -- reads above. No function that writes is called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with lis as materialized (
   select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR'
 ), good as materialized (

@@ -3,6 +3,7 @@
 -- Wanted, for Pay to be taken once the switch is lit: capital not null, purses_lit true, hoard below hoard_cap. If any fails, a Pay is refused (NO_PAYEE) and she fights:
 -- the picker still offers Pay and the log says why. pirates_bite false means no raider is named: every Pay goes to the capital.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.pirate_capital() as capital,
        (select p.code from public.ports p where p.id = public.pirate_capital()) as capital_code,
        public.city_treasury_on() as purses_lit,

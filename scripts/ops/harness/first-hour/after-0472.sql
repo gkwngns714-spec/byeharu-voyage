@@ -8,6 +8,7 @@
 -- Reads: the catalog, world_config by key, about 20 human companies (two counts by player each, and public.hull_order_price: stable),
 -- hull_orders since a time. No volatile function is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with since as (select now() - interval '30 minutes' as t),
 lis as (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR'),
 hum as (

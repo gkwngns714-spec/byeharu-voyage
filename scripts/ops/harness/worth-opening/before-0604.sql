@@ -6,6 +6,7 @@
 --   anchors       a line of each hunk of 0604 and 0605 occurs ONCE in its live body (the files refuse to apply otherwise): every
 --                 figure is 1. They hold with 0603 applied before, or without it.
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select jsonb_build_object('squares', count(*), 'companies', count(distinct cs.player_id)) from public.company_squares cs) as bought,
   (select coalesce(jsonb_agg(jsonb_build_object('square', x.square_id, 'name', x.name, 'companies', x.n, 'paid', x.paid) order by x.square_id), '[]'::jsonb)

@@ -6,6 +6,7 @@
 -- news_row 0. Then take scripts/ops/harness/sea-merchants/after-lit.sql once as the baseline of the window.
 -- Not ready: do NOT light; the step would refuse anyway, naming the same figures.
 begin transaction read only;
+set local statement_timeout = '15s';
 select now() as read_at,
        (select max(version) from supabase_migrations.schema_migrations) as head,
        public.sea_conditions_npc_ready() as guards,

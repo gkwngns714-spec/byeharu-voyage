@@ -5,6 +5,7 @@
 --   new_hunks: every count 0; volatility s or i. Write down beat[] and lap_starts[].
 -- If an old_hunks count is not 1, a migration deployed since this file was written re-cut that line: 0417 will refuse to apply.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.stores_cost(uuid,numeric,numeric)', E'               * public.running_cost_mult(p_player)\n               * public.wc_num(''running_cost_level''))::bigint;   -- 0210: running costs keep pace with the goods\n'),
   (2, 'public.fleet_repair_cost(uuid,numeric,jsonb)', E'               * public.running_cost_mult(f.player_id)\n               * public.wc_num(''running_cost_level''))::bigint\n'),

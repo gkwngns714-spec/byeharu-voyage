@@ -3,6 +3,7 @@
 -- 'laid_up' (never 'dark': dark means npc_fleet_max is under the roster), stops 2 or more with her home first. paid_by: the city that paid her starting
 -- money (her country's capital, or the harbour its realm called); null if the economy was open. Read it at +15 minutes and at +6 hours (laps closed).
 begin transaction read only;
+set local statement_timeout = '15s';
 select pl.company_name as house, hp.code as home, c.code as hull, nh.capital, pl.ducats as purse, sr.paused_reason as paused,
        (select string_agg(p.code, '-' order by st.ord) from public.standing_route_stops st join public.ports p on p.id = st.port_id where st.route_id = nf.route_id) as stops,
        (select count(*) from public.standing_route_laps l where l.route_id = nf.route_id and l.closed_at is not null) as laps_closed,

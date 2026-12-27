@@ -10,6 +10,7 @@
 -- A bounded window on treasury_flows, ledger and events; no table is summed whole. Every function called is STABLE (regard_on, regard_of, regard_band, port_nation, city_treasury_on,
 -- influence_on, economy_closed).
 begin transaction read only;
+set local statement_timeout = '15s';
 with w as (select now() - interval '30 minutes' as a, now() as b),
 f as (
   select tf.kind, tf.ducats, tf.player_id, public.port_nation(tf.port_id) as nation_id

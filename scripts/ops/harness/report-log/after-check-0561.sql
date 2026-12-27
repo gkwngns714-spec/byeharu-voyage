@@ -4,6 +4,7 @@
 -- GREEN: ok true. The read is there, STABLE, definer, for authenticated alone; the registry lists it once and resolves it; no client
 -- write grant appeared.
 begin transaction read only;
+set local statement_timeout = '15s';
 with f as (
   select p.oid, p.provolatile, p.prosecdef from pg_proc p where p.oid = to_regprocedure('world.report_log(timestamp with time zone,integer)')
 ), r as (

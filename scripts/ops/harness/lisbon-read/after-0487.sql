@@ -10,6 +10,7 @@
 -- body inside its 0487 wrapper. The answers are the same either way.
 -- Reads: as before-0487.sql. Nothing is written. ROLLBACK: nothing (ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with rd as (
   select r.fn, p.oid, l.lanname, md5(replace(p.prosrc, E'\r', '')) = r.md5 as md5_ok
     from (values ('public.economy_closed()', '6ed6c98f7802e791a4decdff72a4d370'), ('public.city_treasury_on()', '0ef3d9141f24678e86a637074a414ae1'),

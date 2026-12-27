@@ -3,6 +3,7 @@
 -- and how many were on a company's ship, company hours at sea in the same 48 h, and how many companies stand at or over Master (title 3).
 -- Calls only stable functions (public.title_level, once per human company: 19 on 2026-11-16). One statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b as (select replace(p.prosrc, E'\r', '') as s from pg_proc p where p.oid = to_regprocedure('public.raid_target(uuid,timestamp with time zone)')),
      h(k, t) as (values
        ('old1', $h$  v_nm    numeric;$h$),

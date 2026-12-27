@@ -6,6 +6,7 @@
 --   by_kind is for the eye: cargo, navy and pirate hulls, and how many of each hold the level.
 -- Every function called is STABLE or IMMUTABLE (public.wc, public.wc_num, public.crown_house, public.level_from_points). Never call public.crown_hull_level_fix from a check: it writes.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h as (
   select s.id,
          case when exists (select 1 from public.cargo_ships c where c.player_id = s.player_id) then 'cargo'

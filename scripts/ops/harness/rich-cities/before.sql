@@ -2,6 +2,7 @@
 -- Every function read here is STABLE (pg_get_functiondef, to_regclass, to_regprocedure, replace). No game function is called.
 -- Wanted: every `times` is 1; rich_keys 0; start_port and based_at 0; rich_on and plan2 null; no_start 0; head 0323 (0322 until #520 lands).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('public.crown_aid(uuid)'::regprocedure, 1, $h$-- 0309: cargo ships lit, the same roster and the same call, then the capital loads a ship (public.cargo_ships_load) and this run pays nobody: one path per state of the switch.
 $h$),

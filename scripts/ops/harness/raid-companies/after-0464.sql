@@ -3,6 +3,7 @@
 -- recorded. THE MEASURE (run again 30 min and 24 h after the owner lights it): raids since the given hour, on a company's ship, and each such
 -- raid's company title (under Master must be 0). Calls only stable functions. One statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b as (select replace(p.prosrc, E'\r', '') as s from pg_proc p where p.oid = to_regprocedure('public.raid_target(uuid,timestamp with time zone)')),
      h(k, t) as (values
        ('new1', $h$  v_lit   boolean := coalesce(public.wc('raid_companies_enabled') = 'true'::jsonb, false);$h$),

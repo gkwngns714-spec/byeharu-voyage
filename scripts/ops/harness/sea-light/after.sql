@@ -2,6 +2,7 @@
 -- Wanted: both functions present; ready_volatility 's', light_volatility 'v'; client_can_call false; switch as it was before the deploy (false);
 -- news_row 0 (the row is posted by the step, not by the deploy).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        to_regprocedure('public.sea_conditions_ready()') is not null and to_regprocedure('public.sea_conditions_light()') is not null as both_functions,
        (select p.provolatile from pg_proc p where p.oid = to_regprocedure('public.sea_conditions_ready()')) as ready_volatility,

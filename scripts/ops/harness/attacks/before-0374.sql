@@ -7,6 +7,7 @@
 --           attack false (0374 lights nothing), head 0374.
 -- Only the catalog and world_config are read. Every function called is STABLE or IMMUTABLE (public.attack_on; the catalog's own).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values ('public.loot_take(uuid,uuid,text,timestamp with time zone)'::text,
 $h$  v_take := public.loot_due(p_outcome, v_left, public.loot_today(p_player, p_now));
 $h$::text,

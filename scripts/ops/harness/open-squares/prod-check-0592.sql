@@ -11,6 +11,7 @@
 --           Canaries' square asks: 10 on the local world), companies and companies_short (companies of people, and those whose best
 --           fleet is under the lowest of canaries_asks: these read "Your ships cannot sail here yet" on that square after the push).
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (
   select replace(pg_get_functiondef('public.company_seas_shut(uuid)'::regprocedure), E'\r', '') as shut,
          replace(pg_get_functiondef('public.squares_use(uuid)'::regprocedure), E'\r', '') as use,

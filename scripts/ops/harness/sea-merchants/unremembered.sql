@@ -15,6 +15,7 @@
 --                                              the legs in question. WANTED: no more than loops_closed, falling with it.
 -- Functions called: public.course_zones, public.npc_loop_sea_shut (stable; after-lit.sql calls the second on prod already).
 begin transaction read only;
+set local statement_timeout = '15s';
 with stops as (
   select st.route_id, st.ord, st.port_id, st.course, nf.fleet_id,
          exists (select 1 from public.npc_course_zones_memo m where m.course_md5 = md5(st.course::text)) as remembered

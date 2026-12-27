@@ -10,6 +10,7 @@
 --                Korean time turn), else the place is first told after the next turn; last_run_houses is the job's own receipt
 --                ({week, written, new, removed, since, again, whole, ms}): again true on the first run only, ms to be read against the beat.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select count(*) from information_schema.columns c
          where c.table_schema = 'public' and c.table_name = 'history_mark' and c.column_name in ('houses_through', 'houses_since', 'houses_whole')) as marks,

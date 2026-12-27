@@ -13,6 +13,7 @@
 -- the pirates (about 100 rows), players (humans) with house_level_marks; public.npc_rung_of and public.title_level are stable. No
 -- function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values
   ('voyage.depart(uuid,jsonb,uuid,uuid,timestamp with time zone)', '    perform voyage.hostile_freeze(v_voyage, v_player, p_at);', 'early_sighting_plan'),
   ('public.tick_pirates(timestamp with time zone)', '         -- 0445: LAST, the one ship of this run that may trade takes her step', 'early_sighting_step'),

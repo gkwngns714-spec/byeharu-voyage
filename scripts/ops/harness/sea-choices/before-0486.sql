@@ -13,6 +13,7 @@
 -- (the companies), fleets (theirs), voyages by (fleet_id) and (fleet_id, eta), ports by id. No function that writes is called.
 -- ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with bodies as materialized (
   select f.fn, replace(pg_get_functiondef(f.fn::regprocedure), E'\r', '') as d, f.anchor, f.added
     from (values

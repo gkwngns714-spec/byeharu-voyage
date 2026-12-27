@@ -4,6 +4,7 @@
 -- DRIVEN_OFF, or broke_off / b_fled, and the company not fled / slipped / stood_off), the pirates at work and hunting, and the smallest
 -- surplus of a harbour the pirates do not hold. Calls only stable functions (city_surplus, port_nation, pirate_power: 's'). One statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 with fn(f) as (values ('public.battle_resolve(uuid,timestamp with time zone)'), ('public.raid_close(uuid,jsonb,timestamp with time zone)'),
                       ('public.tick_pirates(timestamp with time zone)'), ('public.client_rpc_entry_points()')),
      h(f, k, t) as (values

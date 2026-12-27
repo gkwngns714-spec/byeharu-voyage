@@ -6,6 +6,7 @@
 -- Reads the new 3-row table, the catalogue, the registry, and fitted_units / treasury_flows / ledger by their item code or kind and
 -- time: the ledger and the flows are read for the last hour only (created_at). Nothing volatile.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select jsonb_object_agg(sg.item_code, sg.price) from public.starter_gear sg) as pieces,
        (select count(*) from public.client_rpc_entry_points() e where e.function_name in ('starter_gear', 'buy_starter') and e.fn is not null) as registered,

@@ -5,6 +5,7 @@
 -- `fns`: every function the SECOND read spent 3 ms or more in ITSELF, [name, calls, total ms, self ms], the most self time first.
 -- `state`: what the read prices (her fleets, where they lie, whether a job or a route holds them) and the cards it drew.
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

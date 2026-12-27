@@ -2,6 +2,7 @@
 -- Wanted (head 0346, or 0345 before the route builder lands): 2 rows, each old_times 1 and new_times 0; absent true (no table, function or trigger of 0347 exists).
 -- The OLD and NEW texts are 0347's own hunks, verbatim. Only the catalog is read.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values
   ('world.stats_now()'::text, $h$           'counted_at', l.counted_at, 'counted_through', l.counted_through, 'drift', l.drift)
 $h$, $h$           'news_head', (select max(n.id) from public.world_news n))$h$),

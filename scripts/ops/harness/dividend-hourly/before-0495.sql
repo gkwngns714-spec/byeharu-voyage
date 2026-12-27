@@ -13,6 +13,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, world_config by key, the catalog, city_shares (one pass), players by
 --   id for the holders. No function that writes is called. ROLLBACK: nothing (read only).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

@@ -21,6 +21,7 @@
 --   drift            drift_spread_runs, and how many harbours are stepped this minute (about ports / drift_spread_runs).
 -- IF A LINE IS NOT ok: the compactor is behind (read `compactor`), a knob was put to 0, or a new table has started to grow: top10 names it.
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select (select (c.value #>> '{}')::numeric from public.world_config c where c.key = 'city_wants_keep_periods') as wants_keep,
          (select (c.value #>> '{}')::numeric from public.world_config c where c.key = 'want_period_seconds') as want_secs,

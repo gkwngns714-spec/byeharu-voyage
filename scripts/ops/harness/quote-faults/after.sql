@@ -1,6 +1,7 @@
 -- PROD CHECK (read only) after 0459: its 3 new functions and the new world.trip_leg are there, stable, server only; world.trip_leg answers
 -- sail_days; the three walks name world.board_trips; its receipt is recorded. Calls no function per row and nothing volatile.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select count(*) from unnest(array['public.stow_takes(jsonb,numeric,numeric)', 'world.trip_stow(jsonb,numeric,numeric)', 'world.board_trips(uuid,jsonb,jsonb)',
                                           'world.trip_leg(jsonb,jsonb,numeric,boolean,numeric)']) n
           join pg_proc p on p.oid = to_regprocedure(n)

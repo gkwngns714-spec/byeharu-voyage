@@ -2,6 +2,7 @@
 -- once, the marker 0 times; no 0466 knob, no trade_contracts.size column; and THE MEASURE before: open requests (count, mean units), deliveries
 -- by a company in 48 h, and the wind job's last hour (mean and worst ms). Calls no function but pg_proc reads. One statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b(fn, s) as (
        select f, replace(p.prosrc, E'\r', '') from (values ('public.tick_contracts(uuid,timestamp with time zone)'), ('public.tick_contract_wind(boolean,uuid)'),
          ('world.contracts(uuid)'), ('public.contract_asks(uuid)'), ('public.contracts_expire(uuid,timestamp with time zone)')) v(f)

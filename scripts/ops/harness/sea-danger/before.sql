@@ -2,6 +2,7 @@
 -- Every function read here is STABLE or IMMUTABLE (pg_get_functiondef, to_regclass, to_regprocedure, replace, length). No game function is called.
 -- Wanted: every `times` 1; seas 51; sea_danger_fn null; pressure_table null; old_mix 1; knobs 0; piracy_readers exactly voyage.sea_mix(uuid) and voyage.settle(uuid,timestamp with time zone); head 0329 (0328 until W12 lands).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('voyage.depart(uuid,jsonb,uuid,uuid,timestamp with time zone)'::regprocedure, 1, $h$  values (p_fleet, v_player, p_segments, v_total, v_profile, p_at,
 $h$),

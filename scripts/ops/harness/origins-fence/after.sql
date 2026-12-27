@@ -4,6 +4,7 @@
 -- acl {postgres=X/postgres,service_role=X/postgres}; config {"search_path=public, pg_temp"}; overloads 1 (all as before.sql read them); switch false; rich_on false;
 -- off_capital 0 (with the switch off, every great power's origins are its capital, and not one is read from the cities); probe_codes 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(old) as (values ($h$                                       from public.ports h
                                       cross join lateral (select public.crown_call_room(h.id) as room) x
                                       where h.kind = 'HARBOUR' and public.port_nation(h.id) = p_nation and x.room > 0

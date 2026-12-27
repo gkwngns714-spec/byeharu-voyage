@@ -5,6 +5,7 @@
 -- management companies 0 while dark. LIT, 30 minutes on: companies grow with the jobs, top_xp at most 300 a day; the beat as before.
 -- ROLLBACK: the switches false (the owner's).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

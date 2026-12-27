@@ -3,6 +3,7 @@
 -- that harbour's own: the door's judge (public.sea_judge, stable) over the pair row's seas and the destination's sea, as public.sea_routes asks it lit.
 -- Cached world, before -> after: Lisbon 82 -> 82; Sakai 55 -> 45; Surat 108 -> 25; Port Royal 24 -> 19.
 begin transaction read only;
+set local statement_timeout = '15s';
 select o.name, o.code, count(*) filter (where public.sea_judge(1, 12, s.zones || od.zones, zo.title_min, zo.wave_min, zo.title_min, zo.wave_min) is null) as open_harbours,
        count(*) as harbours
   from public.ports o

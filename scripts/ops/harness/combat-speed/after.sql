@@ -10,6 +10,7 @@
 --   arrivals_per_min by kind among the voyages at sea now (sum of 1 / passage minutes): NAVY + PIRATE together under ~2 a minute (bound 1.8).
 -- The switch time is the knob's updated_at.
 begin transaction read only;
+set local statement_timeout = '15s';
 with sw as (
   select wc.updated_at as at, wc.value as knob from public.world_config wc where wc.key = 'fleet_speed_by_kind'
 ), v as (

@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
  'at', now(),
  'stock', (select json_agg(json_build_array(p.code, g.code, pg.stock)) from port_goods pg join ports p on p.id = pg.port_id join goods g on g.id = pg.good_id),

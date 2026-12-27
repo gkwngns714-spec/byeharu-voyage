@@ -30,6 +30,7 @@ const out = {}
 out['volatility.sql'] = `-- 0380 / 0381 PROD CHECK (run FIRST, either side of either deploy), read-only, ONE statement: ${RUN('volatility.sql')}
 -- Wanted: every value 's' or 'i'. These are the functions the other check files here call; one that reads 'v' must not be selected on prod.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_object_agg(f.name, (select p.provolatile from pg_proc p where p.oid = to_regprocedure(f.name))) as volatility
   from unnest(array['world.snapshot()', 'public.treasury_balance(uuid)', 'public.pirate_power(uuid)', 'public.nation_joinable(uuid)', 'public.port_nation(uuid)',
                     'public.economy_closed()', 'public.city_treasury_on()', 'public.port_is_free(uuid)']) f(name);
@@ -40,6 +41,7 @@ out['before.sql'] = `-- 0380 PROD CHECK (before the deploy), read-only, ONE stat
 -- Wanted: head is the migration before 0380 in the deploy order; old_times 1 and new_times 0 (the live world.snapshot is the body the hunk was cut against, and
 -- 0380 is not in); pirate_power_volatility 's'; pirate_powers 1; knob false. now_md5 is the live body's hash: keep it, after.sql's without_hunk_md5 must equal it.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (length(d.def) - length(replace(d.def, h.old, ''))) / length(h.old) as old_times,
        (length(d.def) - length(replace(d.def, h.new, ''))) / length(h.new) as new_times,
@@ -57,6 +59,7 @@ out['after.sql'] = `-- 0380 PROD CHECK (after the deploy), read-only, ONE statem
 -- Wanted: head 20260818000380 (or later); new_times 1 and old_times 0; without_hunk_md5 = before.sql's now_md5; volatility 's'; pirates ["PIR"]; nations 24;
 -- joinable 10 (11 once 0381 is in); knob false (true once 0381 is in): 0380 itself sets no knob.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (length(d.def) - length(replace(d.def, h.new, ''))) / length(h.new) as new_times,
        (length(d.def) - length(replace(d.def, h.old, ''))) / length(h.old) as old_times,
@@ -82,6 +85,7 @@ out['before-light.sql'] = `-- 0381 PROD CHECK (BEFORE lighting pirates_joinable)
 --   switches: regard_enabled as the lead means it (lit, it puts the Wary band's factor on her war factor), attack_enabled false, the rest for the record;
 --   war_factor x wary_factor is what a crown port asks of her on its tax and dock fee; war_regard_base is where her regard with every crown starts.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select p.prosrc like '%0380: THE PIRATE POWER%' from pg_proc p where p.oid = 'world.snapshot()'::regprocedure) as snapshot_names_pirates,
        (select c.value from public.world_config c where c.key = 'pirates_joinable') as knob,
@@ -111,6 +115,7 @@ out['after-light.sql'] = `-- 0381 PROD CHECK (AFTER lighting pirates_joinable: a
 --   capital_can_pay true (false: the next founding under the skull is refused; the owner tops the purse up or switches the knob off).
 -- It reads rule tables, the knob, the companies of one power and one purse. It sums no growing table.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select c.value from public.world_config c where c.key = 'pirates_joinable') as knob,
        (select c.updated_at from public.world_config c where c.key = 'pirates_joinable') as lit_at,

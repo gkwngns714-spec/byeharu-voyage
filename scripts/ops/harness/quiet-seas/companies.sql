@@ -5,6 +5,7 @@
 -- (public.restart_refusal, stable) and the city her coin would go to (public.company_heir, stable). `fixture` is the rule 0558 retires by:
 -- the name starts "Casa ", no sign-in on record, made 2026-08-30..2026-10-25. Run before the deploy (14 fixtures) and after (0).
 begin transaction read only;
+set local statement_timeout = '15s';
 select p.id, p.company_name, p.created_at, p.ducats, (p.auth_uid is not null) as has_account,
        u.last_sign_in_at, (u.id is not null) as account_exists,
        (p.company_name like 'Casa %' and u.last_sign_in_at is null

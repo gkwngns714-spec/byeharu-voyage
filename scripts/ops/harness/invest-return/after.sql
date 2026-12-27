@@ -3,6 +3,7 @@
 -- Expected: head 20260818000456 (or as renumbered); coupon_day_of present, client_can_run false, volatility s; md5s as in the dev log;
 -- coupons_reads_rate false; invest_serves_coupon true.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        to_regprocedure('public.coupon_day_of(uuid,uuid,numeric)') is not null as coupon_day_of_present,
        (has_function_privilege('anon', 'public.coupon_day_of(uuid,uuid,numeric)', 'execute')

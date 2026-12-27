@@ -8,6 +8,7 @@
 -- Expect after it, over the 30-minute check: the beat as it was; `written_30m` about the companies' arrivals in that time, never more.
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, world_config by key, players (not merchants), company_chart (one row a company).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

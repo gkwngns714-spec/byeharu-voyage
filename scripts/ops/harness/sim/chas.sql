@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 with h as (select pl.id pid from public.players pl where pl.company_name ilike 'Comptoir Chastellain%'),
  r as (select sr.* from public.standing_routes sr join h on h.pid = sr.player_id)
 select json_build_object(

@@ -10,6 +10,7 @@
 --   ahead  {"ok": false, "clock_ok": false, "cron_failed": 0, ...}   the same reading asked for tomorrow: a stopped clock reads not ok
 -- If `now` says cron_failed above 0, read which with scripts/ops/health.sh ("cron: last 15 min per job"): the alert will fire for it.
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select max(version) from supabase_migrations.schema_migrations) as head,
   to_regprocedure('public.health_ping()') is not null as door_there,

@@ -2,6 +2,7 @@
 -- `stuck` 0 from two hours after the deploy on (THE HEALTH FIGURE: a pirate fleet unable to sail for more than 3 hours); `pressure_over_cap` 0; the beat no slower than before.
 --   npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/pacific-pirates/after.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations), 'at', now(),
   'hubs', (select jsonb_object_agg(p.code, jsonb_build_object('ground', hb.ground, 'ordered', hb.ships,

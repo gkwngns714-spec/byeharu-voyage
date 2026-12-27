@@ -3,6 +3,7 @@
 -- The pirates' homes and the stored lanes round them (public.npc_courses by its primary key from each of the ~8 homes), the trade switch, and
 -- how long a raid lasts (the raids of the last hour). No big table is scanned.
 begin transaction read only;
+set local statement_timeout = '15s';
 with homes as (
   select n.home_port, count(*) as fleets, coalesce((select hb.reach_nm from public.pirate_hubs hb where hb.port_id = n.home_port), public.wc_num('navy_reach_nm')) as reach
     from public.pirate_ships n where n.laid_up_at is null group by n.home_port

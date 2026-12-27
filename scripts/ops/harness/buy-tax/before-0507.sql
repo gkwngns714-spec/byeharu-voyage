@@ -4,6 +4,7 @@
 --   world.quote_priced 39d796cf0a340226096a3f375b8aaf37.
 --   A different digest: 0507 refuses at the push (its hunk count), nothing changes.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

@@ -5,6 +5,7 @@
 -- Expected: head = the migration before 0562 in the chain; hunk 1; here false; names_free true; lisbon_goods >= 2; harbours >= 2;
 -- fleet_max >= 2 (a new company may keep the probe's second fleet); storage_room >= 35 tons; movers true.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunk', (select (length(d) - length(replace(d, $t$      ('cmd',         'sell_stored',           'uuid, uuid, numeric, boolean'),$t$, ''))) / length($t$      ('cmd',         'sell_stored',           'uuid, uuid, numeric, boolean'),$t$)
              from (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') d) q),

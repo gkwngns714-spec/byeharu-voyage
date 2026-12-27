@@ -1,5 +1,6 @@
 -- 0326 before: every hunk's pre-image occurs exactly once in the body deployed. A pure SELECT, one statement, stable catalog reads only. Generated from the migration's hunks.
 begin transaction read only;
+set local statement_timeout = '15s';
 select h.fn::regprocedure::text as fn, h.n,
        (length(d.body) - length(replace(d.body, h.old, ''))) / length(h.old) as occurs
   from (values

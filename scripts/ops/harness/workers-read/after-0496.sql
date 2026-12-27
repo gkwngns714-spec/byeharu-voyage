@@ -14,6 +14,7 @@
 --   party and her ledger rows of the last 24 hours (the (player_id, created_at) index, once). public.workers_for and
 --   public.away_parties_for are STABLE and write nothing. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with me as (
   select p.id from public.players p where p.company_name = 'PUT THE COMPANY NAME HERE' and not p.is_npc limit 1
 ), t0 as (

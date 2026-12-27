@@ -30,7 +30,7 @@ for (const r of after.applied) if (r.name.startsWith(ME)) for (const n of r.noti
 await after.db.exec('begin')
 for (const q of process.argv.slice(2)) {
   if (q.endsWith('.sql')) {
-    const sql = (await readFile(q, 'utf8')).replace(/^(begin transaction read only|rollback);\s*$/gm, '')
+    const sql = (await readFile(q, 'utf8')).replace(/^(begin transaction read only|set local statement_timeout = '15s'|rollback);\s*$/gm, '')
     const res = await after.db.exec(sql, { onNotice: (n) => console.log('NOTICE', n.message) })
     console.log(JSON.stringify(res.at(-1)?.rows ?? []))
   } else console.log(JSON.stringify((await after.db.query(q)).rows))

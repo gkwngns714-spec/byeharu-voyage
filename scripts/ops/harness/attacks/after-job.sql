@@ -6,6 +6,7 @@
 --   slowest_s    the longest run, in seconds: a run is one read of a partial index when no battle is due, and at most 50 battles otherwise. Above 5 s, read the battles (after-battles.sql).
 --   last_run     when it last ran: more than 2 minutes ago means the job is not running.
 begin transaction read only;
+set local statement_timeout = '15s';
 with w as (select now() - interval '30 minutes' as a, now() as b),
 r as (
   select d.status, d.start_time, extract(epoch from d.end_time - d.start_time) as s, d.return_message

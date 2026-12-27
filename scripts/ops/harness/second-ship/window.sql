@@ -3,6 +3,7 @@
 -- Hulls laid down by human companies, by class, in the last 30 minutes, the last day and ever (the event cmd.do_build writes), and how many human companies hold one ship and two or more.
 -- Wanted: nothing asserted. A Barca laid down after the deploy by a company that kept no part is the change at work; a jump far beyond the rate of the day is a reason to look.
 begin transaction read only;
+set local statement_timeout = '15s';
 select coalesce(e.payload ->> 'class', '(none yet)') as class,
        count(e.id) filter (where e.created_at > now() - interval '30 minutes') as last_30_minutes,
        count(e.id) filter (where e.created_at > now() - interval '1 day') as last_day,

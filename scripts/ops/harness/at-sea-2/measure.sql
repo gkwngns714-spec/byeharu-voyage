@@ -8,6 +8,7 @@
 --   cargo.nations  per country: idle at home (ready, with a circuit), at sea, at sea with funds, funds aboard, its cities' need now (target less
 --                  purse, cities under target), and the room its idle ships' homes may give this run (public.cargo_load_room).
 begin transaction read only;
+set local statement_timeout = '15s';
 with n as (
   select x.fleet_id, x.mission, x.hunt_port, x.hunt_until, x.station_port, x.patrol, f.status, f.port_id, f.ready_at,
          extract(epoch from x.hunt_until - now()) as left_s

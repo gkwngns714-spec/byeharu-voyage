@@ -5,6 +5,7 @@
 -- Expected: head = 20260818000567 (0567, the migration before 0568 in the deploy order); every hunk 1; here false;
 -- names_free true; kinds = best, fixed, land, round; home_warehouse > 0; near_warehouses >= 1; goods >= 2; leans true.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunks', jsonb_build_object(
     'world.cargo() 1', (select (length(d) - length(replace(d, $t$-- the board's bid: no slide of a lot, no day's allowance, no tax, no captain's share. A ship's worth is her class's build price.$t$, ''))) / length($t$-- the board's bid: no slide of a lot, no day's allowance, no tax, no captain's share. A ship's worth is her class's build price.$t$) from (select replace(pg_get_functiondef('world.cargo()'::regprocedure), E'\r', '') d) q),

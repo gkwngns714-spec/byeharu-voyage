@@ -22,6 +22,7 @@
 --       public.lap_costs and proof 105.
 --     purse.cannot_pay_pct UNDER 10.      newest_laps.below_cost_loss_k falling against the before read.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.npc_leg_lines(uuid,uuid,uuid,numeric,integer,numeric)', E'  v_cost    numeric := 0;   -- 0406: what the kept parcels cost her here (the buy quotes'' totals)\n'),
   (2, 'public.npc_leg_lines(uuid,uuid,uuid,numeric,integer,numeric)', E'  select * into k_to   from world.quote_terms(p_to, null, null);\n'),

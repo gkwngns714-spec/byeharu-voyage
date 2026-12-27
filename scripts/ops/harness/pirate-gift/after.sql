@@ -12,6 +12,7 @@
 -- AT +24 h AND +7 d: pirates.gifts_7d is at most 3 a house; hoard has fallen by gifts x 250,000 at most and never by more than room a day;
 --   if the same houses are broke again the cause is their loops (0406, 0409), not this rule.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.capital_gift_roster(timestamp with time zone,uuid)', E'       and (h.human or not public.pirate_power(pl.nation_id))   -- 0341 (W18): a merchant of the pirates is never gifted: the hoard pays her founding and nothing after (docs/WORLD_POWERS.md 7.4, decided by default)\n'),
   (2, 'public.capital_gift_one(timestamp with time zone,uuid)', E'      v_res := public.capital_pays(r.cap_id, r.nation_id, r.player_id, ''CAPITAL_GIFT'', r.capital, null, false,\n                 jsonb_build_object(''kind'', ''CAPITAL_GIFT'', ''payload'', jsonb_build_object(\n                   ''port'', r.cap_code, ''port_name'', r.cap_name, ''ducats'', r.capital, ''worth'', r.worth)));\n      if v_res ? ''waiting'' then\n'),

@@ -2,6 +2,7 @@
 --   before: head 0581, door false, hunk_once 1, codes three harbours, c12 c13 c32 true (the probe's scene has its drawn courses)
 --   after:  head 0582, door true, vol v, definer true, acl authenticated and postgres only, entry 1, hunk_once 1, probe_left 0
 begin transaction read only;
+set local statement_timeout = '15s';
 with here as (select id from public.ports where code = 'LIS'),
 q as (
   select r.port_id, p.code, row_number() over (order by r.nm) as n

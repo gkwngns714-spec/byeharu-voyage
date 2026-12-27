@@ -588,6 +588,7 @@ writeFileSync(
 -- At the export (${prodCounts.at}): lanes_total ${prodCounts.npc}, lanes_replaced ${prodCounts.lanes}, stops_replaced ${prodCounts.stops} (rows written since may add or drop a few).` : ''}
 -- sailing_to_moved: voyages under way to a harbour whose roadstead moves (they finish the course they hold).
 begin transaction read only;
+set local statement_timeout = '15s';
 with f(m) as (values ${oldMd5s})
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
@@ -611,6 +612,7 @@ writeFileSync(
 -- roads_new ${changedRoads.length}, cells_open ${opened.length}, channels_new ${channelRows.length}; lanes_new is ${lanes} on the chain's world${prodCounts ? ` (about ${prodCounts.lanes} on prod)` : ''}.
 -- PART B's own check is scripts/ops/harness/straits/after-pairs.sql.
 begin transaction read only;
+set local statement_timeout = '15s';
 with o(m) as (values ${oldMd5s}), n(m) as (values ${newMd5s})
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),

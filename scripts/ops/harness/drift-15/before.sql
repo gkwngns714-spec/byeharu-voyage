@@ -7,6 +7,7 @@
 --   Read again 16 minutes or more after the deploy: behind is 0 to 3 for every harbour (no harbour more than 3 slots, 15 minutes, behind;
 --   one stepped by a player's quay read since may be 0). rows_due_now about 10,400 (156,621 / 15).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, old, new) as (values
   (1, E'--   same way); the drift job''s spread (x f); the economy''s rates per real time (/ f) and its half-lives (x f); and the clock''s anchor.\n',
       E'-- 0420: NOT the drift job''s spread (drift_spread_runs): it is a pace in real minutes'),

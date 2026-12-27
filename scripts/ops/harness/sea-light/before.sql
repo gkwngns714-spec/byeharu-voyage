@@ -6,6 +6,7 @@
 -- Not ready: do NOT light; the step would refuse anyway, naming the same figures. scripts/ops/harness/sea-conditions/impact.sql says which company and why.
 -- The baseline: failed orders by code over the last hour (a plan refused at the press is written nowhere and is not in it), departures over the last hour, the arrivals beat over the last 30 minutes (after-check.sql reads the same).
 begin transaction read only;
+set local statement_timeout = '15s';
 select now() as read_at,
        (select max(version) from supabase_migrations.schema_migrations) as head,
        public.sea_conditions_ready() as guards,

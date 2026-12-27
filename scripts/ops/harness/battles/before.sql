@@ -1,6 +1,7 @@
 -- 0323, BEFORE: read-only, a pure SELECT of catalog and rows; it calls no volatile function. Run with: npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/battles/before.sql
 -- The body digests must equal the dev-log's: 0323's hunks were cut against those bodies. No row may stand at or above day_index 1,000,000, no key of 0323 may exist, and no fleet may read a status it would refuse.
 begin transaction read only;
+set local statement_timeout = '15s';
 select 'body' as what, p.oid::regprocedure::text as name, md5(replace(pg_get_functiondef(p.oid), E'\r', '')) as value
   from pg_proc p
  where p.oid::regprocedure::text in ('voyage.delay_before_day(uuid,integer)', 'voyage.progress_nm(uuid,timestamp with time zone)', 'voyage.report_line(integer,text,jsonb)',

@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select pl.id as player, f.id as fleet, f.name, f.status, coalesce(pp.code, dp.code) as at_or_to, op.code as from_code,
        case when pp.id is not null then 'in port' else 'sailing to' end as how
   from public.fleets f

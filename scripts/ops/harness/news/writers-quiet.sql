@@ -2,6 +2,7 @@
 -- Wanted: fns_writing_ports 0, fns_writing_relations 0, triggers_on_them 0. 0347 hangs its two news writers on public.ports (insert) and public.power_relations;
 -- if no function body writes either table and neither carries a trigger, only a migration ever fires them, so no tick, trade or voyage does: no live play and no tick cost moves.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
          where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prosrc ~* 'insert\s+into\s+(public\.)?ports\b') as fns_writing_ports,
        (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace

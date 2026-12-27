@@ -7,6 +7,7 @@
 --   secret_ok true. If an old_hunks count is not 1, a migration deployed since this file was written re-cut that line: 0455 refuses.
 -- Generated from the migration's own hunks (the same text, so the check cannot drift from the file).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.level_grant(uuid,text,numeric,text)', E'  v_l0 := public.level_from_points(x.xp);\n  v_l1 := public.level_from_points(x.xp + v_amount);\n  if v_l1 > v_l0 then\n    v_per := case when public.wc(\'reputation_on\') = \'true\'::jsonb then coalesce(public.wc_int(\'rep_level_per_level\'), 0) else 0 end;\n    for v_l in v_l0 + 1 .. v_l1 loop\n      v_got := 0;\n      if v_per > 0 then\n        v_got := public.reputation_credit(p_player, \'level\', v_per * v_l, \'level:\' || a.skill || \':\' || v_l,\n'),
   (2, 'public.level_perk(uuid,text)', E'public.level_perk_at(p_perk, public.level_from_points(v_xp));'),

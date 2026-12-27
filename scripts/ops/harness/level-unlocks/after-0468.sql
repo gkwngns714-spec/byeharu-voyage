@@ -7,6 +7,7 @@
 -- Reads: the catalog, world_config by key, level_perks, and for about 19 human companies their mark, their route count and three
 -- stable readings (public.level_perk, public.standing_route_max_for). No volatile function is called; player_progress is not read.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hum as (
   select p.id, coalesce((select m.level from public.house_level_marks m where m.player_id = p.id and m.track = 'trading'), 1) as mark,
          public.level_perk(p.id, 'trade_routes') as routes_bonus, public.level_perk(p.id, 'fleet_ships') as ships_bonus,

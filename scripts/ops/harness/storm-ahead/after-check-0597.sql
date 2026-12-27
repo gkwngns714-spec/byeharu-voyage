@@ -7,6 +7,7 @@
 -- you: she pressed at sea; default: none), all of kind storm; sea_money: the coin of the last 24 hours by option and end; dues: the
 -- coin waiting for companies' next sales (told: taken, not yet in a trip figure; owed: not yet paid). A handful of rows at most.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'knobs', (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key like 'sea\_choices\_%' and c.key <> 'sea_choices_enabled'),
   'sea_choices', (select c.value from public.world_config c where c.key = 'sea_choices_enabled'),

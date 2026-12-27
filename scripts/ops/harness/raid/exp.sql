@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 with r as (
   select ve.voyage_id, ve.day_index, ve.resolved_at, v.fleet_id, ve.payload p
     from public.voyage_events ve join public.voyages v on v.id = ve.voyage_id

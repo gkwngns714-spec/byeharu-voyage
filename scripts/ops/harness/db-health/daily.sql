@@ -20,6 +20,7 @@
 -- THE REST is context for the line that is over: the ten biggest tables, the cron jobs, the disk reads by who reads.
 -- For the retention windows table by table (city_wants, stats, laps, the merchants' books): scripts/ops/harness/slim-db/health.sql.
 begin transaction read only;
+set local statement_timeout = '15s';
 with beat as (
   select count(*) as beats, round(avg(b.ms)) as mean_ms,
          round((percentile_cont(0.95) within group (order by b.ms))::numeric) as p95_ms,

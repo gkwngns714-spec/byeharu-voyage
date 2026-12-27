@@ -294,6 +294,7 @@ writeFileSync(
 -- At the export (${prodCounts.at}): lanes_replaced ${prodCounts.lanes} of ${prodCounts.npc}, stops_replaced ${prodCounts.stops} (rows written since may add a few).` : ''}
 -- Calls only pg_get_functiondef and voyage.path_refusal (STABLE), once.
 begin transaction read only;
+set local statement_timeout = '15s';
 with f(m) as (values ${oldMd5s}),
 h(fn, old) as (values
 ${[...HUNKS, CUTOFF_HUNK].map((h) => `  ('${h.fn}', $h$${h.old}$h$)`).join(',\n')})
@@ -320,6 +321,7 @@ writeFileSync(
 --   node scripts/db/audit-land-crossings.mjs <image> --prod courses.json --legs legs.json
 -- which now also lists every stored course the server's law refuses. Want 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 with o(m) as (values ${oldMd5s}), n(m) as (values ${newMd5s})
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),

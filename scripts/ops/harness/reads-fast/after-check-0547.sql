@@ -7,6 +7,7 @@
 -- EXPECTED AFTER: live true; world.spread_purser ~5-7 (one a category of Lisbon's goods + world.quote's); public.crew_terms ~6-9; public.player_progress
 --   ~8-11; ms about 1,250-1,400 (~300-450 ms less). profile-fleets.sql: crew_terms 4, player_progress 4 (one progress read less: ~12-93 ms).
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

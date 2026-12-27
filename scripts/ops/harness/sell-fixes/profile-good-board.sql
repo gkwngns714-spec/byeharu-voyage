@@ -13,6 +13,7 @@
 -- The client (#sell-fixes) no longer asks it for every good of her hold at once, and a sale where she lies does not wait for it. The read
 --   itself is still over the limit for her: cutting it (the seas asked once a read, not three times; the dues once a harbour) is its own slice.
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

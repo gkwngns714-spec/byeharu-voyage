@@ -5,6 +5,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/fleet-sheet/before-0560.sql
 -- Expected: hunk 1; here false; needs true; name_free true; harbours 2 or more; goods 3.
 begin transaction read only;
+set local statement_timeout = '15s';
 with lis as (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR'),
 near as (
   select r.port_id, row_number() over (order by r.nm, r.code) as n

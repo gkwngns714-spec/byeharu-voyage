@@ -9,6 +9,7 @@
 --   public.regard_factor ~280; world.game_day ~225 (the clock's other readers); public.title_level 6. The answer's shape as before: keys, row_keys,
 --   254 sell rows, every one with_sea and with_dues.
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

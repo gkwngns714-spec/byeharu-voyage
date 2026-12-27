@@ -3,6 +3,7 @@
 --   expected: rows 64256; sample over 100; differ 0. `differ` above 0: the boards could call a leg open that the door refuses (the door walks
 --   the course itself and is never wrong); run scripts/build-leg-squares.mjs against production's world and ship the table again.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select count(*) from public.sea_leg_squares) as rows,
        count(*) as sample,
        count(*) filter (where k.squares is distinct from public.leg_squares_walked(k.from_port, k.to_port)) as differ

@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 -- the PAIRED after-check: every PIRATES day in the window, its recorded outcome against DESIGN B.6's table on the
 -- SAME day (the dark escort from its fleet's hulls, the day's own raider strength)
 with w as (select timestamptz '2026-10-18 20:50+00' a, timestamptz '2026-10-18 21:20+00' b),

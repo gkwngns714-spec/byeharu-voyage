@@ -12,6 +12,7 @@
 --   beats                   the arrivals beat over the last 30 minutes: WANTED errors 0, avg_ms <= 3000, p95_ms < 5000, and no worse than the baseline.
 -- ROLLBACK: update public.world_config set value = 'false'::jsonb where key = 'sea_conditions_bite_npc' (owner): every plan after it is the old planner's.
 begin transaction read only;
+set local statement_timeout = '15s';
 with loops as (
   select nf.fleet_id, nf.route_id, f.status, sr.paused_reason, sr.updated_at,
          public.npc_loop_sea_shut(nf.fleet_id, (select jsonb_agg(jsonb_build_object('port_id', st.port_id, 'course', st.course) order by st.ord)

@@ -40,7 +40,7 @@ for (const f of [...all('sql'), ...all('proof')]) {
   notices.length = 0
   await db.exec('begin')
   try {
-    const res = await db.exec((await readFile(f, 'utf8')).replaceAll('\r', '').replace(/^\s*begin transaction read only;/im, '').replace(/^\s*(commit|rollback);\s*$/im, ''), { onNotice: (n) => notices.push(n.message) })
+    const res = await db.exec((await readFile(f, 'utf8')).replaceAll('\r', '').replace(/^\s*begin transaction read only;/im, '').replace(/^\s*set local statement_timeout = '15s';/im, '').replace(/^\s*(commit|rollback);\s*$/im, ''), { onNotice: (n) => notices.push(n.message) })
     for (const n of notices) console.log('  notice:', n)
     for (const x of res) if (x.rows?.length) console.log(JSON.stringify(x.rows, null, 1))
     console.log(`ok ${path.basename(f)}`)

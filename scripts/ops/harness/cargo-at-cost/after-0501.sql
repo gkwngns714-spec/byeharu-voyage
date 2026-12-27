@@ -16,6 +16,7 @@
 --   24 hours, one players row by name, that company's rate (public.company_rate_for: STABLE, writes nothing). No function that
 --   writes is called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with me as (
   select p.id from public.players p where p.company_name = 'PUT THE COMPANY NAME HERE' and not p.is_npc limit 1
 ), r as (

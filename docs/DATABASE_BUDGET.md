@@ -30,6 +30,11 @@ A bigger compute size raises all four. It costs money and is the owner's decisio
    a busy table is vacuumed every few minutes, and each pass reads the whole table from disk (that was ~3,000 passes a day).
 6. **Production reads are part of the budget.** A builder's analytic read costs the same disk as the game. At most ONE builder reads
    production at a time, a handful of targeted reads, and none while the gate below is red.
+7. **A check must never hurt production.** On 2026-12-27 15:18 UTC one read-only check (`news-ahead/rumour-hold.sql`, the hourly price
+   record joined to itself with no window) filled the disk with temporary files ("No space left on device"); nothing failed, but it
+   could have stopped the game. So every prod check limits its own time: `set local statement_timeout = '15s';` directly after
+   `begin transaction read only;`, 15 s at most. `scripts/ops/harness/read-only.mjs` refuses a file without it and
+   `tests/harness.guard.spec.ts` holds the tree to it. A read that needs longer reads less (a window), it does not get more time.
 
 ## Rules for a migration (CI enforces them: `tests/db.budget.spec.ts`)
 

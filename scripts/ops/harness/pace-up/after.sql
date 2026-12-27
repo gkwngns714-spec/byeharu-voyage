@@ -11,6 +11,7 @@
 -- No game table. Reads: arrivals_beats (3,600 rows), stats_runs (newest 6), contract_wind_runs (a slot a minute), cron.job, cron.job_run_details
 -- (2 hours), the catalog and the statistics views. Functions: now(), pg_backend_pid(), percentile_cont, round, jsonb builders.
 begin transaction read only;
+set local statement_timeout = '15s';
 with beat as (
   select count(*) as beats, round(avg(b.ms)) as mean_ms, round((percentile_cont(0.95) within group (order by b.ms))::numeric) as p95_ms
     from public.arrivals_beats b where b.at > now() - interval '5 minutes'

@@ -2,6 +2,7 @@
 -- registry and granted, the rows kept (one a count, at most ~52), the newest count's receipt with its `fleets` phase in ms beside the whole count,
 -- and the face's read itself (world.stats_fleets: STABLE, three index probes, ~52 rows).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'table', to_regclass('public.stats_fleets') is not null,

@@ -3,6 +3,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/fleet-sheet/after-check-0560.sql
 -- Expected: head 20260818000560 or later; door true; stable true; entry 1; probe_left 0; beat_ms as before the deploy.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'door', has_function_privilege('authenticated', 'world.fleet_hold(uuid)', 'execute') and not has_function_privilege('anon', 'world.fleet_hold(uuid)', 'execute')
           and not has_function_privilege('service_role', 'world.fleet_hold(uuid)', 'execute'),

@@ -10,6 +10,7 @@
 --   254 / 224; public.passage_reach_nm 448 / 185; public.passage_reach_at 1,780 / 144; public.regard_factor 535 / 143; world.game_day 731 / 111;
 --   public.city_capital 249 / 104. (An earlier read of the same board, colder, by #940: 8,624 ms.)
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

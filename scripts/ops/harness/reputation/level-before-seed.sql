@@ -4,6 +4,7 @@
 -- warms those pages. A read here that takes many seconds is the warning that the migration's own seed read will too (that read holds no lock; its bound is
 -- the file's statement_timeout of 60 s). Keep the rows: level-after-seed.sql is read against them.
 begin transaction read only;
+set local statement_timeout = '15s';
 select left(p.id::text, 8) as house,
        (x.pp -> 'trading' ->> 'level')::int as trading,
        (x.pp -> 'exploration' ->> 'level')::int as exploration,

@@ -4,6 +4,7 @@
 -- city_treasury_enabled false: Pay has no payee and is refused (she fights). pirates_bite false: every raid is anonymous and a Pay goes to the Brethren's capital.
 -- Wanted, to know what the deploy will show: every row printed; nothing is asserted here. Only world_config is read.
 begin transaction read only;
+set local statement_timeout = '15s';
 select c.key, c.value, c.updated_at
   from public.world_config c
  where c.key in ('combat_bite', 'armour_turns_pct', 'pirates_bite', 'attack_enabled', 'navy_enabled', 'ransom_share', 'time_compression',

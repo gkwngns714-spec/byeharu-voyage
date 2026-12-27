@@ -9,6 +9,7 @@
 --   held_now           voyages held at sea for a battle now (a FIGHTING battle's sailing sides): for reading, not bounded.
 -- Reads public.battles (small: no battle existed before the light), its sides, and the fleets by status. No growing table is read whole.
 begin transaction read only;
+set local statement_timeout = '15s';
 with w as (select now() - interval '30 minutes' as a, now() as b),
 ended as (select b.id from public.battles b where b.status <> 'FIGHTING' and b.resolves_at > now() - interval '7 days')
 select (select w.a from w) as window_from, (select w.b from w) as window_to,

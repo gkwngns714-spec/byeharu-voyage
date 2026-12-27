@@ -2,6 +2,7 @@
 -- running, what did the turn say. Read-only, one statement. Healthy: on true; one open week (ended_at null) whose week = this week;
 -- listed = every port_goods row; drift runs all succeeded with no duration blowup; at most two WEEK_PRICE lines a week.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.wc('week_prices_enabled') as on,
        public.week_start(now()) as this_week,
        (select jsonb_agg(jsonb_build_object('week', w.week_start, 'turned_at', w.turned_at, 'ended_at', w.ended_at, 'rows', w.pairs, 'news', w.news)

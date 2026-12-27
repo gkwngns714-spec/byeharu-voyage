@@ -6,6 +6,7 @@
 -- EXPECTED AFTER (while she draws no card): live true; ms about 1,300-1,600; voyage.reach_passage 1; world.board_passages 1; public.sea_closed 1;
 --   public.title_level 2. With a card drawn: reach_passage 2, sea_closed 2 (one a passage).
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

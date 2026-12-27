@@ -8,6 +8,7 @@
 -- With week_rumour_enabled lit: `standing.rumours` is null until Saturday 12:00 Korean time, then {told_at, told}; after Monday's turn
 -- the new row carries {results}; `rumour_news` are the lines (HELD against FAILED, week by week, is the rumour's hold rate).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key like 'world_event%' or c.key like 'week_rumour%') as knobs,
        (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('event_seller', 'event_part_fit', 'quote_span', 'week_rumour', 'week_rumour_on', 'week_rumour_at', 'week_rumour_close')) as functions,

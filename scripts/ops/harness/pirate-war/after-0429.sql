@@ -8,6 +8,7 @@
 --   laid_up 0 for the fleets the pirates keep (laid_wanted) and unpaid 0 at the next :47 pay; cargo.ships rising one a minute to 5, all home POR,
 --   none raided by a pirate (cargo.raided_by_pirates 0); beat mean under 1,000 ms. A pirate city under 10 M again is topped up by the next load.
 begin transaction read only;
+set local statement_timeout = '15s';
 with c as (
   select p.code, public.treasury_balance(p.id) as purse, p.id = public.pirate_capital() as cap
     from public.port_allegiance a join public.ports p on p.id = a.port_id and p.kind = 'HARBOUR'

@@ -3,6 +3,7 @@
 -- Wanted: head 20260818000434 (0434, #726, live first); tick_run 0 (0435 not yet live); h_registry 1; h_pirates true; h_navy true;
 --   how_check without JOINED; knobs 0 (battle_join_nm comes with 0435); sides_rows small (0436's constraint VALIDATE scans battle_sides).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'tick_battle_run') as tick_run,
        (select (length(d) - length(replace(d, $$      ('cmd',         'battle_stance',         'uuid, text'),$$, ''))) / 61

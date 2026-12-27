@@ -2,6 +2,7 @@
 -- Every function read here is STABLE (pg_get_functiondef, to_regclass, to_regprocedure, replace). No game function is called.
 -- Wanted: every `times` is 1; npc_keys, refit_word, ord_49, job are 0; npc_refit_waits and fleet_origin are null; head is 0321 (0320 until #516 lands).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('voyage.settle(uuid,timestamp with time zone)'::regprocedure, 1, $h$    v_resolved := v_resolved + 1;
   end loop;

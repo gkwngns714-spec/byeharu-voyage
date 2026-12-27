@@ -4,6 +4,7 @@
 -- The rest is for the defaults: the switches the rule leans on, the audit's two rows (Setubal's depth sets where its price halves:
 -- half = 0.2 x greatest(stock_target, 400)), and how deep the market rows are.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        jsonb_build_object(
          'quote_priced_list_var', (select (length(d) - length(replace(d, E'  v_list   numeric;   -- 0572: the row''s listed price for the week (null dark): lit, every shelf is priced at it\n', ''))) / length(E'  v_list   numeric;   -- 0572: the row''s listed price for the week (null dark): lit, every shelf is priced at it\n') from (select replace(pg_get_functiondef('world.quote_priced(uuid,uuid,numeric,text,numeric,uuid,numeric,numeric,numeric,numeric)'::regprocedure), E'\r', '') d) x),

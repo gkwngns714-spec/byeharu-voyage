@@ -4,6 +4,7 @@
 --   cmd.do_buy c729d43130979aac20ce60e08c26ecdd, cmd.do_sell 0abb37cf1eccd82fa4aa0a7e0b42236b, cmd.haggle cc1ed1dbd1f1c02e6575efc1d6030bf8, public.fleet_job_set_for 2e7e57044367984e12c391cb7ac60f87, public.haggle_odds c57a1ca2f096afdf8a56a47abaaa63dc, public.level_skills_card a06aa6775ffbfa92facc3728a7807fec, public.run_day 8481b18743c6ff2773a56c93d96f9dcb, world.haggle_state a6900eb8f9e063aa375b70dcffcd9f47, world.quote_priced 32f186adde3bb64d0f50491958a18783, world.spread_pair_from 2d46f503a190ac65b798f968e0e28c49.
 --   A different digest: 0506 refuses at the push (its hunk count), nothing changes.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

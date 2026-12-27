@@ -12,6 +12,7 @@
 --   away sail home first, then patrol or hunt again). cargo.loads_largest_1h at most 250000 after the next :37 city run; cargo.at_sea rises
 --   over the hours as the loaded ships come home and their realms' need is loaded again in quarters. beat.mean_ms under 1,000.
 begin transaction read only;
+set local statement_timeout = '15s';
 with body as (
   select replace(pg_get_functiondef('public.navy_hunt_step(uuid,uuid,uuid,boolean,timestamp with time zone)'::regprocedure), E'\r', '') as def
 ), n as (

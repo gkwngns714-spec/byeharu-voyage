@@ -13,6 +13,7 @@
 --                       loads a run, and its need less aboard within its idle homes' room); steady: ships the need would fill at that size
 --                       (each realm: its ships in service, at most need / size)
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select public.wc_int('npc_buyers_per_good') as kmax, public.wc_int('npc_fleet_max') as fmax
 ), m as (

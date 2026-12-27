@@ -9,6 +9,7 @@
 --   differing          the ids of any of those (at most 20), for the dev-log.
 -- Cost: one re-run a battle (about 0.5 ms each on PGlite, measured for 0357); 200 at most.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b as (
   select bt.id, bt.status, bt.result, public.battle_fight(bt.id, null) as rerun,
          (select coalesce(jsonb_agg(r."row" order by r.g), '[]'::jsonb) from public.battle_rounds r where r.battle_id = bt.id) as logged

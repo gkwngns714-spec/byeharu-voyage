@@ -9,6 +9,7 @@
 -- Reads: the catalog (one pg_get_functiondef), world_config by key, players (companies), their fleets and queued orders, one
 -- world.best_sales. No function that writes is called. ROLLBACK: nothing to roll back (read only; the transaction ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hu as materialized (
   select p.id, p.auth_uid, p.created_at from public.players p where not p.is_npc
 ), idle as materialized (

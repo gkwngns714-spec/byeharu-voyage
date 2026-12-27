@@ -2,6 +2,7 @@
 -- The arrivals beat over the last 30 minutes, before the deploy. Wanted: n > 0, errors 0, avg_ms <= 3000, p95_ms < 5000 (docs/REPUTATION.md, R4 hot path).
 -- Keep the row: level-after-beats.sql is read against it.
 begin transaction read only;
+set local statement_timeout = '15s';
 select count(*) as n,
        round(avg(ms)::numeric, 1) as avg_ms,
        round((percentile_cont(0.95) within group (order by ms))::numeric, 1) as p95_ms,

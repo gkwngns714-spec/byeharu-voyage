@@ -15,6 +15,7 @@
 --   (the hourly city run loads up to 10 ships a capital); navy lying falls to the few hunting another sea (225 s each) within an hour.
 --   beat.mean_ms stays under 1,000 (half the gate's 2,000); waiting_asks spent, if the job's receipts are read, under npc_ask_job_ms.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old, new) as (values
   (1, 'public.npc_waiting_queue(timestamp with time zone)', E'                      public.wc_int(''npc_ask_broke_under'') as broke) w   -- 0407\n',
       E'                      public.wc_int(''npc_ask_wait_max_minutes'') as cap) w   -- 0423\n'),

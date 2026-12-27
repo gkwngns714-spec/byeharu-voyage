@@ -2,6 +2,7 @@
 -- 0345 section 6 runs this set of reads TWICE in one statement (the new body and its pg_temp pre-image). Before 0345 the two sides are the same live bodies, so this runs each read twice to price it.
 -- Time it with the CLI round trip subtracted. Wanted: a few seconds at most, well inside the file's 45 s. Only STABLE functions are called (fleet_free_hold, supply_reach, supply_needs, world.ship_view).
 begin transaction read only;
+set local statement_timeout = '15s';
 with sel as (
   select f.id from public.fleets f join public.players p on p.id = f.player_id where not p.is_npc
   union

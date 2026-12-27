@@ -8,6 +8,7 @@
 --   them inside a block it rolls back); newest_count not null (the row the file re-states once).
 -- AFTER, wanted: applied true; every `n` 0 (no old text stands inside its new text); second_rule 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h (fn, ord, old) as (values
   ('public.stats_fleets_count(timestamp with time zone,timestamp with time zone)', 1, $h$  with
   nv as (select n.nation_id, n.fought_at, n.fought, f.status, s.ships,

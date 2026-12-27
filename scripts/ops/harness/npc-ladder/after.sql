@@ -7,6 +7,7 @@
 --   every rung of every kind; `unpaid` and `laid_up` as before the deploy (the pay is by the fleet: 0451 moves none of it); the hoard above
 --   100 M and its day's spend in line with the days before; beat < 1,000 ms.
 begin transaction read only;
+set local statement_timeout = '15s';
 with npc as (
   select 'PIRATE' as kind, n.fleet_id, n.laid_up_at is not null as laid, n.unpaid_since is not null as unpaid from public.pirate_ships n
   union all select 'NAVY', n.fleet_id, n.laid_up_at is not null, n.unpaid_since is not null from public.navy_ships n

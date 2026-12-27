@@ -5,6 +5,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/ux-needs/measure-0567.sql
 -- Answer: first_ms, second_ms, the kinds it found, and how big the company is (fleets, ships, orders ever, Storage lines).
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as materialized (
   select f.player_id as id from public.fleets f join public.players p on p.id = f.player_id and not p.is_npc
    group by f.player_id order by count(*) desc, f.player_id limit 1

@@ -2,6 +2,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/reads-fast/before.sql
 -- Expected: head 20260818000545, reach_hunks 1/1, hq_hunks 1/1.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select (length(d) - length(replace(d, $t$    v_title := public.title_level(p_player);
     v_wave  := public.fleet_wave(p_fleet);

@@ -8,6 +8,7 @@
 -- WHEN LIT (the owner's switch; then once, an hour on): orders_open / orders_launched count rows, and `newest` the last five orders
 --   (class, price, minutes waited, launched or not). Read-only either way.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'applied', exists (select 1 from supabase_migrations.schema_migrations where version = '20260818000465'),
   'orders', (select count(*) from public.hull_orders),

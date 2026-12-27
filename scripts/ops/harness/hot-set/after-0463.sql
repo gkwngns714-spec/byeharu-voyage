@@ -3,6 +3,7 @@
 -- Reads the catalog, pg_stat_user_tables, the compactor's receipt ring (public.compact_runs: 1,440 rows at most) and the live body of public.tick_compact. No game table is scanned.
 -- AFTER, wanted: head 20260818000463; applied true; hunks[] old 0 new 1; knobs compact_* unmoved (8000 / 200 / 25). READING at +30 min, +2 h, +5 h: recent_runs[].due rises to ~400 then falls to ~10; voyages live falls from ~90,000 toward ~30,000; db_mb does not fall (space is reused; only the runbook returns it).
 begin transaction read only;
+set local statement_timeout = '15s';
 with tc as (select replace(pg_get_functiondef('public.tick_compact(boolean,boolean)'::regprocedure), E'', '') as d),
      h(i, old, new) as (values
   (1, $h$THE DUE HOUSES: a merchant

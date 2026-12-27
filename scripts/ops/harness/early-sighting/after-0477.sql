@@ -14,6 +14,7 @@
 -- Reads: world_config by key, the catalog (registry, four bodies, privileges), public.early_sightings (one row a sighted company), their
 -- battles' sides, their fleets' ships, their EARLY_SIGHTING and INSURANCE_PAID events by player. No function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with since as (select now() - interval '30 minutes' as t),
 es as (select * from public.early_sightings),
 ev as (select e.player_id, e.kind, e.payload, e.created_at from public.events e

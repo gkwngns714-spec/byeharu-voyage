@@ -2,6 +2,7 @@
 -- Every function read here is STABLE: pg_get_functiondef, to_regprocedure, and public.fleet_origin, public.npc_refits_on, public.npc_refit_cost, public.city_surplus, public.fleet_kind.
 -- Wanted: refits_on false, refit_rows 0, respawned 0, waits 0, job_active true, no_origin 0, no_refit_cost 0. wrecks and cannot_pay are for reading: what the switch would meet.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.npc_refits_on() as refits_on,
        (select count(*) from public.treasury_flows f where f.kind = 'REFIT') as refit_rows,
        (select count(*) from public.events e where e.kind in ('RESPAWNED', 'REFIT_WAITING', 'REFITTED')) as respawned,

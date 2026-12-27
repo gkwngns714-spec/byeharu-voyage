@@ -12,6 +12,7 @@
 --   24 hours (by resolved_at; a sequential read of the table if no index serves it: read once, not in a loop). No function that
 --   writes is called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

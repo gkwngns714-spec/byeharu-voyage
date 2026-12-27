@@ -3,6 +3,7 @@
 -- Wanted: navy_on false; pirates_on false; hunts_on false; keys 3; columns 4; fns 7 (every new function present) and client_callable 0; navy_ships 0; hunt_rows 0; fought 0; public_fights 0;
 --         lisbon_targets > 1 (the seas in reach of Lisbon, the most dangerous first) with lisbon_own true; head 20260818000340.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.navy_on() as navy_on,
        public.pirates_on() as pirates_on,
        public.navy_hunts_on() as hunts_on,

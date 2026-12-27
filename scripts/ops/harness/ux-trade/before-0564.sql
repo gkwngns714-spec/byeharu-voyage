@@ -5,6 +5,7 @@
 -- Expected: head = the migration before 0564 in the deploy order; hunk_entry 1; hunk_market 1; hunk_runner 1; here false; name_free true; runner true;
 -- lisbon: a handful to a dozen rows, each `usual` > 0 and `pct` (mid as a share of usual, in hundredths) within the world's band.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunk_entry', (select (length(d) - length(replace(d, $t$      ('cmd',         'preview_basket',      'uuid, jsonb'),$t$, ''))) / length($t$      ('cmd',         'preview_basket',      'uuid, jsonb'),$t$)
                    from (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') d) q),

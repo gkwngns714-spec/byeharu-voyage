@@ -9,6 +9,7 @@
 -- Reads: the catalog (pg_get_functiondef of eight functions: stable), world_config by key, information_schema, capital_gifts of 7 days
 -- (a few hundred rows) joined to hull_orders by player (indexed), players by id. No game function is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('public.player_worth(uuid)', 1, $o$       - public.company_owed(p_player)
 $o$),

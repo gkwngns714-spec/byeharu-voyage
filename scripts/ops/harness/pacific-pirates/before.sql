@@ -1,6 +1,7 @@
 -- before.sql: READ-ONLY, before 0414. Wanted: head 20260818000413 (0414 = head + 1); none of the five codes; no pirate_hubs; every `hunks` figure true.
 --   npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/pacific-pirates/before.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'hub_codes_taken', (select count(*) from public.ports p where p.code in ('PTC', 'MWY', 'TDC', 'FLO', 'DGA')),

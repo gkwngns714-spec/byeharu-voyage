@@ -16,6 +16,7 @@
 -- Wanted before lighting: unsafe.share <= 0.10 (unarmed ships at sea: only ships on their last lap in the old hull). Every function called is STABLE (public.cargo_ship_aboard, public.ship_base, the switch readers).
 -- Bounded: public.cargo_ships is a few hundred rows (20 to 50 a great power); no growing table is read whole (convoy_cargo is read by its fleet index, one load a ship).
 begin transaction read only;
+set local statement_timeout = '15s';
 with s as (
   select c.fleet_id, n.code as nation, f.name, f.status, c.laid_up_at is not null as laid_up, k.code as class, k.attack > 0 as guns, sh.crew, k.crew_required,
          case when k.crew_required > 0 then least(1, sh.crew::numeric / k.crew_required) else 1 end as hands,

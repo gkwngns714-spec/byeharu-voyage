@@ -3,6 +3,7 @@
 --   npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/yard-sources/answer.sql
 -- Wanted: one row; goods = 4 rows with a seller each, items = 2 rows with a maker each; the answer itself.
 begin transaction read only;
+set local statement_timeout = '15s';
   with dist as materialized (
     select p.id, p.code, p.name, p.culture,
            case when p.id = (select id from public.ports where code = 'LIS') then 0::numeric else (sr.reaches ->> p.code)::numeric end as miles

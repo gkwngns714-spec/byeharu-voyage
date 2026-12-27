@@ -11,6 +11,7 @@
 -- Every function called is STABLE or IMMUTABLE (public.fleet_wave, voyage.fleet_speed_at, public.npc_loop_sea_shut, public.npc_feasible_legs,
 -- public.npc_sea_shut, public.npc_sea_floor, public.npc_coast_legs, voyage.gc_distance_nm): public.sea_conditions_npc_ready, itself STABLE, calls the same.
 begin transaction read only;
+set local statement_timeout = '15s';
 with m as materialized (
   select nf.fleet_id, nf.player_id, f.status, public.fleet_wave(nf.fleet_id) as wave,
          greatest(coalesce(voyage.fleet_speed_at(nf.fleet_id, 1), 0), 0.1) as speed,

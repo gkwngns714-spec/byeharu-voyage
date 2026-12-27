@@ -3,6 +3,7 @@
 -- beside the row it left and the book row that paid for it. Wanted on every row: held >= rank (a later step may stand above it); paid = -cost;
 -- merchant false. No row at all right after the deploy is right too: nothing moves until a player spends.
 begin transaction read only;
+set local statement_timeout = '15s';
 select e.created_at as at,
        pl.company_name as company,
        e.payload ->> 'name' as captain,

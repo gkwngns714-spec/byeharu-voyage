@@ -2,6 +2,7 @@
 -- Every function read here is STABLE (pg_get_functiondef, to_regclass, replace) or a count. No game function is called.
 -- Wanted: every `times` 1; keys 0; kind_navy 0; wanted_table null; side_table null; fine_side 'moved'; capitals_short 0; head the number before 0334. Re-run at the head before 0334: 0332 and 0333 land first, and W13 may cut these lines.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('voyage.depart(uuid,jsonb,uuid,uuid,timestamp with time zone)'::regprocedure, 1, $h$  e         jsonb;
 begin

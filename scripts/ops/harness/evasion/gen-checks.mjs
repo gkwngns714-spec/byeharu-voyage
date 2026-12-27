@@ -33,6 +33,7 @@ const check = `-- 0453 PROD CHECK, BEFORE the deploy AND AGAIN AFTER IT (the sam
 --   runners none away, or more than 3 in 10.
 -- ROLLBACK: scripts/ops/harness/evasion/rollback-0453.sql (a draft; the quick one is the switch).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(k, fn, old, neu) as (values
 ${hunks.map((h) => `  ('${key(h)}', '${h.fn}', ${E(h.old)}, ${E(h.neu)})`).join(',\n')}
 ), body as (

@@ -12,6 +12,7 @@
 -- rows at most), the ledger by (created_at) for 30 minutes. Functions called: public.sea_choice_row (STABLE). No function that writes is
 -- called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with t0 as materialized (
   select clock_timestamp() as t
 ), rd as materialized (

@@ -17,6 +17,7 @@
 -- called: public.ship_base and public.raid_target (both STABLE). No function that writes is called. ROLLBACK: nothing to roll back (read
 -- only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with bodies as materialized (
   select f.fn, replace(pg_get_functiondef(f.fn::regprocedure), E'\r', '') as d, f.anchor, f.added
     from (values

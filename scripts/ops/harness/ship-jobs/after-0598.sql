@@ -7,6 +7,7 @@
 --   squares' harbours (`harbours_with_two`: the wind now gives a harbour its second job; it gave none before). `delivered_24h` counts
 --   companies' deliveries of hold jobs: the figure this slice is for. A delivered job's SOLD event carries `bonus`, inside its trip_net.
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key like 'hold_request%' or c.key = 'contracts_enabled') as knobs,
   (select coalesce(jsonb_object_agg(s.status, s.n), '{}'::jsonb) from (select cc.status, count(*) as n from public.courier_contracts cc group by cc.status) s) as courier,

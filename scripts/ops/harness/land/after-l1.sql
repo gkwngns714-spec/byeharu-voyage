@@ -6,6 +6,7 @@
 -- Lit: parties and working (sent), xp rows and level_book rows of mining (written), LAND ledger rows (picks bought). No scan of a large
 -- table: level_book and ledger are read by an indexed key (skill / kind) over the last hour only.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'land_enabled', (select c.value from public.world_config c where c.key = 'land_enabled'),

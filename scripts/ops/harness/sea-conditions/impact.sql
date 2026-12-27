@@ -19,6 +19,7 @@
 -- It names no table younger than 0222, so it runs on prod at any head since. Every function called is STABLE or IMMUTABLE (public.title_level, public.player_progress, public.fleet_wave, public.course_zones, public.sea_refusal,
 -- public.wc_num, public.wc_int, voyage.gc_distance_nm): volatility.sql reads that on prod first.
 begin transaction read only;
+set local statement_timeout = '15s';
 with recursive z as (
   select code, name, title_min, wave_min, ord from public.sea_zones
 ), hz as materialized (            -- a harbour's own sea: her self row in the board's table (the roadstead's zone)

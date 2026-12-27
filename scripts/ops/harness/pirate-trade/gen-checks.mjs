@@ -27,6 +27,7 @@ const check = (name) => `-- 0415 PROD CHECK, BEFORE the deploy AND AGAIN AFTER I
 --   the hubs' purses in \`cities\` above 0. waits.others_over_3h should read {} from the second hourly refit run on (a merchant or navy wreck behind an empty home is paid for by her country).
 --   houses.worth_less_gifts (purses plus cargo at cost, less every gift given) is what trading has made less what refits and wrecks have cost: watch it at +24 h and +7 d.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
 ${hunks.map((h) => `  (${h.ord}, '${h.fn}', ${E(h.old)})`).join(',\n')}
 ), body as (

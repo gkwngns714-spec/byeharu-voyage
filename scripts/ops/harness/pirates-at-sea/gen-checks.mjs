@@ -23,6 +23,7 @@ const check = `-- 0445 PROD CHECK, BEFORE the deploy (and after it): every hunk 
 --   her ord wanted, a haunt in reach of her home: the probe borrows her inside a block it rolls back).
 -- AFTER, wanted: applied true; hunks {${afterWanted}} (an old text that stands inside its new text still counts 1).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h (fn, ord, old) as (values
 ${hunks.map((h) => `  ('${h.fn}', ${h.ord}, $h$${h.old}$h$)`).join(',\n')}
 ), body as (

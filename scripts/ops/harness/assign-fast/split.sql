@@ -10,6 +10,7 @@
 -- Expect after 0504: sea_actions_ms less best_sales_ms at 60 % of its before or less (locally 0.4 to 0.5), `closed` null, options as before.
 -- Reads: the catalog, players, fleets, ports, orders, port_goods, goods, and STABLE reads. Nothing is written. ROLLBACK: nothing.
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as materialized (
   select f.player_id, f.id as fleet, f.port_id, pt.code,
          set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

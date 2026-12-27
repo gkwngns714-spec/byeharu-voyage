@@ -11,6 +11,7 @@
 -- Reads: world_config by key, the catalog (registry, privileges), public.first_voyages (five rows a company at most), those companies'
 -- VOYAGE_REWARD ledger rows and Reputation rows, treasury_flows of the window by kind. No function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with since as (select now() - interval '30 minutes' as t),
 fv as (select * from public.first_voyages),
 pd as (

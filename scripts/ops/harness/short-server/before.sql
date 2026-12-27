@@ -8,6 +8,7 @@
 -- AFTER, wanted: head 20260818000433; applied true; refusal 'Money 5,000 / 9,000'; sea '<Sea> closed. Title 1 / 2.'; news UPDATE '{title}';
 --   prose STORM 'Gale: hull −%s.'; titles_long 0; hunks *_old 0, *_new 1; append_only_on true; the gate green.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b as (
   select replace(pg_get_functiondef('cmd.refusal(text,text,jsonb)'::regprocedure), E'\r', '') as refusal,
          replace(pg_get_functiondef('voyage.raid_report(uuid,integer,numeric,numeric,jsonb,jsonb)'::regprocedure), E'\r', '') as raid,

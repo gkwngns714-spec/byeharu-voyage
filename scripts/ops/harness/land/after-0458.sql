@@ -4,6 +4,7 @@
 -- Wanted: head 20260818000458; drops 167; land_packs the four mules; columns mules / repeat_on / found_waiting true;
 --   doors both true; new_hunks every count 1; land_enabled false; land_yield_pct 100; parties 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hn(ord, fn, new) as (values
   (1, 'public.land_terms(uuid,text)', $h$  v_p := public.land_packs_of(v_party.mules);   -- 0458: the packs by the party's mules (land_pack_base with none)
 $h$),

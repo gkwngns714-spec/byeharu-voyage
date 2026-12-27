@@ -4,6 +4,7 @@
 -- `pirates_waiting_on_a_purse` above 0 means every pirate purse is short: they wait at home, loudly (a REFIT_WAITING event a day), until money comes in. Nothing is minted for them.
 --   npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/pacific-pirates/health.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object('at', now(),
   'pirates_stuck', (select count(*) from public.pirate_ships n join public.fleets f on f.id = n.fleet_id
                      where f.status = 'UNABLE_TO_SAIL' and n.laid_up_at is null and coalesce(n.wrecked_at, n.fought_at, n.created_at) < now() - interval '3 hours'),

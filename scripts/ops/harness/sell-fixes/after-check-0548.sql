@@ -4,6 +4,7 @@
 -- Expected: head 20260818000548; door true; entry true; body_closed true; probe_left 0. sold_from_storage: the sales since the deploy (0 until a
 -- company presses Sell in HQ's Storage), each with its total; none with a fleet.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'door', has_function_privilege('authenticated', 'cmd.sell_stored(uuid,uuid,numeric,boolean)', 'execute')
           and not has_function_privilege('anon', 'cmd.sell_stored(uuid,uuid,numeric,boolean)', 'execute'),

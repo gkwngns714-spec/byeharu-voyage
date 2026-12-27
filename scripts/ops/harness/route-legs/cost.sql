@@ -3,6 +3,7 @@
 -- voyage.leg_refusal, one public.supply_reach and one voyage.reach_passage (the O(n^2) arm). Every function called is STABLE ('s', before.sql
 -- prints it); no clock is read: the wall time of this call, less head.sql's, is the cost. Wanted: rows > 200, a refusal code on the far leg.
 begin transaction read only;
+set local statement_timeout = '15s';
 with f as (
   select fl.id, fl.player_id, fl.port_id
     from public.fleets fl join public.players p on p.id = fl.player_id

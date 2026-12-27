@@ -6,6 +6,7 @@
 -- magnitudes (100 and 75 before), the events named now (they stay and run out, at the new price), how many harbours lie in open
 -- squares, and the standing week.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        jsonb_build_object(
          'tick_world_events', md5(replace(pg_get_functiondef('public.tick_world_events(timestamp with time zone)'::regprocedure), E'\r', '')) = '12a63e632d4143660ba1bc2e59d24887',

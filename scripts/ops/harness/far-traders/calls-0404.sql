@@ -4,6 +4,7 @@
 -- AFTER (an hour or more after the deploy): loops 1 or more on every row but POR (Port Royal: the pirates' own merchants serve it, 0341). arrivals_1h rises
 -- only as laps close: a far trader's first loop is 400 to 2,600 nm, so read it again after six hours.
 begin transaction read only;
+set local statement_timeout = '15s';
 select h.code as harbour, h.name,
        (select count(*) from public.voyages v join public.npc_fleets nf on nf.fleet_id = v.fleet_id
          where v.dest_port_id = h.id and v.status = 'ARRIVED' and v.eta >= now() - interval '1 hour' and v.eta <= now()) as arrivals_1h,

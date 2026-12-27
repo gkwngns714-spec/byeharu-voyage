@@ -4,6 +4,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/hq-fast/progress-scans.sql
 -- `old_ms` / `new_ms`: [first run, second run]. `same`: the two forms' figures are equal. `fn_ms`: one call of the live function.
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as materialized (
   select p.id, (public.levels_bite_on() and not p.is_npc) as lit, clock_timestamp() as t from public.players p where p.id = 'c85b31cb-8274-4801-999d-6c40f57ddf74'
 ), o1 as materialized (

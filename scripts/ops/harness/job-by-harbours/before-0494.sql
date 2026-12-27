@@ -16,6 +16,7 @@
 --   ports. Functions called (all STABLE, provolatile 's'): voyage.reach_passage (at most 4 calls, each one Dijkstra over the kept
 --   matrix), public.supply_reach, public.passage_reach_nm. No function that writes is called. ROLLBACK: nothing (read only).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

@@ -3,6 +3,7 @@
 -- Before 0527: switch null, tables null. After 0527: switch false, works 4. After 0528: party_seats 0 while dark.
 -- ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'beat_mean_ms', (select round(avg(b.ms)) from public.arrivals_beats b where b.at > now() - interval '5 minutes'),

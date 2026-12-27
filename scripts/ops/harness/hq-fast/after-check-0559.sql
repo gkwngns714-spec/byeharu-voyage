@@ -9,6 +9,7 @@
 --   player_progress about 4 fewer calls (the lines once) and about half the time a call (12.4 -> 6.8 ms for her rows, progress-scans.sql);
 --   second_ms about 0.8 s under a read of the same cards at the same beat.
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

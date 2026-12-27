@@ -6,6 +6,7 @@
 --   country); not_settled 0 ALWAYS (a closed company whose ledger does not close at 0).
 -- ROLLBACK (forward, owner only): restart_enabled false; a migration reversing the hunks.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

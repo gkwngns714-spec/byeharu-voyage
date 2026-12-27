@@ -95,7 +95,7 @@ if (arg('dump')) {
 for (const scene of process.argv.slice(2).filter((a) => !a.startsWith('--'))) {
   const sql = (await readFile(scene, 'utf8'))
     .replaceAll('\r', '')
-    .replace(/^begin transaction read only;$/m, '')
+    .replace(/^begin transaction read only;$/m, '').replace(/^set local statement_timeout = '15s';$/m, '')
     .replace(/^commit;$/m, '')
     .replace('(select max(version) from supabase_migrations.schema_migrations)', "'(not on PGlite)'::text")
   await db.exec('savepoint scene')

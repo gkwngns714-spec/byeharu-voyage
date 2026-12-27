@@ -3,6 +3,7 @@
 -- Run scripts/ops/harness/db-health/gate.sql first. ONE statement, read-only: the catalog only (pg_get_functiondef of five functions), no game table.
 -- WANTED: ok true, every `n` 1, state_fn false. (0432's hunk of public.stats_fleets_count is disjoint from 0437's: both stand.)
 begin transaction read only;
+set local statement_timeout = '15s';
 with h (fn, ord, old) as (values
   ('public.cargo_ship_step(uuid,timestamp with time zone)', 1, $h$  v_home  jsonb;
 begin

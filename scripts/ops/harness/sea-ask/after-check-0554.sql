@@ -5,6 +5,7 @@
 -- answers_kept {} and answered 0. Lit: answers_kept grows by a press; orders_kept may show FIGHT rows; answered counts the events her
 -- standing answers took (state:by), and sea_money is the SEA_FIND / SEA_LOSS coin of the last 2 hours (the same money path as before).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'switch', (select c.value from public.world_config c where c.key = 'sea_orders_enabled'),
   'doors', has_function_privilege('authenticated', 'cmd.sea_order(uuid,text,text)', 'execute') and not has_function_privilege('anon', 'cmd.sea_order(uuid,text,text)', 'execute')

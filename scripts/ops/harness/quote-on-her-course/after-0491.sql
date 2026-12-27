@@ -14,6 +14,7 @@
 --   and treasury_flows over 60 minutes by their created_at indexes, cron.job_run_details (60 minutes), ONE world.best_sales (STABLE).
 --   No function that writes is called. Read only; ends with rollback.
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as materialized (
   select f.player_id, f.id as fleet, f.port_id,
          set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

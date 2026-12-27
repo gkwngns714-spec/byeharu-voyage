@@ -3,6 +3,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/pace-up/measure-rings.sql
 -- No game table. Functions: now(), round(), avg/max/count, percentile_cont, jsonb builders (stable or immutable).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'beat_30m', (select jsonb_build_object('beats', count(*), 'mean_ms', round(avg(ms)), 'p95_ms', round((percentile_cont(0.95) within group (order by ms))::numeric),

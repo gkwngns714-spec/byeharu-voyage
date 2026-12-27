@@ -11,6 +11,7 @@
 --   refused_last_day    orders that failed with E_INSUFFICIENT_FUNDS on a REPAIR or an UNFIT in the last day (wanted: none that a fittings bill explains)
 -- ROLLBACK (owner only; the same line that lights, with false): the wear stays on the units and no read, price or figure shows it (proof 72, WEAR_DARK_AGAIN).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'switch', (select jsonb_build_object('value', c.value, 'updated_at', c.updated_at) from public.world_config c where c.key = 'gear_wear_bite'),

@@ -4,6 +4,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/buy-sail/before-0555.sql
 -- Expected: hunk 1; handler 1 (the hunk's two parts, each once); here 0; name_free true; lisbon_goods > 0; near_harbour true; door true; beat_ms under 2000.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunk', (select (length(d) - length(replace(d, $t$
   -- 0186: the lines are ONE PLAN and carry its id (the first line's): a refusal at execution cancels the rest.

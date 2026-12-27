@@ -13,6 +13,7 @@
 --   week              the last 7 days of companies' arrived voyages: miles, STORM days, PIRATES days. With the knobs this is the wear a week brings, in points summed
 --                     over fleets: `week_points_miles` for each piece that answers to miles, `week_points_storm` and `week_points_pirates` likewise
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'switch', (select c.value from public.world_config c where c.key = 'gear_wear_bite'),

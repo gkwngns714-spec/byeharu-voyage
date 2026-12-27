@@ -2,6 +2,7 @@
 -- Wanted: head is the migration before 0380 in the deploy order; old_times 1 and new_times 0 (the live world.snapshot is the body the hunk was cut against, and
 -- 0380 is not in); pirate_power_volatility 's'; pirate_powers 1; knob false. now_md5 is the live body's hash: keep it, after.sql's without_hunk_md5 must equal it.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (length(d.def) - length(replace(d.def, h.old, ''))) / length(h.old) as old_times,
        (length(d.def) - length(replace(d.def, h.new, ''))) / length(h.new) as new_times,

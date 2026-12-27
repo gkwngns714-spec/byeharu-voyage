@@ -1,6 +1,7 @@
 -- 0335 AFTER DEPLOY, read-only, one statement: npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/realm-pays/after.sql
 -- Every function called here is STABLE. Wanted: head 0335; navy_on false; navy_rows 0; navy_flows 0; crown_call_cut true; realms: what each realm could lay at its capital this minute, for the dev-log's table.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'navy_on', (select c.value from public.world_config c where c.key = 'navy_enabled'),

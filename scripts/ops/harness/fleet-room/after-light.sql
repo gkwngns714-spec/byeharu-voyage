@@ -4,6 +4,7 @@
 -- `past_top` 0; `merchant_rows` 0; `room_events` = `steps_held`; `empty_fleets`, `moves_1h` and `renames_1h` say what the doors did.
 -- Every function called is STABLE (public.fleet_room_on, public.wc, public.wc_int, public.fleet_room_caps). Rollback, forward and the owner's: fleet_room_bite false.
 begin transaction read only;
+set local statement_timeout = '15s';
 with r as (
   select h.player_id,
          coalesce(sum(h.steps) filter (where h.kind = 'FLEET'), 0)::int as fleet_steps,

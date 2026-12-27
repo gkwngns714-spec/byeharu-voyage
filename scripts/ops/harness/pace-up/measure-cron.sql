@@ -3,6 +3,7 @@
 -- Reads cron.job (23 rows) and cron.job_run_details (purged daily by byeharu-voyage:cron-purge). No game table. No function but
 -- now(), round(), extract(), percentile_cont() and jsonb builders (stable or immutable).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'head', (select max(version) from supabase_migrations.schema_migrations),

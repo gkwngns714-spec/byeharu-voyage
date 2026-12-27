@@ -3,6 +3,7 @@
 -- level-before-beats.sql's row beyond its own spread. A human's arrival now reads public.player_progress once (about 22 ms warm, 690 ms cold, measured
 -- 2026-11-07); a merchant's arrival runs no new statement. A max_ms far above the row before is one cold human arrival: read it again 30 minutes later.
 begin transaction read only;
+set local statement_timeout = '15s';
 select count(*) as n,
        round(avg(ms)::numeric, 1) as avg_ms,
        round((percentile_cont(0.95) within group (order by ms))::numeric, 1) as p95_ms,

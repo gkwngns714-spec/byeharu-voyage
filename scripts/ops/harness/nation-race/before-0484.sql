@@ -19,6 +19,7 @@
 -- (player_id, created_at) for the companies. No function that writes is called. ROLLBACK: nothing to roll back (read only; ends with
 -- rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with prt as materialized (
   select n.id from public.nations n where n.code = 'PRT'
 ), c1 as materialized (

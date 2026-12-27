@@ -14,6 +14,7 @@
 -- Reads: world_config by key, the catalog, pg_stat_user_functions, players (companies), their fleets, ships, seats and queued orders, the
 -- harbours, sea_reaches and sea_raster, and the STABLE reads above. No function that writes is called. ROLLBACK: nothing (ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hu as materialized (
   select p.id, p.auth_uid, p.created_at from public.players p where not p.is_npc
 ), idle as materialized (

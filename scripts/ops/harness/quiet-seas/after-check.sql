@@ -9,6 +9,7 @@
 --   beat's mean and p95 over 5 minutes. WRONG: open_sailing falling, the beat rising, resting_in_line above 0. QUICK ROLLBACK: the
 --   switch false (scripts/ops/harness/quiet-seas/rollback-0558.md).
 begin transaction read only;
+set local statement_timeout = '15s';
 with fx as (
   select p.* from public.players p
    where p.id in ('064b8bfd-f819-45b0-a7fd-7569f5bdbd71', '5319b578-1e92-49a1-9831-956f16aabde8', '09af2440-e2d4-4b3d-8caa-dc93b1eb0831', '3197ed35-4528-49ff-944e-eedec65fb3b1',

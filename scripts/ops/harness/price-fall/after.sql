@@ -3,6 +3,7 @@
 -- Lit, expect: on true; `counted` = the city-goods a company sold to this week (it grows by at most one a sale, never by a merchant's
 -- while price_fall_npc_share is 0); `deepest` are the rows that fell most, each `share` between the floor and 1; drift runs all succeeded.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.wc('price_fall_enabled') as on,
        (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key like 'price_fall_%') as knobs,
        public.week_start(now()) as this_week,

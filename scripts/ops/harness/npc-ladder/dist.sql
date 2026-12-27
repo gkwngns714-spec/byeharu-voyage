@@ -10,6 +10,7 @@
 --   PIRATE with `kalyon*1+xebec*3` (up to 8) and `brigantin*1` / `xebec*2` among 0339's; looks: flagships in every kind; `fleets` by kind the
 --   same as before (0451 adds and removes no fleet; a kind's ships change with its hulls); beat < 1,000 ms.
 begin transaction read only;
+set local statement_timeout = '15s';
 with c as (
   select x.fleet_id, x.kind, x.state, x.ships from public.fleet_census() x where x.kind in ('NAVY', 'PIRATE', 'CARGO') and x.counted
 ), h as (

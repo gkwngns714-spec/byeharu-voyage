@@ -4,6 +4,7 @@
 -- Bodies: board_sell_memo d1365af1af4640fc6cc3f63f161df36f, do_sell 18fff22b5f80d5d649cad174c624a55f, good_mids e771e478c68d705091b1b6d6c981dadf,
 --   goods_forge c73d7948aca0f01cc60590e32b08d878, market c855d403c735e297579032ba6bb81114, mid_terms 6ba0746ba6fc742584de419a895bab4c, quote_priced 0e837b48ff97d74c5392ce9633a1f91f, forge_good 4ff9098adcaf40dac9c13e14a7dbba34.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

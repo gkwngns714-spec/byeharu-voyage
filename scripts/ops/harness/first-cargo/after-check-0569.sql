@@ -12,6 +12,7 @@
 --   THE SIGN TO TURN THE SWITCH OFF (rollback-0569.md): a sign-up refused at the door (found_house answering ok false where it did not
 --   before), a `why` other than E_NO_GAIN on more than one row, city_buy not equal to paid with the purses lit, or a record on a merchant.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'functions', (select jsonb_object_agg(f, to_regprocedure(f) is not null)

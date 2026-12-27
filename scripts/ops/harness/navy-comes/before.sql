@@ -2,6 +2,7 @@
 -- Generated from the migration's hunks. Every function read here is STABLE or immutable (pg_get_functiondef, to_regclass, replace, length). No game function is called.
 -- Wanted: every `times` 1; keys 0; how_column 0; fn_call null; attack_on false; navy_on false; ships 0; battles_attack 0; sides_rows as read; head 0332.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('public.battle_open(text,uuid,uuid,timestamp with time zone)'::regprocedure, 1, $h$    if (select f.status from public.fleets f where f.id = v_fleet) = 'SAILING' then
       perform voyage.hold(v_fleet, v_until, p_now);

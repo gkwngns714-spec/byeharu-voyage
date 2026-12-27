@@ -9,6 +9,7 @@ while ((m = re.exec(block))) rows.push([m[1], +m[2], m[3]])
 const q = (t) => '$q' + rows.length + '$' + t + '$q' + rows.length + '$'
 const vals = rows.map(([fn, n, old], i) => `('${fn}', ${n}, $o${i}$${old}$o${i}$)`).join(',\n')
 writeFileSync(process.argv[3], `begin transaction read only;
+set local statement_timeout = '15s';
 select json_agg(json_build_array(fn, n, (length(d) - length(replace(d, old, ''))) / length(old)) order by fn, n)
   from (select v.fn, v.n, v.old, replace(pg_get_functiondef(v.fn::regprocedure), E'\r', '') d from (values ${vals}) v(fn, n, old)) z;
 rollback;

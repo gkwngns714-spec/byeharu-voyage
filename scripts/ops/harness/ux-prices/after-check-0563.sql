@@ -5,6 +5,7 @@
 -- rows 0. Lit: `seen` grows with company arrivals and departures only (under 200 rows a note; about 122 notes a day on 2026-12-07), no
 -- row older than keep_days after a company's next call, `per_company_max` under about 2,000, and the beat as it was before the light.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'switch', (select c.value from public.world_config c where c.key = 'seen_prices_enabled'),
   'knobs', (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key in ('seen_price_cities', 'seen_price_keep_days', 'pin_cap')),

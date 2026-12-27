@@ -8,6 +8,7 @@
 --                                     here because public.week_profit is not this reader's to call): they must equal the kept ones
 --     plans_this                      plans kept for the week running
 begin transaction read only;
+set local statement_timeout = '15s';
 with w as (select public.week_start(now()) as wk),
 l as (select count(distinct l.fleet_id) as fleets,
              coalesce(sum(case when jsonb_typeof(ev.payload -> 'trip_net') = 'number' then (ev.payload ->> 'trip_net')::numeric

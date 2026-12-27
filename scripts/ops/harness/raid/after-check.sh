@@ -43,6 +43,7 @@ SQL="$(mktemp -t after-check-XXXXXX.sql)"
 trap 'rm -f "$SQL"' EXIT
 cat > "$SQL" <<EOF
 begin transaction read only;
+set local statement_timeout = '15s';
 with w as (select timestamptz '$A' a, timestamptz '$B' b),
 -- ── the raids of the window, paired: each day's recorded outcome against the dark table on the SAME raid ──
 d as (

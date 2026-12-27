@@ -2,6 +2,7 @@
 -- Every function read here is STABLE (pg_get_functiondef, to_regprocedure, replace). No game function is called.
 -- Wanted: every `times` 1; armed_keys 0; upkeep_word 0; armed_on null; armed_hulls 0; class_ok 1; head 0327 (0324 until #527 and #529 land).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('public.cargo_ship_step(uuid,timestamp with time zone)'::regprocedure, 1, $h$--   Then, port time done (fleets.ready_at), the next leg. Off she still sails: she is carrying funds home, and the circuit is the only way she knows.
 $h$),

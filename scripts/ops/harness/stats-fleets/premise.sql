@@ -2,6 +2,7 @@
 -- could read (catalog figures only, no scan), and the Stats count's last runs. Small tables only: navy_ships, pirate_ships, cargo_ships (with their fleets
 -- and ships by key), stats_runs (7 days of receipts).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'sizes', (select jsonb_object_agg(c.relname, jsonb_build_object('rows', c.reltuples::bigint, 'mb', round(c.relpages * 8 / 1024.0)))

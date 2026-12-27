@@ -4,6 +4,7 @@
 -- at sea or not, the pirates by mission, at work in a sea (sea_id set: THE position for "who raids" and for the hunt), lying at a haunt, laid up.
 -- Small tables only (public.world_config, public.navy_ships 43 rows, public.pirate_ships, public.fleets by primary key). No function is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'knobs', (select jsonb_object_agg(wc.key, wc.value) from public.world_config wc
              where wc.key in ('time_compression', 'speed_scale', 'pirate_haunt_hours', 'navy_hunt_hours', 'navy_patrol_stops', 'navy_reach_nm',

@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
  'cols', (select json_agg(json_build_array(table_name, column_name, is_nullable, data_type) order by table_name, ordinal_position) from information_schema.columns where table_schema='public' and table_name in ('item_kinds','item_recipes','item_profile','hull_recipe_items','hull_recipes')),
  'readers_recipes', (select json_agg(n.nspname||'.'||p.proname order by 1) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','cmd','voyage','world') and p.prosrc ~ 'item_recipes'),

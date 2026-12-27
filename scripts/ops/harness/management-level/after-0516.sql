@@ -4,6 +4,7 @@
 -- LIT, 30 minutes on: `stopped` grows by `stops` alone.
 -- ROLLBACK: the switches false (the owner's).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

@@ -5,6 +5,7 @@
 -- Wanted: head 20260818000360; fn_vol 's'; registry_row_times 1; anon false and authenticated true; not_yours_null true;
 --         news_row 1; `leg` printed: the first leg's supplies as public.supply_need says them, the day's wage, the dock fee there, the port time.
 begin transaction read only;
+set local statement_timeout = '15s';
 with f as (
   select fl.id, fl.player_id, fl.port_id
     from public.fleets fl join public.players p on p.id = fl.player_id

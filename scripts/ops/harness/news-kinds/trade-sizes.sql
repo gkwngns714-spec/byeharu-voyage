@@ -6,6 +6,7 @@
 -- (the owner's knob). Nothing depends on this read: whatever it says, the merchants cannot tell more than the cap.
 -- One range scan of the trades' own index (events_trades_window: created_at, SOLD and BOUGHT only, the payload included).
 begin transaction read only;
+set local statement_timeout = '15s';
 select e.kind, p.is_npc as merchant, count(*) as trades,
        round(percentile_cont(0.5) within group (order by (e.payload->>'total')::numeric)) as p50,
        round(percentile_cont(0.9) within group (order by (e.payload->>'total')::numeric)) as p90,

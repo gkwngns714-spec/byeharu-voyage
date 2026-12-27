@@ -3,6 +3,7 @@
 -- Reads the catalog, pg_stat_user_tables, the compactor's receipt ring (public.compact_runs: 1,440 rows at most) and the live body of public.tick_compact. No game table is scanned.
 -- BEFORE, wanted: head 20260818000461 (or 0462 if queued ahead); applied false; hunks[] old 1 new 0 for both; the compactor's receipt `left` 0 and `due` ~7-12 a minute (the ledger alone).
 begin transaction read only;
+set local statement_timeout = '15s';
 with tc as (select replace(pg_get_functiondef('public.tick_compact(boolean,boolean)'::regprocedure), E'', '') as d),
      h(i, old, new) as (values
   (1, $h$THE DUE HOUSES: a merchant

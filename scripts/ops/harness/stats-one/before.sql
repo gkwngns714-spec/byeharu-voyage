@@ -6,6 +6,7 @@
 -- docs/dev-log/2026-11-16-stats-one.md has its table). `live_cells` is every fleet by kind, status and the facts the old rules read. After the
 -- deploy run after.sql instead: the Merchants face no longer serves the keys this file's reading of it expects.
 begin transaction read only;
+set local statement_timeout = '15s';
 with live as (
   select k.kind, f.status, k.laid, k.wreck, coalesce(s.alive, false) as alive, coalesce(s.ships, 0) as ships,
          (f.id in (select bs.fleet_id from public.battles b join public.battle_sides bs on bs.battle_id = b.id where b.status = 'FIGHTING')) as fighting

@@ -5,6 +5,7 @@
 -- sailing: decided by default); and the merchants with no house on record (no home: they keep sailing). A harbour's rung is its own row
 -- in public.sea_leg_asks (from = to), the first zone's public.sea_zones.title_min: the reading 0541 judges by.
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (select (select (c.value #>> '{}')::numeric::int from public.world_config c where c.key = 'seas_open_rung') as rung),
 rung as (select a.from_port as port_id, z.title_min as rung from public.sea_leg_asks a join public.sea_zones z on z.code = a.zones[1] where a.from_port = a.to_port),
 fl as (
