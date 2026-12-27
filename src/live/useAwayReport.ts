@@ -5,7 +5,9 @@ import {
   cmdFleetJobsSeen,
   cmdSetFleetJob,
   cmdStartFleetJob,
+  worldAwayDone,
   worldAwayReport,
+  type AwayDone,
   type BringHome,
   type FleetJobsReport,
   type FleetJobKind,
@@ -13,6 +15,7 @@ import {
   type Refusal,
   type RpcResult,
 } from '../lib/rpc'
+import { SESSION_MS } from '../store/resourceCache'
 import { sayJobSet, sayJobStopped } from './jobSaid'
 import { useServedRead, type ServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
@@ -118,6 +121,20 @@ export function seenAwayReport(): Promise<boolean> {
 /** The away report, lit for her company; else null (dark, signed out, a merchant, unread). */
 export function litAway(v: FleetJobsReport | null): Extract<FleetJobsReport, { company: true }> | null {
   return v && v.on && v.company ? v : null
+}
+
+/** WHAT HER FLEETS DID IN ONE WINDOW (0609, world.away_done): the While away card's Done lines and its records, over the very window
+ *  its Money line is for (since this device last saw the game, until it came back). Asked once a window: a closed window never
+ *  changes. Null until it answers, with no window, or from a server before 0609 (nothing is then drawn). */
+export function useAwayDone(sinceMs: number | null, untilMs: number | null): AwayDone | null {
+  const company = useWorld((s) => s.player?.id ?? null)
+  const subject = company !== null && sinceMs !== null && untilMs !== null ? `${company}:${sinceMs}:${untilMs}` : null
+  const { view } = useServedRead<AwayDone>(subject, () => worldAwayDone(new Date(sinceMs ?? 0).toISOString(), new Date(untilMs ?? 0).toISOString()), {
+    name: 'away_done',
+    trigger: 0,
+    freshMs: SESSION_MS,
+  })
+  return subject === null ? null : (view ?? null)
 }
 
 export function useAwayReport(): ServedRead<FleetJobsReport> {

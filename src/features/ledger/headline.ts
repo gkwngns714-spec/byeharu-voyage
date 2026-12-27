@@ -15,6 +15,9 @@ import { skillWord } from '../../live/skillWords'
 import { levelName } from '../../live/levelWords'
 import { SEA_KIND_WORD, seaChoiceOf, seaOptionWord } from '../../live/seaChoiceOf'
 
+/** The starter chain's steps that have a word of their own (dict/trade.ts `fvFor_<code>`; 0476's codes). */
+const STARTER_FOR: readonly string[] = ['deliver', 'profit', 'trading', 'captain', 'hull']
+
 // ── THE ONE HEADLINE COMPOSER ───────────────────────────────────────────────────────────────────
 // One sentence per server kind, built from that kind's payload and nothing else. The payloads are
 // written by `public.emit_event()` in migration 0007 and 0004 and are exactly:
@@ -221,6 +224,13 @@ export function headline(
     // 0556: the starter fleet (payload {fleet, ship, class, port, ducats, crew})
     case 'FLEET_BOUGHT':
       return t('history.fleetBought', { fleet, amount: formatDucats(num(p, 'ducats') ?? 0) })
+    // 0609: a starter step paid (payload {step, code, ducats, reputation}): the reward the top bar said once, now a line of its own, so
+    // History adds up to the purse. What it was for is the step's own word (the top bar's: dict/trade.ts `fvFor_<code>`).
+    case 'STARTER_REWARD': {
+      const code = str(p, 'code')
+      const what = code && STARTER_FOR.includes(code) ? t(`trade.fvFor_${code}` as TKey) : null
+      return what ? t('history.starterRewardFor', { what }) : t('history.starterReward')
+    }
     // 0591: a map square opened for coins (payload {square, name, price, step})
     case 'SQUARE_OPENED':
       return t('history.squareOpened', { square: str(p, 'name') ?? '', amount: formatDucats(num(p, 'price') ?? 0) })

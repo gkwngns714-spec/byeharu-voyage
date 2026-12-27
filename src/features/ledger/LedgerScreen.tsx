@@ -142,6 +142,11 @@ function LedgerBody({ title }: { title: string }) {
           <>
             <Card icon="coin" title={t('history.money')} data-testid="ledger-money">
               <StatCell look="stacked" label={t('stats.netShort')} value={money.net} format={formatDucatsDelta} tone={deltaTone(money.net)} data-testid="ledger-net" />
+              {/* 0609: OF WHAT. This Net is the coin in and out of the entries listed (cargo bought and not yet sold is coin out, a
+                  square opened too); the week's Earned above is the profit on goods sold. Two things: the card says which it is. */}
+              <p className="mt-1 break-words text-t-caption text-ink-muted" data-testid="ledger-money-of" data-entries={shown.length}>
+                {t('history.moneyOf', { n: formatInt(shown.length), count: shown.length })} {t('history.moneyNotEarned')}
+              </p>
               {/* IN, OUT AND THE MOVES AS MARK ROWS (visual pass 3): in and out each a bar against the larger of the two */}
               <div className="mt-3">
                 <MarkRow icon="plus" label={t('history.in')} figure={<Figure value={formatDucatsDelta(money.inSum)} tone="success" />} pct={shareOf(money.inSum, Math.max(money.inSum, -money.outSum))} tone="success" />

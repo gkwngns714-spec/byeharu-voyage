@@ -13,6 +13,13 @@ export const historyDict = defineDict({
     out: 'Out',
     moves: 'Moves',
     movesBars: 'Oldest first',
+    // 0609: what the Money card adds up (the play-test of 2026-12-28 read its Net as the week's, beside the week's Earned): the coin in
+    // and out of the entries listed, not a week; and Earned is another thing, the profit on goods sold
+    moneyOf: { one: 'Coin in and out, the {n} entry listed.', other: 'Coin in and out, the {n} entries listed.' },
+    moneyNotEarned: 'Earned is profit on goods sold.',
+    // 0609: a starter step paid, as a line of its own
+    starterReward: 'Starter reward.',
+    starterRewardFor: 'Starter reward: {what}.',
     // HQ's While away (2026-12-01): the sale bars, the Records press and its sheet's paging
     saleBars: 'What each sale left, oldest first',
     records: 'History',

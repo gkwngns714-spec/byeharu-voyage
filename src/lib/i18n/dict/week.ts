@@ -7,6 +7,8 @@ export const weekDict = defineDict({
     noPlan: 'No plan',
     left: '{t} left',
     planned: 'Planned',
+    // under a Repeat her plan is one run of it, while Earned counts every run of the week: the label says so (0609)
+    plannedRun: 'Planned, one run',
     earned: 'Earned',
     lastWeek: 'Last week',
     news: 'This week',

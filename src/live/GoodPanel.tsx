@@ -459,7 +459,9 @@ function MoveGood({
   const [qty, setQty] = useState<number | null>(null)
   const [sending, setSending] = useState(false)
   const [refusal, setRefusal] = useState<Refusal | null>(null)
-  const issue = useWorld((s) => s.issue)
+  // 0609: a STORE or TAKE runs AT ONCE (cmd.move_stored). Through the order door it was queued behind a Repeat fleet's waiting orders:
+  // the tray closed, nothing was stored and nothing said so (the play-test of 2026-12-28, 2 of 2).
+  const moveStored = useWorld((s) => s.moveStored)
   const refresh = useWorld((s) => s.refresh)
   const verbs = useWorld((s) => s.snapshot?.verbs)
   const chosen = Math.max(0, Math.min(qty ?? there, there))
@@ -488,7 +490,7 @@ function MoveGood({
         if (r.ok) await refresh()
         else refused = r.refusal
       } else if (text !== null && orderFleet !== undefined) {
-        if (!(await issue(orderFleet, text, null))) refused = useWorld.getState().refusal
+        if (!(await moveStored(orderFleet, text))) refused = useWorld.getState().refusal
       }
       setSending(false)
       if (refused === null) {

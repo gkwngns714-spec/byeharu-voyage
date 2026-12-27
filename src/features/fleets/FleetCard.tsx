@@ -3,10 +3,11 @@ import { Flag } from '../../components/ui'
 import { FleetRow, type FleetMeter } from '../../components/fleet'
 import { fleetHoldTotal, fleetHoldUsed, fleetLine, fleetStoresSpace, worstHullFraction } from '../../domain/fleet'
 import { formatInt, formatOfTotal, formatPct, formatVoyageDays } from '../../lib/format'
-import { useT } from '../../lib/i18n'
+import { useLocale, useT } from '../../lib/i18n'
 import type { FleetView, WorkerRow } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import { berthOf, canSend, hullTone, repeatEnded } from './fleetBerth'
+import { repeatIdleOfWorker, repeatIdleWords } from './repeatIdle'
 import { openSend } from '../../live/openSend'
 import { StormAhead } from '../../live/StormAhead'
 import { shown } from '../../app/launchList'
@@ -44,6 +45,11 @@ export function FleetCard({
   // her Repeat made its runs and stopped: said once, on her line, beside what else is counting
   const ended = repeatEnded(worker)
   const endedWords = ended === null ? [] : [ended.runs === null ? t('fleets.repeatEnded') : t('fleets.repeatEndedN', { n: formatInt(ended.runs), count: ended.runs })]
+  // 0609: her Repeat is not working (it waits, or it stopped on a refusal): one sentence says why, in the server's own words. A
+  // Repeat that made its runs is said by the line above, once.
+  const locale = useLocale()
+  const idle = ended === null ? repeatIdleOfWorker(worker) : null
+  const idleWords = idle === null ? [] : [repeatIdleWords(t, locale, idle, nowMs)]
   const used = fleetHoldUsed(fleet)
   const total = fleetHoldTotal(fleet)
   const hull = worstHullFraction(fleet)
@@ -72,7 +78,7 @@ export function FleetCard({
           {line.where.kind === 'docked' && port?.nation && <Flag code={port.nation} name={nationNameOf(nationByCode, port.nation)} />} {line.text}
         </>
       }
-      battle={line.battle} notes={[...line.notes, ...endedWords]}
+      battle={line.battle} notes={[...line.notes, ...endedWords, ...idleWords]}
       from={from}
       passage={berth === 'sea' ? { fraction: line.fraction } : null}
       onSend={send ? () => openSend({ fleetId: fleet.id }) : null}

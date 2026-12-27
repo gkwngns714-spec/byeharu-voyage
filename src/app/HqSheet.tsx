@@ -156,7 +156,7 @@ function AskSheet({ ask, onClose, onDone, onBought }: { ask: HqAsk; onClose: () 
         </DetailPage>
       )
     case 'away':
-      return <AwayRecords onClose={onClose} />
+      return <AwayRecords onClose={onClose} window={ask.since !== undefined && ask.until !== undefined ? { since: ask.since, until: ask.until } : null} />
     case 'yard':
       return port ? <YardSheet port={port} fleet={fleet} hull={ask.hull ?? null} onClose={onClose} /> : null
     case 'craft':

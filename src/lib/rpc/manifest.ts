@@ -124,6 +124,8 @@ function readReadyLine(raw: unknown): ReadyLine | null {
   const hired = num(l, 'hired')
   const days = num(l, 'endurance_days')
   const hours = num(l, 'sim_hours')
+  const asked = num(l, 'days')
+  const holdT = num(l, 'hold_t')
   return {
     fleet_id: str(l, 'fleet_id') ?? '',
     fleet: str(l, 'fleet') ?? '',
@@ -135,6 +137,8 @@ function readReadyLine(raw: unknown): ReadyLine | null {
     ...(hired !== null ? { hired } : {}),
     ...(days !== null ? { endurance_days: days } : {}),
     ...(hours !== null ? { sim_hours: hours } : {}),
+    ...(asked !== null ? { days: asked } : {}),
+    ...(holdT !== null ? { hold_t: holdT } : {}),
   }
 }
 

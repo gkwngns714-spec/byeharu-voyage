@@ -1237,6 +1237,27 @@ const TABLE = {
   },
   // 0566: the danger of a trip she is about to send (public.hq_course_risk for the harbours named, 16 at most). A read; no player id.
   worldCourseRisk: { schema: 'world', fn: 'course_risk', args: [{ name: 'p_codes', type: 'text[]' }] },
+  // 0609: goods between her fleet and the city's Storage AT ONCE (cmd.do_store / cmd.do_take run now, whatever waits in her queue; through
+  // cmd.issue a STORE was queued behind a standing job's orders). `p_text` is the order as cmd.issue takes it; no player id.
+  cmdMoveStored: {
+    schema: 'cmd',
+    fn: 'move_stored',
+    mutates: true,
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_text', type: 'text' },
+      { name: 'p_expected_version', type: 'int' },
+    ],
+  },
+  // 0609: what her fleets did in a window she names (the While away card: the same window as its Money line). A read; no player id.
+  worldAwayDone: {
+    schema: 'world',
+    fn: 'away_done',
+    args: [
+      { name: 'p_since', type: 'timestamptz' },
+      { name: 'p_until', type: 'timestamptz' },
+    ],
+  },
 } as const satisfies Record<string, RpcSpec>
 
 export type RpcName = keyof typeof TABLE
