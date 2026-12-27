@@ -91,7 +91,8 @@ export function headline(
   const some = (qty: number | null) => (qty === null ? t('history.some') : formatQty(qty))
   // 0603: what a plan did not do (a planned buy that took none, a sale the quay refused, a route a refusal stopped): the arrival
   // card's own line (live/planSaid.ts), under her fleet's name
-  if (event.kind !== 'BOUGHT') {
+  // (a SOLD keeps its own headline: the sale and its figure; the job it missed is the arrival card's line)
+  if (event.kind !== 'BOUGHT' && event.kind !== 'SOLD') {
     const said = planSaid(event, t, goodName, (_, sentence) => sentence ?? '')
     if (said !== null) return t('history.named', { name: fleet, what: said })
   }

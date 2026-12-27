@@ -93,6 +93,9 @@ export const feedDict = defineDict({
     buyNone: 'Bought no {good}',
     buysLess: 'Buys {n} of {of} {good}',
     notSold: 'Not sold: {good}',
+    // 0605: a planned delivery whose job was gone when she landed (the goods were sold plain)
+    jobMissed: 'Job gone: {good} sold without bonus',
+    jobRest: 'Delivered, rest not sold: {good}',
     planStopped: 'Route stopped',
     whyHold: 'hold full',
     whyStock: 'stock',
@@ -200,6 +203,8 @@ export const feedDict = defineDict({
     buyNone: '{good} 구매 못 함',
     buysLess: '{good} {of} 중 {n} 구매 예정',
     notSold: '{good} 판매 못 함',
+    jobMissed: '의뢰 종료: {good} 보너스 없이 판매',
+    jobRest: '납품 완료, 나머지 판매 못 함: {good}',
     planStopped: '항로 중단',
     whyHold: '선창 가득',
     whyStock: '재고 부족',

@@ -32,6 +32,18 @@ export const jobsDict = defineDict({
     notHere: 'Bring it to {city}',
     // Sell, where she lies with a job's good on board
     here: '{city} wants {n} {good}',
+    // the Send tray's stop (0605): what her choice to deliver brings in her plan, and a job that ends before she lands
+    planBonus: 'Bonus +{n} · the rest is sold',
+    planLate: '{good}: job ends before arrival, sold without bonus',
   },
-  ko: {},
+  ko: {
+    deliver: '납품',
+    wants: '{n}개 필요',
+    here: '{city}: {good} {n}개 필요',
+    none: '지금 의뢰 없음',
+    loading: '의뢰 확인 중…',
+    rules: '납품하면 지급. 일부만 가져와도 그만큼 지급. 늦으면 보너스 없음.',
+    planBonus: '보너스 +{n} · 나머지는 판매',
+    planLate: '{good}: 도착 전에 의뢰 종료, 보너스 없이 판매',
+  },
 })

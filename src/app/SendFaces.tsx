@@ -8,8 +8,10 @@ import { properName, useT } from '../lib/i18n'
 import { seaWallOf, type FleetView, type PortPriceRow, type Refusal } from '../lib/rpc'
 import { PortFlag } from '../live/PortFlag'
 import { useCompanyFog } from '../live/useChartFog'
+import { useShipJobs } from '../live/useShipJobs'
 import { usePortPrices } from '../live/useWeek'
 import { useWorld } from '../live/worldStore'
+import { shown } from './launchList'
 import type { Fix } from './useFirstSail'
 
 // THE SEND TRAY'S FACES AND ROWS, drawn from what ./SendBody.tsx hands them: a stop on the list, one stop's Sell and Buy lines, Find city,
@@ -88,6 +90,12 @@ export function SendLines({
   holds,
   refuses,
   sells,
+  portId,
+  city,
+  stamp,
+  delivers,
+  bonus,
+  onDeliver,
   told,
   buys,
   room,
@@ -99,6 +107,15 @@ export function SendLines({
   holds: readonly string[]
   refuses: (good: string) => boolean
   sells: readonly string[]
+  /** 0605, DELIVER: the city's port id (its ship jobs are read here, while this stop is open), its name, her fleet's version (a
+   *  delivery of hers asks the board again), the goods whose sale here delivers the job, and what the server told of the job's
+   *  bonus in her plan: the coin, 'late' (no job will be open when she lands), null (not chosen or not answered). */
+  portId: string | null
+  city: string
+  stamp: number
+  delivers: readonly string[]
+  bonus: (good: string) => number | 'late' | null
+  onDeliver: (good: string) => void
   /** What the server says this plan's sale of a good pays a unit here, and whether that is today's price; null: not told. The city's
    *  list names only what it sells and what she has aboard, so a good she plans to buy on the way has its price from here. */
   told: (good: string) => { unit: number; live: boolean } | null
@@ -117,6 +134,12 @@ export function SendLines({
   const sellable = holds.filter((g) => !refuses(g))
   const not = holds.filter(refuses)
   const offered = (rows ?? []).filter((r) => r.buy !== null)
+  // THE CITY'S SHIP JOBS (0598), read while this stop is open: a job for a good she carries in is a third choice beside Sell and keep
+  const jobsOn = shown('shipJobs')
+  const { jobs } = useShipJobs(portId, stamp)
+  const told605 = delivers.map((g) => ({ g, b: bonus(g) }))
+  const late = told605.find((x) => x.b === 'late')
+  const sum = told605.reduce((n, x) => (typeof x.b === 'number' ? n + x.b : n), 0)
   return (
     <>
       {sellable.length > 0 && (
@@ -130,6 +153,34 @@ export function SendLines({
               </Chip>
             )
           })}
+        </div>
+      )}
+      {/* DELIVER (0605): one line of the city's ship jobs and one of what the choice brings; both hold their place before the read
+          lands, so nothing below them moves */}
+      {jobsOn && (
+        <div className="flex min-w-0 flex-col gap-1" data-testid="week-stop-jobs" data-jobs={jobs?.length}>
+          <div className="flex min-h-11 flex-wrap items-center gap-2">
+            {jobs === null ? (
+              <span className="text-t-caption text-ink-faint">{t('jobs.loading')}</span>
+            ) : jobs.length === 0 ? (
+              <span className="text-t-caption text-ink-faint">{t('jobs.none')}</span>
+            ) : (
+              jobs.map((j) =>
+                sellable.includes(j.good) ? (
+                  <Chip key={j.id} on={delivers.includes(j.good)} onClick={() => onDeliver(j.good)} data-testid={`week-deliver-${j.good}`}>
+                    {t('jobs.deliver')} {name(j.good)} · {t('jobs.wants', { n: formatInt(j.qty) })}
+                  </Chip>
+                ) : (
+                  <span key={j.id} className="text-t-caption text-ink-muted" data-testid={`week-job-${j.good}`}>
+                    {t('jobs.here', { city, n: formatInt(j.qty), good: name(j.good) })}
+                  </span>
+                ),
+              )
+            )}
+          </div>
+          <p className={`min-h-[1lh] text-t-caption ${late ? 'text-warning' : 'text-ink-muted'}`} data-testid="week-deliver-says" data-bonus={sum > 0 ? sum : undefined} data-late={late ? late.g : undefined}>
+            {late ? t('jobs.planLate', { good: name(late.g) }) : sum > 0 ? t('jobs.planBonus', { n: formatInt(sum) }) : jobs && jobs.length > 0 ? t('jobs.rules') : ''}
+          </p>
         </div>
       )}
       {not.length > 0 && <p className="text-t-caption text-ink-muted">{t('week.notSold', { goods: not.map(name).join(', ') })}</p>}

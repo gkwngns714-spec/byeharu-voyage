@@ -179,7 +179,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const costs = useMemo(() => planCosts(deals, prices, aboard, lotCost), [deals, prices, aboard, lotCost])
   const asks = useMemo(
     () =>
-      sales.map(({ stop, port, good, units }) => {
+      sales.map(({ stop, port, good, units, deliver }) => {
         const cost = costs.cost[`${stop}:${good}`]
         const legs = stop < lead ? [] : (route.served?.slice(0, stop - lead + 1).map((l) => l.days) ?? null)
         const told = cost != null && legs !== null && legs.every((d): d is number => d != null)
@@ -187,6 +187,8 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
           port,
           good,
           units,
+          // 0605: this sale delivers the city's ship job, so its answer carries the job's bonus (in `net`) if the job is open by then
+          ...(deliver ? { deliver: true } : {}),
           ...(arriveIn?.[stop] != null ? { in_s: arriveIn[stop] } : {}),
           ...(told ? { cost, stop, hold: costs.hold[stop] ?? 0, legs: legs as number[] } : {}),
         }
@@ -218,6 +220,15 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     const live = totals?.find((x) => x.port === codes[stop] && x.good === good)?.live ?? false
     return total === null || units <= 0 ? null : { unit: Math.round(total / units), live }
   }
+  // THE JOB'S BONUS IN HER PLAN (0605), as the server told it for a sale she chose to deliver: the coin, 'late' (no job will be open
+  // when she lands: the sale is plain), or null (not chosen, or not answered yet)
+  const bonusOf = (stop: number, good: string): number | 'late' | null => {
+    const n = sales.findIndex((s) => s.stop === stop && s.good === good)
+    const told = n < 0 || !sales[n].deliver ? undefined : totals?.[n]
+    if (!told || told.port !== sales[n].port || told.good !== good || told.units !== sales[n].units) return null
+    return told.bonus ?? 'late'
+  }
+  const bonus = sales.reduce((sum, s) => { const b = bonusOf(s.stop, s.good); return typeof b === 'number' ? sum + b : sum }, 0)
   const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot, net, undefined, lotCost), [deals, prices, aboard, bulk, lot, net, lotCost])
   // THE TRIPS A STORM CAN MEET (0597): one a harbour she sails for, each with the cargo she carries on it at what it cost (what she
   // holds, less what she sells on the way, plus what she buys at the prices she knows). Her next trip is counted from where she is
@@ -390,7 +401,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       <p className={`${KEEP_WORDS_CLASS} min-h-[1lh] text-t-caption ${why ? 'text-warning' : 'text-ink-muted'}`} role="status" data-testid="send-status" data-why={why ? '' : undefined}>
         {why ?? note}
       </p>
-      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known ? figures.planned : undefined} data-cost={figures.cost} data-short={short.length || undefined} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
+      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known ? figures.planned : undefined} data-bonus={known && bonus > 0 ? bonus : undefined} data-cost={figures.cost} data-short={short.length || undefined} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
         <FigurePair
           label={t('week.time')}
           value={
@@ -527,6 +538,19 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
             holds={Object.keys(into[open]).sort()}
             refuses={(g) => refuses(open, g)}
             sells={deals[open].sell}
+            portId={portByCode[codes[open]]?.id ?? null}
+            city={name(codes[open])}
+            stamp={fleet.version}
+            delivers={deals[open].deliver ?? []}
+            bonus={(g) => bonusOf(open, g)}
+            onDeliver={(g) => {
+              // Deliver is a way of selling: choosing it sells the good here; pressed again, the sale is plain
+              const was = chosen[open]
+              const on = (deals[open].deliver ?? []).includes(g)
+              const kept = was.keep === 'all' ? Object.keys(into[open]) : was.keep
+              const deliver = (was.deliver ?? []).filter((x) => x !== g)
+              choose(stops[open].id, { ...was, keep: on ? kept : kept.filter((x) => x !== g), deliver: on ? deliver : [...deliver, g] })
+            }}
             told={(g) => unit(open, g)}
             buys={chosen[open].buy}
             room={(g) => room(open, g)}
