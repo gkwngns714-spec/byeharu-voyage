@@ -8,7 +8,7 @@ import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
 import { formatInt, formatRealShort, formatVoyageDays, pointLabel, voyageDaysToRealMs } from '../lib/format'
 import { useT } from '../lib/i18n'
-import type { FleetView, PortPriceRow } from '../lib/rpc'
+import type { FleetView, PlanBuy, PlanStep, PortPriceRow } from '../lib/rpc'
 import { useArmadas } from '../live/armadas'
 import { MakeReady } from '../live/MakeReady'
 import { RaidOrder } from '../live/RaidOrder'
@@ -16,7 +16,8 @@ import { shutWord } from '../live/route/routeWords'
 import { StormOrder, type StormLeg } from '../live/StormOrder'
 import type { RouteBuilder } from '../live/route/useRouteBuilder'
 import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
-import { useSaleTotals } from '../live/useWeek'
+import { usePlanBuys, useSaleTotals } from '../live/useWeek'
+import { buyWhy, capWhy, withWhy } from '../live/buyWhy'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { shown } from './launchList'
 import { useShellState } from './shellState'
@@ -113,7 +114,28 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   // a good the city refuses is never sold there by default: that one order refused would take the rest of the route with it. A good
   // its price list does not name is sold there at a price she does not know yet (domain/route `cityRefuses`: the server's one rule)
   const refuses = useCallback((i: number, g: string) => cityRefuses(portByCode[codes[i]]?.culture, goodByCode[g]?.culture_mask), [portByCode, goodByCode, codes])
-  const { deals, into } = useMemo(() => planDeals(chosen, aboardUnits, refuses), [chosen, aboardUnits, refuses])
+  // WHAT SHE ASKED FOR, AND WHAT WILL REALLY FIT (0603). Her wish is what the stepper shows and what is sent (`BUY <good> UPTO <n>`: she
+  // buys what her coin, her hold, the stock and the day's limit allow, and sails on). The figures below count what the server says
+  // fits (world.plan_buys, the one measure Trade's Max reads), so Planned is what will really happen; a wish not yet answered counts whole.
+  const wish = useMemo(() => planDeals(chosen, aboardUnits, refuses), [chosen, aboardUnits, refuses])
+  const [fits, setFits] = useState<readonly { stop: number; ask: PlanBuy }[]>([])
+  const fitOf = useCallback(
+    (stop: number, good: string, units: number) => fits.find((x) => x.stop === stop && x.ask.good === good && x.ask.units === units)?.ask ?? null,
+    [fits],
+  )
+  const fitted = useMemo(
+    () =>
+      chosen.map((c, i) => ({
+        ...c,
+        buy: Object.fromEntries(
+          Object.entries(c.buy)
+            .map(([g, n]): [string, number] => [g, Math.min(n, fitOf(i, g, Math.floor(n))?.fit ?? n)])
+            .filter(([, n]) => n > 0),
+        ),
+      })),
+    [chosen, fitOf],
+  )
+  const { deals, into } = useMemo(() => planDeals(fitted, aboardUnits, refuses), [fitted, aboardUnits, refuses])
   const bulk = useCallback((g: string) => goodByCode[g]?.bulk ?? 1, [goodByCode])
   const aboard = useMemo(
     () => Object.fromEntries(Object.entries(aboardUnits).filter(([, n]) => n > 0).map(([g, n]) => [g, { units: n, paid: fleet.cargo_basis[g] ?? null }])),
@@ -146,7 +168,15 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   }, [route.served, stops, lead])
   // WHAT THE SERVER NEEDS TO TELL A SALE'S NET (0600): the lot's cost and her cargo at that stop (the plan's own figures), and the
   // sea-days of the legs sailed to it (the server's own quote of each leg). Handed only once every leg to that stop is judged.
-  const costs = useMemo(() => planCosts(deals, prices, aboard), [deals, prices, aboard])
+  // the lot's own price, as the server told it for the units that fit (0603); null: not told, so the listed price
+  const lotCost = useCallback(
+    (stop: number, good: string, units: number) => {
+      const told = fits.find((x) => x.stop === stop && x.ask.good === good && x.ask.fit === units)?.ask
+      return told?.cost ?? null
+    },
+    [fits],
+  )
+  const costs = useMemo(() => planCosts(deals, prices, aboard, lotCost), [deals, prices, aboard, lotCost])
   const asks = useMemo(
     () =>
       sales.map(({ stop, port, good, units }) => {
@@ -188,7 +218,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     const live = totals?.find((x) => x.port === codes[stop] && x.good === good)?.live ?? false
     return total === null || units <= 0 ? null : { unit: Math.round(total / units), live }
   }
-  const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot, net), [deals, prices, aboard, bulk, lot, net])
+  const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot, net, undefined, lotCost), [deals, prices, aboard, bulk, lot, net, lotCost])
   // THE TRIPS A STORM CAN MEET (0597): one a harbour she sails for, each with the cargo she carries on it at what it cost (what she
   // holds, less what she sells on the way, plus what she buys at the prices she knows). Her next trip is counted from where she is
   // (the server knows, and adds her hold itself: it is handed what she buys where she lies); a later one from the stop before it.
@@ -228,12 +258,57 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     return Math.max(0, Math.floor((capacity - tunsIn(keeps) - tunsIn(others)) / bulk(g) + 1e-6))
   }
 
+  // HER PLAN'S STEPS, AS THE SERVER WALKS HER PURSE (0603, world.plan_buys): at each stop the coin her sales there bring (the sales run
+  // first), then each buy she asked for with the room her hold has for it there. `extra`: the goods of the open stop she has not
+  // chosen, asked with no units, so their Max is the server's too.
+  const stepsOf = (extra: number | null, goods: readonly string[]) => {
+    const steps: PlanStep[] = []
+    const asked: { stop: number; good: string; units: number }[] = []
+    wish.deals.forEach((d, i) => {
+      // the coin a sale brings: what it leaves and the lot's cost back (the server's net: its tax, wages and dock fee are off) where
+      // that is told; else what it pays
+      for (const s of sales) {
+        if (s.stop !== i) continue
+        const left = net(i, s.good, s.units)
+        const cost = costs.cost[`${i}:${s.good}`]
+        steps.push({ gain: left !== null && cost != null ? left + cost : (lot(i, s.good, s.units) ?? 0) })
+      }
+      const buys = Object.entries(d.buy).filter(([, n]) => n > 0).map(([g, n]): [string, number] => [g, Math.floor(n)])
+      // THE ROOM IS WALKED IN HER ORDER, as the quay will fill it: a buy has what the hold keeps free after what she carries on and
+      // the buys before it (at what fits of them). Never "the hold less the OTHER buys": two buys that each wait on the other's
+      // answer would never settle.
+      let used = tunsIn(Object.fromEntries(Object.entries(into[i] ?? {}).filter(([x]) => !deals[i].sell.includes(x))))
+      for (const [g, n] of [...buys, ...(extra === i ? goods.filter((g) => !buys.some(([b]) => b === g)).map((g): [string, number] => [g, 0]) : [])]) {
+        steps.push({ port: codes[i], good: g, units: n, room: Math.max(0, Math.floor((capacity - used) / bulk(g) + 1e-6)) })
+        asked.push({ stop: i, good: g, units: n })
+        used += Math.min(n, fitOf(i, g, n)?.fit ?? n) * bulk(g)
+      }
+    })
+    return { steps, asked }
+  }
+  const plan = stepsOf(null, [])
+  const planBuys = usePlanBuys(fleet.id, plan.steps)
+  // an answer is this plan's only when it names the very buys asked, in order
+  const answered = (asked: readonly { stop: number; good: string; units: number }[], buys: readonly PlanBuy[] | null) =>
+    buys !== null && buys.length === asked.length && buys.every((b, k) => b.good === asked[k].good && b.units === asked[k].units && b.port === codes[asked[k].stop])
+      ? buys.map((b, k) => ({ stop: asked[k].stop, ask: b }))
+      : null
+  const nowFits = answered(plan.asked, planBuys.buys)
+  const fitsKey = nowFits === null ? null : JSON.stringify(nowFits)
+  if (fitsKey !== null && fitsKey !== JSON.stringify(fits)) setFits(nowFits ?? [])
+  // the buys that will come up short, in her plan's order: said before Sail, never refused
+  const short = plan.asked.flatMap((a) => {
+    const f = fitOf(a.stop, a.good, a.units)
+    return f && f.fit !== null && f.fit < a.units ? [{ ...a, fit: f.fit, why: f.why }] : []
+  })
+
   const name = (code: string) => portNameOf(portByCode, code)
   const served = route.served
   const judged = route.kept.length === 0 || served !== null
   // PLANNED IS SHOWN WHEN IT IS KNOWN: until the legs are judged and the sales answered, the sum has no tax, wages or dock fee in it and
   // stands too high. The last known figure stands, dimmed, and Sail waits, so the plan the server keeps is never that sum
-  const known = judged && !waiting
+  // (a read refused is an answer: her wish then counts whole, and Sail does not wait on it)
+  const known = judged && !waiting && !planBuys.waiting
   const [lastPlanned, setLastPlanned] = useState<number | null>(null)
   if (known && !Object.is(lastPlanned, figures.planned)) setLastPlanned(figures.planned)
   const planned = known ? figures.planned : lastPlanned
@@ -247,7 +322,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   // EVERY RUN BUYS WHAT SHE PLANNED (0601): the job carries her units, unless she planned the WHOLE hold of it: then it stays "all", and
   // a bigger ship later still fills. Max beside other cargo is the room that was left, not the hold: its units are kept, or the next
   // run, her hold empty by then, would buy more than she planned
-  const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals, (_, g, n) => fillsHold(n, Math.floor(capacity / bulk(g) + 1e-6))) : null
+  const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, wish.deals, (_, g, n) => fillsHold(n, Math.floor(capacity / bulk(g) + 1e-6))) : null
   const repeating = repeatOn && job !== null
   const noRepeat = jobsLit && repeatOn && job === null
   const ready = anywhere && known && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')
@@ -260,7 +335,8 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       ok = await setFleetJob(fleet.id, 'fixed', job, fleet.id, { changed: true })
       setSetting(false)
     } else {
-      const lines = stopLines(deals)
+      // her wish is sent, not what fits now: the quay judges it when she is there
+      const lines = stopLines(wish.deals)
       ok = await route.final(lines.slice(lead), lead ? lines[0] : [])
     }
     if (!ok) return
@@ -285,17 +361,36 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     (shutLeg ? `${name(shutLeg.to)}: ${shutWord(t, shutLeg)}` : route.blocked ? t('map.routeNoWater') : null) ??
     (noRepeat ? t('week.repeatNeeds') : null) ??
     (stuck ? (stuck.refused?.sentence ?? t('map.silent')) : null)
-  const note = !anywhere ? t('map.routeTap') : route.sea !== null ? t('map.sendSeaLast') : fleet.queue.length > 0 ? t('map.sendReplaces', { n: fleet.queue.length }) : figures.cost > 0 ? t('week.cost', { n: formatInt(figures.cost) }) : ''
+  const goodWord = (g: string) => goodByCode[g]?.name ?? g
+  const shortNote = short.length === 0 ? null : withWhy(t('feed.buysLess', { n: formatInt(short[0].fit), of: formatInt(short[0].units), good: goodWord(short[0].good) }), buyWhy(t, short[0].why))
+  const note = !anywhere ? t('map.routeTap') : route.sea !== null ? t('map.sendSeaLast') : shortNote !== null ? shortNote : fleet.queue.length > 0 ? t('map.sendReplaces', { n: fleet.queue.length }) : figures.cost > 0 ? t('week.cost', { n: formatInt(figures.cost) }) : ''
 
   const open = face.kind === 'stop' ? stops.findIndex((s) => s.id === face.id) : -1
   const listed = face.kind === 'stops' || (face.kind === 'stop' && open < 0)
+  // THE OPEN STOP'S MOST (0603): the same walk with every good the city sells asked, so each stepper's ceiling is the server's
+  const offered = open >= 0 ? (rows[stops[open].id] ?? []).filter((r) => r.buy !== null).map((r) => r.good) : []
+  const faceAsk = stepsOf(open >= 0 ? open : null, offered)
+  const faceBuys = usePlanBuys(fleet.id, open >= 0 ? faceAsk.steps : [], 'worldPlanMost')
+  const faceFits = open >= 0 ? answered(faceAsk.asked, faceBuys.buys) : null
+  const mostOf = (g: string) => faceFits?.find((x) => x.stop === open && x.ask.good === g)?.ask ?? null
+  // A COUNT OVER THE CEILING, AT THE STOP SHE IS LOOKING AT, COMES DOWN TO IT (Trade's basket does the same, BuyBasket.tsx): ¼, ½ and
+  // Max pressed before the ceiling was served are held to it once it is. A stop she is not looking at is never changed behind her
+  // back: its line on the foot says what it will buy.
+  const over = open < 0 || faceFits === null ? null : (Object.entries(chosen[open].buy).find(([g, n]) => { const m = mostOf(g)?.most; return m != null && n > m }) ?? null)
+  if (over !== null && open >= 0) {
+    // set as she renders, like the last known Planned above: the next render finds no count over its ceiling
+    const most = mostOf(over[0])?.most ?? 0
+    const buy = { ...chosen[open].buy, [over[0]]: most }
+    if (most <= 0) delete buy[over[0]]
+    choose(stops[open].id, { ...chosen[open], buy })
+  }
 
   const foot = (
     <div className="flex flex-col gap-1.5 border-t border-hairline pt-1.5">
       <p className={`${KEEP_WORDS_CLASS} min-h-[1lh] text-t-caption ${why ? 'text-warning' : 'text-ink-muted'}`} role="status" data-testid="send-status" data-why={why ? '' : undefined}>
         {why ?? note}
       </p>
-      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known ? figures.planned : undefined} data-cost={figures.cost} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
+      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known ? figures.planned : undefined} data-cost={figures.cost} data-short={short.length || undefined} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
         <FigurePair
           label={t('week.time')}
           value={
@@ -433,8 +528,12 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
             refuses={(g) => refuses(open, g)}
             sells={deals[open].sell}
             told={(g) => unit(open, g)}
-            buys={deals[open].buy}
+            buys={chosen[open].buy}
             room={(g) => room(open, g)}
+            most={(g) => {
+              const m = mostOf(g)
+              return m === null || m.most === null ? null : { n: m.most, why: capWhy(t, m.bound) }
+            }}
             onSell={(g) => {
               const was = chosen[open]
               const kept = was.keep === 'all' ? Object.keys(into[open]) : was.keep

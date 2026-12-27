@@ -12,6 +12,8 @@ import { findIn } from './findModel'
 import { useFind } from './findOpen'
 import { useShellState } from './shellState'
 import { routeShown } from './navTabs'
+import { usePins } from '../live/pins'
+import { usePricesPanel } from '../live/prices/pricesAsk'
 
 // THE ONE SEARCH (owner row 406, Leg 6: "one search: cities, goods and fleets"). One box, reached from the top bar on every screen
 // (and `/` on a keyboard); what she types is matched against names (findModel.ts) and the answers stand in three short groups.
@@ -19,7 +21,7 @@ import { routeShown } from './navTabs'
 // A RESULT LANDS ON THE THING, in one press, and its row says where:
 //   a city    the Map, on that city, its tray open (Sail here, its prices, its places): the Map's own go-to (chart/goTo.ts)
 //   a good    Trade, with that good in hand, when the market where her fleet lies sells it or she carries it (the desk's own
-//             hand-over, store/deskGood.ts); else its Prices: Stats > Markets with that good's tray open (`?good=`)
+//             hand-over, store/deskGood.ts); else its Prices table (live/prices), over the screen she is on
 //   a fleet   Fleets, her page open, and she is the fleet in hand (`/fleets?fleet=`)
 // Nothing is worked out here: every landing is a door that screen already had, so the search can never show a thing another way.
 //
@@ -49,6 +51,8 @@ function FindPage() {
   const goodByCode = useWorld((s) => s.goodByCode)
   const markets = useWorld((s) => s.markets)
   const handId = useCommandDraft((s) => s.fleetId)
+  // the Prices table is there only while seen prices are lit (read once a session with her pins)
+  const { on: pricesOn } = usePins()
 
   // THE SEARCH LISTS OPEN SQUARES ONLY (B1): a city in a closed square is not named, as the chart does not draw it
   const { squares } = useMapSquares()
@@ -87,8 +91,15 @@ function FindPage() {
   const toGood = (code: string) => {
     hide()
     const side = tradeable.get(code)
-    // a good not bought or sold here: its prices on Stats, while the launch list shows Stats (app/launchList.ts)
-    if (side === undefined) return routeShown('/stats') ? navigate(`/stats?face=markets&good=${encodeURIComponent(code)}`) : undefined
+    // A GOOD NOT BOUGHT OR SOLD HERE: its Prices table (live/prices: the one Trade's own "Prices" press opens, over the screen she is on):
+    // the cities she has seen a price of it in, at the prices she saw; never a city she has not seen, never a best one. It is what a
+    // job's good needs ("where is quicksilver sold?" is hers to read). It opened Stats > Markets, which the launch list hides: the
+    // press did nothing (the play-test of 2026-12-27). Prices dark (`seen_prices_enabled`): Stats, where it is shown.
+    if (side === undefined) {
+      const id = goodByCode[code]?.id
+      if (pricesOn && id) return usePricesPanel.getState().show({ good: id, fleet: hand?.id ?? null })
+      return routeShown('/stats') ? navigate(`/stats?face=markets&good=${encodeURIComponent(code)}`) : undefined
+    }
     useDeskGood.getState().open(code, null, side)
     navigate('/command')
   }

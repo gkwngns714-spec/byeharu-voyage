@@ -551,6 +551,15 @@ const TABLE = {
       { name: 'p_sales', type: 'jsonb' },
     ],
   },
+  // 0603: what her planned buys will really take (the most that fits, why fewer, the lot's own cost). A read; the Send tray.
+  worldPlanBuys: {
+    schema: 'world',
+    fn: 'plan_buys',
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_plan', type: 'jsonb' },
+    ],
+  },
   // 0572: her company's rate alone (0493's authority, granted to the client now): HQ's hero. Null signed out.
   worldCompanyRate: { schema: 'world', fn: 'company_rate', args: [] },
   cmdSetFleetJob: {

@@ -1,3 +1,4 @@
+import { planSaid } from '../../live/planSaid'
 import { formatDucats, formatDucatsDelta, formatInt, formatMiles, formatPct, formatPctPoints, formatTons, formatUnitPrice, pointLabel } from '../../lib/format'
 import { parsePointToken } from '../../domain/passage'
 import { regardBandWord } from '../../domain/port'
@@ -88,6 +89,12 @@ export function headline(
   const fleet = str(p, 'fleet') ?? t('history.aFleet')
   const at = (port: string | null) => (port ? t('history.atPort', { port: portName(port) }) : '')
   const some = (qty: number | null) => (qty === null ? t('history.some') : formatQty(qty))
+  // 0603: what a plan did not do (a planned buy that took none, a sale the quay refused, a route a refusal stopped): the arrival
+  // card's own line (live/planSaid.ts), under her fleet's name
+  if (event.kind !== 'BOUGHT') {
+    const said = planSaid(event, t, goodName, (_, sentence) => sentence ?? '')
+    if (said !== null) return t('history.named', { name: fleet, what: said })
+  }
 
   switch (event.kind) {
     case 'FOUNDED': {

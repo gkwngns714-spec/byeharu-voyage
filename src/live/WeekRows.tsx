@@ -17,11 +17,11 @@ export function WeekRows({ rows, rowTestId }: { rows: readonly WeekRow[]; rowTes
   return (
     <ul className="flex flex-col">
       {rows.map((r) => (
-        <li key={r.fleet.id} className="flex flex-col gap-1 border-t border-hairline py-3 first:border-t-0" data-testid={rowTestId} data-fleet={r.fleet.id} data-planned={r.plan?.planned} data-earned={r.earned ?? undefined}>
+        <li key={r.fleet.id} className="flex flex-col gap-1 border-t border-hairline py-3 first:border-t-0" data-testid={rowTestId} data-fleet={r.fleet.id} data-planned={r.plan ? (r.plan.week ?? r.plan.planned) : undefined} data-earned={r.earned ?? undefined}>
           <Clip className="font-name text-t-body font-bold text-ink">{r.fleet.name}</Clip>
           <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
             <FigurePair label={t('week.earned')} value={r.earned === null ? '…' : signed(r.earned)} size="figure" tone={(r.earned ?? 0) > 0 ? 'success' : undefined} />
-            {r.plan && <FigurePair label={t('week.planned')} value={signed(r.plan.planned)} />}
+            {r.plan && <FigurePair label={t('week.planned')} value={signed(r.plan.week ?? r.plan.planned)} />}
           </div>
         </li>
       ))}

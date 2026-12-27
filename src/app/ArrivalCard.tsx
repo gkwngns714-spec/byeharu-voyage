@@ -1,3 +1,5 @@
+import { useCommandDraft } from '../domain/order'
+import { arrivedFleetId } from './arrivalFleet'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, FLOAT_CARD_CLASS, glassBesideRailClass, masteredTone } from '../components/ui'
@@ -12,6 +14,7 @@ import { ArrivalRaids } from '../live/ArrivalRaids'
 import { bountyOf, type PaidBounty } from '../live/bountyPaid'
 import { bountyName } from '../live/bountyWords'
 import { ArrivalRepeat } from '../live/ArrivalRepeat'
+import { ArrivalShort } from '../live/ArrivalShort'
 import { ArrivalSighting } from '../live/ArrivalSighting'
 import { sightingOf, type Sighting } from '../live/sightingOf'
 import { ArrivalChoice } from '../live/ArrivalChoice'
@@ -342,6 +345,7 @@ export function ArrivalCard() {
           {s.mastery?.up && <MasteryUpChip m={s.mastery} className="mt-0.5" />}
           </div>
         ))}
+        <ArrivalShort arrivals={card.arrivals} />
         <ArrivalRaids ids={card.arrivals.map((a) => a.id)} onOpen={setLogOpen} />
         {card.sightings.map((s) => (
           <ArrivalSighting key={s.id} s={s} />
@@ -389,6 +393,10 @@ export function ArrivalCard() {
               className="flex-1"
               data-testid="arrival-next"
               onClick={() => {
+                // TRADE OPENS FOR THE FLEET THAT ARRIVED (arrivalFleet.ts): she is put in hand (the one store Trade reads: domain/order
+                // `useCommandDraft`). It opened the fleet in hand, which could be another one.
+                const arrived = arrivedFleetId(card.arrivals, useWorld.getState().fleets)
+                if (arrived !== null) useCommandDraft.getState().selectFleet(arrived)
                 setCard(null)
                 navigate(TRADE_TAB)
               }}

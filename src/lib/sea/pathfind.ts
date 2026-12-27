@@ -332,7 +332,13 @@ export function segmentIsWater(
   tailNm = 0,
 ): boolean {
   const nm = gcNm(lat1, lon1, lat2, lon2)
-  const steps = Math.max(2, Math.ceil((nm * (nav.fine ?? 1)) / (nav.cellDeg * NM_PER_DEG * 0.5)))
+  // THE SERVER'S OWN SAMPLES, AND MORE BETWEEN THEM, NEVER OTHERS (2026-12-27). `voyage.path_refusal` reads a segment at
+  // max(2, ceil(nm / half a cell)) steps. A grid sampled finer (`fine`, a fleet's grid with seas shut: ./shut.ts) must keep every one of
+  // those points, so its count is a whole MULTIPLE of the server's. It was ceil(nm x fine / half a cell), which is no multiple: 10.3
+  // half-cells gave the server 11 steps and this 42, so the two read different points, and a line this passed could cross a corner of
+  // land at a point only the server read. Safi to Gibraltar, with the seas shut to a new company: "the course touches land near
+  // 33.25, -9.00 (segment 1)", and Sail was dead (tests/sea.shutCourse.spec.ts).
+  const steps = Math.max(2, Math.ceil(nm / (nav.cellDeg * NM_PER_DEG * 0.5))) * Math.max(1, Math.round(nav.fine ?? 1))
   // An end has an approach only when it stands on land (0441).
   let headOpen = headNm > 0 && !nav.cells[rowOf(nav, lat1) * nav.cols + colOf(nav, lon1)]
   const tailOpen = tailNm > 0 && !nav.cells[rowOf(nav, lat2) * nav.cols + colOf(nav, lon2)]

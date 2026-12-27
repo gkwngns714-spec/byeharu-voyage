@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { MasterySale } from '../lib/rpc'
+import type { FirstVoyageCode, MasterySale } from '../lib/rpc'
 import type { LevelLine } from './levelLines'
 
 // THE REWARD QUEUE (2026-12-14, owner: "level-up text must never overlay the working screen": a level card in the glass's middle
@@ -11,9 +11,9 @@ import type { LevelLine } from './levelLines'
 export type RewardItem =
   | { id: number; kind: 'level'; lines: LevelLine[] }
   | { id: number; kind: 'mastery'; m: MasterySale }
-  | { id: number; kind: 'coins'; ducats: number }
+  | { id: number; kind: 'coins'; ducats: number; /** The starter steps these coins were paid for, in order (the served `just`). */ steps: readonly FirstVoyageCode[] }
 
-type NewReward = { kind: 'level'; lines: LevelLine[] } | { kind: 'mastery'; m: MasterySale } | { kind: 'coins'; ducats: number }
+type NewReward = { kind: 'level'; lines: LevelLine[] } | { kind: 'mastery'; m: MasterySale } | { kind: 'coins'; ducats: number; steps: readonly FirstVoyageCode[] }
 
 let nextId = 1
 

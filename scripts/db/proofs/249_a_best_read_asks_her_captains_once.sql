@@ -6,7 +6,7 @@
 --   call; the Best read is answered inside its clock and her Best job starts. Its own company; rolled back by proof.mjs.
 --
 -- @pass BR_LEVEL   public.captain_level / captain_level_mult with her company's progress handed down answer as when they read it, every track
--- @pass BR_ONCE    the tray's Max (public.fleet_buy_capacity) and world.board_sell_memo's buys quote with terms read once a call (no bare world.quote left)
+-- @pass BR_ONCE    the tray's Max (public.fleet_buy_capacity, by public.buy_fit since 0603) and world.board_sell_memo's buys quote with terms read once a call (no bare world.quote left)
 -- @pass BR_READ    her Best read at Lisbon is not cut, within 2.5 s, and the tick starts her Best job
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 do $p$
@@ -45,8 +45,11 @@ begin
     public.captain_level(v_po, 'exploration'), public.captain_level(v_po, 'combat');
 
   -- ── BR_ONCE ──
-  if pg_get_functiondef('public.fleet_buy_capacity(uuid,uuid)'::regprocedure) like '%world.quote(%'
-     or pg_get_functiondef('public.fleet_buy_capacity(uuid,uuid)'::regprocedure) not like '%world.quote_terms(f.port_id, p_good, p_fleet)%'
+  -- (0603: the Max is public.buy_fit, which reads the terms once and halves; public.fleet_buy_capacity asks it and quotes nothing itself)
+  if pg_get_functiondef('public.fleet_buy_capacity(uuid,uuid)'::regprocedure) ~ 'world\.quote'
+     or pg_get_functiondef('public.fleet_buy_capacity(uuid,uuid)'::regprocedure) not like '%public.buy_fit(%'
+     or (select count(*) from regexp_matches(pg_get_functiondef('public.buy_fit(uuid,uuid,uuid,numeric,numeric,numeric,numeric)'::regprocedure), 'world\.quote_terms\(', 'g')) <> 1
+     or pg_get_functiondef('public.buy_fit(uuid,uuid,uuid,numeric,numeric,numeric,numeric)'::regprocedure) like '%world.quote(%'
      or pg_get_functiondef('world.board_sell_memo(uuid,uuid,jsonb,jsonb)'::regprocedure) like '%world.quote((select id from src)%'
      or pg_get_functiondef('public.crew_terms(uuid,timestamp with time zone)'::regprocedure) not like '%v_prog := public.player_progress(v_player)%' then
     raise exception 'PROOF 249 FAIL: a quote is still asked without its terms, or crew_terms does not read her progress once';
