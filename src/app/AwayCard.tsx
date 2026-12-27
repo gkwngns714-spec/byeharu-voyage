@@ -235,7 +235,7 @@ export function AwayCard() {
                 const mendHere = it.fleet && fleet && ((fix === 'repair' || fix === 'hire') ? fleet.status === 'DOCKED' : fix === 'wreck')
                 const where = it.port ? portNameOf(portByCode, it.port) : null
                 const why =
-                  it.kind === 'stopped' || it.kind === 'waiting' || it.kind === 'shed'
+                  it.kind === 'stopped' || it.kind === 'waiting' || it.kind === 'shed' || it.kind === 'route'
                     ? ((it.code ? (translateMaybe(locale, 'codes', it.code) ?? translateMaybe('en', 'codes', it.code)) : null) ?? it.sentence ?? null)
                     : it.kind === 'idle'
                       ? t('needs.holdEmpty')

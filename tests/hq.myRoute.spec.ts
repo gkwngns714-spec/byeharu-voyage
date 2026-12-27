@@ -23,7 +23,7 @@ const deal = (buy: Record<string, number>, sell: string[] = []): StopDeal => ({ 
 
 test('a stop sells before it buys, and a unit is whole', () => {
   expect(stopLines([deal({ wine: 12.7 }, ['salt']), deal({}, ['wine'])]).map((l) => l.map((x) => x.text))).toEqual([
-    ['SELL salt ALL', 'BUY wine 12'],
+    ['SELL salt ALL', 'BUY wine UPTO 12'],
     ['SELL wine ALL'],
   ])
   expect(stopLines([deal({ wine: 0 })])).toEqual([[]])

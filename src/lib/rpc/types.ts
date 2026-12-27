@@ -628,6 +628,9 @@ export interface WeekPlan {
   stops: string[]
   planned: number
   at: string
+  /** 0603: the sum of every plan she sent for this fleet in the week (what stands beside the week's Earned), and how many. */
+  week?: number
+  n?: number
 }
 
 /** `cmd.plan_week` (0584): her plan for this fleet this week, kept. Sent again in the week, it replaces the one before. */
@@ -693,6 +696,29 @@ export interface SaleTotal extends SaleAsk {
   /** 0600: what the sale will leave: `total` less the lot's cost, the tax, the wages owed by then and the dock fee of the call (the
    *  sale's own trip_net, public.trip_net_of). Null: not asked with its four figures, or no total. A storm is not in it. */
   net?: number | null
+  /** 0603: the units of the sale the day's limit takes, when that is fewer than asked (`total` and `net` are for these). */
+  takes?: number
+}
+
+/** 0603 — world.plan_buys(fleet, plan): a step of her plan, in order: coin a sale before it brings (`gain`, as world.sale_totals told
+ *  it), or a buy: her wish (`units`; 0 asks only the most) and the units of it her hold takes there by her plan (`room`). */
+export type PlanStep = { gain: number } | { port: string; good: string; units: number; room?: number }
+/** What a planned buy will really take: `most` the most that fits (hold, stock, day limit, purse), `fit` her wish held to it, `why` what
+ *  held it (the server's word: hold, stock, daily cap, purse; null when her wish fits), `cost` the lot's own price for `fit` units.
+ *  `live`: the quay's own quote; else the price her fleets saw, flat. No price known: most, fit and cost null. */
+export interface PlanBuy {
+  port: string
+  good: string
+  units: number
+  most: number | null
+  fit: number | null
+  why: string | null
+  cost: number | null
+  live: boolean
+}
+export interface PlanBuys {
+  on: true
+  buys: PlanBuy[]
 }
 export type SaleTotals = { on: false } | { on: true; sales: SaleTotal[] }
 
