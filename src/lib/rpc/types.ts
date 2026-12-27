@@ -628,7 +628,8 @@ export interface WeekPlan {
   stops: string[]
   planned: number
   at: string
-  /** 0603: the sum of every plan she sent for this fleet in the week (what stands beside the week's Earned), and how many. */
+  /** 0603: the sum of every plan she sent for this fleet in the week (what stands beside the week's Earned; a plan cut short counts
+   *  for what it earned), and how many. */
   week?: number
   n?: number
 }

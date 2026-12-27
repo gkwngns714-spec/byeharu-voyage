@@ -13,6 +13,10 @@
 -- @pass RG_PLAN_BUYS  world.plan_buys walks her purse: 25 wished on a purse for 13 fit 13 at the quote of 13, why purse; after a sale's gain they all fit and nothing is said
 -- @pass RG_DAY_LIMIT  world.sale_totals counts a sale for the units the day's allowance takes, and cmd.do_sell's ALL sells exactly those
 -- @pass RG_REPEAT     a Repeat that names 18 units writes BUY <good> UPTO 18 when fewer fit (13: the play-test's 18 that became 10), BUY <good> 18 when all do, and BUY <good> ALL when none does
+-- @pass RG_GUARD      the guard on a run's purse (public.run_need) reads the UPTO line: held by her purse it judges what ALL would, held by nothing it judges the units named
+-- @pass RG_LAST_COIN  a buy that takes her last coin, with no stores aboard: she sails, and sails again from the next city with nothing sold: the stores and the dock fee are owed (0241)
+-- @pass RG_REPLACED   a plan replaced before it ran counts for nothing in the week's Planned, one replaced midway for what it earned, one that ran whole for its Planned
+-- @pass RG_MERCHANTS  a merchant's route order that is refused writes none of the new events and cancels nothing, and only cmd.issue_lines gives an order a plan
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $p$
@@ -39,6 +43,16 @@ declare
   v_cap   numeric;
   v_line  text;
   k       int;
+  c_d     constant uuid := '00000000-0603-4000-8000-0000000002d1';
+  c_e     constant uuid := '00000000-0603-4000-8000-0000000002e1';
+  v_d     uuid;
+  v_fd    uuid;
+  v_e     uuid;
+  v_fe    uuid;
+  v_ev    uuid;
+  v_w     public.fleet_weeks%rowtype;
+  v_seen  jsonb := '[]'::jsonb;
+  v_sail  jsonb;
 begin
   update public.world_config set value = 'false'::jsonb
    where key in ('map_squares_on', 'city_wants', 'world_events_enabled', 'premium_goods_enabled', 'bargain_total_enabled', 'pirates_bite',
@@ -242,5 +256,141 @@ begin
     raise exception 'RG: a Repeat that can buy none, or names no units, does not keep its line: "%"', public.fleet_job_buy_line(v_fc, v_good, '{"units": 18}'::jsonb, null);
   end if;
   raise notice 'PASS: RG_REPEAT — a Repeat of 18 units on a purse for 13 writes "%" (the door then buys 13 and says why); all 18 within her purse, "BUY % 18"; nothing in the purse, or no units named, "BUY % ALL" as before', v_line, v_good, v_good;
+
+  -- ── 7. THE GUARD ON A RUN'S PURSE READS THE LINE (0502: a run leaves the fees, the stores and a repair) ──
+  v_sail := jsonb_build_array(jsonb_build_object('text', 'SAIL ' || v_tocode, 'path', proof.course('LIS', v_tocode)), jsonb_build_object('text', format('SELL %s ALL', v_good)));
+  update public.players set ducats = ceil(v_t13) where id = v_c;
+  if public.run_need(v_c, v_fc, v_lis, jsonb_build_array(jsonb_build_object('text', format('BUY %s UPTO 18', v_good))) || v_sail)
+     is distinct from public.run_need(v_c, v_fc, v_lis, jsonb_build_array(jsonb_build_object('text', format('BUY %s ALL', v_good))) || v_sail) then
+    raise exception 'RG: on a purse for 13 the guard judges BUY UPTO 18 as %, BUY ALL as %',
+      public.run_need(v_c, v_fc, v_lis, jsonb_build_array(jsonb_build_object('text', format('BUY %s UPTO 18', v_good))) || v_sail),
+      public.run_need(v_c, v_fc, v_lis, jsonb_build_array(jsonb_build_object('text', format('BUY %s ALL', v_good))) || v_sail);
+  end if;
+  update public.players set ducats = 1000000 where id = v_c;
+  v_r := public.run_need(v_c, v_fc, v_lis, jsonb_build_array(jsonb_build_object('text', format('BUY %s UPTO 18', v_good))) || v_sail);
+  if coalesce((v_r ->> 'units')::numeric, -1) is distinct from 18
+     or v_r is distinct from public.run_need(v_c, v_fc, v_lis, jsonb_build_array(jsonb_build_object('text', format('BUY %s 18', v_good))) || v_sail) then
+    raise exception 'RG: with a full purse the guard judges BUY UPTO 18 as %', v_r;
+  end if;
+  raise notice 'PASS: RG_GUARD — public.run_need judges BUY % UPTO 18 as it judges ALL on a purse for 13, and as it judges 18 on a full purse', v_good;
+
+  -- ── 8. HER LAST COIN: THE STORES AND THE FEES ARE OWED, AND SHE SAILS (0241; the economy closed, as production runs) ──
+  v_d := public.new_house(c_d, 'Casa da Rota D 0603', 'PRT');
+  v_e := public.new_house(c_e, 'Casa da Rota E 0603', 'PRT');
+  select f.id into v_fd from public.fleets f where f.player_id = v_d order by f.id limit 1;
+  select f.id into v_fe from public.fleets f where f.player_id = v_e order by f.id limit 1;
+  update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id in (v_fd, v_fe);
+  update public.ships set water_t = 0, food_t = 0, cargo = '{}'::jsonb, cargo_basis = '{}'::jsonb where fleet_id = v_fd;
+  update public.ships set water_t = 40, food_t = 40, cargo = '{}'::jsonb, cargo_basis = '{}'::jsonb where fleet_id = v_fe;
+  update public.world_config set value = 'true'::jsonb where key in ('economy_closed', 'city_treasury_enabled');
+  if not (public.credit_on(v_lis) and public.credit_on(v_to)) then
+    raise exception 'RG: the economy closed and both cities with a purse, no credit is given';
+  end if;
+  perform cmd.assume_identity(c_d);
+  update public.port_goods set stock = 500 where port_id = v_lis and good_id = v_gid;
+  select q.total into v_t13 from world.quote(v_lis, v_gid, 13, 'buy', null, v_fd) q;
+  update public.players set ducats = ceil(v_t13) where id = v_d;
+  v_r := cmd.issue_lines(v_fd, jsonb_build_array(
+           jsonb_build_object('text', format('BUY %s UPTO 25', v_good)),
+           jsonb_build_object('text', 'SAIL ' || v_tocode, 'path', proof.course('LIS', v_tocode)),
+           jsonb_build_object('text', 'SAIL LIS', 'path', proof.course(v_tocode, 'LIS'))), null);
+  if coalesce((v_r ->> 'ok')::boolean, false) is not true or public.fleet_cargo_qty(v_fd, v_good) <> 13
+     or (select f.status from public.fleets f where f.id = v_fd) <> 'SAILING' or (select p.ducats from public.players p where p.id = v_d) > 1
+     or public.company_owed(v_d) <= 0 then
+    raise exception 'RG: her last coin spent on 13, with no stores aboard, she did not sail owing: % · purse % · owed % · orders %', v_r, (select p.ducats from public.players p where p.id = v_d),
+      public.company_owed(v_d), (select jsonb_agg(jsonb_build_object('t', o.raw_text, 's', o.status, 'e', o.error_code) order by o.seq) from public.orders o where o.fleet_id = v_fd);
+  end if;
+  v_line := public.company_owed(v_d)::text;
+  -- she makes the next city; there her purse and her casks are emptied (a gift of her capital's may have filled the purse), her port
+  -- time is run out, and she sails again
+  for k in 1 .. 12 loop
+    exit when (select f.port_id from public.fleets f where f.id = v_fd) = v_to;
+    update public.voyages set departed_at = departed_at - (eta - now()), eta = now() where fleet_id = v_fd and status = 'SAILING';
+    perform world.fleets();
+  end loop;
+  if (select f.port_id from public.fleets f where f.id = v_fd) is distinct from v_to
+     or (select o.status from public.orders o where o.fleet_id = v_fd and o.verb = 'SAIL' order by o.seq desc limit 1) <> 'pending' then
+    raise exception 'RG: she does not lie at % with a leg to sail', v_tocode;
+  end if;
+  update public.ships set water_t = 0, food_t = 0 where fleet_id = v_fd;
+  update public.players set ducats = 0 where id = v_d;
+  v_cap := public.company_owed(v_d);
+  update public.fleets set ready_at = now() - interval '1 second' where id = v_fd;
+  perform public.port_time_wake(now(), clock_timestamp() + interval '5 seconds', v_fd);
+  if (select count(*) from public.orders o where o.fleet_id = v_fd and o.status in ('failed', 'cancelled')) <> 0
+     or (select f.status from public.fleets f where f.id = v_fd) <> 'SAILING' or public.company_owed(v_d) <= v_cap then
+    raise exception 'RG: with nothing in her purse she did not leave % owing (owed % then %): %', v_tocode, v_cap, public.company_owed(v_d),
+      (select jsonb_agg(jsonb_build_object('t', o.raw_text, 's', o.status, 'e', o.error_code, 'm', o.error_message) order by o.seq) from public.orders o where o.fleet_id = v_fd);
+  end if;
+  raise notice 'PASS: RG_LAST_COIN — 13 % took her last coin, her casks empty: she sailed owing %; at %, her purse and casks empty again (owing %), she sailed home owing %; no order was refused',
+    v_good, v_line, v_tocode, v_cap, public.company_owed(v_d);
+
+  -- ── 9. A PLAN REPLACED: THE WEEK'S PLANNED COUNTS IT FOR WHAT IT EARNED ──
+  --    (one transaction has one clock: after each press its orders and its plan are set back some hours, as if she had come back later)
+  perform cmd.assume_identity(c_e);
+  update public.players set ducats = 100000 where id = v_e;
+  -- the first plan, Planned 400, sent; replaced at sea before it sold anything
+  v_r := cmd.replace_lines(v_fe, jsonb_build_array(
+           jsonb_build_object('text', 'SAIL ' || v_tocode, 'path', proof.course('LIS', v_tocode)),
+           jsonb_build_object('text', format('SELL %s ALL', v_good)),
+           jsonb_build_object('text', 'SAIL LIS', 'path', proof.course(v_tocode, 'LIS'))), null, null);
+  if coalesce((v_r ->> 'ok')::boolean, false) is not true then raise exception 'RG: the first plan was refused: %', v_r; end if;
+  perform cmd.plan_week(v_fe, jsonb_build_array(v_tocode, 'LIS'), 400);
+  update public.orders set issued_at = issued_at - interval '5 hours' where fleet_id = v_fe;
+  update public.fleet_weeks set planned_at = planned_at - interval '5 hours' where fleet_id = v_fe;
+  v_r := cmd.replace_lines(v_fe, jsonb_build_array(
+           jsonb_build_object('text', format('SELL %s ALL', v_good)),
+           jsonb_build_object('text', 'SAIL LIS', 'path', proof.course(v_tocode, 'LIS'))), null, null);
+  if coalesce((v_r ->> 'ok')::boolean, false) is not true then raise exception 'RG: the second plan was refused: %', v_r; end if;
+  perform cmd.plan_week(v_fe, jsonb_build_array(v_tocode, 'LIS'), 300);
+  select * into v_w from public.fleet_weeks w where w.fleet_id = v_fe and w.week_start = public.week_start(now());
+  v_seen := v_seen || to_jsonb(v_w.planned_week);
+  if v_w.planned_week is distinct from 300 or v_w.planned is distinct from 300 or v_w.plans is distinct from 2 then
+    raise exception 'RG: a plan of 400 replaced before it sold anything by one of 300 leaves the week at % (last %, plans %)', v_w.planned_week, v_w.planned, v_w.plans;
+  end if;
+  -- the second plan earns 120 of its 300 and is then replaced
+  update public.orders set issued_at = issued_at - interval '3 hours' where fleet_id = v_fe and issued_at = now();
+  update public.fleet_weeks set planned_at = planned_at - interval '3 hours' where fleet_id = v_fe;
+  v_ev := public.emit_event(v_e, 'SOLD', jsonb_build_object('port', v_tocode, 'fleet', (select f.name from public.fleets f where f.id = v_fe), 'good', v_good, 'qty', 5, 'total', 500, 'trip_net', 120));
+  insert into public.ledger (player_id, kind, ducats_delta, balance_after, ref_event_id, fleet_id, created_at) values (v_e, 'SELL', 0, 100000, v_ev, v_fe, now() - interval '2 hours');
+  v_r := cmd.replace_lines(v_fe, jsonb_build_array(jsonb_build_object('text', format('BUY %s UPTO 1', v_good))), null, null);
+  if coalesce((v_r ->> 'ok')::boolean, false) is not true then raise exception 'RG: the third plan was refused: %', v_r; end if;
+  perform cmd.plan_week(v_fe, jsonb_build_array(v_tocode), 50);
+  select * into v_w from public.fleet_weeks w where w.fleet_id = v_fe and w.week_start = public.week_start(now());
+  v_seen := v_seen || to_jsonb(v_w.planned_week);
+  if v_w.planned_week is distinct from 170 or v_w.planned is distinct from 50 then
+    raise exception 'RG: a plan of 300 replaced after it earned 120 by one of 50 leaves the week at %, not 170', v_w.planned_week;
+  end if;
+  -- the third runs whole (its one order is done): it keeps its Planned beside the fourth
+  update public.orders set status = 'done' where fleet_id = v_fe and status = 'pending';
+  update public.orders set issued_at = issued_at - interval '1 hour' where fleet_id = v_fe and issued_at = now();
+  update public.fleet_weeks set planned_at = planned_at - interval '1 hour' where fleet_id = v_fe;
+  v_r := cmd.replace_lines(v_fe, jsonb_build_array(jsonb_build_object('text', format('BUY %s UPTO 2', v_good))), null, null);
+  perform cmd.plan_week(v_fe, jsonb_build_array(v_tocode), 70);
+  select * into v_w from public.fleet_weeks w where w.fleet_id = v_fe and w.week_start = public.week_start(now());
+  v_seen := v_seen || to_jsonb(v_w.planned_week);
+  if v_w.planned_week is distinct from 240 or (world.week_prices() -> 'plans' -> v_fe::text ->> 'week')::numeric is distinct from 240 then
+    raise exception 'RG: a plan of 50 that ran whole and one of 70 leave the week at %, not 240', v_w.planned_week;
+  end if;
+  raise notice 'PASS: RG_REPLACED — plans of 400 (replaced before a sale), 300 (replaced after it earned 120), 50 (run whole) and 70: the week''s Planned read % after the second, third and fourth', v_seen;
+
+  -- ── 10. THE MERCHANTS: NOTHING OF THEIRS CHANGES ──
+  select f.id, f.player_id, sr.id into v_fd, v_d, v_ev
+    from public.npc_fleets nf join public.fleets f on f.id = nf.fleet_id join public.standing_routes sr on sr.id = nf.route_id order by f.id limit 1;
+  if v_fd is null then raise exception 'RG: no merchant on a route in this world'; end if;
+  insert into public.standing_route_laps (route_id, lap_no, started_at) values (v_ev, 999603, now()) returning id into v_ev;
+  k := (select coalesce(max(o.seq), 0) from public.orders o where o.fleet_id = v_fd);
+  insert into public.orders (fleet_id, player_id, seq, raw_text, verb, args, status, route_lap_id, error_code, error_message)
+  values (v_fd, v_d, k + 1, format('SELL %s ALL', v_good), 'SELL', jsonb_build_object('good', v_gid), 'failed', v_ev, 'E_NO_CARGO', 'nothing'),
+         (v_fd, v_d, k + 2, 'SAIL LIS', 'SAIL', '{}'::jsonb, 'pending', v_ev, null, null);
+  if cmd.release_failed((select o.id from public.orders o where o.fleet_id = v_fd and o.seq = k + 1)) <> 0
+     or (select o.status from public.orders o where o.fleet_id = v_fd and o.seq = k + 2) <> 'pending'
+     or exists (select 1 from public.events e where e.player_id = v_d and e.kind in ('NOT_SOLD', 'PLAN_STOPPED', 'NOT_BOUGHT'))
+     or exists (select 1 from public.orders o join public.players p on p.id = o.player_id where p.is_npc and o.plan_id is not null)
+     or (select array_agg(p.oid::regprocedure::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname in ('public', 'cmd', 'world', 'voyage') and p.prosrc ~ 'set plan_id') is distinct from array['cmd.issue_lines(uuid,jsonb,integer)'] then
+    raise exception 'RG: a merchant''s refused sale was released, told, or carries a plan';
+  end if;
+  raise notice 'PASS: RG_MERCHANTS — a merchant''s refused SELL on her route: nothing cancelled, none of the new events; no merchant order carries a plan, and only cmd.issue_lines gives one';
 end
 $p$;

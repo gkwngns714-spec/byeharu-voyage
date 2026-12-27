@@ -317,11 +317,13 @@ export interface TradeLineInput {
   price_limit: number | null
   /** SELL only: the floor is what the goods cost (served per good, at the stop). */
   at_profit: boolean
+  /** BUY only, a planned buy (0603, `BUY <good> UPTO <n>`): `qty` is the most, she buys what fits of it. */
+  upto?: boolean
 }
 
 export interface TradeLineWords {
   side: 'Sell' | 'Buy'
-  /** `All`, `All that fit`, `20 units`. */
+  /** `All`, `All that fit`, `20 units`, `Up to 20 units`. */
   amount: string
   /** `Max 12 🪙 each`, `Min 14 🪙 each`, `Only sell above cost`, `Any price`. */
   limit: string
@@ -329,7 +331,7 @@ export interface TradeLineWords {
 
 export function tradeLineWords(line: TradeLineInput): TradeLineWords {
   const sell = line.kind === 'SELL'
-  const amount = line.qty !== null ? formatUnits(line.qty) : t(sell ? 'domain.all' : 'domain.allThatFit')
+  const amount = line.qty !== null ? (line.upto ? t('domain.upTo', { n: formatUnits(line.qty) }) : formatUnits(line.qty)) : t(sell ? 'domain.all' : 'domain.allThatFit')
   const limit =
     sell && line.at_profit
       ? t('domain.aboveCost')
@@ -384,11 +386,12 @@ export function queuedOrderWords(
   return parts.join(' ')
 }
 
-/** `<good> <n|ALL> [AT [op] <p>]` — the shape cmd.parse() reads for BUY and SELL (0008, and the
+/** `<good> <n|ALL|UPTO n> [AT [op] <p>]` — the shape cmd.parse() reads for BUY and SELL (0008, and the
  *  route's writer in 0092). Null for any other shape, which is then said word by word. */
 export function tradeOfTokens(verb: 'SELL' | 'BUY', tokens: string[]): { good: string; line: TradeLineInput } | null {
   const words = tokens.filter((t) => !/^(?:FOR|FROM)$/i.test(t))
-  const [good, qtyToken, ...rest] = words
+  const upto = verb === 'BUY' && words[1]?.toUpperCase() === 'UPTO'
+  const [good, qtyToken, ...rest] = upto ? [words[0], ...words.slice(2)] : words
   if (!good || !qtyToken) return null
   const qty = qtyToken.toUpperCase() === 'ALL' ? null : Number(qtyToken)
   if (qty !== null && !Number.isFinite(qty)) return null
@@ -399,5 +402,5 @@ export function tradeOfTokens(verb: 'SELL' | 'BUY', tokens: string[]): { good: s
     price = Number(figure)
     if (figure === '' || !Number.isFinite(price)) return null
   }
-  return { good, line: { kind: verb, qty, price_limit: price, at_profit: false } }
+  return { good, line: { kind: verb, qty, price_limit: price, at_profit: false, ...(upto ? { upto } : {}) } }
 }

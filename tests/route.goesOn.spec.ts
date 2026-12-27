@@ -22,7 +22,7 @@ const WORLD = `
 const world = () => patchedWorldImage('route-goes-on', async (pg) => void (await pg.exec(WORLD)))
 
 const deal = (buy: Record<string, number>, sell: string[] = []): StopDeal => ({ buy, sell })
-const event = (kind: string, payload: Record<string, unknown>) => ({ id: kind, kind, payload, at: '2026-12-27T00:00:00Z', ducats_delta: null })
+const event = (kind: string, payload: Record<string, unknown>) => ({ id: kind, kind, payload, at: '2026-12-27T00:00:00Z', ducats_delta: null, balance_after: null })
 
 test('a planned buy is "up to N"; Planned counts the lot price the server told; a short plan is said in one line', () => {
   expect(stopLines([deal({ wine: 140.9 }, ['salt'])])[0].map((l) => l.text)).toEqual(['SELL salt ALL', 'BUY wine UPTO 140'])

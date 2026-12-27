@@ -2,7 +2,7 @@
 -- news: one row, public.news_update('0603', ...): "A planned route sails on when a buy comes up short, and says what it bought."
 -- 0603 - A ROUTE GOES ON  (a planned buy means "up to N"; what was planned, what was done and why less are kept; a stopped route is
 --        named; the most she can buy is counted to the unit; the week's plans add up. Two columns, two functions new, one re-made,
---        hunks in nine; no table, no switch, no cron job, no beat step)
+--        hunks in ten; no table, no switch, no cron job, no beat step)
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE PLAY-TEST, 2026-12-27 (a newcomer, 11 trips; each finding certain):
 --   A. In Send: buy ½ or Max at a stop, add another stop, Sail. When the buy could not be filled WHOLE (cost 88,343 against a purse of
@@ -35,9 +35,16 @@
 --   4. REPEAT BUYS BY THE SAME RULE. public.fleet_job_buy_line: a job that names its units and can take fewer (one at least) writes
 --      `BUY <good> UPTO <units>`, so the run's event says what was planned and why fewer; when none fits the line stays as it was
 --      and is refused as before (a job must not sail empty); when they all fit, `BUY <good> <units>` as 0601 wrote it.
+--      public.run_need (0502, the guard that leaves a run its fees, stores and a repair) reads that line: it took the third word for a
+--      count, and UPTO is none. A run the guard cuts below what fits is written `BUY <good> <count>`, as every cut is.
 --   5. THE WEEK'S PLANS ADD UP. public.fleet_weeks gains `planned_week` (the sum of every plan kept for that fleet that week) and
 --      `plans` (how many). cmd.plan_week adds to them; `planned`, `stops` and `planned_at` stay the LAST plan's, as before, so no
 --      kept plan is lost. world.week_prices' plans carry `week` and `n`. A row kept before this file reads its one plan as the sum.
+--      A PLAN CUT SHORT COUNTS FOR WHAT IT EARNED. When a new plan is kept and a line of the plan before it was cancelled or refused (she
+--      replaced it before it ran, or midway; the route stopped), that plan's Planned in the sum becomes what her fleet earned from the
+--      press that sent it to the press that replaced it (public.week_profit, the one profit): nothing, if it had sold nothing yet. The
+--      cargo it bought is aboard, and the new plan's own Planned counts its sale. A plan that ran whole keeps its Planned. The orders
+--      are the record (public.orders: plan_id, issued_at, status); no column names a press.
 --   6. PLANNED KNOWS THE DAY'S LIMIT AND THE LOT'S PRICE. world.sale_totals: a sale is counted for the units the day's allowance
 --      takes (`takes`; cmd.do_sell's own cut of an ALL), and public.plan_nets counts that share of the lot's cost. world.plan_buys
 --      (new, a read for the Send tray) walks her plan's buys in order with her purse as the plan leaves it: the most that fits, what
@@ -45,13 +52,18 @@
 -- SUPERSEDES public.fleet_buy_capacity (0351's walk, 0543's terms: re-made whole as public.buy_fit's caller; same signature, grants,
 --   volatility and answer shape, checked below). THE RE-CUTS, by hunks sliced from the live bodies (each asserted to occur exactly
 --   once and to reverse to its pre-image): cmd.parse, cmd.do_buy, cmd.release_failed, world.needs_me, cmd.plan_week,
---   world.week_prices, world.sale_totals, public.plan_nets, public.fleet_job_buy_line, public.client_rpc_entry_points.
+--   world.week_prices, world.sale_totals, public.plan_nets, public.fleet_job_buy_line, public.run_need, public.client_rpc_entry_points.
 -- NOT EXACT, AND SAID SO: a later stop's stock is known only in her light; its day limit is today's; her purse there is the plan's
 --   own arithmetic; a harbour out of her light is priced flat at the price she saw. The order itself is judged at the quay.
 -- DATA: nothing deleted, nothing rewritten. Two nullable columns (no default: no table rewrite).
+-- MERCHANTS: nothing of theirs changes. Their orders are a route's (route_lap_id): cmd.release_failed returns before the new lines, no
+--   order of theirs has a plan_id, and every buy of theirs names its count, so neither public.fleet_buy_capacity nor public.buy_fit is
+--   asked for them (measured: docs/dev-log/2026-12-27-route-goes-on.md).
+-- HER LAST COIN: an UPTO buy may leave her purse at nothing. She sails all the same: the leg's stores and the dock fee are owed to the
+--   city (0241, public.credit_on), the wages are owed until a sale (0128). So nothing is held back from a buy, here or in plan_buys.
 -- LOAD: no beat work, no job. public.buy_fit asks about log2 of the count in quotes where the walk asked one a step.
 --   world.needs_me: one more probe of the fleet's last 20 orders, only when her last order is failed or cancelled.
--- LOCKS: ALTER TABLE public.fleet_weeks ADD COLUMN x2 (instant); CREATE FUNCTION x2; CREATE OR REPLACE x10 (lock_timeout 5 s).
+-- LOCKS: ALTER TABLE public.fleet_weeks ADD COLUMN x2 (instant); CREATE FUNCTION x2; CREATE OR REPLACE x11 (lock_timeout 5 s).
 -- ROLLBACK (forward, no data lost): the Send tray writing `BUY <good> <n>` again restores the exact buy (the client's one line,
 --   domain/route/weekPlan.ts `stopLines`). Full: every hunk reversed (each is checked to reverse to its pre-image here);
 --   public.fleet_buy_capacity re-made from 0543's body; world.plan_buys and public.buy_fit dropped; the two columns may stay (nothing
@@ -61,7 +73,7 @@
 --   owner of the changed bodies unmoved; the two cores server only, the read for authenticated alone. THE PROBE (rolled back; every
 --   figure it leans on set inside it): the most she can buy is the largest count her purse pays for (one more is too dear); an UPTO
 --   buy takes that many and says why; with an empty purse it is done with nothing bought and says so; an exact buy of too many is
---   refused as before; the week's plans add up and the last plan stands.
+--   refused as before; the week's plans add up, one cut short counts for what it earned, and the last plan stands.
 -- VERSION: 0603 (0600 to 0602 stand below it).
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -76,15 +88,16 @@ begin
   if to_regprocedure('public.fleet_job_buy_line(uuid,text,jsonb,text)') is null or to_regprocedure('public.plan_nets(uuid,uuid,jsonb,jsonb)') is null
      or to_regprocedure('world.quote_priced(uuid,uuid,numeric,text,numeric,uuid,numeric,numeric,numeric,numeric)') is null
      or to_regprocedure('cmd.release_failed(uuid)') is null or to_regprocedure('world.needs_me()') is null
+     or to_regprocedure('public.run_need(uuid,uuid,uuid,jsonb)') is null or to_regprocedure('public.week_profit(uuid,timestamptz,timestamptz)') is null
      or to_regprocedure('cmd.plan_week(uuid,jsonb,bigint)') is null or to_regclass('public.fleet_weeks') is null then
-    raise exception '0603 refuses: 0601, 0600, 0584, 0567, 0543 or 0186 is not in this world';
+    raise exception '0603 refuses: 0601, 0600, 0584, 0567, 0543, 0502 or 0186 is not in this world';
   end if;
   create temp table fns_0603 (fn text primary key) on commit drop;
   insert into fns_0603 values
     ('cmd.parse(uuid,uuid,text)'), ('cmd.do_buy(uuid,jsonb)'), ('cmd.release_failed(uuid)'), ('world.needs_me()'),
     ('cmd.plan_week(uuid,jsonb,bigint)'), ('world.week_prices()'), ('world.sale_totals(uuid,jsonb)'),
     ('public.plan_nets(uuid,uuid,jsonb,jsonb)'), ('public.fleet_job_buy_line(uuid,text,jsonb,text)'),
-    ('public.client_rpc_entry_points()'), ('public.fleet_buy_capacity(uuid,uuid)');
+    ('public.client_rpc_entry_points()'), ('public.run_need(uuid,uuid,uuid,jsonb)'), ('public.fleet_buy_capacity(uuid,uuid)');
   create temp table pre_0603 on commit drop as
     select md5(string_agg(p.oid::regprocedure::text || ':' || md5(replace(pg_get_functiondef(p.oid), E'\r', '')) || ':' || coalesce(p.proacl::text, ''), ',' order by p.oid::regprocedure::text)) as fns,
            (select md5(string_agg(q.oid::regprocedure::text || ':' || coalesce(q.proacl::text, '') || ':' || q.provolatile::text || q.prosecdef::text || coalesce(q.proconfig::text, '') || ':' || q.proowner::text, ',' order by q.oid::regprocedure::text))
@@ -98,7 +111,7 @@ $g$;
 
 -- the week's plans, added up (nullable, no default: no rewrite; a row kept before this file reads its one plan as the sum)
 alter table public.fleet_weeks add column planned_week bigint, add column plans integer;
-comment on column public.fleet_weeks.planned_week is '0603: the sum of every plan kept for this fleet this week (cmd.plan_week); null: read `planned`';
+comment on column public.fleet_weeks.planned_week is '0603: the sum of every plan kept for this fleet this week, a plan cut short at what it earned (cmd.plan_week); null: read `planned`';
 comment on column public.fleet_weeks.plans is '0603: how many plans were kept for this fleet this week; null: one, when planned_at is set';
 
 create function public.buy_fit(p_fleet uuid, p_port uuid, p_good uuid, p_want numeric, p_coin numeric, p_room numeric, p_ask numeric)
@@ -471,17 +484,41 @@ $h$             'sentence', case when fk.kind in ('stopped', 'waiting', 'stale')
                               when fk.kind = 'route' and fk.route_paused is null then fk.stop_sentence end,$h$),
   -- ── cmd.plan_week: the week's plans add up ──
   ('cmd.plan_week(uuid,jsonb,bigint)', 1,
+$h$  v_at     timestamptz := now();
+begin$h$,
+$h$  v_at     timestamptz := now();
+  k0       public.fleet_weeks%rowtype;   -- 0603: the week's row as the plan before this one left it
+  v_press  timestamptz;                  -- 0603: the press that sent this plan's orders
+  v_was    timestamptz;                  -- 0603: the press that sent the plan before it
+  v_off    numeric := 0;                 -- 0603: what the plan before it is short of its Planned, when it was cut short
+begin$h$),
+  ('cmd.plan_week(uuid,jsonb,bigint)', 2,
 $h$  insert into public.fleet_weeks as k (week_start, player_id, fleet_id, stops, planned, planned_at)
   values (v_week, v_player, p_fleet, v_stops, p_planned, v_at)
   on conflict (week_start, player_id, fleet_id)
   do update set stops = excluded.stops, planned = excluded.planned, planned_at = excluded.planned_at;$h$,
 $h$  -- 0603: THE WEEK'S PLANS ADD UP (planned_week, plans): HQ's Planned stands beside the week's Earned, so it is the week's too. The
   -- last plan (stops, planned, planned_at) stands as before.
+  -- A PLAN CUT SHORT COUNTS FOR WHAT IT EARNED: a line of the plan before this one was cancelled or refused, so its Planned in the sum
+  -- becomes her fleet's profit from the press that sent it to the press that sent this one (public.week_profit, the one profit). Its
+  -- cargo is aboard, and this plan counts the sale of it. The press of a plan: the newest order given in the two minutes before the
+  -- plan was kept (the tray keeps it as soon as her orders are taken); a Repeat's orders come later, so there the plan's own instant.
+  select * into k0 from public.fleet_weeks w where w.week_start = v_week and w.player_id = v_player and w.fleet_id = p_fleet;
+  if k0.planned_at is not null then
+    v_press := coalesce((select max(o.issued_at) from public.orders o
+                          where o.fleet_id = p_fleet and o.issued_at <= v_at and o.issued_at > v_at - interval '2 minutes'), v_at);
+    v_was   := coalesce((select max(o.issued_at) from public.orders o
+                          where o.fleet_id = p_fleet and o.issued_at <= k0.planned_at and o.issued_at > k0.planned_at - interval '2 minutes'), k0.planned_at);
+    if exists (select 1 from public.orders o where o.fleet_id = p_fleet and o.plan_id is not null and o.status in ('cancelled', 'failed')
+                                               and o.issued_at >= v_was and o.issued_at < v_press) then
+      v_off := k0.planned - coalesce((select e.n from public.week_profit(v_player, v_was, v_press) e where e.fleet_id = p_fleet), 0);
+    end if;
+  end if;
   insert into public.fleet_weeks as k (week_start, player_id, fleet_id, stops, planned, planned_at, planned_week, plans)
   values (v_week, v_player, p_fleet, v_stops, p_planned, v_at, p_planned, 1)
   on conflict (week_start, player_id, fleet_id)
   do update set stops = excluded.stops, planned = excluded.planned, planned_at = excluded.planned_at,
-                planned_week = coalesce(k.planned_week, case when k.planned_at is not null then k.planned end, 0) + excluded.planned,
+                planned_week = coalesce(k.planned_week, case when k.planned_at is not null then k.planned end, 0) - v_off + excluded.planned,
                 plans = coalesce(k.plans, case when k.planned_at is not null then 1 end, 0) + 1;$h$),
   -- ── world.week_prices: a plan carries the week's sum ──
   ('world.week_prices()', 1,
@@ -553,6 +590,26 @@ $h$  -- 0603: FEWER FIT THAN SHE PLANNED: THE SAME RULE AS A PLAN'S BUY, up to h
     return v_line;
   end if;
   return regexp_replace(v_line, '^BUY (\S+) ALL', 'BUY \1 ' || trim_scale(v_plan));$h$),
+  -- ── public.run_need: the guard on a run's purse reads an UPTO line ──
+  ('public.run_need(uuid,uuid,uuid,jsonb)', 1,
+$h$  v_all    boolean := false;
+$h$,
+$h$  v_all    boolean := false;
+  v_most   numeric;        -- 0603: the units an UPTO line names (null: ALL, or a count)
+$h$),
+  ('public.run_need(uuid,uuid,uuid,jsonb)', 2,
+$h$      v_all := v_w[3] = 'ALL';
+$h$,
+$h$      -- 0603: `BUY good UPTO n` (public.fleet_job_buy_line): what she can take, n at most
+      v_all := v_w[3] in ('ALL', 'UPTO');
+      v_most := case when v_w[3] = 'UPTO' then v_w[4]::numeric end;
+$h$),
+  ('public.run_need(uuid,uuid,uuid,jsonb)', 3,
+$h$      v_out := public.fleet_buy_capacity(p_fleet, v_gid);
+$h$,
+$h$      v_out := case when v_most is null then public.fleet_buy_capacity(p_fleet, v_gid)
+                    else public.buy_fit(p_fleet, p_from, v_gid, v_most, null, null, null) end;
+$h$),
   -- ── the client's doors: the plan's buys ──
   ('public.client_rpc_entry_points()', 1,
 $h$      ('world',       'sale_totals',         'uuid, jsonb'),
@@ -706,6 +763,6 @@ $h$);
   if clock_timestamp() - v_t0 > interval '45 seconds' then
     raise exception '0603 self-assert FAIL: the file took % (budget 45 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0603 self-assert ok: A ROUTE GOES ON. % hunks once and reversing in 10 bodies; no other function or knob moved; the core server only. Probe (rolled back): %. % ms.',
+  raise notice '0603 self-assert ok: A ROUTE GOES ON. % hunks once and reversing in 11 bodies; no other function or knob moved; the core server only. Probe (rolled back): %. % ms.',
     v_hunks, v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
 end $m$;
