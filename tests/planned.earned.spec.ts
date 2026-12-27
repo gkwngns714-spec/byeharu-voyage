@@ -228,7 +228,7 @@ test.describe('on a served build', () => {
       expect(Math.abs(now - was - plan), `a Storage load: Send planned ${plan}, she earned ${now - was}`).toBeLessThanOrEqual(COIN)
     }
     {
-      // ── 5. REPEAT: a quarter load here sold at the other city, the switch on: the server runs it again; its first run's sale ──
+      // ── 5. REPEAT: a quarter load here sold at the other city, the switch on: the server runs it again; its first run buys that quarter ──
       was = await earned(page)
       const here = stored !== null ? near : home
       const there = stored !== null ? home : near
@@ -244,8 +244,10 @@ test.describe('on a served build', () => {
       await page.screenshot({ path: info.outputPath('repeat-send.png') })
       await sail(page)
       now = await earnedAfter(page, was)
-      // Repeat buys what her hold and purse take, not the quarter she planned: the figures differ by the load, said beside them
-      say({ trip: 'a Repeat (its first run)', route: `${here}-${there}`, good: again, planned: plan, earned: now - was, note: 'Repeat loads what the hold takes, not the quarter planned' })
+      // REPEAT REPEATS HER PLAN (0601): the job carries the quarter she planned, so its first run buys that and Earned is Planned. It
+      // bought all her hold and purse took (played 2026-12-27: 10 planned, 90 bought, 795 of 40,000 left)
+      say({ trip: 'a Repeat (its first run)', route: `${here}-${there}`, good: again, planned: plan, earned: now - was })
+      expect(Math.abs(now - was - plan), `a Repeat's first run: Send planned ${plan}, she earned ${now - was}`).toBeLessThanOrEqual(COIN)
     }
     console.log(`PLANNED_EARNED_ALL ${JSON.stringify(trips)}`)
   })

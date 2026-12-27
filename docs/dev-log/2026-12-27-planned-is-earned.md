@@ -52,11 +52,11 @@ off the Send tray before Sail; Earned is the change of her week's Earned on HQ a
 | Several stops: a quarter load bought at each of two stops | Setubal, Lisbon, Porto | +789 | +789 |
 | A losing one: a quarter load of cork | Porto to Lisbon | −201 | −201 |
 | A load that lay in Storage (bought, put ashore, taken aboard again) | Lisbon to Setubal | +212 | +212 |
-| A Repeat, its first run | Setubal to Lisbon | +416 | +1,126 |
+| A Repeat, its first run (after 0601) | Setubal to Lisbon | +350 | +349 |
 | A ship job where she lies | Lisbon | "You get" on the row | her purse moves by that figure (`tests/trade.jobs.spec.ts`) |
 
-The Repeat differs for a reason that is not the net: the tray planned the quarter load she stepped, and the Repeat (a fleet job)
-loads what her hold and purse take. Planned says what one run of HER plan leaves; the job's own runs are told by Earned.
+Before 0601 the Repeat read +416 planned against +1,126 earned: the tray planned the quarter load she stepped and the job loaded
+all her hold and purse took. See "Repeat repeats her plan" below.
 A ship job has no Planned: its row says what her purse will get, which is coin in and not profit.
 
 Two earlier runs of the same script: several stops +682 planned and +681 earned, +691 and +691; a losing one −184 and −185. The
@@ -69,6 +69,56 @@ Honest reasons Planned and Earned can still differ, all kept: a price that moved
 week's fall, an event that ended); a sale at a city she only has a seen price for (an estimate); a storm; a sale that could not be
 made whole; a calm that added a sea-day; and a load BOUGHT on the trip, which is planned at the listed price a unit and paid for as
 a lot (a coin or two).
+
+## Repeat repeats her plan (migration 0601, the review of 2026-12-27)
+
+Played on a served build: 10 raw silk planned at Lisbon ("Costs 4,357", Planned +695), Repeat on. The job's first run bought 90 for
+39,205 and left her 795 of 40,000, while the tray and HQ kept showing the small plan. The tray's Repeat sets the standing job
+`fixed` (0481), whose first line was always `BUY <good> ALL`: it never knew her quantity.
+
+- The tray sends her quantity (`units`) with the job; `public.fleet_job_set_for` keeps it; `public.fleet_job_buy_line` writes
+  `BUY <good> <units>` at every run.
+- **"All" stays all.** When she planned all the hold takes at that stop (the stepper's Max) the tray sends no units: the job stays
+  `BUY ALL`, so a bigger ship later still fills.
+- **Under her plan.** When she can take fewer than she planned (her hold, her purse, the quay's stock, the day's allowance) the line
+  stays ALL: it buys what it can, which is fewer. Never more. No line names a count the door would refuse whole.
+- The guard on her purse (0502) and the wait for a paying run (0498) are as they were.
+- A run is still judged on the load her hold would take, so a small planned load that pays only as a full one is still started.
+
+Proof 295, the same case through `cmd.set_fleet_job` and `cmd.start_fleet_job`, 40,000 of coin, raw silk at Lisbon for Plymouth:
+
+| | the run's line | she holds | her purse after |
+|---|---|---|---|
+| the job as it was (no units) | `BUY silk-raw ALL` | 80 | 4,021 |
+| 10 planned | `BUY silk-raw 10` | 10 | 35,514 (the 10 cost 4,486) |
+| the next run, back at Lisbon | `BUY silk-raw 10` | | |
+| 580 planned where she can take 80 | `BUY silk-raw ALL` | | |
+| 10 planned, coin for about 4 (2,618) | | 4 | 822 |
+| 10 planned, 4 on the quay | the run waits ("prices low": four units do not pay the trip) | 0 | |
+| 79 planned with 35,514 | `BUY silk-raw ALL`, cut by the purse's guard | 70 | 4,021 |
+
+**The shapes a plan can have.** Repeat sets one kind of job, `fixed`: one good bought at one stop and sold at a later one, with stops
+between. Every other shape (several goods, a load that comes from Storage alone, a part sale, a plan that buys nothing, a good sold
+where it was bought) is not a job the server can run again: the tray says so ("Repeat: buy one good, sell it at a later stop") and
+Sail waits, as before. Five kinds of job exist (best, fixed, land, round, fetch); only `fixed` reads units.
+
+**Jobs standing at the deploy** name no units and run as they were set (`live-like.mjs`: a job set before the files still plans
+`BUY ALL` after them).
+
+## Wages above the cap (0600, the review)
+
+`public.plan_nets` kept wages she owed above the cap when she sailed; the arrival forgives them (`public.owe_wages`: least(owed + the
+day's, cap)). The plan now does the same. Proof 294 `PN_CAP`: she owed 2,400 (ten times the cap of 240), the sale paid 240 in wages,
+and the plan said the sale's net.
+
+## 0600's self-test on a live world (the review)
+
+It sold 100 units at a fixed cost at whatever the row had been sold that week, under whatever the day allowed. Inside the probe now:
+the day's allowance lifted, the row's week of sales cleared, the lot's cost taken from the quote (40 % of it), a good the harbour's
+culture takes, the squares, the storms, the pirates, the events and the cities' wants dark, every purse full. 0601's probe fills the
+purses too: a founding in a closed economy is paid out of one. `scripts/ops/harness/planned-net/live-like.mjs` runs 0599, 0600 and
+0601 in order over an untidy world (every list thrown off, three weeks' depth of sales on every row, the day's allowance a
+twentieth, purses of 300, the production switches lit, events named): all three pass.
 
 ## Proofs and checks
 

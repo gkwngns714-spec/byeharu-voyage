@@ -182,13 +182,20 @@ export function planCosts(
   return { cost, hold }
 }
 
-/** The fleet job that repeats this plan (0481 `fixed`), or null when the plan is not one good bought at one stop and sold at a later one. */
-export function repeatJob(stops: readonly string[], deals: readonly StopDeal[]): { good: string; buy: string; sell: string; stops: string[] } | null {
-  const buys = deals.flatMap((d, i) => Object.entries(d.buy).filter(([, n]) => n > 0).map(([g]) => ({ g, i })))
+/** The fleet job that repeats this plan (0481 `fixed`), or null when the plan is not one good bought at one stop and sold at a later one.
+ *  `units` (0601): the units she planned to buy, so every run buys what she planned and not all her hold takes. It is left out when
+ *  her plan is for all the hold takes at that stop (`whole`): the job then stays "all", and a bigger ship later still fills. */
+export function repeatJob(
+  stops: readonly string[],
+  deals: readonly StopDeal[],
+  whole: (stop: number, good: string, units: number) => boolean = () => false,
+): { good: string; buy: string; sell: string; stops: string[]; units?: number } | null {
+  const buys = deals.flatMap((d, i) => Object.entries(d.buy).filter(([, n]) => n > 0).map(([g, n]) => ({ g, i, n: Math.floor(n) })))
   const sells = deals.flatMap((d, i) => d.sell.map((g) => ({ g, i })))
   if (buys.length !== 1 || sells.length !== 1) return null
   const [b] = buys
   const [s] = sells
-  if (b.g !== s.g || s.i <= b.i || stops[b.i] === stops[s.i]) return null
-  return { good: b.g, buy: stops[b.i], sell: stops[s.i], stops: stops.slice(b.i + 1, s.i).filter((c) => c !== stops[b.i] && c !== stops[s.i]) }
+  if (b.g !== s.g || s.i <= b.i || stops[b.i] === stops[s.i] || b.n < 1) return null
+  const units = whole(b.i, b.g, b.n) ? {} : { units: b.n }
+  return { good: b.g, buy: stops[b.i], sell: stops[s.i], stops: stops.slice(b.i + 1, s.i).filter((c) => c !== stops[b.i] && c !== stops[s.i]), ...units }
 }

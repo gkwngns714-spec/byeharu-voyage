@@ -231,7 +231,9 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   // ONE REPEAT: the fleet job the server runs again (0481 `fixed`): one good bought at one stop and sold at a later one, nothing else
   // THE SWITCH STANDS FOR ANY PLAN. On over a plan the server cannot run again, the status line says what Repeat takes and Sail waits:
   // she is never sent once under a switch that says "again".
-  const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals) : null
+  // EVERY RUN BUYS WHAT SHE PLANNED (0601): the job carries her units, unless she planned all the hold takes at that stop (Max): then
+  // it stays "all", and a bigger ship later still fills
+  const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals, (i, g, n) => n >= room(i, g)) : null
   const repeating = repeatOn && job !== null
   const noRepeat = jobsLit && repeatOn && job === null
   const ready = anywhere && judged && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')

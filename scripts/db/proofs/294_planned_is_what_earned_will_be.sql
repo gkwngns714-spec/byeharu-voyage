@@ -12,6 +12,7 @@
 -- @pass PN_LOSS        a losing sale: the planned net is the sale's trip_net (a loss: no tax, no wage, the dock fee still)
 -- @pass PN_HERE        a sale where she lies takes the fee of the call she made, in the plan as in the sale
 -- @pass PN_DOOR        world.sale_totals asked with the plan's figures answers the same net; asked without them, net null and the total as before
+-- @pass PN_CAP         a fleet that owes more wages than the cap when she sails: the arrival forgives what stands above it, and the plan's net is the sale's
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════
 
 do $p$
@@ -169,6 +170,43 @@ begin
       raise exception 'PN: the tray''s read: with figures % / without % / the sale %', v_read, v_bare, v_r1;
     end if;
     raise notice 'PASS: PN_DOOR — world.sale_totals with the plan''s figures: total % and net %, the sale''s own; without them: the same total, net null', v_read #>> '{sales,0,total}', v_read #>> '{sales,0,net}';
+    raise exception using errcode = 'ZP294';
+  exception when sqlstate 'ZP294' then null;
+  end;
+
+  -- ── PN_CAP: SHE OWES TEN TIMES THE CAP when she sails. The arrival forgives what stands above the cap (public.owe_wages); the plan
+  --    kept it and so paid more wages than the sale (the review, 2026-12-27) ──
+  begin
+    update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
+    update public.ships set water_t = 500, food_t = 500, cargo = '{}'::jsonb, cargo_basis = '{}'::jsonb where fleet_id = v_fa;
+    update public.ships s set cargo = jsonb_build_object(v_g1, 100), cargo_basis = jsonb_build_object(v_g1, 10)
+     where s.id = (select s2.id from public.ships s2 where s2.fleet_id = v_fa order by s2.id limit 1);
+    update public.port_goods set week_sold = null, week_sold_from = null where port_id = v_p1 and good_id = v_i1;
+    insert into public.fleet_wages (fleet_id, owed) values (v_fa, 0) on conflict (fleet_id) do nothing;
+    update public.fleet_wages set owed = 10 * public.wc_int('wages_owed_cap_days') * public.fleet_wage(v_fa, false), visit_net = 0, visit_paid = 0 where fleet_id = v_fa;
+    if public.wc_int('wages_owed_cap_days') < 1 or public.fleet_wage(v_fa, false) <= 0 then
+      raise exception 'PN: the world has no wage cap or her crew no wage';
+    end if;
+    begin
+      v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_p1)), v_lis, v_p1, v_day + interval '1 hour');
+      v_d1 := voyage.sim_hours(v_vy) / 24.0;
+      raise exception using errcode = 'ZQ294';
+    exception when sqlstate 'ZQ294' then null;
+    end;
+    select q.total into v_t1 from world.quote(v_p1, v_i1, 100, 'sell', null, v_fa) q;
+    v_plan := public.plan_nets(v_fa, v_a,
+      jsonb_build_array(jsonb_build_object('cost', 1000, 'stop', 1, 'hold', 1000, 'legs', jsonb_build_array(v_d1))),
+      jsonb_build_array(jsonb_build_object('port', v_c1, 'good', v_g1, 'units', 100, 'total', v_t1, 'live', true)));
+    v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_p1)), v_lis, v_p1, v_day + interval '1 hour');
+    select v.eta into v_eta from public.voyages v where v.id = v_vy;
+    perform voyage.settle(v_fa, v_eta + interval '1 second');
+    v_r1 := cmd.do_sell(v_fa, jsonb_build_object('good', v_i1));
+    if (v_r1 ->> 'wages')::numeric <= 0 or (v_r1 ->> 'wages')::numeric > public.wc_int('wages_owed_cap_days') * public.fleet_wage(v_fa, false)
+       or (v_plan -> 0 ->> 'net')::bigint is distinct from (v_r1 ->> 'trip_net')::bigint then
+      raise exception 'PN: wages above the cap: plan % / sale % (the cap is %)', v_plan, v_r1, public.wc_int('wages_owed_cap_days') * public.fleet_wage(v_fa, false);
+    end if;
+    raise notice 'PASS: PN_CAP — she owed % when she sailed (ten times the cap of %): the arrival forgave what stood above it, the sale paid % in wages, and the plan said the same net (%)',
+      10 * public.wc_int('wages_owed_cap_days') * public.fleet_wage(v_fa, false), public.wc_int('wages_owed_cap_days') * public.fleet_wage(v_fa, false), v_r1 ->> 'wages', v_r1 ->> 'trip_net';
     raise exception using errcode = 'ZP294';
   exception when sqlstate 'ZP294' then null;
   end;

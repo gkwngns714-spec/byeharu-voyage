@@ -43,7 +43,12 @@ test('her plan added up at the prices she knows; an unknown price adds nothing a
 })
 
 test('Repeat is the fixed job only for one good bought at one stop and sold at a later one', () => {
-  expect(repeatJob(['LIS', 'OPO', 'LON'], [deal({ wine: 50 }), deal({}), deal({}, ['wine'])])).toEqual({ good: 'wine', buy: 'LIS', sell: 'LON', stops: ['OPO'] })
+  // 0601: the job carries the units she planned, so every run buys them; a plan for all the hold takes carries none (it stays "all")
+  expect(repeatJob(['LIS', 'OPO', 'LON'], [deal({ wine: 50 }), deal({}), deal({}, ['wine'])])).toEqual({ good: 'wine', buy: 'LIS', sell: 'LON', stops: ['OPO'], units: 50 })
+  expect(repeatJob(['LIS', 'OPO', 'LON'], [deal({ wine: 50 }), deal({}), deal({}, ['wine'])], (i, g, n) => i === 0 && g === 'wine' && n >= 50)).toEqual({ good: 'wine', buy: 'LIS', sell: 'LON', stops: ['OPO'] })
+  // every other shape of plan is not one Repeat can set: a plan that buys nothing, a load sold where it was bought
+  expect(repeatJob(['LIS', 'LON'], [deal({}), deal({}, ['wine'])])).toBeNull()
+  expect(repeatJob(['LIS', 'LIS'], [deal({ wine: 5 }), deal({}, ['wine'])])).toBeNull()
   expect(repeatJob(['LIS', 'LON'], [deal({ wine: 50, salt: 5 }), deal({}, ['wine', 'salt'])])).toBeNull()
   expect(repeatJob(['LIS', 'LON'], [deal({}, ['wine']), deal({ wine: 5 })])).toBeNull()
 })

@@ -141,9 +141,10 @@ begin
           from jsonb_array_elements_text(e.a -> 'legs') d(x) where d.x ~ '^[0-9]+(\.[0-9]+)?$';
         if v_days > v_days0 then
           -- she sailed here: the days' wages are owed (public.owe_wages: held to the cap, and the visit starts afresh), and the
-          -- harbour charges its fee on the cargo she brings
+          -- harbour charges its fee on the cargo she brings. The arrival FORGIVES what stands above the cap, wages she owed before she
+          -- sailed too (least(owed + the day's, cap), a sea-day at a time): so does the plan
           if v_wage > 0 then
-            v_owed := least(v_owed + v_wage * (v_days - v_days0), greatest(v_cap, v_owed));
+            v_owed := least(v_owed + v_wage * (v_days - v_days0), v_cap);
           end if;
           v_vnet  := 0;
           v_vpaid := 0;
@@ -204,6 +205,7 @@ declare
   v_eta    timestamptz;
   v_days   numeric;
   v_total  numeric;
+  v_unit   numeric;
   v_plan   jsonb;
   v_r      jsonb;
   v_ev     jsonb;
@@ -283,21 +285,45 @@ $h$);
   end if;
 
   -- ── THE PROBE, rolled back ──
+  -- IT STANDS ON NOTHING THE LIVE WORLD DECIDES (the review, 2026-12-27: it sold 100 units at a fixed cost at whatever the row had been
+  -- sold that week, under whatever the day allowed). Inside it: no weather, no storm, no pirate and no raid on her way; the squares
+  -- dark; the day's allowance out of the way; the row's week of sales cleared and no event's or city's want on it; every purse full;
+  -- a good the harbour's culture takes; and the lot's cost taken from the quote itself (40 % of it), so the sale always leaves a
+  -- profit, a tax and wages whatever the price is today. The departure is at a fixed hour of today; nothing reads the weekday.
   begin
     update public.world_config set value = 'true'::jsonb where key in ('economy_closed', 'city_treasury_enabled', 'price_fall_enabled');
+    update public.world_config set value = 'false'::jsonb
+     where key in ('map_squares_on', 'sea_choices_enabled', 'sea_orders_enabled', 'pirates_bite', 'raid_companies_enabled', 'city_wants',
+                   'world_events_enabled', 'premium_goods_enabled', 'bargain_total_enabled', 'sea_conditions_bite');
     update public.world_config set value = to_jsonb(0) where key = 'hazard_p_max';
+    update public.world_config set value = to_jsonb(1000) where key = 'daily_cap_fraction';
     insert into public.port_treasury (port_id) select p.id from public.ports p where p.kind = 'HARBOUR' on conflict (port_id) do nothing;
     update public.port_treasury set ducats = 50000000;
     select p.id into v_lis from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR';
     select r.port_id, r.code into v_to, v_tocode from voyage.reach_from(v_lis) r join public.ports p on p.id = r.port_id and p.kind = 'HARBOUR'
      where r.nm >= 150 and public.sea_course(v_lis, r.port_id) is not null order by r.nm, r.code limit 1;
-    select g.code, g.id into v_good, v_gid from public.goods g where g.bulk > 0 order by g.bulk, g.code limit 1;
+    select g.code, g.id into v_good, v_gid from public.goods g
+     where g.bulk > 0 and not public.culture_refuses((select p.culture from public.ports p where p.id = v_to), g.culture_mask)
+       and exists (select 1 from public.port_goods pg where pg.port_id = v_to and pg.good_id = g.id and pg.stock_target >= 400)
+     order by g.bulk, g.code limit 1;
+    if v_to is null or v_gid is null then
+      raise exception '0600 self-assert FAIL: no harbour 150 miles from Lisbon with a course, or no good it takes';
+    end if;
+    update public.port_goods set week_sold = null, week_sold_from = null where port_id = v_to and good_id = v_gid;
     v_a := public.new_house(c_ua, 'Casa do Plano 0600', 'PRT');
-    select f.id into v_fa from public.fleets f where f.player_id = v_a;
+    select f.id into v_fa from public.fleets f where f.player_id = v_a order by f.id limit 1;
     update public.players p set ducats = 200000 where p.id = v_a;
     update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
-    update public.ships set water_t = 500, food_t = 500, cargo = jsonb_build_object(v_good, 100), cargo_basis = jsonb_build_object(v_good, 500) where fleet_id = v_fa;
+    update public.ships set water_t = 500, food_t = 500, cargo = '{}'::jsonb, cargo_basis = '{}'::jsonb where fleet_id = v_fa;
     perform cmd.assume_identity(c_ua);
+    -- THE LOT'S COST: 40 % of what the harbour gives for it today (a unit's cost, to the coin, so the hold's books and the plan agree)
+    select q.total into v_total from world.quote(v_to, v_gid, 100, 'sell', null, v_fa) q;
+    v_unit := greatest(1, floor(coalesce(v_total, 0) * 0.4 / 100));
+    if coalesce(v_total, 0) < 1000 then
+      raise exception '0600 self-assert FAIL: 100 % fetch % at %: too little to prove a tax and wages on', v_good, v_total, v_tocode;
+    end if;
+    update public.ships s set cargo = jsonb_build_object(v_good, 100), cargo_basis = jsonb_build_object(v_good, v_unit)
+     where s.id = (select s2.id from public.ships s2 where s2.fleet_id = v_fa order by s2.id limit 1);
     -- the trip's own sea-days, read off a departure that is taken back
     begin
       v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_to)), v_lis, v_to, v_day + interval '1 hour');
@@ -306,15 +332,17 @@ $h$);
     exception when sqlstate 'ZY600' then null;
     end;
     -- THE PLAN: what the harbour gives for the lot (its own quote), and the plan's net for it
-    select q.total into v_total from world.quote(v_to, v_gid, 100, 'sell', null, v_fa) q;
     v_plan := public.plan_nets(v_fa, v_a,
-                jsonb_build_array(jsonb_build_object('port', v_tocode, 'good', v_good, 'units', 100, 'cost', 50000, 'stop', 1, 'hold', 50000, 'legs', jsonb_build_array(v_days))),
+                jsonb_build_array(jsonb_build_object('port', v_tocode, 'good', v_good, 'units', 100, 'cost', 100 * v_unit, 'stop', 1, 'hold', 100 * v_unit, 'legs', jsonb_build_array(v_days))),
                 jsonb_build_array(jsonb_build_object('port', v_tocode, 'good', v_good, 'units', 100, 'total', v_total, 'live', true)));
     -- THE TRIP, through the game's own doors
     v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_to)), v_lis, v_to, v_day + interval '1 hour');
     select v.eta into v_eta from public.voyages v where v.id = v_vy;
     perform voyage.settle(v_fa, v_eta + interval '1 second');
     v_r := cmd.do_sell(v_fa, jsonb_build_object('good', v_gid));
+    if (v_r ->> 'qty')::numeric is distinct from 100 or (v_r ->> 'total')::numeric is distinct from v_total then
+      raise exception '0600 self-assert FAIL: the sale was not the 100 units at the quoted % : %', v_total, v_r;
+    end if;
     select e.payload into v_ev from public.events e where e.player_id = v_a and e.kind = 'SOLD' order by e.created_at desc, e.id desc limit 1;
     if (v_ev ->> 'tax')::bigint <= 0 or (v_ev ->> 'wages')::bigint <= 0 or (v_ev ->> 'dock_fee')::bigint <= 0
        or (v_ev ->> 'trip_net')::bigint <> (v_ev ->> 'profit')::bigint - (v_ev ->> 'tax')::bigint - (v_ev ->> 'wages')::bigint - (v_ev ->> 'dock_fee')::bigint
@@ -327,7 +355,17 @@ $h$);
          is distinct from jsonb_build_array(jsonb_build_object('port', v_tocode, 'good', v_good, 'units', 100, 'total', v_total, 'live', true, 'net', null)) then
       raise exception '0600 self-assert FAIL: a sale asked without the plan''s figures was given a net, or lost a key';
     end if;
-    v_note := format('LIS-%s, 100 %s at cost 50,000: the plan said %s; the sale left %s (profit %s - tax %s - wages %s - dock %s)', v_tocode, v_good,
+    -- WAGES ABOVE THE CAP ARE FORGIVEN AT THE ARRIVAL (public.owe_wages), so the plan does not keep them: she owes ten times the cap,
+    -- sails a day, and the plan pays wages out of no more than the cap
+    update public.fleet_wages set owed = 10 * public.wc_int('wages_owed_cap_days') * public.fleet_wage(v_fa, false), visit_net = 0, visit_paid = 0 where fleet_id = v_fa;
+    if public.wc_int('wages_owed_cap_days') > 0 and public.fleet_wage(v_fa, false) > 0
+       and (public.plan_nets(v_fa, v_a,
+              jsonb_build_array(jsonb_build_object('port', v_tocode, 'good', v_good, 'units', 100, 'cost', 0, 'stop', 1, 'hold', 0, 'legs', jsonb_build_array(1))),
+              jsonb_build_array(jsonb_build_object('port', v_tocode, 'good', v_good, 'units', 100, 'total', 100000000, 'live', true))) -> 0 ->> 'net')::numeric
+           < 100000000 - public.profit_tax(v_to, 100000000, v_a) - public.port_fee(v_to, v_a, 0) - public.wc_int('wages_owed_cap_days') * public.fleet_wage(v_fa, false) - 1 then
+      raise exception '0600 self-assert FAIL: the plan pays wages above the cap the arrival forgives';
+    end if;
+    v_note := format('LIS-%s, 100 %s at cost %s (40 %% of what they fetch): the plan said %s; the sale left %s (profit %s - tax %s - wages %s - dock %s)', v_tocode, v_good, 100 * v_unit,
                      v_plan -> 0 ->> 'net', v_ev ->> 'trip_net', v_ev ->> 'profit', v_ev ->> 'tax', v_ev ->> 'wages', v_ev ->> 'dock_fee');
     raise exception using errcode = 'ZX600', message = 'PROBE_ROLLBACK_0600';
   exception when sqlstate 'ZX600' then
