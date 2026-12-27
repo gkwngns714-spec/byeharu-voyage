@@ -64,8 +64,13 @@ square she paid for and every harbour open to her, the door finds a closed squar
   the route is empty): the one city that cannot be the next stop. There and back is planned from the list.
 - The zoom buttons, Find fleets and the fleet list aim at the middle of the glass the Send tray leaves in sight
   (`useChartSurface` option `clear`, measured off the page at the press). Picking another fleet in the tray brings the map to her.
-- Her own city is named on the chart while she lies there and a route is drawn: the word on her mark was "Now", which kept the
-  city's name off the chart; it is now "Now Lisbon".
+- HER OWN CITY'S NAME ON THE CHART: TRIED, AND TAKEN BACK. The word on her mark was made "Now Lisbon". It is wider than "Now", the
+  names beside it are laid out round it, and at 390 Setubal's name moved when the first stop was added: the next tap, aimed where
+  the name had stood, added nothing (`tests/hq.myRoute.spec.ts` "SET is not stop 2", red on the PR's first run, green with the word
+  back to "Now" and the rest of the change in place). A name that moves the taps is worse than no name: left out.
+- A TAP ON A HARBOUR'S MARK ADDS THAT HARBOUR (`tests/send.taps.spec.ts`): lying in Lisbon, Antwerp and Bruges, at 390 and 1440, the
+  nearest harbour marks in sight were each tapped at their middle (63 taps in all, Bruges, Middelburg and Antwerp among them): 0 wrong.
+  So the tester's wrong stops did not come from the marks' middles; a tap on a NAME, or between two marks, was not measured here.
 
 ## 5. A press on Sail could be lost without a word (main's Acceptance, e75d912, once)
 
@@ -100,6 +105,7 @@ press that falls in that moment is lost.
 | courses round closed squares are ones the door takes | `tests/send.roundSquares.spec.ts` (the build's world in Node) |
 | she sails mid-plan: sentence, Sail off, Turn back restores the buy | `tests/send.sailsMidPlan.spec.ts` M1, 390 and 1440 |
 | the sheet's names; Las Palmas open after paying; own city as a later stop; ship in sight | the same spec, M2, 390 and 1440 |
+| a tap on a harbour's mark adds that harbour (Lisbon, Antwerp, Bruges) | `tests/send.taps.spec.ts`, 390 and 1440 |
 | a figure asked again never puts Sail out; a press made then is sent once | `tests/send.sailPress.spec.ts`, 390 and 1440 (fails on the build before: measured above) |
 | 0608 | its self-assert and rolled-back probe; `live-like.mjs 0608` |
 

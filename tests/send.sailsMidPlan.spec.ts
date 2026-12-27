@@ -14,7 +14,7 @@ import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 //       Sail waits, and the plan is not sent by a press. Turn back: Lisbon is her first stop again with the buy she chose.
 //   M2  THE SQUARE SHE PAYS FOR. The Canaries' sheet names its three ports before she pays. Paid, Las Palmas (whose straight course
 //       clips the closed Sahara coast) is a stop she can sail to: no "Shut". THE CITY SHE LIES IN is found as a later stop (there and
-//       back), never as the next stop from itself, and is named on the chart ("Now Lisbon"). ON THE GLASS THE TRAY LEAVES IN SIGHT: her ship, picked from the fleet list, and
+//       back), never as the next stop from itself. ON THE GLASS THE TRAY LEAVES IN SIGHT: her ship, picked from the fleet list, and
 //       then zoomed in on three times, stands in the part of the map the tray does not cover.
 // SEND_SHOTS=<dir> also writes the pictures there.
 
@@ -198,8 +198,6 @@ for (const size of SIZES) {
       expect(await openSendTo(page, ['SET', 'OPO', 'CAD']), 'no near city to open Send on').not.toBeNull()
       const tray = sendTray(page)
       const firstCode = (await tray.getByTestId('week-stop').last().getAttribute('data-port'))!
-      // HER OWN CITY IS NAMED on the chart while she lies there: the word on her mark is "Now" and the city
-      await expect(page.getByTestId('map-path-now').first()).toHaveText('Now Lisbon')
       await addStop(page, 'Las Palmas', 'LPA')
       expect(await answered(page), `Las Palmas is not open to her: ${await tray.getByTestId('send-status').innerText()}`).toBe(true)
       await expect(tray.getByTestId('week-stop-shut')).toHaveCount(0)
