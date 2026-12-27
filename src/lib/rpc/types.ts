@@ -686,6 +686,9 @@ export interface SaleAsk {
   stop?: number
   hold?: number
   legs?: number[]
+  /** 0605: the sale is the route's `SELL <good> ALL DELIVER`: it delivers the harbour's open ship job for the good, if one is open when
+   *  she lands. Absent: a plain sale. No client sends it yet (the Send tray's third choice on a stop). */
+  deliver?: boolean
 }
 export interface SaleTotal extends SaleAsk {
   total: number | null
@@ -693,6 +696,10 @@ export interface SaleTotal extends SaleAsk {
   /** 0600: what the sale will leave: `total` less the lot's cost, the tax, the wages owed by then and the dock fee of the call (the
    *  sale's own trip_net, public.trip_net_of). Null: not asked with its four figures, or no total. A storm is not in it. */
   net?: number | null
+  /** 0605, on a sale asked with `deliver` where a job will be open when she lands: the job's bonus on the units it takes (it is in
+   *  `net`, by public.trip_net_of), and those units (`total` is for them: the rest stays on board). Absent: no job, a plain sale. */
+  bonus?: number
+  delivers?: number
 }
 export type SaleTotals = { on: false } | { on: true; sales: SaleTotal[] }
 

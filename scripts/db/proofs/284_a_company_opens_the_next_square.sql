@@ -7,7 +7,8 @@
 --
 -- @pass SQ_PORT_OPEN      with the seas AS THEY STAND (no level put out): every square her chart marks for sale is of use to a new company.
 --                         One with harbours has a harbour the DOOR (public.sea_gate) lets her into once the square is hers, by a level
---                         she has not; an empty one is a step beside such a square. A square whose sea no hull sold to her can enter
+--                         she has not; an empty one is a step beside such a square (since 0604 only where it is NEEDED: the empty square east of the Canaries,
+--                         which led to a square she could already open, is refused like a dead end). A square whose sea no hull sold to her can enter
 --                         (Longyearbyen's), an all-land square and a dead end are refused E_SQUARE_NO_PORT before her purse is read;
 --                         so are the Red Sea's and Basra's squares (ports, and no ship of hers could sail to one: public.square_reach 0),
 --                         with a full purse, and they are not marked for sale; every square of ports that is marked has a way in
@@ -166,7 +167,11 @@ begin
     v_nosale := v_nosale || format('%s "%s"; ', sq.id, v_r ->> 'error_message');
   end loop;
   select p.ducats into v_purse from public.players p where p.id = v_p[10];
-  if v_sold < 2 or v_ports < 2 or v_steps < 1
+  -- 0604: no empty square is a needed step for a new company in today's world (proof 298 makes one): none is for sale, and the empty
+  -- square east of the Canaries, sold until 0604 for her cheapest price, is refused before her purse like a dead end
+  if v_sold < 2 or v_ports < 2 or v_steps <> 0
+     or cmd.open_square('N15W015') ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT'
+     or exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where e ->> 'id' = 'N15W015' and e ? 'for_sale')
      or public.title_level(v_p[10]) >= (select z.title_min from public.sea_zones z where z.code = public.harbour_zone(v_ten))   -- the premise: the Canaries' sea asks a level she has not
      or not exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where e ->> 'id' = v_sq and (e ->> 'for_sale')::boolean and e ->> 'use' = 'ports')
      or cmd.open_square('N75E015') ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT'     -- Longyearbyen: no hull sold to her enters the Arctic
@@ -431,9 +436,15 @@ begin
       raise exception 'PROOF 284 FAIL: the Repeat job Lisbon to Las Palmas did not sail by the harbour between: % / %', v_txt, to_jsonb(v_j);
     end if;
     v_names := v_names || format('Repeat LIS>LPA sails %s; ', (select d.code from public.voyages v join public.ports d on d.id = v.dest_port_id where v.fleet_id = v_f[7] and v.status = 'SAILING'));
-    -- the step east of the Canaries hers too: Las Palmas is direct, on the board and at the door
+    -- the empty square east of the Canaries hers too (a company that bought it before 0604 keeps it: the door no longer sells it, so
+    -- the row cmd.open_square wrote then is written here): Las Palmas is direct, on the board and at the door
     update public.players set ducats = 5000000 where id = v_p[7];
     v_r := cmd.open_square('N15W015');
+    if v_r ->> 'error_code' is distinct from 'E_SQUARE_NO_PORT' then
+      raise exception 'PROOF 284 FAIL: the empty square east of the Canaries is still sold: %', v_r - 'squares';
+    end if;
+    insert into public.company_squares (player_id, square_id, price) values (v_p[7], 'N15W015', 1);
+    v_r := jsonb_build_object('ok', true);
     if (v_r ->> 'ok')::boolean is not true
        or not exists (select 1 from voyage.reach_passage(v_p[7], v_f[7], v_lis) r where r.code = 'LPA' and r.nm = r.direct_nm and cardinality(r.stops) = 0)
        or public.square_refusal(v_p[7], public.course_squares(public.sea_course(v_lis, v_lpa), v_lpa)) is not null then

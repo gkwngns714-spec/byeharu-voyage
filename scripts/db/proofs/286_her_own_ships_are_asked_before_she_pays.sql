@@ -6,7 +6,7 @@
 --   companies; rolled back by proof.mjs.
 --
 -- @pass HULL_TOLD         LOW reads the Canaries' square: still for sale, the offer open (refusal null), and `hull` names her wave and
---                         the ask; the step east of it (it leads to the Canaries' ports) says the same. She pays all the same, and
+--                         the ask; the empty square east of it is not offered at all (0604: it led to a square she can open without it). She pays all the same, and
 --                         THE DOOR (public.sea_gate) refuses her at Tenerife by her hull with the same two figures the offer told her
 -- @pass HULL_THEN_SHIP    GROWS reads the same `hull`; with a ship of the wave the offer asked for, `hull` is null, she pays, and the
 --                         door at Tenerife lets her in. The offer's ask is the least that does: one wave under it and `hull` is back
@@ -58,11 +58,12 @@ begin
      or not exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where e ->> 'id' = c_sq and (e ->> 'for_sale')::boolean) then
     raise exception 'PROOF 286 FAIL: a company whose every ship is wave % is not told so on the Canaries'' square, or the square is not for sale: %', v_own, v_r;
   end if;
-  -- the empty square east of it is a step to the Canaries' ports: for sale, and it says the same of her hull
+  -- 0604: the empty square east of it was sold as a step to the Canaries' ports, which she can open without it: it is not offered,
+  -- so its offer says nothing of her hull (the door refuses it before that is asked)
   v_s := world.square_offer(c_step);
-  if v_s ->> 'use' is distinct from 'step' or v_s -> 'hull' is distinct from v_r -> 'hull'
-     or not exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where e ->> 'id' = c_step and (e ->> 'for_sale')::boolean) then
-    raise exception 'PROOF 286 FAIL: the step east of the Canaries is not for sale, or does not say her hull is short as the square of ports does: %', v_s;
+  if v_s ->> 'use' is distinct from 'none' or v_s #>> '{refusal,code}' is distinct from 'E_SQUARE_NO_PORT' or v_s -> 'hull' <> 'null'::jsonb
+     or exists (select 1 from jsonb_array_elements(v_w -> 'squares') e where e ->> 'id' = c_step and e ? 'for_sale') then
+    raise exception 'PROOF 286 FAIL: the empty square east of the Canaries is still offered: %', v_s;
   end if;
   v_s := cmd.open_square(c_sq);
   v_g := public.sea_gate(v_p[1], v_f[1], v_ten, public.sea_course(v_lis, v_ten));
@@ -70,7 +71,7 @@ begin
      or (v_g #>> '{figures,wave}')::numeric is distinct from v_own or (v_g #>> '{figures,needs_wave}')::numeric is distinct from v_need then
     raise exception 'PROOF 286 FAIL: she paid (%) and the door at Tenerife does not refuse her hull by the figures the offer told (% / %): %', v_s - 'squares', v_own, v_need, v_g;
   end if;
-  raise notice 'PASS: HULL_TOLD - every ship wave %: the Canaries'' square is for sale and its offer says wave % of % before she pays, and so does the step east of it; she pays, and the door at Tenerife refuses her hull by the same two figures', v_own, v_own, v_need;
+  raise notice 'PASS: HULL_TOLD - every ship wave %: the Canaries'' square is for sale and its offer says wave % of % before she pays (the empty square east of it is not offered); she pays, and the door at Tenerife refuses her hull by the same two figures', v_own, v_own, v_need;
 
   -- HULL_THEN_SHIP
   perform cmd.assume_identity(v_u[2]);
