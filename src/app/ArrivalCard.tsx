@@ -2,7 +2,7 @@ import { useCommandDraft } from '../domain/order'
 import { arrivedFleetId } from './arrivalFleet'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Button, FLOAT_CARD_CLASS, glassBesideRailClass, masteredTone } from '../components/ui'
+import { Button, Icon, FLOAT_CARD_CLASS, glassBesideRailClass, masteredTone } from '../components/ui'
 import { formatInt, moneyFigure, moneyWord } from '../lib/format'
 import { str } from '../lib/json'
 import { useLocale, useT } from '../lib/i18n'
@@ -21,6 +21,7 @@ import { ArrivalChoice } from '../live/ArrivalChoice'
 import { ArrivalPirates } from '../live/ArrivalPirates'
 import { raidEndOf, type RaidEnd } from '../live/raidEndOf'
 import { seaChoiceOf, type SeaEnd } from '../live/seaChoiceOf'
+import { wreckEndOf, wreckEndWords, type WreckEnd } from '../live/wreckWords'
 import { arrivalLogbookOf } from '../live/logbookOf'
 import { saleOf, type Sale } from '../live/saleOf'
 import { ArrivalFound, ArrivalNewGood, ArrivalSetDone } from '../live/ArrivalLogbook'
@@ -110,6 +111,8 @@ interface Card {
   sightings: Sighting[]
   /** 0486: the choices at sea settled at these arrivals (SEA_CHOICE). */
   seaEnds: SeaEnd[]
+  /** 0613: the wrecks she dived on the trips of these arrivals (WRECK). */
+  wrecks: WreckEnd[]
   /** 0554: the raids on her fleets since her last card (BATTLE_REPORT, raid). */
   raids: RaidEnd[]
 }
@@ -144,7 +147,7 @@ function readArrival(fresh: LedgerEvent[], before: PlayerHouse | null, now: Play
   // Reputation is hidden with the levels (launchList.ts `levels`, as the top bar's figure is): no line says it.
   const seenSeq = before?.reputation?.seq ?? 0
   const reputation = !shown('levels') ? 0 : (now?.reputation?.recent ?? []).reduce((n, r) => (r.seq > seenSeq && r.delta > 0 && r.kind !== 'level' && r.kind !== 'logbook' ? n + r.delta : n), 0)
-  return { arrivals, levels, newPorts, reputation, bounties, sightings, seaEnds: fresh.flatMap((e) => seaChoiceOf(e) ?? []), raids }
+  return { arrivals, levels, newPorts, reputation, bounties, sightings, seaEnds: fresh.flatMap((e) => seaChoiceOf(e) ?? []), wrecks: fresh.flatMap((e) => wreckEndOf(e) ?? []), raids }
 }
 
 function merge(a: Card | null, b: Card): Card {
@@ -165,13 +168,14 @@ function merge(a: Card | null, b: Card): Card {
     bounties: [...a.bounties, ...b.bounties],
     sightings: [...a.sightings, ...b.sightings],
     seaEnds: [...a.seaEnds, ...b.seaEnds],
+    wrecks: [...a.wrecks, ...b.wrecks],
     raids: [...a.raids, ...b.raids],
   }
 }
 
 /** A card with nothing on it but these sightings (told after she came in, or joining a card that is open). */
 function sightingCard(sightings: Sighting[]): Card {
-  return { arrivals: [], levels: [], newPorts: 0, reputation: 0, bounties: [], sightings, seaEnds: [], raids: [] }
+  return { arrivals: [], levels: [], newPorts: 0, reputation: 0, bounties: [], sightings, seaEnds: [], wrecks: [], raids: [] }
 }
 
 export function ArrivalCard() {
@@ -239,7 +243,7 @@ export function ArrivalCard() {
       // No arrival on this read. A level-up joins the card that is open; with no card open it is held for the next one.
       const lines = levelLines(fresh)
       if (lines.length === 0) return
-      if (open.current) setCard((c) => (c ? merge(c, { arrivals: [], levels: lines, newPorts: 0, reputation: 0, bounties: [], sightings: [], seaEnds: [], raids: [] }) : c))
+      if (open.current) setCard((c) => (c ? merge(c, { arrivals: [], levels: lines, newPorts: 0, reputation: 0, bounties: [], sightings: [], seaEnds: [], wrecks: [], raids: [] }) : c))
       else held = levelLines(fresh, held)
     }
     read(useWorld.getState())
@@ -355,6 +359,14 @@ export function ArrivalCard() {
         ))}
         {card.seaEnds.map((s) => (
           <ArrivalChoice key={s.id} s={s} />
+        ))}
+        {/* 0613: a wreck she dived on this trip: what came aboard (it is in her hold, and in the sale above when she sold it), or what a failed dive lost */}
+        {card.wrecks.map((w) => (
+          <p key={w.id} className={`mt-1 flex flex-wrap items-center gap-x-1.5 break-words text-t-body ${w.result === 'lost' ? 'text-danger' : 'text-success'}`} data-testid="arrival-wreck" data-result={w.result} data-qty={w.qty}>
+            <Icon name="hull" size={16} aria-hidden />
+            <span className="text-ink">{t('hq.seaWreck')}</span>
+            <span>· {wreckEndWords(t, w)}</span>
+          </p>
         ))}
         {card.bounties.map((b, i) => (
           <p key={`${b.battle}-${i}`} className="mt-1 text-t-body text-accent" data-testid="arrival-bounty" data-paid={b.paid}>

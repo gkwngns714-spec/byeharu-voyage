@@ -27,6 +27,7 @@ const HIDDEN: readonly { part: LaunchPart; ids: readonly string[]; reads: readon
   { part: 'insurance', ids: ['plan-insure', 'desk-insurance', 'map-send-insurance'], reads: ['worldInsurance'] },
   { part: 'bargain', ids: ['bargain', 'bargain-press'], reads: [] },
   { part: 'seaOrders', ids: ['storm-order', 'storm-ahead'], reads: ['worldSeaChoices', 'worldSeaOrders'] },
+  { part: 'wreckDive', ids: ['wreck-ahead'], reads: ['worldWrecks'] },
   { part: 'townHall', ids: ['city-building-hall'], reads: ['worldTownHall'] },
   { part: 'room', ids: ['fleet-room-have', 'fleet-room-buy'], reads: [] },
   { part: 'shipStats', ids: ['ship-stats', 'fleet-total-attack'], reads: [] },

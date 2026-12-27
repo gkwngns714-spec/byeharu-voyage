@@ -14,6 +14,7 @@ import { getLocale, properName, t, type TKey } from '../../lib/i18n'
 import { skillWord } from '../../live/skillWords'
 import { levelName } from '../../live/levelWords'
 import { SEA_KIND_WORD, seaChoiceOf, seaOptionWord } from '../../live/seaChoiceOf'
+import { wreckEndOf, wreckEndWords } from '../../live/wreckWords'
 
 /** The starter chain's steps that have a word of their own (dict/trade.ts `fvFor_<code>`; 0476's codes). */
 const STARTER_FOR: readonly string[] = ['deliver', 'profit', 'trading', 'captain', 'hull']
@@ -464,6 +465,12 @@ export function headline(
         option: word ? t(word) : end.option,
         amount: end.amount === 0 ? '' : formatDucatsDelta(end.amount),
       })
+    }
+    case 'WRECK': {
+      // 0613: a wreck she dived, told at her arrival: what came aboard, or what a failed dive lost (the arrival card's own words).
+      const end = wreckEndOf(event)
+      if (end === null) return t('history.bare', { what: kindWords(event.kind) })
+      return t('history.wreck', { fleet: end.fleet ?? '', what: wreckEndWords(t, end) })
     }
     case 'LEVEL_UP': {
       // 0356: {track, level, reputation}. The arrival card's own sentence (dict/feed.ts), so a level-up reads the same in both places.
