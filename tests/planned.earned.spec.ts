@@ -42,7 +42,8 @@ test('Planned adds the server net of a sale where it is told, and the sale less 
   expect(planCosts([deal({}, ['salt'])], [null], { salt: { units: 5, paid: null } })).toEqual({ cost: { '0:salt': null }, hold: [0] })
 })
 
-const num = async (l: Locator, attr: string) => Number(await l.getAttribute(attr))
+/** A figure the page prints. One not served yet is NaN, never 0: `Number(null)` is 0, and a page still loading read as a sale (PR #1052). */
+const num = async (l: Locator, attr: string) => Number((await l.getAttribute(attr)) ?? NaN)
 
 /** Her week's Earned on HQ, as served. */
 async function earned(page: Page): Promise<number> {
@@ -56,8 +57,18 @@ async function earned(page: Page): Promise<number> {
 async function earnedAfter(page: Page, was: number): Promise<number> {
   await page.getByTestId('nav-cell-/city').first().click()
   const row = page.getByTestId('hq-route-row').first()
-  await expect.poll(() => num(row, 'data-earned'), { timeout: LANDS_WITHIN_MS, message: `Earned stood at ${was}: no sale landed` }).not.toBe(was)
-  return num(row, 'data-earned')
+  let now = was
+  await expect
+    .poll(
+      async () => {
+        const read = await num(row, 'data-earned')
+        if (!Number.isNaN(read)) now = read
+        return now
+      },
+      { timeout: LANDS_WITHIN_MS, message: `Earned stood at ${was}: no sale landed` },
+    )
+    .not.toBe(was)
+  return now
 }
 
 /** Open the one Send for her fleet, once she lies in port with nothing queued. */

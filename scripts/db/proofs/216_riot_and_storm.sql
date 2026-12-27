@@ -104,6 +104,8 @@ begin
   -- ── RS_STORM ──
   update public.voyage_event_kinds set mix_base = case when code = 'STORM' then 1 else 0.0001 end, mix_danger = 0, mix_raiders = 0 where in_sea_mix;
   update public.world_config set value = '1'::jsonb where key = 'hazard_p_max';
+  -- a storm on every day, at its full hours: the cap on a trip's weather (0602, proof 296) is lifted for these scenes
+  update public.world_config set value = '1000'::jsonb where key = 'hazard_delay_max_share';
   v_lo := 1; v_hi := 0;
   for v_n in 1 .. 20 loop
     begin

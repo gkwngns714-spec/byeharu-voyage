@@ -52,6 +52,11 @@ begin
   update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
   update public.ships set cargo = '{}'::jsonb, cargo_basis = '{}'::jsonb where fleet_id = v_fa;
   update public.players set ducats = 40000 where id = v_a;
+  -- the day's prices are set, not drawn: Lisbon a little cheap, every other harbour a little dear (each world draws its own drift; raw
+  -- silk at Plymouth pays 1.33 times its cost in one and under the 1.3 asked below in another: PR #1052's run)
+  update public.port_goods set drift = case when port_id = v_lis then -0.12 else 0.12 end, list_mid = null,
+         drift_slot = public.drift_slot_of(now() + interval '1 day')
+   where port_id = v_lis or port_id in (select k.to_port from public.npc_known_legs(v_lis) k);
   -- the good and the sale's harbour: the nearest harbour a remembered course reaches where a good Lisbon sells pays, 10 units of it
   -- within her purse and far more than 10 within her hold (raw silk when Lisbon sells it: the played case)
   select k2.code, k2.to_port, g.code, g.id into v_sell, v_sid, v_g, v_gid
@@ -59,7 +64,9 @@ begin
     join public.port_goods pg on pg.port_id = v_lis
     join public.goods g on g.id = pg.good_id
     join public.port_goods ps on ps.port_id = k2.to_port and ps.good_id = g.id
-   where public.port_offers(v_lis, g.id) and pg.stock >= 60 and g.bulk <= 1
+   -- a course HER fleet may sail, out and home (a merchant's remembered course may cross a sea shut to her: E_NO_COURSE)
+   where not (public.fleet_job_sails(v_fa, v_lis, array[k2.code]) ? 'missing') and not (public.fleet_job_sails(v_fa, k2.to_port, array['LIS']) ? 'missing')
+     and public.port_offers(v_lis, g.id) and pg.stock >= 60 and g.bulk <= 1
      and not public.culture_refuses((select p.culture from public.ports p where p.id = k2.to_port), g.culture_mask)
      and (select q.total from world.quote(v_lis, g.id, 10, 'buy', null, null) q) between 500 and 8000
      and (select q.total from world.quote(k2.to_port, g.id, 10, 'sell', null, null) q) > 1.3 * (select q.total from world.quote(v_lis, g.id, 10, 'buy', null, null) q)
@@ -76,6 +83,9 @@ begin
   -- ── RP_PLAYED: the old job first (no units: every job set before 0601), in a step that is taken back ──
   begin
     v_r := cmd.set_fleet_job(v_fa, 'fixed', jsonb_build_object('good', v_g, 'buy', 'LIS', 'sell', v_sell));
+    if (v_r ->> 'ok')::boolean is not true then
+      raise exception 'RP_PLAYED: the old job (% to %) was not set: %', v_g, v_sell, v_r;
+    end if;
     v_r := cmd.start_fleet_job(v_fa);
     select * into v_j from public.fleet_jobs j where j.fleet_id = v_fa;
     select o.raw_text into v_line from public.orders o where o.fleet_id = v_fa and o.plan_id = v_j.last_plan and o.raw_text like 'BUY %' order by o.seq limit 1;
