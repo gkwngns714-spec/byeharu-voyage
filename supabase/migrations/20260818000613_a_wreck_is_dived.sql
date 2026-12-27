@@ -23,7 +23,8 @@
 --   DIVE     wreck_steps, the one table: dive 1 85% for 1, dive 2 75% for 1, dive 3 65% for 1.5, dive 4 55% for 2, dive 5 45% for 3.
 --            public.wreck_next is THE ONE READING of the next dive (its number, odds, units, what a failure costs): the read serves
 --            it and the door draws by it, so the odds printed are the odds drawn. The draw is random() AT THE PRESS, under the
---            row's lock: nothing of it exists before, so no read, reload or second tab can learn or replay it. The press names the
+--            row's lock: nothing of it exists before, so no read, reload or second tab can learn or replay it.
+--            (The door locks her fleet's row first, as voyage.settle does, so a press and her arrival cannot wait on each other.) The press names the
 --            dive it means (p_n): a second press of the same dive, or the same press from another tab, draws nothing and answers
 --            what stands ({again: true}).
 --   A FAILED DIVE loses the pile and takes wreck_hull_pct (0.05) of her flagship's best hull, and ends the wreck. A dive is refused
@@ -438,6 +439,9 @@ begin
     return jsonb_build_object('ok', false, 'error_code', 'E_NO_HOUSE', 'error_message', 'Found a house first.', 'fixes', '[]'::jsonb);
   end if;
   begin
+    -- HER FLEET'S ROW FIRST, then the wreck's: voyage.settle's own order (it locks the fleet, and ends the wreck at her arrival), so a
+    -- press in the second she lands waits for the arrival, or the arrival for the press, and neither is undone
+    perform 1 from public.fleets f where f.id = (select x.fleet_id from public.wrecks x where x.voyage_id = p_wreck and x.player_id = v_me) for update;
     select * into w from public.wrecks x where x.voyage_id = p_wreck for update;
     if w.voyage_id is null or w.player_id is distinct from v_me or p_n is null or p_n < 1 then
       perform cmd.refuse('E_NO_WRECK', 'there is no such wreck');
@@ -508,6 +512,7 @@ begin
     return jsonb_build_object('ok', false, 'error_code', 'E_NO_HOUSE', 'error_message', 'Found a house first.', 'fixes', '[]'::jsonb);
   end if;
   begin
+    perform 1 from public.fleets f where f.id = (select x.fleet_id from public.wrecks x where x.voyage_id = p_wreck and x.player_id = v_me) for update;   -- the fleet first: voyage.settle's order
     select * into w from public.wrecks x where x.voyage_id = p_wreck for update;
     if w.voyage_id is null or w.player_id is distinct from v_me then
       perform cmd.refuse('E_NO_WRECK', 'there is no such wreck');
