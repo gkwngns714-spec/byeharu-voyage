@@ -27,9 +27,11 @@ A newcomer played 11 trips (step log `~/dev/playtest-tools/play.log`).
    each in one line; History lists them.
 4. **A stopped route is named.** A plan's refused sale no longer cancels the rest (she sails on with her cargo). A refusal
    that does stop the route (she cannot sail; an exact buy refused) is named by `world.needs_me` as `route`, with the
-   refusal's code and sentence: on the fleet's row and under Needs you. Any new order clears it.
+   refusal's code and sentence: on the fleet's row and under Needs you. Never beside "Repeat ended" (#1054): it is said only of a
+   fleet with no job. Any new order clears it.
 5. **Send's ceilings are the server's.** `world.plan_buys` walks her plan's buys in order with her purse as the plan
-   leaves it. Each stepper's Max is its answer, with the reason under it. A plan that asks for more than fits says so
+   leaves it. Each stepper's Max is its answer, with the reason under it. The reason is served with every Max (`bound`),
+   not only when a wish is cut. A plan that asks for more than fits says so
    on the tray's status line before Sail, and Sail is not refused.
 6. **Planned counts what will happen.** The lot's own price (the quote of that count), the units that fit, and the
    units of a sale the day limit takes.
