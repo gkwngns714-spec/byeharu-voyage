@@ -9,7 +9,10 @@ import { pushReward } from './rewardQueue'
 // nothing else does. The line that read it on Trade is hidden at launch (`levels`; FirstVoyageLine.tsx), so the shell's frame asks it: once
 // on a visit and again when her purse moves (every step comes with coins moving), on any screen.
 //
-// A PAID STEP is said on the reward strip ("Done +2,000"), and the world is read again so her purse shows it. The line is not drawn.
+// A PAID STEP is said on the reward strip, with what it was for ("Starter reward +2,000" over "Job delivered": the served `just`; it
+// said "Done +16,000" and no more, and a newcomer could not tell why her purse grew), and the world is read again so her purse shows
+// it. The line is not drawn. No History line can be written here: History lists the served events, and the payment (ledger kind
+// VOYAGE_REWARD, 0476) writes none.
 // A COMPANY WITH NOTHING TO EARN (the switch dark, an old company, the steps all paid) is asked once a page load and no more.
 
 /** Answers already said: the read's cache hands the same answer to the next screen's frame. */
@@ -27,7 +30,7 @@ export function useStarterPay(on: boolean): void {
     said.add(v)
     const ducats = (v.just ?? []).reduce((n, j) => n + j.ducats, 0)
     if (ducats > 0) {
-      pushReward({ kind: 'coins', ducats })
+      pushReward({ kind: 'coins', ducats, steps: (v.just ?? []).map((j) => j.code) })
       void useWorld.getState().refresh()
     }
     if (!v.on || !v.open) useOver.setState({ company })

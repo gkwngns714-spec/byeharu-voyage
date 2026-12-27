@@ -1,3 +1,5 @@
+import { useCommandDraft } from '../domain/order'
+import { arrivedFleetId } from './arrivalFleet'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, FLOAT_CARD_CLASS, glassBesideRailClass, masteredTone } from '../components/ui'
@@ -389,6 +391,10 @@ export function ArrivalCard() {
               className="flex-1"
               data-testid="arrival-next"
               onClick={() => {
+                // TRADE OPENS FOR THE FLEET THAT ARRIVED (arrivalFleet.ts): she is put in hand (the one store Trade reads: domain/order
+                // `useCommandDraft`). It opened the fleet in hand, which could be another one.
+                const arrived = arrivedFleetId(card.arrivals, useWorld.getState().fleets)
+                if (arrived !== null) useCommandDraft.getState().selectFleet(arrived)
                 setCard(null)
                 navigate(TRADE_TAB)
               }}

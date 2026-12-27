@@ -90,7 +90,9 @@ for (const glass of [
       await expect(strip, 'the pay is said over the arrival card').toHaveCount(0)
       await page.getByTestId('arrival-close').click()
       await expect(strip, `${code} to ${city}: no pay said on ${glass.on}`).toBeVisible({ timeout: 60_000 })
-      await expect(strip).toHaveText(`Done +${PAY.toLocaleString('en-US')}`)
+      // the coins, and what they were for (the served `just`): it said "Done +2,000" and no more until 2026-12-27
+      await expect(strip).toContainText(`Starter reward +${PAY.toLocaleString('en-US')}`)
+      await expect(strip.getByTestId('starter-paid-for')).toHaveText('Trade profit')
       await page.screenshot({ path: info.outputPath(`starter-paid-${glass.width}.png`) })
       await expect(strip).toHaveCount(0, { timeout: 60_000 })
       await page.waitForTimeout(3_000)

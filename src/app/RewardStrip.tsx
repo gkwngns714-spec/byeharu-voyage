@@ -3,7 +3,7 @@ import { Icon, KEEP_WORDS_CLASS, glassBesideRailClass, masteredTone } from '../c
 import { formatInt } from '../lib/format'
 import { str } from '../lib/json'
 import { useLocale, useT } from '../lib/i18n'
-import { worldLevels, type LedgerEvent, type LevelsView, type MasterySale } from '../lib/rpc'
+import { worldLevels, type FirstVoyageCode, type LedgerEvent, type LevelsView, type MasterySale } from '../lib/rpc'
 import { Mark } from '../live/LevelTiles'
 import { levelName, levelOpens } from '../live/levelWords'
 import { saleMasteryOf } from '../live/goodsMastery'
@@ -74,7 +74,7 @@ export function RewardStrip() {
       aria-live="polite"
     >
       <div key={front.id} className="bv-fade-in flex min-w-0 flex-1 items-center gap-3">
-        {front.kind === 'level' ? front.lines.map((l) => <LevelItem key={l.track} line={l} />) : front.kind === 'mastery' ? <MasteryItem m={front.m} /> : <CoinsItem ducats={front.ducats} />}
+        {front.kind === 'level' ? front.lines.map((l) => <LevelItem key={l.track} line={l} />) : front.kind === 'mastery' ? <MasteryItem m={front.m} /> : <CoinsItem ducats={front.ducats} steps={front.steps} />}
       </div>
     </div>
   )
@@ -115,13 +115,21 @@ function LevelItem({ line }: { line: LevelLine }) {
 }
 
 /** A starter step's coins (useStarterPay.ts). */
-function CoinsItem({ ducats }: { ducats: number }) {
+function CoinsItem({ ducats, steps }: { ducats: number; steps: readonly FirstVoyageCode[] }) {
   const t = useT()
   return (
-    <span className="flex items-center gap-2 text-t-label font-semibold text-success" data-testid="starter-paid" data-ducats={ducats}>
+    <div className="flex min-w-0 items-center gap-2" data-testid="starter-paid" data-ducats={ducats} data-steps={steps.join(' ')}>
       <Icon name="coin" size={18} className="shrink-0 text-accent" />
-      {t('trade.fvPaid', { ducats: formatInt(ducats) })}
-    </span>
+      <span className="flex min-w-0 flex-col">
+        <span className={`${KEEP_WORDS_CLASS} text-t-label font-semibold text-success`}>{t('trade.fvPaid', { ducats: formatInt(ducats) })}</span>
+        {/* what the coins were for: each step the read paid, in the server's order */}
+        {steps.length > 0 && (
+          <span className="truncate text-t-caption text-ink-muted" data-testid="starter-paid-for">
+            {steps.map((code) => t(`trade.fvFor_${code}`)).join(' · ')}
+          </span>
+        )}
+      </span>
+    </div>
   )
 }
 
