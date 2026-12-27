@@ -7,9 +7,10 @@
 --
 -- @pass DL_WORD      the parser: `SELL <good> ALL DELIVER` carries deliver; the word on a BUY is refused as before; a line without it parses as before
 -- @pass DL_PLAIN     with no word nothing changes: a queued SELL ALL at a harbour with an open job for its good sells plain, pays no bonus, leaves the job open
--- @pass DL_PLAN      world.sale_totals, asked a sale with `deliver`: the job's bonus, the units it takes, and a net with the bonus in it by public.trip_net_of; without `deliver` the same sale answers no bonus
--- @pass DL_DELIVER   the queued `SELL <good> ALL DELIVER` runs: the job's units are delivered, the bonus is paid once (one PREMIUM row), the rest stays on board, the route's next order is still queued
--- @pass DL_EARNED    Planned is what Earned is: the plan's net for that sale is the delivery's own trip_net, to the coin
+-- @pass DL_PLAN      world.sale_totals, asked a sale with `deliver`: the job's bonus, the units it takes, the whole lot's total, and a net with the bonus in it; without `deliver` the same sale answers no bonus
+-- @pass DL_DELIVER   the queued `SELL <good> ALL DELIVER` runs: the job's units are delivered, the bonus is paid once (one PREMIUM row), THE REST IS SOLD PLAIN IN THE SAME LINE (its event says after_job), nothing stays on board, the route's next order is still queued
+-- @pass DL_EARNED    Planned is what Earned is: the plan's net for that sale is the two sales' trip_net together (to the coin, but for the one coin two quotes may lose to one); and 20 delivered with 10 sold brings at least what the plain sale of 30 would
+-- @pass DL_REST      the rest refused for a reason of its own (the delivery used the day's limit: a delivery counts against it): the delivery stands, the rest stays on board, an event NOT_SOLD says so, the order is done
 -- @pass DL_GONE      the job run out before she lands: the plan answered no bonus for that hour, the line sells plain, its SOLD event says job_missed, and the order is done, not failed
 -- @pass DL_TAKEN     another company took the job first: she sells plain, the event says why, no bonus is paid twice
 -- @pass DL_MERCHANT  a merchant's line with the word is a plain sale; a hold job is never a merchant's
@@ -53,6 +54,7 @@ declare
   v_s    jsonb;
   v_plain jsonb;
   v_ev   jsonb;
+  v_ev2  jsonb;
   v_cost numeric;
   v_p0   bigint; v_p1 bigint;
   v_npc  uuid; v_nfl uuid;
@@ -65,15 +67,15 @@ begin
   v_b := public.new_house(c_b, 'Casa da Entrega B 299', 'PRT');
   select f.id into v_fa from public.fleets f where f.player_id = v_a;
   select f.id into v_fb from public.fleets f where f.player_id = v_b;
-  -- four goods Lisbon buys and does not sell, its deepest markets (the day's allowance takes the scenes' lots)
+  -- five goods Lisbon buys and does not sell, its deepest markets (the day's allowance takes the scenes' lots)
   select array_agg(x.id order by x.rk), array_agg(x.code order by x.rk) into v_g, v_c
     from (select g.id, g.code, row_number() over (order by pg.stock_target desc, g.code) as rk
             from public.port_goods pg join public.goods g on g.id = pg.good_id join public.ports p on p.id = pg.port_id
            where pg.port_id = v_port and not public.port_offers(v_port, g.id) and not public.culture_refuses(p.culture, g.culture_mask) and g.bulk > 0 and g.bulk <= 1
              and world.daily_cap_remaining(v_a, v_port, g.id) >= 60) x
-   where x.rk <= 4;
-  if v_port is null or cardinality(v_g) < 4 or (select f.port_id from public.fleets f where f.id = v_fa) is distinct from v_port then
-    raise exception 'PROOF 299 FAIL: the scene needs Lisbon and four goods it buys and does not sell';
+   where x.rk <= 5;
+  if v_port is null or cardinality(v_g) < 5 or (select f.port_id from public.fleets f where f.id = v_fa) is distinct from v_port then
+    raise exception 'PROOF 299 FAIL: the scene needs Lisbon and five goods it buys and does not sell';
   end if;
   delete from public.trade_contracts t where t.port_id = v_port and t.good_id = any (v_g);
   perform cmd.assume_identity(c_a);
@@ -114,11 +116,12 @@ begin
   v_plain := world.sale_totals(v_fa, jsonb_build_array(jsonb_build_object('port', 'LIS', 'good', v_c[2], 'units', 30,
                                                                            'cost', v_cost * 30, 'stop', 0, 'hold', 0, 'legs', '[]'::jsonb))) -> 'sales' -> 0;
   if (v_s ->> 'bonus')::bigint is distinct from (select t.premium_ducats from public.trade_contracts t where t.id = v_job)
-     or (v_s ->> 'delivers')::numeric is distinct from 20 or jsonb_typeof(v_s -> 'net') <> 'number'
-     or v_plain ? 'bonus' or v_plain ? 'delivers' or jsonb_typeof(v_plain -> 'net') <> 'number' or (v_plain ->> 'total')::numeric <= (v_s ->> 'total')::numeric then
+     or (v_s ->> 'delivers')::numeric is distinct from 20 or (v_s ->> 'units')::numeric <> 30 or jsonb_typeof(v_s -> 'net') <> 'number' or v_s ? 'whole'
+     or v_plain ? 'bonus' or v_plain ? 'delivers' or jsonb_typeof(v_plain -> 'net') <> 'number'
+     or (v_plain ->> 'total')::numeric <> (v_s ->> 'total')::numeric then
     raise exception 'PROOF 299 FAIL: the plan: with the word %, without %', v_s, v_plain;
   end if;
-  raise notice 'PASS: DL_PLAN — 30 % at Lisbon, a job for 20: with the word the plan counts 20 delivered for %, bonus %, net %; without it 30 sold for %, no bonus, net %',
+  raise notice 'PASS: DL_PLAN — 30 % at Lisbon, a job for 20: with the word the plan counts 20 delivered and 10 sold, % in all, bonus %, net %; without it 30 sold for %, no bonus, net %',
     v_c[2], v_s ->> 'total', v_s ->> 'bonus', v_s ->> 'net', v_plain ->> 'total', v_plain ->> 'net';
 
   -- ── DL_DELIVER, DL_EARNED: the route's line runs; a later order of the route waits its turn ──
@@ -128,25 +131,63 @@ begin
   o := pg_temp.run_299(v_a, v_fa, format('SELL %s ALL DELIVER', v_c[2]));
   select pl.ducats into v_p1 from public.players pl where pl.id = v_a;
   select ev.payload into v_ev from public.ledger l join public.events ev on ev.id = l.ref_event_id and ev.kind = 'SOLD'
-   where l.player_id = v_a and l.kind = 'SELL' and ev.payload ->> 'good' = (select g.name from public.goods g where g.id = v_g[2]);
-  if o.status <> 'done' or (o.result ->> 'delivered')::boolean is distinct from true or (o.result ->> 'qty')::numeric <> 20
+   where l.player_id = v_a and l.kind = 'SELL' and ev.payload ->> 'good' = (select g.name from public.goods g where g.id = v_g[2]) and ev.payload ? 'bonus';
+  select ev.payload into v_ev2 from public.ledger l join public.events ev on ev.id = l.ref_event_id and ev.kind = 'SOLD'
+   where l.player_id = v_a and l.kind = 'SELL' and ev.payload ->> 'good' = (select g.name from public.goods g where g.id = v_g[2]) and ev.payload ? 'after_job';
+  if o.status <> 'done' or (o.result ->> 'delivered')::numeric is distinct from 20 or (o.result ->> 'plain')::numeric is distinct from 10
+     or (o.result ->> 'qty')::numeric <> 30 or o.result ? 'plain_refused'
      or (o.result ->> 'bonus')::bigint is distinct from (v_s ->> 'bonus')::bigint
      or (select count(*) from public.ledger l where l.player_id = v_a and l.kind = 'PREMIUM') <> 1
      or (select l.ducats_delta from public.ledger l where l.player_id = v_a and l.kind = 'PREMIUM') <> (v_s ->> 'bonus')::bigint
-     or public.fleet_cargo_qty(v_fa, v_c[2]) <> 10
+     or public.fleet_cargo_qty(v_fa, v_c[2]) <> 0
      or (select t.status from public.trade_contracts t where t.id = v_job) <> 'spent'
      or (select x.status from public.orders x where x.id = v_later) <> 'pending'
-     or (v_ev ->> 'bonus')::bigint is distinct from (v_s ->> 'bonus')::bigint then
-    raise exception 'PROOF 299 FAIL: the delivering line: order %, event %, % on board', to_jsonb(o), v_ev, public.fleet_cargo_qty(v_fa, v_c[2]);
+     or (v_ev ->> 'qty')::numeric is distinct from 20 or (v_ev ->> 'bonus')::bigint is distinct from (v_s ->> 'bonus')::bigint
+     or (v_ev2 ->> 'qty')::numeric is distinct from 10 or v_ev2 ? 'bonus'
+     or v_ev2 -> 'after_job' is distinct from jsonb_build_object('delivered', 20, 'bonus', (v_s ->> 'bonus')::bigint)
+     or (v_ev2 ->> 'dock_fee')::numeric <> 0 then
+    raise exception 'PROOF 299 FAIL: the delivering line: order %, the delivery''s event %, the rest''s event %, % on board', to_jsonb(o), v_ev, v_ev2, public.fleet_cargo_qty(v_fa, v_c[2]);
   end if;
-  raise notice 'PASS: DL_DELIVER — "SELL % ALL DELIVER": 20 of 30 delivered for % and a bonus of % (one PREMIUM row), her purse % -> %, 10 stay on board, the job spent, the route''s next order still pending',
-    v_c[2], o.result ->> 'total', o.result ->> 'bonus', v_p0, v_p1;
-  if (v_ev ->> 'trip_net')::bigint is distinct from (v_s ->> 'net')::bigint or (o.result ->> 'trip_net')::bigint is distinct from (v_s ->> 'net')::bigint
-     or (o.result ->> 'total')::bigint is distinct from (v_s ->> 'total')::bigint then
-    raise exception 'PROOF 299 FAIL: Planned % is not Earned %: the plan %, the event %', v_s ->> 'net', v_ev ->> 'trip_net', v_s, v_ev;
+  raise notice 'PASS: DL_DELIVER — "SELL % ALL DELIVER": 20 delivered for % and a bonus of % (one PREMIUM row), then the 10 left sold plain for % in the same line (their event says after_job, no second dock fee); her purse % -> %, none on board, the job spent, the route''s next order still pending',
+    v_c[2], v_ev ->> 'total', o.result ->> 'bonus', v_ev2 ->> 'total', v_p0, v_p1;
+  -- TO THE COIN, BUT FOR ONE: the two sales are two quotes, each cut down to the whole coin, and the plan's total is the one quote of the
+  -- whole lot cut down once (3,046 against 2,031 + 1,014): where the job takes fewer units than she sells, Planned may stand one coin
+  -- over Earned (the same holds since 0600 for two planned sales of one good at one city). Where the job takes them all: to the coin.
+  if abs((v_ev ->> 'trip_net')::bigint + (v_ev2 ->> 'trip_net')::bigint - (v_s ->> 'net')::bigint) > 1
+     or (o.result ->> 'trip_net')::bigint is distinct from (v_ev ->> 'trip_net')::bigint + (v_ev2 ->> 'trip_net')::bigint
+     or abs((o.result ->> 'total')::bigint - (v_s ->> 'total')::bigint) > 1
+     or (v_ev ->> 'trip_net')::bigint + (v_ev2 ->> 'trip_net')::bigint < (v_plain ->> 'net')::bigint
+     or abs((v_s ->> 'net')::bigint - (v_plain ->> 'net')::bigint - (v_s ->> 'bonus')::bigint) > 1 then
+    raise exception 'PROOF 299 FAIL: Planned % is not Earned % + %, or the delivery is worth less than the plain sale (%): the plan %, the events % / %',
+      v_s ->> 'net', v_ev ->> 'trip_net', v_ev2 ->> 'trip_net', v_plain ->> 'net', v_s, v_ev, v_ev2;
   end if;
-  raise notice 'PASS: DL_EARNED — the plan said net % for that sale (total %, bonus %); the delivery''s SOLD event says trip_net % (profit % - tax % - wages % - dock fee % + bonus %)',
-    v_s ->> 'net', v_s ->> 'total', v_s ->> 'bonus', v_ev ->> 'trip_net', v_ev ->> 'profit', v_ev ->> 'tax', v_ev ->> 'wages', v_ev ->> 'dock_fee', v_ev ->> 'bonus';
+  raise notice 'PASS: DL_EARNED — the plan said net % (total %, bonus %); the two SOLD events say trip_net % + % = %; the plain sale of all 30 was planned at net %, so the job brought % more',
+    v_s ->> 'net', v_s ->> 'total', v_s ->> 'bonus', v_ev ->> 'trip_net', v_ev2 ->> 'trip_net', (v_ev ->> 'trip_net')::bigint + (v_ev2 ->> 'trip_net')::bigint,
+    v_plain ->> 'net', (v_s ->> 'net')::bigint - (v_plain ->> 'net')::bigint;
+
+  -- ── DL_REST: good 5, a job for 20, 30 on board, and the day's limit of the good here leaves her exactly 20: the delivery takes
+  --    them (a delivery is a sale: it counts against the day's limit), so the rest is refused for a reason of its own ──
+  v_job := pg_temp.job_299(v_port, v_g[5], 20, 196, 2);
+  update public.ships s set cargo = jsonb_build_object(v_c[5], 30), cargo_basis = jsonb_build_object(v_c[5], 1) where s.fleet_id = v_fa;
+  insert into public.trade_daily (player_id, port_id, good_id, game_day, qty)
+  values (v_a, v_port, v_g[5], world.game_day(), floor(world.daily_cap_remaining(v_a, v_port, v_g[5])) - 20)
+  on conflict (player_id, port_id, good_id, game_day) do update set qty = excluded.qty;
+  if floor(world.daily_cap_remaining(v_a, v_port, v_g[5])) <> 20 then
+    raise exception 'PROOF 299 FAIL: the scene did not leave her a day''s limit of 20 (%)', world.daily_cap_remaining(v_a, v_port, v_g[5]);
+  end if;
+  o := pg_temp.run_299(v_a, v_fa, format('SELL %s ALL DELIVER', v_c[5]));
+  select e.payload into v_ev from public.events e where e.player_id = v_a and e.kind = 'NOT_SOLD' and (e.payload ->> 'after_job')::boolean;
+  if o.status <> 'done' or (o.result ->> 'delivered')::numeric is distinct from 20 or (o.result ->> 'plain')::numeric is distinct from 0
+     or o.result ->> 'plain_refused' is distinct from 'E_DAILY_CAP' or (o.result ->> 'qty')::numeric <> 20
+     or public.fleet_cargo_qty(v_fa, v_c[5]) <> 10 or floor(world.daily_cap_remaining(v_a, v_port, v_g[5])) <> 0
+     or v_ev ->> 'code' is distinct from 'E_DAILY_CAP' or (v_ev ->> 'qty')::numeric <> 10 or v_ev ->> 'port' <> 'LIS' or v_ev ->> 'sentence' is null
+     or (select t.status from public.trade_contracts t where t.id = v_job) <> 'spent'
+     or (select count(*) from public.ledger l where l.player_id = v_a and l.kind = 'PREMIUM') <> 2
+     or (select x.status from public.orders x where x.id = v_later) <> 'pending' then
+    raise exception 'PROOF 299 FAIL: the rest refused: order %, NOT_SOLD %, % on board', to_jsonb(o), v_ev, public.fleet_cargo_qty(v_fa, v_c[5]);
+  end if;
+  raise notice 'PASS: DL_REST — the day''s limit left her 20 of %: the delivery took all 20 (it counts against the limit) and its bonus % was paid; the 10 left were refused (%: "%"), stay on board, the event NOT_SOLD says so, and the order is DONE',
+    v_c[5], o.result ->> 'bonus', v_ev ->> 'code', v_ev ->> 'sentence';
 
   -- ── DL_GONE: good 3, a job whose clock runs out at the next turn of the game day; she lands after it ──
   v_job := pg_temp.job_299(v_port, v_g[3], 20, 193, 1);
@@ -163,7 +204,7 @@ begin
    where l.player_id = v_a and l.kind = 'SELL' and ev.payload ->> 'good' = (select g.name from public.goods g where g.id = v_g[3]);
   if o.status <> 'done' or o.result ->> 'job_missed' is distinct from 'E_NO_JOB' or o.result ? 'bonus' or (o.result ->> 'qty')::numeric <> 20
      or v_ev ->> 'job_missed' is distinct from 'E_NO_JOB' or v_ev ? 'bonus' or public.fleet_cargo_qty(v_fa, v_c[3]) <> 0
-     or (select count(*) from public.ledger l where l.player_id = v_a and l.kind = 'PREMIUM') <> 1 then
+     or (select count(*) from public.ledger l where l.player_id = v_a and l.kind = 'PREMIUM') <> 2 then
     raise exception 'PROOF 299 FAIL: the job run out: order %, event %', to_jsonb(o), v_ev;
   end if;
   raise notice 'PASS: DL_GONE — a job that runs out before she lands: the plan answers its bonus for now (%) and none for two game days on; landed late, the line is DONE: 20 % sold plain for %, its event says job_missed %',
@@ -181,7 +222,7 @@ begin
   perform cmd.assume_identity(c_a);
   o := pg_temp.run_299(v_a, v_fa, format('SELL %s ALL DELIVER', v_c[4]));
   if o.status <> 'done' or o.result ->> 'job_missed' is null or o.result ? 'bonus' or (o.result ->> 'qty')::numeric < 1
-     or (select count(*) from public.ledger l where l.kind = 'PREMIUM' and l.player_id in (v_a, v_b)) <> 2
+     or (select count(*) from public.ledger l where l.kind = 'PREMIUM' and l.player_id in (v_a, v_b)) <> 3
      or (select count(*) from public.ledger l where l.kind = 'PREMIUM' and l.player_id = v_b) <> 1 then
     raise exception 'PROOF 299 FAIL: the job taken by another: order %', to_jsonb(o);
   end if;
