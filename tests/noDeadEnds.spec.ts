@@ -54,7 +54,7 @@ const fleet = { id: 'f1', name: 'Gaivota', port: 'LIS', ships: [{}] } as unknown
 const row = (over: Partial<WorkerRow>): WorkerRow => ({ id: 'fleet:f1', kind: 'fleet', name: 'Gaivota', at: 'LIS', state: 'idle', worker_state: 'port', action: null, progress: null, stop: null, runs: 0, measured: 0, ...over })
 const action = { id: 'sea:fixed:cork:LIS:SET:sell' } as unknown as WorkerRow['action']
 
-test('Send: in port with no job, or with a job that is stopped; never while her job works or waits, never at sea', () => {
+test('Send: in port with no job, or with a job that is stopped or waits; never while her job works, never at sea', () => {
   expect(canSend(fleet, row({}))).toBe(true)
   // an ended Repeat still names its action (world.workers): it must not hide Send
   const ended = row({ state: 'stopped', action, stop: { code: 'E_RUNS_DONE', sentence: '5 runs done' } })
@@ -64,9 +64,9 @@ test('Send: in port with no job, or with a job that is stopped; never while her 
   const broke = row({ state: 'stopped', action, stop: { code: 'E_NO_COIN', sentence: 'no coin' } })
   expect(canSend(fleet, broke)).toBe(true)
   expect(repeatEnded(broke)).toBeNull()
-  // a job that will still run keeps the card as it was
+  // a job that is working keeps the card as it was; one that waits is hers to send (0609: her row says why it waits)
   expect(canSend(fleet, row({ state: 'working', action }))).toBe(false)
-  expect(canSend(fleet, row({ state: 'waiting', action }))).toBe(false)
+  expect(canSend(fleet, row({ state: 'waiting', action }))).toBe(true)
   expect(canSend(fleet, row({ state: 'stopped', action, worker_state: 'sea', stop: { code: 'E_RUNS_DONE', sentence: '5 runs done' } }))).toBe(false)
   expect(repeatEnded(row({ state: 'working', action }))).toBeNull()
   expect(repeatEnded(row({ state: 'stopped', action, stop: { code: 'E_RUNS_DONE', sentence: null } }))).toEqual({ runs: null })
