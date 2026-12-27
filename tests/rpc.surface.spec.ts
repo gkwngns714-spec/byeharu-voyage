@@ -1677,6 +1677,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // stores a fleet of hers in port holds over the days she needs go ashore, for nothing; dry answers the lines and moves nothing.
       // Called by Make ready's bill (live/MakeReady.tsx).
       'cmdLandStores', 'cmdPreviewLandStores',
+      // Pin moved deliberately 2026-12-28 with migration 0613 (a wreck is dived): world.wrecks() - no argument, no player id; dark
+      // {on: false}; the wrecks of her voyages under way. A READ. And its two doors, no player id (a wreck not hers refused E_NO_WRECK):
+      // cmd.wreck_dive(wreck, n) and cmd.wreck_take(wreck). Called by her fleet's row at sea (live/WreckAhead.tsx).
+      'worldWrecks', 'cmdWreckDive', 'cmdWreckTake',
       // Pin moved deliberately 2026-12-14 with migration 0576 (the week tells its news; owner row 413 R2): world.week_news() - no argument, no
       // player id; the weekly turn's WEEK_PRICE lines (at most two) in the news shape, dark {on: false, items: []}. A READ. HQ's My route and Trade.
       'worldWeekNews',

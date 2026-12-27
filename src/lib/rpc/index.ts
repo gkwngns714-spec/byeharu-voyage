@@ -108,6 +108,8 @@ import type {
   ShipRolesView,
   SeaChoicesView,
   SeaChosen,
+  WrecksView,
+  WreckPressed,
   SeaChoiceKind,
   SeaOrderSet,
   SeaOrdersView,
@@ -953,6 +955,22 @@ export function worldSeaChoices(): Promise<RpcResult<SeaChoicesView>> {
 /** 0486: her pick of a choice's options, until her arrival. Dark E_NOT_IN_USE; closed E_TOO_LATE; not hers or not shown E_NO_CHOICE. */
 export function cmdSeaChoose(choiceId: string, option: string): Promise<RpcResult<SeaChosen>> {
   return call<SeaChosen>('cmdSeaChoose', [choiceId, option])
+}
+
+/** 0613: the wrecks of her voyages under way, each with its next dive's odds. Dark: `{on: false}`. */
+export function worldWrecks(): Promise<RpcResult<WrecksView>> {
+  return call<WrecksView>('worldWrecks', [])
+}
+
+/** 0613: one dive, drawn at the press. `n` is the dive she means (the read's `next.n`): a dive already made draws nothing and answers what
+ *  stands. Dark E_NOT_IN_USE; ended E_TOO_LATE; not hers E_NO_WRECK; E_HOLD_FULL; E_HULL_LOW. */
+export function cmdWreckDive(wreckId: string, n: number): Promise<RpcResult<WreckPressed>> {
+  return call<WreckPressed>('cmdWreckDive', [wreckId, n])
+}
+
+/** 0613: the pile goes into her hold and the wreck ends. */
+export function cmdWreckTake(wreckId: string): Promise<RpcResult<WreckPressed>> {
+  return call<WreckPressed>('cmdWreckTake', [wreckId])
 }
 
 /** 0554: her fleet's standing answers at sea, at the stake this trip would set (`cargo`: what the plan buys, at cost; `danger`: the

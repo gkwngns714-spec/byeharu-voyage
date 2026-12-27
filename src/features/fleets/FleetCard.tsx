@@ -10,6 +10,7 @@ import { berthOf, canSend, hullTone, repeatEnded } from './fleetBerth'
 import { repeatIdleOfWorker, repeatIdleWords } from '../../domain/fleet'
 import { openSend } from '../../live/openSend'
 import { StormAhead } from '../../live/StormAhead'
+import { WreckAhead } from '../../live/WreckAhead'
 import { shown } from '../../app/launchList'
 
 // ONE FLEET, ONE ROW (UX plan 2026-12-15, slice B8; the row itself is components/fleet/FleetRow.tsx).
@@ -84,7 +85,11 @@ export function FleetCard({
       onNext={berth === 'sea' && fleet.ships.length > 0 ? () => openSend({ fleetId: fleet.id }) : null}
       under={
         berth === 'sea' ? (
-          shown('seaOrders') ? <StormAhead fleetId={fleet.id} /> : undefined
+          <>
+            {shown('seaOrders') && <StormAhead fleetId={fleet.id} />}
+            {/* 0613: a wreck she can dive (never beside a storm: the server sights none on a trip that met one) */}
+            {shown('wreckDive') && <WreckAhead fleetId={fleet.id} />}
+          </>
         ) : (
           <>
             <RouteStopped fleetId={fleet.id} />

@@ -47,6 +47,7 @@ export const LAUNCH = {
   insurance: false, // Insure (Trade bill, Send, Map send, insured-voyages list) and its reads
   bargain: false, // Trade's Bargain press
   seaOrders: true, // STORM AHEAD (0597, worthy-2026-12-27 slice 1): the storm line on Send (live/StormOrder.tsx) and the storm strip on a fleet's row at sea (live/StormAhead.tsx), with their one read; false hides both and asks nothing
+  wreckDive: true, // A WRECK IS DIVED (0613): the wreck strip on a fleet's row at sea (live/WreckAhead.tsx) with its one read; false hides it and asks nothing. The server's own switch (wreck_dive_enabled) is the owner's
   townHall: false, // HQ's City hall plate and sheet (the nation race and its reads)
   room: false, // Fleets' room card ("Buy Fleets", "Ships each", level lines)
   shipStats: false, // Attack / Accuracy / Reach, the Stats tray, "Lv N" on a ship

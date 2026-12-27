@@ -491,6 +491,24 @@ const TABLE = {
       { name: 'p_option', type: 'text' },
     ],
   },
+  // 0613 — A WRECK IS DIVED (dark: the doors E_NOT_IN_USE, the read {on: false}): the wrecks of her voyages under way, each with its
+  // next dive's odds; one dive (the press names the dive it means, so a second press draws nothing); the pile into her hold.
+  worldWrecks: { schema: 'world', fn: 'wrecks', args: [] },
+  cmdWreckDive: {
+    schema: 'cmd',
+    fn: 'wreck_dive',
+    mutates: true,
+    args: [
+      { name: 'p_wreck', type: 'uuid' },
+      { name: 'p_n', type: 'int' },
+    ],
+  },
+  cmdWreckTake: {
+    schema: 'cmd',
+    fn: 'wreck_take',
+    mutates: true,
+    args: [{ name: 'p_wreck', type: 'uuid' }],
+  },
   cmdSetShipRole: {
     schema: 'cmd',
     fn: 'set_ship_role',

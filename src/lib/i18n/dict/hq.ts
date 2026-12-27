@@ -134,6 +134,23 @@ export const hqDict = defineDict({
     stormEvery: '1 trip in {n}',
     // her plan as it stands carries nothing a storm could take (no stop yet, or an empty hold on every trip)
     stormNone: 'Nothing at risk on this plan',
+    // 0613: a wreck she can dive at sea (live/WreckAhead.tsx): the pile, the next dive as the server will draw it, what ended it
+    wreckUntil: 'until',
+    wreckPile: 'Pile {n} {good}',
+    wreckPileNone: 'Pile empty',
+    wreckDive: 'Dive {pct}%: +{n} {good}',
+    wreckFail: '{pct}%: lose pile, {hull}% damage',
+    wreckFailBare: '{pct}%: {hull}% damage',
+    wreckTake: 'Take it',
+    wreckAboard: 'On board: {n} {good}',
+    wreckLost: 'Lost {n} {good} · {hull}% damage',
+    wreckLostBare: 'Nothing found · {hull}% damage',
+    wreckLostRow: 'Lost {n} {good}',
+    wreckLostNone: 'Nothing found',
+    wreckHullLost: '{hull}% damage',
+    wreckHold: 'Hold full',
+    wreckHull: 'Too damaged',
+    wreckDeep: 'Nothing deeper',
   },
   ko: {
     rateDay: '24시간 시간당',

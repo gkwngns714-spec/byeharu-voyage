@@ -16,6 +16,7 @@ import { portNameOf, useWorld } from '../../../live/worldStore'
 import { WeekRows, WeekSum } from '../../../live/WeekRows'
 import { openSend } from '../../../live/openSend'
 import { StormAhead } from '../../../live/StormAhead'
+import { WreckAhead } from '../../../live/WreckAhead'
 import { shown } from '../../../app/launchList'
 import { signed } from '../board/rateLines'
 import { LastWeekPlace, WeekPlace } from './WeekRace'
@@ -90,6 +91,8 @@ function FleetRoute({ fleet, plan, earned, job, nowMs }: {
       />
       {/* 0597: a storm she met at sea asks here, on her own row (nothing is drawn, and no room taken, while none is met) */}
       {shown('seaOrders') && fleet.voyage != null && <StormAhead fleetId={fleet.id} />}
+      {/* 0613: a wreck she can dive, on the same row (never beside a storm) */}
+      {shown('wreckDive') && fleet.voyage != null && <WreckAhead fleetId={fleet.id} />}
       {going ? (
         <p className="text-t-body break-words text-ink" data-testid="hq-route-stops">
           {stopsLine(going, name)}

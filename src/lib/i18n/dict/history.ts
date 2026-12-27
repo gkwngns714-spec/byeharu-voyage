@@ -140,6 +140,8 @@ export const historyDict = defineDict({
     named: '{name} · {what}.',
     bare: '{what}.',
     seaChoice: '{fleet}: {event} · {option} {amount}',
+    // 0613: a wreck she dived (payload {fleet, result, good_name, qty, dives, hull_pct})
+    wreck: '{fleet}: Wreck · {what}',
   },
   ko: {
     entries: '기록',

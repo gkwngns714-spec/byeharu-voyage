@@ -3913,6 +3913,56 @@ export interface SeaChosen {
   option: string
 }
 
+/** 0613: the next dive of a wreck, as `public.wreck_next` reads it: the read serves it and the door draws by it. */
+export interface WreckNext {
+  /** The dive's number: the press names it, so a second press of the same dive draws nothing. */
+  n: number
+  /** The chance it brings goods up. */
+  p: number
+  /** The units it brings up (cut to what her free hold takes beside the pile). */
+  units: number
+  good: string
+  /** What a failure takes from her flagship, in per cent of her best hull. */
+  hull_pct: number
+  hull: number
+  /** False: not offered (`why`: her hold is full, or her hull is too low to risk a failure). */
+  can: boolean
+  why: 'hold' | 'hull' | null
+}
+
+/** 0613: one wreck her fleet sighted (`world.wrecks()`). `id` is her voyage's; `deadline` her arrival (a pile not taken is put aboard then). */
+export interface Wreck {
+  id: string
+  fleet: string
+  fleet_name: string | null
+  good: string
+  good_name: string | null
+  /** Units found and not yet aboard. */
+  pile: number
+  dives: number
+  state: 'open' | 'taken' | 'lost' | 'passed'
+  by: 'you' | 'arrival' | null
+  /** Shown from this instant (the row is served from her departure). */
+  appears_at: string
+  deadline: string
+  /** The last dive: `good` true with the `units` it brought up, or false with the pile `lost` and the hull taken. */
+  last: { n: number; good: boolean; units?: number; lost?: number; hull_pct?: number; p: number } | null
+  /** Null once the wreck has ended, or when nothing is deeper. */
+  next: WreckNext | null
+}
+
+/** `world.wrecks()` (0613). Dark `{on: false}`; lit with no company `{on, company: false}`; lit: the wrecks of her voyages under way. */
+export type WrecksView = { on: false } | { on: true; company: false } | { on: true; company: true; open: Wreck[] }
+
+/** `cmd.wreck_dive` and `cmd.wreck_take` committed. `again`: the press was already answered (a second press, another tab): nothing was drawn. */
+export interface WreckPressed {
+  ok: true
+  again: boolean
+  /** A dive that was drawn now: it brought goods up. */
+  good?: boolean
+  wreck: Wreck
+}
+
 /** `cmd.set_ship_role` committed. */
 export interface ShipRoleSet {
   ok: true
