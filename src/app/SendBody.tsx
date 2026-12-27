@@ -1,27 +1,28 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CHART_CHROME, PlaceLine } from '../chart'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { CHART_CHROME, PlaceLine, squareAt } from '../chart'
 import { Button, Chip, FigurePair, Icon, KEEP_WORDS_CLASS, Note, Row, Switch, Tray } from '../components/ui'
 import { FleetLineText } from '../components/fleet'
 import { fleetCargoByCode, fleetHoldTotal, fleetLine } from '../domain/fleet'
-import { cityRefuses, fillsHold, KEEP_ALL, planCosts, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
+import { cityRefuses, fillsHold, KEEP_ALL, planCosts, planDeals, planFigures, planSales, quayMoved, repeatJob, SELL_ALL, stopLines, type KnownPrice, type QuayLeft, type StopChoice } from '../domain/route'
 import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
 import { formatInt, formatOfTotal, formatRealShort, formatVoyageDays, instantMs, pointLabel, voyageDaysToRealMs } from '../lib/format'
-import { useT } from '../lib/i18n'
+import { properName, useT } from '../lib/i18n'
 import type { FleetView, PlanBuy, PlanStep, PortPriceRow } from '../lib/rpc'
 import { useArmadas } from '../live/armadas'
 import { MakeReady } from '../live/MakeReady'
 import { RaidOrder } from '../live/RaidOrder'
-import { shutWord } from '../live/route/routeWords'
+import { shutSentence, shutWord } from '../live/route/routeWords'
 import { StormOrder, type StormLeg } from '../live/StormOrder'
-import type { RouteBuilder } from '../live/route/useRouteBuilder'
+import type { KeptStop, RouteBuilder } from '../live/route/useRouteBuilder'
 import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
+import { useMapSquares } from '../live/useMapSquares'
 import { usePlanBuys, useSaleTotals } from '../live/useWeek'
 import { buyWhy, capWhy, withWhy } from '../live/buyWhy'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { shown } from './launchList'
 import { useShellState } from './shellState'
-import { FaceOf, FindCity, Refused, SendLines, StopMark, StopRow } from './SendFaces'
+import { FaceOf, FindCity, Refused, Sailed, SendLines, StopMark, StopRow } from './SendFaces'
 import { useFirstSail } from './useFirstSail'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -46,6 +47,9 @@ import { useFirstSail } from './useFirstSail'
 
 /** The key of where she lies now among what she chose per stop (a kept stop's `id` starts at 1). */
 const HERE = 0
+
+/** How long a press on Sail is held for the plan's figures before it is given up, and says so. */
+const HELD_MS = 20_000
 
 type Face = { kind: 'stops' } | { kind: 'add' } | { kind: 'stop'; id: number }
 const STOPS: Face = { kind: 'stops' }
@@ -110,6 +114,28 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   // every stop she taps sells all she carries; a call on the way, a delivery's stop and the quay she leaves sell nothing until she says so
   const chosen = useMemo(() => stops.map((s) => choices[s.id] ?? (s.via || s.keep ? KEEP_ALL : SELL_ALL)), [stops, choices])
   const choose = (id: number, c: StopChoice) => setChoices((all) => ({ ...all, [id]: c }))
+
+  // WHAT SHE PLANNED IS NEVER DROPPED WITHOUT A WORD (the play-test of 2026-12-28, 2 of 2: while she planned, her 60 s in port ran
+  // out and she left on her old order; the stop where she lay went from the tray with its buys, silently, Sail stayed lit, and it
+  // sent her empty for 14 minutes). The tray is hers while she sails, so:
+  //   SHE LEFT THE QUAY with something chosen there (a buy, a sale): the choice is HELD (`left`), one sentence says she has sailed
+  //     and what is not bought or sold now, and Sail waits for her word: Turn back (the city she left is her first stop again, with
+  //     what she chose there: the plan as she made it) or Go on (the plan without it). No port is held for her on the server.
+  //   SHE MADE HER FIRST STOP while the tray stood open: the builder takes that stop off the list (she lies there), and what she
+  //     chose at it is now what she does where she lies, before the first SAIL: it was dropped the same silent way.
+  //   The rule is domain/route/quay.ts `quayMoved`; here it is only kept. Derived from the last render (as `fits` and `lastPlanned`
+  //   below), never by an effect: her own state only.
+  const [lay, setLay] = useState<{ here: string | null; first: KeptStop | null }>({ here, first: route.stops[0] ?? null })
+  const [left, setLeft] = useState<QuayLeft | null>(null)
+  const firstStop = route.stops[0] ?? null
+  if (lay.here !== here) {
+    const moved = quayMoved(lay.here, here, lay.first, choices, left, HERE)
+    setChoices(moved.choices)
+    setLeft(moved.left)
+    setLay({ here, first: firstStop })
+    // the stops' face, where her two answers stand
+    if (moved.left !== null && moved.left !== left) setFace(STOPS)
+  } else if ((lay.first?.id ?? null) !== (firstStop?.id ?? null)) setLay({ here, first: firstStop })
 
   const aboardUnits = useMemo(() => fleetCargoByCode(fleet), [fleet])
   // a good the city refuses is never sold there by default: that one order refused would take the rest of the route with it. A good
@@ -372,40 +398,120 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, wish.deals, (_, g, n) => fillsHold(n, Math.floor(capacity / bulk(g) + 1e-6))) : null
   const repeating = repeatOn && job !== null
   const noRepeat = jobsLit && repeatOn && job === null
-  const ready = anywhere && known && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')
-  const press = async () => {
-    if (keeping) return
-    let ok: boolean
-    if (repeating && job) {
-      setTried(true)
-      setSetting(true)
-      ok = await setFleetJob(fleet.id, 'fixed', job, fleet.id, { changed: true })
-      setSetting(false)
-    } else {
-      // her wish is sent, not what fits now: the quay judges it when she is there
-      const lines = stopLines(wish.deals)
-      ok = await route.final(lines.slice(lead), lead ? lines[0] : [])
+  // A PRESS ON SAIL IS CARRIED OUT, OR ANSWERED BY ONE LINE (2026-12-28; main's Acceptance, e75d912: Sail pressed and the tray stood
+  // 120 s, Sail lit, the status line empty). Sail was `disabled` whenever a figure was being asked again, and the legs are asked
+  // again on the world's beat: the button went dead for a moment every few seconds, and a press whose mouse-down fell while it was
+  // lit and whose mouse-up fell while it was not never became a click. The owner's rule (live/usePress.ts): A BACKGROUND READ NEVER
+  // DISABLES OR RESTYLES A CONTROL. So:
+  //   `barred`   what she can do nothing about by waiting, each with its line: no stop, a shut leg, Repeat over a plan it cannot
+  //              run, she has sailed (`left`), she may not leave the quay. Only these put Sail out.
+  //   `settled`  every figure of the plan as it stands is answered: a press is sent at once.
+  //   else       THE PRESS IS HELD (`held`, Sail busy: the press itself) and sent the moment the figures stand, FOR THE PLAN AS SHE
+  //              PRESSED IT (`planKey`: her stops and every line of them). A plan that changed meanwhile is not sent and says so;
+  //              no answer in 20 s says so. One press is one send (`going`): a second press while one is held or on the wire is dropped.
+  const stuckNow = !repeating && stuck !== null
+  const barred = !anywhere || route.blocked || noRepeat || left !== null || stuckNow
+  const settled = !barred && known && (repeating || sail.first === 'ok')
+  const planKey = JSON.stringify([codes, route.sea, stopLines(wish.deals).map((ls) => ls.map((l) => l.text)), repeating ? job : null])
+  const [held, setHeld] = useState<string | null>(null)
+  const [pressSaid, setPressSaid] = useState<{ text: string; key: string } | null>(null)
+  const going = useRef(false)
+  const send = async () => {
+    if (going.current) return
+    going.current = true
+    try {
+      let ok: boolean
+      if (repeating && job) {
+        setTried(true)
+        setSetting(true)
+        ok = await setFleetJob(fleet.id, 'fixed', job, fleet.id, { changed: true })
+        setSetting(false)
+      } else {
+        // her wish is sent, not what fits now: the quay judges it when she is there
+        const lines = stopLines(wish.deals)
+        ok = await route.final(lines.slice(lead), lead ? lines[0] : [])
+        // the builder took nothing and the server said nothing (it was sending, or its legs had moved): she is told, never left
+        if (!ok && useWorld.getState().refusal === null) setPressSaid({ text: t('map.sendNotSent'), key: planKey })
+      }
+      if (!ok) return
+      // HER PLAN IS KEPT ON THE SERVER (0584): her stops and her Planned figure, read back by HQ and "Last week" on any device. She has
+      // sailed either way; a plan the server would not keep says so on the shell's refusal line. The tray goes when it is kept, so a
+      // page left at once does not leave the plan behind.
+      if (route.kept.length > 0) {
+        setKeeping(true)
+        await planWeek(fleet.id, codes, figures.planned)
+        setKeeping(false)
+      }
+      onClose()
+    } finally {
+      going.current = false
     }
-    if (!ok) return
-    // HER PLAN IS KEPT ON THE SERVER (0584): her stops and her Planned figure, read back by HQ and "Last week" on any device. She has
-    // sailed either way; a plan the server would not keep says so on the shell's refusal line. The tray goes when it is kept, so a
-    // page left at once does not leave the plan behind.
-    if (route.kept.length > 0) {
-      setKeeping(true)
-      await planWeek(fleet.id, codes, figures.planned)
-      setKeeping(false)
-    }
-    onClose()
   }
+  const press = () => {
+    if (barred || held !== null || going.current) return
+    setPressSaid(null)
+    if (settled) void send()
+    else setHeld(planKey)
+  }
+  // THE HELD PRESS, as the plan and its figures move: derived from this render, sent from an effect (a send is no part of a render)
+  if (held !== null && (barred || held !== planKey)) {
+    setHeld(null)
+    // a bar has its own line; a plan that changed under the press says so
+    if (!barred) setPressSaid({ text: t('map.sendChanged'), key: planKey })
+  }
+  const sendHeld = useRef<() => void>(() => {})
+  useEffect(() => {
+    sendHeld.current = () => {
+      setHeld(null)
+      void send()
+    }
+  })
+  const due = held !== null && held === planKey && settled
+  useEffect(() => {
+    if (!due) return
+    const id = window.setTimeout(() => sendHeld.current(), 0)
+    return () => window.clearTimeout(id)
+  }, [due])
+  useEffect(() => {
+    if (held === null) return
+    const id = window.setTimeout(() => {
+      setHeld(null)
+      setPressSaid({ text: t('map.sendNoAnswer'), key: held })
+    }, HELD_MS)
+    return () => window.clearTimeout(id)
+  }, [held, t])
 
   // ONE LINE SAYS WHY NOT, the last press's answer first
   const saidWord = { seaLast: t('map.sendSeaLast'), max: t('map.sendMax', { n: route.kept.length }), land: t('map.seaLand'), shut: t('map.seaShut') }
   const shutLeg = served?.find((l) => l.shut !== null) ?? null
+  // A SHUT LEG SAYS WHY IN A SENTENCE (2026-12-28): a closed square of the map is named, and whether her course only crosses it
+  const squares = useMapSquares().squares
+  const shutWhy = (leg: NonNullable<typeof shutLeg>) => {
+    const to = portByCode[leg.to]
+    return shutSentence(t, leg, squares && to ? (squareAt(squares, to)?.id ?? null) : null, (id) => squares?.squares.find((q) => q.id === id)?.name ?? null)
+  }
+  // SHE HAS SAILED from the city where she had chosen a buy or a sale (`left`): what is not bought and not sold there now
+  const goodName = (g: string) => properName('good', g, goodByCode[g]?.name ?? g)
+  const leftBuys = left ? Object.entries(left.choice.buy).filter(([, n]) => n > 0).map(([g, n]) => `${formatInt(n)} ${goodName(g)}`) : []
+  const leftKeep = left?.choice.keep ?? 'all'
+  const leftSells = leftKeep === 'all' ? [] : Object.keys(aboard).filter((g) => !leftKeep.includes(g)).sort().map(goodName)
+  const leftWhy =
+    left === null
+      ? null
+      : [
+          t('map.sendLeft', { fleet: fleet.name, city: name(left.code) }),
+          leftBuys.length > 0 ? t('map.sendLeftBuys', { goods: leftBuys.join(', ') }) : null,
+          leftSells.length > 0 ? t('map.sendLeftSells', { goods: leftSells.join(', ') }) : null,
+        ]
+          .filter(Boolean)
+          .join(' ')
   const why =
+    leftWhy ??
+    (pressSaid && pressSaid.key === planKey ? pressSaid.text : null) ??
     route.refusal ??
     (tried && !setting && jobRefused ? jobRefused.sentence : null) ??
     (route.said ? saidWord[route.said] : null) ??
-    (shutLeg ? `${name(shutLeg.to)}: ${shutWord(t, shutLeg)}` : route.blocked ? t('map.routeNoWater') : null) ??
+    (shutLeg ? `${name(shutLeg.to)}: ${shutWhy(shutLeg) ?? shutWord(t, shutLeg)}` : route.blocked ? t('map.routeNoWater') : null) ??
     (noRepeat ? t('week.repeatNeeds') : null) ??
     (stuck ? (stuck.refused?.sentence ?? t('map.silent')) : null)
   const goodWord = (g: string) => goodByCode[g]?.name ?? g
@@ -441,7 +547,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
           fleets and two stops it lay under the fold, at the end of the list): the choice stands with Time, Hold and Planned however many
           stops she has. Dark, or in her first quests: nothing, and no room */}
       {shown('seaOrders') && <StormOrder fleetId={fleet.id} legs={stormLegs} termsSlot={stormSlot} />}
-      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known ? figures.planned : undefined} data-bonus={known && bonus > 0 ? bonus : undefined} data-cost={figures.cost} data-short={short.length || undefined} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
+      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known && !route.blocked ? figures.planned : undefined} data-bonus={known && bonus > 0 ? bonus : undefined} data-cost={figures.cost} data-short={short.length || undefined} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
         <FigurePair
           label={t('week.time')}
           value={
@@ -457,7 +563,12 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
           }
         />
         <FigurePair label={t('week.hold')} value={<span data-testid="send-hold" data-goods={figures.tuns} data-room={capacity}>{formatOfTotal(figures.tuns + storesT, holdTotal)}</span>} tone={figures.tuns > capacity ? 'danger' : undefined} />
-        <FigurePair label={t('week.planned')} value={planned === null ? '…' : <span className={known ? undefined : 'opacity-50'}>{`${planned > 0 ? '+' : ''}${formatInt(planned)}`}</span>} tone={planned !== null && planned > 0 ? 'success' : undefined} />
+        {/* A ROUTE THAT CANNOT SAIL PLANS NOTHING (2026-12-28: +7,634 stood under a leg that read "Shut"): no figure until every leg is open */}
+        <FigurePair
+          label={t('week.planned')}
+          value={route.blocked ? <span data-testid="send-planned-none">—</span> : planned === null ? '…' : <span className={known ? undefined : 'opacity-50'}>{`${planned > 0 ? '+' : ''}${formatInt(planned)}`}</span>}
+          tone={!route.blocked && planned !== null && planned > 0 ? 'success' : undefined}
+        />
       </div>
       <div className="grid grid-cols-3 gap-2">
         <Button onClick={route.undo} disabled={!anywhere || route.sending} data-testid="send-undo">
@@ -471,7 +582,8 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
         ) : (
           <span />
         )}
-        <Button variant="primary" onClick={() => void press()} disabled={!ready} busy={route.sending || setting || keeping} data-testid="map-send-ratio-send" data-confirm="">
+        {/* out only for what waiting does not mend (`barred`); `data-ready`: every figure stands, a press is sent at once */}
+        <Button variant="primary" onClick={press} disabled={barred} busy={held !== null || route.sending || setting || keeping} data-testid="map-send-ratio-send" data-confirm="" data-ready={settled ? '' : undefined} data-held={held !== null ? '' : undefined}>
           {t('map.routeSail')}
         </Button>
       </div>
@@ -500,6 +612,22 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
           </div>
         )}
         {here === null && <SendNow fleet={fleet} />}
+        {left && (
+          <Sailed
+            back={t('map.sendBack')}
+            on={t('map.sendGoOn')}
+            busy={route.sending}
+            onBack={() => {
+              // the city she left is her first stop again, with what she chose there. Under way the builder may already hold it as
+              // her first stop (she made it while the tray stood open, and left it): then that stop takes her choice
+              const id = firstStop?.code === left.code ? firstStop.id : route.lead(left.code)
+              if (id === null) return
+              choose(id, left.choice)
+              setLeft(null)
+            }}
+            onGoOn={() => setLeft(null)}
+          />
+        )}
         {stops.map((s, i) => {
           const leg = i < lead ? null : (served?.[i - lead] ?? null)
           const { sell, buy } = deals[i]
@@ -512,6 +640,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
               mark={i < lead ? t('week.now') : String(i + 1 - lead)}
               days={leg?.days ?? null}
               shut={leg?.shut ? shutWord(t, leg) : null}
+              shutWhy={leg?.shut ? shutWhy(leg) : null}
               does={[
                 s.via ? t('map.sendVia') : null,
                 sell.length === 0 ? null : sell.length === Object.keys(into[i]).length ? t('week.sellAll') : t('week.sellN', { n: sell.length }),
@@ -555,6 +684,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
         <FaceOf title={t('map.sendAdd')} onBack={() => setFace(STOPS)}>
           <FindCity
             fleet={fleet}
+            last={route.kept.length > 0 ? route.kept[route.kept.length - 1] : route.start}
             onPick={(code) => {
               route.add(code)
               setFace(STOPS)

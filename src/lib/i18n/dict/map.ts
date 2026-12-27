@@ -77,6 +77,8 @@ export const mapDict = defineDict({
     squarePrice: 'Price',
     squareReach: 'Ships can sail there',
     squareNoReach: 'No sea route yet',
+    // 2026-12-28: ports of the square a ship could not sail to at once: the only water to them lies in another closed square
+    squareFar: 'Behind another closed square: {ports}',
     // 0592: no ship she owns can enter the square's sea yet (the server's word, world.square_offer `hull`); said before she pays,
     // with her wave resistance against the ask in the seas' own words (seas.wallWaves).
     squareHullShort: 'Your ships cannot sail here yet',
@@ -116,6 +118,16 @@ export const mapDict = defineDict({
     sendReplaces: { one: 'Replaces {n} order', other: 'Replaces {n} orders' },
     sendFind: 'Find city',
     sendNoCity: 'No city',
+    // 2026-12-28: she left the quay while the tray stood open, with a buy or a sale chosen there (src/app/SendBody.tsx `left`)
+    sendLeft: '{fleet} has sailed from {city}.',
+    sendLeftBuys: 'Not bought: {goods}.',
+    sendLeftSells: 'Not sold there: {goods}.',
+    // 2026-12-28: a press on Sail is carried out or answered by one line (src/app/SendBody.tsx `held`)
+    sendChanged: 'The plan changed. Press Sail again.',
+    sendNoAnswer: 'No answer yet. Press Sail again.',
+    sendNotSent: 'Not sent. Press Sail again.',
+    sendBack: 'Turn back',
+    sendGoOn: 'Go on',
     // Row 209 (docs/ROUTE_BUILDER.md): the route builder on the chart.
     setRoute: 'Set route',
     routeTitle: 'Route',
@@ -135,6 +147,9 @@ export const mapDict = defineDict({
     routeTooFar: 'Too far',
     routeSupplies: 'Supplies short',
     routeShut: 'Shut',
+    // 2026-12-28: a leg shut by a closed square of the map names the square (src/live/route/routeWords.ts `shutSentence`)
+    routeCrosses: 'Crosses {square}, not open',
+    routeSquareShut: '{square} is not open',
     routeVia: 'Via {n}',
     routeRepeat: 'Repeat',
     sending: 'Sending…',

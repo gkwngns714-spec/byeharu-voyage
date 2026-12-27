@@ -265,6 +265,18 @@ export function useRouteBuilder(fleet: FleetView | null, { send = false }: { sen
     if (stopMax !== null && stops.length >= stopMax) return edit(() => ({ said: 'max' }))
     edit(() => ({ kept: [...stops, stop(code)], refusal: null }))
   }
+  /** THE SEND TRAY: a stop put BEFORE the others, selling nothing unless she says so: the city she left while the tray stood open,
+   *  which she turns back for (app/SendBody.tsx `left`). Its id, for what she chose there; null at the cap (the tray says why). */
+  const lead = (code: string): number | null => {
+    if (!fleet) return null
+    if (stopMax !== null && stops.length >= stopMax) {
+      edit(() => ({ said: 'max' }))
+      return null
+    }
+    const first = stop(code, false, true)
+    edit(() => ({ kept: [first, ...stops], refusal: null }))
+    return first.id
+  }
   /** THE SEND TRAY: the point of open sea she ends at; another point takes its place. */
   const setSea = (at: LatLon) => edit(() => ({ sea: at, refusal: null }))
   /** A press on the chart that could not be a stop, and why. */
@@ -376,6 +388,7 @@ export function useRouteBuilder(fleet: FleetView | null, { send = false }: { sen
     tap,
     confirm,
     add,
+    lead,
     setSea,
     say,
     hand,

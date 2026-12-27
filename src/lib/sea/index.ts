@@ -48,7 +48,7 @@ export {
   type CoastMaskPayload,
 } from './coastMask.ts'
 
-export { shutSeas, type ZoneGrid } from './shut.ts'
+export { shutSeas, shutSquares, type ShutBox, type ZoneGrid } from './shut.ts'
 
 export {
   snapToNav,
