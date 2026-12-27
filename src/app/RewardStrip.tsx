@@ -68,7 +68,7 @@ export function RewardStrip() {
   if (front === null || held) return null
   return (
     <div
-      className={`pointer-events-none ${glassBesideRailClass()} top-0 z-60 flex h-[var(--bar-row)] items-center bg-surface-2 px-4 shadow-float`}
+      className={`pointer-events-none ${glassBesideRailClass()} top-0 z-60 flex min-h-[var(--bar-row)] items-center bg-surface-2 px-4 shadow-float`}
       data-testid="reward-strip"
       role="status"
       aria-live="polite"
@@ -120,11 +120,11 @@ function CoinsItem({ ducats, steps }: { ducats: number; steps: readonly FirstVoy
   return (
     <div className="flex min-w-0 items-center gap-2" data-testid="starter-paid" data-ducats={ducats} data-steps={steps.join(' ')}>
       <Icon name="coin" size={18} className="shrink-0 text-accent" />
-      <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 flex-col leading-tight">
         <span className={`${KEEP_WORDS_CLASS} text-t-label font-semibold text-success`}>{t('trade.fvPaid', { ducats: formatInt(ducats) })}</span>
         {/* what the coins were for: each step the read paid, in the server's order */}
         {steps.length > 0 && (
-          <span className="truncate text-t-caption text-ink-muted" data-testid="starter-paid-for">
+          <span className={`${KEEP_WORDS_CLASS} text-t-caption text-ink-muted`} data-testid="starter-paid-for">
             {steps.map((code) => t(`trade.fvFor_${code}`)).join(' · ')}
           </span>
         )}
