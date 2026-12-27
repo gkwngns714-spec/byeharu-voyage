@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button, Figure, Note, Skeleton } from '../components/ui'
 import { formatDucats, formatInt, formatTons, formatVoyageDays } from '../lib/format'
 import { useT, type TKey } from '../lib/i18n'
-import { cmdMakeReady, cmdPreviewMakeReady, seaWallOf, type MakeReady as Bill, type ReadyFix, type ReadyLine } from '../lib/rpc'
+import { cmdLandStores, cmdMakeReady, cmdPreviewLandStores, cmdPreviewMakeReady, seaWallOf, type LandStores, type LandStoresLine, type MakeReady as Bill, type ReadyFix, type ReadyLine } from '../lib/rpc'
 import { usePress } from './usePress'
 import { useServedRead } from './useServedRead'
 import { useWorld } from './worldStore'
@@ -20,6 +20,10 @@ import { useWorld } from './worldStore'
 // (the same door, asked for that fix alone), so a purse that covers only the stores can still buy them.
 //   fleetId   one fleet (the Send sheet: her shortfalls before she sails), or null: every fleet of hers in port (the Fleets tab).
 // Nothing is drawn for one fleet with nothing due; for all in port that is one line, "All ready".
+// PUT EXTRA SUPPLIES ASHORE (0612). Ships the old Make ready filled hold months of stores in half their hold, and nothing took stores
+// off a ship. Under the bill stands one line a fleet that holds far more than she needs (the server's own judge and figures,
+// cmd.land_stores dry): "298.0 days take 83 tons of hold", its press "Keep 7 days", and, before she commits, "Nothing is paid for
+// them." It is HER press for that one fleet: never part of the one press above, never a job's.
 
 const FIX_WORD: Record<ReadyFix, TKey> = { crew: 'fleets.crew', supplies: 'fleets.supplies', repair: 'corp.repair' }
 
@@ -59,6 +63,18 @@ export function MakeReady({
     cache: false,
   })
   const bill = read.view
+  // 0612: the fleets whose stores over the days she keeps take real room of her hold (asked with the bill, and again after a press)
+  const extra = useServedRead<LandStores>(subject, () => cmdPreviewLandStores(fleetId), { question: `land:${stamp}:${pressed}`, trigger: 0, cache: false }).view
+  const ashore = extra?.lines ?? []
+  const land = (line: LandStoresLine) =>
+    press.run(async () => {
+      setRefusal(null)
+      const done = await cmdLandStores(line.fleet_id)
+      if (!done.ok) setRefusal({ code: done.refusal.code, sentence: done.refusal.sentence })
+      await useWorld.getState().refresh()
+      setPressed((n) => n + 1)
+      if (done.ok) onDone?.()
+    })
   const due = (bill?.lines ?? []).filter((l) => want === undefined || want(l))
   const payable = due.filter((l) => l.ok)
   const total = payable.reduce((n, l) => n + (l.cost ?? 0), 0)
@@ -77,17 +93,40 @@ export function MakeReady({
 
   if (subject === null) return null
   if (bill === null) return read.loading && many ? <Skeleton className={`h-24 w-full ${className}`} data-testid="make-ready-loading" /> : null
-  if (due.length === 0 && !many && refusal === null) return null
+  if (due.length === 0 && ashore.length === 0 && !many && refusal === null) return null
   return (
     <section className={`flex min-w-0 flex-col gap-2 ${className}`} data-testid="make-ready" data-fleets={bill.fleets} data-lines={due.length} data-total={total}>
       {due.length === 0 ? (
-        <p className="text-t-body text-ink-muted" data-testid="make-ready-none" data-done={answer !== null || undefined}>
-          {t('fleets.readyNone')}
-        </p>
+        (many || ashore.length === 0) && (
+          <p className="text-t-body text-ink-muted" data-testid="make-ready-none" data-done={answer !== null || undefined}>
+            {t('fleets.readyNone')}
+          </p>
+        )
       ) : (
         <ul className="flex min-w-0 flex-col">
           {due.map((l) => (
             <Line key={`${l.fleet_id}:${l.fix}`} line={l} named={many} busy={press.pending} onFix={() => void go(l.fleet_id, [l.fix])} />
+          ))}
+        </ul>
+      )}
+      {ashore.length > 0 && (
+        <ul className="flex min-w-0 flex-col" data-testid="land-stores">
+          {ashore.map((l) => (
+            <li key={l.fleet_id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-edge py-2 last:border-b-0" data-testid="land-stores-line" data-fleet-id={l.fleet_id} data-tons={l.tons} data-days={l.days} data-keep={l.keep}>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-t-body text-ink">{t('fleets.supplies')}</span>
+                {many && <span className="break-words text-t-caption text-ink-muted">{l.fleet}</span>}
+                <span className="break-words text-t-caption text-ink-muted" data-testid="land-stores-what">
+                  {t('fleets.landStores', { days: formatVoyageDays(l.days), tons: formatTons(l.tons, 0) })}
+                </span>
+                <span className="break-words text-t-caption text-ink-muted" data-testid="land-stores-free">
+                  {t('fleets.landFree')}
+                </span>
+              </span>
+              <Button size="sm" variant="secondary" disabled={press.pending} onClick={() => void land(l)} data-testid="land-stores-go">
+                {t('fleets.landKeep', { days: formatVoyageDays(l.keep, Number.isInteger(l.keep) ? 0 : 1) })}
+              </Button>
+            </li>
           ))}
         </ul>
       )}

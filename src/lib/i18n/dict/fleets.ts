@@ -11,6 +11,10 @@ export const fleetsDict = defineDict({
     // 0609: a supplies line of Make ready: the days she will hold, and the room they take of her hold; its press
     readyStores: '{days} · {tons} of hold',
     readyTopUp: 'Top up',
+    // 0612: put extra supplies ashore (Make ready's bill): what she holds and the room it takes, the press, and what she gets for them
+    landStores: '{days} take {tons} of hold',
+    landKeep: 'Keep {days}',
+    landFree: 'Nothing is paid for them.',
     // 0609: a Repeat that is not working says why on her row (the server's own word), and when it is asked again
     repeatWaits: 'Repeat waits · {why}',
     repeatWaitsAgain: 'Repeat waits · {why} · asks again in {time}',

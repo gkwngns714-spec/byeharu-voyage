@@ -19,6 +19,8 @@ export const historyDict = defineDict({
     moneyNotEarned: 'Earned is profit on goods sold.',
     // 0609: a starter step paid, as a line of its own
     starterReward: 'Starter reward.',
+    // 0612: extra supplies put ashore (no coin)
+    storesLanded: '{fleet} put {tons} of supplies ashore, kept {days} days.',
     starterRewardFor: 'Starter reward: {what}.',
     // HQ's While away (2026-12-01): the sale bars, the Records press and its sheet's paging
     saleBars: 'What each sale left, oldest first',

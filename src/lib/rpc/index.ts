@@ -31,6 +31,7 @@ import type {
   HqRisk,
   MakeReady,
   AwayDone,
+  LandStores,
   MoveStored,
   ReadyFix,
   InnView,
@@ -1316,6 +1317,17 @@ export async function cmdPreviewMakeReady(fleetId: string | null, fixes: ReadyFi
  *  at the far harbour, or never). Refused in the verb's own words; any verb but STORE and TAKE is `E_PARSE`. */
 export function cmdMoveStored(fleetId: string, text: string, expectedVersion: number | null = null): Promise<RpcResult<MoveStored>> {
   return call<MoveStored>('cmdMoveStored', [fleetId, text, expectedVersion])
+}
+
+/** 0612: PUT EXTRA SUPPLIES ASHORE. The stores her fleet holds over the days she keeps go ashore, for nothing (no coin is paid). The
+ *  press names one fleet; refused whole for a fleet not hers. Nothing due is no line. */
+export function cmdLandStores(fleetId: string): Promise<RpcResult<LandStores>> {
+  return call<LandStores>('cmdLandStores', [fleetId, false])
+}
+
+/** 0612: the same door, dry: the lines it would land (`fleetId` null: every fleet of hers in port). Nothing moves. */
+export function cmdPreviewLandStores(fleetId: string | null): Promise<RpcResult<LandStores>> {
+  return call<LandStores>('cmdPreviewLandStores', [fleetId, true])
 }
 
 /** 0609: what her fleets did between two instants (the While away card's own window). `until` null: now. */
