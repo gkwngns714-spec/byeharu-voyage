@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, DetailFolds, DetailPage, FOLD, FoldArea, JETTY_CARD_CLASS, SHEET_COLUMN_CLASS, Sheet, Tray, TrayTitle, useBackLayer, useWide, type TrayDetent } from '../../components/ui'
 import { gameTimeOfDayMs } from '../../lib/format'
 import { useShellState } from '../../app/shellState'
@@ -10,6 +10,8 @@ import { WorldFailed, WorldLoading } from '../../live/WorldGate'
 import { FleetShipSheet } from '../../live/FleetShipSheet'
 import { Armadas } from './Armadas'
 import { FleetCard } from './FleetCard'
+import { allBusy } from './fleetBerth'
+import { useDeskGood } from '../../store/deskGood'
 import { FleetFold } from './FleetFold'
 import { useCommandDraft } from '../../domain/order'
 import { StarterFleet } from '../../live/StarterFleet'
@@ -81,6 +83,11 @@ function FleetsBody({ title }: { title: string }) {
   const [newOpen, setNewOpen] = useState(false)
   // MAKE READY, all in port (owner row 406, Leg 4): the one bill opens on a press, so the tab asks nothing until she wants it
   const [readyOpen, setReadyOpen] = useState(false)
+  // WHILE EVERY FLEET IS BUSY (2026-12-27, the play-test: "a 16 minute Repeat leaves nothing to decide"): nothing new is built for it.
+  // What she can do meanwhile already exists (a city's Jobs and the prices on Trade, tomorrow's event on HQ, a second fleet here), and
+  // this tab, where she waits, pointed to none of it. One line under the list opens the one with a clock on it, Trade's Jobs.
+  const navigate = useNavigate()
+  const waiting = shown('shipJobs') && allBusy(fleets, workerOf)
   const inPort = fleets.some((f) => f.status === 'DOCKED' && f.ships.length > 0)
   const closeShip = () => {
     setStatsOpen(false)
@@ -143,6 +150,24 @@ function FleetsBody({ title }: { title: string }) {
             {/* the room card (0354) and the New fleet door in it are `room`: FleetRoom draws nothing while the launch list hides it */}
             <FleetRoom>{fleets.length > 0 ? <NewFleet open={newOpen} onOpen={() => setNewOpen(true)} /> : undefined}</FleetRoom>
           </div>
+          {/* under everything the list holds, so it moves nothing when the read that decides it lands */}
+          {waiting && (
+            <p className="mt-4 flex min-w-0 items-center gap-3 text-t-label text-ink-muted" data-testid="fleets-meanwhile">
+              <span className="min-w-0 break-words">{t('fleets.meanwhile')}</span>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="shrink-0 whitespace-nowrap"
+                onClick={() => {
+                  useDeskGood.getState().seeJobs()
+                  navigate('/command')
+                }}
+                data-testid="fleets-meanwhile-jobs"
+              >
+                {t('fleets.meanwhileJobs')}
+              </Button>
+            </p>
+          )}
           {/* 0367: her armadas, and the door to form one. Nothing is drawn while armadas are switched off. */}
           {/* hidden by the launch list (app/launchList.ts, owner row 410) */}
           {shown('armadas') && (

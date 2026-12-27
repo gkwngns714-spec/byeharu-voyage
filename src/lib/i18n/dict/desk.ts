@@ -201,7 +201,7 @@ export const deskDict = defineDict({
     marketOf: '{city} market',
     // TRADE IN ONE VISIT (owner row 406, Leg 1; 2026-12-07): the two faces, the basket, the hold on one bill, the price against its usual
     faces: 'Buy or sell',
-    ofUsual: '{pct} of usual',
+    ofUsual: '{pct} of the usual price',
     goodBuys: 'Good buys',
     otherGoods: 'Other goods',
     add: 'Add',
@@ -234,6 +234,7 @@ export const deskDict = defineDict({
     seaZone: '{zone} · {pairs}',
   },
   ko: {
+    ofUsual: '평소 가격의 {pct}',
     investSide: '투자를 눌러 지분을 사세요.',
     holdings: '지분',
     holdingsFailed: '지분을 못 읽음.',

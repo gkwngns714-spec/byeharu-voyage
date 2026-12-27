@@ -19,7 +19,8 @@ import { shown } from './launchList'
 // WHILE YOU WERE AWAY (2026-11-16, the content plan's slice B; docs/design/content-plan-2026-11.md §5.3 no. 2). The route
 // trades by itself, and when she came back nothing said what it did. One card says it, once, on her return.
 //
-// "AWAY", decided by default: THIS DEVICE did not have the game open and in view for ten minutes or more (`AWAY_MS`). The
+// "AWAY", decided by default: THIS DEVICE did not have the game open and in view for three minutes or more (`AWAY_MS`: the shortest
+// trip; it was ten until 2026-12-27, longer than most trips, so a newcomer back after nine minutes was told nothing). The
 // device keeps a MARK (localStorage, one per backend and company): the time, the purse, and each route's all-time lap
 // counters, written on every world read while the page is in view and once more when it is hidden. On a load, or when a
 // hidden tab comes back into view, the first read with the routes book compares now against the mark (domain/route

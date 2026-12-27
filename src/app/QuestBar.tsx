@@ -1,6 +1,7 @@
 import { goTo } from '../chart'
 import { Button } from '../components/ui'
-import { QUEST_FACES } from '../domain/quests'
+import { hasBuilding } from '../domain/port'
+import { anyGoodsAboard, QUEST_FACES, storeReady } from '../domain/quests'
 import type { SquareGoal } from '../domain/squares'
 import { formatInt } from '../lib/format'
 import { translateMaybe, useLocale, useT } from '../lib/i18n'
@@ -33,7 +34,12 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
   const t = useT()
   const locale = useLocale()
   const portByCode = useWorld((s) => s.portByCode)
+  const fleets = useWorld((s) => s.fleets)
   const show = useRingButton()
+  // "STORE GOODS" IS SAID WITH WHAT IT NEEDS while it cannot be done (2026-12-27: it stood on the line with nothing to store): goods
+  // are stored from a fleet in port. Until one lies there with goods aboard the line says so, and with no goods anywhere Show me goes
+  // to Trade's Buy, not to an empty Cargo.
+  const canStore = storeReady(fleets, (code) => hasBuilding(portByCode[code], 'warehouse'))
   // THE LAST STEP IS A COUNTDOWN (0587): Week's end is done when the week turns, so its line is the time left on the one week clock
   // (the top bar's own, `useWeekLeft`); until the week is served it says the step's name
   const { nowMs } = useShellState()
@@ -57,13 +63,15 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
               {t('quests.count', { n: line.n, of: line.of })}
             </span>
             {' · '}
-            <span className="font-bold" data-testid="quest-title" data-city={line.step.city}>
+            <span className="font-bold" data-testid="quest-title" data-city={line.step.city} data-ready={id === 'cargo' ? canStore : undefined}>
               {/* the one free answer in the game: the server names the city her first cargo sells at */}
               {line.step.city
                 ? t('quests.sailTo', { city: portNameOf(portByCode, line.step.city) })
                 : id === 'week_end' && weekLeft !== null
                   ? t('quests.resultsIn', { t: weekLeft })
-                  : title(id)}
+                  : id === 'cargo' && !canStore
+                    ? t('quests.cargoFirst')
+                    : title(id)}
             </span>
           </span>
           <Button
@@ -72,7 +80,9 @@ export function QuestBar({ line, inBar = false }: { line: QuestLine; inBar?: boo
             className={`shrink-0 whitespace-nowrap ${inBar ? IN_BAR_BUTTON : ''}`}
             data-testid="quest-show"
             onClick={() => {
-              const face = QUEST_FACES[id]
+              const step = QUEST_FACES[id]
+              // the thing to do first, where the step has one and nothing she holds leads to the step itself
+              const face = id === 'cargo' && step.first && !anyGoodsAboard(fleets) ? step.first : step
               show(face.to, face.ring, line.step.kind === 'look' ? () => passQuest(id) : undefined)
             }}
           >

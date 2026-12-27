@@ -21,8 +21,11 @@
 
 import type { LandView, StandingRoute, StandingRouteBook } from '../../lib/rpc'
 
-/** Away means the game was not seen on this device for at least this long (the content plan: "ten minutes or more"). */
-export const AWAY_MS = 10 * 60_000
+/** Away means the game was not seen on this device for at least this long. THREE MINUTES (2026-12-27; it was ten, the content plan's
+ *  "ten minutes or more", from when a trip took an hour): a trip is 3 to 14 minutes now, and a newcomer who left for nine came back to
+ *  a purse 21,000 fuller with nothing said. Three is the shortest trip, so anyone gone for a whole trip is told; a glance at another tab
+ *  is shorter than that and is told nothing. The card is drawn only when something happened or something needs her (`awayReport`). */
+export const AWAY_MS = 3 * 60_000
 
 /** What this device saw when it last had the game open: when, the purse, and each route's all-time counters. */
 export interface SeenMark {
