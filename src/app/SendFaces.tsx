@@ -48,6 +48,7 @@ export function StopRow({
   mark,
   days,
   shut,
+  shutWhy = null,
   does,
   onOpen,
   onRows,
@@ -57,6 +58,8 @@ export function StopRow({
   mark: string
   days: number | null
   shut: string | null
+  /** Why it is shut, in a sentence, where the word alone says nothing (a closed square of the map, by its name); null: the word is all. */
+  shutWhy?: string | null
   does: string
   onOpen: () => void
   onRows: (id: number, rows: readonly PortPriceRow[] | null) => void
@@ -80,7 +83,13 @@ export function StopRow({
       onClick={onOpen}
       data-testid="week-stop"
       data-port={code}
-    />
+    >
+      {shutWhy && (
+        <span className="block text-t-caption text-warning" data-testid="week-stop-shut">
+          {shutWhy}
+        </span>
+      )}
+    </Row>
   )
 }
 
@@ -219,8 +228,11 @@ export function SendLines({
   )
 }
 
-/** FIND CITY: the cities she knows (the fog's own rule, chart/fog.ts), nearest first by the straight line: an order, never a figure. */
-export function FindCity({ fleet, onPick }: { fleet: FleetView; onPick: (code: string) => void }) {
+/** FIND CITY: the cities she knows (the fog's own rule, chart/fog.ts), nearest first by the straight line: an order, never a figure.
+ *  `last`: the last stop of her route so far, or the city she lies in when it has none: the one city that cannot be the next stop
+ *  (a stop from itself). THE CITY SHE LIES IN IS A LATER STOP LIKE ANY OTHER (2026-12-28, 5 of 5: there and back could not be
+ *  planned from the list; it left out her own city for the whole route and answered "No city"). */
+export function FindCity({ fleet, last, onPick }: { fleet: FleetView; last: string | null; onPick: (code: string) => void }) {
   const t = useT()
   const ports = useWorld((s) => s.snapshot?.ports)
   const portByCode = useWorld((s) => s.portByCode)
@@ -230,13 +242,13 @@ export function FindCity({ fleet, onPick }: { fleet: FleetView; onPick: (code: s
   const cities = useMemo(() => {
     const want = typed.trim().toLowerCase()
     return (ports ?? [])
-      .filter((p) => p.kind !== 'SEA_PLACE' && p.code !== fleet.port && (!fog || portFogState(fog, p) !== 'unseen'))
+      .filter((p) => p.kind !== 'SEA_PLACE' && p.code !== last && (!fog || portFogState(fog, p) !== 'unseen'))
       .filter((p) => want === '' || p.name.toLowerCase().includes(want))
       .map((p) => ({ p, nm: eye ? haversineNm(eye, p) : 0 }))
       .sort((a, b) => a.nm - b.nm || a.p.name.localeCompare(b.p.name))
       .slice(0, LISTED)
       .map((x) => x.p)
-  }, [ports, typed, fog, eye, fleet.port])
+  }, [ports, typed, fog, eye, last])
   return (
     <div className="flex min-w-0 flex-col" data-testid="send-city-list">
       <Field value={typed} onChange={(e) => setTyped(e.target.value)} onClear={() => setTyped('')} placeholder={t('map.sendFind')} aria-label={t('map.sendFind')} data-testid="send-city-find" />
@@ -244,6 +256,21 @@ export function FindCity({ fleet, onPick }: { fleet: FleetView; onPick: (code: s
       {cities.map((p) => (
         <Row key={p.code} mark={<PortFlag code={p.code} />} label={p.name} wholeName onClick={() => onPick(p.code)} data-testid="send-city-row" data-port={p.code} />
       ))}
+    </div>
+  )
+}
+
+/** SHE HAS SAILED from the city where she had chosen a buy or a sale (./SendBody.tsx `left`; the sentence stands on the tray's status
+ *  line): her two answers. Sail waits for one of them. */
+export function Sailed({ back, on, busy, onBack, onGoOn }: { back: string; on: string; busy: boolean; onBack: () => void; onGoOn: () => void }) {
+  return (
+    <div className="flex flex-wrap gap-2 py-2" data-testid="send-left">
+      <Button variant="secondary" size="sm" disabled={busy} onClick={onBack} data-testid="send-left-back">
+        {back}
+      </Button>
+      <Button variant="secondary" size="sm" disabled={busy} onClick={onGoOn} data-testid="send-left-on">
+        {on}
+      </Button>
     </div>
   )
 }

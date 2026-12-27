@@ -479,7 +479,21 @@ function Chart({
   // 0570 (owner row 413): THE MAP IN SQUARES (src/chart/squares.ts): lit, the chart is locked to the open squares and nothing in a
   // closed one (a port, a ship, a sea's name) is on it; dark, null and the chart as it was.
   const { squares, limit } = useMapSquares()
-  const surfaceOptions = useMemo(() => ({ limit }), [limit])
+  // THE GLASS THE SEND TRAY LEAVES IN SIGHT (2026-12-28): its middle is where the zoom buttons, Find fleets and the fleet list aim
+  // while the tray stands (src/chart/useChartSurface.ts `clear`). Measured off the page at the press, as the tray's own move is.
+  const clear = useCallback(() => {
+    const element = chartRef.current
+    const tray = element?.querySelector('[data-tray-mode="over"]')?.getBoundingClientRect()
+    if (!element || !tray) return null
+    const glass = element.getBoundingClientRect()
+    if (glass.width <= 0 || glass.height <= 0) return null
+    // beside the tray when it stands at the side, above it when it lies at the foot (told by its width, as `sendAt` below tells it)
+    const beside = tray.width < glass.width - 1
+    return beside
+      ? { u: Math.max(0.1, (glass.width - tray.width) / 2 / glass.width), v: 0.5 }
+      : { u: 0.5, v: Math.max(0.1, (tray.top - glass.top) / 2 / glass.height) }
+  }, [])
+  const surfaceOptions = useMemo(() => ({ limit, clear }), [limit, clear])
   // 0591: a square for sale says its price on the chart (the server's figure: her next square's), and the square she has just opened
   // lifts its dark once (src/chart/SquaresLayer.tsx)
   const squareSale = useMemo(
@@ -867,7 +881,8 @@ function Chart({
     if (!sendReady) return
     const frame = requestAnimationFrame(() => sendAt.current())
     return () => cancelAnimationFrame(frame)
-  }, [sendReady, askN])
+    // another fleet picked in the tray is brought onto the glass the same way (2026-12-28: the map stayed on the first one)
+  }, [sendReady, askN, sendFleetId])
   useEffect(() => {
     if (!measured) return
     useGoTo.setState((s) => ({ charts: s.charts + 1 }))

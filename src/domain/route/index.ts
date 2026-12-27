@@ -223,3 +223,4 @@ export { AWAY_LONG_MS, AWAY_MS, awayLand, awayReport, needsKnown, parseSeenMark,
 export { bestRouteAt } from './best'
 // Her week's route (owner row 411, the My route card): the lines at each stop, her plan's figures at seen prices, and the job that repeats it.
 export { cityRefuses, fillsHold, KEEP_ALL, NO_DEAL, planCosts, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type PlanFigures, type PlanSale, type StopChoice, type StopDeal } from './weekPlan'
+export { quayChose, quayMoved, type QuayLeft, type QuayStop } from './quay'

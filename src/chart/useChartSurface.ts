@@ -221,6 +221,14 @@ export interface ChartSurfaceOptions {
    * centre-on) reads it through ./chartView.ts `clampView`.
    */
   readonly limit?: GeoBounds | null
+  /**
+   * THE MIDDLE OF THE GLASS THAT IS STILL IN SIGHT (the play-test of 2026-12-28, on a phone: with the Send tray over the foot of
+   * the map, the zoom buttons, Find fleets and the fleet list all brought her ship to the middle of the whole glass, which lies
+   * under the tray). Asked at the press, never in render: `u` and `v` are fractions of the glass, 0.5 and 0.5 its own middle; null
+   * (or no asker) when nothing lies over it. The three buttons and `centreOn` aim there; a wheel notch and a pinch keep their own
+   * anchor, the pointer. Must be stable.
+   */
+  readonly clear?: () => { readonly u: number; readonly v: number } | null
 }
 
 export interface ChartSurface {
@@ -582,28 +590,40 @@ export function useChartSurface(
     committed.current = view
   }, [view])
 
+  const clearOf = options?.clear
+  /** Where the buttons aim: the middle of the glass still in sight (`options.clear`), else the middle of the glass. */
+  const middle = useCallback(() => clearOf?.() ?? { u: 0.5, v: 0.5 }, [clearOf])
   const zoomBy = useCallback(
-    (factor: number) => glideZoom(factor, 0.5, 0.5, aspect),
-    [aspect, glideZoom],
+    (factor: number) => {
+      const { u, v } = middle()
+      glideZoom(factor, u, v, aspect)
+    },
+    [aspect, glideZoom, middle],
   )
   const zoomIn = useCallback(() => zoomBy(ZOOM_STEP), [zoomBy])
   const zoomOut = useCallback(() => zoomBy(1 / ZOOM_STEP), [zoomBy])
   // "Fit" returns to the opening frame by FORGETTING the moves, not by storing a copy of it — so
   // there is only ever one definition of where the chart opens.
+  // With something over the glass (`options.clear`) the opening frame's middle is put in the middle of what is in sight.
   const fit = useCallback(() => {
     stopGlide()
-    setMovedTo(null)
-  }, [stopGlide])
+    const { u, v } = middle()
+    if (u === 0.5 && v === 0.5) return setMovedTo(null)
+    const frame = fitView(frameBounds(aspect), aspect)
+    setMovedTo(clampView({ cx: frame.cx + (0.5 - u) * frame.spanX, cy: frame.cy + ((0.5 - v) * frame.spanX) / aspect, spanX: frame.spanX }, aspect, limitRef.current))
+  }, [stopGlide, middle, frameBounds, aspect])
 
   const centreOn = useCallback(
     (at: LatLon) => {
       stopGlide()
       const point = project(at)
-      setMovedTo((previous) =>
-        clampView({ cx: point.x, cy: point.y, spanX: from(previous, aspect).spanX }, aspect, limitRef.current),
-      )
+      const { u, v } = middle()
+      setMovedTo((previous) => {
+        const spanX = from(previous, aspect).spanX
+        return clampView({ cx: point.x + (0.5 - u) * spanX, cy: point.y + ((0.5 - v) * spanX) / aspect, spanX }, aspect, limitRef.current)
+      })
     },
-    [aspect, from, stopGlide],
+    [aspect, from, stopGlide, middle],
   )
 
   return {

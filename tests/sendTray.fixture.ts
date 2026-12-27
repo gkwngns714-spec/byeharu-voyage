@@ -8,7 +8,8 @@ export const sailPress = (page: Page): Locator => sendTray(page).getByTestId('ma
 
 /** The server has answered the route in the tray: Sail is ready (true), or the status line says why not (false). */
 export async function answered(page: Page): Promise<boolean> {
-  const sail = sendTray(page).locator('[data-testid="map-send-ratio-send"]:enabled')
+  // `data-ready`: every figure of the plan stands. (Sail itself is lit before that: a press made meanwhile is held, 2026-12-28.)
+  const sail = sendTray(page).locator('[data-testid="map-send-ratio-send"][data-ready]')
   const why = sendTray(page).locator('[data-testid="send-status"][data-why]')
   await expect(sail.or(why).first()).toBeVisible({ timeout: 180_000 })
   // a leg too long is broken at harbours between by itself: the first "Too far" may be a moment old

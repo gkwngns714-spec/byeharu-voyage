@@ -36,7 +36,7 @@ export async function sendFarthest(page: Page): Promise<void> {
     if (!(await press.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false))) continue
     await press.click()
     const ok = await page
-      .locator('[data-testid="send-sheet"] [data-testid="map-send-ratio-send"]:enabled')
+      .locator('[data-testid="send-sheet"] [data-testid="map-send-ratio-send"][data-ready]')
       .waitFor({ state: 'visible', timeout: 60_000 })
       .then(() => true, () => false)
     if (ok) {

@@ -1,3 +1,4 @@
+import { findPath, shutSquares, type SeaNav, type ShutBox } from '../../lib/sea'
 import type { SquareOffer } from '../../lib/rpc'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -74,4 +75,27 @@ export function squareGoalOf(size: number, asked: readonly { square: ChartSquare
     price: offer.price as number,
     hull: offer.hull ?? null,
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// WHICH PORTS OF A SQUARE SHE COULD SAIL TO, WERE IT HERS (the play-test of 2026-12-28: "50,000 for a square and two of its three
+// ports say Shut"). The sheet of a closed square names its ports before she pays, and says which of them can only be reached by
+// way of ANOTHER closed square. Asked of the same water Send plots on (live/useFleetNav.ts): the world's grid with every square
+// closed to her shut, but this one. A port with water to it from where her ship is could be sailed to at once; one with none
+// lies behind another closed square. No price, no sale and no refusal is decided here: those are the server's (world.square_offer).
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+
+/** For each harbour of the square: true when water joins it to `from` through the squares open to her and this one. `closed`: every
+ *  OTHER square closed to her (south-west corners), `size` degrees a side. */
+export function squareWays<P extends { readonly code: string; readonly lat: number; readonly lon: number }>(
+  nav: SeaNav,
+  closed: readonly ShutBox[],
+  size: number,
+  from: { readonly lat: number; readonly lon: number },
+  harbours: readonly P[],
+): Record<string, boolean> {
+  // her water only: no falling back to the whole sea (`open`), which is the very thing asked about
+  const hers: SeaNav = { ...shutSquares(nav, closed, size), open: undefined }
+  const scratch = {}
+  return Object.fromEntries(harbours.map((h) => [h.code, findPath(hers, from, h, scratch) !== null]))
 }

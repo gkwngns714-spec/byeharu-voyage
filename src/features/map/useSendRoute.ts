@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { loopD, type PathStop } from '../../chart'
 import { useCommandDraft } from '../../domain/order'
-import { t as tNow } from '../../lib/i18n'
+import { properName, t as tNow } from '../../lib/i18n'
 import type { FleetView } from '../../lib/rpc'
 import { useRouteBuilder, type RouteBuilder } from '../../live/route/useRouteBuilder'
 import { useWorld } from '../../live/worldStore'
@@ -88,13 +88,17 @@ export function useSendRoute(): SendRoute {
     [legs, seaLeg],
   )
   const plannedD = useMemo(() => (courses.length > 0 ? loopD(courses) : null), [courses])
+  // HER OWN CITY IS NAMED WHILE SHE LIES THERE (2026-12-28: the word "Now" stands on her city's mark and keeps its name off the chart,
+  // so the nearest name on the glass was the next city's, and a tap on it added the wrong stop): the word is "Now" and the city
+  const lies = fleet?.status === 'DOCKED' && fleet.port ? (portByCode[fleet.port]?.name ?? null) : null
   const stops = useMemo<readonly PathStop[]>(() => {
     const now = courses[0]?.[0]
+    const word = lies ? `${tNow('desk.now')} ${properName('port', lies, lies)}` : tNow('desk.now')
     return [
-      ...(now ? [{ at: now, n: 0, days: null, label: tNow('desk.now') }] : []),
+      ...(now ? [{ at: now, n: 0, days: null, label: word }] : []),
       ...courses.flatMap((c, i) => (c.length > 0 ? [{ at: c[c.length - 1], n: i + 1, days: null }] : [])),
     ]
-  }, [courses])
+  }, [courses, lies])
 
   return { ask, fleet, route, pick, tap, close, plannedD, stops }
 }
