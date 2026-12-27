@@ -1,3 +1,4 @@
+import { OwedPress } from './OwedPress'
 import { GAME_NAME } from './gameName'
 import { useEffect } from 'react'
 import { QuestBar } from './QuestBar'
@@ -118,11 +119,7 @@ function BarRow({ placeRef, quest }: { placeRef: (el: HTMLElement | null) => voi
         data-testid="top-bar-extras"
       >
         <span aria-hidden className="-ml-3 h-[var(--bar-row)] w-0" />
-        {owed > 0 && (
-          <span data-testid="owed" className="shrink-0 text-t-caption text-warning">
-            {t('shell.owed')} {formatInt(owed)}
-          </span>
-        )}
+        {owed > 0 && <OwedPress owed={owed} />}
         {showGift && (
           <span data-testid="gift-toast" className="shrink-0 text-t-caption text-success">
             {t('shell.gift')} {formatDucatsDelta(Number(giftDucats))}

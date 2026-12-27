@@ -101,7 +101,13 @@ export const tradeDict = defineDict({
     fvHull: 'Order a second ship',
     fvPays: '+{ducats}',
     fvWaiting: 'Pay waits',
-    fvPaid: 'Done +{ducats}',
+    // what the top bar says when a starter step is paid (app/RewardStrip.tsx): the coins, and under them what they were for
+    fvPaid: 'Starter reward +{ducats}',
+    fvFor_deliver: 'Job delivered',
+    fvFor_profit: 'Trade profit',
+    fvFor_trading: 'Trading reached',
+    fvFor_captain: 'Captain hired',
+    fvFor_hull: 'Second ship',
     // 0490 (owner 2026-11-24, "the price i bought, the price i will get, how much profit"): the sell face's lines, before the press
     bought: 'Bought',
     // owner row 399 (2026-12-07): goods that cost her nothing (a Land haul, spoils) were not bought, and no "Bought 0" says they were
@@ -207,7 +213,12 @@ export const tradeDict = defineDict({
     fvHull: '두 번째 배 주문',
     fvPays: '+{ducats}',
     fvWaiting: '지급 대기',
-    fvPaid: '완료 +{ducats}',
+    fvPaid: '초보 보상 +{ducats}',
+    fvFor_deliver: '의뢰 납품',
+    fvFor_profit: '교역 이익',
+    fvFor_trading: '교역 달성',
+    fvFor_captain: '선장 고용',
+    fvFor_hull: '두 번째 배',
     bought: '산 값',
     sellsFor: '판매가',
   },
