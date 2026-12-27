@@ -159,17 +159,6 @@ for (const size of [
       await shot('away')
       await away.getByTestId('away-close').click()
       await expect(away).toHaveCount(0)
-      // back again with the purse as it was: what already needed her when she left opens no card; after an hour and more it does
-      const known = () => page.evaluate(() => (JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('bv:last-seen:'))!)!) as { needs?: string[] }).needs?.length ?? 0)
-      await expect.poll(known, { timeout: 120_000 }).toBeGreaterThan(0)
-      await comeBack(page, 'fleets', 4, 0)
-      await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('bv:away-card:'))), { timeout: 60_000 }).toBe(false)
-      await expect(away).toHaveCount(0)
-      await comeBack(page, 'fleets', 70, 0)
-      await expect(away).toBeVisible({ timeout: 120_000 })
-      await expect(away.getByTestId('away-need').first()).toBeVisible()
-      await away.getByTestId('away-close').click()
-      await expect(away).toHaveCount(0)
 
       // ── C4: she lies in port: no line. She sails: every fleet is busy, and the tab says what to do meanwhile ──
       await expect(page.getByTestId('fleet-send-open').first()).toBeVisible({ timeout: 120_000 })

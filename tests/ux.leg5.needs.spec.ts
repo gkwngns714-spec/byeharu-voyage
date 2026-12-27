@@ -152,12 +152,13 @@ const onGlass = (l: Locator) =>
     return r.top >= 0 && r.bottom <= foot + 1
   })
 
-/** "After being away": the device's mark set back eleven minutes, then the game opened again at `route`. The old page writes its own
+/** "After being away": the device's mark set back `minutes`, then the game opened again at `route`. `news`: what needs her now did not
+ *  when she left (the mark forgets it); else the mark keeps what she had seen. The old page writes its own
  *  mark as it unloads, so the set-back mark is put in by the NEW document before the app runs (as tests/route.inReach.spec.ts). */
-async function comeBack(page: Page, route: string) {
+async function comeBack(page: Page, route: string, minutes = 11, news = true) {
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('bv:last-seen:'))), { timeout: 120_000 }).toBe(true)
   const mark = await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('bv:last-seen:'))!)!)
-  await page.evaluate((m) => sessionStorage.setItem('leg5-away', m), JSON.stringify({ ...JSON.parse(mark), at: Date.now() - 11 * 60_000, needs: [] }))
+  await page.evaluate((m) => sessionStorage.setItem('leg5-away', m), JSON.stringify({ ...JSON.parse(mark), at: Date.now() - minutes * 60_000, ...(news ? { needs: [] } : {}) }))
   await page.goto(route)
   await ready(page)
 }
@@ -211,6 +212,18 @@ for (const size of SIZES) {
 
       // ── W1: While away on return ──
       await expect(page.getByTestId('away-card'), 'a card with no return').toHaveCount(0)
+      // back after four minutes with nothing new: what she had already seen opens no card (the tabs' badges say it all the while)
+      const known = () => page.evaluate(() => (JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('bv:last-seen:'))!)!) as { needs?: string[] }).needs?.length ?? 0)
+      await expect.poll(known, { message: 'the mark does not keep what needs her', timeout: 120_000 }).toBe(2)
+      await comeBack(page, 'fleets', 4, false)
+      await expect(badge(page, '/command')).toHaveAttribute('data-count', '1', { timeout: 180_000 })
+      await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('bv:away-card:'))), { message: 'a card with nothing new is kept', timeout: 60_000 }).toBe(false)
+      await expect(page.getByTestId('away-card'), 'the same lines again after four minutes').toHaveCount(0)
+      // after an hour and more they are worth saying again
+      await comeBack(page, 'fleets', 70, false)
+      await expect(page.getByTestId('away-card'), 'nothing said after an hour').toBeVisible({ timeout: 180_000 })
+      await page.getByTestId('away-close').click()
+      await expect(page.getByTestId('away-card')).toHaveCount(0)
       await comeBack(page, 'fleets')
       const away = page.getByTestId('away-card')
       await expect(away).toBeVisible({ timeout: 180_000 })
