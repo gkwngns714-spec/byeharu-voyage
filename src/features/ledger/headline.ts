@@ -491,6 +491,14 @@ export function payloadLines(payload: Record<string, unknown>): string[] {
   return Array.isArray(v) ? v.filter((line): line is string => typeof line === 'string') : []
 }
 
+/** 0602: A DAY THAT SAYS NOTHING. Since the weather of a trip is held to a quarter of its length, a calm can be held to no hours at
+ *  all, and the server's sentence for that day reads "Becalmed: 0 hours lost.": nothing happened to her, so the line is not drawn.
+ *  (It stays in `payload.lines`: a fight hangs under its day by the line's index.) A storm day that did harm keeps its line: the
+ *  server's sentence for it tells the hull and never told the hours. */
+export function saysNothing(line: string): boolean {
+  return /^Day \d+\. Becalmed: 0(\.0+)? hours lost\.\s*$/.test(line)
+}
+
 /** 0189: THE BATTLE REPORTS of a VOYAGE_REPORT — `payload.fights`, one per day a raid was fought in
  *  rounds: `line` is the index into `payload.lines` of that day's sentence ("Day 4. Sail sighted…"),
  *  `rounds` the fight in words, composed server-side by `voyage.fight_resolve`. The client neither
