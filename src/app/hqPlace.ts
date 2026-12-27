@@ -24,8 +24,9 @@ export type HqAsk =
   | { sheet: 'invest' }
   /** The voyage log: her fleets' last stops, newest first, each with what was bought and sold there (features/command/report/Report.tsx). */
   | { sheet: 'report' }
-  /** The records of the time away: every entry since she last pressed OK, with the sales as bars (app/AwayRecords.tsx): While away's Records. */
-  | { sheet: 'away' }
+  /** The records of the time away: every entry since she last pressed OK, with the sales as bars (app/AwayRecords.tsx): While away's Records.
+   *  With `since` and `until` (instants in ms): the records of that window alone (0609: the While away card's own window). */
+  | { sheet: 'away'; since?: number; until?: number }
   /** A city's building yard (port CODE), a hull's sheet open when one is named. */
   | { sheet: 'yard'; port: string; hull?: string }
   /** A city's Craft (its workstation): fittings made from trade goods, for her fleet lying there. */
@@ -137,7 +138,7 @@ export function toggleHq(ask: HqAsk): void {
 
 /** The URL fields a link carries, by the ask's own field (`best` is not one: a link names the good and the side). The sheet's city
  *  rides as `at`, since `port` is HQ's own city. */
-const FIELDS = { sheet: 'sheet', port: 'at', fleet: 'fleet', good: 'good', side: 'side', hull: 'hull', route: 'route', worker: 'worker', buy: 'buy', sell: 'sell' } as const
+const FIELDS = { sheet: 'sheet', port: 'at', fleet: 'fleet', good: 'good', side: 'side', hull: 'hull', route: 'route', worker: 'worker', buy: 'buy', sell: 'sell', since: 'since', until: 'until' } as const
 const SHEETS: readonly HqAsk['sheet'][] = ['place', 'invest', 'report', 'away', 'yard', 'craft', 'academy', 'inn', 'requests', 'trade', 'fleet', 'assign', 'worker']
 
 /** A link to HQ from another screen: on `port` (else the city in hand), the `place` plate open, and `ask`'s sheet over it. */
@@ -164,9 +165,13 @@ export function askOfParams(p: URLSearchParams): HqAsk | null {
     // a door is opened by the `place` field (hqHref's own), never as a sheet of a link
     case 'place':
       return null
+    case 'away': {
+      const since = Number(p.get('since'))
+      const until = Number(p.get('until'))
+      return p.get('since') !== null && p.get('until') !== null && Number.isFinite(since) && Number.isFinite(until) && until > since ? { sheet, since, until } : { sheet }
+    }
     case 'invest':
     case 'report':
-    case 'away':
     case 'academy':
       return { sheet }
     case 'craft':

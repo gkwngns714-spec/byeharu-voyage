@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button, Figure, Note, Skeleton } from '../components/ui'
-import { formatDucats, formatInt } from '../lib/format'
+import { formatDucats, formatInt, formatTons, formatVoyageDays } from '../lib/format'
 import { useT, type TKey } from '../lib/i18n'
 import { cmdMakeReady, cmdPreviewMakeReady, seaWallOf, type MakeReady as Bill, type ReadyFix, type ReadyLine } from '../lib/rpc'
 import { usePress } from './usePress'
@@ -11,8 +11,11 @@ import { useWorld } from './worldStore'
 // PLAN.md: "crew, supplies, repair for one fleet or all in port, one press, one bill").
 //
 // It was five presses each, in three folds (the Inn's Crew, the Inn's Supplies, the yard's Repair), on HQ only. THE SERVER HAS ONE DOOR
-// for it, cmd.make_ready (0566), over the three existing fixes (cmd.do_hire to the hands she is short, cmd.do_provision FULL,
-// cmd.do_repair to 100): nothing of the three is worked out here. This draws the door's own dry run (the same door, rolled back): one
+// for it, cmd.make_ready (0566), over the three existing fixes (cmd.do_hire to the hands she is short, cmd.do_provision, cmd.do_repair
+// to 100): nothing of the three is worked out here.
+// SUPPLIES ARE THE DAYS SHE NEEDS (0609; the play-test of 2026-12-28: one press filled 45% of both holds with ten months of stores, and
+// her next cargo was 119 units where she planned 150). The server tops her up to a week (world_config make_ready_days), never sells
+// stores she has, and its line says the days she will hold and the tons they take of her hold BEFORE she presses. This draws the door's own dry run (the same door, rolled back): one
 // line a fix that is due, its cost or the server's reason it cannot be done, the total, and the one press. A line has its own press too
 // (the same door, asked for that fix alone), so a purse that covers only the stores can still buy them.
 //   fleetId   one fleet (the Send sheet: her shortfalls before she sails), or null: every fleet of hers in port (the Fleets tab).
@@ -106,12 +109,25 @@ export function MakeReady({
 function Line({ line: l, named, busy, onFix }: { line: ReadyLine; named: boolean; busy: boolean; onFix: () => void }) {
   const t = useT()
   const word = t(FIX_WORD[l.fix])
-  const act = l.fix === 'crew' ? (l.hired != null ? t('inn.hire', { n: formatInt(l.hired) }) : t('corp.hire')) : l.fix === 'supplies' ? t('ship.fillUp') : t('corp.repair')
+  // 0609: a supplies line tops her up to the days asked; a server before 0609 (no `days`) filled her, and said so
+  const act = l.fix === 'crew' ? (l.hired != null ? t('inn.hire', { n: formatInt(l.hired) }) : t('corp.hire')) : l.fix === 'supplies' ? t(l.days != null ? 'fleets.readyTopUp' : 'ship.fillUp') : t('corp.repair')
+  // the days she will hold after it, and the room they take of her hold (none where stores have their own space)
+  const stores =
+    l.fix === 'supplies' && l.ok && l.endurance_days != null
+      ? l.hold_t != null && l.hold_t > 0
+        ? t('fleets.readyStores', { days: formatVoyageDays(l.endurance_days), tons: formatTons(l.hold_t, l.hold_t < 10 ? 1 : 0) })
+        : formatVoyageDays(l.endurance_days)
+      : null
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-edge py-2 last:border-b-0" data-testid="make-ready-line" data-fix={l.fix} data-fleet-id={l.fleet_id} data-ok={l.ok} data-cost={l.cost ?? undefined}>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="text-t-body text-ink">{word}</span>
         {named && <span className="break-words text-t-caption text-ink-muted">{l.fleet}</span>}
+        {stores !== null && (
+          <span className="break-words text-t-caption text-ink-muted" data-testid="make-ready-stores" data-days={l.endurance_days} data-hold={l.hold_t ?? undefined}>
+            {stores}
+          </span>
+        )}
       </span>
       {l.ok ? (
         <>

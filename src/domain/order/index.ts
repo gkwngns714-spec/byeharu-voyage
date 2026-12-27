@@ -56,4 +56,4 @@ export { sailEstimate, saleEstimate, taxShareWords, type SailEstimate, type Sail
 // The STORE / TAKE reading (0070's `{good, qty, stored_here}`), kept beside the other two; its
 // own file only until estimate.ts is free to take it (moveEstimate.ts's header).
 export { moveEstimate, type MoveEstimate } from './moveEstimate'
-export { boundFor, orderTrips, tripOf, type OrderTrip, type TripPlan } from './trip'
+export { boundFor, orderTrips, stopsAhead, tripOf, type OrderTrip, type TripPlan } from './trip'

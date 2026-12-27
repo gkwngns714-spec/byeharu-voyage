@@ -3,10 +3,11 @@ import { Flag } from '../../components/ui'
 import { FleetRow, type FleetMeter } from '../../components/fleet'
 import { fleetHoldTotal, fleetHoldUsed, fleetLine, fleetStoresSpace, worstHullFraction } from '../../domain/fleet'
 import { formatInt, formatOfTotal, formatPct, formatVoyageDays } from '../../lib/format'
-import { useT } from '../../lib/i18n'
+import { useLocale, useT } from '../../lib/i18n'
 import type { FleetView, WorkerRow } from '../../lib/rpc'
 import { nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import { berthOf, canSend, hullTone, repeatEnded } from './fleetBerth'
+import { repeatIdleOfWorker, repeatIdleWords } from '../../domain/fleet'
 import { openSend } from '../../live/openSend'
 import { StormAhead } from '../../live/StormAhead'
 import { shown } from '../../app/launchList'
@@ -44,6 +45,10 @@ export function FleetCard({
   // her Repeat made its runs and stopped: said once, on her line, beside what else is counting
   const ended = repeatEnded(worker)
   const endedWords = ended === null ? [] : [ended.runs === null ? t('fleets.repeatEnded') : t('fleets.repeatEndedN', { n: formatInt(ended.runs), count: ended.runs })]
+  // 0609: her Repeat is not working (it waits, or it stopped on a refusal): one sentence says why, in the server's own words. A
+  // Repeat that made its runs is said by the line above, once.
+  const locale = useLocale()
+  const idle = ended === null ? repeatIdleOfWorker(worker) : null
   const used = fleetHoldUsed(fleet)
   const total = fleetHoldTotal(fleet)
   const hull = worstHullFraction(fleet)
@@ -77,7 +82,21 @@ export function FleetCard({
       passage={berth === 'sea' ? { fraction: line.fraction } : null}
       onSend={send ? () => openSend({ fleetId: fleet.id }) : null}
       onNext={berth === 'sea' && fleet.ships.length > 0 ? () => openSend({ fleetId: fleet.id }) : null}
-      under={berth === 'sea' ? (shown('seaOrders') ? <StormAhead fleetId={fleet.id} /> : undefined) : <RouteStopped fleetId={fleet.id} />}
+      under={
+        berth === 'sea' ? (
+          shown('seaOrders') ? <StormAhead fleetId={fleet.id} /> : undefined
+        ) : (
+          <>
+            <RouteStopped fleetId={fleet.id} />
+            {/* a line of its own, whole on a phone (beside Send a note is one line and was cut short) */}
+            {idle !== null && (
+              <p className="break-words text-t-caption text-warning" role="status" data-testid="repeat-idle" data-kind={idle.kind}>
+                {repeatIdleWords(t, locale, idle, nowMs)}
+              </p>
+            )}
+          </>
+        )
+      }
       hold={hold}
       hull={hullMeter}
       supplies={supplies}

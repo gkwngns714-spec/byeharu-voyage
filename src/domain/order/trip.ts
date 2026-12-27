@@ -91,6 +91,19 @@ export function orderTrips(fleet: FleetView, isPort: (code: string) => boolean, 
   return trips
 }
 
+/** WHERE SHE GOES FROM HERE, by her own orders: the harbour of the leg she is sailing, then the harbour of every SAIL still live in her
+ *  queue, in order (a harbour named twice running is said once). Empty when she lies in port with nothing queued. It is read off the
+ *  served voyage and queue alone, so it holds across a week's turn, on any device, whoever queued the orders (her Send, her Repeat). */
+export function stopsAhead(fleet: FleetView, isPort: (code: string) => boolean): string[] {
+  const stops: string[] = []
+  const add = (code: string | null) => {
+    if (code && stops[stops.length - 1] !== code) stops.push(code)
+  }
+  add(fleet.voyage?.to ?? null)
+  for (const order of fleet.queue) if (LIVE.includes(order.status) && order.verb.toUpperCase() === 'SAIL') add(sailTo(order, fleet.name, isPort))
+  return stops
+}
+
 /** The trip an order is part of; the voyage under way is the trip of the SAIL she is sailing. */
 export function tripOf(trips: readonly OrderTrip[], fleet: FleetView, pick: { kind: 'order'; id: string } | { kind: 'voyage' }): OrderTrip | null {
   const id = pick.kind === 'order' ? pick.id : fleet.queue.find((o) => o.status === 'active' && o.verb.toUpperCase() === 'SAIL')?.id

@@ -6972,6 +6972,28 @@ export interface ReadyLine {
   hired?: number
   endurance_days?: number
   sim_hours?: number
+  /** 0609, a supplies line: the days of stores asked (world_config make_ready_days) and the tons they take of her hold (0 where stores
+   *  have their own space). Absent before 0609 (the fix filled her to the full mark). */
+  days?: number
+  hold_t?: number
+}
+
+/** `world.away_done(since, until)` (0609): each of her fleets with coin moved in the window, by their founding: the sales she landed
+ *  (`runs`) and the coin her ledger rows came to (`earned`); `coin`: the same sum over every row of hers. */
+export interface AwayDone {
+  since: string
+  until: string
+  coin: number
+  fleets: { fleet: string; fleet_name: string; runs: number; earned: number }[]
+}
+
+/** `cmd.move_stored` (0609): a STORE or TAKE run at once: the verb's own answer, and her fleet's version after it. */
+export interface MoveStored {
+  ok: true
+  verb: 'STORE' | 'TAKE'
+  result: Record<string, unknown>
+  queue: QueuedOrder[]
+  version: number
 }
 
 /** 0566 — `cmd.make_ready`'s answer: the bill (`dry`) or what was paid. `fleets`: how many of her fleets in port it looked at;

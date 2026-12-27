@@ -8,7 +8,7 @@ import { properName, translateMaybe, useLocale, useT, type TKey } from '../lib/i
 import { worldLand, type NeedItem } from '../lib/rpc'
 import { WorkerFixButton } from '../live/FixButton'
 import { levelName } from '../live/levelWords'
-import { litAway, setFleetJob, useAwayReport, useJobEdits } from '../live/useAwayReport'
+import { setFleetJob, useAwayDone, useJobEdits } from '../live/useAwayReport'
 import { useNeeds } from '../live/useNeeds'
 import { portNameOf, useWorld } from '../live/worldStore'
 import { ShipPicture } from '../live/ShipPicture'
@@ -43,7 +43,10 @@ import { shown } from './launchList'
 //   (world.needs_me, 0567; live/useNeeds.ts), the same the tab badges count, so a thing mended leaves the card and the badge
 //   together. A line's press lands on the thing (needGo.ts); a job stopped for her crew or her hull is mended in place, at the
 //   server's price (live/FixButton.tsx, HQ's own button).
-// · DONE: what each standing job did since she last pressed OK on HQ (world.away_report, asked only while the card is drawn).
+// · DONE: what each of her fleets did IN THE CARD'S OWN WINDOW (0609, world.away_done: from when this device last saw the game to when
+//   it came back; asked once, only while the card is drawn). It was world.away_report's tally "since she last pressed OK on HQ": the
+//   play-test of 2026-12-28 read "Money +10,896" for the last ten minutes over "Done: 3 runs +35,184" since the first absence, two
+//   windows on one card. The title's time, Money, Done and the records its History press opens are now of ONE window.
 // · A GO FOLDS THE CARD to its title line, so the thing it landed on is not under it; Open unfolds it. Close is the only end.
 // A return with nothing to report but something that needs her still draws the card (its Needs you lines alone).
 // · A JOB WAITING ON PRICES TOO LONG (0567 `stale`; prod 2026-12-07: two fixed jobs waited "prices low" seven hours, and nothing
@@ -202,8 +205,10 @@ export function AwayCard() {
   }
   const records = () => {
     keep({ ...card, folded: true })
-    if (pathname === '/city') openHq({ sheet: 'away' })
-    else navigate(hqHref({ ask: { sheet: 'away' } }))
+    // the records of THIS card's window (the same instants as its Money and Done lines)
+    const ask = { sheet: 'away', since: report.since, until: card.foundAt } as const
+    if (pathname === '/city') openHq(ask)
+    else navigate(hqHref({ ask }))
   }
 
   if (card.folded)
@@ -306,7 +311,7 @@ export function AwayCard() {
             </ul>
           </>
         )}
-        <AwayDone />
+        <AwayDone since={report.since} until={card.foundAt} />
         {report.routes.map((r) => (
           <div key={r.id} className="mt-1" data-testid="away-route" data-laps={r.laps} data-net={r.net} data-stuck={r.stuck ? 'true' : 'false'}>
             {/* EACH FLEET'S ROUTE EARNINGS (2026-11-23, the roadmap's slice 6): the fleet that ran it, with her picture, and the route
@@ -395,23 +400,23 @@ function BestRunButton({ fleet }: { fleet: string }) {
   )
 }
 
-/** DONE: what each standing job did since she last pressed OK on HQ: her whole name, its runs, and the coin her fleet made. The
- *  away report's own figures (world.away_report: HQ's While away block draws the same), asked only while this card is drawn. Dark,
- *  or with nothing run, nothing is drawn. */
-function AwayDone() {
+/** DONE: what each of her fleets did in the card's own window: her whole name, the sales she landed and the coin her fleet made
+ *  (world.away_done, 0609: the same window as the Money line above it). Asked only while this card is drawn. With nothing done, or
+ *  from a server that does not answer it, nothing is drawn. */
+function AwayDone({ since, until }: { since: number; until: number }) {
   const t = useT()
-  const report = litAway(useAwayReport().view)
-  const done = (report?.jobs ?? []).filter((j) => j.runs > 0 || j.earned !== 0).slice(0, MOST)
+  const read = useAwayDone(since, until)
+  const done = (read?.fleets ?? []).filter((j) => j.runs > 0 || j.earned !== 0).slice(0, MOST)
   if (done.length === 0) return null
   return (
     <>
       <p className="mt-3 text-t-caption font-semibold text-ink-muted">{t('needs.done')}</p>
-      <ul className="mt-1 flex flex-col gap-1" data-testid="away-done">
+      <ul className="mt-1 flex flex-col gap-1" data-testid="away-done" data-since={since} data-until={until}>
         {done.map((j) => (
           <li key={j.fleet} className="flex items-baseline justify-between gap-3 text-t-body" data-testid="away-done-job" data-runs={j.runs} data-earned={j.earned}>
             <span className="min-w-0 break-words">
               {j.fleet_name}
-              <span className="text-t-caption text-ink-muted">{` · ${t('needs.runs', { n: formatInt(j.runs), count: j.runs })}`}</span>
+              {j.runs > 0 && <span className="text-t-caption text-ink-muted">{` · ${t('needs.runs', { n: formatInt(j.runs), count: j.runs })}`}</span>}
             </span>
             <span className={`shrink-0 font-semibold tabular-nums ${j.earned < 0 ? 'text-danger' : j.earned > 0 ? 'text-success' : ''}`}>{formatDucatsDelta(j.earned)}</span>
           </li>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Note } from '../components/ui'
-import { fleetCargoByCode, whereabouts } from '../domain/fleet'
+import { fleetCargoByCode, RUNS_DONE, whereabouts } from '../domain/fleet'
 import { fillsHold, routeOfFleet } from '../domain/route'
 import { formatInt, formatPriceFigure } from '../lib/format'
 import { seaWallOf, type Refusal } from '../lib/rpc'
@@ -92,9 +92,8 @@ export function ArrivalRepeat({
   return <JobOrRoute trip={trip} fleetId={base.fleetId} job={base.job} route={base.route} onHold={onHold} />
 }
 
-/** 0596: a job that has made the runs one press gives it (world_config job_runs_max) is stopped on this code and waits for her: the
- *  trip she then sails is one to repeat, as for a fleet with no job. */
-const RUNS_DONE = 'E_RUNS_DONE'
+// 0596: a job that has made the runs one press gives it (world_config job_runs_max) is stopped on RUNS_DONE (domain/fleet, the one
+// spelling of the code) and waits for her: the trip she then sails is one to repeat, as for a fleet with no job.
 
 /** The one read that says whether the standing jobs are lit and whether she has one; its first answer decides, once. */
 function JobOrRoute({ trip, fleetId, job, route, onHold }: { trip: Trip; fleetId: string; job: TripJob; route: Offer | null; onHold: Hold }) {

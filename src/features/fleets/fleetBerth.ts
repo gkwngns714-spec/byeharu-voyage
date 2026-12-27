@@ -1,6 +1,7 @@
 import type { BarTone, BerthState } from '../../components/ui'
 import { instantMs } from '../../lib/format'
 import type { FleetView, WorkerRow } from '../../lib/rpc'
+import { RUNS_DONE } from '../../domain/fleet'
 
 // WHICH OF THE PORT'S THREE PICTURES HER CARD DRAWS (renewal 2026-12-03, b-port.md: "anchor Idle, crate Loading, sail At sea").
 // NOTHING IS DERIVED HERE (CLAUDE.md: ship states go through `public.fleet_state_of`). Her one state is the served `worker_state` of
@@ -15,17 +16,17 @@ export function berthOf(worker: WorkerRow | null): BerthState {
   return worker.worker_state === 'port' && worker.state === 'working' ? 'loading' : 'idle'
 }
 
-/** Send stands on her card while her served row says she lies in port, with ships to sail, AND WILL NOT ACT BY HERSELF: she has no
- *  standing job, or her job is STOPPED (the served `state`: a job with a paused reason runs no more until she sets one again). A job that
- *  works or waits keeps the card without Send (a second Send would only replace it).
+/** Send stands on her card while her served row says she lies in port, with ships to sail, AND IS NOT WORKING: she has no standing
+ *  job, or her job is STOPPED (the served `state`: it runs no more until she sets one again), or it WAITS (it cannot start a run now:
+ *  prices low, nothing to buy, the purse; the server asks it again ten minutes on). Only a job that is working keeps the card without
+ *  Send (her orders are queued: a Send from HQ's row still replaces them).
  *  IT WAS `action === null` ALONE (the play-test of 2026-12-27): a Repeat that had made its runs (0596, E_RUNS_DONE) still names its
- *  action, so her fleet lay in port for 55 minutes with no Send on Fleets, across a reload. */
+ *  action, so her fleet lay in port for 55 minutes with no Send on Fleets, across a reload. AND THEN stopped ALONE (the play-test of
+ *  2026-12-28): a Repeat that waited (the purse empty after a run; a plain plan sent over it) kept two fleets of two idle for five
+ *  minutes each with no Send and no word why. Her row now says why (repeatIdle.ts), with Send beside it. */
 export function canSend(fleet: FleetView, worker: WorkerRow | null): boolean {
-  return worker !== null && worker.worker_state === 'port' && (worker.action === null || worker.state === 'stopped') && fleet.port !== null && fleet.ships.length > 0
+  return worker !== null && worker.worker_state === 'port' && (worker.action === null || worker.state === 'stopped' || worker.state === 'waiting') && fleet.port !== null && fleet.ships.length > 0
 }
-
-/** The code a Repeat stops on once it has made the runs one press gives it (0596, world_config job_runs_max). */
-const RUNS_DONE = 'E_RUNS_DONE'
 
 /** HER REPEAT HAS ENDED: how many runs it made, where her served stop says so (its sentence is the server's "5 runs done": the figure
  *  is read off it, never counted here); null: it has not, or she is at sea. `runs` null: ended, the figure not served. */

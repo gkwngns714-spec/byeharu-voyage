@@ -8,6 +8,15 @@ export const fleetsDict = defineDict({
     ready: 'Make ready',
     readyFor: 'Make ready {n}',
     readyNone: 'All ready',
+    // 0609: a supplies line of Make ready: the days she will hold, and the room they take of her hold; its press
+    readyStores: '{days} · {tons} of hold',
+    readyTopUp: 'Top up',
+    // 0609: a Repeat that is not working says why on her row (the server's own word), and when it is asked again
+    repeatWaits: 'Repeat waits · {why}',
+    repeatWaitsAgain: 'Repeat waits · {why} · asks again in {time}',
+    repeatSoon: 'Repeat · next run soon',
+    repeatStopped: 'Repeat stopped · {why}',
+    repeatStoppedBare: 'Repeat stopped',
     // THE LIST PANEL'S TITLE (the sheets-grow slice, 2026-11-02): how many fleets the panel holds, the way RANK counts its captains.
     count: { one: '{n} fleet', other: '{n} fleets' },
     // THE TITLE'S FIGURES (slice 5, 2026-11-23; the side card "Your company" folded into them): the count of fleets under sail.

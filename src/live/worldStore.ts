@@ -60,6 +60,7 @@ import {
   cmdHaggle,
   cmdHireOfficer,
   cmdIssue,
+  cmdMoveStored,
   cmdIssueLines,
   cmdPlanWeek,
   cmdReplaceLines,
@@ -327,6 +328,10 @@ export interface LiveWorld {
    *  string a keyboard would. A SAIL also carries its PROPOSED course (0039), which the server
    *  verifies and measures itself. Refreshes on success so the queue and purse are never stale. */
   issue: (fleetId: string, text: string, path?: [number, number][] | null) => Promise<boolean>
+  /** GOODS BETWEEN HER FLEET AND THE CITY'S STORAGE, AT ONCE (0609, `cmd.move_stored`): a STORE or TAKE order's text, run now whatever
+   *  waits in her queue (through `issue` it was queued behind a standing job's orders, and the press did nothing she could see). A
+   *  refusal lands in `refusal` as every verb's does; the world and her city's market are read back as after `issue`. */
+  moveStored: (fleetId: string, text: string) => Promise<boolean>
   /** 0548 (owner row 401): sell what she keeps in a city's Storage at that city's market; no fleet is asked. `qty` null: all of it.
    *  Answers the sale's served figures (units sold, the total paid), or null with the refusal in `refusal`. The world and that
    *  city's market are read back as after `issue`. */
@@ -1186,6 +1191,12 @@ export const useWorld = create<LiveWorld>((set, get) => {
     await settled
     const fleet = get().fleets.find((f) => f.id === fleetId)
     return (await verb(onceMore(() => cmdIssue(fleetId, text, fleet?.version ?? null, path)), () => afterTrade(fleet), { soon: true })) !== null
+  },
+
+  moveStored: async (fleetId, text) => {
+    await settled
+    const fleet = get().fleets.find((f) => f.id === fleetId)
+    return (await verb(onceMore(() => cmdMoveStored(fleetId, text, fleet?.version ?? null)), () => afterTrade(fleet), { soon: true })) !== null
   },
 
   sellStored: async (portId, goodId, qty) => {

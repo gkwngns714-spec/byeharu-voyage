@@ -30,6 +30,8 @@ import { fromError, ok, refused, type RpcResult } from './result'
 import type {
   HqRisk,
   MakeReady,
+  AwayDone,
+  MoveStored,
   ReadyFix,
   InnView,
   BuildingYardView,
@@ -1307,6 +1309,18 @@ export async function cmdMakeReady(fleetId: string | null, fixes: ReadyFix[] | n
 export async function cmdPreviewMakeReady(fleetId: string | null, fixes: ReadyFix[] | null = null): Promise<RpcResult<MakeReady>> {
   const r = await call<unknown>('cmdPreviewMakeReady', [fleetId, fixes, true])
   return r.ok ? ok(readMakeReady(r.value)) : r
+}
+
+/** 0609: goods between her fleet and the city's Storage, AT ONCE. `text` is the order as `cmdIssue` takes it ("STORE wool 49", "TAKE wool
+ *  ALL"); the verb runs now, whatever waits in her queue (through `cmdIssue` a STORE was queued behind a standing job's orders and ran
+ *  at the far harbour, or never). Refused in the verb's own words; any verb but STORE and TAKE is `E_PARSE`. */
+export function cmdMoveStored(fleetId: string, text: string, expectedVersion: number | null = null): Promise<RpcResult<MoveStored>> {
+  return call<MoveStored>('cmdMoveStored', [fleetId, text, expectedVersion])
+}
+
+/** 0609: what her fleets did between two instants (the While away card's own window). `until` null: now. */
+export function worldAwayDone(since: string, until: string | null = null): Promise<RpcResult<AwayDone>> {
+  return call<AwayDone>('worldAwayDone', [since, until])
 }
 
 /** 0566: the danger of a trip she is about to send (`world.course_risk`, the HQ board's own reading): the highest danger level

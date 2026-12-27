@@ -4,8 +4,10 @@ import { useShellState } from '../../../app/shellState'
 import { fleetLine } from '../../../domain/fleet'
 import { FleetNoteText, FleetRow } from '../../../components/fleet'
 import { formatInt } from '../../../lib/format'
-import { properName, useT } from '../../../lib/i18n'
-import type { FleetJobParams, FleetView, WeekPlan } from '../../../lib/rpc'
+import { properName, useLocale, useT } from '../../../lib/i18n'
+import type { FleetJobRow, FleetView, WeekPlan } from '../../../lib/rpc'
+import { stopsAhead } from '../../../domain/order'
+import { repeatIdleOfJob, repeatIdleWords } from '../../../domain/fleet'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
 import type { HousesLastWeek } from '../../../lib/rpc'
 import { useHousesWeek } from '../../../live/useHousesWeek'
@@ -43,25 +45,34 @@ function stopsLine(stops: readonly string[], name: (c: string) => string): strin
   return stops.map(name).join(' → ')
 }
 
-function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
+function FleetRoute({ fleet, plan, earned, job, nowMs }: {
   fleet: FleetView
   /** Her plan for this week, or null. */
   plan: WeekPlan | null
   /** Her Earned this week as served; null until the week has answered. */
   earned: number | null
-  /** Her fleet's standing job repeats a route (0481 `fixed`). */
-  /** Her fleet's Repeat (0481 `fixed`), as the server keeps it: what a run buys (0601 `units`; none: all her hold takes). Null: none. */
-  repeating: FleetJobParams | null
+  /** Her fleet's Repeat (0481 `fixed`), as the server keeps it: its row of the away report (what a run buys, 0601 `units`; its state,
+   *  why it waits or stopped). Null: none. */
+  job: FleetJobRow | null
   nowMs: number
 }) {
   const t = useT()
+  const locale = useLocale()
+  const repeating = job?.params ?? null
   const portByCode = useWorld((s) => s.portByCode)
   const name = (c: string) => portNameOf(portByCode, c)
   const goodByCode = useWorld((s) => s.goodByCode)
   const goodName = (g: string) => properName('good', g, goodByCode[g]?.name ?? g)
   const line = fleetLine(fleet, name, nowMs)
+  // WHERE SHE GOES (the play-test of 2026-12-28: after the week turned, two fleets in mid-trip read "No plan"). Her plan of THIS week
+  // where she sent one; else the stops still ahead of her by her own orders (domain/order `stopsAhead`: the leg she sails and every
+  // SAIL queued: a trip begun last week, a Repeat's run); else her Repeat's two ends. "No plan" is only a fleet with none of them.
+  const ahead = stopsAhead(fleet, (c) => portByCode[c] !== undefined)
+  const going = plan ? plan.stops : ahead.length > 0 ? ahead : repeating?.buy && repeating.sell ? [repeating.buy, ...(repeating.stops ?? []), repeating.sell] : null
+  // 0609: her Repeat is not working, and why (the away report's own word)
+  const idle = repeatIdleOfJob(job, nowMs)
   return (
-    <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan ? (plan.week ?? plan.planned) : undefined} data-earned={earned ?? undefined}>
+    <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-going={going ? going.join('>') : undefined} data-repeat-idle={idle?.kind} data-fleet={fleet.id} data-planned={plan ? (plan.week ?? plan.planned) : undefined} data-earned={earned ?? undefined}>
       {/* THE ONE FLEET ROW (compact): her name, the one line about what she is doing, and this screen's own cell, Send */}
       <FleetRow
         size="compact"
@@ -79,9 +90,9 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
       />
       {/* 0597: a storm she met at sea asks here, on her own row (nothing is drawn, and no room taken, while none is met) */}
       {shown('seaOrders') && fleet.voyage != null && <StormAhead fleetId={fleet.id} />}
-      {plan ? (
+      {going ? (
         <p className="text-t-body break-words text-ink" data-testid="hq-route-stops">
-          {stopsLine(plan.stops, name)}
+          {stopsLine(going, name)}
         </p>
       ) : (
         <p className="text-t-body text-ink-muted">{t('week.noPlan')}</p>
@@ -89,7 +100,9 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
       <div className="flex flex-wrap items-end gap-x-6 gap-y-1">
         <FigurePair label={t('week.earned')} value={earned === null ? '…' : signed(earned)} size="figure" tone={(earned ?? 0) > 0 ? 'success' : undefined} />
         {/* no plan, no Planned: an absent figure is an absence, never a dash (the line above says "No plan") */}
-        {plan && <FigurePair label={t('week.planned')} value={signed(plan.week ?? plan.planned)} />}
+        {/* UNDER A REPEAT THE PLAN IS ONE RUN (the play-test of 2026-12-28: "Planned +49,773" stood beside "Earned +88,368", one run
+            against many). The figure is then her last plan's alone, and its label says "one run", so the pair cannot be read as one sum. */}
+        {plan && (repeating ? <FigurePair label={t('week.plannedRun')} value={signed(plan.planned)} /> : <FigurePair label={t('week.planned')} value={signed(plan.week ?? plan.planned)} />)}
         {repeating && (
           <Chip on onClick={() => void clearFleetJob(fleet.id)} data-testid="hq-route-repeat" data-units={typeof repeating.units === 'number' ? repeating.units : 'all'}>
             {t('week.repeatLoad', { load: typeof repeating.units === 'number' ? t('week.loadUnits', { n: formatInt(repeating.units), good: goodName(repeating.good ?? '') }) : t('week.loadFull') })}
@@ -101,6 +114,12 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
           <FleetNoteText notes={line.notes} battle={line.battle} />
         </span>
       </div>
+      {/* 0609: her Repeat is not working: a line of its own, whole on a phone (drawn only then; Send stands on this row always) */}
+      {idle !== null && (
+        <p className="break-words text-t-caption text-warning" role="status" data-testid="repeat-idle" data-kind={idle.kind}>
+          {repeatIdleWords(t, locale, idle, nowMs)}
+        </p>
+      )}
     </li>
   )
 }
@@ -168,7 +187,7 @@ export function HqWeek() {
                 fleet={r.fleet}
                 plan={r.plan}
                 earned={r.earned}
-                repeating={away?.jobs.find((j) => j.fleet === r.fleet.id && j.kind === 'fixed')?.params ?? null}
+                job={away?.jobs.find((j) => j.fleet === r.fleet.id && j.kind === 'fixed') ?? null}
                 nowMs={nowMs}
               />
             ))}

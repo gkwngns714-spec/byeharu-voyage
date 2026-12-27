@@ -1668,6 +1668,11 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // her plan's steps, no player id; what each planned buy will really take (the most that fits, why fewer, the lot's own cost).
       // A READ: the Send tray (live/useWeek.ts usePlanBuys).
       'worldPlanBuys',
+      // Pin moved deliberately 2026-12-28 with migration 0609 (an honest idle): cmd.move_stored(fleet, text, version) - a STORE or TAKE
+      // order's text run AT ONCE for a fleet of hers, no player id (through cmd.issue it was queued behind a standing job's orders).
+      // Called by the Cargo tab (live/GoodPanel.tsx). And world.away_done(since, until) - no player id; what her fleets did in a
+      // window she names. A READ: the While away card's Done lines and its records (live/useAwayReport.ts useAwayDone).
+      'cmdMoveStored', 'worldAwayDone',
       // Pin moved deliberately 2026-12-14 with migration 0576 (the week tells its news; owner row 413 R2): world.week_news() - no argument, no
       // player id; the weekly turn's WEEK_PRICE lines (at most two) in the news shape, dark {on: false, items: []}. A READ. HQ's My route and Trade.
       'worldWeekNews',
