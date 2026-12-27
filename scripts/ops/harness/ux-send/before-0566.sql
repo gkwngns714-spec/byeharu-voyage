@@ -5,6 +5,7 @@
 -- Expected: head = 20260818000565 (0565, costs+tax, live since 2026-12-08); hunk_entry 1; here false; name_free true; verbs true; readings true;
 -- docked / short: small counts (a company holds a handful of fleets); beat_ms as the gate's.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunk_entry', (select (length(d) - length(replace(d, $t$      ('world',       'trip_cost',             'uuid, jsonb'),$t$, ''))) / length($t$      ('world',       'trip_cost',             'uuid, jsonb'),$t$)
                    from (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') d) q),

@@ -6,6 +6,7 @@
 --   the three grade-1 pieces present (g1 3); 254 harbours; the knobs as read (purses lit, wear biting, the two scales 3).
 -- Functions called: to_regclass, to_regprocedure, pg_get_functiondef (all stable), replace, length (immutable). Nothing volatile.
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (
   select replace(pg_get_functiondef('public.mount_fitting(uuid,text)'::regprocedure), E'\r', '') as mount,
          replace(pg_get_functiondef('world.workstation(uuid,uuid)'::regprocedure), E'\r', '') as ws,

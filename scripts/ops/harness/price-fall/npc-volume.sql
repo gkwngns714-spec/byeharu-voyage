@@ -4,6 +4,7 @@
 -- alone would push past the units at which the city pays half (0.2 x greatest(stock_target, 400)) within ONE week if they were counted.
 -- If that is a large share of `merchant_pairs`, the default stands; if it is near 0, price_fall_npc_share may be raised.
 begin transaction read only;
+set local statement_timeout = '15s';
 with s as materialized (
   select e.payload ->> 'port' as port, e.payload ->> 'good' as good, pl.is_npc, sum((e.payload ->> 'qty')::numeric) as units, count(*) as sales
     from public.events e join public.players pl on pl.id = e.player_id

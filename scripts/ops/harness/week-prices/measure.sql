@@ -1,6 +1,7 @@
 -- R2 week prices, BEFORE: how far a listed price moves inside one week today (what the weekly list freezes) and how far it moves
 -- across a week (what one turn would carry). Read-only, one statement, price_history_hour's last 7 days only (the hourly ask close).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h as (
   select port_id, good_id, hour, ask_c, ask_h, ask_l
     from public.price_history_hour

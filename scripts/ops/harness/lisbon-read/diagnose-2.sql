@@ -6,6 +6,7 @@
 -- LISBON READ, THE QUOTE'S PARTS (prod read 3 of 3). A plain SELECT; read-only; every function called is STABLE or IMMUTABLE (read 1),
 -- except set_config(..., true), this transaction's identity only. Ends with rollback.
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as materialized (
   select f.player_id, p.auth_uid, f.id as fleet, f.port_id,
          set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

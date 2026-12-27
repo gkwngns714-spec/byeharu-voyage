@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'fight_resolve_present', to_regprocedure('voyage.fight_resolve(uuid, integer, numeric, numeric, jsonb)') is not null,
   'entry_points', (select count(*) from public.client_rpc_entry_points()),

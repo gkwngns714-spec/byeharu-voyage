@@ -3,6 +3,7 @@
 -- tag_readers "world.good_board(uuid,uuid,uuid,numeric)" alone, floors_of_0396_in true, sea_conditions_bite true, news_rows 0, HEAD IT MEETS: 20260818000401.
 -- The hunks are the migration's own, to the letter. No game function is called: the catalog and two tables are read.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(ord, fn, old, new) as (values
   (1, 'public.sea_routes(integer,numeric,jsonb)'::text, $h$FUNCTION public.sea_routes(p_title integer, p_wave numeric, p_routes jsonb)
 $h$, $h$FUNCTION public.sea_routes(p_fleet uuid, p_title integer, p_wave numeric, p_routes jsonb)

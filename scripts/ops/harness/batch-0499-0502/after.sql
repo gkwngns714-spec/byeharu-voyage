@@ -8,6 +8,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, the catalog, world_config by key, small tables by count. Only STABLE functions are
 --   called, none writes. The digests are of the local chain's world (PGlite, migrations to 0502).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

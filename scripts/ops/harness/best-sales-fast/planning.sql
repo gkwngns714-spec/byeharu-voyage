@@ -11,6 +11,7 @@
 -- `cold_ms`: one world.trip_hulls first of all in this new session, against its warm time.
 -- Reads: the catalog, fleets, ships, players, ports, goods, sea_leg_asks and STABLE reads. set_config(..., true) is this transaction's identity only.
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as materialized (
   select f.player_id as pl, f.id as fl, f.port_id as po, (select s.id from public.ships s where s.fleet_id = f.id order by s.id limit 1) as sh,
          set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a, set_config('request.jwt.claims', json_build_object('sub', p.auth_uid)::text, true) as b

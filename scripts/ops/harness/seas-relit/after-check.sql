@@ -1,6 +1,7 @@
 -- 0514 AFTER THE LIGHT, at +1, +10 and +30 minutes; read only, ONE statement. Wanted: lit true; trapped 0; failed orders by code: E_SEA_CLOSED only for legs further out;
 -- departures not near 0; beat avg under 2,000 ms, errors 0; merchants' switch as before the light.
 begin transaction read only;
+set local statement_timeout = '15s';
 select now() as read_at, (select value from public.world_config where key = 'sea_conditions_bite') as lit,
        (select value from public.world_config where key = 'sea_conditions_bite_npc') as merchants,
        (public.seas_relit_ready() - 'rungs' - 'companies') as totals,

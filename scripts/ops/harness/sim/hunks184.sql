@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select max(version) head from supabase_migrations.schema_migrations;
 select json_agg(json_build_array(fn, n, (length(d) - length(replace(d, old, ''))) / length(old)) order by fn, n)
   from (select v.fn, v.n, v.old, replace(pg_get_functiondef(v.fn::regprocedure), E'', '') d from (values ('public.npc_tend_route(timestamp with time zone,uuid,uuid,bigint)', 1, $o0$  v_notes   jsonb := '[]'::jsonb;

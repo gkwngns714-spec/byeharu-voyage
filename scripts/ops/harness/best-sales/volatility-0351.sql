@@ -4,6 +4,7 @@
 -- Wanted: world.best_sales, world.buy_capacity and world.trade_routes s; open to authenticated as they are today and not to anon; public.fleet_buy_capacity, cmd.resolve_qty and
 -- public.credit_on s and server only; the same rows before and after.
 begin transaction read only;
+set local statement_timeout = '15s';
 select p.oid::regprocedure::text as fn, p.provolatile as volatile, p.prosecdef as definer, coalesce(p.proconfig::text, '') as settings,
        has_function_privilege('authenticated', p.oid, 'execute') as authenticated_may, has_function_privilege('anon', p.oid, 'execute') as anon_may
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace

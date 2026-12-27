@@ -7,6 +7,7 @@
 --   past its end by more than 2 minutes); round_rows_since 0 for tick battles; outcomes spread as before (PLUNDERED / EVADED / DRIVEN_OFF / RANSOM);
 --   ticks_kb mean 1-6; beat < 1,000 ms and no worse than BEFORE.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b as (
   select x.id, x.kind, x.status, x.started_at, x.resolves_at, x.result,
          to_jsonb(x) -> 'ticks' as ticks   -- absent before 0435: null

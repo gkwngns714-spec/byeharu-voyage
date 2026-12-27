@@ -11,6 +11,7 @@
 --   navy.state{}    every navy ship: sailing, laid_up, unpaid, over the number, wreck, ready_at ahead, at her station, by mission; in port minutes.
 --   navy.stations   stations, with legs, without, retired; navy_realms' numbers.
 begin transaction read only;
+set local statement_timeout = '15s';
 with c as (
   select x.fleet_id, x.nation_id, x.ord, x.home_port_id, x.circuit_id, x.leg, x.out_load, x.laid_up_at, f.status, f.port_id, f.ready_at,
          public.convoy_ships_of(x.nation_id) as wanted,

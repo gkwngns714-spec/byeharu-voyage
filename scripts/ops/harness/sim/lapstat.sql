@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 with l as (select lp.*, sr.id rid from public.standing_route_laps lp join public.standing_routes sr on sr.id=lp.route_id join public.npc_fleets nf on nf.route_id=sr.id where lp.closed_at > now() - interval '2 hours')
 select json_build_object(
  'laps', (select count(*) from l), 'le0', (select count(*) from l where net <= 0),

@@ -15,6 +15,7 @@
 -- fleet_job_runs (small: one row a job, a 720-slot ring), ONE world.best_sales, ONE world.board_passages, the course reads (STABLE), and
 -- world.away_report (STABLE). No function that writes is called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hu as materialized (
   select p.id, p.auth_uid, p.created_at from public.players p where not p.is_npc
 ), idle as materialized (

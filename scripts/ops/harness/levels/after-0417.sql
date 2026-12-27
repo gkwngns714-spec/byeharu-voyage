@@ -6,6 +6,7 @@
 -- beat[] and lap_starts[] against the before read: the same within noise (a merchant's supplies price and hull repair price gain one call of two
 --   index probes: 1 microsecond on PGlite).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.stores_cost(uuid,numeric,numeric)', E'               * public.running_cost_mult(p_player)\n               * public.wc_num(''running_cost_level''))::bigint;   -- 0210: running costs keep pace with the goods\n'),
   (2, 'public.fleet_repair_cost(uuid,numeric,jsonb)', E'               * public.running_cost_mult(f.player_id)\n               * public.wc_num(''running_cost_level''))::bigint\n'),

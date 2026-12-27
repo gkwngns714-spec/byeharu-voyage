@@ -1,5 +1,6 @@
 -- 0571 PROD CHECK 2 (read only): world.quests' facts for every human company, by key (the read's own statements, no write).
 begin transaction read only;
+set local statement_timeout = '15s';
 select count(*) as companies,
        count(*) filter (where buy) as bought, count(*) filter (where sail) as sailed, count(*) filter (where sell) as sold,
        count(*) filter (where new_city) as new_city, count(*) filter (where cargo) as cargo, count(*) filter (where trading2) as trading2,

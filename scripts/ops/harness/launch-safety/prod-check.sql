@@ -15,6 +15,7 @@
 --   raided_30d / ransom_30d: what the pirates took from companies of people in the last 30 days (for the after-check: no new row
 --           after the push; SEA_LOSS is 0486's choice at sea, not a raid, and is not this file's)
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (select replace(pg_get_functiondef('world.money_feed(timestamp with time zone,integer)'::regprocedure), E'\r', '') as feed,
                   replace(pg_get_functiondef('public.attack_for(uuid,uuid,uuid,integer,timestamp with time zone)'::regprocedure), E'\r', '') as door,
                   $h$        from public.ledger l

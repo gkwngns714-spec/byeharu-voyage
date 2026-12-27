@@ -3,6 +3,7 @@
 -- [{"item": "anchor-and-cable", "qty": 1}, {"item": "suit-of-sails", "qty": 1}] and barca_note the "Two fittings" sentence (the file refuses anything else);
 -- barca_goods 4; hulls_with_a_part 14; carlat_parts 4; nau_parts 5; update_rows 0. Only rule tables and the catalog are read.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select p.prosrc like '%0358: THE WHOLE LIST%' from pg_proc p where p.oid = 'world.yard_sources(uuid,text)'::regprocedure) as yard_plan_applied,
        (select coalesce(jsonb_agg(jsonb_build_object('item', hi.item_code, 'qty', hi.qty) order by hi.item_code), '[]'::jsonb)

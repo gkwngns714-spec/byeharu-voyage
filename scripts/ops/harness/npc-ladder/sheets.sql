@@ -5,6 +5,7 @@
 -- Run scripts/ops/harness/db-health/gate.sql first (gate_ok true). One statement, read only; public.battles (RAID rows are kept 48 h) by its
 -- newest 100, their two opening sides by key. Stable functions only (public.fleet_kind). The timelines' events are not read.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'head', (select max(m.version) from supabase_migrations.schema_migrations m),

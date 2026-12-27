@@ -23,7 +23,7 @@ for (const name of await migrationFiles()) {
 const file = (await readFile(path.join(MIGRATIONS_DIR, NAME), 'utf8')).replaceAll('\r', '')
 const proof = (await readFile('scripts/db/proofs/67_more_ships.sql', 'utf8')).replaceAll('\r', '')
 const before = (await readFile('scripts/ops/harness/more-ships/before.sql', 'utf8')).replaceAll('\r', '')
-  .replace('(select max(version) from supabase_migrations.schema_migrations)', 'null').replace('begin transaction read only;', '').replace(/commit;\s*$/, '')
+  .replace('(select max(version) from supabase_migrations.schema_migrations)', 'null').replace('begin transaction read only;', '').replace("set local statement_timeout = '15s';", '').replace(/commit;\s*$/, '')
 const out = await applyWithPrefixCache({ variant: await preambleVariant(), files, cacheDir: PREFIX_CACHE_DIR, log: () => {}, required: process.env.BYEHARU_PREFIX_CACHE === 'required', snapshots: false })
 const db = out.db
 say(`world: head ${files.at(-1).name.slice(0, 14)}, ${out.restored} of ${files.length} restored, ${out.applied.filter((r) => !r.restored).length} applied`)

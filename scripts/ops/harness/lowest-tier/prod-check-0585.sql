@@ -5,6 +5,7 @@
 --   after:  head 0585, rule true (rule_is 's:true:' and postgres alone), knob 1, asks 4 (each cut body asks the rule),
 --           people_big and orders_big as before (no ship row is touched), probe_left 0
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (select replace(pg_get_functiondef('cmd.do_build(uuid,jsonb)'::regprocedure), E'\r', '') as build,
                   replace(pg_get_functiondef('public.hull_order_for(uuid,uuid,text,timestamp with time zone)'::regprocedure), E'\r', '') as ord,
                   replace(pg_get_functiondef('public.starter_fleet_card(uuid,uuid)'::regprocedure), E'\r', '') as card,

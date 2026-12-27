@@ -11,6 +11,7 @@
 -- IF NOT: beats slower or errors, or asks.failed rising: the owner sets npc_ask_job_ms 0 (the job then asks nobody; the beat's hand and the reconcile
 --   remain as before) and reads asks.notes; the forward rollback draft is rollback-0405.sql.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'head', (select max(version) from supabase_migrations.schema_migrations),

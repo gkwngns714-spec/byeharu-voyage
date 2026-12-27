@@ -9,6 +9,7 @@
 --   marks move forward one day a Stats run from 10-16 until they reach now - 8 days (about 5.5 hours), the hour marks to now - 30 h; price_history_hour's
 --   live falls to ~225,000 after the next price-snapshot run and its autovacuum. db_mb stops growing; it falls only with RUNBOOK.md.
 begin transaction read only;
+set local statement_timeout = '15s';
 with ps as (select replace(pg_get_functiondef('world.price_series(uuid,uuid,text)'::regprocedure), E'\r', '') as d),
      su as (select replace(pg_get_functiondef('public.stats_span_unit(text)'::regprocedure), E'\r', '') as d),
      h(i, body, old, new) as (values

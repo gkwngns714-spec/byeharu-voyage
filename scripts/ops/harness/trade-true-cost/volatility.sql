@@ -4,6 +4,7 @@
 -- world.board_legs, world.board_sell and (after) world.trip_leg, world.trip_hulls, world.trip_stop_seconds s and server only; the same rows before and after
 -- but for the three helpers.
 begin transaction read only;
+set local statement_timeout = '15s';
 select p.oid::regprocedure::text as fn, p.provolatile as volatile, p.prosecdef as definer, coalesce(p.proconfig::text, '') as settings,
        has_function_privilege('authenticated', p.oid, 'execute') as authenticated_may, has_function_privilege('anon', p.oid, 'execute') as anon_may
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace

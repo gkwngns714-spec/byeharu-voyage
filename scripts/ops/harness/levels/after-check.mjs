@@ -30,7 +30,7 @@ const dir = mkdtempSync(join(tmpdir(), 'w2-'));
 let n = 0;
 function q(sql) {
   const f = join(dir, `q${n++}.sql`);
-  writeFileSync(f, 'begin transaction read only;\n' + sql + '\n');
+  writeFileSync(f, 'begin transaction read only;\n' + "set local statement_timeout = '15s';\n" + sql + '\n');
   const r = spawnSync('npx', ['--yes', 'supabase@2.120.0', 'db', 'query', '--linked', '-f', f], { encoding: 'utf8', shell: process.platform === 'win32' });
   const s = (r.stdout || '') + (r.stderr || '');
   const i = s.indexOf('{');

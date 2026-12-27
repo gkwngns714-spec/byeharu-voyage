@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_agg(json_build_array(fn, n, (length(d) - length(replace(d, old, ''))) / length(old)) order by fn, n)
   from (select v.fn, v.n, v.old, replace(pg_get_functiondef(v.fn::regprocedure), E'', '') d from (values ('voyage.fight_resolve(uuid, integer, numeric, numeric, jsonb)', 1, $o0$--             weighed for a fight hand to hand — read against fight_board_bands: DRIVEN_OFF, RANSOM,
 --             PLUNDERED, STRIPPED.

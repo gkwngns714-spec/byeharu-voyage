@@ -8,6 +8,7 @@
 -- If this file ERRORS with E_NO_REGARD_BASE, do NOT light: a stance in power_relations has no base in regard_stance_base, and lit every tax quote in that country's cities would fail.
 -- It reads the same answer dark and lit (public.regard_of and public.regard_band do not read the switch). Every function called is STABLE (regard_of, regard_band, port_nation, power_stance, wc).
 begin transaction read only;
+set local statement_timeout = '15s';
 with n as (
   select distinct public.port_nation(p.id) as nation_id from public.ports p where p.kind = 'HARBOUR'
 ), x as (

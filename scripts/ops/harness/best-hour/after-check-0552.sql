@@ -8,6 +8,7 @@
 --   while her fleets can sail; a fleet short of crew or with her flagship's hull at nought is named there and has no trade card: unfit_priced 0);
 --   public.run_day and public.job_trip absent from fns (0 calls); ms no more than before.
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, set_config('request.jwt.claim.sub', p.auth_uid::text, true) as a,

@@ -7,6 +7,7 @@
 -- AFTER, wanted: applied true; at_sea_share >= 0.70 of the working pirates within ~30 minutes; lying_min p50 under 5; raids_1h steady;
 --   raids_from_port_10m 0; stuck 0; beat mean under 1,000 ms.
 begin transaction read only;
+set local statement_timeout = '15s';
 with p as (
   select n.fleet_id, n.ord, n.home_port, n.sea_id, n.mission, n.haunt_port, n.haunt_since, n.unpaid_since, n.laid_up_at, n.wrecked_at,
          f.status, f.port_id, f.ready_at, f.busy_until,

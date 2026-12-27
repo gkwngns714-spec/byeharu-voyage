@@ -6,6 +6,7 @@
 --   cadences (keep this read: the after-check compares). 0421 REFUSES (nothing changed) if either knob is not its old value.
 -- It reads cron.job (23 rows), world_config (two rows) and schema_migrations. No game table; no function but jsonb builders and now().
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'head', (select max(version) from supabase_migrations.schema_migrations),

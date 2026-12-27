@@ -4,6 +4,7 @@
 -- sea_rule_in true (0215 and 0216); switch_players is whatever it is (0397 does not read it); merchant_fleets and courses are the size of the memo's fill
 -- (one public.course_zones a distinct course, inside the file's 45 s budget). Any other answer: do not deploy, the file refuses or the body moved.
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (
   select replace(pg_get_functiondef('public.npc_loop_candidates(uuid, uuid, uuid, numeric, numeric)'::regprocedure), E'\r', '') as cand,
          replace(pg_get_functiondef('public.npc_plan(timestamp with time zone, uuid)'::regprocedure), E'\r', '') as plan

@@ -1,5 +1,6 @@
 -- READS-FAST 2: the companies (not merchants) with their fleets, ships and idle docked fleets: whose HQ is read. A PROD CHECK: read-only, ONE statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_agg(x order by x.ships desc) as r from (
   select p.id, p.company_name, p.created_at::date as since,
          (select count(*) from public.ships s where s.player_id = p.id) as ships,

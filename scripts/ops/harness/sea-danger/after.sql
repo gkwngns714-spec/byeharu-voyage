@@ -2,6 +2,7 @@
 -- voyage.sea_danger, voyage.freeze_danger, voyage.sea_band and world.sea_danger are STABLE and write nothing (provolatile read in the row `volatile`, which must be all 's' before anything here is trusted). No game function is called.
 -- Wanted: head 0330; pressure_rows 0; seas 51; off_by_a_digit 0; levels_moved 0; piracy_readers exactly voyage.sea_danger; volatile 'ssss'; frozen_wrong 0 (voyages that departed after the file, frozen on another figure).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'pressure_rows', (select count(*) from public.sea_pressure),

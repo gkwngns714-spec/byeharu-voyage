@@ -10,6 +10,7 @@
 -- Reads: the catalog (four pg_get_functiondef), world_config by key, players (humans), their SOLD events by the (player_id, created_at)
 -- index, goods. No function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values
   ('cmd.do_sell(uuid,jsonb)', '      || public.logbook_sale(f.player_id, g.id)));', 'goods_mastery_sale'),
   ('world.quote_terms(uuid,uuid,uuid)', '  q_bidf   := public.city_bid_factor(p_port);', 'goods_mastery_bid'),

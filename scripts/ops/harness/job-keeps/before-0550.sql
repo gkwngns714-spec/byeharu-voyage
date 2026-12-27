@@ -7,6 +7,7 @@
 --   (the probe sets its own, so 0 does not fail it); far a harbour without a yard and far_yards the three nearest yards with a course to at
 --   least one (else the probe's last arm waits, which it accepts); jobs_lit, sea_courses_lit as the owner left them.
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select max(version) from supabase_migrations.schema_migrations) as head,
   (exists (select 1 from public.world_config where key in ('job_keeps_enabled', 'job_hull_floor')) or to_regprocedure('public.job_keep(uuid)') is not null) as applied,

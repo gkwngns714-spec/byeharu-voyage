@@ -4,6 +4,7 @@
 -- at most 6). Reads great_powers, nations, cargo_fleet_sizes (~11), ports by kind, npc_courses by port, cargo_ships by nation (its ords).
 -- WANTED: nation PRT (or the crown with the largest share), a city whose course home exists (plan true), next_ord = its highest ord + 1.
 begin transaction read only;
+set local statement_timeout = '15s';
 with n as (
   select g.nation_id, x.code, public.realm_capital(g.nation_id) as cap
     from public.great_powers g join public.nations x on x.id = g.nation_id join public.cargo_fleet_sizes s on s.nation_id = g.nation_id

@@ -6,6 +6,7 @@
 --   production's own port_goods (each harbour's least target, base x depth_m0), with 0457's seconds (the self-assert proves the same at the push and rolls back if it fails).
 -- The seconds below are scripts/build-land-migration.mjs's output for 0457 (code, seconds).
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select max(case when c.key = 'land_yield_pct' then (c.value #>> '{}')::numeric end) as yield,
          max(case when c.key = 'land_level_speed_pct' then (c.value #>> '{}')::numeric end) as lvl,

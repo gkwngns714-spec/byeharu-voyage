@@ -15,6 +15,7 @@
 --   should grow by under one an hour on most tables where it grew by tens; `dead` may now stand as high as the table's threshold; `running`
 --   mostly empty; mb should not grow by more than the migration's "room for the dead". Then scripts/ops/harness/slim-db/after.sql for the beat.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'head', (select max(version) from supabase_migrations.schema_migrations),

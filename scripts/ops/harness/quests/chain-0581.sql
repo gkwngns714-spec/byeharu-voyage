@@ -2,6 +2,7 @@
 -- at in the old chain (0574) and the one she stands at in the new (0581), by the facts world.quests reads. Device-kept passes are not
 -- here (the server never knew them). Run before the push and after it: `moved` is the same, the anchors read 0 after. One statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b as (
   select replace(pg_get_functiondef('public.quest_chain()'::regprocedure), E'\r', '') as c,
          replace(pg_get_functiondef('world.quests()'::regprocedure), E'\r', '') as q),

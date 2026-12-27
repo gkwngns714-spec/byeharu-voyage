@@ -5,6 +5,7 @@
 -- kinds includes 'fetch'; probe_left 0; fetch_jobs 0 while dark; beat_ms as before the deploy. worth_sample: a few hulls, `sale` =
 -- half `build` times `hull` (to the coin).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunks', jsonb_build_object(
     'world.cargo() 1', (select (length(d) - length(replace(d, $t$-- the board's bid: no slide of a lot, no day's allowance, no tax, no captain's share. A ship's worth is what she would sell for

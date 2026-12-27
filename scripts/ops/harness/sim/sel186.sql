@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
  'head', (select max(version) from supabase_migrations.schema_migrations),
  'chas', (select json_agg(json_build_object('fleet', f.name, 'route', nf.route_id, 'ord', nf.roster_ord)) from public.npc_fleets nf join public.players pl on pl.id = nf.player_id and pl.company_name = 'Comptoir Chastellain' join public.fleets f on f.id = nf.fleet_id),

@@ -3,6 +3,7 @@
 -- Wanted: the nearest seller (nearest_rank 1) of flax is Riga, of hemp Naples, of iron Lisbon (0 miles); timber Funchal, ships-nails La Rochelle, cordage Portsmouth, tar Bergen;
 -- every row has_market_row true (a seller with no market row would be served ask null). The asks are prod's own: the local world's are in docs/dev-log/2026-11-12-yard-plan.md.
 begin transaction read only;
+set local statement_timeout = '15s';
 select g.code as good, p.code as port, p.name,
        round(case when p.code = 'LIS' then 0 else (sr.reaches ->> p.code)::numeric end) as miles,
        row_number() over (partition by g.code order by case when p.code = 'LIS' then 0 else (sr.reaches ->> p.code)::numeric end nulls last, p.name) as nearest_rank,

@@ -15,6 +15,7 @@
 --   beat: the mean and p95 of the arrivals beat as before the light. A rising beat, a ransom above a trip's profit, a tax share above
 --   25 %, or a player's fleet stopped for wages is the sign to turn that switch off (QUICK rollback: the switch to false).
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select max(version) from supabase_migrations.schema_migrations) as head,
   (select count(*) from unnest(array['public.raids_soft_on()', 'public.raid_spares(uuid,uuid,timestamp with time zone,numeric)',

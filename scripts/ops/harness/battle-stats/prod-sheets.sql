@@ -5,6 +5,7 @@
 -- 100, index probes of ships / ship_xp for their ~300 hulls. Stable functions only (public.fleet_kind, public.level_in_force). The timelines' events
 -- are NOT read (the replay re-runs them: scripts/ops/harness/battle-stats/replay.mjs).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'head', (select max(m.version) from supabase_migrations.schema_migrations m),

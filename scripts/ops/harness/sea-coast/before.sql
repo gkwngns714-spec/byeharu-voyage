@@ -3,6 +3,7 @@
 -- off_luzon PHI, mid_south_atlantic SOU-ANG, mid_atlantic NOR-DOL; paramaribo NOR-DOL; pair_rows = harbours squared; HEAD IT MEETS: 20260818000400.
 -- Then run barca-from-lisbon.sql and keep its answer: the same file is read again after the deploy.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select count(*) from public.sea_zones) as zones,
        (select jsonb_object_agg(s.code, q.n) from (select b.sea_id, count(*) as n from public.sea_zone_boxes b group by 1) q join public.seas s on s.id = q.sea_id where s.code in ('NOR', 'PHI', 'SOU')) as boxes,
        (select z.wave_min from public.sea_zones z where z.code = 'PHI-JP') as kuroshio_wave,

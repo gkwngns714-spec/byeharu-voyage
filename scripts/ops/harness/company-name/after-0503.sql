@@ -12,6 +12,7 @@
 --   name is printed), public.events of the last hour by kind. public.company_name_refusal is STABLE and writes nothing; it is asked
 --   once a company of a player (static tables and public.players, all small). ROLLBACK: nothing to roll back (read only).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

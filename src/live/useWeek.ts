@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react'
 import { formatRealShort, instantMs } from '../lib/format'
 import { ok, worldPlanBuys, worldPortPrices, worldSaleTotals, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PlanBuy, type PlanStep, type PortPrices, type RpcResult, type SaleAsk, type SaleTotal, type SaleTotals, type WeekNews, type WeekPlan, type WeekPrices } from '../lib/rpc'
 import { SESSION_MS } from '../store/resourceCache'
@@ -46,53 +45,25 @@ export function useWeekLeft(nowMs: number): string | null {
 
 const NO_NEWS: readonly NewsItem[] = []
 
-/** After the hour a rumour is told, this long before it is asked for (the drift job writes it within its minute). */
-const RUMOUR_GRACE_MS = 90_000
-
-/** world.week_news, asked once, again when the list turns (the trigger is the turn's own instant, so the lines of a new week are asked
- *  for after the turn wrote them) and once more when Saturday's rumour is told (0599: `rumour_at`, the server's hour). Never on the beat. */
-function useWeekNewsRead(): WeekNews | null {
+/** THE WEEK'S NEWS (world.week_news, 0576): the weekly turn's own lines, at most two, empty dark or before the second list. Asked once,
+ *  and again when the list turns (the trigger is the turn's own instant, so the lines of a new week are asked for after the turn wrote
+ *  them). Never on the beat. */
+export function useWeekNews(): readonly NewsItem[] {
   const company = useWorld((s) => s.player?.id ?? null)
   const week = useWeek()
-  const beatAt = useWorld((s) => s.readAt) ?? 0
-  const [toldAt, setToldAt] = useState<number | null>(null)
-  const told = toldAt !== null && beatAt >= toldAt + RUMOUR_GRACE_MS
   const { view } = useServedRead<WeekNews>(company, () => worldWeekNews(), {
     name: 'worldWeekNews',
-    trigger: (instantMs(week?.turned_at ?? week?.week) ?? 0) + (told ? 1 : 0),
+    trigger: instantMs(week?.turned_at ?? week?.week) ?? 0,
     freshMs: SESSION_MS,
     keep: true,
   })
-  // the served hour is kept as it arrives (state adjusted while rendering: no effect, no second pass on the glass)
-  const servedAt = instantMs(view?.rumour_at)
-  if (view && servedAt !== toldAt) setToldAt(servedAt)
-  return view ?? null
+  return view?.items ?? NO_NEWS
 }
 
-/** THE WEEK'S NEWS (world.week_news, 0576): the weekly turn's own lines, at most two, empty dark or before the second list. */
-export function useWeekNews(): readonly NewsItem[] {
-  return useWeekNewsRead()?.items ?? NO_NEWS
-}
-
-/** The week's news lines at one city (by its port code; null: all of them). */
+/** The week's news lines at one city (by its port code; null: all of them). Trade's one line is the first of them. */
 export function useWeekNewsAt(port: string | null): readonly NewsItem[] {
   const portById = useWorld((s) => s.portById)
   return useWeekNews().filter((i) => port === null || (i.port_id !== null && portById[i.port_id]?.code === port))
-}
-
-/** SATURDAY'S RUMOUR (0599): what the hidden market said on Saturday about next week's list, or, early in a week, how last week's
- *  rumours turned out. At most two, the server's own rows; empty until one is told. */
-export function useWeekRumours(): readonly NewsItem[] {
-  return useWeekNewsRead()?.rumours ?? NO_NEWS
-}
-
-/** WHAT THE WEEK TELLS AT ONE CITY (Trade's one line): the rumour about it first, then the turn's news of it. */
-export function useWeekToldAt(port: string): readonly NewsItem[] {
-  const portById = useWorld((s) => s.portById)
-  const here = (i: NewsItem) => i.port_id !== null && portById[i.port_id]?.code === port
-  const rumours = useWeekRumours()
-  const news = useWeekNews()
-  return useMemo(() => [...rumours.filter(here), ...news.filter(here)], [rumours, news, portById, port]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** One city's prices she knows (by its port id); null until it answers, with no city, or dark (seen prices off: `{on: false}`). */

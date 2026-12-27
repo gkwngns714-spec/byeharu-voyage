@@ -3,6 +3,7 @@
 -- Before the deploy: each line below is a distinctive line of one of 0473's twelve hunks' OLD text; want every count 1 (and `done` 0:
 -- 0473 not applied). The self-assert refuses the whole file anyway if a hunk is not once; this says so before the push.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b as (
   select replace(pg_get_functiondef('public.hold_request_post(uuid,timestamp with time zone)'::regprocedure), E'\r', '') as post,
          replace(pg_get_functiondef('world.contracts(uuid)'::regprocedure), E'\r', '') as rd,

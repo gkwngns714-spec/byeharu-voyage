@@ -6,6 +6,7 @@
 -- p95 / max, errors; measured: 3,287 beats, asked 239, mean 468 ms) and `lap_starts` (the lap-start job's last hour: started, the median of its minutes'
 -- p50 lag in ms). They are what after.sql is read against.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'head', (select max(version) from supabase_migrations.schema_migrations),

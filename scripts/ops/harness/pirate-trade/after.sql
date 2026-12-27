@@ -9,6 +9,7 @@
 --   the hubs' purses in `cities` above 0. waits.others_over_3h should read {} from the second hourly refit run on (a merchant or navy wreck behind an empty home is paid for by her country).
 --   houses.worth_less_gifts (purses plus cargo at cost, less every gift given) is what trading has made less what refits and wrecks have cost: watch it at +24 h and +7 d.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.pirate_ship_step(uuid,timestamp with time zone)', E'    return public.pirate_sail(p_fleet, f.port_id, voyage.segments_from_course(v_course), n.home_port, null, null, ''HOME'', p_now);\n'),
   (2, 'public.pirate_ship_step(uuid,timestamp with time zone)', E'  return public.pirate_sail(p_fleet, f.port_id, voyage.segments_from_course(h.course), h.port_id, h.sea_id, h.port_id, ''CRUISE'', p_now);\n'),

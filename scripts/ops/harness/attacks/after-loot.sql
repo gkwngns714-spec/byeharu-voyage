@@ -10,6 +10,7 @@
 --   over_ship_cap      WANTED 0: battles whose loot is over loot_per_ship.
 --   by_company         each company: battles ended, won (boarded or paid off), loot, hands lost (at most 30 rows).
 begin transaction read only;
+set local statement_timeout = '15s';
 with a as (
   select distinct f.player_id
     from public.battles b join public.battle_sides bs on bs.battle_id = b.id and bs.side = 'ATTACKER' and bs.how = 'OPENED' join public.fleets f on f.id = bs.fleet_id

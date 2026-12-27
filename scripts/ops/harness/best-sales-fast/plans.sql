@@ -4,6 +4,7 @@
 --   means stale statistics), `indexes` (port_goods needs one led by good_id and one by port_id), `settings`, `sql_readers` (SQL-language readers on this
 --   path that PostgreSQL 17 plans again at each call). explain.sql beside it shows one plan (EXPLAIN, never ANALYZE).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'settings', (select json_object_agg(s.name, s.setting) from pg_settings s
                 where s.name in ('server_version', 'shared_buffers', 'work_mem', 'plan_cache_mode', 'jit', 'random_page_cost', 'effective_cache_size', 'track_functions')),

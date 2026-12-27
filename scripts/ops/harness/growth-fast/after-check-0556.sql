@@ -14,6 +14,7 @@
 --   each 25,000; unfit_starters 0 (every fleet sold in the hour has a flagship crewed to sail). over_caps stays 0.
 --   A rising unfit_starters, an over_caps above 0, or a FLEET_BOUGHT at another price is the sign to turn the switch off.
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select max(version) from supabase_migrations.schema_migrations) as head,
   (select jsonb_object_agg(f, to_regprocedure(f) is not null)

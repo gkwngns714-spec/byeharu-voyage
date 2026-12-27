@@ -2,6 +2,7 @@
 -- Every function read here is STABLE (pg_get_functiondef, to_regclass, to_regprocedure, replace). No game function is called.
 -- Wanted: every `times` is 1; regard_keys, fine_word, ord_48 are 0; house_regard and regard_of are null.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('world.tax_rate(uuid,uuid)'::regprocedure, 1, $h$    return least(v_base * public.country_factor(v_stance), greatest(v_base, public.wc_num('tariff_rate_max')));
 $h$),

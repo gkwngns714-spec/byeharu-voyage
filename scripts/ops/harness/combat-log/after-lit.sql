@@ -7,6 +7,7 @@
 --   Wanted: ransom_ledger = ransom_paid_sum + named_ransom_sum, give or take a day that resolved on one side of the window and was written on the other.
 -- A bounded window on voyage_events and ledger; no table is summed whole.
 begin transaction read only;
+set local statement_timeout = '15s';
 with w as (select now() - interval '30 minutes' as a, now() as b),
 d as (
   select ve.payload p, pl.is_npc

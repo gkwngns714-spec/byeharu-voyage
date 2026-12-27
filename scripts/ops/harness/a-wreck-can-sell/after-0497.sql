@@ -9,6 +9,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, world_config by key, the catalog, the UNABLE_TO_SAIL fleets (a
 --   handful) with their ships, port, player and orders by key. public.fleet_alongside is STABLE. Nothing to roll back.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

@@ -29,6 +29,7 @@ const check = `-- 0450 PROD CHECK, BEFORE the deploy AND AGAIN AFTER IT (the sam
 --   PLUNDERED 22 -> 32); rolls_pct: every roll within 3..45; stuck 0; span_s as before (max <= 75); beat < 1,000 ms and no worse than BEFORE.
 -- ROLLBACK (the owner's knobs, the old chance to the digit): scripts/ops/harness/battle-stats/rollback-0450.sql.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(k, fn, old, neu) as (values
 ${hunks.map((h) => `  ('${key(h)}', '${h.fn}', ${E(h.old)}, ${E(h.neu)})`).join(',\n')}
 ), body as (

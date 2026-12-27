@@ -14,6 +14,7 @@
 --   indexes        each index's pages and scans.
 --   vacuum_now     a pass on any table, running now. locks / holders: who holds what on port_goods, and what pins the oldest row version.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'at', now(),
   'up_since', pg_postmaster_start_time(),

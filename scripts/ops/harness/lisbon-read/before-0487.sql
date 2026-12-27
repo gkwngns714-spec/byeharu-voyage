@@ -10,6 +10,7 @@
 -- and every function world.best_sales calls are STABLE: diagnosis read 1). set_config(..., true) sets this transaction's identity only.
 -- Nothing is written. ROLLBACK: nothing (ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with rd as (
   select r.fn, p.oid, l.lanname, md5(replace(p.prosrc, E'\r', '')) = r.md5 as md5_ok
     from (values ('public.economy_closed()', 'f78659ae4bc972be757c25e547999998'), ('public.city_treasury_on()', 'edd922cbf5b7607570875c75d5e397d7'),

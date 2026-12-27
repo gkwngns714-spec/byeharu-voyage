@@ -23,7 +23,7 @@ await w.db.exec(`create schema if not exists supabase_migrations; create table i
   insert into supabase_migrations.schema_migrations values ('${upTo}')`)
 for (const q of process.argv.slice(2)) {
   if (q.endsWith('.sql')) {
-    const sql = (await readFile(q, 'utf8')).replace(/^(begin transaction read only|commit|rollback);\s*$/gm, '')
+    const sql = (await readFile(q, 'utf8')).replace(/^(begin transaction read only|set local statement_timeout = '15s'|commit|rollback);\s*$/gm, '')
     const res = await w.db.exec(sql, { onNotice: (n) => console.log('NOTICE', n.message) })
     console.log(JSON.stringify(res.at(-1)?.rows ?? [], null, 1))
   } else for (const r of (await w.db.query(q)).rows) console.log(Object.values(r).join('\n'))

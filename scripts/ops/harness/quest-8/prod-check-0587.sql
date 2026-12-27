@@ -5,6 +5,7 @@
 --   after:  head 0587, chain "found>sail>prices>buy>plan_route>cargo>repeat_route>fleet2>week_end", places "1,2,3,4,5,6,7,8,9",
 --           old_rows 0, new_rows 1, hunk1_old 0, quests_is and chain_is and readers as before, probe_left 0
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (select replace(pg_get_functiondef('public.quest_chain()'::regprocedure), E'\r', '') as chain,
                   $h$    (8,  'week_end',  'act'),
     (99, 'fleet2',    'goal')$h$ as h_old,

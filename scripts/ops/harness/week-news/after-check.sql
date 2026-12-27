@@ -3,6 +3,7 @@
 -- WEEK_PRICE rows they name, with each line's figures against the two lists (the old list is not kept, so the check is the line's own
 -- before/after/pct agreeing and `after` equal to the row's list_mid now).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select p.provolatile from pg_proc p where p.oid = to_regprocedure('world.week_news()')) as week_news_volatility,
        (select jsonb_build_object('week', w.week_start, 'ended', w.ended_at, 'news', w.news) from public.price_weeks w

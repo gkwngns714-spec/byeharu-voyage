@@ -9,6 +9,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, the catalog, fleet_jobs (a small table) with its fleets and their
 --   flagships by key, fleet_job_runs (a ring of 720 rows). No function that writes is called. Nothing to roll back.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

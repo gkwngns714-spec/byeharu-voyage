@@ -3,6 +3,7 @@
 -- body promised, +3 to +8), its size; the newest count's receipt (its `fleets` phase now builds the three lists) beside the whole count; the three
 -- lists' heads; and one navy ship's page. Reads only the three new small tables, the catalog, stats_runs and the two STABLE reads.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'tables', to_regclass('public.fleet_book') is not null and to_regclass('public.fleet_lines') is not null and to_regclass('public.stats_fleet_list') is not null,

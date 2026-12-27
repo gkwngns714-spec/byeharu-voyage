@@ -5,6 +5,7 @@
 -- head = the migration before this one (0363 if every open file went first). Keep `body` (each cut body's md5) for the dev-log.
 -- Only the catalog, three knobs and whether a battle row exists are read.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values
   ('public.client_rpc_entry_points()'::text, $h$      ('world',       'battle',                'uuid'),
 $h$::text, $h$      ('world',       'battle',                'uuid'),

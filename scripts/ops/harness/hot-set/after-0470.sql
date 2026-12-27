@@ -5,6 +5,7 @@
 -- on them: pages, entries, scans since the statistics began, its definition and an estimate of the pages a fresh build would need.
 -- WANTED AFTER 0470: head 20260818000470; hot10_mb ~480-505 (from 781); stats_city_good ~56, voyages ~52, events ~40, voyage_events ~13 MB; every index near its est_pages (est_pages uses the entry count the last vacuum saw: re-read after one); the same indexes, none dropped.
 begin transaction read only;
+set local statement_timeout = '15s';
 with top as (
   select c.oid, c.relname, c.relpages, c.reltuples, c.reloptions,
          c.relpages + coalesce((select sum(ic.relpages) from pg_index i join pg_class ic on ic.oid = i.indexrelid where i.indrelid = c.oid), 0)

@@ -2,6 +2,7 @@
 -- Every function read here is STABLE (public.attack_on, public.navy_on). No game function is called.
 -- Wanted: attack_on false; navy_on false; keys 4; how_other 0; ships 0; called 0; head 0333.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.attack_on() as attack_on,
        public.navy_on() as navy_on,
        (select count(*) from public.world_config c where c.key in ('navy_call_ships', 'navy_escorts', 'regard_attack_navy', 'attack_ship_minutes')) as keys,

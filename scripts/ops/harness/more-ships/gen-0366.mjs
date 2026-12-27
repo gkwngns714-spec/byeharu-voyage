@@ -338,6 +338,7 @@ const CODES = `array[${H.map((h) => q(h.class)).join(', ')}]::text[]`
 const goodsUsed = [...new Set(H.flatMap((h) => h.goods.map((g) => g.in)))].sort()
 const skillsUsed = [...new Set(H.flatMap((h) => h.requirements.map((r) => r.skill)))].sort()
 const reads = (when) => `begin transaction read only;
+set local statement_timeout = '15s';
 with n(codes) as (values (${CODES})),
      nm(code, name) as (values ${H.map((h) => `(${q(h.class)}, ${q(h.name)})`).join(', ')})
 select jsonb_build_object(

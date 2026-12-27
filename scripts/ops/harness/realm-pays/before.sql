@@ -2,6 +2,7 @@
 -- Every function read here is STABLE (pg_get_functiondef, to_regprocedure, replace) or a count. No game function is called.
 -- Wanted: every `times` 1; new_fns 0; navy_on false; navy_rows 0; probe_codes 0; call_kind 'moved'; head the number before 0335.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('public.crown_call(jsonb)'::regprocedure, 1, $h$-- that lock; a busy one is passed over till the next hour. Answers {called, donors}.
 $h$),

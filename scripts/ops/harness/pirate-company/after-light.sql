@@ -6,6 +6,7 @@
 --   capital_can_pay true (false: the next founding under the skull is refused; the owner tops the purse up or switches the knob off).
 -- It reads rule tables, the knob, the companies of one power and one purse. It sums no growing table.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select c.value from public.world_config c where c.key = 'pirates_joinable') as knob,
        (select c.updated_at from public.world_config c where c.key = 'pirates_joinable') as lit_at,

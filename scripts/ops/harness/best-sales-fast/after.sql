@@ -3,6 +3,7 @@
 -- Expect: head 20260818000536; bodies_off []; missing []; reach []; ticks: the last runs of the job tick that asked a job, their plan_ms lower than before
 --   the deploy (4,300 to 5,900 at second 0); waiting 'slow' 0 or falling. ROLLBACK: 0536's header (forward).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

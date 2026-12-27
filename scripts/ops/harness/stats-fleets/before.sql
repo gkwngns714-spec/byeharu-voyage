@@ -2,6 +2,7 @@
 -- nothing of 0419 is there yet, the head is 0418, and the Stats count's last four runs (ms, and its merchants phase: the new phase sits after it).
 -- Catalog reads, pg_get_functiondef (STABLE) and stats_runs (7 days of receipts) only.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'absent', to_regclass('public.stats_fleets') is null and to_regprocedure('world.stats_fleets()') is null and to_regprocedure('public.stats_fleets_count(timestamptz,timestamptz)') is null,

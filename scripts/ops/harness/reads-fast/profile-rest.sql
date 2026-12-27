@@ -1,6 +1,7 @@
 -- READS-FAST 4: the owner's other HQ reads, one each, timed and profiled together (her identity for this transaction alone; functions tracked for it
 -- alone). STABLE reads only (world.fleets and world.market are VOLATILE: not called). A PROD CHECK: read-only, ONE statement; ROLLBACK.
 begin transaction read only;
+set local statement_timeout = '15s';
 set local track_functions = 'all';
 with who as materialized (
   select p.id, (select f.port_id from public.fleets f where f.player_id = p.id order by f.created_at limit 1) as port,

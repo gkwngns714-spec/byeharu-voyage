@@ -1,6 +1,7 @@
 -- 0543 BEFORE (read only; one statement): the live bodies hold each old text of 0543's hunks once; the two captain-level functions are the 2-argument ones.
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/best-read-fast/before.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select (length(d) - length(replace(d, $t$world.quote(f.port_id, p_good, v_qty, 'buy', null, p_fleet)$t$, ''))) / length($t$world.quote(f.port_id, p_good, v_qty, 'buy', null, p_fleet)$t$)
           || '/' || (length(d) - length(replace(d, $t$world.quote(f.port_id, p_good, v_try, 'buy', null, p_fleet)$t$, ''))) / length($t$world.quote(f.port_id, p_good, v_try, 'buy', null, p_fleet)$t$)

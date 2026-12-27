@@ -4,6 +4,7 @@
 --   waiting_unfit: jobs waiting now on a fitness code (0500's plan, or from here on 0557's open). stopped_unfit_new: jobs STOPPED on a fitness
 --   code in the last 2 hours: after 0557 only E_CREW_SHORT where no crew can be hired (the plan's own rule) should appear here.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'live', (select count(*) from pg_proc p where p.oid = 'public.fleet_job_open(uuid,jsonb)'::regprocedure and p.prosrc like '%0557%'),
   'probe_left', (select count(*) from public.players p where p.company_name = 'Casa Espera 0557'),

@@ -3,6 +3,7 @@
 -- and the sizes the book will read beside (battles, convoy_cargo) and the Stats count's last runs. Catalog reads, pg_get_functiondef (STABLE),
 -- the planner's row estimates and stats_runs (7 days of receipts) only.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'absent', to_regclass('public.fleet_book') is null and to_regclass('public.fleet_lines') is null and to_regclass('public.stats_fleet_list') is null

@@ -2,6 +2,7 @@
 -- statement, the statistics views and the catalog alone.
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/reads-fast/stmts.sql
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'settings', (select jsonb_object_agg(n, current_setting(n, true)) from unnest(array['track_functions', 'pg_stat_statements.track', 'plan_cache_mode', 'jit']) n),

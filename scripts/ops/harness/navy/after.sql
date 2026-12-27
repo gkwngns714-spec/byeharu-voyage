@@ -2,6 +2,7 @@
 -- Every function read here is STABLE: public.navy_on, public.navy_size_for, public.realm_purse, public.cargo_figures. No game function is called; public.navy_station_plan is STABLE and may be asked for one country by hand.
 -- Wanted: navy_on false; every count 0; job active; job_failed 0; sizes as in the dev-log's table, for today's purses.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.navy_on() as navy_on,
        (select count(*) from public.navy_ships) as ships,
        (select count(*) from public.navy_realms) as realms,

@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
  'hri_writers_endow', (select json_agg(n.nspname||'.'||p.proname) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','cmd','voyage','world') and p.prosrc ~ 'hull_recipe_items'),
  'npc_hull_for', (select replace(pg_get_functiondef('public.npc_hull_for(text,uuid)'::regprocedure), E'\r','')),

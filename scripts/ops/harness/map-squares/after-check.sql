@@ -1,5 +1,6 @@
 -- 0570 after-check (when map_squares_on is lit): the switch, the squares, and every company fleet in or bound for a shut square. Read only.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select c.value from public.world_config c where c.key = 'map_squares_on') as lit,
        (select count(*) from public.map_squares s where s.open) as open_squares,
        (select coalesce(jsonb_agg(jsonb_build_object('fleet', f.name, 'status', f.status, 'at_or_to', coalesce(pp.code, dp.code))), '[]'::jsonb)

@@ -13,6 +13,7 @@
 -- capital_gifts of a week (a few hundred rows) with hull_orders by player; history_company_day by player for at most 10 players; fleets
 -- with a call fee. No game function is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with since as (select now() - interval '30 minutes' as t),
 cool as (select make_interval(hours => (select (c.value #>> '{}')::int from public.world_config c where c.key = 'gift_cooldown_hours')) as v),
 wk as (select public.history_bucket((now() at time zone 'UTC')::date, 'week') as d),   -- the Week's one rule (immutable)

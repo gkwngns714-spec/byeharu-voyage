@@ -2,6 +2,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/pirate-war/purse.sql
 -- Reads the knobs, public.pirate_spend_day (one row a day), the pirate cities' purses (a handful) and pirate_ships (~140).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'upkeep_day', public.wc_num('navy_upkeep_day'), 'slice', round(public.wc_num('navy_upkeep_day') / 24),
   'hoard', public.pirate_hoard(), 'room_pct', public.wc_num('pirate_spend_day_pct'), 'room_now', public.pirate_spend_room(now()),

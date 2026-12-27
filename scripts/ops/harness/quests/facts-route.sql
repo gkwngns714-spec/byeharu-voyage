@@ -1,6 +1,7 @@
 -- 0574 PROD CHECK (read only): the three route steps' facts for every human company, by key (the read's own statement, no write).
 -- world.quests is STABLE; this file calls nothing volatile, only selects. One statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 select count(*) as companies,
        count(*) filter (where plan_at is not null) as plan_route,
        count(*) filter (where repeat) as repeat_route,

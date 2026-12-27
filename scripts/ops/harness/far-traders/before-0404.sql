@@ -4,6 +4,7 @@
 -- purses_lit (both true means the five capitals pay), and each capital's purse and reserve (LIS pays about 330,000, AMS 290,000, SVQ, LON and MRS up to
 -- 190,000 each, tuition included; a capital that is short calls its realm, public.capital_pays).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        exists (select 1 from public.npc_loadouts where class_code = 'taforeia') as applied_already,
        (select count(*) from public.players pl where pl.company_name in ('Kamer Ambon', 'Kamer Banda', 'Kaapse Kamer', 'Casa do Cabo', 'Casa de Timor', 'Kamer Timor', 'Casa de Gale',

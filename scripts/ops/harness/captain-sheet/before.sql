@@ -3,6 +3,7 @@
 -- Wanted: head 20260818000335 or 20260818000336 (the number before 0337); fn_absent true; registry_anchor_times 1 and registry_row_present false; levels_bite true; readers all 's' or 'i';
 --         sibling_acl {postgres=X/postgres,authenticated=X/postgres}; captain_xp_rows and seated_humans printed for the dev-log.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(old) as (values ($h$      ('world',       'navy_ship_card',        'uuid'),
 $h$))
 select jsonb_build_object(

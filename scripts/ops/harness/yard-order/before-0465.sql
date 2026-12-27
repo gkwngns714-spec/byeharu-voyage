@@ -6,6 +6,7 @@
 --   the three yet); old_hunks every count 1 and new_hunks every count 0 (else a deploy since re-cut a body: 0465 refuses); deps true
 --   (every function 0465 calls); lis_yard 3 and barca_recipe true (its self-assert orders a Barca at Lisbon); fns_new 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old, new) as (values
   (1, 'world.building_yard(uuid)', $h$public.hull_unmade(c.code) as unmade) yw));$h$, $h$public.hull_order_card(v_player, p_port);$h$),
   (2, 'public.client_rpc_entry_points()', $h$      ('world',       'crew_cost',           'uuid, int'),

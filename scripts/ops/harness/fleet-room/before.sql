@@ -2,6 +2,7 @@
 -- Every function read here is STABLE (pg_get_functiondef, to_regclass, to_regprocedure, replace). No game function is called.
 -- Wanted: every `times` is 1; room_keys 0; house_room and move_ship null; empty_fleets 0; most_in_fleet at or under 7; fleet_ship_max 8; move_verbs 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('public.earned_caps(uuid)'::regprocedure, 1, $h$  select case when exists (select 1 from public.players p where p.id = p_player and p.is_npc)
 $h$),

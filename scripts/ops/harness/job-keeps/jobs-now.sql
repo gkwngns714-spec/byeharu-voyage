@@ -3,6 +3,7 @@
 -- It reads public.fleet_jobs whole (one row a fleet with a job: tens of rows), each job's fleet and house by primary key, her ships by their
 -- fleet index, and three knobs. No function but stable ones (now, count, jsonb_*). Nothing is written.
 begin transaction read only;
+set local statement_timeout = '15s';
 with j as (
   select j.kind, j.paused_reason, j.last->>'wait' as wait, j.last->>'sentence' as sentence, j.next_at, j.runs, f.status,
          pl.is_npc,

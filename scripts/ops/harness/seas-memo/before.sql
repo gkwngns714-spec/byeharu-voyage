@@ -5,6 +5,7 @@
 -- Calls only STABLE functions: public.npc_course_zones (the memo's reader), public.harbour_zone. Want before 0442: head 20260818000441; lanes_off_row
 -- and own_rows_off above 0 (the fault; 18 and 1 on the chain's own world). After 0442: both 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'lanes', (select count(*) from public.npc_courses),

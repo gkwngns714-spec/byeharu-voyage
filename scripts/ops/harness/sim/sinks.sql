@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 with st as (select s.route_id, s.ord, s.port_id, count(*) over (partition by s.route_id) n from public.standing_route_stops s join public.npc_fleets nf on nf.route_id=s.route_id),
  b as (select l.route_id, l.good_id, s1.port_id src, s2.port_id sink from public.standing_route_lines l
         join st s1 on s1.route_id=l.route_id and s1.ord=l.stop_ord

@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select h.code, h.name, h.lat, h.lon, h.zone, h.zone_rung, h.knob,
        (h.zone_rung <= h.knob) as open_today,
        (h.lon >= -30 and h.lon < 45 and h.lat >= 30 and h.lat < 75) as open_squares

@@ -5,6 +5,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/sea-ask/before-0554.sql
 -- Expected: hunks all 1; here false; checks 2; name_free true; course true. raid_orders / sea_choices / early_sighting: the switches as lit.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old) as (values
     ('cmd.raid_order(uuid,text)', $t$    if p_order = 'FIGHT' then
 $t$),

@@ -6,6 +6,7 @@
 -- track_io_timing off, pg_stat_statements.track top; 94 of 94 STABLE; port_goods 159,766 live / 189,253 dead, 10,721 pages;
 -- world.best_sales over PostgREST: 208 calls, mean 2,271 ms, 33,600 buffer hits and 525 reads a call.
 begin transaction read only;
+set local statement_timeout = '15s';
 with beat as (
   select count(*) as beats, round(avg(b.ms)) as mean_ms from public.arrivals_beats b where b.at > now() - interval '5 minutes'
 ), size as (

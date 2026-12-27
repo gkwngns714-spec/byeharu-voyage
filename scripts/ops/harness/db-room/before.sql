@@ -6,6 +6,7 @@
 --   stats_city_good_keep_days 30; tables[] the 0412 settings (scale factor 0, thresholds 25,000-200,000) and price_history_hour's 1000 / 0;
 --   probe_pair not null (the migration's probe runs on it; null = it skips, proof 129 still reads the spans). WRITE tables[] DOWN: it is the "before".
 begin transaction read only;
+set local statement_timeout = '15s';
 with ps as (select replace(pg_get_functiondef('world.price_series(uuid,uuid,text)'::regprocedure), E'\r', '') as d),
      su as (select replace(pg_get_functiondef('public.stats_span_unit(text)'::regprocedure), E'\r', '') as d),
      h(i, body, old, new) as (values

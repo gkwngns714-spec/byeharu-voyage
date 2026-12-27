@@ -16,6 +16,7 @@
 --   market moving between plan and sale, and refused sales); fleets.laid_up may RISE by the merchants who were sailing at a loss; hour.laps may fall
 --   by their laps. broke_houses (purse under 1,000 with a laid-up fleet) should stop growing over days.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.npc_leg_lines(uuid,uuid,uuid,numeric,integer,numeric)', E'  v_wages   numeric;\n  v_kept    int := 0;\n'),
   (2, 'public.npc_leg_lines(uuid,uuid,uuid,numeric,integer,numeric)', E'      v_budget := v_budget - q_buy.total;   -- 0129\n'),

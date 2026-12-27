@@ -2,6 +2,7 @@
 -- Run AFTER 0398 is deployed and before before.sql, after.sql or after-check.sql. Wanted: public.sea_conditions_ready() 's' and every other row 's' or 'i';
 -- public.sea_conditions_light() 'v' (it is THE STEP: never called by a check, only by the lead to light).
 begin transaction read only;
+set local statement_timeout = '15s';
 select p.oid::regprocedure::text as fn, p.provolatile
   from pg_proc p
  where p.oid in (to_regprocedure('public.sea_conditions_ready()'), to_regprocedure('public.sea_conditions_light()'), to_regprocedure('public.sea_conditions_on()'),

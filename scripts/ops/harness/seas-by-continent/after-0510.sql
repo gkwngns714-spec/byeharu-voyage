@@ -1,5 +1,6 @@
 -- 0510 PROD CHECK, after the deploy; read-only, ONE statement. Wanted: lit as before (false); rungs {15,7,6,2,8,18,2,6}; raised ['ARC']; pairs_off 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select value from public.world_config where key = 'sea_conditions_bite') as lit,
        (select array_agg(q.n order by q.t) from (select title_min as t, count(*) as n from public.sea_zones group by 1) q) as rungs,
        (select array_agg(code) from public.sea_zones where title_min > title_was) as raised,

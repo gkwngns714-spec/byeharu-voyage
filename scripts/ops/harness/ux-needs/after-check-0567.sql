@@ -5,6 +5,7 @@
 -- `asked`: how often the read is called and what a call costs, from pg_stat_user_functions when the project tracks functions (null
 -- when it does not): once its client is live, expect about one call a company a minute at most, a few ms each.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'read', has_function_privilege('authenticated', 'world.needs_me()', 'execute') and not has_function_privilege('anon', 'world.needs_me()', 'execute'),
   'entries', (select count(*) from public.client_rpc_entry_points() e

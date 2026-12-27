@@ -13,6 +13,7 @@
 -- Reads: the catalog, world_config by key, events SOLD of 30 minutes (events_trades_window), about 20 human companies (one stable call
 -- each, public.first_hour_near_seconds: a players row, a count of ships, a mark), human BUY orders failed since, the beat's ring of 5 minutes (public.arrivals_beats).
 begin transaction read only;
+set local statement_timeout = '15s';
 with since as (select now() - interval '30 minutes' as t),
 s as (
   select e.player_id, e.payload ->> 'port' as port, e.payload ->> 'fleet' as fleet, e.payload ->> 'good' as good, date_trunc('minute', e.created_at) as m

@@ -9,6 +9,7 @@
 --               what it waits on, how long its statement and transaction have run, and the first 120 characters of the statement.
 --   vacuums     autovacuum passes running now: which table, which phase, how far.
 begin transaction read only;
+set local statement_timeout = '15s';
 with s as (
   select a.pid, a.backend_type, a.usename, a.application_name, a.state, a.wait_event_type, a.wait_event,
          round(extract(epoch from now() - a.query_start)) as query_s,

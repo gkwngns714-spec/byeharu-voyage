@@ -1,6 +1,7 @@
 -- 0327, BEFORE: read-only, a pure SELECT of catalog and rows. It calls pg_get_functiondef and count only, no volatile game function. Run with: npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/attacks/before.sql
 -- Wanted: every hunk `times` 1; keys, words, column and rows of 0327 all 0; `attack_enabled` false; no battle of kind ATTACK. Re-run at the head before 0327: 0325 and 0326 may cut these bodies.
 begin transaction read only;
+set local statement_timeout = '15s';
 with bodies as (
   select n.name, replace(pg_get_functiondef(n.name::regprocedure), E'\r', '') as def
     from (values ('public.battle_open(text,uuid,uuid,timestamp with time zone)'), ('public.battle_resolve(uuid,timestamp with time zone)'),

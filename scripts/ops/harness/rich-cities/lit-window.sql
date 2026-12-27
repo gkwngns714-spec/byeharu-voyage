@@ -2,6 +2,7 @@
 -- Run before lighting convoy_rich_enabled and 30 minutes after. No game function is called except the STABLE rich_cities_on.
 -- Fail, set the switch back to false: failed > 0, or max_s >= 55 (the job must fit its minute), or health.sh alerts.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.rich_cities_on() as rich_on,
        (select jsonb_object_agg(k, n) from (select c.stage k, count(*) || ' / ' || sum(c.ducats) n from public.convoy_cargo c
           where c.created_at > now() - interval '30 minutes' group by 1) t) as funds_30m,

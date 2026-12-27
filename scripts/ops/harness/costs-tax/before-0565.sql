@@ -9,6 +9,7 @@
 --   server-only public.upkeep_mult inside it is reached only by the server); sizes the harbours by size tier (the city's own rate is
 --   5 % + 2.5 points a tier above 1); mayors how many cities have a mayor's rate and its range (lit, held to 5-25 %).
 begin transaction read only;
+set local statement_timeout = '15s';
 select
   (select max(version) from supabase_migrations.schema_migrations) as head,
   (exists (select 1 from public.world_config where key in ('raids_softened_enabled', 'upkeep_real_enabled', 'city_tax_by_profit_enabled'))

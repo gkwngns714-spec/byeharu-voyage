@@ -4,6 +4,7 @@
 --   'trip_net', v_trip and the event's dock fee); old_expr 0 (0474's inline expression is gone: one computation); client_exec false.
 -- Reads: supabase_migrations.schema_migrations, pg_proc. Nothing is written. ROLLBACK: nothing (ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (select replace(pg_get_functiondef('cmd.do_sell(uuid,jsonb)'::regprocedure), E'\r', '') as def)
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (length(d.def) - length(replace(d.def, 'v_trip', ''))) / length('v_trip') as v_trip,

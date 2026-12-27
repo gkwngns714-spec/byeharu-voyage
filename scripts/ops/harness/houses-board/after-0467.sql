@@ -7,6 +7,7 @@
 -- Reads: catalog, world_config by key, houses_week (at most ~1,750 rows), npc_houses count, players not is_npc (~19) with auth.users by key,
 -- history_runs' newest row by its key. No game function is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'switch', (select value from public.world_config where key = 'houses_board_enabled'),

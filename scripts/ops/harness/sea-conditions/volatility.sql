@@ -1,6 +1,7 @@
 -- PROD CHECK (volatility), read-only, ONE statement: npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/sea-conditions/volatility.sql
 -- Wanted: nine rows, every one provolatile 's' or 'i', before impact.sql calls them. A missing row is a function prod does not hold: stop.
 begin transaction read only;
+set local statement_timeout = '15s';
 select p.oid::regprocedure::text as fn, p.provolatile
   from pg_proc p
  where p.oid in (to_regprocedure('public.title_level(uuid)'), to_regprocedure('public.player_progress(uuid)'), to_regprocedure('public.fleet_wave(uuid)'),

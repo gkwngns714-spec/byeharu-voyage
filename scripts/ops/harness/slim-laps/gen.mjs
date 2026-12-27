@@ -32,6 +32,7 @@ const check = (name) => `-- ${NUM} PROD CHECK, ${name === 'before' ? 'BEFORE the
 -- READING after the deploy, at +30 min, +3 h, +24 h: open a merchant's fleet card: "today" and its laps read as before; the Stats tab's merchants
 --   (profit a day, laps a day, losing) continuous across the deploy. Then scripts/ops/harness/slim-db/health.sql.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old, new) as (values
 ${hunks.map((h) => `  (${h.ord}, '${h.fn}', ${E(h.old)}, ${E(h.new)})`).join(',\n')}
 ), body as (

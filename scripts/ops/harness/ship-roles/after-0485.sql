@@ -13,6 +13,7 @@
 -- players, battles (RAID opened in 30 minutes), battle_sides. Functions called: public.ship_base (STABLE). No function that writes is
 -- called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hulls as materialized (
   select s.id from public.ships s join public.players pl on pl.id = s.player_id where not pl.is_npc order by s.role nulls last, s.created_at desc limit 5
 ), t0 as materialized (

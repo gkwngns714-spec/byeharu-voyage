@@ -3,6 +3,7 @@
 -- Expect: head 0515; new_fns 0; bodies null; with_settings 0.
 -- ROLLBACK: the switches false (the owner's).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

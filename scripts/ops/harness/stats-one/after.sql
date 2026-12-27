@@ -7,6 +7,7 @@
 --   wrecked, ships = ships_by); one `counted_at` for all. `now` is the live tally (public.fleet_tally) beside it: it differs from the count only
 --   by what moved since `counted_at` (not part of `ok`).
 begin transaction read only;
+set local statement_timeout = '15s';
 with s as (select world.stats_fleets() as v),
      st(k) as (values ('sea'), ('port'), ('battle'), ('laid_up'), ('wrecked')),
      keys(k) as (select k from st union all values ('fleets'), ('ships'), ('ships_by')),

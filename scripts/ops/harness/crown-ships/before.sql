@@ -2,6 +2,7 @@
 -- Generated from the migration's hunks. Every function read here is STABLE (pg_get_functiondef, to_regprocedure, replace). No game function is called.
 -- Wanted: every `times` 1; crown_fn null; classes_with_recipe 2 before 0331 is deployed (navy_ship_class is not on prod yet), 3 after; head 0330 or 0331.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, ord, old) as (values
   ('world.snapshot()'::regprocedure, 1, $h$        || jsonb_build_object('size', cp.size, 'role', cp.role, 'tech', cp.tech)     -- 0135: the Codex grid's filters
 $h$),

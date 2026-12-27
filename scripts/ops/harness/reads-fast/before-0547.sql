@@ -2,6 +2,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/reads-fast/before-0547.sql
 -- Expected: head 20260818000546, every hunk 1.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'public.crew_pct#1', (select (length(d) - length(replace(d, $t$                and (exists (select 1 from public.captain_active ca
                                join public.trait_effects te on te.trait = ca.trait and te.effect = p_effect

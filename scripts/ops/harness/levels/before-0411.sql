@@ -6,6 +6,7 @@
 -- Write down beat[] (the arrivals beat by 5-minute block: beats, mean ms, p95 ms, over 1 s, errors) and lap_starts[]: the after read is held to them.
 -- If an old_hunks count is not 1, a migration deployed since this file was written re-cut that line: 0411 will refuse to apply. Rebase and re-cut.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'voyage.settle(uuid,timestamp with time zone)', E'      perform public.reputation_arrival(f.player_id, v.id);\n'),
   (2, 'cmd.do_build(uuid,jsonb)', E'  perform public.reputation_built(f.player_id, v_ship, jsonb_build_object(''class'', c.code));\n'),

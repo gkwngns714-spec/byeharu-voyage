@@ -5,6 +5,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/hq-fast/before-0559.sql
 -- Expected: hq_1, judge_1 .. judge_4 and progress_1 each 1; here 0; names_free true; lisbon true; barros true; budget_line 1; beat_ms under 2000.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hq_1', (select (length(d) - length(replace(d, $t$                                from (select case when public.sea_courses_on() then public.sale_lines(f.id, f.port_id, s.e, v_stops->(s.e->>'port')) end as x) l
 $t$, ''))) / length($t$                                from (select case when public.sea_courses_on() then public.sale_lines(f.id, f.port_id, s.e, v_stops->(s.e->>'port')) end as x) l

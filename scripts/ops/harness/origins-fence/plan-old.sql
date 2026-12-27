@@ -2,6 +2,7 @@
 -- A plain EXPLAIN: the statement is PLANNED and NOT RUN (never EXPLAIN ANALYZE on prod, CLAUDE.md), so no function is called. The plan is for ESP, the biggest realm, with the switch's lit arm written out as a query.
 -- Wanted: the old shape filters crown_call_room(id) > 0 on the scan of ports, in the same node as port_nation(id) = ...; the new shape filters port_nation(id) on the inner scan of ports and crown_call_room(h.id) > 0 on the Subquery Scan above it.
 begin transaction read only;
+set local statement_timeout = '15s';
 explain
 select array_agg(y.id order by y.room desc, y.code)
   from (select h.id, h.code, x.room

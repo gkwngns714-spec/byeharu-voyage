@@ -17,6 +17,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, world_config by key, the catalog, fleet_jobs (one row a job), fleets,
 --   ports, fleet_job_runs (a 720-slot ring), world_news by its key. No function is called but the catalog's. ROLLBACK: nothing (read only).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

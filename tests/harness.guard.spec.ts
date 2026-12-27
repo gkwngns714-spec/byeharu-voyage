@@ -15,7 +15,9 @@
 // THE TWO CLASSES, and what each must say about itself (scripts/ops/harness/README.md, "Two classes"):
 //   PROD CHECK   a pure read. Its first statement is `begin transaction read only`, its last `commit`
 //                (or `rollback`: the same thing for a transaction that wrote nothing). Postgres then
-//                refuses any write inside it, whatever the file turns out to contain.
+//                refuses any write inside it, whatever the file turns out to contain. Its SECOND statement
+//                is `set local statement_timeout = '15s'` (at most 15 s): a read cannot change production,
+//                but on 2026-12-27 one filled its disk with temporary files (section 6).
 //   LOCAL SCENE  anything that writes, or calls a function the chain does not declare stable or
 //                immutable. Its first statement is THE GUARD: a `do` block that raises unless
 //                `inet_server_addr()` is null — null on PGlite, which has no server address, and never
@@ -36,9 +38,20 @@
 // file as a plain Node process.
 
 import { test, expect } from '@playwright/test'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
-import { gameCallsIn, isReadOnlyTransaction, readOnlyVerdict, statements, tokenize, writesIn } from '../scripts/ops/harness/read-only.mjs'
+import {
+  gameCallsIn,
+  isReadOnlyTransaction,
+  readOnlyVerdict,
+  statements,
+  TIMEOUT_LINE,
+  TIMEOUT_MAX_MS,
+  timeoutMs,
+  tokenize,
+  writesIn,
+} from '../scripts/ops/harness/read-only.mjs'
 
 const ROOT = path.resolve(process.cwd())
 const HARNESS = path.join(ROOT, 'scripts', 'ops', 'harness')
@@ -183,6 +196,7 @@ test('every harness SQL file is a prod check inside a read-only transaction or a
 
   const unguardedWriters: string[] = []
   const unwrappedReads: string[] = []
+  const untimedChecks: string[] = []
   const brokenExceptions: string[] = []
   let scenes = 0
   let checks = 0
@@ -221,6 +235,8 @@ test('every harness SQL file is a prod check inside a read-only transaction or a
     }
     if (isReadOnlyTransaction(stmts)) {
       checks++
+      const verdict = readOnlyVerdict(text)
+      if (!verdict.ok) untimedChecks.push(`${rel}  — ${verdict.reason}`)
       continue
     }
     unwrappedReads.push(`${rel}  — first statement "${(stmts[0] ?? '').slice(0, 60)}", last "${(stmts[stmts.length - 1] ?? '').slice(0, 40)}"`)
@@ -249,6 +265,16 @@ test('every harness SQL file is a prod check inside a read-only transaction or a
       `runner executes it with db.query inside its own transaction, list it in RUNNER_QUERIES with that runner ` +
       `(scripts/ops/harness/README.md, "Two classes").\n` +
       unwrappedReads.join('\n'),
+  ).toEqual([])
+
+  expect(
+    untimedChecks,
+    `A prod check does not limit its own time, so the one judge (read-only.mjs) refuses it. Make its SECOND statement, ` +
+      `directly after \`begin transaction read only;\`, exactly this line (a lower figure is allowed, a higher one is not):\n` +
+      `${TIMEOUT_LINE}\n` +
+      `A read that needs longer is rewritten to read less (a window on the history it scans), not given more time ` +
+      `(docs/DATABASE_BUDGET.md, "A check must never hurt production").\n` +
+      untimedChecks.join('\n'),
   ).toEqual([])
 })
 
@@ -300,8 +326,8 @@ test('the judge reads the first statement, not the first bytes: a long CRLF head
   expect(header.length, 'the header must be longer than the old 400-byte window').toBeGreaterThan(600)
 
   // The file that stopped the after-check: a long header, CRLF line endings, mixed case.
-  expect(readOnlyVerdict(`${header}Begin Transaction READ ONLY;\r\nselect 1;\r\ncommit;\r\n`)).toEqual({ ok: true, reason: '' })
-  expect(readOnlyVerdict(`${header}begin transaction read only;\r\nselect 1;\r\nrollback;\r\n`).ok).toBe(true)
+  expect(readOnlyVerdict(`${header}Begin Transaction READ ONLY;\r\nSet Local Statement_Timeout = '15s';\r\nselect 1;\r\ncommit;\r\n`)).toEqual({ ok: true, reason: '' })
+  expect(readOnlyVerdict(`${header}begin transaction read only;\r\n${TIMEOUT_LINE}\r\nselect 1;\r\nrollback;\r\n`).ok).toBe(true)
 
   // A write first refuses, though the words the old guard looked for are in its first 40 bytes.
   const updateFirst = readOnlyVerdict("update public.world_config set value = 'x'; -- begin transaction read only\nbegin transaction read only;\nselect 1;\ncommit;\n")
@@ -317,7 +343,7 @@ test('the judge reads the first statement, not the first bytes: a long CRLF head
   expect(readOnlyVerdict('begin transaction read only;\nupdate public.ports set name = name;\ncommit;\n')).toEqual({ ok: false, reason: 'it writes: update' })
   expect(readOnlyVerdict('begin transaction read only;\nexplain analyze select 1;\ncommit;\n').reason).toBe('it writes: explain analyze')
   // …and a hunk full of write words is data, as it is for the tree.
-  expect(readOnlyVerdict('begin transaction read only;\nselect count(*) from (values ($h$ update x set y = 1; $h$)) h(old);\ncommit;\n').ok).toBe(true)
+  expect(readOnlyVerdict(`begin transaction read only;\n${TIMEOUT_LINE}\nselect count(*) from (values ($h$ update x set y = 1; $h$)) h(old);\ncommit;\n`).ok).toBe(true)
 })
 
 test('every ops shell script that sends a file to production asks read-only.mjs first, and none counts bytes', () => {
@@ -367,4 +393,88 @@ test('read-only.mjs on the command line: exit 0 for a prod check, exit 3 and REF
   const missing = run(path.join(HARNESS, 'combat-log', 'no-such-file.sql'))
   expect(missing.status).toBe(3)
   expect(missing.stdout).toMatch(/^REFUSING: /)
+
+  // The deploy gate's own file passes (bv-deploy.sh asks the judge before it reads the gate), and a read that does not
+  // limit its own time refuses, on the command line as in the spec.
+  const gate = run(path.join(HARNESS, 'db-health', 'gate.sql'))
+  expect(`gate.sql: ${gate.status} ${gate.stdout}`).toBe('gate.sql: 0 ')
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'bv-judge-'))
+  try {
+    const untimed = path.join(dir, 'untimed.sql')
+    writeFileSync(untimed, 'begin transaction read only;\nselect 1;\ncommit;\n')
+    const r = run(untimed)
+    expect(r.status).toBe(3)
+    expect(r.stdout).toMatch(/^REFUSING: .*untimed\.sql is not a read-only prod check: it does not limit its own time/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+// 6. A CHECK MUST NEVER HURT PRODUCTION: EVERY PROD CHECK LIMITS ITS OWN TIME
+// ═══════════════════════════════════════════════════════════════════════════════════════════════
+//
+// 2026-12-27 15:18 UTC: `news-ahead/rumour-hold.sql`, a pure read inside the read-only wrapper, joined the hourly
+// price record to itself three times with no window. Production wrote the sort to temporary files until its disk
+// was full ("53100: could not write to file base/pgsql_tmp ... No space left on device"). No job failed and nothing
+// restarted; a full disk stops the game. So the judge refuses a file whose second statement is not
+// `set local statement_timeout` of at most 15 s, and section 3 holds every prod check in the tree to it.
+
+const timed = (line: string, body = 'select 1;') => `begin transaction read only;\n${line}\n${body}\ncommit;\n`
+
+test('the judge refuses a read that does not limit its own time to 15 s, directly after the begin', () => {
+  expect(TIMEOUT_MAX_MS).toBe(15_000)
+  expect(TIMEOUT_LINE).toBe("set local statement_timeout = '15s';")
+  expect(timeoutMs('15s')).toBe(15_000)
+  expect(timeoutMs('15000')).toBe(15_000)
+  expect(timeoutMs('1min')).toBe(60_000)
+  expect(timeoutMs('soon')).toBeNull()
+
+  // The line as the tree carries it, and the other ways Postgres reads the same or a lower limit.
+  for (const line of [TIMEOUT_LINE, "set local statement_timeout to '15s';", 'set local statement_timeout = 15000;', "SET LOCAL statement_timeout = '10 s';", "set local statement_timeout = '500ms';"])
+    expect(readOnlyVerdict(timed(line)), line).toEqual({ ok: true, reason: '' })
+  // `set local` is not a write: the file stays a prod check for the tree's reader too.
+  expect(writesIn(tokenize(timed(TIMEOUT_LINE)).code)).toEqual([])
+  expect(isReadOnlyTransaction(statements(tokenize(timed(TIMEOUT_LINE)).top))).toBe(true)
+
+  // No limit at all: the file that filled the disk had this shape.
+  const none = readOnlyVerdict('begin transaction read only;\nselect 1;\ncommit;\n')
+  expect(none.ok).toBe(false)
+  expect(none.reason).toContain('it does not limit its own time: its second statement is "select 1"')
+  // More than 15 s, in any unit; no limit by another name.
+  expect(readOnlyVerdict(timed("set local statement_timeout = '16s';")).reason).toContain('it gives itself 16 s')
+  expect(readOnlyVerdict(timed("set local statement_timeout = '1min';")).reason).toContain('it gives itself 60 s')
+  expect(readOnlyVerdict(timed('set local statement_timeout = 15001;')).ok).toBe(false)
+  expect(readOnlyVerdict(timed('set local statement_timeout = 0;')).reason).toContain('not a time above zero')
+  expect(readOnlyVerdict(timed('set local statement_timeout to default;')).ok).toBe(false)
+  // Not directly after the begin: a statement before it ran with no limit. In a comment or a literal it is no statement.
+  expect(readOnlyVerdict(`begin transaction read only;\nselect 1;\n${TIMEOUT_LINE}\ncommit;\n`).ok).toBe(false)
+  expect(readOnlyVerdict(`begin transaction read only;\n-- ${TIMEOUT_LINE}\nselect 1;\ncommit;\n`).ok).toBe(false)
+  expect(readOnlyVerdict(`begin transaction read only;\nselect '${TIMEOUT_LINE.replaceAll("'", "''")}';\ncommit;\n`).ok).toBe(false)
+  // `set` without `local` would outlive the transaction on a pooled connection: not the line.
+  expect(readOnlyVerdict(timed("set statement_timeout = '15s';")).ok).toBe(false)
+  // The limit is not lifted further down, by any of the three ways.
+  expect(readOnlyVerdict(timed(TIMEOUT_LINE, "set local statement_timeout = '10min';\nselect 1;")).reason).toContain('a second time')
+  expect(readOnlyVerdict(timed(TIMEOUT_LINE, "select set_config('statement_timeout', '0', true);")).reason).toContain('a second time')
+  expect(readOnlyVerdict(timed(TIMEOUT_LINE, 'reset all;\nselect 1;')).reason).toContain('a second time')
+})
+
+test('the read that filled the disk is gone, and every generator of prod checks writes the limit', () => {
+  expect(existsSync(path.join(HARNESS, 'news-ahead', 'rumour-hold.sql')), 'news-ahead/rumour-hold.sql is back: it joined the whole hourly price record to itself and filled production\'s disk').toBe(false)
+
+  // A script that WRITES a prod check (a gen-checks.mjs, an after-check's here-document) holds the wrapper's first line
+  // as a line of its own; the limit is the line after it, or the file it writes is refused the day it is regenerated.
+  const SCRIPTS = path.join(ROOT, 'scripts')
+  const bare: string[] = []
+  let templates = 0
+  for (const rel of filesUnder(SCRIPTS, /\.(mjs|js|ts|sh)$/i)) {
+    const lines = read(path.join(SCRIPTS, rel)).split('\n')
+    lines.forEach((l, i) => {
+      if (l !== 'begin transaction read only;' && !l.endsWith('`begin transaction read only;')) return
+      templates++
+      if (lines[i + 1] !== TIMEOUT_LINE) bare.push(`${rel}:${i + 1}`)
+    })
+  }
+  expect(templates, 'no generator was read — the scan is broken').toBeGreaterThan(50)
+  expect(bare, `A script writes a prod check without the limit. Put this line directly after its "begin transaction read only;":\n${TIMEOUT_LINE}\n` + bare.join('\n')).toEqual([])
 })

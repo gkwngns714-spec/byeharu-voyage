@@ -10,6 +10,7 @@
 --   raid's defender a merchant (by_defender has no NAVY or PIRATE); pirates.wrecked lying under 10 minutes each (respawn 5);
 --   beat.mean_ms under 1,000. A raid stuck FIGHTING past its resolves_at by more than 2 minutes (stuck) is a fault: 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select jsonb_object_agg(c.key, c.value) as knobs from public.world_config c
    where c.key in ('pirate_add_minutes', 'pirate_respawn_minutes', 'pirate_strike_minutes', 'pirate_strikes_per_run', 'pirate_strike_tries_per_run',

@@ -13,6 +13,7 @@
 -- company at most, companies only), reputation_book by kind for the companies, their events of the window by the (player_id,
 -- created_at) index. No function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with since as (select now() - interval '30 minutes' as t),
 hu as (select p.id from public.players p where not p.is_npc),
 lb as (select l.player_id, l.kind from public.logbook l),

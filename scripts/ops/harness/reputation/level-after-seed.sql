@@ -4,6 +4,7 @@
 -- BACK-PAY) until a house crosses a level: then gifts = 10 x each level crossed since the deploy and events = that many LEVEL_UP rows. A house founded after
 -- the deploy has null marks (no row counts as 1). Thirty minutes later, the same read: a gift without its event, or a mark above its level, is the finding.
 begin transaction read only;
+set local statement_timeout = '15s';
 select left(p.id::text, 8) as house,
        (x.pp -> 'trading' ->> 'level')::int as trading,
        (select m.level from public.house_level_marks m where m.player_id = p.id and m.track = 'trading') as trading_mark,

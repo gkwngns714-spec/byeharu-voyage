@@ -5,6 +5,7 @@
 -- kept: how many navy fights have been kept so far (0 right after the deploy; it rises to at most the number of navy ships as they fight, one row a ship).
 -- No function of the game reads public.navy_fight_log; only world.fights does.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, new) as (values
   ('public.client_rpc_entry_points()'::text, $h$      ('world',       'battle',                'uuid'),
       -- 0364: every battle being fought, for the map's rings, and any battle's log for a watcher. Reads.

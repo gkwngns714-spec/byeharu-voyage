@@ -4,6 +4,7 @@
 --   and the read), rounds_enabled false, on_rounds 0. LIT, 30 minutes on: on_rounds and runs grow with the Sends; the jobs' tick (job_ms) within 20 ms of before.
 -- ROLLBACK: rounds_enabled false (the owner's switch).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

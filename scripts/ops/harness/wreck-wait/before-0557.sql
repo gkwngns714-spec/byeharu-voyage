@@ -5,6 +5,7 @@
 --   stopped_unfit: jobs stopped now on E_FLAGSHIP_DISABLED or E_CREW_SHORT (the stops 0557 turns into waits from here on; those already
 --   stopped stay stopped and go on by themselves once mended, public.fleet_jobs_due).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunk', (select (length(d) - length(replace(d, $t$  if v_r->>'error_code' = 'E_STALE' then
     return 0;

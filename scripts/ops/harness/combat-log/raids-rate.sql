@@ -3,6 +3,7 @@
 -- payload. docs/COMBAT_LOG.md 1.2 reasons from a guess (one company raid an hour: about 36 kB a day of log); this is the measured rate. Run it before the PR and keep the rows.
 -- After the deploy with_log must equal fought for a company and be 0 for the world. A bounded window on voyage_events by resolved_at; nothing is asserted on a growing table.
 begin transaction read only;
+set local statement_timeout = '15s';
 select case when p.is_npc then 'world' else 'company' end as who,
        count(*) as pirates_days,
        count(*) filter (where ve.payload ? 'rounds') as fought,

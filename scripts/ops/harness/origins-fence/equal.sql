@@ -4,6 +4,7 @@
 -- old reads take (about 0.3 to 1 s each); the new shape takes a fraction of that.
 -- Wanted: realms 10; unequal 0 (the two arrays are the same for every realm); empty is how many realms have no city with room and a course (their origin would be the capital); rosters are the codes, in order.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'realms', count(*),
   'unequal', count(*) filter (where r.old_ids is distinct from r.new_ids),

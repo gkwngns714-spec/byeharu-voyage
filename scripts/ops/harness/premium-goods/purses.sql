@@ -4,6 +4,7 @@
 --   most a day of 30 units costs it. Ask the owner before lighting if: `none` (cities that could pay nothing) is over 17, `over_third`
 --   (a full day is over a third of the spare coin) is over 7, or `full_day` is over 2 % of `all_purses`.
 begin transaction read only;
+set local statement_timeout = '15s';
 with c as (
   select g.code as good, h.code as city, public.treasury_balance(h.id) as purse,
          public.treasury_balance(h.id) - greatest(coalesce(t.reserve, 0), public.city_floor(h.id)) as spare,

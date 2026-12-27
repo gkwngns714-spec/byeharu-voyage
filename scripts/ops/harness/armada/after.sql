@@ -9,6 +9,7 @@
 --   armadas, fleets_in, voyages, fights   what players have made since: armadas formed, fleets in them, voyages sailed in one, raid days fought as one.
 --   news           the UPDATE row. Wanted: 1.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'knobs', (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key in ('armada_enabled', 'armada_fleet_max', 'armada_raid_scale')),
   'tables', (select count(*) from pg_class c where c.oid in ('public.armadas'::regclass, 'public.armada_fleets'::regclass, 'public.armada_voyages'::regclass, 'public.armada_fights'::regclass) and c.relrowsecurity),

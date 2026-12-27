@@ -2,6 +2,7 @@
 --   npx --yes supabase@2.120.0 db query --linked -f scripts/ops/harness/merchants-invest/before.sql
 -- Expect: head 20260818000312; every `hunk_*` true; maxed about 924; knobs_already_there 0; cohort_laps_ms under 100 (prod 2026-11-05: see the dev-log).
 begin transaction read only;
+set local statement_timeout = '15s';
 with c as materialized (select clock_timestamp() as t0),
 roster as materialized (select count(*) as n from public.npc_invest_roster()),
 t1 as materialized (select clock_timestamp() as t),

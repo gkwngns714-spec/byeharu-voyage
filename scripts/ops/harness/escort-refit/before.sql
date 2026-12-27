@@ -5,6 +5,7 @@
 -- WANTED: head 0451; applied false; hunk1 1, hunk2 1; `due` = the 8 escorts (ENG ESP JPN MNG MUG NLD OTT PRT), each escort_of set, none busy,
 --   called, in a battle, unpaid or laid up.
 begin transaction read only;
+set local statement_timeout = '15s';
 with body as (
   select replace(pg_get_functiondef('public.npc_ladder_refit(uuid,timestamp with time zone)'::regprocedure), E'\r', '') as d
 ), due as (

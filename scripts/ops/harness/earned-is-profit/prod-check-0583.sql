@@ -2,6 +2,7 @@
 --   before: head 0582, recut false, vol s, definer true, acl authenticated and postgres only, entry 1, probe_left 0
 --   after:  head 0583, recut true,  the rest the same
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (select 'world.week_prices()'::regprocedure as fn)
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        replace(pg_get_functiondef(d.fn), E'\r', '') like '%trip_net%' as recut,

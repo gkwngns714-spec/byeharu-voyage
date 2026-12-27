@@ -4,6 +4,7 @@
 -- WANT before the deploy: head 20260818000555 (0552-0555 are before it in the queue); fleet_room_prices [60000, 1000000]; fleet_room_levels [3, 6]; fleet_max 2;
 --   fleet_hard_max 6; works_coupon_day 0.018; no starter_fleet_* knob; every function true; bought_room as it is (one company, one FLEET step and one SHIP step, on 2026-12-07).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(m.version) from supabase_migrations.schema_migrations m),
   'knobs', (select jsonb_object_agg(c.key, c.value) from public.world_config c

@@ -6,6 +6,7 @@
 -- Reads: the catalog (pg_get_functiondef of two functions: stable), world_config by key, and for about 20 human companies two counts by
 -- player (ships, hull_orders). No game function is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values
   ('world.best_sales(uuid,uuid)', '  v_i       int;' || chr(10), '0472 (THE FIRST HOUR'),
   ('world.best_sales(uuid,uuid)', 'v_short := v_u is not null and v_u <= 0 and v_cap->>''bound_by'' = ''purse'';   -- her purse buys not one', '0472 (S1)'),

@@ -10,6 +10,7 @@
 --   `hidden` companies (Menu, Hide quests) see no line; they are counted in their own row.
 --   Not seen from here: steps a player passed on her own device (a look step she looked at, an old Skip).
 begin transaction read only;
+set local statement_timeout = '15s';
 with pl as (
   select p.id, p.quests_off_at is not null as hidden, case when p.first_cargo->>'good' is not null then 1 else 0 end as given
     from public.players p where not coalesce(p.is_npc, true)),

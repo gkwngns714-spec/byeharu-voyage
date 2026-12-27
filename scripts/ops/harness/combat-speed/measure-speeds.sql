@@ -6,6 +6,7 @@
 --   at sea make in a steady state (the sum of 1 / passage minutes). Then the fleets of each kind by status.
 -- Reads public.voyages through its SAILING rows only (the partial index voyages_due_at), and public.fleets once.
 begin transaction read only;
+set local statement_timeout = '15s';
 with v as (
   select case when exists (select 1 from public.cargo_ships c where c.fleet_id = v.fleet_id) then 'CARGO_SHIP'
               when exists (select 1 from public.npc_fleets n where n.fleet_id = v.fleet_id) then 'MERCHANT'

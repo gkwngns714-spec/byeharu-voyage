@@ -4,6 +4,7 @@
 --   cmd.do_buy 6772cad2c8ef4c3d9ef7ffb6dcdb5e72, cmd.do_sell 18fff22b5f80d5d649cad174c624a55f, cmd.haggle f6a2d7a58bcf825c6e8def8e350e5880, public.bargain_actor 5ce5243869ff8a8cce5cabc00d4b6c4b, public.bargain_factor 96c243d94ad7c034a06c0f5fd6b6e1eb, public.bargain_first a485db15053c3830b9c7728019746f16, public.bargain_odds f1e7ab41f400d36e6047ea75497fdedd, public.bargain_on e4e1bb1114c7a315770f3dc2aee5c321, public.bargain_p1 83b4750eec39ae7f9d28f9046dc91eca, public.bargain_side_refusal 6eb294c62c20017a7aefcc7ac571bc63, public.bargain_state c3a18b417d2cac7bedf7ca7086d2a2a0, public.bargain_xp 74491ae1cc349838fdb0867deae284bc, public.fleet_job_set_for fa5a2959baf4773bc235e619ef104432, public.haggle_attempts_max fbff182611eacb843033922a93c8cc75, public.haggle_cap ad1200df66d6269eb815a3ef1dca8951, public.haggle_odds 8fcf384d9b7815fdf4a3560c8b755241, public.haggle_step ceb212c336ae47ac557ed7a4ccef16a3, public.job_bargain 7e6a6e1aa64eb6d74cb00b6c3e40e101, public.job_bargain_param 4c7a2eb943436dd994487570641b37a3, public.job_bargain_tries 964a3026d236e5c22245915777e114a8, public.level_skills_card 49b1006b9163ba8fad5cd59376b2af88, public.run_day 9a6e97028bdf70a13868c3368017c194, world.haggle_state 1d73a68e9e25c55c073323c87ba30009, world.quote_priced 39d796cf0a340226096a3f375b8aaf37, world.spread_pair_from 8657099742301c76a50d9a99d125b69a.
 -- ROLLBACK: bargain_total_enabled false (the owner's switch).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

@@ -19,6 +19,7 @@
 --   players by id, ledger of kind DIVIDEND in the last 2 hours, cron.job_run_details (the last 6 runs of one job). No function that
 --   writes is called. ROLLBACK: nothing (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'hour', floor(extract(epoch from now()) / 3600)::int,

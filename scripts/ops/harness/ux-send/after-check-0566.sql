@@ -5,6 +5,7 @@
 -- Expected: head 20260818000566 (or later); door true; risk true; risk_stable true; entries 2; entry_hunk 1; verbs_closed true;
 -- probe_left 0; beat_ms as before the deploy.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'door', has_function_privilege('authenticated', 'cmd.make_ready(uuid,text[],boolean)', 'execute')
           and not has_function_privilege('anon', 'cmd.make_ready(uuid,text[],boolean)', 'execute'),

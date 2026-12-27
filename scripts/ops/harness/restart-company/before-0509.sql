@@ -8,6 +8,7 @@
 --   scans voyages once a fleet). No company's or account's name is printed. No function that writes is called (home_port_of is STABLE).
 -- ROLLBACK: nothing to roll back.
 begin transaction read only;
+set local statement_timeout = '15s';
 with c as (
   select p.id, n.code as nation, cap.code as capital, cap.id as cap_id, public.home_port_of(p.id) as founding
     from public.players p left join public.nations n on n.id = p.nation_id

@@ -17,5 +17,6 @@
 --      sea_reaches, remove the five keys from every sea_reaches.reaches, delete the ports, re-derive the moved market rows (world.affinity_at without the five; world.haul_rows()),
 --      and take the five out of data/ports.json, data/sea-legs.json, data/port-population.json, data/captains.json and scripts/lib/world-derive.mjs in the same PR.
 begin transaction read only;   -- the draft is prose; its one statement is a pure read (tests/harness.guard.spec.ts)
+set local statement_timeout = '15s';
 select 'rollback-0414.sql is a draft: read it, do not run it' as note;
 commit;

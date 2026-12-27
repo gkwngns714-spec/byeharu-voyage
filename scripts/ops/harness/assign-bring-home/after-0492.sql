@@ -14,6 +14,7 @@
 --   fleet_job_runs (a 720-slot ring), events of kind STORED in the last hour (by the created_at index). No function that writes is
 --   called. ROLLBACK: nothing to roll back (read only; ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

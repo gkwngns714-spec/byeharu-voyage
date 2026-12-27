@@ -3,6 +3,7 @@
 -- Wanted: head 20260818000345; fn_absent true; registry_anchor_times 1 and registry_row_present false; readers all 's';
 --         sibling_acl and sibling_vol printed (the new read must match them: the self-assert holds it to world.good_board's).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(old) as (values ($h$      ('cmd',         'issue_lines',           'uuid, jsonb, int'),
 $h$))
 select jsonb_build_object(

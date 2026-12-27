@@ -2,6 +2,7 @@
 -- Wanted: head 20260818000363; barca_parts []; barca_note the new sentence (no "fittings"); barca_goods 4; hulls_with_a_part 13; carlat_parts 4; nau_parts 5;
 -- sheet_parts [] and sheet_goods 4, each with a seller (world.yard_sources is STABLE); update_rows 1. Then run holders.sql again and read it against the answer kept before.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (select coalesce(jsonb_agg(jsonb_build_object('item', hi.item_code, 'qty', hi.qty) order by hi.item_code), '[]'::jsonb)
           from public.hull_recipe_items hi where hi.class_code = 'barca') as barca_parts,

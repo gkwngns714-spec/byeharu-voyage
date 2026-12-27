@@ -8,6 +8,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, world_config by key, sea_courses (254 rows), sea_reaches (268 rows),
 --   ports, goods, port_goods (159,766 rows, one pass), the matrix row, one pg_get_functiondef. No function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

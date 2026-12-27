@@ -12,6 +12,7 @@
 --   worst                the held voyages whose days are wrong, if any (at most 10).
 -- A merchant's and a crown ship's finished voyages are compacted away after a while (public.npc_compact): what is still there is read.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h as (
   select distinct v.id, v.status, v.last_settled_day, v.delay_hours
     from public.battles b

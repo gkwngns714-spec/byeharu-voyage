@@ -4,6 +4,7 @@
 --       share_gold no more than ~4.2 M an hour; level_above_max 0; merchants_paused about 35, all laid_up (2026-11-05, before the deploy).
 -- FAIL: forward rollback, owner only: update public.world_config set value = '0' where key in ('npc_invest_day_cap', 'works_open_shares');
 begin transaction read only;
+set local statement_timeout = '15s';
 with r as (
   select at, ms, receipt -> 'ms' ->> 'companies' as companies_ms,
          receipt #>> '{merchant_upkeep,tend,invested}' as bought,

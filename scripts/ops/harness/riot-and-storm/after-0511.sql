@@ -1,6 +1,7 @@
 -- 0511 PROD CHECK, after the deploy, and after the light (+30 min); read-only, ONE statement. Dark: bite false, with_terms 0. Lit: merchants_with_terms 0;
 -- riots, riot_homes and storms are what players met; worst_crew_pct at most 15 and some; arrivals beat under 2 s, errors 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select value from public.world_config where key = 'happenings_bite') as bite,
        (select count(*) from public.voyages v join public.players p on p.id = v.player_id and not p.is_npc where v.status = 'SAILING' and v.path->0 ? 'hap') as with_terms,
        (select count(*) from public.voyages v join public.players p on p.id = v.player_id and p.is_npc where v.status = 'SAILING' and v.path->0 ? 'hap') as merchants_with_terms,

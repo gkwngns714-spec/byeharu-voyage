@@ -3,6 +3,7 @@
 -- The two halves are measure-merchants.sql and measure-crown.sql (each runnable alone; their headers say what each figure is), joined so the
 -- diagnosis costs production one read. Also the after-check's body (after.sql adds the head and the knobs of 0423).
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select public.wc_int('npc_fleet_max') as fmax, public.wc_int('npc_buyers_per_good') as kmax, public.wc_int('npc_ask_broke_under') as broke
 ), m as (

@@ -1,4 +1,4 @@
-// run.mjs: scenes on the LOCAL cached world (PGlite) for 0599 (the news comes a day ahead; Saturday's rumour). LOCAL ONLY; not in CI.
+// run.mjs: scenes on the LOCAL cached world (PGlite) for 0599 (the news comes a day ahead; Saturday's rumour, its other half, was removed by 0607: ../no-rumour/run.mjs). LOCAL ONLY; not in CI.
 //
 //   node scripts/ops/harness/news-ahead/run.mjs [--apply] [--dump=<dir> --fns=a(args);b(args)] [--proofs=293,172] [--notes] <scene.sql> [...]
 //
@@ -80,7 +80,7 @@ if (arg('dump')) {
 for (const scene of process.argv.slice(2).filter((a) => !a.startsWith('--'))) {
   const sql = (await readFile(scene, 'utf8'))
     .replaceAll('\r', '')
-    .replace(/^begin transaction read only;$/m, '')   // a PROD CHECK file can be run here too, to see what it will answer
+    .replace(/^begin transaction read only;$/m, '').replace(/^set local statement_timeout = '15s';$/m, '')   // a PROD CHECK file can be run here too, to see what it will answer
     .replace(/^rollback;$/m, '')
     .replace('(select max(version) from supabase_migrations.schema_migrations)', "'(not on PGlite)'::text")
   await db.exec('savepoint scene')

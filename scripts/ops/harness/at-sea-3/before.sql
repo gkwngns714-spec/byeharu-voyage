@@ -14,6 +14,7 @@
 --   most 100000 after the next :37 city run; cargo.at_sea rises over hours as loaded ships come home and their realms reload in 100,000 shares
 --   (expected ~150-200 of 361). beat.mean_ms under 1,000.
 begin transaction read only;
+set local statement_timeout = '15s';
 with body as (
   select replace(pg_get_functiondef('public.waiting_ask_plan(uuid)'::regprocedure), E'\r', '') as def
 ), m as (

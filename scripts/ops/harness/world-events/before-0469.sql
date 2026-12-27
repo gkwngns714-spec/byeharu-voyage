@@ -6,6 +6,7 @@
 -- column; active_buffs FAIR rows only; byeharu-voyage:buff-calendar active on */10; no EVENT_ news kind; each hunk's old line present once
 -- (the `hunks` booleans all true; a false means 0468 or another file cut that line: rebase 0469 before pushing).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'switch', (select c.value from public.world_config c where c.key = 'world_events_enabled'),

@@ -8,6 +8,7 @@
 --   the week ended (the rows the close writes).
 --   AFTER A TURN (the first: Mon 28 Dec 2026 00:02 KST; 0584 went live after the 21 Dec turn) run prod-kept-0584.sql beside this one: it says what the close kept.
 begin transaction read only;
+set local statement_timeout = '15s';
 with w as (select public.week_start(now()) as wk),
 d as (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') as reg,
              replace(pg_get_functiondef('world.week_prices()'::regprocedure), E'\r', '') as rd,

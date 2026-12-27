@@ -6,6 +6,7 @@
 --   untouched_digest EXACTLY as before-0460 read it (no row of any other good moved); water: rows 254, bil_base 402, lis_base 554
 --   (Bilbao is Fresh Water's producer and Lisbon's nearest source did not move: both rows unmoved).
 begin transaction read only;
+set local statement_timeout = '15s';
 with pairs(port, good) as (values ('ARI', 'agave'), ('DUB', 'apple'), ('COL', 'bamboo'), ('PAN', 'bark'), ('CHE', 'betel-leaf'), ('LAR', 'cabbage'), ('ARI', 'cacao-bean'), ('PRT', 'cassava-root'), ('MLG', 'cattle'), ('BSR', 'coffee-bean'), ('XIA', 'eel'), ('OPO', 'eggs'), ('BIL', 'fresh-water'), ('ROT', 'goose-feathers'), ('LPA', 'grapes'), ('ZAN', 'honeybush-leaf'), ('QUA', 'lychee'), ('BND', 'milk'), ('TAI', 'mint'), ('BNT', 'nipa'), ('RIO', 'palm-fruit'), ('MOM', 'palm-leaf'), ('ISL', 'palm-sap'), ('CPT', 'pandanus'), ('ARK', 'pear'), ('PTH', 'plum'), ('LUA', 'raffia'), ('SAK', 'ramie'), ('ALG', 'rose'), ('BEI', 'sesame'), ('CPT', 'shea-nut'), ('BAN', 'shrimp'), ('YEO', 'soybean'), ('SGO', 'sugar-cane'), ('YEO', 'tea-leaf'), ('BOS', 'witch-hazel-bark')),
 k as (select c.key, c.value from public.world_config c
        where c.key in ('affinity_curve', 'affinity_home', 'affinity_producer', 'affinity_reach_nm', 'affinity_span',

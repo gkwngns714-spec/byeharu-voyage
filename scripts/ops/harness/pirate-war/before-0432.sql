@@ -8,6 +8,7 @@
 --   flee_opened_1h > 0 (the world's outgunned merchants run); fled_1h > 0 with taken_when_fled 0; every rolled flee chance within 0.10..0.80
 --   (flee_out_of_range 0); peace_broken 0 (no raid opened on a ship inside 5 minutes of a battle she was set upon in ending); stuck 0; beat < 1,000 ms.
 begin transaction read only;
+set local statement_timeout = '15s';
 with b as (
   select x.id, x.kind, x.status, x.started_at, x.resolves_at, x.result, x.sheet,
          (select bs.fleet_id from public.battle_sides bs where bs.battle_id = x.id and bs.side = 'DEFENDER' and bs.how = 'OPENED') as d

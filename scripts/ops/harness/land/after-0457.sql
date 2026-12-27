@@ -3,6 +3,7 @@
 -- Wanted: head 20260818000457; rows_as_0457 true; comment_0457 true; land_enabled false; land_yield_pct 100; working 0; iron 645 / clay 16970.
 -- Calls no function.
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(version) from supabase_migrations.schema_migrations),
   'rows_as_0457', (select md5(string_agg(a.code || ':' || a.seconds || ':' || a.xp, ',' order by a.ord)) from public.land_actions a) = 'bd9026a3e5eb6ef5f240215fa438e73f',

@@ -6,6 +6,7 @@
 -- Functions called: public.sea_leg_asks_derive and public.course_zones (both stable). Then counts-0403.sql again, beside the answer kept from before.
 -- merchant_stops_with_no_memo_row 0 (healed); rows_not_asking_the_most_of_their_seas 0 (ALL 62,001 rows, the check the migration samples 50 of).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        coalesce(obj_description('public.sea_leg_asks'::regclass, 'pg_class'), '') like '%0403%' as applied,
        (select count(*) from public.sea_leg_asks) as pair_rows, (select count(*) from public.ports where kind = 'HARBOUR') as harbours,

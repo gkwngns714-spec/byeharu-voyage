@@ -5,6 +5,7 @@
 -- Expected: hq_1 .. hq_5 and courier_1 each 1; here 0; name_free true; lisbon true; fit true; budget_line 1; day_lit true (the day's figure is what
 -- the board serves today: jobs_wait_enabled); beat_ms under 2000.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hq_1', (select (length(d) - length(replace(d, $t$  v_next    jsonb;
 begin

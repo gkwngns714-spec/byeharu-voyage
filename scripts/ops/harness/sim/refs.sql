@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
  'head', (select max(version) from supabase_migrations.schema_migrations),
  'refs', (select json_agg(json_build_array(n.nspname||'.'||p.proname, pg_get_function_identity_arguments(p.oid), p.provolatile) order by 1)

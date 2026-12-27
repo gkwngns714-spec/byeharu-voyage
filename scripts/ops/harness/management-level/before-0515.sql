@@ -5,6 +5,7 @@
 -- A different digest: 0515 refuses at the push when its hunk counts differ.
 -- ROLLBACK: the switches false (the owner's).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

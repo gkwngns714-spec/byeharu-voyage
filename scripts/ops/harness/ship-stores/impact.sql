@@ -5,6 +5,7 @@
 -- at today's speed (voyage.stores_need_days), today's carry (public.supply_reach) and lit would not fit.
 -- Every function called is STABLE (voyage.fleet_speed, voyage.endurance_mult, voyage.stores_need_days, public.supply_reach, public.wc_num): read on prod by volatility.sql.
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select public.wc_num('water_per_crew_day') + public.wc_num('food_per_crew_day') as per_day
 ), sh as (

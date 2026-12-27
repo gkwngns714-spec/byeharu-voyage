@@ -1,4 +1,5 @@
 begin transaction read only;
+set local statement_timeout = '15s';
 with rl as (select sr.id, (select sum(s.course_nm) from public.standing_route_stops s where s.route_id=sr.id) nm, (select count(*) from public.standing_route_stops s where s.route_id=sr.id) n,
    (select coalesce(sum(c.hold),0) from public.ships sh join public.ship_classes c on c.id=sh.class_id where sh.fleet_id=nf.fleet_id) hold
    from public.standing_routes sr join public.npc_fleets nf on nf.route_id=sr.id),

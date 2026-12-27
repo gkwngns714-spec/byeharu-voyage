@@ -2,6 +2,7 @@
 -- Wanted: head 20260818000380 (or later); new_times 1 and old_times 0; without_hunk_md5 = before.sql's now_md5; volatility 's'; pirates ["PIR"]; nations 24;
 -- joinable 10 (11 once 0381 is in); knob false (true once 0381 is in): 0380 itself sets no knob.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head,
        (length(d.def) - length(replace(d.def, h.new, ''))) / length(h.new) as new_times,
        (length(d.def) - length(replace(d.def, h.old, ''))) / length(h.old) as old_times,

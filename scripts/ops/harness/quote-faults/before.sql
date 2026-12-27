@@ -1,6 +1,7 @@
 -- PROD CHECK (read only) before 0459: the 9 bodies 0459 re-cuts or replaces are the chain's at 0458 (md5 of each live definition, CR stripped),
 -- its 3 new names are free, and what its probe needs is there. Compare each md5 with the line in docs/dev-log/2026-11-19-quote-faults.md (PROD CHECKS).
 begin transaction read only;
+set local statement_timeout = '15s';
 select f.fn, md5(replace(pg_get_functiondef(to_regprocedure(f.fn)), E'\r', '')) as md5,
        (select bool_and(to_regprocedure(n) is null) from unnest(array['public.stow_takes(jsonb,numeric,numeric)', 'world.trip_stow(jsonb,numeric,numeric)',
                                                                   'world.board_trips(uuid,jsonb,jsonb)']) n) as new_names_free,

@@ -3,6 +3,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/board-fast/before-0553.sql
 -- Expected: head = the migration before 0553 in the deploy order, every hunk 1, every reader {"language": "sql", "body": true}.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'world.good_board#1', (select (length(d) - length(replace(d, $t$  v_trips   jsonb;                  -- 0361: her cargo's board: world.board_legs for a trip from where she is (the BUY AT rows' trip, and the sell rows')
 begin

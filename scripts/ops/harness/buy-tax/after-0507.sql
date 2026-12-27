@@ -4,6 +4,7 @@
 --   public.buy_tax_on 2ea7858f94bbcafaa66a82aa9a3e6c48, public.buy_tax_rate 02caa3bb1356e699df418cbfd8a206d8, world.quote_priced 0e837b48ff97d74c5392ce9633a1f91f.
 -- ROLLBACK: buy_tax_enabled false (the owner's switch).
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

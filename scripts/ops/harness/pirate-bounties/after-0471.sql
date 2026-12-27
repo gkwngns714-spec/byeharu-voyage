@@ -3,6 +3,7 @@
 -- stable, and the four bodies' md5 (compare with docs/dev-log/2026-11-22-pirate-bounties.md). Lit (the owner's switch), the same file shows
 -- how many pirates stand named, the claims, what was paid and what the harbours paid out. Catalog and two small tables only. One statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 with fn(f) as (values ('public.battle_resolve(uuid,timestamp with time zone)'), ('public.raid_close(uuid,jsonb,timestamp with time zone)'),
                       ('public.tick_pirates(timestamp with time zone)'), ('public.client_rpc_entry_points()')),
      h(f, k, t) as (values

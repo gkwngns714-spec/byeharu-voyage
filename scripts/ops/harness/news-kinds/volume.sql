@@ -3,6 +3,7 @@
 -- Wanted: for BIG_SALE, BIG_BUY, PIRATES and CAPITAL_GIFT the npc rows of ANY one hour never above news_merchant_hour (2): last_hour_npc at most 2 (3 where two sessions told at the same instant), last_day_npc at most about 48;
 -- PRICE_SPIKE last_hour at most news_spike_top (5), last_day at most 120. A kind with no row yet is not listed. One range scan of world_news by its (scope, at) index.
 begin transaction read only;
+set local statement_timeout = '15s';
 select w.kind,
        count(*) filter (where w.at > now() - interval '1 hour') as last_hour,
        count(*) filter (where w.at > now() - interval '1 hour' and (w.detail->>'npc')::boolean) as last_hour_npc,

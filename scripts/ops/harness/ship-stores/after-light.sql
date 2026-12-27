@@ -5,6 +5,7 @@
 -- `docked_route_fleets` is for the eye: merchants lying in port with a route, which should move as before at the +30 read (read scripts/ops/health.sh beside it).
 -- Every function called is STABLE (public.ship_stores_separate, public.ship_stores_space, public.wc_num, voyage.endurance_mult, voyage.stores_need_days, voyage.fleet_speed): volatility.sql reads them on prod.
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select public.wc_num('water_per_crew_day') + public.wc_num('food_per_crew_day') as per_day
 ), legs as (

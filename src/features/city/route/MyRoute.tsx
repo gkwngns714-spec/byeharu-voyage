@@ -26,7 +26,7 @@ import { WeekPaperLines } from './WeekPaperLines'
 //
 // THE GAME NEVER GIVES THE ANSWER. Under HQ's picture stand only the week and what she chose:
 //   THIS WEEK    one paper: the time left to the week's turn (the one week clock, live/useWeek.ts `useWeekLeft`: the top bar prints
-//                the same), its lines (route/WeekPaperLines.tsx: one event named a day ahead, Saturday's rumour, the week's news
+//                the same), its lines (route/WeekPaperLines.tsx: one event named a day ahead, the week's news
 //                in the room left), and HER PLACE among the trading houses with the gap to the
 //                house just ahead (0594, route/WeekRace.tsx: ranked by the Earned her rows print, over the same week)
 //   HER FLEETS   ONE ROW A FLEET, the only fleet list on HQ: her name, where she is and when she arrives (the one where-rule,
@@ -152,7 +152,7 @@ export function HqWeek() {
         className="lg:col-start-1 lg:row-start-1"
         data-testid="hq-week-paper"
       >
-        {/* its lines: at most one event, one rumour, and the week's news in the room left (route/WeekPaperLines.tsx) */}
+        {/* its lines: at most one event, and the week's news in the room left (route/WeekPaperLines.tsx) */}
         <WeekPaperLines />
         <WeekPlace read={race} />
       </Paper>

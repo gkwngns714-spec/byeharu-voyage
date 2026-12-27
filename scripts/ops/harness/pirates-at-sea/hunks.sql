@@ -7,6 +7,7 @@
 --   her ord wanted, a haunt in reach of her home: the probe borrows her inside a block it rolls back).
 -- AFTER, wanted: applied true; hunks {pirate_ship_step 1: 0, pirate_ship_step 2: 0, pirate_ship_step 3: 0, pirate_strike 1: 0, pirate_strikes 1: 1, pirate_trade 1: 0, tick_pirates 1: 0, tick_pirates 2: 0, tick_pirates 3: 0, battle_join_near 1: 0} (an old text that stands inside its new text still counts 1).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h (fn, ord, old) as (values
   ('public.pirate_ship_step(uuid,timestamp with time zone)', 1, $h$      if p_now < n.haunt_since + make_interval(hours => public.wc_int('pirate_haunt_hours')) then
         return 'HAUNT';

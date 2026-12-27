@@ -2,6 +2,7 @@
 -- lists, the recorded pairs the news reads, no WEEK_PRICE kind yet, and the functions it hunks are the ones it was written against
 -- (their md5 is printed for the record; the file's own hunk check is the gate). Every function called is stable.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR') as lisbon,
        (select g.code || ' ' || pg.stock from public.port_goods pg join public.goods g on g.id = pg.good_id
          where pg.port_id = (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR')

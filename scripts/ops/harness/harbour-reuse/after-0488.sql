@@ -16,6 +16,7 @@
 --   every function it calls are STABLE). set_config(..., true) sets this transaction's identity only. Nothing is written.
 -- ROLLBACK: nothing (ends with rollback).
 begin transaction read only;
+set local statement_timeout = '15s';
 with rd as (
   select r.fn, p.oid, md5(replace(p.prosrc, E'\r', '')) = r.md5 as md5_ok
     from (values ('world.best_sales(uuid,uuid)', '4865c63c16db91831162a2289b7c37eb'), ('world.board_sell(uuid,uuid,jsonb)', '24d0e6b7c3353313fdb3139f19f33ac1'),

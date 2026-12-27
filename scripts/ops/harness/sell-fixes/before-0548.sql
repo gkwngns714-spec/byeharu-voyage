@@ -4,6 +4,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/sell-fixes/before-0548.sql
 -- Expected: head 20260818000547; hunk 1; here false; names_free true; coal_at_lisbon true; storage_room >= 35 tons; when treasury_lit, lisbon_purse far above 1,000.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'hunk', (select (length(d) - length(replace(d, $t$      ('cmd',         'start_fleet_job',       'uuid'),$t$, ''))) / length($t$      ('cmd',         'start_fleet_job',       'uuid'),$t$)
              from (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') d) q),

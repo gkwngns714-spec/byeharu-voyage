@@ -11,6 +11,7 @@
 -- Reads: world_config by key, the catalog (registry, four bodies, privileges), public.goods_mastery (small: at most 629 rows a company,
 -- companies only), the companies' SOLD events of the window by the (player_id, created_at) index. No function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with since as (select now() - interval '30 minutes' as t),
 hu as (select p.id from public.players p where not p.is_npc),
 gm as (select m.player_id, m.units, m.level from public.goods_mastery m),

@@ -5,6 +5,7 @@
 -- Reads: the catalog (pg_get_functiondef of five functions: stable), world_config by key, level_perks (about 55 rows), and the human
 -- companies' Trading marks (house_level_marks by key for about 19 rows). No game function is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(fn, old, new) as (values
   ('public.level_perk(uuid,text)',               'select k.skill into v_skill from public.level_perks k where k.perk = p_perk limit 1;', '0468: a step of a level counted from the record'),
   ('public.level_benefits(text,integer)',        'where k.skill = p_skill and public.wc(''level_perks_on'') = ''true''::jsonb', '0468: a step of a level counted from the record'),

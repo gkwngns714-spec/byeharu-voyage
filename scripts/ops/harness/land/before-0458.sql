@@ -8,6 +8,7 @@
 --   15 s, trips back to back), Mining 100, the best tool and the crowd's full chance; and the finds (generator's rows, one die a turn).
 -- Generated from the migration's own hunks and scripts/build-land-migration.mjs --drops (the same text: the check cannot drift).
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'public.land_terms(uuid,text)', $h$  v_p := public.wc_int('land_pack_base');
 $h$),

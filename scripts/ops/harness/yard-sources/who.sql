@@ -2,6 +2,7 @@
 -- The human companies by country: how many, how many ships they hold, how many hold one ship (the companies the sheet is for) and how many hold two or more.
 -- Wanted: nothing asserted; the design counted 19 human companies, 3 with two hulls. Counts only, no name.
 begin transaction read only;
+set local statement_timeout = '15s';
 select n.code as country,
        count(*) as companies,
        sum(s.ships) as ships,

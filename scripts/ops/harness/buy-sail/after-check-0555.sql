@@ -7,6 +7,7 @@
 --   that ran on her ARRIVAL (queued at sea: cmd.advance, not this door), which 0555 does not change: read its issued_at against executed_at.
 --   jobs_stopped: standing jobs stopped in the last 2 hours, by code (a job whose run could not sail now stops at once, nothing bought).
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select max(version) from supabase_migrations.schema_migrations) as head, jsonb_build_object(
   'live', (select count(*) from pg_proc p where p.oid = 'cmd.issue_lines(uuid,jsonb,integer)'::regprocedure and p.prosrc like '%ZQ555%'),
   'door', has_function_privilege('authenticated', 'cmd.issue_lines(uuid,jsonb,integer)', 'execute')

@@ -14,6 +14,7 @@
 --   by the job at convoy_retire_per_run a minute), retire_later (in service, ord over the share, at sea / away / with funds: laid up when home and
 --   empty), never_loaded (of retire_now + retire_later, no book row ever: a hull that never carried a ducat).
 begin transaction read only;
+set local statement_timeout = '15s';
 with s as (
   select x.* from (
     select g.nation_id, n.code, g.pirate,

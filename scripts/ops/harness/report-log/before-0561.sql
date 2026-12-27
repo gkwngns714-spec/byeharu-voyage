@@ -9,6 +9,7 @@
 --                 company named here instead of signed in.
 -- COST: three companies; per company at most 51 voyages a fleet by voyages_fleet_ended_0249 and one range of her own ledger.
 begin transaction read only;
+set local statement_timeout = '15s';
 with who as (
   select v.player_id, count(*) as arrivals_day
     from public.voyages v join public.players p on p.id = v.player_id

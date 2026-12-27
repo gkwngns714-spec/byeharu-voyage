@@ -6,6 +6,7 @@
 -- ledger_player_created (the live figure's own range). Only stable / immutable functions (now, world.game_day, public.clock_start,
 -- public.history_bucket, public.ledger_is_earning). No name, no address.
 begin transaction read only;
+set local statement_timeout = '15s';
 with k as (
   select (select (value #>> '{}')::numeric from public.world_config where key = 'time_compression') as tc,
          (select (value #>> '{}')::numeric from public.world_config where key = 'hold_request_speed_kn') as kn,

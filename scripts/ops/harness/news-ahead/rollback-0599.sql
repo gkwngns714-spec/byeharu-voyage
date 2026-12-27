@@ -1,7 +1,8 @@
--- rollback-0599.sql: THE FORWARD ROLLBACK OF 0599, A DRAFT. The first rollback is the switches (world_events_enabled false,
--- week_rumour_enabled false). This file puts the bodies, knobs and kinds of before 0599 back: the four bodies 0599 replaced whole (as
--- they stood at 0598), its twelve hunks reversed, the knobs, the two magnitudes and blurbs, the seven functions, the column and the
--- three news kinds removed.
+-- rollback-0599.sql: THE FORWARD ROLLBACK OF 0599, A DRAFT. The first rollback is the switch (world_events_enabled false).
+-- This file puts the bodies and knobs of before 0599 back: the four bodies 0599 replaced whole (as they stood at 0598), its ten
+-- hunks that serve the events reversed, the knobs, the two magnitudes and blurbs, the three functions removed.
+-- SATURDAY'S RUMOUR IS NOT HERE ANY MORE: 0607 removed it (public.week_turn's two hunks, the four functions, the four knobs, the
+-- column, the three news kinds), so this draft is written for a world at 0607 or later.
 -- LOCAL ONLY while it carries the guard line below: strip it, number the file prod head + 1 and give it a self-assert before it is
 -- ever a migration. Events named under 0599 (source 'event:at:...') are left to run out.
 do $$ begin if inet_server_addr() is not null then raise exception 'local PGlite world only: this scene writes'; end if; end $$;
@@ -292,20 +293,7 @@ $h$
                                                     from world.quote(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), 'sell') qs) end,$h$),
   ('world.contracts(uuid)', 2,
 $h$(select qs.total from public.quote_span(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), now(), public.clock_start('game_day', c.expires_day)) qs) end,$h$,
-$h$(select qs.total from world.quote(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), 'sell') qs) end,$h$),
-  ('public.week_turn(timestamp with time zone)', 1,
-$h$  if exists (select 1 from public.price_weeks w where w.ended_at is null and w.week_start >= v_week) then
-    return public.week_rumour(p_now);   -- 0599: nothing to turn: Saturday's rumour, told once a week at its hour (dark, or not its hour: null)
-  end if;
-  if not pg_try_advisory_xact_lock(hashtext('byeharu-voyage:week-turn')) then$h$,
-$h$  if exists (select 1 from public.price_weeks w where w.ended_at is null and w.week_start >= v_week) then
-    return null;
-  end if;
-  if not pg_try_advisory_xact_lock(hashtext('byeharu-voyage:week-turn')) then$h$),
-  ('public.week_turn(timestamp with time zone)', 2,
-$h$  perform public.week_rumour_close(v_week);   -- 0599: whether last week's rumours held, against the list just written (dark: nothing)
-  return jsonb_build_object('turned', true, 'week', v_week, 'rows', v_n, 'news', v_news);$h$,
-$h$  return jsonb_build_object('turned', true, 'week', v_week, 'rows', v_n, 'news', v_news);$h$);
+$h$(select qs.total from world.quote(c.port_id, c.good_id, floor(c.premium_ducats / c.premium_per_unit), 'sell') qs) end,$h$);
   for h in select distinct b.fn from back_0599 b loop
     v_def := replace(pg_get_functiondef(h.fn::regprocedure), E'\r', '');
     for k in select b.new, b.old from back_0599 b where b.fn = h.fn order by b.ord desc loop
@@ -332,18 +320,10 @@ update public.buff_kinds set magnitude_pct = 75.00,
 insert into public.world_config (key, value, description) values
   ('world_event_slot_seconds', '3600'::jsonb, '0469: how often the server may name a world event, in real seconds (one draw a slot).'),
   ('world_event_chance', '0.5'::jsonb, '0469: the chance a slot names an event (when fewer than world_event_max are running or announced).');
-delete from public.world_config where key in ('world_event_hours', 'world_event_kinds', 'world_event_houses', 'world_event_want_min_units',
-                                              'week_rumour_enabled', 'week_rumour_hours', 'week_rumour_strong_pct', 'week_rumour_result_hours');
+delete from public.world_config where key in ('world_event_hours', 'world_event_kinds', 'world_event_houses', 'world_event_want_min_units');
 drop function public.event_seller(uuid, boolean);
 drop function public.event_part_fit(uuid, uuid, numeric, numeric, uuid, numeric);
 drop function public.quote_span(uuid, uuid, numeric, timestamptz, timestamptz, uuid);
-drop function public.week_rumour(timestamptz);
-drop function public.week_rumour_close(timestamptz);
-drop function public.week_rumour_at(timestamptz);
-drop function public.week_rumour_on();
-alter table public.price_weeks drop column rumours;
--- the three news kinds stay if a WEEK_RUMOUR row was ever posted (world_news names its kind); else:
-delete from public.news_kinds k where k.kind like 'WEEK_RUMOUR%' and not exists (select 1 from public.world_news n where n.kind = k.kind);
 select jsonb_build_object('rolled back', true,
   'whole', md5(replace(pg_get_functiondef('public.event_want(uuid,uuid)'::regprocedure), E'\r', '')) = '5b3516b5382f3c77b03ac3d75d7810c6'
        and md5(replace(pg_get_functiondef('public.tick_world_events(timestamp with time zone)'::regprocedure), E'\r', '')) = '12a63e632d4143660ba1bc2e59d24887'

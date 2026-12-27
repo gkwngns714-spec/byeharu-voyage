@@ -36,6 +36,7 @@ const check = (name) => `-- ${NUM} PROD CHECK, ${name === 'before' ? 'BEFORE the
 --   compact.left RISES first (the books are cut to 3 hours: every house is due at once) and then falls to a handful as ms_house falls;
 --   stats.ms falls from 23 to 26 s. Then scripts/ops/harness/slim-db/health.sql for the sizes and the windows.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old, new) as (values
 ${hunks.map((h) => `  (${h.ord}, '${h.fn}', ${E(h.old)}, ${E(h.new)})`).join(',\n')}
 ), body as (

@@ -2,6 +2,7 @@
 --   npx --yes supabase@2.120.0 db query --linked --output-format json -f scripts/ops/harness/names-whole/before.sql
 -- Expect: head 20260818000536; cut {fleets 7, routes 7} (14 rows, measured 2026-11-30); over_24 0; the checks at 24; long_tx 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

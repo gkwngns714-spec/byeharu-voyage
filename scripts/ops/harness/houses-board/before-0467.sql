@@ -4,6 +4,7 @@
 -- npc_houses' count, and history_company_day for THIS WEEK of the ~19 companies plus its total rows (one count of a small table).
 -- No name, no address. It answers: how a test company is told from a played one, and that history_company_day is filled on production.
 begin transaction read only;
+set local statement_timeout = '15s';
 with c as (
   select p.id, p.auth_uid is null as no_uid,
          exists (select 1 from auth.users u where u.id = p.auth_uid) as has_login,

@@ -5,6 +5,7 @@
 --         world.route_legs' own). `knobs` says what a trip will read on prod today: whether the economy is closed (dock fees and port time in
 --         force), the port time, the dock fee's base and share, the clock's compression.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(old) as (values ($h$      ('world',       'route_legs',            'uuid, jsonb'),
 $h$))
 select jsonb_build_object(

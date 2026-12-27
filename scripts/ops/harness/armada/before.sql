@@ -8,6 +8,7 @@
 --                company at exactly one fleet on 2026-10-25.
 --   at_sea       voyages sailing now (each rolls one more primary-key probe a day after the deploy; none changes its days).
 begin transaction read only;
+set local statement_timeout = '15s';
 with h (fn, ord, old) as (values
     ('voyage.hazard_roll(uuid,integer)', 1, $h$  v_leg := voyage.leg_at_day(p_voyage, p_day);
   v_sea := (v_leg->>'sea_id')::uuid;

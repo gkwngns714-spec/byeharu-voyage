@@ -2,6 +2,7 @@
 -- column, the writer server-only; hold rows by status (0 while dark); deliveries of a hold job by a company; the wind job's last hour and its
 -- 'hold' receipts (lit: at most hold_request_wind_posts a minute). Lit, run it 30 minutes after lighting. One statement.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select jsonb_object_agg(w.key, w.value) from public.world_config w where w.key like 'hold_request%') as knobs,                         -- dark: hold_requests_enabled false
        (select count(*) from information_schema.columns c where c.table_schema = 'public' and c.table_name = 'trade_contracts' and c.column_name = 'size') as size_col,   -- want 1
        (select has_function_privilege('authenticated', 'public.hold_request_post(uuid,timestamp with time zone)', 'execute')) as player_can_post,   -- want false

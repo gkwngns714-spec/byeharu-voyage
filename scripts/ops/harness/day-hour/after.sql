@@ -18,6 +18,7 @@
 --                READING at +30 min and +2 h: fleets and days a minute fall toward a fifth; the beat's ms falls with the disk.
 --   drift_due    how many harbours the drift job steps in this minute's run (public.drift_ports_due): about 25 of 249 before, about 5 after.
 begin transaction read only;
+set local statement_timeout = '15s';
 with hk(ord, fn, old) as (values
   (1, 'world.snapshot()', E'        ''time_compression'',  public.wc_int(''time_compression''),\n'),
   (2, 'world.game_day(timestamp with time zone)', E' select floor(extract(epoch from p_at) / public.wc_num(''game_day_seconds''))::int '),

@@ -4,6 +4,7 @@
 -- 24 or more; self_rows_wrong 0; news 1 (the row of 0401); courses_not_remembered 0; head 20260818000401.
 -- Then barca-from-lisbon.sql again, beside the answer kept from before.
 begin transaction read only;
+set local statement_timeout = '15s';
 select (select count(*) from public.sea_zones) as zones,
        (select jsonb_object_agg(s.code, q.n) from (select b.sea_id, count(*) as n from public.sea_zone_boxes b group by 1) q join public.seas s on s.id = q.sea_id where s.code in ('NOR', 'PHI', 'SOU')) as boxes,
        (select z.wave_min from public.sea_zones z where z.code = 'PHI-JP') as kuroshio_wave,

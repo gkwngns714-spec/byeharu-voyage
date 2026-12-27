@@ -13,6 +13,7 @@
 --   head         the migration before 0375.
 -- Every function called is STABLE. Bounded reads: cargo_ships (hundreds), battles (empty), the ledger's last 7 days by kind, the human companies' ships.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.attack_ready() as ready,
        public.attack_on() as attack_lit,
        (select jsonb_object_agg(w.key, w.value)

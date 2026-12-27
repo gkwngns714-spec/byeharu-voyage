@@ -10,6 +10,7 @@
 -- Reads: arrivals_beats (5 minutes), pg_class, pg_stat_activity, world_config by key, the catalog, players (not merchants), their fleets,
 --   the ended voyages of those fleets by the (fleet_id, eta) index (counted, no path read), logbook by key. No function that writes.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

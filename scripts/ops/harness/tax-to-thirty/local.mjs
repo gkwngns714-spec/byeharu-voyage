@@ -23,7 +23,7 @@ for (const r of out.applied.slice(out.restored)) for (const n of r.notices) if (
 await out.db.exec('begin')
 for (const q of process.argv.slice(3)) {
   if (q.endsWith('.sql')) {
-    const sql = (await readFile(q, 'utf8')).replace(/^(begin transaction read only|rollback);\s*$/gm, '')
+    const sql = (await readFile(q, 'utf8')).replace(/^(begin transaction read only|set local statement_timeout = '15s'|rollback);\s*$/gm, '')
     const res = await out.db.exec(sql, { onNotice: (n) => console.log('NOTICE', n.message) })
     console.log(JSON.stringify(res.at(-1)?.rows ?? []))
   } else console.log(JSON.stringify((await out.db.query(q)).rows))

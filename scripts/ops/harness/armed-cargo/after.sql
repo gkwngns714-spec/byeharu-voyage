@@ -2,6 +2,7 @@
 -- Every function read here is STABLE: public.cargo_armed_on, public.cargo_class, public.cargo_armed. No game function is called.
 -- Wanted: armed_on false; class qpinnace; armed_keys as shipped; armed_hulls 0; crewed 0; upkeep_flows 0.
 begin transaction read only;
+set local statement_timeout = '15s';
 select public.cargo_armed_on() as armed_on,
        public.cargo_class() as class,
        (select jsonb_object_agg(c.key, c.value) from public.world_config c where c.key in ('convoy_armed_enabled', 'convoy_armed_class', 'convoy_upkeep_per_leg', 'convoy_store_days')) as armed_keys,

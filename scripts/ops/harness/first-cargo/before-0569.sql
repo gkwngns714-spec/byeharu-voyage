@@ -6,6 +6,7 @@
 --   economy_closed as the queue records them (lit: her coin goes into Lisbon's purse); signups_7d the companies founded in the week
 --   (0 on 2026-12-06).
 begin transaction read only;
+set local statement_timeout = '15s';
 select jsonb_build_object(
   'head', (select max(m.version) from supabase_migrations.schema_migrations m),
   'knobs', (select coalesce(jsonb_object_agg(c.key, c.value), '{}'::jsonb) from public.world_config c

@@ -13,6 +13,7 @@
 -- house_level_marks, player_officers, ships, hull_orders by player; trade_contracts open; the capitals' surplus (public.city_surplus:
 -- stable). No function that writes is called.
 begin transaction read only;
+set local statement_timeout = '15s';
 with h(old, new) as (values
   ('      (''world'',       ''pirate_bounties'',       ''''),' || chr(10), '''first_voyages''')
 ), d as (select replace(pg_get_functiondef('public.client_rpc_entry_points()'::regprocedure), E'\r', '') as def),

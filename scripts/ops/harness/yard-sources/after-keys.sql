@@ -2,6 +2,7 @@
 -- Run AFTER the deploy. Wanted: goods 4 and goods_with_new_keys 4; items 2 and inputs_per_item [3, 3]; goods_named 7; flax_at RIG; asks_are_the_authority true; old_keys_kept true
 -- (the answer less the new keys is what premise.sql printed before the deploy: compare by eye); update_rows 1.
 begin transaction read only;
+set local statement_timeout = '15s';
 with a as materialized (select world.yard_sources((select id from public.ports where code = 'LIS'), 'barca') as r),
      lines as (select e.value as v, 'good' as kind from a, jsonb_array_elements(a.r -> 'goods') e
                union all

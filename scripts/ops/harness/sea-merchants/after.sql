@@ -3,6 +3,7 @@
 -- live bodies); memo_rows > 0; courses_not_remembered 0 (a course the planner can be handed that the memo does not hold is sampled live: correct, slower);
 -- client_can_read_memo false; loops_the_sea_would_close is what lighting sea_conditions_bite_npc would re-plan (impact.sql's merchants row says the same).
 begin transaction read only;
+set local statement_timeout = '15s';
 with d as (
   select replace(pg_get_functiondef('public.npc_loop_candidates(uuid, uuid, uuid, numeric, numeric)'::regprocedure), E'\r', '') as cand,
          replace(pg_get_functiondef('public.npc_plan(timestamp with time zone, uuid)'::regprocedure), E'\r', '') as plan

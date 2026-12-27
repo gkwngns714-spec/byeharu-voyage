@@ -13,6 +13,7 @@
 --   flagships by key, the orders of those few fleets by their fleet index, fleet_job_runs (a ring of 720 rows). No function that
 --   writes is called. Nothing to roll back.
 begin transaction read only;
+set local statement_timeout = '15s';
 select json_build_object(
   'at', now(),
   'gate', json_build_object(

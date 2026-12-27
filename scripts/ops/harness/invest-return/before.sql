@@ -2,6 +2,7 @@
 -- 3 hunks occurs exactly once, its new name is free, and what its probe needs is there. Compare each md5 with docs/dev-log/2026-11-18-invest-return.md.
 -- Expected: city_coupons and invest_for md5 as in the dev log; hunks 1 / 1 / 1; new_name_free true; probe_needs_there true.
 begin transaction read only;
+set local statement_timeout = '15s';
 select f.fn, md5(replace(pg_get_functiondef(to_regprocedure(f.fn)), E'\r', '')) as md5,
        case f.fn
          when 'public.city_coupons(uuid,timestamp with time zone)' then
