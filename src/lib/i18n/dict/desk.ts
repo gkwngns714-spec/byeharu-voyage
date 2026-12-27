@@ -75,6 +75,8 @@ export const deskDict = defineDict({
     // TRADE (owner rows 190, 194, 202, 203 — docs/COMMAND_REDESIGN.md §2, §5): one page, 1–2 words a label.
     hold: 'Cargo',
     holdEmpty: 'No cargo',
+    // Trade's Sell face with an empty hold: the line beside its one press, Buy
+    holdEmptySee: 'No cargo. See what this city sells.',
     sell: 'Sell',
     buy: 'Buy',
     units: 'Units',

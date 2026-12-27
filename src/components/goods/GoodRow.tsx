@@ -51,6 +51,7 @@ export function GoodRow({
   ring,
   before,
   beside,
+  below,
   end,
   'data-testid': testid,
   ...rest
@@ -78,6 +79,9 @@ export function GoodRow({
   /** A press of its own before the row (Sell's tick) and one after it (Buy's Add): they stand beside the row's press, never inside it. */
   before?: ReactNode
   beside?: ReactNode
+  /** One line of words under the row and its presses, in the row's own box (where the good sells: live/prices/PricesCell.tsx). It is
+   *  no press, and the caller keeps it as high empty, so what fills it moves nothing. */
+  below?: ReactNode
   /** The right cell stands at the row's right edge, so a list's figures make one straight column. Always so for an `act`. */
   end?: boolean
   'data-testid'?: string
@@ -91,7 +95,7 @@ export function GoodRow({
       {ring}
     </span>
   )
-  const flanked = before !== undefined || beside !== undefined
+  const flanked = before !== undefined || beside !== undefined || below !== undefined
   const row = (
     <Row
       {...goodClassRow(good.goodClass)}
@@ -125,10 +129,13 @@ export function GoodRow({
   )
   if (!flanked) return row
   return (
-    <div className={`flex min-w-0 items-center gap-2 ${hairline ? 'border-b border-edge' : ''} ${selected ? 'bg-accent-soft' : ''}`} data-good-line="">
-      {before}
-      <div className="min-w-0 flex-1">{row}</div>
-      {beside}
+    <div className={`min-w-0 ${hairline ? 'border-b border-edge' : ''} ${selected ? 'bg-accent-soft' : ''}`} data-good-line="">
+      <div className="flex min-w-0 items-center gap-2">
+        {before}
+        <div className="min-w-0 flex-1">{row}</div>
+        {beside}
+      </div>
+      {below}
     </div>
   )
 }

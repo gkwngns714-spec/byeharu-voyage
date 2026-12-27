@@ -704,6 +704,8 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       {open >= 0 && (
         <FaceOf key={stops[open].id} title={name(codes[open])} onBack={() => setFace(STOPS)}>
           <SendLines
+            fleet={fleet}
+            code={codes[open]}
             rows={rows[stops[open].id] ?? null}
             holds={Object.keys(into[open]).sort()}
             refuses={(g) => refuses(open, g)}

@@ -54,3 +54,4 @@ export function listedHere(good: MarketGood, aboard: number): boolean {
 export { tradeRows, type TradeGoodRow } from './tradeRows'
 export { dayLine, type DayLine } from './dayLine'
 export { fallOf, usualShare, shareTone, goodBuy } from './usual'
+export { sellsAt, soldAt, type NearRule } from './nearPrice'

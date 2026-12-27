@@ -62,6 +62,13 @@ export function usePins(): { on: boolean; goods: readonly PinnedGood[] } {
   return { on: on === true, goods }
 }
 
+/** PRICES ARE NOT KNOWN TO BE DARK: lit, or not answered yet. For a line that must hold its place from the first frame (where a good
+ *  sells, live/prices/PricesCell.tsx): it stands while the switch is still being read, and goes only if the answer is dark. */
+export function usePricesMayBeLit(): boolean {
+  usePins()
+  return usePinsStore((s) => s.on) !== false
+}
+
 /** The good the Map's Prices layer colours by: her choice while it is still pinned, else her newest pin; null with none. */
 export function useMapPin(): PinnedGood | null {
   const { goods } = usePins()

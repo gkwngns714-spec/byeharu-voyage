@@ -28,6 +28,9 @@ export const pricesDict = defineDict({
     // what a LOT of the good sells for (the listed Sell is one unit's price): the column's head, and the figure a unit
     lotN: 'Sell ×{n}',
     each: '{n} each',
+    // under a good she can buy where she lies: "Tangier pays 97.8 · 6m" (the city of its Prices table that pays most a unit); none known
+    pays: 'pays',
+    noBuyer: 'No buyer you know',
   },
   ko: {},
 })

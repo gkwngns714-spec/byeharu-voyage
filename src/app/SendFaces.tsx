@@ -5,9 +5,13 @@ import { fleetNow } from '../domain/passage'
 import { formatInt, formatRealShort, formatVoyageDays } from '../lib/format'
 import { haversineNm } from '../lib/geo'
 import { properName, useT } from '../lib/i18n'
-import { seaWallOf, type FleetView, type PortPriceRow, type Refusal } from '../lib/rpc'
+import { seaWallOf, type FleetView, type GoodPriceRow, type PortPriceRow, type Refusal } from '../lib/rpc'
 import { PortFlag } from '../live/PortFlag'
 import { useCompanyFog } from '../live/useChartFog'
+import { sellsAt } from '../domain/market'
+import { PricesCell, SellsAtLine } from '../live/prices/PricesCell'
+import { usePricesMayBeLit } from '../live/pins'
+import { useNearPrices, useNearRule } from '../live/prices/useNearPrices'
 import { useShipJobs } from '../live/useShipJobs'
 import { usePortPrices } from '../live/useWeek'
 import { useWorld } from '../live/worldStore'
@@ -95,6 +99,8 @@ export function StopRow({
 
 /** One stop's lines: what she sells there of what she will carry in, and what she buys, at the prices she knows. */
 export function SendLines({
+  fleet,
+  code,
   rows,
   holds,
   refuses,
@@ -113,6 +119,10 @@ export function SendLines({
   onSell,
   onBuy,
 }: {
+  /** Her fleet, and this stop's city (port CODE): each buy line has the good's Prices press, and at the city she lies in a line under
+   *  it says where the good sells (live/prices/PricesCell.tsx; how far is measured from her fleet, so only there). */
+  fleet: FleetView
+  code: string
   rows: readonly PortPriceRow[] | null
   holds: readonly string[]
   refuses: (good: string) => boolean
@@ -145,7 +155,16 @@ export function SendLines({
   const age = (r: PortPriceRow) => (r.live ? t('week.now') : t('week.seen', { age: formatRealShort(r.age_s * 1000) }))
   const sellable = holds.filter((g) => !refuses(g))
   const not = holds.filter(refuses)
-  const offered = (rows ?? []).filter((r) => r.buy !== null)
+  const offered = useMemo(() => (rows ?? []).filter((r) => r.buy !== null), [rows])
+  const buyIds = useMemo(() => offered.flatMap((r) => goodByCode[r.good]?.id ?? []), [offered, goodByCode])
+  const nearRows = useNearPrices(fleet, code, buyIds)
+  const nearRule = useNearRule()
+  // the line is drawn (and holds its place) only at the city she lies in, while prices are lit
+  const nearHere = usePricesMayBeLit() && fleet.status === 'DOCKED' && fleet.port === code
+  const nearOf = (good: string) => {
+    const id = goodByCode[good]?.id
+    return nearRows && id ? (sellsAt(nearRows.get(id) ?? [], code, nearRule) ?? ('none' as const)) : null
+  }
   // THE CITY'S SHIP JOBS (0598), read while this stop is open: a job for a good she carries in is a third choice beside Sell and keep
   const jobsOn = shown('shipJobs')
   const { jobs } = useShipJobs(portId, stamp)
@@ -204,12 +223,17 @@ export function SendLines({
         <ul className="flex flex-col" aria-label={t('week.buy')} data-testid="week-stop-buy">
           {offered.map((r) => (
             <li key={r.good} className="flex min-w-0 flex-col gap-1 border-t border-hairline py-2" data-testid={`week-buy-${r.good}`}>
-              <span className="text-t-body">
-                {name(r.good)}
-                <span className="ml-2 text-t-caption text-ink-muted">
-                  {t('week.buy')} {formatInt(r.buy ?? 0)} · {age(r)}
+              {/* a div, with the good's name the first span of the line (the specs read the name there) */}
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <span className="min-w-0 text-t-body">
+                  {name(r.good)}
+                  <span className="ml-2 text-t-caption whitespace-nowrap text-ink-muted">
+                    {t('week.buy')} {formatInt(r.buy ?? 0)} · {age(r)}
+                  </span>
                 </span>
-              </span>
+                <PricesCell good={goodByCode[r.good]?.id ?? null} fleet={fleet.id} />
+              </div>
+              {nearHere && <SellsAtLine row={nearOf(r.good) === 'none' ? null : (nearOf(r.good) as GoodPriceRow | null)} none={nearOf(r.good) === 'none'} />}
               <Stepper
                 value={buys[r.good] ?? 0}
                 onChange={(n) => onBuy(r.good, n)}

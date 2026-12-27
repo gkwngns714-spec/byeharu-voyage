@@ -5,6 +5,7 @@ import { GoodCount, GoodRow } from '../../components/goods'
 import { fleetLine } from '../../domain/fleet'
 import { GoodPanel, type GoodAsk, type GoodAt } from '../../live/GoodPanel'
 import { MasteryMark } from '../../live/MasteryMark'
+import { PricesCell } from '../../live/prices/PricesCell'
 import { tabWord } from '../../app/navTabs'
 import { useShellState } from '../../app/shellState'
 import { formatArrivalIn, formatDucats, formatOfTotal, formatPrice, formatUnits, instantMs, tonsWord } from '../../lib/format'
@@ -31,6 +32,7 @@ import { portNameOf, useWorld } from '../../live/worldStore'
 // THE FACES: By place (one block a fleet, then one a city's Storage) and By good (one block a good, a row each place it lies).
 // A PRESS ON A GOOD opens the one good panel (live/GoodPanel.tsx: Sell, Move, Prices, Info), the slide-in panel at the
 // window's right edge. Nothing on the page moves: the panel is fixed, and on a wide glass it stands over the Worth column.
+// BESIDE EACH GOOD, ITS PRICES PRESS (live/prices/PricesCell.tsx): one press opens the good's table of every city she knows a price of.
 //
 // BRING HOME (0568, owner row 408: "Bring home from any city (one-press job fetching Storage goods to HQ)"): each Storage away from her
 // home city carries ONE press, "Bring home": cmd.bring_home with no fleet named, so the server sends the nearest free fleet (a standing
@@ -152,7 +154,7 @@ function Room({ used, cap, word }: { used: number; cap: number; word: string }) 
   )
 }
 
-function Lines({ goods, onOpen, on }: { goods: readonly CargoLine[]; onOpen: (code: string) => void; on: (code: string) => boolean }) {
+function Lines({ goods, fleet, onOpen, on }: { goods: readonly CargoLine[]; /** The fleet that carries them; null: a city's Storage. */ fleet: string | null; onOpen: (code: string) => void; on: (code: string) => boolean }) {
   const t = useT()
   const catalogue = useWorld((s) => s.goodByCode)
   if (goods.length === 0) return <Row label={t('city.cargoEmpty')} tone="muted" hairline={false} />
@@ -168,6 +170,7 @@ function Lines({ goods, onOpen, on }: { goods: readonly CargoLine[]; onOpen: (co
           value={<Figure value={formatPrice(Math.round(g.value))} />}
           onPress={() => onOpen(g.good)}
           selected={on(g.good)}
+          beside={<PricesCell good={catalogue[g.good]?.id ?? null} fleet={fleet} />}
           end
           hairline={i < goods.length - 1}
           data-testid="cargo-line"
@@ -194,7 +197,7 @@ function FleetBlock({ fleet, onOpen, on }: { fleet: CargoFleet; onOpen: (code: s
         {line && <FleetLineText line={line.text} battle={line.battle} notes={line.notes} from={line.where.kind === 'sailing' ? fleet.voyage?.from?.name : null} fleetId={fleet.id} lines={2} />}
       </p>
       <Room used={Math.max(0, fleet.hold.cap - fleet.hold.free)} cap={fleet.hold.cap} word={t('cargo.cargo')} />
-      <Lines goods={fleet.goods} onOpen={onOpen} on={on} />
+      <Lines goods={fleet.goods} fleet={fleet.id} onOpen={onOpen} on={on} />
     </Card>
   )
 }
@@ -204,7 +207,7 @@ function StorageBlock({ storage, bring, onOpen, on }: { storage: CargoStorage; b
   return (
     <Card icon="crate" title={t('cargo.storageOf', { city: storage.name })} data-testid="cargo-storage" data-port={storage.port}>
       <Room used={storage.used} cap={storage.cap} word={t('cargo.storage')} />
-      <Lines goods={storage.goods} onOpen={onOpen} on={on} />
+      <Lines goods={storage.goods} fleet={null} onOpen={onOpen} on={on} />
       {bring && <BringHome storage={storage} />}
     </Card>
   )
@@ -293,7 +296,12 @@ function ByGood({ cargo, onOpen, on }: { cargo: CargoRead; onOpen: (at: GoodAt, 
               label={formatUnits(Math.floor(sum(lies, (l) => l.qty)))}
               tone="muted"
               end
-              value={<Figure value={formatPrice(Math.round(sum(lies, (l) => l.value)))} />}
+              value={
+                <span className="flex items-center gap-2">
+                  <Figure value={formatPrice(Math.round(sum(lies, (l) => l.value)))} />
+                  <PricesCell good={catalogue[first.good]?.id ?? null} fleet={null} />
+                </span>
+              }
               data-testid="cargo-good-total"
             />
             {lies.map((lie, i) => (

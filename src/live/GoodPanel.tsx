@@ -20,6 +20,7 @@ import { GoodRow } from '../components/goods'
 import { routeShown } from '../app/navTabs'
 import { shown } from '../app/launchList'
 import { goodActions, type GoodAction } from './goodActions'
+import { PricesPress } from './prices/PricesPress'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE ONE GOOD PANEL: Sell · Move · Prices · Info (owner row 406, Leg 2; PLAN.md "Where each new concept lives")
@@ -629,6 +630,7 @@ function GoodPrices({ source, line }: { source: Source; line: CargoLine }) {
   const t = useT()
   const navigate = useNavigate()
   const portByCode = useWorld((s) => s.portByCode)
+  const goodId = useWorld((s) => s.goodByCode[line.good]?.id ?? null)
   const at = source.kind === 'storage' ? source.storage.name : source.fleet.valued_at ? (portByCode[source.fleet.valued_at]?.name ?? source.fleet.valued_at) : null
   return (
     <div data-testid="good-prices">
@@ -639,6 +641,8 @@ function GoodPrices({ source, line }: { source: Source; line: CargoLine }) {
         <Row label={t('cargo.priceNone')} tone="muted" />
       )}
       <Row label={t('cargo.worth')} value={<Figure value={formatPrice(Math.round(line.value))} />} hairline={false} />
+      {/* the good across every city she knows a price of: the one Prices table (live/prices/PricesPanel.tsx) */}
+      {goodId && <PricesPress good={goodId} fleet={source.kind === 'fleet' ? source.fleet.id : null} className="mt-3 w-full" data-testid="good-prices-table" />}
       {routeShown('/stats') && (
         <Button variant="secondary" className="mt-3 w-full" onClick={() => navigate('/stats?face=markets')} data-testid="good-prices-door">
           {t('cargo.markets')}

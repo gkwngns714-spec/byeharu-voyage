@@ -28,6 +28,9 @@ export const jobsDict = defineDict({
     partSays: 'Paid for what you bring',
     lateRule: 'Late',
     lateSays: 'No bonus. The goods stay yours.',
+    // the job's sheet: where its good is sold, as far as she knows (the nearest city of its Prices table that sells it)
+    soldIn: 'Sold in',
+    soldNowhere: 'No city you know',
     youGet: 'You get',
     notHere: 'Bring it to {city}',
     // Sell, where she lies with a job's good on board

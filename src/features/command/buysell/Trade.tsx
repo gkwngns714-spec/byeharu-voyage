@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { GroupHeading, Hint, MarketScene, Note, Skeleton, SortChips, scrollRegionClass, useBackLayer, useWide } from '../../../components/ui'
+import { Button, GroupHeading, Hint, MarketScene, Note, Skeleton, SortChips, scrollRegionClass, useBackLayer, useWide } from '../../../components/ui'
 import { fleetCargoByCode, fleetHoldTotal, fleetHoldUsed, whereabouts } from '../../../domain/fleet'
-import { tradeRows, type TradeGoodRow } from '../../../domain/market'
+import { sellsAt, tradeRows, type TradeGoodRow } from '../../../domain/market'
 import { useBestSales } from '../../../live/useDesk'
 import { usePortMarket } from '../../../live/usePortMarket'
 import { portNameOf, useWorld } from '../../../live/worldStore'
@@ -34,6 +34,8 @@ import { useFirstCargo } from '../../../live/useFirstCargo'
 import { useLotSales } from '../../../live/useWeek'
 import { shown } from '../../../app/launchList'
 import { JobsFace, JobsHere } from './JobsFace'
+import { useNearPrices, useNearRule } from '../../../live/prices/useNearPrices'
+import { usePricesMayBeLit } from '../../../live/pins'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // TRADE: ONE ROW A GOOD, ONE BILL LINE, ONE PRESS (UX plan 2026-12-15, slice B5: docs/design/ux-review-2026-12-15/PLAN.md §7 "Trade")
@@ -65,6 +67,7 @@ const JOBS = shown('shipJobs')
 /** No rows: one list for every render, so a sheet with nothing to show is not handed a new one each time. */
 const NO_ROWS: readonly TradeGoodRow[] = []
 const NO_ASKS: readonly SaleAsk[] = []
+const NO_IDS: readonly string[] = []
 
 // THE PRESSES ON THE GOOD AND THE CITY IN HAND. A face or a city pressed lets the good go: it belongs to where it was pressed.
 const setFace = (f: TradeFace) => useDeskGood.setState((s) => (s.side === f && !s.jobs ? s : { side: f, jobs: false, code: null }))
@@ -133,6 +136,13 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   const lotSales = useLotSales(fleet.id, lotAsks, fleet.version)
   const lotOf = (code: string) => lotSales?.find((s) => s.good === code && s.total !== null)
   const rowPrice = side === 'buy' ? (row?.buy ?? null) : rowSell
+  // WHERE EACH GOOD SHE CAN BUY HERE SELLS (domain/market/nearPrice.ts): one line under the row. Asked only on the
+  // Buy face of the city she lies in, the goods one after another, never on the beat (live/prices/useNearPrices.ts).
+  const buyIds = useMemo(() => (buyHere ? board.rows.flatMap((r) => (r.buy !== null && r.goodId ? [r.goodId] : [])) : NO_IDS), [buyHere, board.rows])
+  const nearRows = useNearPrices(buyHere ? fleet : null, city, buyIds)
+  const nearRule = useNearRule()
+  const nearLit = usePricesMayBeLit()
+  const nearOf = (r: TradeGoodRow) => (!buyHere || !nearLit || !r.goodId || r.buy === null ? undefined : nearRows === null ? null : (sellsAt(nearRows.get(r.goodId) ?? [], city, nearRule) ?? 'none'))
 
   // HER FIRST CARGO (0569, live/useFirstCargo.ts), an answer: Trade opens ONCE on its sale at the city the server chose with it
   const { want: firstWant, opened: firstOpened } = useFirstCargo(ANSWERS ? fleet.id : null)
@@ -212,7 +222,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
     <SellBar fleet={fleet} sheet={sheet} />
   ) : (
     // nothing aboard: no paper and no dead press, and the line keeps its place
-    <NoCargo />
+    <NoCargo onBuy={() => setFace('buy')} />
   )
 
   // ── THE GOODS ──
@@ -243,7 +253,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
       {t('desk.noBuy')}
     </Note>
   ) : rows.length === 0 ? (
-    !here && <NoCargo />
+    !here && <NoCargo onBuy={() => setFace('buy')} />
   ) : (
     <div className="flex min-w-0 flex-col" data-testid="trade-goods">
       {groups.map((g) => (
@@ -253,7 +263,7 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
           <div className="grid min-w-0 grid-cols-1 gap-x-6 xl:grid-cols-2">
             {g.rows.map((r) =>
               sellHere ? (
-                <SellLine key={r.code} fleet={fleet} r={r} sheet={sheet} open={picked === r.code} onOpen={() => pressGood(r)} />
+                <SellLine key={r.code} fleet={fleet} r={r} sheet={sheet} open={picked === r.code} onOpen={() => pressGood(r)} onPrices={pressPlace} />
               ) : (
                 <TradeBoardRow
                   key={r.code}
@@ -266,6 +276,9 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
                   open={picked === r.code}
                   onPress={() => pressGood(r)}
                   basket={buyHere ? basket : null}
+                  fleet={fleet.id}
+                  near={nearOf(r)}
+                  onPrices={pressPlace}
                 />
               ),
             )}
@@ -390,12 +403,16 @@ export function Trade({ fleets, fleet, onFleet }: { fleets: readonly FleetView[]
   )
 }
 
-/** Nothing aboard, in the bill line's own height. */
-function NoCargo() {
+/** Nothing aboard, in the bill line's own height: one line, and the one press that leads somewhere (the play-test of 2026-12-28: the
+ *  Sell face said only "No cargo"). Buy is where this city's goods are, each with its Prices. */
+function NoCargo({ onBuy }: { onBuy: () => void }) {
   const t = useT()
   return (
-    <div className="flex h-14 items-center">
-      <Hint data-testid="sell-empty">{t('desk.holdEmpty')}</Hint>
+    <div className="flex h-14 min-w-0 items-center justify-between gap-3">
+      <Hint data-testid="sell-empty">{t('desk.holdEmptySee')}</Hint>
+      <Button size="sm" className="shrink-0" onClick={onBuy} data-testid="sell-empty-buy">
+        {t('desk.buy')}
+      </Button>
     </div>
   )
 }
