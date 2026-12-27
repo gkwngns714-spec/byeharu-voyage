@@ -187,3 +187,5 @@ Two pure reads are neither, each tied to the runner that executes it with `db.qu
 - `world-events/` is 0469 (docs/dev-log/2026-11-22-world-events.md): `after-0469.sql`, `before-0469.sql`.
 - `yard-order/` is 0465: `after-0465.sql`, `before-0465.sql`.
 - `harbour-reuse/` is 0488 (docs/dev-log/2026-11-24-harbour-reuse.md): `before-0488.sql`, `after-0488.sql` (head, the six bodies' md5s, the nine new names server-only, best_sales at Lisbon and its pieces timed).
+- `newcomers/` (2026-12-28): `newcomers.sql`, a PROD CHECK (read only): where each new person stopped, a row an account: minutes to the first sail, buy and sale, trips, sales, days opened, last event. No email, no id.
+- `honest-idle/` is 0609, `extra-stores/` is 0612 (docs/dev-log/2026-12-28-extra-stores.md), `money-pace/` is 0611, `no-rumour/` is 0607, `send-keeps/` is 0608: each release's checks before and after, and its rollback where it has one.
