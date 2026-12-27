@@ -200,8 +200,9 @@ $h$                 -- 0601: the units she planned, when the job names them and 
     -- a founding in a closed economy is paid out of a city's purse: the probe fills the purses it leans on
     insert into public.port_treasury (port_id) select p.id from public.ports p where p.kind = 'HARBOUR' on conflict (port_id) do nothing;
     update public.port_treasury set ducats = 50000000;
-    select g.code, g.id into v_g, v_gid from public.goods g join public.port_goods pg on pg.good_id = g.id and pg.port_id = v_lis
-     where g.bulk > 0 and g.bulk <= 1 and public.port_offers(v_lis, g.id)
+    -- the goods Lisbon sells, asked once (public.port_offered_goods); the market is touched by port and good alone
+    select g.code, g.id into v_g, v_gid from public.port_offered_goods(v_lis) o join public.goods g on g.id = o.good_id
+     where g.bulk > 0 and g.bulk <= 1
        and not public.culture_refuses((select p.culture from public.ports p where p.id = v_lis), g.culture_mask)
      order by g.code limit 1;
     if v_g is null then

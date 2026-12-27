@@ -51,9 +51,11 @@ let failed = false
 for (const name of names.filter((n) => n >= FIRST)) {
   const sql = (await readFile(path.join(MIGRATIONS_DIR, name), 'utf8')).replaceAll('\r', '')
   let note = ''
+  const t0 = Date.now()
   try {
     await db.exec(sql, { onNotice: (n) => { if (/self-assert ok/.test(n.message)) note = n.message.slice(0, 200) } })
-    console.log(`${name.slice(10, 14)}: applied, its self-test passed. ${note}`)
+    // production ran 0599's self-test about 20 times slower than this world: a file is wanted under about 1,000 ms here
+    console.log(`${name.slice(10, 14)}: applied in ${Date.now() - t0} ms, its self-test passed. ${note}`)
   } catch (e) {
     failed = true
     console.log(`${name.slice(10, 14)}: RED ${e.message.slice(0, 600)}`)
