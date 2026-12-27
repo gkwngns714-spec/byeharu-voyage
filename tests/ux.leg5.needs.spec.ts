@@ -157,7 +157,7 @@ const onGlass = (l: Locator) =>
 async function comeBack(page: Page, route: string) {
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('bv:last-seen:'))), { timeout: 120_000 }).toBe(true)
   const mark = await page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('bv:last-seen:'))!)!)
-  await page.evaluate((m) => sessionStorage.setItem('leg5-away', m), JSON.stringify({ ...JSON.parse(mark), at: Date.now() - 11 * 60_000 }))
+  await page.evaluate((m) => sessionStorage.setItem('leg5-away', m), JSON.stringify({ ...JSON.parse(mark), at: Date.now() - 11 * 60_000, needs: [] }))
   await page.goto(route)
   await ready(page)
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button, Dot, FLOAT_CARD_CLASS, UNDER_BAR_CLASS, glassBesideRailClass } from '../components/ui'
 import { BEST_RUN_JOB, needFix, needKey, staleFor } from '../domain/needs'
-import { AWAY_MS, awayLand, awayReport, parseSeenMark, routeCaption, routeTitle, seenMark, type AwayReport } from '../domain/route'
+import { AWAY_MS, awayLand, awayReport, needsKnown, parseSeenMark, routeCaption, routeTitle, seenMark, type AwayReport } from '../domain/route'
 import { formatDucatsDelta, formatInt, formatRealShort } from '../lib/format'
 import { properName, translateMaybe, useLocale, useT, type TKey } from '../lib/i18n'
 import { worldLand, type NeedItem } from '../lib/rpc'
@@ -58,7 +58,14 @@ interface KeptCard {
   report: AwayReport
   foundAt: number
   folded: boolean
+  /** The needs she already knew of (`needsKnown`): with nothing else to tell, they alone draw no card. */
+  known: readonly string[]
+  /** When the needs held at her return were read: until a later answer they are the old ones, and the card is not forgotten on them. */
+  needsAt: number | null
 }
+
+/** The card tells of something that happened: money, a lap, the land. */
+const tells = (r: AwayReport): boolean => r.routes.length > 0 || r.land !== null || r.money !== null
 
 function readMark(key: string) {
   try {
@@ -70,7 +77,10 @@ function readMark(key: string) {
 
 function writeMark(key: string, s: ReturnType<typeof useWorld.getState>) {
   try {
-    localStorage.setItem(key, JSON.stringify(seenMark(Date.now(), s.ducats, s.routes)))
+    const { ready, items } = useNeeds.getState()
+    // before the needs read has answered, what she knew stays what the last mark says
+    const needs = ready ? items.map(needKey) : (readMark(key)?.needs ?? [])
+    localStorage.setItem(key, JSON.stringify(seenMark(Date.now(), s.ducats, s.routes, needs)))
   } catch {
     // a blocked or full storage: the next return simply has no mark to compare against, and says nothing
   }
@@ -80,7 +90,7 @@ function readCard(key: string): KeptCard | null {
   try {
     const j = JSON.parse(localStorage.getItem(key) ?? 'null') as Partial<KeptCard> | null
     if (!j || typeof j.foundAt !== 'number' || !j.report || typeof j.report.since !== 'number' || !Array.isArray(j.report.routes)) return null
-    return { report: j.report, foundAt: j.foundAt, folded: j.folded === true }
+    return { report: j.report, foundAt: j.foundAt, folded: j.folded === true, known: Array.isArray(j.known) ? j.known : [], needsAt: typeof j.needsAt === 'number' ? j.needsAt : null }
   } catch {
     return null
   }
@@ -125,10 +135,13 @@ export function AwayCard() {
 
   useEffect(() => {
     const keyOf = (s: ReturnType<typeof useWorld.getState>) => (s.mode && s.player ? markKey(s.mode, s.player.id) : null)
-    const found = (s: ReturnType<typeof useWorld.getState>, report: AwayReport, now: number) => {
+    const found = (s: ReturnType<typeof useWorld.getState>, report: AwayReport, now: number, known: readonly string[]) => {
       if (!s.mode || !s.player) return
       const key = cardKey(s.mode, s.player.id)
-      const next: KeptCard = { report, foundAt: now, folded: false }
+      // a return with nothing to tell never takes away news she has not closed yet
+      const unread = readCard(key)
+      if (!tells(report) && unread !== null && tells(unread.report)) return
+      const next: KeptCard = { report, foundAt: now, folded: false, known, needsAt: useNeeds.getState().at }
       writeCard(key, next)
       setKept({ key, card: next })
     }
@@ -141,13 +154,14 @@ export function AwayCard() {
         const then = readMark(key)
         const now = Date.now()
         const { ducats, routes } = s
+        const known = needsKnown(then, now)
         // a return with nothing to report still stands as a card while something needs her (its lines are the needs read's)
         const bare = (): AwayReport => ({ since: then?.at ?? now, routes: [], land: null, money: null })
         if (then && now - then.at >= AWAY_MS && shown('land') && s.snapshot?.config.land_enabled === true) {
           // the land is lit: its line comes from the Land tab's read, asked once for this return
-          void worldLand('mining').then((r) => found(s, awayReport(then, now, ducats, routes, r.ok ? awayLand(r.value) : null) ?? bare(), now))
+          void worldLand('mining').then((r) => found(s, awayReport(then, now, ducats, routes, r.ok ? awayLand(r.value) : null) ?? bare(), now, known))
         } else if (then && now - then.at >= AWAY_MS) {
-          found(s, awayReport(then, now, ducats, routes) ?? bare(), now)
+          found(s, awayReport(then, now, ducats, routes) ?? bare(), now, known)
         }
       }
       writeMark(key, s)
@@ -171,10 +185,9 @@ export function AwayCard() {
     }
   }, [])
 
-  // nothing happened and nothing needs her: no card, and once the needs read has answered, none kept
-  const said = card !== null && (card.report.routes.length > 0 || card.report.land !== null || card.report.money !== null)
-  const empty = card !== null && !said && needs.length === 0
-  if (empty && needsReady) {
+  // nothing happened and nothing new needs her: no card, and once the needs read has answered since her return, none kept
+  const empty = card !== null && !tells(card.report) && needs.every((n) => card.known.includes(needKey(n)))
+  if (empty && needsReady && needsAt !== card.needsAt) {
     // forgotten in the render that finds it empty (removing a kept record twice is the same as once)
     if (cardAt) writeCard(cardAt, null)
     setKept({ key: cardAt, card: null })

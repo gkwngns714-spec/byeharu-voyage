@@ -3,7 +3,7 @@ import { ready, reachable } from './appReady.fixture'
 import { answered, sail, sendTray } from './sendTray.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { anyGoodsAboard, QUEST_FACES, storeReady } from '../src/domain/quests'
-import { AWAY_MS, awayReport, seenMark } from '../src/domain/route'
+import { AWAY_LONG_MS, AWAY_MS, awayReport, needsKnown, parseSeenMark, seenMark } from '../src/domain/route'
 import { allBusy } from '../src/features/fleets/fleetBerth'
 import type { FleetView, WorkerRow } from '../src/lib/rpc'
 
@@ -52,6 +52,12 @@ test('away is three minutes: the shortest trip, so a return after nine minutes i
   const then = seenMark(0, 22_634, null)
   expect(awayReport(then, 9 * 60_000, 44_238, null)).toMatchObject({ since: 0, money: 21_604 })
   expect(awayReport(then, 2 * 60_000, 44_238, null)).toBeNull()
+  // what already needed her when she left is known to her for an hour, then worth saying again; an older mark knows of none
+  const left = seenMark(0, 1, null, ['idle:F1:'])
+  expect(needsKnown(left, 4 * 60_000)).toEqual(['idle:F1:'])
+  expect(needsKnown(left, AWAY_LONG_MS)).toEqual([])
+  expect(needsKnown(parseSeenMark(JSON.stringify({ at: 0, ducats: 1, routes: {} })), 4 * 60_000)).toEqual([])
+  expect(parseSeenMark(JSON.stringify(left))?.needs).toEqual(['idle:F1:'])
 })
 
 test('every fleet is busy when each one with ships is at sea or working in port, and there is one', () => {
@@ -151,6 +157,17 @@ for (const size of [
       await expect(away.getByTestId('away-title')).toHaveText(/^While away · 4m/)
       expect(await onGlass(page, 'away-card')).toBe(true)
       await shot('away')
+      await away.getByTestId('away-close').click()
+      await expect(away).toHaveCount(0)
+      // back again with the purse as it was: what already needed her when she left opens no card; after an hour and more it does
+      const known = () => page.evaluate(() => (JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('bv:last-seen:'))!)!) as { needs?: string[] }).needs?.length ?? 0)
+      await expect.poll(known, { timeout: 120_000 }).toBeGreaterThan(0)
+      await comeBack(page, 'fleets', 4, 0)
+      await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('bv:away-card:'))), { timeout: 60_000 }).toBe(false)
+      await expect(away).toHaveCount(0)
+      await comeBack(page, 'fleets', 70, 0)
+      await expect(away).toBeVisible({ timeout: 120_000 })
+      await expect(away.getByTestId('away-need').first()).toBeVisible()
       await away.getByTestId('away-close').click()
       await expect(away).toHaveCount(0)
 
