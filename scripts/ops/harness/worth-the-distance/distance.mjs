@@ -1,5 +1,5 @@
 // DOES SAILING FAR PAY? The best profit after all costs, per trip and per minute, against sailing time. (0606)
-// Run: node scripts/ops/harness/worth-the-distance/distance.mjs [--weeks=6] [--nations=PRT,ESP,ENG,NLD,VEN] [--set=key:value,...]
+// Run: node scripts/ops/harness/worth-the-distance/distance.mjs [--weeks=6] [--nations=PRT,ESP,ENG,NLD,FRA] [--set=key:value,...]
 //
 // The chain's world, lit like production (LIT below), never production. For each of several WEEKS' PRICE LISTS (the market is
 // walked on a week and the list turned, with a fixed seed a week), each START HARBOUR (a founding country's capital) and two
@@ -12,7 +12,7 @@
 import { applyChainCached } from '../../../db/apply-chain.mjs'
 const arg = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`)) ?? `--${n}=${d}`).slice(n.length + 3)
 const WEEKS = Number(arg('weeks', '6'))
-const NATIONS = arg('nations', 'PRT,ESP,ENG,NLD,VEN').split(',')
+const NATIONS = arg('nations', 'PRT,ESP,ENG,NLD,FRA').split(',')
 const SET = arg('set', '').split(',').filter(Boolean).map((s) => s.split(':'))
 const LIT = ['seen_prices_enabled', 'week_prices_enabled', 'price_fall_enabled', 'fleet_jobs_enabled', 'first_hour_enabled', 'goods_mastery_enabled', 'sea_courses_enabled', 'map_squares_on', 'run_guard_enabled', 'jobs_wait_enabled']
 const BANDS = [[0, 60, 'under 1 min'], [60, 180, '1 to 3 min'], [180, 480, '3 to 8 min'], [480, 1200, '8 to 20 min'], [1200, 1e9, 'over 20 min']]
@@ -39,7 +39,9 @@ for (let w = 0; w < WEEKS; w++) {
     const me = (await q(`select p.id as player, f.id as fleet, f.port_id as port, pt.code from public.players p join public.fleets f on f.player_id = p.id join public.ports pt on pt.id = f.port_id where p.auth_uid = $1`, [uid]))[0]
     for (const fleet of ['one Barca, 40,000', 'three Barcas, 400,000']) {
       if (fleet.startsWith('three')) {
+        await db.exec(`set local session_replication_role = replica`)   // the house's ship limit is a trigger: this fleet is a measure, not a purchase
         await db.query(`insert into public.ships select (jsonb_populate_record(null::public.ships, to_jsonb(s) || jsonb_build_object('id', gen_random_uuid(), 'is_flagship', false, 'name', s.name || ' ' || n))).* from public.ships s, generate_series(1, 2) n where s.fleet_id = $1 and s.is_flagship`, [me.fleet])
+        await db.exec(`set local session_replication_role = origin`)
         await db.query(`update public.players set ducats = 400000 where id = $1`, [me.player])
       }
       const rows = await q(
