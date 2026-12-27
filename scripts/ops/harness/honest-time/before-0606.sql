@@ -1,7 +1,8 @@
--- before-0606.sql: READ ONLY, one statement (supabase db query --linked -f). Run BEFORE the push of 0606.
+-- before-0606.sql: READ ONLY, one select inside a read-only transaction (supabase db query --linked -f). Run BEFORE the push of 0606.
 -- Expect: head 20260818000605; applied false; each anchor 1 (the two hunks of world.route_legs are written against the body
 -- production serves); callers 0 (no function calls the read, so no job, beat or merchant plan can be touched); needs true (the
 -- functions the hunks call are there); stable 's' (the read is STABLE, as its client grant expects).
+begin transaction read only;
 select
   (select max(version) from supabase_migrations.schema_migrations) as head,
   to_regprocedure('world.trip_laden(jsonb,numeric)') is not null as applied,
@@ -17,3 +18,4 @@ select
     and to_regprocedure('voyage.fleet_speed_parts(uuid,boolean)') is not null as needs,
   (select p.provolatile from pg_proc p where p.oid = 'world.route_legs(uuid,jsonb)'::regprocedure) as stable
 from (select replace(pg_get_functiondef('world.route_legs(uuid,jsonb)'::regprocedure), E'\r', '') as def) d;
+commit;
