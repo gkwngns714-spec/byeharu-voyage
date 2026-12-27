@@ -61,8 +61,8 @@ async function openSend(page: Page) {
   return tray
 }
 
-test.describe('on a served build', () => {
-  test.use({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) test.describe(`on a served build, ${viewport.width}`, () => {
+  test.use({ locale: 'en-US', viewport })
 
   test('Max is what her coin buys, and a route that buys at a later stop goes on or says why not', async ({ page, request, baseURL }, info) => {
     test.setTimeout(4 * LANDS_WITHIN_MS + 600_000)

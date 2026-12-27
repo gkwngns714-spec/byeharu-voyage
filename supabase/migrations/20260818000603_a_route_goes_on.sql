@@ -73,7 +73,7 @@
 --   owner of the changed bodies unmoved; the two cores server only, the read for authenticated alone. THE PROBE (rolled back; every
 --   figure it leans on set inside it): the most she can buy is the largest count her purse pays for (one more is too dear); an UPTO
 --   buy takes that many and says why; with an empty purse it is done with nothing bought and says so; an exact buy of too many is
---   refused as before; the week's plans add up, one cut short counts for what it earned, and the last plan stands.
+--   refused as before; the week's plans add up and the last plan stands (a plan cut short: proof 297, RG_REPLACED).
 -- VERSION: 0603 (0600 to 0602 stand below it).
 -- ══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 

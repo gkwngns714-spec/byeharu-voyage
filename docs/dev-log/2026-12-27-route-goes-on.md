@@ -35,11 +35,29 @@ A newcomer played 11 trips (step log `~/dev/playtest-tools/play.log`).
    units of a sale the day limit takes.
 7. **HQ's Planned is the week's.** `fleet_weeks` gains `planned_week` (the sum of the week's plans) and `plans`. The
    last plan stays in `planned`, `stops`, `planned_at`. No kept plan is lost; a row kept before 0603 reads as its one plan.
+   **A plan cut short counts for what it earned.** When she sends a new plan and a line of the one before was cancelled or
+   refused, that plan's Planned in the sum becomes what the fleet earned from the press that sent it to the press that
+   replaced it (`public.week_profit`): nothing, if it had sold nothing. Its cargo is aboard, and the new plan counts the
+   sale of it. A plan that ran whole keeps its Planned, so a plan that fell short still shows. Proof 297 RG_REPLACED:
+   400 replaced before a sale by 300, that one replaced after earning 120 by 50, run whole, then 70: 300, 170, 240.
 8. **Repeat.** A job that names 18 units and can take 13 writes `BUY <good> UPTO 18`: it buys 13 and its event says why.
+   The guard on a run's purse (`public.run_need`, 0502) read the third word of that line as a number and would have
+   failed on `UPTO`, stopping the job; it now reads it (RG_GUARD).
+9. **The queue's row** says "Buy Wine · Up to 140 units" for a planned buy.
 
 ## Measured
 
-MEASURED_HERE
+- **The merchants pay nothing** (`scripts/ops/harness/route-goes-on/merchants.mjs`, a local world, 120 merchants, five
+  arrivals ticks, three runs each side, the same world each time). Calls of `fleet_buy_capacity` and `buy_fit` by the
+  merchants: 0 before, 0 after (their buys name a count). Quotes: 73,515 to 73,646 before, 73,689 to 73,795 after, for
+  2,975 to 3,081 orders before and 3,131 to 3,166 after: 23.2 to 24.7 an order before, 23.3 to 23.5 after. Time: 79 to 83 s
+  before, 77 to 84 s after. No order failed, none carried a plan, none of the new events.
+- **One Max, a player's** (the 10 goods at Lisbon, body before and after, the same company): purse 1,000: 30 quotes and 62
+  units, then 32 and 75; 5,000: 32 and 374, then 36 and 394; 30,486: 24 and 1,305, then 30 and 1,333; 1,000,000: 10 and
+  2,700 both. No good answers fewer than before.
+- **Her last coin** (RG_LAST_COIN; the economy closed, the cities with purses): 13 units took her last coin with no stores
+  aboard. She sailed, the stores owed (0241); with purse and casks emptied again at the next city she sailed home owing.
+  So nothing is held back from a buy.
 
 ## Not exact
 
@@ -50,6 +68,10 @@ MEASURED_HERE
 - The part of a sale the day limit leaves aboard is not counted again if she sells it at a later stop.
 - HQ's Planned is the sum of the week's plans, a trip under way included; Earned has only what was sold. A Repeat's plan
   is counted once, its runs are earned many times.
+- A plan she cuts short and does not replace keeps its Planned in the week until she sends the next one.
+- A Repeat whose units the purse guard cuts (to leave the fees and stores) writes a plain `BUY <good> <n>`: its event does
+  not say "of 18".
+- An UPTO buy of a good the city does not trade is still refused and stops the route, which is named.
 - The basket on Trade still asks each good's Max against her whole purse (cause 2 of E). Not changed here.
 
 ## Undo
