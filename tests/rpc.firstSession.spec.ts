@@ -374,12 +374,12 @@ test('the first session: buy where it is cheap, sell where it is dear, come home
   const full = expectOk(await worldLedger(null, 200))
   expect(full.events[full.events.length - 1].kind).toBe('FOUNDED')
 
-  // AN HONEST GAP, asserted rather than assumed: WAGES are credited with no event behind them
-  // (0007 calls public.credit() without emit_event), so they reconcile inside `ducats` but never
-  // appear as a line in `events`. Summing the visible deltas therefore OVERSTATES the purse — and
-  // a LEDGER screen that adds up the rows it renders will disagree with the balance it prints.
+  // THE GAP IS CLOSED (0609). Wages and the profit tax were ledger rows that named no event (0007 called public.credit() without one),
+  // so they reconciled inside `ducats` and never stood on a line of `events`: the visible deltas overstated the purse, and a History
+  // that added up its rows disagreed with the balance it printed (a play-tester found it: "475 coin of costs appear nowhere"). They
+  // now name the sale's own SOLD event, so the lines add up to the purse, to the coin.
   const visible = full.events.reduce((sum, e) => sum + (e.ducats_delta ?? 0), 0)
-  expect(visible).toBeGreaterThan(closing.ducats!)
+  expect(visible).toBe(closing.ducats!)
 
   // And the fleet is simply home: nothing pending, nothing aboard, ready for the next order. A
   // screen mounting now — after a reload, against the persisted world — would read exactly this.
