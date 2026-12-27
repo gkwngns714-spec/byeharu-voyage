@@ -1,4 +1,3 @@
-import { useMemo, useState } from 'react'
 import { formatRealShort, instantMs } from '../lib/format'
 import { ok, worldPlanBuys, worldPortPrices, worldSaleTotals, worldWeekNews, worldWeekPrices, type FleetView, type NewsItem, type PlanBuy, type PlanStep, type PortPrices, type RpcResult, type SaleAsk, type SaleTotal, type SaleTotals, type WeekNews, type WeekPlan, type WeekPrices } from '../lib/rpc'
 import { SESSION_MS } from '../store/resourceCache'
