@@ -146,8 +146,9 @@ test.describe('on a served build', () => {
 
     // ── 2. SEVERAL STOPS: a quarter load here, sold at home with another quarter load bought there, sold at a third city ──
     // (the tray does not offer the city she lies in as a later stop)
-    const third = 'OPO'
-    NAMES[third] = 'Porto'
+    // (the quest's city is the day's best near one: some worlds send her first cargo to Porto itself, seen on PR #1054)
+    const third = near === 'OPO' ? 'SET' : 'OPO'
+    NAMES[third] = near === 'OPO' ? 'Setubal' : 'Porto'
     tray = await openSend(page)
     await tray.getByTestId('week-stop').first().click()
     await expect(tray.locator('[data-testid^="week-buy-"]').first()).toBeVisible({ timeout: 60_000 })
