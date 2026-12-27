@@ -163,7 +163,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       }),
     [sales, arriveIn, costs, route.served, lead],
   )
-  const totals = useSaleTotals(fleet.id, asks)
+  const { sales: totals, waiting } = useSaleTotals(fleet.id, asks)
   const lot = useCallback(
     (stop: number, good: string, units: number) => {
       const n = sales.findIndex((s) => s.stop === stop && s.good === good)
@@ -231,6 +231,12 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const name = (code: string) => portNameOf(portByCode, code)
   const served = route.served
   const judged = route.kept.length === 0 || served !== null
+  // PLANNED IS SHOWN WHEN IT IS KNOWN: until the legs are judged and the sales answered, the sum has no tax, wages or dock fee in it and
+  // stands too high. The last known figure stands, dimmed, and Sail waits, so the plan the server keeps is never that sum
+  const known = judged && !waiting
+  const [lastPlanned, setLastPlanned] = useState<number | null>(null)
+  if (known && !Object.is(lastPlanned, figures.planned)) setLastPlanned(figures.planned)
+  const planned = known ? figures.planned : lastPlanned
   const days = judged ? (served ?? []).reduce((n, l) => n + (l.days ?? 0), 0) + (route.sea ? (route.seaLeg?.days ?? 0) : 0) : null
   const anywhere = route.kept.length > 0 || route.sea !== null
   const stuck = typeof sail.first === 'object' ? sail.first : null
@@ -244,7 +250,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals, (_, g, n) => fillsHold(n, Math.floor(capacity / bulk(g) + 1e-6))) : null
   const repeating = repeatOn && job !== null
   const noRepeat = jobsLit && repeatOn && job === null
-  const ready = anywhere && judged && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')
+  const ready = anywhere && known && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')
   const press = async () => {
     if (keeping) return
     let ok: boolean
@@ -289,7 +295,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       <p className={`${KEEP_WORDS_CLASS} min-h-[1lh] text-t-caption ${why ? 'text-warning' : 'text-ink-muted'}`} role="status" data-testid="send-status" data-why={why ? '' : undefined}>
         {why ?? note}
       </p>
-      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={figures.planned} data-cost={figures.cost} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
+      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known ? figures.planned : undefined} data-cost={figures.cost} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
         <FigurePair
           label={t('week.time')}
           value={
@@ -305,7 +311,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
           }
         />
         <FigurePair label={t('week.hold')} value={`${formatInt(figures.tuns)} / ${formatInt(capacity)}`} tone={figures.tuns > capacity ? 'danger' : undefined} />
-        <FigurePair label={t('week.planned')} value={`${figures.planned > 0 ? '+' : ''}${formatInt(figures.planned)}`} tone={figures.planned > 0 ? 'success' : undefined} />
+        <FigurePair label={t('week.planned')} value={planned === null ? '…' : <span className={known ? undefined : 'opacity-50'}>{`${planned > 0 ? '+' : ''}${formatInt(planned)}`}</span>} tone={planned !== null && planned > 0 ? 'success' : undefined} />
       </div>
       <div className="grid grid-cols-3 gap-2">
         <Button onClick={route.undo} disabled={!anywhere || route.sending} data-testid="send-undo">

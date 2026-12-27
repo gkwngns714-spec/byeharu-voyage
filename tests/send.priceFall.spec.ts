@@ -107,6 +107,7 @@ for (const glass of [
 
     // THE SERVER ANSWERED THE SALE, and Planned is its figure
     await expect(figures, 'world.sale_totals never answered the sale').toHaveAttribute('data-lots', '1', { timeout: 60_000 })
+    await expect(figures).toHaveAttribute('data-planned', /\d/, { timeout: 60_000 })
     const cost = Number(await figures.getAttribute('data-cost'))
     const planned = Number(await figures.getAttribute('data-planned'))
     await porto.click()
