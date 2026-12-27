@@ -25,7 +25,8 @@ if (events.rows[0].n) for (let i = 0; i < 12; i++) await db.exec(`select public.
 const cand = await db.query('select count(*)::int n from public.port_goods where list_mid > 0')
 const sql = (await readFile(process.argv[2] ?? path.join(MIGRATIONS_DIR, mine), 'utf8')).replaceAll('\r', '')
 let red = null
+const t0 = Date.now()
 try { await db.exec(sql) } catch (e) { red = e.message }
-console.log(`${cand.rows[0].n} listed pairs thrown off; 0599: ${red ? 'RED ' + red.slice(0, 260) : 'applied, its self-test passed'}`)
+console.log(`${cand.rows[0].n} listed pairs thrown off; 0599: ${red ? 'RED ' + red.slice(0, 260) : 'applied, its self-test passed'}, ${Date.now() - t0} ms`)
 await db.close()
 process.exit(red ? 1 : 0)
