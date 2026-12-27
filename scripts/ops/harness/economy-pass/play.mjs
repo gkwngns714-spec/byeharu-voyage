@@ -80,9 +80,28 @@ function dice(seed) {
 }
 
 // ── the world, once ──
-await db.exec('select setseed(0.596)')
+const WEEK = Number(arg('week', '0'))   // --week=N: the list of the Nth week on (the market walked N weeks with nobody trading, its own seed)
+await db.query('select setseed($1)', [WEEK === 0 ? 0.596 : 0.11 * WEEK])
 await db.query(`update public.world_config set value = 'true'::jsonb where key = any($1)`, [LIT])
-await db.query(`select public.tick_market_drift(now(), null)`)
+// --floor=0.65: world_config week_list_floor before the list is taken (0611; 0 = the list as before it).
+if (arg('floor', null) !== null) await db.query(`update public.world_config set value = to_jsonb($1::numeric) where key = 'week_list_floor'`, [Number(arg('floor', '0'))])
+if (arg('floor', null) !== null && Number(arg('floor', '0')) <= 0) await db.query(`update public.world_config set value = '0'::jsonb where key = 'week_shelf_over'`)   // --floor=0 is the whole of 0611 off
+// AN INDEPENDENT WEEK (--week over 0): every row's drift drawn afresh at the walk's own resting spread, by the week's seed.
+if (WEEK > 0) await db.query(`update public.port_goods set drift_slot = public.drift_slot_of(now() + make_interval(days => ${7 * WEEK})), drift = round(greatest(-public.wc_num('drift_clamp'), least(public.wc_num('drift_clamp'), (public.wc_num('drift_sigma') / sqrt(1 - power(public.wc_num('drift_theta'), 2)))::float8 * sqrt(greatest(0::float8, -2 * ln(greatest(random(), 1e-12::float8)))) * cos(2 * pi() * random()))::numeric), 4)`)
+// --terms=file.json: PRODUCTION-LIKE SHELVES. The rows of scripts/ops/harness/money-pace/prod-gaps.sql's answer (the 25 widest
+// one-minute pairs read on production): each buy row and sell row is given the stock (as a multiple of its depth), glut and drift
+// production's row had (the glut and the drift held to this world's own limits), before the list is taken. The chain's world has no full shelf of its own.
+if (arg('terms', null)) {
+  const { readFileSync } = await import('node:fs')
+  const find = (o) => { if (o && typeof o === 'object') { if (o.widest) return o; for (const k of Object.keys(o)) { const r = find(o[k]); if (r) return r } } return null }
+  for (const r of find(JSON.parse(readFileSync(arg('terms', ''), 'utf8'))).widest) {
+    for (const [port, st, gl, dr] of [[r.buy_at, r.buy_stock, r.buy_glut, r.buy_drift], [r.sell_at, r.sell_stock, r.sell_glut, r.sell_drift]]) {
+      await db.query(`update public.port_goods pg set stock = round(pg.stock_target * $3::numeric, 2), glut = round(greatest(0, least($4::numeric, public.wc_num('glut_max'))), 4), glut_at = now() + make_interval(days => $6), drift = round(greatest(-public.wc_num('drift_clamp'), least($5::numeric, public.wc_num('drift_clamp'))), 4)
+                       where pg.port_id = (select p.id from public.ports p where p.code = $1) and pg.good_id = (select g.id from public.goods g where g.code = $2)`, [port, r.good, st, gl, dr, 7 * WEEK])
+    }
+  }
+}
+await db.query(`select public.tick_market_drift(now() + make_interval(days => $1), null)`, [7 * WEEK])
 // --gap=0.5: THE CAPITAL'S OWN GOODS LISTED AT THIS SHARE OF THE CHAIN'S LIST. The chain's world has no merchants trading, so its
 // nearby gaps are small (the best 6-minute trip from Lisbon pays about +4,500); production's Lisbon, where 870 houses unload, listed
 // raw silk at 347 against 714 six minutes away on 2026-12-27 (about +40,000 a trip). This makes the list of the founding city like that.
@@ -291,6 +310,19 @@ async function play(kind, s, seed) {
     c.first = { good: fc.good, to: fc.sell_at, secs, profit: (await purseOf(c)) - before - num(fc.paid), ok: sold.ok }
   }
   await session(c, kind, 2 * HOUR, roll)
+  if (process.argv.includes('--turn')) {
+    // THE WEEK TURNS ON HER: the rows she traded, their list before and after, and the terms after
+    const mine = await q(`select distinct on (p.code, g.code) p.code as port, g.code as good, pg.list_mid as was from public.ledger l join public.events e on false right join public.port_goods pg on true join public.ports p on p.id = pg.port_id join public.goods g on g.id = pg.good_id where pg.port_id = any($1::uuid[]) and pg.week_sold_from is not null or (pg.port_id = any($1::uuid[]) and public.port_offers(pg.port_id, pg.good_id)) limit 400`, [[...c.touched]])
+    await db.query(`select public.tick_market_drift(now() + interval '7 days', null)`)
+    const rows = []
+    for (const m of mine) {
+      const r = await one(`select pg.list_mid as now, round(pg.stock / pg.stock_target, 2) as stock_of_depth, pg.drift, pg.glut, pg.affinity, pg.season_mod, round(pg.list_mid / g.base_value, 2) as of_base from public.port_goods pg join public.ports p on p.id = pg.port_id join public.goods g on g.id = pg.good_id where p.code = $1 and g.code = $2`, [m.port, m.good])
+      rows.push({ ...m, ...r, ch: num(r.now) / num(m.was) })
+    }
+    rows.sort((a, b) => a.ch - b.ch)
+    console.log('   THE TURN, the rows that fell most and rose most (port good was -> now, x, stock/depth, drift, glut, affinity, of base):')
+    for (const r of [...rows.slice(0, 6), ...rows.slice(-4)]) console.log(`     ${r.port} ${r.good} ${Math.round(r.was)} -> ${Math.round(r.now)} x${r.ch.toFixed(2)} stock ${r.stock_of_depth} drift ${r.drift} glut ${r.glut} aff ${r.affinity} base ${r.of_base}`)
+  }
   const out = { kind, forSale, first: c.first, h2: (await worth()) - 40000, h2trips: c.trips.length, h2best: c.trips.reduce((a, b) => (a && a.profit >= b.profit ? a : b), null), h2squares: c.squares.length, firstSquare: c.squares[0]?.played ?? null, secondFleet: c.secondFleet,
     h2med: [...c.trips].sort((a, b) => a.profit - b.profit)[Math.floor(c.trips.length / 2)]?.profit ?? null, h2loss: c.trips.filter((x) => x.profit < 0).length }
   if (!QUICK) {

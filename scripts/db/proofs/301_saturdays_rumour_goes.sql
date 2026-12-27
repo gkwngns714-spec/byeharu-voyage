@@ -16,7 +16,7 @@
 
 do $p$
 declare
-  c_turn  constant text := '0d3358033642436cab05221aad23e5e1';   -- public.week_turn on the chain at 0598
+  c_turn  constant text := 'acc12b34e2161ba67f7d40f48fbe2dd6';   -- public.week_turn on the chain at 0598 (0d3358033642436cab05221aad23e5e1) as 0611 cut it: six hunks, each reversing to that body (0611's own self-assert), none of them a rumour's
   c_news  constant text := '122a2de793fc741a7aa24dbe62ba963d';   -- world.week_news as 0576 made it (0599 pinned the same md5 as the body it replaced)
   v_lis   uuid := (select p.id from public.ports p where p.code = 'LIS' and p.kind = 'HARBOUR');
   v_good  uuid;
