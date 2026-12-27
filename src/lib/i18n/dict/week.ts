@@ -15,7 +15,12 @@ export const weekDict = defineDict({
     week: 'Week',
     noNews: 'No news',
     repeat: 'Repeat',
-    repeatOn: 'Repeat on',
+    // WHAT A REPEAT BUYS A RUN (0601), in the fewest words: her units of the good, or all her hold takes of it. HQ's chip says it
+    // beside the word Repeat (a press still stops the job); the arrival card says it in the line of the trip it offers to repeat
+    loadUnits: '{n} {good}',
+    loadFull: 'Full hold',
+    loadFullOf: 'Full hold, {good}',
+    repeatLoad: 'Repeat · {load}',
     // the Send tray's status line while Repeat is on over a plan the server cannot run again (0481 `fixed`)
     repeatNeeds: 'Repeat: buy one good, sell it at a later stop',
     buy: 'Buy',

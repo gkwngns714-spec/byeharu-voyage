@@ -83,7 +83,15 @@ Played on a served build: 10 raw silk planned at Lisbon ("Costs 4,357", Planned 
 - **Under her plan.** When she can take fewer than she planned (her hold, her purse, the quay's stock, the day's allowance) the line
   stays ALL: it buys what it can, which is fewer. Never more. No line names a count the door would refuse whole.
 - The guard on her purse (0502) and the wait for a paying run (0498) are as they were.
-- A run is still judged on the load her hold would take, so a small planned load that pays only as a full one is still started.
+- **A run is judged on her units** (`public.fleet_run_quote` reads her job's units as the most it buys). It was judged on all her hold
+  takes: 1 raw silk planned was started because 90 would have paid +6,676, and left −52; a paying 10 waited because 90 would lose.
+- **The arrival card's Repeat** sends the units that trip bought (its BOUGHT event), by the same rule of "all" as the tray
+  (`fillsHold` in `src/domain/route`): a load that filled all her hold takes names none. Three doors set a `fixed` job: the tray, the
+  arrival card, and HQ's Assign (hidden at launch; it offers a route, not a quantity, and stays "all").
+- **What a job buys is said where the job is shown**: HQ's chip reads `Repeat · 10 Raw Silk` or `Repeat · Full hold` (it read
+  "Repeat on"); the arrival card's line reads `10 Raw Silk · Lisbon → Setubal` or `Full hold, Raw Silk · …`. No new row.
+- **Why a run waits, truly** (`public.fleet_job_wait_word`): "none for sale" for a quay with none of the good and "too few for sale"
+  for one with fewer than she planned. Both said "prices low".
 
 Proof 295, the same case through `cmd.set_fleet_job` and `cmd.start_fleet_job`, 40,000 of coin, raw silk at Lisbon for Plymouth:
 
@@ -94,7 +102,11 @@ Proof 295, the same case through `cmd.set_fleet_job` and `cmd.start_fleet_job`, 
 | the next run, back at Lisbon | `BUY silk-raw 10` | | |
 | 580 planned where she can take 80 | `BUY silk-raw ALL` | | |
 | 10 planned, coin for about 4 (2,618) | | 4 | 822 |
-| 10 planned, 4 on the quay | the run waits ("prices low": four units do not pay the trip) | 0 | |
+| 10 planned, 4 on the quay | the run waits: "too few for sale" | 0 | |
+| 10 planned, none on the quay | the run waits: "none for sale" | 0 | |
+| 1 planned; a full hold of 80 judged +168 | judged −45: the run waits | 0 | |
+| 10 planned, judged +1,437; a full hold of 80 judged −525 | `BUY silk-raw 10`, started | 10 | |
+| the arrival card's job: 12 units, buy under and sell over 516.29 | `BUY silk-raw 12` | 12 | |
 | 79 planned with 35,514 | `BUY silk-raw ALL`, cut by the purse's guard | 70 | 4,021 |
 
 **The shapes a plan can have.** Repeat sets one kind of job, `fixed`: one good bought at one stop and sold at a later one, with stops
@@ -115,10 +127,12 @@ and the plan said the sale's net.
 
 It sold 100 units at a fixed cost at whatever the row had been sold that week, under whatever the day allowed. Inside the probe now:
 the day's allowance lifted, the row's week of sales cleared, the lot's cost taken from the quote (40 % of it), a good the harbour's
-culture takes, the squares, the storms, the pirates, the events and the cities' wants dark, every purse full. 0601's probe fills the
-purses too: a founding in a closed economy is paid out of one. `scripts/ops/harness/live-like.mjs` runs 0599, 0600 and
+culture takes, the squares, the storms, the pirates, the events and the cities' wants dark. Each probe fills only the purses its
+scene uses (0600: Lisbon's, which pays her founding, and the sale's harbour's; 0601: Lisbon's): they filled all 254 and held those
+rows to the commit. `scripts/ops/harness/live-like.mjs` runs 0599, 0600 and
 0601 in order over an untidy world (every list thrown off, three weeks' depth of sales on every row, the day's allowance a
-twentieth, purses of 300, the production switches lit, events named): all three pass.
+twentieth, purses of 300, the production switches lit, events named): all three pass, in 188, 118 and 68 ms (production ran
+0599's about 20 times slower than this world).
 
 ## Proofs and checks
 

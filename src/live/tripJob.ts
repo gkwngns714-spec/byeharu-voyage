@@ -22,6 +22,8 @@ export interface TripJob {
   paid: number
   got: number
   limit: number
+  /** The units she bought on the trip (its BOUGHT event): what every run of the job buys (0601). Null when the event names none. */
+  units: number | null
 }
 
 /** The newest event of a kind, of this fleet, at this port, for this good's served name. */
@@ -54,13 +56,15 @@ export function tripJob(trip: { fleet: string; here: string; there: string }, ev
     const limit = Math.round(((paid + got) / 2) * 100) / 100
     if (!(limit >= 0.01)) continue
     const coin = num(sold.payload, 'total') ?? got * (num(sold.payload, 'qty') ?? 0)
-    if (best === null || coin > best.coin) best = { good: code, buy: trip.there, sell: trip.here, paid, got, limit, coin }
+    const units = num(bought.payload, 'qty')
+    if (best === null || coin > best.coin) best = { good: code, buy: trip.there, sell: trip.here, paid, got, limit, coin, units: units !== null && units >= 1 ? Math.floor(units) : null }
   }
   if (best === null) return null
-  return { good: best.good, buy: best.buy, sell: best.sell, paid: best.paid, got: best.got, limit: best.limit }
+  return { good: best.good, buy: best.buy, sell: best.sell, paid: best.paid, got: best.got, limit: best.limit, units: best.units }
 }
 
-/** What the press sends to cmd.set_fleet_job as a 'fixed' job. */
-export function tripJobParams(job: TripJob): FleetJobParams {
-  return { good: job.good, buy: job.buy, sell: job.sell, under: job.limit, over: job.limit }
+/** What the press sends to cmd.set_fleet_job as a 'fixed' job. EVERY RUN BUYS WHAT THE TRIP BOUGHT (0601): its `units`, unless that
+ *  load filled her hold (`whole`, the one rule: domain/route `fillsHold`): then no units are named and the job stays "all". */
+export function tripJobParams(job: TripJob, whole = false): FleetJobParams {
+  return { good: job.good, buy: job.buy, sell: job.sell, under: job.limit, over: job.limit, ...(job.units !== null && !whole ? { units: job.units } : {}) }
 }

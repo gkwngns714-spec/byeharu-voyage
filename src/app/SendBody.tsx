@@ -3,7 +3,7 @@ import { CHART_CHROME, PlaceLine } from '../chart'
 import { Button, Chip, FigurePair, Icon, KEEP_WORDS_CLASS, Note, Row, Switch, Tray } from '../components/ui'
 import { FleetLineText } from '../components/fleet'
 import { fleetCargoByCode, fleetLine } from '../domain/fleet'
-import { cityRefuses, KEEP_ALL, planCosts, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
+import { cityRefuses, fillsHold, KEEP_ALL, planCosts, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
 import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
 import { formatInt, formatRealShort, formatVoyageDays, pointLabel, voyageDaysToRealMs } from '../lib/format'
@@ -233,7 +233,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   // she is never sent once under a switch that says "again".
   // EVERY RUN BUYS WHAT SHE PLANNED (0601): the job carries her units, unless she planned all the hold takes at that stop (Max): then
   // it stays "all", and a bigger ship later still fills
-  const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals, (i, g, n) => n >= room(i, g)) : null
+  const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals, (i, g, n) => fillsHold(n, room(i, g))) : null
   const repeating = repeatOn && job !== null
   const noRepeat = jobsLit && repeatOn && job === null
   const ready = anywhere && judged && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')
