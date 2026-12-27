@@ -163,7 +163,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       }),
     [sales, arriveIn, costs, route.served, lead],
   )
-  const totals = useSaleTotals(fleet.id, asks)
+  const { sales: totals, waiting } = useSaleTotals(fleet.id, asks)
   const lot = useCallback(
     (stop: number, good: string, units: number) => {
       const n = sales.findIndex((s) => s.stop === stop && s.good === good)
@@ -181,6 +181,13 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
     },
     [sales, totals],
   )
+  /** A unit's price in the plan's own sale, by the same answer: for a good the city's list does not name (she plans to buy it on the way). */
+  const unit = (stop: number, good: string) => {
+    const units = into[stop]?.[good] ?? 0
+    const total = lot(stop, good, units)
+    const live = totals?.find((x) => x.port === codes[stop] && x.good === good)?.live ?? false
+    return total === null || units <= 0 ? null : { unit: Math.round(total / units), live }
+  }
   const figures = useMemo(() => planFigures(deals, prices, aboard, bulk, lot, net), [deals, prices, aboard, bulk, lot, net])
   // THE TRIPS A STORM CAN MEET (0597): one a harbour she sails for, each with the cargo she carries on it at what it cost (what she
   // holds, less what she sells on the way, plus what she buys at the prices she knows). Her next trip is counted from where she is
@@ -224,6 +231,12 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const name = (code: string) => portNameOf(portByCode, code)
   const served = route.served
   const judged = route.kept.length === 0 || served !== null
+  // PLANNED IS SHOWN WHEN IT IS KNOWN: until the legs are judged and the sales answered, the sum has no tax, wages or dock fee in it and
+  // stands too high. The last known figure stands, dimmed, and Sail waits, so the plan the server keeps is never that sum
+  const known = judged && !waiting
+  const [lastPlanned, setLastPlanned] = useState<number | null>(null)
+  if (known && !Object.is(lastPlanned, figures.planned)) setLastPlanned(figures.planned)
+  const planned = known ? figures.planned : lastPlanned
   const days = judged ? (served ?? []).reduce((n, l) => n + (l.days ?? 0), 0) + (route.sea ? (route.seaLeg?.days ?? 0) : 0) : null
   const anywhere = route.kept.length > 0 || route.sea !== null
   const stuck = typeof sail.first === 'object' ? sail.first : null
@@ -231,12 +244,13 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   // ONE REPEAT: the fleet job the server runs again (0481 `fixed`): one good bought at one stop and sold at a later one, nothing else
   // THE SWITCH STANDS FOR ANY PLAN. On over a plan the server cannot run again, the status line says what Repeat takes and Sail waits:
   // she is never sent once under a switch that says "again".
-  // EVERY RUN BUYS WHAT SHE PLANNED (0601): the job carries her units, unless she planned all the hold takes at that stop (Max): then
-  // it stays "all", and a bigger ship later still fills
-  const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals, (i, g, n) => fillsHold(n, room(i, g))) : null
+  // EVERY RUN BUYS WHAT SHE PLANNED (0601): the job carries her units, unless she planned the WHOLE hold of it: then it stays "all", and
+  // a bigger ship later still fills. Max beside other cargo is the room that was left, not the hold: its units are kept, or the next
+  // run, her hold empty by then, would buy more than she planned
+  const job = jobsLit && route.sea === null && route.kept.length > 0 ? repeatJob(codes, deals, (_, g, n) => fillsHold(n, Math.floor(capacity / bulk(g) + 1e-6))) : null
   const repeating = repeatOn && job !== null
   const noRepeat = jobsLit && repeatOn && job === null
-  const ready = anywhere && judged && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')
+  const ready = anywhere && known && !route.blocked && !noRepeat && (repeating || sail.first === 'ok')
   const press = async () => {
     if (keeping) return
     let ok: boolean
@@ -281,7 +295,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       <p className={`${KEEP_WORDS_CLASS} min-h-[1lh] text-t-caption ${why ? 'text-warning' : 'text-ink-muted'}`} role="status" data-testid="send-status" data-why={why ? '' : undefined}>
         {why ?? note}
       </p>
-      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-planned={figures.planned} data-cost={figures.cost} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
+      <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known ? figures.planned : undefined} data-cost={figures.cost} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
         <FigurePair
           label={t('week.time')}
           value={
@@ -297,7 +311,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
           }
         />
         <FigurePair label={t('week.hold')} value={`${formatInt(figures.tuns)} / ${formatInt(capacity)}`} tone={figures.tuns > capacity ? 'danger' : undefined} />
-        <FigurePair label={t('week.planned')} value={`${figures.planned > 0 ? '+' : ''}${formatInt(figures.planned)}`} tone={figures.planned > 0 ? 'success' : undefined} />
+        <FigurePair label={t('week.planned')} value={planned === null ? '…' : <span className={known ? undefined : 'opacity-50'}>{`${planned > 0 ? '+' : ''}${formatInt(planned)}`}</span>} tone={planned !== null && planned > 0 ? 'success' : undefined} />
       </div>
       <div className="grid grid-cols-3 gap-2">
         <Button onClick={route.undo} disabled={!anywhere || route.sending} data-testid="send-undo">
@@ -418,6 +432,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
             holds={Object.keys(into[open]).sort()}
             refuses={(g) => refuses(open, g)}
             sells={deals[open].sell}
+            told={(g) => unit(open, g)}
             buys={deals[open].buy}
             room={(g) => room(open, g)}
             onSell={(g) => {

@@ -103,11 +103,12 @@ export function usePortPrices(portId: string | null): PortPrices | null {
 
 /** WHAT HER PLANNED SALES PAY (world.sale_totals, 0589: the server's one rule; a city pays less for a good the more of it was sold there
  *  this week). One row an asked sale, in the asked order; null until it answers, with no sale planned, or dark (the tray then adds up
- *  the listed prices, as before). Asked again when her plan's sales change, never on a timer. */
-export function useSaleTotals(fleetId: string, sales: readonly SaleAsk[]): readonly SaleTotal[] | null {
+ *  the listed prices, as before). Asked again when her plan's sales change, never on a timer. `waiting`: these very sales are asked and
+ *  not answered yet (a refusal is an answer): the figure added up without them is not Planned, and the tray does not show it as such. */
+export function useSaleTotals(fleetId: string, sales: readonly SaleAsk[]): { sales: readonly SaleTotal[] | null; waiting: boolean } {
   const question = sales.length > 0 ? JSON.stringify(sales) : null
-  const { view } = useServedRead(question === null ? null : fleetId, () => worldSaleTotals(fleetId, sales), { name: 'worldSaleTotals', question })
-  return question !== null && view && view.on ? view.sales : null
+  const { view, loading } = useServedRead(question === null ? null : fleetId, () => worldSaleTotals(fleetId, sales), { name: 'worldSaleTotals', question })
+  return { sales: question !== null && view && view.on ? view.sales : null, waiting: question !== null && loading }
 }
 
 /** The most sales one call of world.sale_totals reads (0589: "the first 24 are read"). */

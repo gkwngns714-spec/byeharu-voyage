@@ -88,6 +88,7 @@ export function SendLines({
   holds,
   refuses,
   sells,
+  told,
   buys,
   room,
   onSell,
@@ -97,6 +98,9 @@ export function SendLines({
   holds: readonly string[]
   refuses: (good: string) => boolean
   sells: readonly string[]
+  /** What the server says this plan's sale of a good pays a unit here, and whether that is today's price; null: not told. The city's
+   *  list names only what it sells and what she has aboard, so a good she plans to buy on the way has its price from here. */
+  told: (good: string) => { unit: number; live: boolean } | null
   buys: Readonly<Record<string, number>>
   room: (good: string) => number
   onSell: (good: string) => void
@@ -115,9 +119,10 @@ export function SendLines({
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('week.sell')} data-testid="week-stop-sell">
           {sellable.map((g) => {
             const row = rows?.find((r) => r.good === g) ?? null
+            const sale = row?.sell != null ? null : told(g)
             return (
               <Chip key={g} on={sells.includes(g)} onClick={() => onSell(g)} data-testid={`week-sell-${g}`}>
-                {t('week.sell')} {name(g)} · {row?.sell != null ? `${formatInt(row.sell)} · ${age(row)}` : t('week.noPrice')}
+                {t('week.sell')} {name(g)} · {row?.sell != null ? `${formatInt(row.sell)} · ${age(row)}` : sale ? `${formatInt(sale.unit)}${sale.live ? ` · ${t('week.now')}` : ''}` : t('week.noPrice')}
               </Chip>
             )
           })}

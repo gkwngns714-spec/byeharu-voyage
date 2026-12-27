@@ -107,6 +107,7 @@ for (const glass of [
 
     // THE SERVER ANSWERED THE SALE, and Planned is its figure
     await expect(figures, 'world.sale_totals never answered the sale').toHaveAttribute('data-lots', '1', { timeout: 60_000 })
+    await expect(figures).toHaveAttribute('data-planned', /\d/, { timeout: 60_000 })
     const cost = Number(await figures.getAttribute('data-cost'))
     const planned = Number(await figures.getAttribute('data-planned'))
     await porto.click()
@@ -121,6 +122,22 @@ for (const glass of [
     await expect(tray.getByTestId('week-figures'), 'the figure drawn is not the figure counted').toContainText(Math.abs(planned).toLocaleString('en-US'))
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1), 'the page scrolls sideways').toBe(false)
     if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/send-price-fall-${glass.width}.png` })
+
+    // A GOOD PORTO'S LIST DOES NOT NAME (it does not sell it and she has none aboard): its chip says the price Planned is counted at, not
+    // "No price" beside a figure (seen in the live game 2026-12-27: Black Pepper for Porto, Planned -3,214, "No price")
+    await tray.getByTestId('week-stop').first().click()
+    await tray.getByTestId(`week-units-${good}`).locator('button').first().click()
+    await tray.getByTestId(`week-buy-${good}`).locator('button', { hasText: '¼' }).click({ timeout: 30_000 })
+    const bare = (await codes('week-buy-')).find((g) => !there.has(g))
+    expect(bare, "every good Lisbon sells is on Porto's list: nothing to prove here").toBeTruthy()
+    await tray.getByTestId(`week-buy-${bare}`).locator('button', { hasText: '¼' }).click({ timeout: 30_000 })
+    await tray.getByTestId('send-face-back').click()
+    await expect(figures).toHaveAttribute('data-lots', '2', { timeout: 60_000 })
+    await porto.click()
+    const told = tray.getByTestId(`week-sell-${bare}`)
+    await expect(told).toHaveText(/ · [\d,]+ · Now$/, { timeout: 60_000 })
+    if (process.env.HQ_SHOTS) await page.screenshot({ path: `${process.env.HQ_SHOTS}/send-told-price-${glass.width}.png` })
+    await tray.getByTestId('send-face-back').click()
     await page.goBack()
     await expect(tray).toHaveCount(0)
   })

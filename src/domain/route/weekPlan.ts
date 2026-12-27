@@ -189,7 +189,7 @@ export const fillsHold = (units: number, room: number): boolean => units >= room
 
 /** The fleet job that repeats this plan (0481 `fixed`), or null when the plan is not one good bought at one stop and sold at a later one.
  *  `units` (0601): the units she planned to buy, so every run buys what she planned and not all her hold takes. It is left out when
- *  her plan is for all the hold takes at that stop (`whole`): the job then stays "all", and a bigger ship later still fills. */
+ *  her plan is for the whole hold (`whole`): the job then stays "all", and a bigger ship later still fills. */
 export function repeatJob(
   stops: readonly string[],
   deals: readonly StopDeal[],

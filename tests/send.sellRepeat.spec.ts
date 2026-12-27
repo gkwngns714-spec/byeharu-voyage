@@ -22,6 +22,16 @@ import { cityRefuses } from '../src/domain/route/weekPlan'
 test.use({ locale: 'en-US' })
 
 const SEEN_LIT = `update public.world_config set value = 'true'::jsonb where key = 'seen_prices_enabled';`
+/** She is founded with 30 wine aboard: a hold part full, for Max. */
+const PART_FULL = `${SEEN_LIT}
+  create function public.spec_part_cargo() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+  begin
+    if pg_trigger_depth() > 1 then return null; end if;
+    if exists (select 1 from public.players p where p.id = new.player_id and p.is_npc) then return null; end if;
+    update public.ships set cargo = '{"wine": 30}'::jsonb, cargo_basis = '{"wine": 10}'::jsonb where id = new.id;
+    return null;
+  end $$;
+  create trigger spec_part_cargo after insert on public.ships for each row when (new.is_flagship) execute function public.spec_part_cargo();`
 const NEEDS = 'Repeat: buy one good, sell it at a later stop'
 
 test('a city refuses a good by its culture only: no culture, no mask or another culture is not a refusal', () => {
@@ -126,3 +136,36 @@ for (const glass of [
     await page.goBack()
     await expect(tray).toHaveCount(0)
   })
+
+test('Max with cargo aboard is the room that was left: Repeat keeps its units, not "all"', async ({ page, request, baseURL }) => {
+  test.setTimeout(600_000)
+  test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await serveHqLit(page, { jobs: true, also: { name: 'part-full', sql: PART_FULL } })
+  await page.goto('city')
+  await ready(page)
+  await page.getByTestId('hq-route-plan').first().click({ timeout: WORLD_BOOT_MS })
+  const tray = page.getByTestId('send-sheet')
+  await expect(tray).toBeVisible({ timeout: 120_000 })
+  await mapAtRest(page)
+  await tray.getByTestId('send-add').click()
+  await tray.getByTestId('send-city-find').fill('Porto')
+  await tray.getByTestId('send-city-row').first().click()
+  const [quay, porto] = [tray.getByTestId('week-stop').first(), tray.getByTestId('week-stop').last()]
+  const max = async () => {
+    await quay.click()
+    const buy = tray.locator('[data-testid^="week-buy-"]').first()
+    await buy.locator('button', { hasText: /^(Max|All)$/ }).first().click({ timeout: 60_000 })
+    const units = Number(await buy.locator('[data-value]').first().getAttribute('data-value'))
+    return units
+  }
+  const figures = tray.getByTestId('week-figures')
+  // the wine stays aboard at Porto: Max is the room beside it
+  const part = await max()
+  await tray.getByTestId('send-face-back').click()
+  await porto.click()
+  await tray.getByTestId('week-sell-wine').click()
+  await tray.getByTestId('send-face-back').click()
+  await expect(figures).toHaveAttribute('data-repeat', String(part))
+  expect(part).toBeGreaterThan(0)
+})

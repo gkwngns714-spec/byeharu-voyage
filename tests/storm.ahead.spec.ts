@@ -91,9 +91,9 @@ test.describe('the same trip with no storm', () => {
     await expect(card.getByTestId('arrival-sea')).toHaveCount(0)
     await expect(page.getByTestId('storm-ahead')).toHaveCount(0)
     const net = Number(await card.getAttribute('data-net'))
-    // Planned is the sale less the cargo's cost; the card's Profit is that less the sale's own tax, wages and dock fee: never more
-    expect(net).toBeLessThanOrEqual(planned)
-    expect(planned - net, 'the sale\'s own tax, wages and dock fee').toBeLessThan(planned * 0.35)
+    // Planned is what Earned will be (0600), and is read the moment Sail is ready: a figure still without the sale's tax, wages and dock
+    // fee is never shown as Planned (PR #1053's run read 1,610 where the trip left 1,283)
+    expect(Math.abs(planned - net), `Send planned ${planned}, the trip left ${net}`).toBeLessThanOrEqual(2)
     calm = { planned, net }
   })
 })
