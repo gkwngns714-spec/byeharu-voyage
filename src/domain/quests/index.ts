@@ -1,4 +1,5 @@
-import type { QuestStep } from '../../lib/rpc'
+import type { FleetView, QuestStep } from '../../lib/rpc'
+import { fleetCargoByCode } from '../fleet'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // THE GUIDED FIRST WEEK (0571, 0581; owner rows 412 slice 5 and 413 R1b; docs/design/ux-review-2026-12-15/PLAN.md §4)
@@ -23,6 +24,9 @@ export interface QuestFace {
   /** The step whose fact this one is read from: while that is not done (she skipped it, before Skip went) this one cannot be, so the
    *  line shows that one. */
   needs?: string
+  /** Where "Show me" goes while the step cannot be done yet and nothing she has leads to it (QuestBar asks `storeReady` for the one
+   *  step that has such a state): the thing to do first. */
+  first?: { to: QuestFace['to']; ring: string | readonly string[] }
 }
 
 /** THE ONE TABLE, by the server's step id. The words are `quests.<id>` (lib/i18n/dict/quests.ts). */
@@ -41,12 +45,26 @@ export const QUEST_FACES: Readonly<Record<string, QuestFace>> = {
   // what she can do while her only ship sails
   fleet2: { to: '/fleets', ring: 'starter-fleet-buy' },
   // a good's row on Cargo (opens Store and Move); in the By good view, one place it lies; with nothing aboard, the By place blocks' own fleet
-  cargo: { to: '/cargo', ring: ['cargo-line', 'cargo-lie', 'cargo-fleet'] },
+  // WITH NO GOODS ON ANY FLEET there is nothing to store and nothing on Cargo to press (2026-12-27, the play-test: the step stood on
+  // the line with every hold empty, and Show me rang a fleet's empty block): Show me then goes where goods come from, Trade's Buy
+  cargo: { to: '/cargo', ring: ['cargo-line', 'cargo-lie', 'cargo-fleet'], first: { to: '/command', ring: ['basket-add', 'trade-face-buy'] } },
   // the same press: Repeat is in the Send tray it opens
   repeat_route: { to: '/city', ring: 'hq-route-plan' },
   // THE LAST STEP (0587): done only when the week turns, so the line prints it as a countdown ("Results in 6d 13h", QuestBar). Rings
   // HQ's "Last week" row (last week's planned against earned), else her fleet's week
   week_end: { to: '/city', ring: ['hq-route-last', 'hq-route-row'], needs: 'plan_route' },
+}
+
+/** GOODS ARE ABOARD SOME FLEET: there is a row on Cargo for "Store goods" to ring. */
+export function anyGoodsAboard(fleets: readonly Pick<FleetView, 'ships'>[]): boolean {
+  return fleets.some((f) => Object.keys(fleetCargoByCode(f)).length > 0)
+}
+
+/** "STORE GOODS" CAN BE DONE NOW: a fleet lies in a port that keeps a Storage, with goods aboard. Read off what the world already
+ *  serves (where each fleet lies, what she carries, what the city keeps: the same three facts the good's own Move reads,
+ *  live/GoodPanel.tsx); the server alone says the step is DONE. False: the line says what has to be true first (`quests.cargoFirst`). */
+export function storeReady(fleets: readonly Pick<FleetView, 'status' | 'port' | 'ships'>[], keepsStorage: (port: string) => boolean): boolean {
+  return fleets.some((f) => f.status === 'DOCKED' && f.port !== null && keepsStorage(f.port) && anyGoodsAboard([f]))
 }
 
 /** The steps the line shows: the server's, in its order, that this table knows. */

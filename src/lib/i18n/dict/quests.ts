@@ -20,6 +20,9 @@ export const questsDict = defineDict({
     buy: 'Buy',
     plan_route: 'Plan two stops',
     cargo: 'Store goods',
+    // the same step while it cannot be done yet (2026-12-27: it stood on the line with every hold empty): what has to be true first.
+    // Goods go into storage from a fleet that lies in port with them aboard (domain/quests `storeReady`)
+    cargoFirst: 'Store goods: needs cargo in port',
     // done when one fleet has been sent the same plan twice (0574): Repeat's second trip, or the same plan sent again by hand
     repeat_route: 'Sail a route twice: turn Repeat on',
     week_end: "Week's end",
@@ -33,5 +36,7 @@ export const questsDict = defineDict({
     squareReady: 'You can open the next square',
     squareHull: 'Next square needs a stronger ship',
   },
-  ko: {},
+  ko: {
+    cargoFirst: '상품 보관: 항구에 화물이 있어야 함',
+  },
 })

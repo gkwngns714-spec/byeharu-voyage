@@ -61,7 +61,7 @@ export function TradeGoodTray({
           value={
             <span className="flex items-baseline gap-2">
               <SellPrice sell={price} />
-              <UsualPct share={usualShare(r.row, side)} side={side} />
+              <UsualPct share={usualShare(r.row, side)} side={side} said />
             </span>
           }
           data-testid="good-tray-price"

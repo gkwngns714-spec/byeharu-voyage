@@ -123,8 +123,14 @@ export const fleetsDict = defineDict({
     // her Repeat made the runs one press gives it and stopped (0596): said once on her row, and Send is hers again
     repeatEnded: 'Repeat ended',
     repeatEndedN: { one: 'Repeat ended · {n} run', other: 'Repeat ended · {n} runs' },
+    // every fleet is busy (at sea, or working a Repeat): the one thing to do meanwhile that has a clock, said under the list with its
+    // press (2026-12-27: a 16 minute Repeat left nothing to decide, and the screen she waited on pointed nowhere)
+    meanwhile: 'While you wait',
+    meanwhileJobs: 'See jobs',
   },
   ko: {
+    meanwhile: '기다리는 동안',
+    meanwhileJobs: '의뢰 보기',
     repeatEnded: '반복 종료',
     repeatEndedN: { one: '반복 종료 · {n}회', other: '반복 종료 · {n}회' },
     noFleets: '선단 없음',

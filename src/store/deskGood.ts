@@ -30,6 +30,8 @@ export interface DeskGoodState {
   pick: (code: string | null) => void
   /** From outside the desk: read this city. The good pressed belongs to the city it was pressed at, so it is let go. */
   setFocus: (port: string | null) => void
+  /** From outside the desk: Trade opens on its Jobs face, at the city it reads (where the fleet in hand lies, else her next port). */
+  seeJobs: () => void
   close: () => void
 }
 
@@ -44,6 +46,7 @@ export const useDeskGood = create<DeskGoodState>()(
       open: (code, focus = null, side = 'buy') => set({ code, focus, side, jobs: false, asked: true }),
       pick: (code) => set({ code }),
       setFocus: (focus) => set((s) => (s.focus === focus ? { asked: true } : { focus, code: null, asked: true })),
+      seeJobs: () => set({ jobs: true, code: null, asked: true }),
       close: () => set({ code: null, focus: null }),
     }),
     {

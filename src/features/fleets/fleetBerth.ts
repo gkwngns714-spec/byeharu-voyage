@@ -35,6 +35,14 @@ export function repeatEnded(worker: WorkerRow | null): { runs: number | null } |
   return { runs: n ? Number(n[1]) : null }
 }
 
+/** EVERY FLEET IS BUSY BY HERSELF: each one with ships is at sea or working in port (her served state, `berthOf`), and there is at
+ *  least one. Nothing on Fleets is hers to press then, so the tab says what she can do meanwhile (FleetsScreen). False until the
+ *  workers read has answered for every fleet. */
+export function allBusy(fleets: readonly FleetView[], workerOf: (id: string) => WorkerRow | null): boolean {
+  const sailing = fleets.filter((f) => f.ships.length > 0)
+  return sailing.length > 0 && sailing.every((f) => berthOf(workerOf(f.id)) !== 'idle')
+}
+
 /** The served stamps of her worker's bar, as a fraction now (null: no bar served). */
 export function workFraction(worker: WorkerRow | null, nowMs: number): number | null {
   const from = instantMs(worker?.progress?.from ?? null)
