@@ -223,7 +223,8 @@ export function SendLines({
         <ul className="flex flex-col" aria-label={t('week.buy')} data-testid="week-stop-buy">
           {offered.map((r) => (
             <li key={r.good} className="flex min-w-0 flex-col gap-1 border-t border-hairline py-2" data-testid={`week-buy-${r.good}`}>
-              <span className="flex min-w-0 items-center justify-between gap-2">
+              {/* a div, with the good's name the first span of the line (the specs read the name there) */}
+              <div className="flex min-w-0 items-center justify-between gap-2">
                 <span className="min-w-0 text-t-body">
                   {name(r.good)}
                   <span className="ml-2 text-t-caption whitespace-nowrap text-ink-muted">
@@ -231,7 +232,7 @@ export function SendLines({
                   </span>
                 </span>
                 <PricesCell good={goodByCode[r.good]?.id ?? null} fleet={fleet.id} />
-              </span>
+              </div>
               {nearHere && <SellsAtLine row={nearOf(r.good) === 'none' ? null : (nearOf(r.good) as GoodPriceRow | null)} none={nearOf(r.good) === 'none'} />}
               <Stepper
                 value={buys[r.good] ?? 0}
