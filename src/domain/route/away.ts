@@ -27,11 +27,17 @@ import type { LandView, StandingRoute, StandingRouteBook } from '../../lib/rpc'
  *  is shorter than that and is told nothing. The card is drawn only when something happened or something needs her (`awayReport`). */
 export const AWAY_MS = 3 * 60_000
 
+/** Away long enough that what already needed her when she left is worth saying again (2026-12-27). Under it, a return with nothing else to
+ *  tell is told only of what is new: the same "Idle" lines after every three minutes would be a nag, not news. */
+export const AWAY_LONG_MS = 60 * 60_000
+
 /** What this device saw when it last had the game open: when, the purse, and each route's all-time counters. */
 export interface SeenMark {
   at: number
   ducats: number | null
   routes: Record<string, { laps: number; net: number }>
+  /** What already needed her then (`needKey`s of the last needs read); absent on a mark kept before 2026-12-27: none known. */
+  needs?: readonly string[]
 }
 
 export interface AwayRoute {
@@ -68,10 +74,10 @@ export interface AwayReport {
 }
 
 /** The mark to keep now. */
-export function seenMark(at: number, ducats: number | null, book: StandingRouteBook | null): SeenMark {
+export function seenMark(at: number, ducats: number | null, book: StandingRouteBook | null, needs: readonly string[] = []): SeenMark {
   const routes: SeenMark['routes'] = {}
   for (const r of book?.routes ?? []) routes[r.id] = { laps: r.earnings?.total.laps ?? 0, net: r.earnings?.total.net ?? 0 }
-  return { at, ducats, routes }
+  return { at, ducats, routes, needs }
 }
 
 /** A kept mark read back; null for nothing kept, or for anything that is not a mark. */
@@ -80,10 +86,15 @@ export function parseSeenMark(raw: string | null): SeenMark | null {
   try {
     const j = JSON.parse(raw) as Partial<SeenMark> | null
     if (!j || typeof j.at !== 'number' || !Number.isFinite(j.at) || typeof j.routes !== 'object' || j.routes === null) return null
-    return { at: j.at, ducats: typeof j.ducats === 'number' ? j.ducats : null, routes: j.routes as SeenMark['routes'] }
+    return { at: j.at, ducats: typeof j.ducats === 'number' ? j.ducats : null, routes: j.routes as SeenMark['routes'], needs: Array.isArray(j.needs) ? j.needs.filter((k): k is string => typeof k === 'string') : [] }
   } catch {
     return null
   }
+}
+
+/** What the card need not say by itself: the needs she left behind, unless she was gone long (`AWAY_LONG_MS`). */
+export function needsKnown(then: SeenMark | null, now: number): readonly string[] {
+  return then && now - then.at < AWAY_LONG_MS ? (then.needs ?? []) : []
 }
 
 /** A route that needs her: the server's own state words, `stopped` and `blocked`, or a pause she did not make. */
