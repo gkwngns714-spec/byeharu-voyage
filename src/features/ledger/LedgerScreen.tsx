@@ -25,7 +25,7 @@ import { MINUS, formatDucatsDelta, formatGameClock, formatGameToday, formatInt }
 import { goodWordOf, nationNameOf, portNameOf, useWorld } from '../../live/worldStore'
 import type { LedgerEvent } from '../../lib/rpc'
 import { WorldFailed, WorldLoading } from '../../live/WorldGate'
-import { headline, payloadFights, payloadLines } from './headline'
+import { headline, payloadFights, payloadLines, saysNothing } from './headline'
 import { FightLog } from '../../live/FightLog'
 import { FACES, FACE_OF, biggestOf, byDay, kindsOf, moneyOf, onFace, told, type Face } from './ledgerFigures'
 import { useLocale, useT } from '../../lib/i18n'
@@ -266,6 +266,8 @@ export function LedgerEntries({
           <div className="space-y-3 pb-2">
             {payloadLines(open.payload).map((line, i) => {
               const fight = fights.find((f) => f.line === i)
+              // 0602: a calm held to no hours says nothing (headline.ts `saysNothing`); a day with a fight under it is always drawn
+              if (!fight && saysNothing(line)) return null
               return (
                 <div key={i}>
                   <p className="text-t-label text-ink-muted">{line}</p>

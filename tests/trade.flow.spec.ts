@@ -6,9 +6,9 @@ import type { FleetView, QueuedOrder } from '../src/lib/rpc'
 import { ready } from './appReady.fixture'
 import { closeGood, openGood, toFace } from './deskMap.fixture'
 import { awayPorts, closePrices, holdPrices, sailFromHold, serveSeenPrices } from './seenPrices.fixture'
-// HOW LONG A NEAR TRIP MAY TAKE TO LAND: the fixture's ten voyage-days (a calm or a storm costs one or more, 450 real seconds
-// each since 0413). CI met a delay on 2026-11-12 (run 43137152187, a 300-second wait) and a 480-second wait ran out
-// on 2026-11-15.
+// HOW LONG A NEAR TRIP MAY TAKE TO LAND: the fixture's voyage-day and a half (since 0602 a calm or a storm adds a quarter of the trip
+// at most; before it, one or more voyage-days of 450 real seconds: CI met a delay on 2026-11-12, run 43137152187, a 300-second
+// wait, and a 480-second wait ran out on 2026-11-15).
 import { LANDING_TEST_TIMEOUT_MS, LANDS_WITHIN_MS } from './arrivalWait.fixture'
 import { LOCALES } from './korean.paused'
 import { hiddenAtLaunch } from './launchList.fixture'

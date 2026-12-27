@@ -202,3 +202,14 @@ for (const size of [
     })
   })
 }
+
+test('0602: a calm held to no hours says nothing in the voyage report; any other day keeps its line', async () => {
+  const { saysNothing } = await import('../src/features/ledger/headline')
+  expect(saysNothing('Day 1. Becalmed: 0 hours lost.')).toBe(true)
+  expect(saysNothing('Day 2. Becalmed: 0.00 hours lost.')).toBe(true)
+  expect(saysNothing('Day 1. Becalmed: 0.94 hours lost.')).toBe(false)
+  expect(saysNothing('Day 1. Becalmed: 10 hours lost.')).toBe(false)
+  // a storm day that did harm keeps its line: it tells the hull, and never told the hours
+  expect(saysNothing('Day 1. Gale: hull −12.')).toBe(false)
+  expect(saysNothing('Day 3. A quiet watch; nothing to report.')).toBe(false)
+})

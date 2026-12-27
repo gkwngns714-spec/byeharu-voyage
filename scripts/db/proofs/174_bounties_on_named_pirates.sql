@@ -115,7 +115,9 @@ begin
   if v_b.id is null then
     raise exception 'PROOF 174 FAIL: the job opened no RAID on the company (the scene)';
   end if;
-  update public.ships s set durability = least(s.durability, 3) where s.fleet_id = v_pf;   -- a battered raider: most seeds see her thrown back
+  -- a battered raider with one hand aboard: she is thrown back whatever the dice (at 3 durability and a full crew she won about one raid
+  -- in many, seen on PR #1052's run, 2026-12-27)
+  update public.ships s set durability = least(s.durability, 3), crew = 1 where s.fleet_id = v_pf;
   select pl.ducats into v_purse from public.players pl where pl.id = v_hp;
   v_val := public.bounty_value(v_row.named_at, v_row.taken, v_b.resolves_at);
   perform public.battle_resolve(v_b.id, v_b.resolves_at);

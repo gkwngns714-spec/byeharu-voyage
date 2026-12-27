@@ -3,8 +3,9 @@ import { Button, Chip, FigurePair, Note, Paper, Row, Tray, useBackLayer, type Tr
 import { useShellState } from '../../../app/shellState'
 import { fleetLine } from '../../../domain/fleet'
 import { FleetNoteText, FleetRow } from '../../../components/fleet'
-import { useT } from '../../../lib/i18n'
-import type { FleetView, WeekPlan } from '../../../lib/rpc'
+import { formatInt } from '../../../lib/format'
+import { properName, useT } from '../../../lib/i18n'
+import type { FleetJobParams, FleetView, WeekPlan } from '../../../lib/rpc'
 import { clearFleetJob, litAway, useAwayReport } from '../../../live/useAwayReport'
 import type { HousesLastWeek } from '../../../lib/rpc'
 import { useHousesWeek } from '../../../live/useHousesWeek'
@@ -49,12 +50,15 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
   /** Her Earned this week as served; null until the week has answered. */
   earned: number | null
   /** Her fleet's standing job repeats a route (0481 `fixed`). */
-  repeating: boolean
+  /** Her fleet's Repeat (0481 `fixed`), as the server keeps it: what a run buys (0601 `units`; none: all her hold takes). Null: none. */
+  repeating: FleetJobParams | null
   nowMs: number
 }) {
   const t = useT()
   const portByCode = useWorld((s) => s.portByCode)
   const name = (c: string) => portNameOf(portByCode, c)
+  const goodByCode = useWorld((s) => s.goodByCode)
+  const goodName = (g: string) => properName('good', g, goodByCode[g]?.name ?? g)
   const line = fleetLine(fleet, name, nowMs)
   return (
     <li className="flex flex-col gap-2 border-t border-hairline py-3 first:border-t-0 first:pt-0" data-testid="hq-route-row" data-fleet={fleet.id} data-planned={plan?.planned} data-earned={earned ?? undefined}>
@@ -87,8 +91,8 @@ function FleetRoute({ fleet, plan, earned, repeating, nowMs }: {
         {/* no plan, no Planned: an absent figure is an absence, never a dash (the line above says "No plan") */}
         {plan && <FigurePair label={t('week.planned')} value={signed(plan.planned)} />}
         {repeating && (
-          <Chip on onClick={() => void clearFleetJob(fleet.id)} data-testid="hq-route-repeat">
-            {t('week.repeatOn')}
+          <Chip on onClick={() => void clearFleetJob(fleet.id)} data-testid="hq-route-repeat" data-units={typeof repeating.units === 'number' ? repeating.units : 'all'}>
+            {t('week.repeatLoad', { load: typeof repeating.units === 'number' ? t('week.loadUnits', { n: formatInt(repeating.units), good: goodName(repeating.good ?? '') }) : t('week.loadFull') })}
           </Chip>
         )}
         {/* WHAT ELSE IS COUNTING FOR HER (a battle, the navy, her peace, her port time): the line's notes, at the right of her figures.
@@ -164,7 +168,7 @@ export function HqWeek() {
                 fleet={r.fleet}
                 plan={r.plan}
                 earned={r.earned}
-                repeating={away?.jobs.some((j) => j.fleet === r.fleet.id && j.kind === 'fixed') ?? false}
+                repeating={away?.jobs.find((j) => j.fleet === r.fleet.id && j.kind === 'fixed')?.params ?? null}
                 nowMs={nowMs}
               />
             ))}

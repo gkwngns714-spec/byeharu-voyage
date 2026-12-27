@@ -23,8 +23,8 @@ import { hiddenAtLaunch } from './launchList.fixture'
 //   - the card's `+N Reputation` line is the arrival's own earnings; a level's gift stands on its level line. So the top
 //     bar is what it read at the quay + N + every level line's gift;
 //   - the Levels page prints the next level's gift beside each bar: `Next level: +30 Reputation` (KO `다음 +30`) at Exploration level 2.
-// THE WAIT is tests/arrivalWait.fixture.ts (`arrivalCard`, ten voyage-days): a calm or a storm on the near trip delays her by
-// one or more voyage-days (450 real seconds each since 0413), so no shorter wait of this spec's own may stand in front of it.
+// THE WAIT is tests/arrivalWait.fixture.ts (`arrivalCard`, a voyage-day and a half): a calm or a storm on the near trip delays her by
+// a quarter of the trip at most (0602), so no shorter wait of this spec's own may stand in front of it.
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 
 test.use({ locale: 'en-US', deviceScaleFactor: 2 })

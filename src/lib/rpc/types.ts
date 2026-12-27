@@ -679,10 +679,20 @@ export interface SaleAsk {
   /** 0599: the real seconds from now to her arrival at that stop, as the plan knows it (whole minutes). A world event's price is counted
    *  only if she arrives while it runs. Absent: the sale is priced as of now. */
   in_s?: number
+  /** 0600, for a sale's NET (all four, or no net is told): what the lot cost her; the plan's stop it is sold at (0: where she lies);
+   *  her cargo at cost as she arrives there (the dock fee is charged on it); and the sea-days of every leg sailed from the plan's
+   *  start to that stop, as the server quoted them (her crew's wages are owed by the day at sea). */
+  cost?: number
+  stop?: number
+  hold?: number
+  legs?: number[]
 }
 export interface SaleTotal extends SaleAsk {
   total: number | null
   live: boolean
+  /** 0600: what the sale will leave: `total` less the lot's cost, the tax, the wages owed by then and the dock fee of the call (the
+   *  sale's own trip_net, public.trip_net_of). Null: not asked with its four figures, or no total. A storm is not in it. */
+  net?: number | null
 }
 export type SaleTotals = { on: false } | { on: true; sales: SaleTotal[] }
 
@@ -4014,6 +4024,8 @@ export type FleetJobKind = 'best' | 'fixed' | 'land' | 'round' | 'fetch'
 /** 0481: a job's settings as served (each kind its own): a fixed route's good and harbours, the Land haul's yard and good. */
 export interface FleetJobParams {
   good?: string
+  /** 0601: the units of the good a fixed run buys (what she planned, or what the trip she repeats bought). Absent: all her hold takes. */
+  units?: number
   buy?: string
   sell?: string
   stops?: string[]

@@ -17,6 +17,9 @@
 // A LOT'S SALE IS THE SERVER'S FIGURE (0589: a city pays less for a good the more of it was sold there this week, so a lot is not units x
 // the listed price): `planSales` names each sale of the plan, world.sale_totals answers what each pays by the server's one rule, and
 // `planFigures` uses that total. Nothing of the rule is here. With no answer (dark, or not answered yet) a sale is units x the seen price.
+// PLANNED IS WHAT EARNED WILL BE (0600): the server also tells each sale's NET (its total less the lot's cost, its tax, the wages her
+// crew will be owed by then and the dock fee of that call: cmd.do_sell's own trip_net, public.trip_net_of), and Planned adds those up.
+// The plan hands it what only the plan knows (`planCosts`: each lot's cost and her cargo at each stop); no rule of it is here.
 //
 // REPEAT is the fleet's job (0481 `fixed`: one good bought at one harbour and sold at another, the harbours between as its stops): a plan
 // of exactly that shape can be repeated; any other shape cannot yet (`repeatJob` null).
@@ -120,6 +123,8 @@ export function planFigures(
   aboard: Readonly<Record<string, { units: number; paid: number | null }>>,
   bulk: (good: string) => number,
   lot: (stop: number, good: string, units: number) => number | null = () => null,
+  net: (stop: number, good: string, units: number) => number | null = () => null,
+  seen?: (stop: number, hold: number, sale: { good: string; units: number; cost: number | null } | null) => void,
 ): PlanFigures {
   const held = new Map<string, { units: number; paid: number | null }>()
   for (const [g, a] of Object.entries(aboard)) if (a.units > 0) held.set(g, { ...a })
@@ -131,13 +136,18 @@ export function planFigures(
   let tuns = tunsOf()
   deals.forEach((d, i) => {
     const at = prices[i] ?? null
+    // what she carries into this stop, at what it cost her (a good of unknown cost counts for nothing)
+    seen?.(i, Math.round([...held.values()].reduce((n, h) => n + h.units * (h.paid ?? 0), 0)), null)
     for (const g of d.sell) {
       const h = held.get(g)
       if (!h || h.units <= 0) continue
       const sell = at?.[g]?.sell ?? null
       const total = lot(i, g, h.units) ?? (sell === null ? null : h.units * sell)
+      seen?.(i, 0, { good: g, units: h.units, cost: h.paid === null ? null : h.units * h.paid })
       if (total === null || h.paid === null) unknown += 1
-      else planned += total - h.units * h.paid
+      // THE SERVER'S NET where it is told (0600: the sale's total less its cost, tax, wages and dock fee, by the sale's own rule); else
+      // the sale less its cost, as before
+      else planned += net(i, g, h.units) ?? total - h.units * h.paid
       held.delete(g)
     }
     for (const [g, n] of Object.entries(d.buy)) {
@@ -155,13 +165,42 @@ export function planFigures(
   return { cost: Math.round(cost), planned: Math.round(planned), tuns: Math.round(tuns * 10) / 10, unknown, unpriced }
 }
 
-/** The fleet job that repeats this plan (0481 `fixed`), or null when the plan is not one good bought at one stop and sold at a later one. */
-export function repeatJob(stops: readonly string[], deals: readonly StopDeal[]): { good: string; buy: string; sell: string; stops: string[] } | null {
-  const buys = deals.flatMap((d, i) => Object.entries(d.buy).filter(([, n]) => n > 0).map(([g]) => ({ g, i })))
+/** WHAT EACH SALE OF THE PLAN COST HER, AND WHAT SHE CARRIES INTO EACH STOP (0600): the figures the server is handed with a planned
+ *  sale so that it can tell the sale's net (world.sale_totals `net`): `cost[stop:good]` the lot's cost (null: not known), `hold[stop]`
+ *  her cargo at cost as she arrives there. The same walk as `planFigures` (it is that walk, watched). */
+export function planCosts(
+  deals: readonly StopDeal[],
+  prices: readonly (Readonly<Record<string, KnownPrice>> | null)[],
+  aboard: Readonly<Record<string, { units: number; paid: number | null }>>,
+): { cost: Record<string, number | null>; hold: number[] } {
+  const cost: Record<string, number | null> = {}
+  const hold: number[] = []
+  planFigures(deals, prices, aboard, () => 1, undefined, undefined, (stop, h, sale) => {
+    if (sale === null) hold[stop] = h
+    else cost[`${stop}:${sale.good}`] = sale.cost === null ? null : Math.round(sale.cost)
+  })
+  return { cost, hold }
+}
+
+/** THE ONE RULE OF "ALL" (0601), shared by every door that sets a Repeat (the Send tray, the arrival card): a load that fills all the
+ *  hold takes of the good is not named to the job. The job then stays "all": a bigger ship later still fills. `room`: the most units of
+ *  the good her hold takes (her free hold and the goods she carries, over the good's bulk). */
+export const fillsHold = (units: number, room: number): boolean => units >= room
+
+/** The fleet job that repeats this plan (0481 `fixed`), or null when the plan is not one good bought at one stop and sold at a later one.
+ *  `units` (0601): the units she planned to buy, so every run buys what she planned and not all her hold takes. It is left out when
+ *  her plan is for all the hold takes at that stop (`whole`): the job then stays "all", and a bigger ship later still fills. */
+export function repeatJob(
+  stops: readonly string[],
+  deals: readonly StopDeal[],
+  whole: (stop: number, good: string, units: number) => boolean = () => false,
+): { good: string; buy: string; sell: string; stops: string[]; units?: number } | null {
+  const buys = deals.flatMap((d, i) => Object.entries(d.buy).filter(([, n]) => n > 0).map(([g, n]) => ({ g, i, n: Math.floor(n) })))
   const sells = deals.flatMap((d, i) => d.sell.map((g) => ({ g, i })))
   if (buys.length !== 1 || sells.length !== 1) return null
   const [b] = buys
   const [s] = sells
-  if (b.g !== s.g || s.i <= b.i || stops[b.i] === stops[s.i]) return null
-  return { good: b.g, buy: stops[b.i], sell: stops[s.i], stops: stops.slice(b.i + 1, s.i).filter((c) => c !== stops[b.i] && c !== stops[s.i]) }
+  if (b.g !== s.g || s.i <= b.i || stops[b.i] === stops[s.i] || b.n < 1) return null
+  const units = whole(b.i, b.g, b.n) ? {} : { units: b.n }
+  return { good: b.g, buy: stops[b.i], sell: stops[s.i], stops: stops.slice(b.i + 1, s.i).filter((c) => c !== stops[b.i] && c !== stops[s.i]), ...units }
 }
