@@ -1,4 +1,4 @@
-// run.mjs: scenes on the LOCAL cached world (PGlite) for 0599 (the news comes a day ahead; Saturday's rumour). LOCAL ONLY; not in CI.
+// run.mjs: scenes on the LOCAL cached world (PGlite) for 0599 (the news comes a day ahead; Saturday's rumour, its other half, was removed by 0607: ../no-rumour/run.mjs). LOCAL ONLY; not in CI.
 //
 //   node scripts/ops/harness/news-ahead/run.mjs [--apply] [--dump=<dir> --fns=a(args);b(args)] [--proofs=293,172] [--notes] <scene.sql> [...]
 //

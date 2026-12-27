@@ -258,7 +258,7 @@ test.describe('land reads as land at 390px', () => {
     // THE BOUNDARY meets WCAG 1.4.11 (3:1 for a graphic that carries meaning). This is what makes
     // §E.5's "a single pale stroke" a fact rather than an intention.
     expect(coastOnSea, `coast stroke on sea is only ${coastOnSea.toFixed(2)} : 1`).toBeGreaterThanOrEqual(3)
-    // THE BODY is a real step and no longer a rumour — 1.23 : 1 was the defect.
+    // THE BODY is a real step and no longer a hint of one — 1.23 : 1 was the defect.
     expect(landOnSea, `land on sea is only ${landOnSea.toFixed(2)} : 1`).toBeGreaterThanOrEqual(1.9)
     // …and it stays GROUND. If the land ever out-shouts the marks the chart has swapped subject for
     // background, which is the failure in the other direction and just as bad.

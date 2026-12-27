@@ -1,11 +1,11 @@
 -- ══════════════════════════════════════════════════════════════════════════════════════
--- PROOF 293 - THE NEWS COMES A DAY AHEAD, AND SATURDAY HAS A RUMOUR  (migration 0599; docs/design/worthy-2026-12-27.md slices 3 and 5;
+-- PROOF 293 - THE NEWS COMES A DAY AHEAD  (migration 0599; Saturday's rumour, its other half, was removed by 0607: proof 301; docs/design/worthy-2026-12-27.md slices 3 and 5;
 --             docs/dev-log/2026-12-27-news-ahead.md)
 --
 --   Played through the game's own doors on the world as production runs it (the squares, the weekly list, the week's fall and the
 --   world events lit; a closed economy): the buff-calendar job's call names the events, a company and a merchant house sell into a
---   famine through cmd.do_sell, a company sells what she stored through cmd.sell_stored with no ship there, the drift job's weekly
---   turn tells the rumour and judges it. Rolled back with proof.mjs's transaction.
+--   famine through cmd.do_sell, a company sells what she stored through cmd.sell_stored with no ship there.
+--   Rolled back with proof.mjs's transaction.
 --
 -- @pass NA_HOURS    over ten days of the job's calls, an event starts at 12:00 and at 21:00 Korean time each day and at no other hour, none named more than 20 hours before; never more than three at once
 -- @pass NA_WHERE    every event named is a famine or a festival at a harbour in a square open to the world, and no blockade is named
@@ -17,9 +17,7 @@
 -- @pass NA_ARRIVAL  a planned sale (world.sale_totals) is priced with the event only if she arrives while it runs (not after its end, not before its start); a ship job's pay only if the event runs to the end of its offer
 -- @pass NA_PLANNER  a merchant house's leg is planned (public.npc_leg_lines) as if no event stood, the flag is cleared on its way out and taken back with a step that fails; with world_event_houses lit the same leg is planned with the event
 -- @pass NA_REACH    an event in a square shut to the world is not served to a company, and is served to the company that opened that square
--- @pass NA_RUMOUR   through the weekly turn's own call: nothing before Saturday 12:00 Korean time; at the hour one strong and one weak pair are told, once; the lines say no figure
--- @pass NA_JUDGED   at the next turn the pair whose list rose is "held" and the one that did not is "failed", each with the two lists' own figure; the read serves the rumour, then the results, then nothing
--- @pass NA_DARK     with week_rumour_enabled false nothing is told, judged or served; with world_events_enabled false nothing is named, served or paid
+-- @pass NA_DARK     with world_events_enabled false nothing is named, served or paid
 -- ══════════════════════════════════════════════════════════════════════════════════════
 
 do $p$
@@ -55,11 +53,7 @@ declare
   v_coin0 numeric;
   v_coin1 numeric;
   v_n1    int;
-  v_n2    int;
   v_left  numeric;
-  v_week  timestamptz;
-  v_ga    uuid;
-  v_gb    uuid;
   v_ev    record;
   v_x2    uuid;
   v_x2c   text;
@@ -401,89 +395,11 @@ begin
   raise notice 'PASS: NA_REACH — a festival at % (a square shut to the world) is not served to her, and is once she has opened that square',
     (select p.code from public.ports p where p.id = v_far);
 
-  -- ── NA_RUMOUR: through the weekly turn's own call ──
-  update public.world_config set value = 'true'::jsonb where key = 'week_rumour_enabled';
-  v_week := '2099-03-02 00:00:00+09';   -- a Monday, Korean time
-  if public.week_start(v_week + interval '3 days') <> v_week then
-    raise exception 'PROOF 293 FAIL: 2099-03-02 is not a Monday in Korean time';
-  end if;
-  update public.price_weeks set ended_at = v_week where ended_at is null;
-  v_r := public.week_turn(v_week + interval '1 minute');
-  if (v_r ->> 'turned')::boolean is not true then
-    raise exception 'PROOF 293 FAIL: the list was not turned: %', v_r;
-  end if;
-  -- only that harbour's square is open; the turn has just listed every pair at the hidden market's own price, and two pairs the
-  -- harbour sells are now listed 30 % and 12 % under it
-  update public.map_squares set open = (id = v_sq);
-  select pr.good_id into v_ga from public.price_record_pairs() pr join public.port_goods pg on pg.port_id = pr.port_id and pg.good_id = pr.good_id
-   where pr.port_id = v_p and pr.offered and pg.stock > 0 and pg.list_mid > 0 order by pr.good_id limit 1;
-  select pr.good_id into v_gb from public.price_record_pairs() pr join public.port_goods pg on pg.port_id = pr.port_id and pg.good_id = pr.good_id
-   where pr.port_id = v_p and pr.offered and pg.stock > 0 and pg.list_mid > 0 and pr.good_id <> v_ga order by pr.good_id limit 1;
-  update public.port_goods set list_mid = list_mid / 1.30 where port_id = v_p and good_id = v_ga;
-  update public.port_goods set list_mid = list_mid / 1.12 where port_id = v_p and good_id = v_gb;
-  if public.week_turn(v_week + interval '5 days 11 hours 50 minutes') is not null
-     or exists (select 1 from public.world_news n where n.kind = 'WEEK_RUMOUR') then
-    raise exception 'NA_RUMOUR: a rumour was told before Saturday 12:00 Korean time';
-  end if;
-  v_r := public.week_turn(v_week + interval '5 days 12 hours 1 minute');
-  if (v_r ->> 'told')::boolean is not true or (v_r ->> 'rumours')::int <> 2
-     or (select count(*) from public.world_news n where n.kind = 'WEEK_RUMOUR' and n.port_id = v_p and n.good_id in (v_ga, v_gb)) <> 2
-     or public.week_turn(v_week + interval '5 days 12 hours 2 minutes') is not null
-     or (select count(*) from public.world_news n where n.kind = 'WEEK_RUMOUR') <> 2
-     or exists (select 1 from public.world_news n where n.kind = 'WEEK_RUMOUR' and (n.detail - 'words' <> '{}'::jsonb or n.detail -> 'words' ? 'p')) then
-    raise exception 'NA_RUMOUR: at the hour the strong and the weak pair were not told once, or a line carries a figure: %', v_r;
-  end if;
-  v_d := world.week_news();
-  if jsonb_array_length(v_d -> 'rumours') <> 2 or (v_d ->> 'rumour_at')::timestamptz <> v_week + interval '5 days 12 hours'
-     or (v_d #>> '{rumours,0,en}') <> 'Rumour: {good} may be dear in {city} next week' then
-    raise exception 'NA_RUMOUR: the read does not serve the two rumours: %', v_d;
-  end if;
-  raise notice 'PASS: NA_RUMOUR — nothing at Saturday 11:50; at 12:01 the turn''s call told two (one % above its list, one % above), once; the lines carry the good and the city and no figure',
-    '30 %', '12 %';
-
-  -- ── NA_JUDGED: by Monday the strong pair's hidden price is where it was, the weak one's has slipped 3 % ──
-  update public.port_goods set stock = stock where port_id = v_p and good_id = v_ga;
-  update public.port_goods set drift = drift - 0.03 where port_id = v_p and good_id = v_gb;
-  v_r := public.week_turn(v_week + interval '7 days 1 minute');
-  if (v_r ->> 'turned')::boolean is not true then
-    raise exception 'NA_JUDGED: the next week was not turned: %', v_r;
-  end if;
-  select count(*) filter (where n.kind = 'WEEK_RUMOUR_HELD' and n.good_id = v_ga), count(*) filter (where n.kind = 'WEEK_RUMOUR_FAILED' and n.good_id = v_gb)
-    into v_n1, v_n2 from public.world_news n where n.kind like 'WEEK_RUMOUR_%';
-  if v_n1 <> 1 or v_n2 <> 1
-     or (select n.detail #>> '{words,p}' from public.world_news n where n.kind = 'WEEK_RUMOUR_HELD') <> '+30%'
-     or (select (n.detail ->> 'pct')::numeric from public.world_news n where n.kind = 'WEEK_RUMOUR_FAILED') >= 10 then
-    raise exception 'NA_JUDGED: the turn did not judge them (held %, failed %): %', v_n1, v_n2,
-      (select jsonb_agg(jsonb_build_object('kind', n.kind, 'detail', n.detail)) from public.world_news n where n.kind like 'WEEK_RUMOUR_%');
-  end if;
-  -- the read: the results while they are fresh (the turn was written in 2099: fresh), nothing once they are 48 hours old
-  v_d := world.week_news();
-  if jsonb_array_length(v_d -> 'rumours') <> 2
-     or exists (select 1 from jsonb_array_elements(v_d -> 'rumours') e where e ->> 'kind' not in ('WEEK_RUMOUR_HELD', 'WEEK_RUMOUR_FAILED')) then
-    raise exception 'NA_JUDGED: the read does not serve how the rumours turned out: %', v_d;
-  end if;
-  update public.price_weeks set turned_at = now() - interval '49 hours' where ended_at is null;
-  if jsonb_array_length(world.week_news() -> 'rumours') <> 0 then
-    raise exception 'NA_JUDGED: the results are still served 49 hours after the turn';
-  end if;
-  raise notice 'PASS: NA_JUDGED — at the next turn: "Rumour held: % %" and "Rumour failed: % %" (the weak one slipped 3 %% in the two days); the read serves them for 48 hours, then nothing',
-    (select g.name from public.goods g where g.id = v_ga), (select n.detail #>> '{words,p}' from public.world_news n where n.kind = 'WEEK_RUMOUR_HELD'),
-    (select g.name from public.goods g where g.id = v_gb), (select n.detail #>> '{words,p}' from public.world_news n where n.kind = 'WEEK_RUMOUR_FAILED');
-
   -- ── NA_DARK ──
-  update public.world_config set value = 'false'::jsonb where key = 'week_rumour_enabled';
-  select count(*) into v_n1 from public.world_news n where n.kind like 'WEEK_RUMOUR%';
-  update public.port_goods set list_mid = list_mid / 1.30 where port_id = v_p and good_id = v_ga;
-  if public.week_turn(v_week + interval '12 days 13 hours') is not null
-     or (public.week_turn(v_week + interval '14 days 1 minute') ->> 'turned')::boolean is not true
-     or (select count(*) from public.world_news n where n.kind like 'WEEK_RUMOUR%') <> v_n1
-     or jsonb_array_length(world.week_news() -> 'rumours') <> 0 or (world.week_news() -> 'rumour_at') <> 'null'::jsonb then
-    raise exception 'NA_DARK: with the rumour dark something was told, judged or served';
-  end if;
   update public.world_config set value = 'false'::jsonb where key = 'world_events_enabled';
   if public.tick_world_events('2099-04-01 16:00:00+09') is not null or world.world_events() <> '{"on": false}'::jsonb
      or exists (select 1 from world.want_left(v_p, v_x)) then
     raise exception 'NA_DARK: with the events dark something was named, served or wanted';
   end if;
-  raise notice 'PASS: NA_DARK — the rumour dark: a Saturday and a turn told and judged nothing, the read serves none; the events dark: none named, {"on": false}, no want';
+  raise notice 'PASS: NA_DARK — the events dark: none named, {"on": false}, no want';
 end $p$;

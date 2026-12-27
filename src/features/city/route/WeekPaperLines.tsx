@@ -3,23 +3,21 @@ import { useShellState } from '../../../app/shellState'
 import { useT } from '../../../lib/i18n'
 import type { WorldEvent } from '../../../lib/rpc'
 import { PortFlag } from '../../../live/PortFlag'
-import { useWeekNews, useWeekRumours } from '../../../live/useWeek'
+import { useWeekNews } from '../../../live/useWeek'
 import { useWorldEvents } from '../../../live/useWorldEvents'
 import { WeekLineRow } from '../../../live/WeekNewsLine'
 import { eventEffectWords, eventWhenWords, leadEvent } from '../../../live/worldEventWords'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════
-// WHAT HQ'S WEEK PAPER TELLS (worthy plan 2026-12-27, slices 3 and 5; migration 0599)
+// WHAT HQ'S WEEK PAPER TELLS (worthy plan 2026-12-27, slice 3; migration 0599. Slice 5, Saturday's rumour, was removed by 0607)
 // ═══════════════════════════════════════════════════════════════════════════════════════
-// The paper stays calm on a phone: AT MOST ONE EVENT, ONE RUMOUR, and the room of three rows in all, held from the first frame.
+// The paper stays calm on a phone: AT MOST ONE EVENT, and the room of three rows in all, held from the first frame.
 //   1. THE EVENT (two rows): the one running, else the next one named (live/worldEventWords.ts `leadEvent`). Where, when and for how
 //      long; which goods and how much more they pay; while it runs, the time left.
 //      Only events in cities she can reach are served (world.world_events).
-//   2. THE RUMOUR (one row): Saturday's rumour about next week's list, or early in a week how last week's turned out. With two, the
-//      first stands here and each stands on Trade at its own city.
-//   3. THE WEEK'S NEWS fills what room is left: both lines with nothing above them (as before), one beside an event or a rumour, none
-//      beside both. A line that gives way here still stands on Trade at its city.
+//   2. THE WEEK'S NEWS fills what room is left: both lines with nothing above them (as before), one beside an event. A line that
+//      gives way here still stands on Trade at its city.
 // Information only: no line names where to buy or what is best (owner row 411). Everything printed is served.
 
 /** How many rows the paper keeps for its lines: an event takes two. */
@@ -54,10 +52,9 @@ export function WeekPaperLines() {
   const t = useT()
   const { nowMs } = useShellState()
   const event = leadEvent(useWorldEvents())
-  const rumour = useWeekRumours()[0] ?? null
-  const room = ROWS - (event ? 2 : 0) - (rumour ? 1 : 0)
+  const room = ROWS - (event ? 2 : 0)
   const news = useWeekNews().slice(0, Math.min(2, room))
-  const none = event === null && rumour === null && news.length === 0
+  const none = event === null && news.length === 0
   return (
     // three rows' room from the first frame: the reads fill it and move nothing
     <div className="flex min-h-[4.25rem] flex-col justify-center" data-testid="hq-week-lines">
@@ -68,7 +65,6 @@ export function WeekPaperLines() {
       ) : (
         <ul className="flex min-w-0 flex-col gap-1" aria-label={t('week.news')} data-testid="week-news">
           {event && <EventRows e={event} nowMs={nowMs} />}
-          {rumour && <WeekLineRow item={rumour} />}
           {news.map((i) => (
             <WeekLineRow key={i.id} item={i} />
           ))}
