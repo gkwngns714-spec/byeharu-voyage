@@ -39,7 +39,7 @@ local setup (her setup notes, "1 trip in 1" storms and a world that stands still
 
 - **The migration's self-test** (rolled back): 16 hunks in 6 bodies once and reversing; no other function, grant or knob moved; the
   two doors authenticated alone and among the client's entry points; a probe company through every part.
-  `node scripts/ops/harness/live-like.mjs 0609`: **231 to 280 ms** over the untidy world, the voyage under way as it was.
+  `node scripts/ops/harness/live-like.mjs 0609`: **222 to 280 ms** over the untidy world, the voyage under way as it was.
   Its note there: "casks at 1 day, hold 215 tons: Make ready billed 7 days, 1.680 tons of hold, 6 coin; a starter step paid 1,000
   with its History line; a sale of 54 (tax 8, wages 0) is one History line of its net; a route to SET ended her job".
 - **Proof 303** (10 markers, 0.4 s): `HI_READY_DAYS` (7 days, 1.68 tons where FULL would have filled 81.9), `HI_READY_KEEPS`,
@@ -65,8 +65,7 @@ local setup (her setup notes, "1 trip in 1" storms and a world that stands still
 ## Deploy
 
 1. `scripts/ops/harness/honest-idle/before-0609.sql` (read only): head `…0608`, every anchor 1, `stores_in_hold` true.
-   The hunks were written against the bodies at 0607. If 0608 moved a line one names, that anchor is 0, and 0609 refuses itself with
-   nothing changed: say which, and the hunk is rewritten.
+   Rebased over 0608 (send-keeps) once it merged: all 16 hunks hold there (live-like over 0608: 222 ms; proof 303: 10 of 10).
 2. `~/bin/bv-deploy.sh <pr>` (the migration first: the client calls the two new doors).
 3. `after-0609.sql` at +1 and +30 minutes. It changes live play (Make ready, Send over a job): the 30-minute after-check applies.
 
