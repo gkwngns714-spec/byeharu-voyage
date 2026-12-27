@@ -8,6 +8,11 @@ import { cmdPreviewFulfil, type FleetView, type TradeRequest } from '../../../li
 import { usePreviewRead, type PreviewRead } from '../../../live/usePreviewRead'
 import { purseMove } from './billRules'
 import { useShipJobs } from '../../../live/useShipJobs'
+import { soldAt } from '../../../domain/market'
+import { usePins } from '../../../live/pins'
+import { PricesCell } from '../../../live/prices/PricesCell'
+import { useNearRule } from '../../../live/prices/useNearPrices'
+import { useGoodPrices } from '../../../live/useGoodPrices'
 import { portNameOf, useWorld } from '../../../live/worldStore'
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -18,8 +23,12 @@ import { portNameOf, useWorld } from '../../../live/worldStore'
 // hand is Trade's own (the chips), so she reads any city's board from where she lies or from sea.
 //
 // THE ROW DOES NOT SAY WHERE TO BUY (owner row 411: planning is hers). The server keeps a seller near by for every job it posts (0598:
-// ten minutes of sailing at the most, in a square and a sea a new company may enter), so a job can be done; finding the seller is the
-// game. The served `from` is drawn nowhere here.
+// ten minutes of sailing at the most, in a square and a sea a new company may enter), so a job can be done. The served `from` is drawn
+// nowhere here.
+// THE JOB'S SHEET SAYS WHERE ITS GOOD IS SOLD, AS FAR AS SHE KNOWS (the play-test of 2026-12-28: "a job's sheet does not say where the
+// good is sold; I matched by memory"): one line, the nearest city SHE KNOWS a price of that sells it, its price and how far, or that
+// no city she knows sells it; and the good's Prices press. It is her own knowledge (the Prices table's rows, domain/market/nearPrice.ts),
+// not the server's `from`: a seller she has never seen is still hers to find.
 //
 // WHAT HAPPENS WITH PART OF A LOT, AND LATE, IS SAID BEFORE SHE COMMITS: one line under the faces, and again in the job's tray.
 //   part   she is paid for what she brings (the sale and the bonus a unit); the job stays open for the rest (cmd.run_fulfil, 0311)
@@ -202,6 +211,7 @@ export function JobsFace({
               <span className="block text-t-caption text-ink-muted">{t('jobs.bonusEach', { price: formatPrice(job.premium_per_unit) })}</span>
             </Row>
             <Row label={t('jobs.clock')} value={<JobClock job={job} />} data-testid="job-tray-clock" />
+            <JobSoldAt job={job} fleet={fleet} />
             <Row label={t('jobs.partRule')} value={<span className="text-right text-t-label text-ink-muted">{t('jobs.partSays')}</span>} data-testid="job-tray-part" />
             <Row label={t('jobs.lateRule')} value={<span className="text-right text-t-label text-ink-muted">{t('jobs.lateSays')}</span>} hairline={false} data-testid="job-tray-late" />
             {(aboard[job.good] ?? 0) >= 1 &&
@@ -218,6 +228,46 @@ export function JobsFace({
         </Tray>
       )}
     </div>
+  )
+}
+
+/** WHERE THE JOB'S GOOD IS SOLD: the nearest city she knows a price of that sells it ("Seville · Buy 1,126 · 5m"), or that none she
+ *  knows does. The Prices table's own rows for her fleet in hand, asked when the sheet opens; the line keeps its place while it is
+ *  asked. Dark (seen prices off), no line. */
+function JobSoldAt({ job, fleet }: { job: TradeRequest; fleet: FleetView }) {
+  const t = useT()
+  const { on } = usePins()
+  const goodId = useWorld((s) => s.goodByCode[job.good]?.id ?? null)
+  const portByCode = useWorld((s) => s.portByCode)
+  const read = useGoodPrices(on ? goodId : null, fleet.id, fleet.version)
+  const rule = useNearRule()
+  if (!on || goodId === null) return null
+  const rows = read.view && read.view.on ? read.view.rows : null
+  const at = rows ? soldAt(rows, rule) : null
+  const here = at !== null && fleet.status === 'DOCKED' && fleet.port === at.port
+  const words =
+    rows === null ? (
+      <span className="text-t-label text-ink-faint">{read.loading ? '' : t('jobs.soldNowhere')}</span>
+    ) : at === null ? (
+      <span className="text-right text-t-label text-ink-muted">{t('jobs.soldNowhere')}</span>
+    ) : (
+      <span className="text-right text-t-label tabular-nums text-ink">
+        <span data-name="">{portNameOf(portByCode, at.port)}</span> · {t('desk.buy')} {formatPriceFigure(at.buy as number)} · {here ? t('desk.here') : formatRealShort((at.seconds as number) * 1000)}
+      </span>
+    )
+  return (
+    <Row
+      label={t('jobs.soldIn')}
+      value={
+        <span className="flex min-w-0 items-center justify-end gap-2">
+          {words}
+          <PricesCell good={goodId} fleet={fleet.id} data-testid="job-tray-prices" />
+        </span>
+      }
+      data-testid="job-tray-sold"
+      data-port={at?.port}
+      data-none={rows !== null && at === null ? '' : undefined}
+    />
   )
 }
 

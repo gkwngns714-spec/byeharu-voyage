@@ -6,6 +6,8 @@ import { formatInt, formatPriceFigure } from '../../../lib/format'
 import type { FleetView, Refusal } from '../../../lib/rpc'
 import { seaWallOf } from '../../../lib/rpc'
 import { MasteryMark } from '../../../live/MasteryMark'
+import { PricesCell } from '../../../live/prices/PricesCell'
+import type { PricesAsk } from '../../../live/prices/pricesAsk'
 import { useLocale, useT } from '../../../lib/i18n'
 import { BargainPress } from './BargainPress'
 import { billMoney as money, billSigned as signed, purseMove, soldSum } from './billRules'
@@ -90,7 +92,7 @@ const TICK = (
 
 /** ONE GOOD OF HER HOLD: the tick; the crate, the name, how many, what she paid and the price against its usual; what the line comes to
  *  and its profit. Pressed, its tray opens. A line the city will not take says why in its second line, in the row's own height. */
-export function SellLine({ fleet, r, sheet, open, onOpen }: { fleet: FleetView; r: TradeGoodRow; sheet: SellSheet; open: boolean; onOpen: () => void }) {
+export function SellLine({ fleet, r, sheet, open, onOpen, onPrices }: { fleet: FleetView; r: TradeGoodRow; sheet: SellSheet; open: boolean; onOpen: () => void; onPrices: PricesAsk['onTrade'] }) {
   const t = useT()
   const locale = useLocale()
   const on = sheet.ticked(r.code)
@@ -163,7 +165,12 @@ export function SellLine({ fleet, r, sheet, open, onOpen }: { fleet: FleetView; 
         nameTestid="sell-line-name"
         ring={<MasteryMark code={r.code} name={r.name} />}
         before={tick}
-        beside={fix || undefined}
+        beside={
+          <>
+            {fix}
+            <PricesCell good={r.goodId} fleet={fleet.id} onTrade={onPrices} />
+          </>
+        }
         sub={sub}
         value={value}
         data-testid="sell-line-open"

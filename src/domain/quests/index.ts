@@ -35,8 +35,9 @@ export const QUEST_FACES: Readonly<Record<string, QuestFace>> = {
   found: { to: '/city', ring: 'hq-route' },
   // a fleet's Send on Fleets: then the city the line names, and Sail
   sail: { to: '/fleets', ring: 'fleet-send-open' },
-  // Trade's first good with its price; with none on the Sell face (an empty hold), the Buy | Sell switch's Buy
-  prices: { to: '/command', ring: ['trade-good', 'trade-face-buy'] },
+  // the Prices press of Trade's first good (live/prices/PricesCell.tsx: one press opens the good's table of every city she knows);
+  // while prices are dark, the good's own row; with none on the Sell face (an empty hold), the Buy | Sell switch's Buy
+  prices: { to: '/command', ring: ['row-prices', 'trade-good', 'trade-face-buy'] },
   // Add on the first good (docked, on Buy); else the switch's Buy
   buy: { to: '/command', ring: ['basket-add', 'trade-face-buy'] },
   // HQ's My route card, a fleet's Send press (opens the Send tray on the Map)

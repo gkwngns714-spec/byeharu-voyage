@@ -4,7 +4,9 @@ import { shown } from '../../../app/launchList'
 import { usualShare, type TradeGoodRow } from '../../../domain/market'
 import { formatInt, formatPriceFigure, MINUS } from '../../../lib/format'
 import { useLocale, useT } from '../../../lib/i18n'
-import type { BestSale, SaleTotal } from '../../../lib/rpc'
+import type { BestSale, GoodPriceRow, SaleTotal } from '../../../lib/rpc'
+import { PricesCell, SellsAtLine } from '../../../live/prices/PricesCell'
+import type { PricesAsk } from '../../../live/prices/pricesAsk'
 import { useMasteryLevels } from '../../../live/goodsMastery'
 import { MasteryMark } from '../../../live/MasteryMark'
 import { portNameOf, useWorld } from '../../../live/worldStore'
@@ -16,9 +18,10 @@ import { passageTime } from './passageTime'
 import type { Basket } from './useBasket'
 import { useShownSell } from './useShownSell'
 
-/** A GOOD OF THE CITY'S BOARD (the one GoodRow, components/goods): its crate, its name, its price and that price's share of the usual; on
- *  Buy, where she lies, Add. Pressed, its tray opens. The row is as high whatever it says. */
-export function TradeBoardRow({ r, side, pinned, sale, lot, bidAt, open, onPress, basket }: {
+/** A GOOD OF THE CITY'S BOARD (the one GoodRow, components/goods): its crate, its name, its price and that price's share of the usual; beside
+ *  it the Prices press (live/prices/PricesCell.tsx) and, on Buy where she lies, Add; under it there, one line: where the good sells.
+ *  Pressed, its tray opens. The row is as high whatever it says. */
+export function TradeBoardRow({ r, side, pinned, sale, lot, bidAt, open, onPress, basket, fleet, near, onPrices }: {
   r: TradeGoodRow
   side: TradeFace
   pinned: boolean
@@ -31,6 +34,13 @@ export function TradeBoardRow({ r, side, pinned, sale, lot, bidAt, open, onPress
   onPress: () => void
   /** Her basket, where she lies; null: the prices are to read. */
   basket: Basket | null
+  /** Her fleet in hand (the Prices table's times are hers). */
+  fleet: string
+  /** Buy, where she lies: the city the good sells at (domain/market/nearPrice.ts), under the row. null: asked, not answered yet;
+   *  'none': answered, no city she may name pays for it; undefined: no line (another city's board, Sell, prices dark). */
+  near?: GoodPriceRow | 'none' | null
+  /** The good at a city of its Prices table: Trade opens it. */
+  onPrices: PricesAsk['onTrade']
 }) {
   const t = useT()
   const locale = useLocale()
@@ -53,7 +63,13 @@ export function TradeBoardRow({ r, side, pinned, sale, lot, bidAt, open, onPress
       nameClass={masteredTone(mastered, 'text-ink')}
       nameTestid="trade-good-name"
       ring={<MasteryMark code={r.code} name={r.name} />}
-      beside={basket && r.buy !== null ? <AddPress r={r} basket={basket} /> : undefined}
+      beside={
+        <>
+          <PricesCell good={r.goodId} fleet={fleet} onTrade={onPrices} />
+          {basket && r.buy !== null && <AddPress r={r} basket={basket} />}
+        </>
+      }
+      below={buys && near !== undefined ? <SellsAtLine row={near === 'none' ? null : near} none={near === 'none'} className="pointer-events-none -mt-1.5 pb-2 pl-11" /> : undefined}
       value={buys && shown('answers') ? <SaleWords sale={sale} /> : side === 'sell' && lot ? <LotWords lot={lot} /> : undefined}
       sub={
         refusal ? (
