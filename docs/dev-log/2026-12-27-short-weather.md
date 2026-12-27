@@ -67,10 +67,12 @@ not move, she lands. The live-like run does the same across the migration itself
 ## The self-assert on a world like production
 
 0599 failed its own test on production because it held only on a tidy world, and then refused itself for time.
-`scripts/ops/harness/short-weather/live-like.mjs` applies 0602 over a world with production's switches lit, a company under way
-with a calm already recorded, a second company in port and three seas whose danger has moved: the file's test passes, in about 130 ms
+`scripts/ops/harness/live-like.mjs 0602` (the one such script now: news-ahead's, planned-net's and this slice's folded into it)
+applies 0602 over a world with production's switches lit, the lists thrown off, events named, an old standing job, THIN PURSES, a
+company under way with a calm already recorded and three seas whose danger has moved: the file's test passes, in about 130 ms
 locally (about 3 s at production's pace; its budget is 45 s), and the voyage under way is as it was. The probe sets every figure it
-leans on (the knob, `hazard_p_max`, the seas' `hazard_base`, her legs' factor, the skills switch) and reads only its own two voyages:
+leans on (the knob, `hazard_p_max`, the seas' `hazard_base`, her legs' factor, the skills switch, and the one purse its two foundings
+draw on: the review found it refused itself with `E_NO_NEW_GOLD` where the purses were thin) and reads only its own two voyages:
 it scans no table whole.
 
 ## The specs' wait

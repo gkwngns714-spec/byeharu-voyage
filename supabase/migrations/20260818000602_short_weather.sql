@@ -44,7 +44,7 @@
 --   function dropped, the knob deleted.
 -- SELF-ASSERT: the hunks once and reversing; no other function moved; the hunked body's grants, volatility and owner unmoved; the
 --   knob; the core server only. THE PROBE (rolled back; EVERY FIGURE IT LEANS ON IS SET INSIDE IT: the knob, hazard_p_max, every
---   sea's hazard_base, her legs' factor, the skills switch): a company's and a merchant's voyage on the same course; the table's hours cut for the
+--   sea's hazard_base, her legs' factor, the skills switch, the one purse its foundings draw on): a company's and a merchant's voyage on the same course; the table's hours cut for the
 --   company to the room under the cap and not for the merchant; a fair wind as the table says; with her days rolled as hard as a sea can the
 --   company's predicted arrival (voyage.arrival_at, which writes nothing) is within a quarter of her trip; with the knob at 1000 or null
 --   the table's hours stand. Proof 296 settles the same through voyage.settle.
@@ -218,6 +218,13 @@ $h$);
     if v_to is null then
       raise exception '0602 self-assert FAIL: the world has no harbour with a stored course from Lisbon';
     end if;
+    -- THE PURSE THE TWO FOUNDINGS DRAW ON: in a closed economy a founding is paid by her country's capital (public.founding_credit),
+    -- and production's purses can be thin. That one row is filled here (the others are not touched: a lock lasts until the commit)
+    insert into public.port_treasury (port_id)
+    select cp.id from public.nations n join public.ports cp on cp.code = n.capital_port_code and cp.kind = 'HARBOUR' where n.code = 'PRT'
+    on conflict (port_id) do nothing;
+    update public.port_treasury t set ducats = greatest(t.ducats, 10000000)
+     where t.port_id = (select cp.id from public.nations n join public.ports cp on cp.code = n.capital_port_code and cp.kind = 'HARBOUR' where n.code = 'PRT');
     v_a := public.new_house(c_ua, 'Casa do Tempo 0602', 'PRT');
     v_b := public.new_house(null, 'Mercador do Tempo 0602', 'PRT', 'LIS', 'Mercador 0602', 'barca', 'Mercador 0602', 40000, true);
     select f.id into v_fa from public.fleets f where f.player_id = v_a;

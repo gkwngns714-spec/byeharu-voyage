@@ -13,6 +13,7 @@
 -- @pass SW_LONG        40 trips of several sea-days: each within a quarter of its length, with no more sea-days than ceil(1.25 x its own)
 -- @pass SW_PREDICTED   on every one of the 100, voyage.arrival_at before the settle is the eta the settle reached
 -- @pass SW_OLD_RULE    with the knob at 1000 a company's storm and calm days cost the table's hours; a merchant's cost them at 0.25 and at 1000
+-- @pass SW_OTHER_TRIPS  an open-sea stop and a turn at sea are held to a quarter of their own length; a battle's hold is recorded whole and counts as hours already lost; a tow makes no voyage
 -- @pass SW_UNDER_WAY   a voyage whose first day was settled under the old rule, with more hours than the cap, keeps them; the days settled under the cap add none; she lands
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -177,5 +178,84 @@ begin
   if not v_found then
     raise exception 'SW: 60 departures at one day in four and no first day met weather';
   end if;
+
+  -- ── SW_OTHER_TRIPS: the trips a plain harbour-to-harbour sailing is not ──
+  -- (1) AN OPEN-SEA STOP (no harbour at its end) and (2) A TURN AT SEA (a new leg that leaves from open water, as cmd.divert makes):
+  --     each is a voyage of its own, held to a quarter of ITS OWN length; the turned leg starts with no hours of the leg it left
+  for t in select * from (values ('an open-sea stop', v_lis, null::uuid), ('a turn at sea', null::uuid, v_far)) x(name, o, d) loop
+    v_found := false;
+    for i in 1 .. 60 loop
+      begin
+        update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
+        v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_far)), t.o, t.d, v_dep);
+        update public.voyages v set path = (select jsonb_agg(e.x || jsonb_build_object('hazard_mult', 5) order by e.n) from jsonb_array_elements(v.path) with ordinality e(x, n))
+         where v.id = v_vy;
+        v_sim := voyage.sim_hours(v_vy);
+        v_cap := round(0.25 * v_sim, 2);
+        select v.eta - v.departed_at into v_plan from public.voyages v where v.id = v_vy;
+        v_pred := voyage.arrival_at(v_vy, v_dep + interval '900 days');
+        perform voyage.settle(v_fa, v_dep + interval '900 days');
+        select v.eta, v.delay_hours into v_eta, v_dly from public.voyages v where v.id = v_vy;
+        if (select v.status from public.voyages v where v.id = v_vy) = 'SAILING' or v_dly > v_cap or v_dly < 0
+           or v_eta > v_dep + v_plan * 1.25 + interval '1 second' or v_pred is distinct from v_eta then
+          raise exception 'SW: %: delay % h (cap %), eta % after sailing (planned %), predicted %, status %', t.name, v_dly, v_cap, v_eta - v_dep, v_plan, v_pred - v_dep,
+            (select v.status from public.voyages v where v.id = v_vy);
+        end if;
+        if v_dly = v_cap then
+          v_found := true;
+        end if;
+        raise exception using errcode = 'ZP296';
+      exception when sqlstate 'ZP296' then null;
+      end;
+      exit when v_found;
+    end loop;
+    if not v_found then
+      raise exception 'SW: %: 60 sailings and none met weather', t.name;
+    end if;
+  end loop;
+  -- (3) A BATTLE'S HOLD (voyage.hold) is not weather: it is recorded whole, and it counts as hours already lost. A hold longer than
+  --     the cap leaves the weather no room; a short one leaves the rest
+  for t in select * from (values ('a long hold', interval '30 minutes'), ('a short hold', interval '1 minute')) x(name, held) loop
+    v_found := false;
+    for i in 1 .. 60 loop
+      begin
+        update public.fleets set status = 'DOCKED', port_id = v_lis, lat = null, lon = null where id = v_fa;
+        v_vy := voyage.depart(v_fa, voyage.segments_from_course(public.sea_course(v_lis, v_far)), v_lis, v_far, v_dep);
+        update public.voyages v set path = (select jsonb_agg(e.x || jsonb_build_object('hazard_mult', 5) order by e.n) from jsonb_array_elements(v.path) with ordinality e(x, n))
+         where v.id = v_vy;
+        v_sim := voyage.sim_hours(v_vy);
+        v_cap := round(0.25 * v_sim, 2);
+        perform voyage.settle(v_fa, v_dep + interval '1 second');
+        perform voyage.hold(v_fa, v_dep + interval '1 second' + t.held, v_dep + interval '1 second');
+        select (ve.payload->>'delay_hours')::numeric into v_first from public.voyage_events ve where ve.voyage_id = v_vy and ve.kind = 'BATTLE';
+        perform voyage.settle(v_fa, v_dep + interval '900 days');
+        select v.delay_hours into v_dly from public.voyages v where v.id = v_vy;
+        select coalesce(sum((ve.payload->>'delay_hours')::numeric), 0) into v_sum from public.voyage_events ve where ve.voyage_id = v_vy and ve.kind <> 'BATTLE';
+        if (select v.status from public.voyages v where v.id = v_vy) <> 'ARRIVED' or v_first is null
+           or (select (ve.payload->>'delay_hours')::numeric from public.voyage_events ve where ve.voyage_id = v_vy and ve.kind = 'BATTLE') <> v_first
+           or v_dly <> v_first + v_sum or v_sum < 0 or v_sum > greatest(0, v_cap - v_first) then
+          raise exception 'SW: %: held % h, weather added % h (cap %), the voyage carries % h', t.name, v_first, v_sum, v_cap, v_dly;
+        end if;
+        -- the scene is told once the weather was met: a long hold leaves it nothing, a short one the room under the cap
+        if (v_first >= v_cap and exists (select 1 from public.voyage_events ve where ve.voyage_id = v_vy and ve.kind in ('STORM', 'CALM')))
+           or (v_first < v_cap and v_sum = v_cap - v_first) then
+          v_found := true;
+          v_md5 := coalesce(v_md5, '') || format('%s: held %s h, weather added %s h of a cap of %s; ', t.name, v_first, v_sum, v_cap);
+        end if;
+        raise exception using errcode = 'ZP296';
+      exception when sqlstate 'ZP296' then null;
+      end;
+      exit when v_found;
+    end loop;
+    if not v_found then
+      raise exception 'SW: %: 60 sailings and none met weather', t.name;
+    end if;
+  end loop;
+  -- (4) A TOW sails nothing: public.tow_for moves a wreck to a yard with no voyage, so no day of it is rolled and nothing is to cap
+  if (select p.prosrc from pg_proc p where p.oid = 'public.tow_for(uuid,uuid)'::regprocedure) ~* 'voyage\.depart|insert\s+into\s+public\.voyages' then
+    raise exception 'SW: a tow makes a voyage: its weather must be played';
+  end if;
+  raise notice 'PASS: SW_OTHER_TRIPS — an open-sea stop and a leg that leaves from open water (a turn at sea) are each held to a quarter of their own length; %a tow makes no voyage',
+    substr(v_md5, 33);
 end
 $p$;

@@ -116,7 +116,7 @@ and the plan said the sale's net.
 It sold 100 units at a fixed cost at whatever the row had been sold that week, under whatever the day allowed. Inside the probe now:
 the day's allowance lifted, the row's week of sales cleared, the lot's cost taken from the quote (40 % of it), a good the harbour's
 culture takes, the squares, the storms, the pirates, the events and the cities' wants dark, every purse full. 0601's probe fills the
-purses too: a founding in a closed economy is paid out of one. `scripts/ops/harness/planned-net/live-like.mjs` runs 0599, 0600 and
+purses too: a founding in a closed economy is paid out of one. `scripts/ops/harness/live-like.mjs` runs 0599, 0600 and
 0601 in order over an untidy world (every list thrown off, three weeks' depth of sales on every row, the day's allowance a
 twentieth, purses of 300, the production switches lit, events named): all three pass.
 
