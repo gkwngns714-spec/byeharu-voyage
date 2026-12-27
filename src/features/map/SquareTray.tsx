@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Button, Note, Row, SheetSection, Tray, TrayTitle, type TrayDetent } from '../../components/ui'
 import { CHART_CHROME, type MapSquare } from '../../chart'
 import { formatDucats, formatInt } from '../../lib/format'
-import { useT } from '../../lib/i18n'
+import { properName, useT } from '../../lib/i18n'
 import { cmdOpenSquare, worldSquareOffer } from '../../lib/rpc'
 import type { Refusal, SquareOffer } from '../../lib/rpc'
 import { useWorld } from '../../live/worldStore'
@@ -63,7 +63,7 @@ export function SquareTray({ square, onClose, onOpened }: { square: MapSquare; o
       mode="side"
       detent={detent}
       onDetentChange={(next) => (next === 'closed' ? onClose() : setDetent(next))}
-      title={<TrayTitle name={square.name} line={opened ? t('map.squareOpened') : t('map.squareClosed')} testId="map-square-name" />}
+      title={<TrayTitle name={properName('sea', square.name, square.name)} line={opened ? t('map.squareOpened') : t('map.squareClosed')} testId="map-square-name" />}
       data-testid="map-square-tray"
       data-square={square.id}
       {...CHART_CHROME}
@@ -103,7 +103,7 @@ export function SquareTray({ square, onClose, onOpened }: { square: MapSquare; o
       {opened && (
         <SheetSection>
           <Note tone="success" data-testid="map-square-done">
-            {t('map.squareDone', { square: square.name })}
+            {t('map.squareDone', { square: properName('sea', square.name, square.name) })}
           </Note>
         </SheetSection>
       )}

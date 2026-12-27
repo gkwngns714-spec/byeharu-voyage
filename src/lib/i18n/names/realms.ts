@@ -98,6 +98,8 @@ export const KO_SEAS: Readonly<Record<string, string>> = {
   'Caribbean Sea': '카리브해', 'Gulf of Mexico': '멕시코만', 'Gulf of Saint Lawrence': '세인트로렌스만', 'Tasman Sea': '태즈먼해',
   // THE ZONES CUT OUT OF THE OCEANS (data/sea-zones.json, 0215): the seas of the sea conditions that are not one of the 51
   // waters above. Unchecked translations, as the rest of this table.
+  // 0604: three map squares of that sea have their own names (public.map_squares.name), so a newcomer can tell them apart
+  'Madeira and the Azores': '마데이라와 아조레스 제도', 'The Canaries and Senegal': '카나리아 제도와 세네갈', 'The Sahara coast': '사하라 해안',
   'European Atlantic': '유럽 대서양', 'Macaronesia and the Canary Current': '마카로네시아와 카나리아 해류', 'Angola and the Skeleton Coast': '앙골라와 해골 해안',
   'Iceland and Greenland waters': '아이슬란드·그린란드 해역', 'Brazil and the Plate': '브라질과 라플라타', 'The American shore': '아메리카 연안',
   'The Doldrums': '적도 무풍대', 'The Western Ocean': '서쪽 대양', 'East African coast': '동아프리카 연안', 'The Cape': '희망봉 해역',

@@ -137,34 +137,17 @@ for (const glass of [
       // A SQUARE OF PORTS STANDS OUT FROM AN EMPTY STEP: the Canaries say how many ports; the empty square beside them says it has none
       await expect(closed(page, 'N15W030')).toHaveAttribute('data-use', 'ports')
       await expect(closed(page, 'N15W030').getByTestId('map-square-holds')).toHaveText('3 ports')
-      await expect(closed(page, 'N15W015')).toHaveAttribute('data-use', 'step')
-      await expect(closed(page, 'N15W015').getByTestId('map-square-holds')).toHaveText('No ports here')
-      const edges = await page.evaluate(() => {
-        const edge = (id: string) => {
-          const r = document.querySelectorAll(`[data-testid="map-square-closed"][data-square="${id}"] rect`)[1]
-          return { stroke: r.getAttribute('stroke'), dash: r.getAttribute('stroke-dasharray') }
-        }
-        return { ports: edge('N15W030'), step: edge('N15W015') }
-      })
-      expect(edges.ports.dash).toBeNull()
-      expect(edges.step.dash).not.toBeNull()
-      expect(edges.ports.stroke).not.toBe(edges.step.stroke)
+      // THE EMPTY SQUARE BESIDE THEM IS NOT FOR SALE (0604): it was sold as a step for her cheapest price and led to a square she can open
+      // without it. It is only closed: no price on it. (How a step is drawn is held by the unit test above: no step is for sale to a new
+      // company in today's world.)
+      await expect(closed(page, 'N15W015')).toHaveCount(1)
+      await expect(closed(page, 'N15W015')).not.toHaveAttribute('data-for-sale', 'true')
+      await expect(closed(page, 'N15W015').getByTestId('map-square-price-mark')).toHaveCount(0)
       // nothing all land and no dead end is for sale: every square for sale is ports or a step, and none is named Land
       const selling = page.locator('[data-testid="map-square-closed"][data-for-sale="true"]')
       expect(await selling.count()).toBeGreaterThanOrEqual(2)
       expect(await selling.evaluateAll((els) => els.filter((e) => !['ports', 'step'].includes(e.getAttribute('data-use') ?? '') || /(^|\s)Land(\s|$)/.test(e.textContent ?? '')).length)).toBe(0)
       await shot(page, `${glass.tag}-1-for-sale`)
-
-      // AN EMPTY SQUARE SAYS SO BEFORE SHE PAYS
-      const empty = await glassPoint(page, 26.5, -10)
-      await page.mouse.click(empty.x, empty.y)
-      await expect(page.getByTestId('map-square-tray')).toHaveAttribute('data-square', 'N15W015')
-      await expect(page.getByTestId('map-square-ports')).toHaveText('0')
-      await expect(page.getByTestId('map-square-no-ports')).toContainText('No ports here')
-      await expect(page.getByTestId('map-square-price')).toHaveText(/50,000/)
-      await shot(page, `${glass.tag}-1b-step`)
-      await page.getByTestId('map-square-tray').getByTestId('tray-close').click()
-      await expect(page.getByTestId('map-square-tray')).toHaveCount(0)
 
       // THE PRESS: its tray, with what it holds and the price; the page does not move sideways
       const at = await glassPoint(page, 26.5, -22)
@@ -304,13 +287,8 @@ for (const glass of [
       await shot(page, `${glass.tag}-8-hull-short-ask`)
       await page.getByTestId('map-square-cancel').click()
       await page.getByTestId('map-square-tray').getByTestId('tray-close').click()
-      // the empty step beside it leads to the same ports: its tray says the same
-      const empty = await glassPoint(page, 26.5, -10)
-      await page.mouse.click(empty.x, empty.y)
-      await expect(page.getByTestId('map-square-tray')).toHaveAttribute('data-square', 'N15W015')
-      await expect(page.getByTestId('map-square-no-ports')).toContainText('No ports here')
-      await expect(page.getByTestId('map-square-hull')).toHaveText(/Your ships cannot sail here yet\. Wave resistance\s12\s\/\s13/)
-      await shot(page, `${glass.tag}-9-hull-short-step`)
+      // the empty square beside it is not for sale at all (0604): it led to these same ports, which she can open without it
+      await expect(closed(page, 'N15W015')).not.toHaveAttribute('data-for-sale', 'true')
     })
   })
 }

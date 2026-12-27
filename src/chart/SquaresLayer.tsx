@@ -6,6 +6,7 @@
 // brass, and carries its price and the word for the press (`sale`); the press itself is the screen's (features/map: a tap on the
 // chart is resolved by the surface, never here). `opened` is the square she has just opened: its dark lifts and a brass edge
 // fades, once (the moment).
+import { properName } from '../lib/i18n'
 import type { ViewBox } from '../lib/geo'
 import { closedSquaresIn, type MapSquares } from './squares'
 
@@ -83,7 +84,7 @@ export function SquaresLayer({ squares, box, unitsPerPx, closedWord, lock = true
             )}
             {named && (
               <text x={cx} y={cy + font * 1.4} textAnchor="middle" fontSize={font} fill="rgb(203 213 225)">
-                <tspan x={cx}>{q.name}</tspan>
+                <tspan x={cx}>{properName('sea', q.name, q.name)}</tspan>
                 {q.forSale && sale ? (
                   <>
                     <tspan x={cx} dy={font * 1.25} fill={ink} data-testid="map-square-price-mark">

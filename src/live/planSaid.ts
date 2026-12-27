@@ -8,11 +8,14 @@ import { buyWhy, withWhy } from './buyWhy'
 //   BOUGHT {qty, planned, why}       a planned buy (`BUY <good> UPTO <n>`) that took fewer: "Bought 118 of 140 Wine · day limit"
 //   NOT_BOUGHT {planned, why}        one that took none: "Bought no Wine · coin"
 //   NOT_SOLD {good, code, sentence}  a planned sale the quay refused (she sailed on): "Not sold: Wine · the day's allowance ... is spent"
+//   NOT_SOLD {.., after_job}         0605: a planned delivery went through and the rest was refused: "Delivered, rest not sold: Wine · ..."
+//   SOLD {good, job_missed}          0605: a planned delivery whose job was gone when she landed: "Job gone: Wine sold without bonus"
+//                                    (any other SOLD says nothing here: the sale is the arrival card's own figure)
 //   PLAN_STOPPED {code, sentence}    a refusal that cancelled the rest of her route: "Route stopped · ..."
 // Every figure and every reason is the event's own. `reason`: the words of a refusal (its code's short words where the dictionary has
 // them, else the server's sentence).
 
-export const PLAN_SAID_KINDS: readonly string[] = ['BOUGHT', 'NOT_BOUGHT', 'NOT_SOLD', 'PLAN_STOPPED']
+export const PLAN_SAID_KINDS: readonly string[] = ['BOUGHT', 'NOT_BOUGHT', 'NOT_SOLD', 'SOLD', 'PLAN_STOPPED']
 
 export function planSaid(
   e: LedgerEvent,
@@ -33,7 +36,9 @@ export function planSaid(
     case 'NOT_BOUGHT':
       return withWhy(t('feed.buyNone', { good }), buyWhy(t, str(p, 'why')))
     case 'NOT_SOLD':
-      return withWhy(t('feed.notSold', { good }), reason(str(p, 'code'), str(p, 'sentence')))
+      return withWhy(t(p.after_job === true ? 'feed.jobRest' : 'feed.notSold', { good }), reason(str(p, 'code'), str(p, 'sentence')))
+    case 'SOLD':
+      return str(p, 'job_missed') === null ? null : t('feed.jobMissed', { good })
     case 'PLAN_STOPPED':
       return withWhy(t('feed.planStopped'), reason(str(p, 'code'), str(p, 'sentence')))
     default:

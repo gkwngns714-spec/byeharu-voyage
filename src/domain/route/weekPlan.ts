@@ -7,6 +7,8 @@
 // HER plan at the prices her fleets have seen (world.port_prices, 0572: live in her light, else as last seen, with their age).
 //
 //   at a stop     SELL <good> ALL   for each good she sells there (what she carries of it, bought earlier on the trip or aboard now)
+//                 SELL <good> ALL DELIVER   the same sale, delivering the city's ship job for that good first (0605: her choice at
+//                                   the stop; the job's bonus on what it takes, the rest sold plain; the job gone by then: sold plain)
 //                 BUY <good> <n>    for each good she buys there
 // The SAIL lines are the route builder's (useRouteBuilder `final(atStop)`): these ride after each stop's SAIL in the same all-or-none
 // send (cmd.issue_lines). Every rule (stock, purse, hold, the price at the time) is the server's when the line runs.
@@ -30,6 +32,8 @@ import type { PlanLine } from '../../lib/rpc'
 export interface StopDeal {
   buy: Readonly<Record<string, number>>
   sell: readonly string[]
+  /** 0605: the goods among `sell` whose sale delivers the city's ship job (`SELL <good> ALL DELIVER`). Absent: none. */
+  deliver?: readonly string[]
 }
 
 export const NO_DEAL: StopDeal = { buy: {}, sell: [] }
@@ -39,6 +43,8 @@ export interface StopChoice {
   buy: Readonly<Record<string, number>>
   /** The goods (by CODE) she keeps aboard here; 'all': nothing is sold here (a call on the way, a trip that delivers). */
   keep: 'all' | readonly string[]
+  /** 0605: the goods (by CODE) whose sale here delivers the city's ship job. It counts only for a good she sells here. */
+  deliver?: readonly string[]
 }
 
 export const SELL_ALL: StopChoice = { buy: {}, keep: [] }
@@ -60,7 +66,8 @@ export function planDeals(
     const sell = c.keep === 'all' ? [] : goods.filter((g) => !c.keep.includes(g) && !refuses(i, g))
     held = Object.fromEntries(Object.entries(held).filter(([g]) => !sell.includes(g)))
     for (const [g, n] of Object.entries(c.buy)) if (n > 0) held[g] = (held[g] ?? 0) + n
-    return { buy: c.buy, sell }
+    const deliver = sell.filter((g) => c.deliver?.includes(g))
+    return deliver.length > 0 ? { buy: c.buy, sell, deliver } : { buy: c.buy, sell }
   })
   return { deals, into }
 }
@@ -97,17 +104,19 @@ export interface PlanSale {
   port: string
   good: string
   units: number
+  /** 0605: the sale delivers the city's ship job for the good. */
+  deliver?: true
 }
 
 /** Every sale of her plan, in order: at each stop, each good she sells there and the units she carries into it. */
 export function planSales(codes: readonly string[], deals: readonly StopDeal[], into: readonly Readonly<Record<string, number>>[]): PlanSale[] {
-  return deals.flatMap((d, i) => d.sell.filter((g) => (into[i]?.[g] ?? 0) > 0).map((g) => ({ stop: i, port: codes[i], good: g, units: into[i][g] })))
+  return deals.flatMap((d, i) => d.sell.filter((g) => (into[i]?.[g] ?? 0) > 0).map((g) => ({ stop: i, port: codes[i], good: g, units: into[i][g], ...(d.deliver?.includes(g) ? { deliver: true as const } : {}) })))
 }
 
 /** The lines she runs at each stop, after its SAIL: the sales first (the hold makes room), then the buys. */
 export function stopLines(deals: readonly StopDeal[]): PlanLine[][] {
   return deals.map((d) => [
-    ...d.sell.map((g) => ({ text: `SELL ${g} ALL` })),
+    ...d.sell.map((g) => ({ text: `SELL ${g} ALL${d.deliver?.includes(g) ? ' DELIVER' : ''}` })),
     ...Object.entries(d.buy)
       .filter(([, n]) => n > 0)
       // 0603: a planned buy means "up to N": she buys what her coin, her hold, the stock and the day's limit allow, and sails on
