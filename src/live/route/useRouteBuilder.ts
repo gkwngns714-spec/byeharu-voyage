@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { seaWallWords } from '../../components/ui'
 import { getLocale } from '../../lib/i18n'
 import { whereabouts } from '../../domain/fleet'
@@ -111,6 +111,10 @@ export function useRouteBuilder(fleet: FleetView | null, { send = false }: { sen
   const portByCode = useWorld((s) => s.portByCode)
   const [draft, setDraft] = useState<Draft>(EMPTY)
   const [sending, setSending] = useState(false)
+  // THE LOAD OF EACH LEG (0606): the tons of goods her plan carries on it, said by the tray that knows her plan (`setLoads`). The
+  // legs are then asked with them, and each answers the time it takes at that load. Null: nobody said, the legs are asked plain.
+  const [loads, setLoadsOf] = useState<{ fleetId: string | null; tuns: readonly number[] | null }>({ fleetId: null, tuns: null })
+  const laden = fleet !== null && loads.fleetId === fleet.id ? loads.tuns : null
   const mine = fleet !== null && draft.fleetId === fleet.id
   const next = mine ? draft.next : null
   const sea = mine ? draft.sea : null
@@ -167,15 +171,24 @@ export function useRouteBuilder(fleet: FleetView | null, { send = false }: { sen
     return from && to ? proposeCourse(seaNav, from, to) : null
   }, [closeFrom, home, seaNav, portByCode])
   const asked = useMemo<RouteLegAsk[]>(
-    () => (closeFrom !== null && home !== null && closeCourse ? [...ask, { from: closeFrom, to: home, course: closeCourse }] : ask),
-    [ask, closeFrom, home, closeCourse],
+    () => {
+      const timed = laden === null ? ask : ask.map((l, i) => (laden[i] === undefined ? l : { ...l, load: laden[i] }))
+      return closeFrom !== null && home !== null && closeCourse ? [...timed, { from: closeFrom, to: home, course: closeCourse }] : timed
+    },
+    [ask, laden, closeFrom, home, closeCourse],
   )
+  const loadKey = laden === null ? '' : `#${laden.slice(0, ask.length).join(',')}`
   const closing = asked.length > ask.length
   const read = useServedRead(fleet?.id ?? null, () => worldRouteLegs(fleet?.id ?? '', asked), {
     name: 'worldRouteLegs',
-    question: question !== null && closing ? `${question}|${home}` : question,
+    question: question === null ? null : `${closing ? `${question}|${home}` : question}${loadKey}`,
   })
-  const answer = !read.stale && !read.loading && read.view && read.view.legs.length === asked.length ? read.view.legs : null
+  // AN ANSWER FOR THE SAME STOPS AT ANOTHER LOAD STANDS while the new one is on its way (0606): a step of a buy's count changes only
+  // the times, so the legs' judgement, the harbours between and the figures do not blink out for it. `timed` says whether the times
+  // are for the loads now asked. An answer for other stops is never shown.
+  const sameStops = read.view !== null && read.view.legs.length === asked.length && read.view.legs.every((l, i) => l.to === asked[i].to && (l.from ?? null) === (asked[i].from ?? null))
+  const answer = read.view && sameStops && (read.stale ? loadKey !== '' : !read.loading) ? read.view.legs : null
+  const timed = answer !== null && !read.stale && !read.loading
   const served = useMemo(() => (answer ? answer.slice(0, legs.length) : null), [answer, legs.length])
   const closeLeg = closing ? (answer?.[legs.length] ?? null) : null
 
@@ -265,6 +278,18 @@ export function useRouteBuilder(fleet: FleetView | null, { send = false }: { sen
       while (rest.length > 0 && rest[rest.length - 1].via) rest.pop()
       return { kept: rest, refusal: null }
     })
+  /** 0606: the tons of goods her plan carries on each leg, in the legs' order (null: not said). The same loads said again ask nothing. */
+  const fleetId = fleet?.id ?? null
+  const setLoads = useCallback(
+    (tuns: readonly number[] | null) => {
+      if (fleetId === null) return
+      setLoadsOf((was) => {
+        const same = was.fleetId === fleetId && (was.tuns === tuns || (was.tuns !== null && tuns !== null && was.tuns.length === tuns.length && was.tuns.every((n, i) => n === tuns[i])))
+        return same ? was : { fleetId, tuns }
+      })
+    },
+    [fleetId],
+  )
   /** Out of route mode: the draft is dropped, nothing is sent. */
   const reset = () => setDraft(EMPTY)
   /** A draft handed in from outside the map (routeSeed.ts): these stops are kept, up to the cap. Every leg is judged
@@ -338,6 +363,11 @@ export function useRouteBuilder(fleet: FleetView | null, { send = false }: { sen
     next: same ? null : next,
     legs,
     served,
+    /** 0606: the served times are for the loads last said (`setLoads`); false while an answer for the same stops at another load stands. */
+    timed,
+    /** 0606: the loads the legs are asked with now (null: none said). */
+    loads: laden,
+    setLoads,
     hold,
     blocked,
     repeat,
