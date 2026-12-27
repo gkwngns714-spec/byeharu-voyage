@@ -6377,6 +6377,9 @@ export interface RouteLegAsk {
   from: string | null
   to: string
   course: [number, number][] | null
+  /** 0606 — the tons of goods her plan carries on this leg. Asked with it, a leg that leaves a harbour answers the `days` it will
+   *  take at that load (the speed rule is the server's alone); absent: her speed as she is now. */
+  load?: number
 }
 
 /** 0346 — one leg as the server judged it. `shut` is `voyage.leg_refusal` (the one leg judge), null when open; `via` the
@@ -6386,6 +6389,9 @@ export interface RouteLeg {
   to: string
   nm: number | null
   days: number | null
+  /** 0606 — the real seconds a call at this leg's harbour takes before she can sail on (0 while the economy is open). Absent
+   *  before 0606 is deployed. */
+  stop_s?: number
   supplies: { days: number; cost: number; fits: boolean } | null
   shut: ServedRefusal | null
   via: string[] | null

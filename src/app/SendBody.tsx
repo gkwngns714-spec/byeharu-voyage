@@ -1,12 +1,12 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { CHART_CHROME, PlaceLine } from '../chart'
 import { Button, Chip, FigurePair, Icon, KEEP_WORDS_CLASS, Note, Row, Switch, Tray } from '../components/ui'
 import { FleetLineText } from '../components/fleet'
-import { fleetCargoByCode, fleetLine } from '../domain/fleet'
+import { fleetCargoByCode, fleetHoldTotal, fleetLine } from '../domain/fleet'
 import { cityRefuses, fillsHold, KEEP_ALL, planCosts, planDeals, planFigures, planSales, repeatJob, SELL_ALL, stopLines, type KnownPrice, type StopChoice } from '../domain/route'
 import { SeaPointEntry } from '../features/map/SeaPointEntry'
 import { SendArmadaRow } from '../features/map/SendArmadaRow'
-import { formatInt, formatRealShort, formatVoyageDays, pointLabel, voyageDaysToRealMs } from '../lib/format'
+import { formatInt, formatOfTotal, formatRealShort, formatVoyageDays, instantMs, pointLabel, voyageDaysToRealMs } from '../lib/format'
 import { useT } from '../lib/i18n'
 import type { FleetView, PlanBuy, PlanStep, PortPriceRow } from '../lib/rpc'
 import { useArmadas } from '../live/armadas'
@@ -100,6 +100,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   const [setting, setSetting] = useState(false)
   const [keeping, setKeeping] = useState(false)
   const [tried, setTried] = useState(false)
+  const [stormSlot, setStormSlot] = useState<HTMLElement | null>(null)
 
   // HER STOPS: where she lies (what she sells and buys there runs before the first SAIL), then every kept stop
   const here = fleet.status === 'DOCKED' ? route.start : null
@@ -160,18 +161,41 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   )
   // WHEN SHE ARRIVES AT EACH STOP, as the plan's judged legs say (0599): a world event's price is counted only for a sale she lands
   // while it runs. In whole minutes from now, so the question is the same from one second to the next; unknown until the legs are judged
+  // THE TIME IS FOR THE LOAD SHE CARRIES (0606): each leg is asked with the tons of goods her plan carries on it (what she carries
+  // into the stop it ends at), so its time is the one it will take, not the time of the hold she has while she plans (a full hold
+  // sails a third longer than an empty one: the play-test's 47 minutes that took 64). Said once her plan rests, as the storm's line
+  // is asked; the times that stand meanwhile are for the load before (`timed` is false, Planned dims and Sail waits).
+  const legLoads = useMemo(
+    () => stops.slice(lead).map((_, k) => Math.round(Object.entries(into[k + lead] ?? {}).reduce((n, [g, u]) => n + u * (goodByCode[g]?.bulk ?? 1), 0) * 10) / 10),
+    [stops, lead, into, goodByCode],
+  )
+  const loadsKey = legLoads.join(',')
+  const setLoads = route.setLoads
+  useEffect(() => {
+    const id = window.setTimeout(() => setLoads(loadsKey === '' ? [] : loadsKey.split(',').map(Number)), 300)
+    return () => window.clearTimeout(id)
+  }, [loadsKey, setLoads])
+  const timed = route.kept.length === 0 || (route.timed && (route.loads ?? []).join(',') === loadsKey)
+  // HER PORT TIME, STILL RUNNING (the served `ready_at`: she landed a moment ago and may not sail before it): a plan sent now leaves
+  // then, so its time starts with what is left of it. In whole seconds; nought once it has passed, or at sea. (Measured on the served
+  // build: a full hold sent 10 s after she landed took 58 s longer than the tray said, the rest of that minute.)
+  const { nowMs } = useShellState()
+  const readyAt = fleet.status === 'DOCKED' ? instantMs(fleet.ready_at ?? null) : null
+  const waitS = readyAt === null ? 0 : Math.max(0, Math.ceil((readyAt - nowMs) / 1000))
+  // WHEN SHE ARRIVES AT EACH STOP: what is left of her port time, the legs sailed to it, and the call at every harbour between (the
+  // server's `stop_s`: she cannot sail on at once), so a plan of several stops is as long as it will be
   const arriveIn = useMemo(() => {
     const legs = route.served
     if (legs === null) return null
-    let s = 0
+    let s = waitS
     return stops.map((_, i) => {
       if (i < lead) return 0
       const days = legs[i - lead]?.days
       if (days == null) return null
-      s += voyageDaysToRealMs(days) / 1000
+      s += voyageDaysToRealMs(days) / 1000 + (i > lead ? (legs[i - lead - 1]?.stop_s ?? 0) : 0)
       return Math.round(s / 60) * 60
     })
-  }, [route.served, stops, lead])
+  }, [route.served, stops, lead, waitS])
   // WHAT THE SERVER NEEDS TO TELL A SALE'S NET (0600): the lot's cost and her cargo at that stop (the plan's own figures), and the
   // sea-days of the legs sailed to it (the server's own quote of each leg). Handed only once every leg to that stop is judged.
   // the lot's own price, as the server told it for the units that fit (0603); null: not told, so the listed price
@@ -325,11 +349,17 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   // PLANNED IS SHOWN WHEN IT IS KNOWN: until the legs are judged and the sales answered, the sum has no tax, wages or dock fee in it and
   // stands too high. The last known figure stands, dimmed, and Sail waits, so the plan the server keeps is never that sum
   // (a read refused is an answer: her wish then counts whole, and Sail does not wait on it)
-  const known = judged && !waiting && !planBuys.waiting
+  const known = judged && !waiting && !planBuys.waiting && timed
   const [lastPlanned, setLastPlanned] = useState<number | null>(null)
   if (known && !Object.is(lastPlanned, figures.planned)) setLastPlanned(figures.planned)
   const planned = known ? figures.planned : lastPlanned
   const days = judged ? (served ?? []).reduce((n, l) => n + (l.days ?? 0), 0) + (route.sea ? (route.seaLeg?.days ?? 0) : 0) : null
+  // what is left of her port time, and the calls between her legs (the last harbour's is after the trip, a point of open sea is no call)
+  const callsS = waitS + (served ?? []).slice(0, route.sea ? undefined : -1).reduce((n, l) => n + (l.stop_s ?? 0), 0)
+  // ONE HOLD FIGURE (2026-12-27: Fleets read 17 / 189 and Send 13 / 185 for one fleet at one moment): goods AND stores over the whole
+  // hold, as Fleets, Trade and Cargo print it. `capacity` (the room goods can have) stays the room check; the stores are what it leaves out.
+  const holdTotal = fleetHoldTotal(fleet)
+  const storesT = Math.max(0, holdTotal - capacity)
   const anywhere = route.kept.length > 0 || route.sea !== null
   const stuck = typeof sail.first === 'object' ? sail.first : null
 
@@ -407,6 +437,10 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
       <p className={`${KEEP_WORDS_CLASS} min-h-[1lh] text-t-caption ${why ? 'text-warning' : 'text-ink-muted'}`} role="status" data-testid="send-status" data-why={why ? '' : undefined}>
         {why ?? note}
       </p>
+      {/* 0597: what a storm would cost this cargo, and her fleet's standing answer to it. IN THE FIXED FOOT (2026-12-27: at 390 with two
+          fleets and two stops it lay under the fold, at the end of the list): the choice stands with Time, Hold and Planned however many
+          stops she has. Dark, or in her first quests: nothing, and no room */}
+      {shown('seaOrders') && <StormOrder fleetId={fleet.id} legs={stormLegs} termsSlot={stormSlot} />}
       <div className="grid grid-cols-3 gap-2" data-testid="week-figures" data-repeat={job ? (job.units ?? 'all') : undefined} data-planned={known ? figures.planned : undefined} data-bonus={known && bonus > 0 ? bonus : undefined} data-cost={figures.cost} data-short={short.length || undefined} data-lots={totals ? totals.filter((x) => x.total !== null).length : undefined} data-nets={totals ? totals.filter((x) => x.net != null).length : undefined}>
         <FigurePair
           label={t('week.time')}
@@ -416,13 +450,13 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
             ) : days === null ? (
               '…'
             ) : (
-              <span data-testid="map-send-passage" data-days={days} data-real-ms={Math.round(voyageDaysToRealMs(days))}>
-                {formatRealShort(voyageDaysToRealMs(days))}
+              <span className={timed ? undefined : 'opacity-50'} data-testid="map-send-passage" data-days={days} data-real-ms={Math.round(voyageDaysToRealMs(days) + callsS * 1000)} data-calls-s={callsS || undefined} data-timed={timed || undefined}>
+                {formatRealShort(voyageDaysToRealMs(days) + callsS * 1000)}
               </span>
             )
           }
         />
-        <FigurePair label={t('week.hold')} value={`${formatInt(figures.tuns)} / ${formatInt(capacity)}`} tone={figures.tuns > capacity ? 'danger' : undefined} />
+        <FigurePair label={t('week.hold')} value={<span data-testid="send-hold" data-goods={figures.tuns} data-room={capacity}>{formatOfTotal(figures.tuns + storesT, holdTotal)}</span>} tone={figures.tuns > capacity ? 'danger' : undefined} />
         <FigurePair label={t('week.planned')} value={planned === null ? '…' : <span className={known ? undefined : 'opacity-50'}>{`${planned > 0 ? '+' : ''}${formatInt(planned)}`}</span>} tone={planned !== null && planned > 0 ? 'success' : undefined} />
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -505,8 +539,8 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
         )}
         <Row mark={<Icon name="plus" size={18} className="text-accent" />} label={t('map.sendAdd')} tone="accent" chevron hairline={false} onClick={() => setFace({ kind: 'add' })} data-testid="send-add" />
         {figures.unknown > 0 && <p className="pb-2 text-t-caption text-ink-muted">{t('week.unknown', { n: figures.unknown })}</p>}
-        {/* 0597: what a storm would cost this cargo, and her fleet's standing answer to it (dark, or in her first quests: nothing) */}
-        {shown('seaOrders') && stormLegs.length > 0 && <StormOrder fleetId={fleet.id} legs={stormLegs} className="border-t border-hairline" />}
+        {/* on a short glass the storm's sentence stands here, under her stops (live/StormOrder.tsx puts it in); else nothing, and no room */}
+        <div ref={setStormSlot} data-testid="send-storm-terms" />
         {/* WHAT SHE LACKS to leave the quay, each with its press */}
         {stuck?.refused && <Refused refusal={stuck.refused} fixes={sail.fixes} busy={sail.busy} />}
         {stuck && fleet.port !== null && <MakeReady fleetId={fleet.id} onDone={sail.again} quiet />}

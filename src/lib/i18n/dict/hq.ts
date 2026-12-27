@@ -132,6 +132,8 @@ export const hqDict = defineDict({
     stormAhead: 'Storm ahead',
     stormUntil: 'change until',
     stormEvery: '1 trip in {n}',
+    // her plan as it stands carries nothing a storm could take (no stop yet, or an empty hold on every trip)
+    stormNone: 'Nothing at risk on this plan',
   },
   ko: {
     rateDay: '24시간 시간당',
@@ -168,6 +170,7 @@ export const hqDict = defineDict({
     ladderRoutes: '항로 {n} / {of}',
     ladderCaptains: '선장 {n} / {of}',
     seaStorm: '폭풍',
+    stormNone: '이 계획에는 잃을 화물이 없음',
     seaWreck: '난파선',
     seaSail: '수상한 돛',
     sea_shelter: '피항',
