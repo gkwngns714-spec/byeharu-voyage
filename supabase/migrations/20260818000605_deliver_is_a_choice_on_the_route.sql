@@ -1,6 +1,6 @@
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- news: none (the server's half: nothing changes until a client writes the word)
--- 0605 - DELIVER IS A CHOICE ON THE ROUTE  (a queued sale may deliver a ship job: `SELL <good> ALL DELIVER`; two functions new,
+-- 0605 - DELIVER IS A CHOICE ON THE ROUTE  (a queued sale may deliver a ship job: `SELL <good> ALL DELIVER`; three functions new,
 --        seven hunks in four live bodies; no table, no knob, no switch, no cron job; with no client sending the word, nothing moves)
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 -- THE PLAY-TEST, 2026-12-27 (docs/dev-log/2026-12-27-no-dead-ends.md, "Send for a job loses the bonus"): a job said "Pays 27,292"; she
@@ -16,8 +16,16 @@
 --       (public.hold_job_at, new: the one reading of "that good's open job at that harbour, at that hour"; the best bonus a unit
 --       where a harbour ever had two), she delivers through THE delivery door, cmd.run_fulfil: the sale and the bonus, once, as
 --       Trade's Deliver press pays them (0598: the bonus is in the sale's trip_net and told as `bonus` on its SOLD event).
---       MORE ON BOARD THAN THE JOB ASKS: the rest stays on board, as it does on Trade's Deliver press (cmd.run_fulfil, 0311: "cut;
---       the rest stays aboard, no plain-price sale of the excess"). The answer says `delivered` true, `bonus` and the job's id.
+--       MORE ON BOARD THAN THE JOB ASKS (the owner's word through the lead, 2026-12-27: "the word is ALL; a delivery must never leave
+--       her worse off than the plain sale because goods stayed aboard"): what is left after the job is SOLD PLAIN IN THE SAME LINE,
+--       by cmd.do_sell, as the line is written (ALL). Two sales, so two SOLD events: the delivery's (its units, `bonus`) and the
+--       rest's, which says what went before it (`after_job`: {delivered, bonus}). One dock fee (the first sale of the call takes it),
+--       and each sale's tax and wages by the sale's own rule. The order's answer adds the two up (`qty`, `total`, `tax`, `wages`,
+--       `trip_net`) and names the parts: `delivered` (units), `bonus`, `plain` (units), `requests` [the job].
+--       THE REST REFUSED for a reason of its own (the day's limit, a city short of coin): THE DELIVERY STANDS, the rest stays on
+--       board, an event NOT_SOLD says so ({port, fleet, good, code, sentence, qty, after_job: true}: the kind and shape 0603 gives a
+--       plan's refused sale), the answer says `plain_refused`, and the order is done: the route goes on.
+--       Trade's own Deliver press (cmd.fulfil) is as it was: there the rest stays on board.
 --   D3. THE JOB IS GONE WHEN SHE LANDS (its clock ran out, another company took it, the city has none for that good, or the delivery
 --       itself is refused): SHE SELLS PLAIN, the whole line as written, through cmd.do_sell, and the sale's SOLD event says so
 --       (`job_missed`: the code, E_NO_JOB or the delivery's own refusal). THE ROUTE NEVER STOPS FOR THE JOB: only the plain sale's
@@ -26,8 +34,12 @@
 --       `deliver` true is answered, through public.plan_nets, with the job's `bonus` on the units it will take (`delivers`), and its
 --       `net` has the bonus in it BY THE ONE DEFINITION, public.trip_net_of (0600), the same call cmd.do_sell makes. The job is read
 --       at the hour she will arrive (`in_s`): a job whose clock will have run out answers no bonus, and the sale is counted plain.
---       Where the job asks fewer units than the sale would sell, the sale is counted for the units delivered (its total and its cost
---       in that share), as D2 sells them. world.sale_totals itself is not hunked.
+--       WHERE THE JOB ASKS FEWER UNITS THAN THE SALE SELLS, the plan counts the sale AS IT WILL RUN, in two parts (public.plan_sales_split,
+--       new): the delivered units with their share of the total (the quote of those first units) and of the cost, with the bonus and
+--       the call's dock fee; then the rest, at the rest of the total and of the cost, with no second dock fee; each part's tax and
+--       wages by public.plan_nets' own lines, one after the other, as the two sales will be taxed and will pay wages. The answered
+--       row is still ONE row an asked sale, in order: its `total` the whole lot's, its `net` the two parts' together. So Planned is
+--       what Earned will be for a delivering sale too. world.sale_totals itself is not hunked.
 -- DARK BEHIND NOTHING, AND NOTHING NEEDED: no client writes the word today (the Send tray's third choice on a stop ships later, after
 --   its own builder's change). Until one does, no order carries `deliver`, no ask of world.sale_totals does, and every sale, every
 --   event and every answer is to the letter what it was (asserted: a plain SELL at a harbour with an open job for its good sells
@@ -35,26 +47,29 @@
 -- THE HUNKS (each once in its live body and reversing; this file supersedes no rule of 0315, 0598 or 0600):
 --   cmd.parse                  H1 D1 (in the loop that reads what follows the quantity).
 --   cmd.do_sell_answering      H1 D2 (before its first line: a company's delivering line goes to cmd.do_sell_delivering).
---   cmd.do_sell                H1 D3 (`job_missed` on the SOLD event, beside 0598's `bonus`; absent on every other sale).
---   public.plan_nets           H1 declare; H2 D4 the job read and the share; H3 D4 the bonus in trip_net_of; H4 D4 `bonus` on the row.
+--   cmd.do_sell                H1 D2, D3 (what cmd.do_sell_delivering has to say of the job on this sale's SOLD event: `job_missed`, or
+--                              `after_job`; beside 0598's `bonus`; absent on every other sale).
+--   public.plan_nets           H1 declare; H2 D4 the sales read in their parts (public.plan_sales_split); H3 D4 the bonus in
+--                              trip_net_of; H4 D4 a second part folded into its sale's one row.
 --   0603 (another builder's, a route's buys, in work) hunks cmd.parse, world.sale_totals and public.plan_nets too. Its hunks are the
 --   parser's HALF line, six lines of world.sale_totals and public.plan_nets' profit line; this file's are other lines, and it applies
---   after 0603 or without it. Where 0603's `takes` (a sale the day's limit cuts) is on a sale, the delivered share is taken of it.
+--   after 0603 or without it. Where 0603's `takes` (a sale the day's limit cuts) is on a sale, the two parts are parts of it.
 -- NOT CHANGED: cmd.run_fulfil, cmd.fulfil, what a delivery or a sale pays and to whom, a merchant's route sale, a company's plain
 --   SELL, cmd.preview (a dry run of the line shows the plain sale), the jobs' posting, world.contracts, any knob.
 -- ROWS: none new. A delivering line writes what Trade's Deliver press writes (the sale's rows, a PREMIUM row, a FULFILLED event).
---   -- budget: none (no table, no job, no index, no cron schedule, no knob; two functions new, seven hunks).
--- LOCKS: CREATE FUNCTION x2, CREATE OR REPLACE x4 by hunks. TIME: under a second.
+--   -- budget: none (no table, no job, no index, no cron schedule, no knob; three functions new, seven hunks).
+-- LOCKS: CREATE FUNCTION x3, CREATE OR REPLACE x4 by hunks. TIME: under a second.
 --   BUDGET: statement_timeout 45 s, lock_timeout 5 s; fails above 30 s.
 -- ROLLBACK (forward, owner only): QUICK: none is needed while no client writes the word. Full: a new migration reversing the seven
---   hunks (their OLD texts are below verbatim) and dropping the two functions; an order already queued with the word then parses
+--   hunks (their OLD texts are below verbatim) and dropping the three functions; an order already queued with the word then parses
 --   its args as a plain SELL (cmd.do_sell reads no `deliver`).
 -- SELF-ASSERT: each hunk once and reversing; no other function moved; the hunked bodies' grants, volatility, definer, search path and
---   owner unmoved; the two new functions server only. THE PROBE (rolled back; the jobs lit, a probe company founded
+--   owner unmoved; the three new functions server only. THE PROBE (rolled back; the jobs lit, a probe company founded
 --   out of a purse this file fills, a hold job of this file's own for a good Lisbon buys): the word parses and a line without it
 --   parses as before; a plain SELL sells plain and leaves the job open; the delivering line pays the bonus once, puts it in the
---   sale's trip_net, leaves the rest on board and spends the job; the same line again (the job gone) sells plain and its event says
---   `job_missed`. Proof 299 plays the plan's figures, a job that runs out before she lands, a merchant's line and the money.
+--   sale's trip_net, sells the rest plain in the same line (its event says `after_job`) and spends the job; the same line again
+--   (the job gone) sells plain and its event says `job_missed`. Proof 299 plays the plan's figures (Planned is Earned), the rest
+--   refused, a job that runs out before she lands, a merchant's line and the money.
 -- VERSION: 0605 (after 0604; 0603 is another builder's: see THE HUNKS).
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
@@ -62,7 +77,8 @@ do $m$
 declare
   c_hunked constant text[] := array['cmd.parse(uuid,uuid,text)', 'cmd.do_sell_answering(uuid,jsonb,uuid)', 'cmd.do_sell(uuid,jsonb)',
                                     'public.plan_nets(uuid,uuid,jsonb,jsonb)'];
-  c_new    constant text[] := array['public.hold_job_at(uuid,uuid,timestamp with time zone)', 'cmd.do_sell_delivering(uuid,jsonb)'];
+  c_new    constant text[] := array['public.hold_job_at(uuid,uuid,timestamp with time zone)', 'cmd.do_sell_delivering(uuid,jsonb)',
+                                    'public.plan_sales_split(uuid,jsonb,jsonb)'];
   c_uid    constant uuid := '00000000-0605-4000-8000-000000000001';
   v_t0        timestamptz := clock_timestamp();
   v_h         record;
@@ -108,7 +124,7 @@ begin
   select md5(string_agg(p.oid::regprocedure::text || ':' || coalesce(p.proacl::text, '') || ':' || p.provolatile::text || p.prosecdef::text || coalesce(p.proconfig::text, '') || ':' || p.proowner::text, ',' order by p.oid::regprocedure::text))
     into v_meta from pg_proc p where p.oid = any (array(select u.q::regprocedure::oid from unnest(c_hunked) u(q)));
 
-  -- ── 2. THE TWO NEW FUNCTIONS ──
+  -- ── 2. THE THREE NEW FUNCTIONS ──
   execute $f$
 create function public.hold_job_at(p_port uuid, p_good uuid, p_at timestamptz)
 returns table (id uuid, per numeric, units numeric)
@@ -120,7 +136,7 @@ as $body$
   -- 0605: THAT GOOD'S OPEN SHIP JOB AT THAT HARBOUR, AT THAT HOUR: the hold-sized request (0466) for the good, open, with budget for
   -- a unit or more, whose clock (the first second of its expires_day, as world.contracts serves it) has not run out by p_at; the best
   -- bonus a unit where there are two. Its id, its bonus a unit, the units it still wants. No row: none. The one reading: the queued
-  -- sale that delivers (cmd.do_sell_delivering, at now) and the plan that counts its bonus (public.plan_nets, at her arrival) ask this.
+  -- sale that delivers (cmd.do_sell_delivering, at now) and the plan that counts its bonus (public.plan_sales_split, at her arrival) ask this.
   select c.id, c.premium_per_unit, floor(c.premium_ducats / c.premium_per_unit)
     from public.trade_contracts c
    where c.port_id = p_port and c.good_id = p_good and c.size = 'hold' and c.status = 'open'
@@ -140,25 +156,35 @@ set search_path = public, pg_temp
 as $body$
 -- 0605: A QUEUED SALE THAT DELIVERS (`SELL <good> ALL DELIVER`; called by cmd.do_sell_answering for a company's line that carries the
 -- word). Her fleet lying in a harbour with an open ship job for the good (public.hold_job_at, now): THE delivery door, cmd.run_fulfil:
--- the sale and the bonus, once, as Trade's Deliver press pays them; what she carries beyond the job stays on board (run_fulfil's own
--- cut). The answer is the delivery's sale line (the shape cmd.do_sell answers) with `delivered` true, `bonus` and `requests` [the job].
+-- the sale and the bonus, once, as Trade's Deliver press pays them. WHAT IS LEFT OF THE GOOD IS THEN SOLD PLAIN, as the line is written,
+-- by cmd.do_sell, whose SOLD event says what went before it (`after_job`: {delivered, bonus}). The rest refused for a reason of its own:
+-- the delivery stands, the rest stays on board, an event NOT_SOLD says so, and nothing is raised. The answer adds the two sales up
+-- (qty, total, tax, wages, trip_net) and names the parts: `delivered`, `bonus`, `plain`, `requests`, and `plain_refused` (a code).
 -- THE JOB IS GONE (none open for the good, its clock run out, or the delivery refused: another took it, the city cannot pay): the line
--- is sold plain, whole, by cmd.do_sell, which is told why (a setting of this transaction, cleared right after) and writes `job_missed`
--- on its SOLD event; the answer carries `job_missed` too. Only the plain sale's own refusal is raised: the route never stops for the
--- job. A merchant's line, or a fleet not in port: cmd.do_sell, as if the word were not there.
+-- is sold plain, whole, by cmd.do_sell, whose SOLD event says `job_missed`; the answer carries `job_missed` too. Only that plain sale's
+-- own refusal is raised: the route never stops for the job. What cmd.do_sell is to say is named for the one sale (a setting of this
+-- transaction, cleared right after). A merchant's line, or a fleet not in port: cmd.do_sell, as if the word were not there.
 declare
-  f      public.fleets%rowtype;
-  v_good uuid := (p_args ->> 'good')::uuid;
-  v_args jsonb := p_args - 'deliver';
-  j      record;
-  v_r    jsonb;
-  v_miss text;
+  f       public.fleets%rowtype;
+  v_good  uuid := (p_args ->> 'good')::uuid;
+  v_code  text;
+  v_args  jsonb := p_args - 'deliver';
+  j       record;
+  v_r     jsonb;
+  v_d     jsonb;
+  v_rest  jsonb;
+  v_miss  text;
+  v_bonus bigint;
+  v_why   text;
+  v_ref   jsonb;
+  v_det   text;
 begin
   select * into f from public.fleets where id = p_fleet;
   if f.id is null or f.status <> 'DOCKED' or f.port_id is null
      or exists (select 1 from public.players p where p.id = f.player_id and p.is_npc) then
     return cmd.do_sell(p_fleet, v_args);
   end if;
+  select g.code into v_code from public.goods g where g.id = v_good;
   select h.id, h.per, h.units into j from public.hold_job_at(f.port_id, v_good, now()) h;
   if j.id is null then
     v_miss := 'E_NO_JOB';
@@ -171,29 +197,148 @@ begin
       v_r := null;
     end;
   end if;
-  if v_r is not null then
-    return (v_r -> 'lines' -> 0)
-        || jsonb_build_object('delivered', true, 'bonus', (v_r -> 'contract' ->> 'premium')::bigint, 'requests', jsonb_build_array(j.id));
+
+  if v_r is null then
+    -- THE JOB IS GONE: the plain sale, which says so on its own event
+    perform set_config('byeharu.job_said', jsonb_build_object('job_missed', v_miss)::text, true);
+    begin
+      v_r := cmd.do_sell(p_fleet, v_args);
+    exception when others then
+      perform set_config('byeharu.job_said', '', true);
+      raise;
+    end;
+    perform set_config('byeharu.job_said', '', true);
+    return v_r || jsonb_build_object('job_missed', v_miss);
   end if;
-  -- the job is gone: the plain sale, which says so on its own event
-  perform set_config('byeharu.job_missed', v_miss, true);
-  begin
-    v_r := cmd.do_sell(p_fleet, v_args);
-  exception when others then
-    perform set_config('byeharu.job_missed', '', true);
-    raise;
-  end;
-  perform set_config('byeharu.job_missed', '', true);
-  return v_r || jsonb_build_object('job_missed', v_miss);
+
+  -- DELIVERED. What is left of the good is sold plain in the same line; its refusal is not the order's
+  v_d := v_r -> 'lines' -> 0;
+  v_bonus := (v_r -> 'contract' ->> 'premium')::bigint;
+  if floor(coalesce(public.fleet_cargo_qty(p_fleet, v_code), 0)) >= 1 then
+    perform set_config('byeharu.job_said', jsonb_build_object('after_job', jsonb_build_object('delivered', (v_d ->> 'qty')::numeric, 'bonus', v_bonus))::text, true);
+    begin
+      v_rest := cmd.do_sell(p_fleet, v_args);
+    exception when others then
+      if sqlerrm !~ '^E_[A-Z0-9_]+:' then
+        perform set_config('byeharu.job_said', '', true);
+        raise;
+      end if;
+      get stacked diagnostics v_det = pg_exception_detail;
+      v_ref := cmd.refusal_caught(sqlerrm, v_det);
+      v_why := v_ref ->> 'code';
+      v_rest := null;
+    end;
+    perform set_config('byeharu.job_said', '', true);
+    if v_why is not null then
+      perform public.emit_event(f.player_id, 'NOT_SOLD', jsonb_build_object(
+        'port', (select p.code from public.ports p where p.id = f.port_id), 'fleet', f.name,
+        'good', (select g.name from public.goods g where g.id = v_good),
+        'code', v_why, 'sentence', v_ref ->> 'sentence', 'qty', floor(public.fleet_cargo_qty(p_fleet, v_code)), 'after_job', true));
+    end if;
+  end if;
+  return v_d
+      || jsonb_build_object(
+           'qty', (v_d ->> 'qty')::numeric + coalesce((v_rest ->> 'qty')::numeric, 0),
+           'total', (v_d ->> 'total')::numeric + coalesce((v_rest ->> 'total')::numeric, 0),
+           'tax', coalesce((v_d ->> 'tax')::numeric, 0) + coalesce((v_rest ->> 'tax')::numeric, 0),
+           'wages', coalesce((v_d ->> 'wages')::numeric, 0) + coalesce((v_rest ->> 'wages')::numeric, 0),
+           'trip_net', case when jsonb_typeof(v_d -> 'trip_net') = 'number' and (v_rest is null or jsonb_typeof(v_rest -> 'trip_net') = 'number')
+                            then (v_d ->> 'trip_net')::bigint + coalesce((v_rest ->> 'trip_net')::bigint, 0) end,
+           'delivered', (v_d ->> 'qty')::numeric, 'bonus', v_bonus, 'plain', coalesce((v_rest ->> 'qty')::numeric, 0),
+           'requests', jsonb_build_array(j.id))
+      || case when v_why is not null then jsonb_build_object('plain_refused', v_why) else '{}'::jsonb end;
+end
+$body$
+  $f$;
+
+  execute $f$
+create function public.plan_sales_split(p_fleet uuid, p_asks jsonb, p_sales jsonb)
+returns table (s jsonb, a jsonb, ord bigint, part int)
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $body$
+-- 0605: A PLAN'S ANSWERED SALES, EACH WITH ITS ASK, IN THE PARTS THEY WILL RUN IN (read by public.plan_nets, in order). A sale is one
+-- row, part 1, as world.sale_totals answered it, but a sale asked with `deliver` true where the harbour's ship job for the good is open
+-- AT THE HOUR SHE ARRIVES (`in_s`; public.hold_job_at, the reading cmd.do_sell_delivering makes when she lands):
+--   the job takes every unit the sale sells   one row, with `bonus` (the job's, on those units) and `delivers`;
+--   the job takes fewer                       TWO rows, as the two sales will run: part 1 the delivered units, with their share of the
+--                                             total (the quote of those first units, where the city is in her light; else by the unit)
+--                                             and of the cost, and the bonus; part 2 the rest, at the rest of the total and the cost.
+--                                             Part 2 carries `whole`: the one row the sale is answered as (the whole lot's total,
+--                                             `bonus`, `delivers`), which public.plan_nets gives the two parts' net.
+-- The units a sale sells are its `takes` where 0603 answered one (the day's limit cuts it), else its `units`; a part's row carries no
+-- `takes` (its units are what it sells). No job by then: the sale as it was, plain. Reads; writes nothing.
+declare
+  e       record;
+  j       record;
+  v_port  uuid;
+  v_good  uuid;
+  v_at    timestamptz;
+  v_have  numeric;
+  v_del   numeric;
+  v_bonus bigint;
+  v_tot   numeric;
+  v_tot1  numeric;
+  v_u0    numeric;
+  v_t0    numeric;
+  v_cost  numeric;
+  v_whole jsonb;
+begin
+  for e in select x.v as s, p_asks -> (x.ord - 1)::int as a, x.ord from jsonb_array_elements(p_sales) with ordinality x(v, ord) order by x.ord loop
+    s := e.s; a := e.a; ord := e.ord; part := 1;
+    if e.a -> 'deliver' = 'true'::jsonb and jsonb_typeof(e.s -> 'units') = 'number' then
+      select p.id, g.id into v_port, v_good
+        from public.ports p join public.goods g on g.code = e.s ->> 'good'
+       where p.code = e.s ->> 'port' and p.kind = 'HARBOUR';
+      v_at := now() + make_interval(secs => least(greatest(case when jsonb_typeof(e.a -> 'in_s') = 'number' then (e.a ->> 'in_s')::numeric else 0 end, 0), 2592000)::double precision);
+      select h.id, h.per, h.units into j from public.hold_job_at(v_port, v_good, v_at) h;
+      v_have := floor(case when jsonb_typeof(e.s -> 'takes') = 'number' then (e.s ->> 'takes')::numeric else (e.s ->> 'units')::numeric end);
+      v_del  := least(v_have, j.units);
+      if j.id is not null and v_del >= 1 then
+        v_bonus := ceil(j.per * v_del)::bigint;
+        v_whole := e.s || jsonb_build_object('bonus', v_bonus, 'delivers', v_del);
+        if v_del >= v_have or jsonb_typeof(e.s -> 'total') <> 'number' then
+          s := v_whole;
+        else
+          -- TWO PARTS. The first part's total: what the city pays for those first units when she lands (the plan's earlier sales of
+          -- the good there counted before them, as world.sale_totals counts them), where the city is in her light; else by the unit
+          v_tot := (e.s ->> 'total')::numeric;
+          v_tot1 := null;
+          if (e.s ->> 'live')::boolean then
+            select coalesce(sum(floor(case when jsonb_typeof(x.v -> 'takes') = 'number' then (x.v ->> 'takes')::numeric else (x.v ->> 'units')::numeric end)), 0),
+                   coalesce(sum((x.v ->> 'total')::numeric), 0)
+              into v_u0, v_t0
+              from jsonb_array_elements(p_sales) with ordinality x(v, o)
+             where x.o < e.ord and x.v ->> 'port' = e.s ->> 'port' and x.v ->> 'good' = e.s ->> 'good' and jsonb_typeof(x.v -> 'total') = 'number';
+            select q.total - v_t0 into v_tot1 from public.quote_span(v_port, v_good, v_u0 + v_del, v_at, v_at, p_fleet) q;
+          end if;
+          v_tot1 := least(greatest(coalesce(v_tot1, round(v_tot * v_del / v_have)), 0), v_tot);
+          v_cost := case when jsonb_typeof(e.a -> 'cost') = 'number' then (e.a ->> 'cost')::numeric end;
+          s := (e.s - 'takes') || jsonb_build_object('units', v_del, 'total', v_tot1, 'bonus', v_bonus, 'delivers', v_del);
+          a := case when v_cost is null then e.a else e.a || jsonb_build_object('cost', v_cost * v_del / (e.s ->> 'units')::numeric) end;
+          return next;
+          part := 2;
+          s := (e.s - 'takes') || jsonb_build_object('units', v_have - v_del, 'total', v_tot - v_tot1, 'whole', v_whole);
+          a := case when v_cost is null then e.a else e.a || jsonb_build_object('cost', v_cost * (v_have - v_del) / (e.s ->> 'units')::numeric) end;
+        end if;
+      end if;
+    end if;
+    return next;
+  end loop;
 end
 $body$
   $f$;
   revoke all on function public.hold_job_at(uuid, uuid, timestamptz) from public, anon, authenticated;
   revoke all on function cmd.do_sell_delivering(uuid, jsonb) from public, anon, authenticated;
+  revoke all on function public.plan_sales_split(uuid, jsonb, jsonb) from public, anon, authenticated;
   comment on function public.hold_job_at(uuid, uuid, timestamptz) is
     '0605: that good''s open ship job at that harbour at that hour (id, bonus a unit, units wanted). Read by cmd.do_sell_delivering and public.plan_nets. Server only.';
   comment on function cmd.do_sell_delivering(uuid, jsonb) is
-    '0605: a queued SELL that carries DELIVER: the open ship job for the good is delivered through cmd.run_fulfil (the bonus once); the job gone, the plain sale, whose event says job_missed. Called by cmd.do_sell_answering. Server only.';
+    '0605: a queued SELL that carries DELIVER: the open ship job for the good is delivered through cmd.run_fulfil (the bonus once) and the rest is sold plain in the same line; the job gone, the plain sale, whose event says job_missed. Called by cmd.do_sell_answering. Server only.';
+  comment on function public.plan_sales_split(uuid, jsonb, jsonb) is
+    '0605: a plan''s answered sales with their asks, in the parts they will run in: a sale that delivers a ship job and sells the rest plain is two parts. Read by public.plan_nets. Server only.';
 
   -- ── 3. THE HUNKS (each occurs exactly once in the live body, and reverses) ──
   create temp table hunks_0605 (fn text, ord int, old text, new text) on commit drop;
@@ -226,57 +371,36 @@ $h$),
   ('cmd.do_sell(uuid,jsonb)', 1,
 $h$      || case when v_bonus is not null then jsonb_build_object('bonus', v_bonus) else '{}'::jsonb end));$h$,
 $h$      || case when v_bonus is not null then jsonb_build_object('bonus', v_bonus) else '{}'::jsonb end
-      -- 0605: a sale that was to deliver a ship job and found it gone says why (cmd.do_sell_delivering names it for this one sale)
-      || case when nullif(current_setting('byeharu.job_missed', true), '') is not null
-              then jsonb_build_object('job_missed', current_setting('byeharu.job_missed', true)) else '{}'::jsonb end));$h$),
+      -- 0605: what a delivering line has to say of the job on this sale (cmd.do_sell_delivering names it for this one sale): `job_missed`
+      -- (the job was gone: a code) or `after_job` ({delivered, bonus}: this sale is the rest, after the delivery)
+      || coalesce(nullif(current_setting('byeharu.job_said', true), '')::jsonb, '{}'::jsonb)));$h$),
   ('public.plan_nets(uuid,uuid,jsonb,jsonb)', 1,
 $h$  v_net    bigint;
 begin$h$,
 $h$  v_net    bigint;
-  v_bonus  bigint;    -- 0605: the job's bonus on a sale that delivers
-  v_have   numeric;   -- 0605: the units the sale's total is for
-  v_del    numeric;   -- 0605: the units the job takes of them
-  j        record;    -- 0605: the job (public.hold_job_at)
+  v_bonus  bigint;    -- 0605: the job's bonus on a sale (or a part of one) that delivers
 begin$h$),
   ('public.plan_nets(uuid,uuid,jsonb,jsonb)', 2,
-$h$    v_net := null;
+$h$  for e in select x.v as s, p_asks -> (x.ord - 1)::int as a from jsonb_array_elements(p_sales) with ordinality x(v, ord) order by x.ord loop
 $h$,
-$h$    v_net := null;
-    -- 0605: A SALE THAT DELIVERS (asked with `deliver` true: the route's `SELL <good> ALL DELIVER`). The harbour's open ship job for
-    -- the good AT THE HOUR SHE ARRIVES (`in_s`; public.hold_job_at, the reading cmd.do_sell_delivering makes when she lands) pays its
-    -- bonus on the units it takes, and no more are sold (the rest stays on board): the sale is counted for that share of its total
-    -- and of its cost. No job by then: no bonus, and the sale is counted plain, as it will be sold.
-    v_bonus := null;
-    if e.a -> 'deliver' = 'true'::jsonb and jsonb_typeof(e.s -> 'units') = 'number' then
-      select h.id, h.per, h.units into j
-        from public.ports p
-        join public.goods g on g.code = e.s ->> 'good'
-       cross join lateral public.hold_job_at(p.id, g.id,
-               now() + make_interval(secs => least(greatest(case when jsonb_typeof(e.a -> 'in_s') = 'number' then (e.a ->> 'in_s')::numeric else 0 end, 0), 2592000)::double precision)) h
-       where p.code = e.s ->> 'port' and p.kind = 'HARBOUR';
-      v_have := case when jsonb_typeof(e.s -> 'takes') = 'number' then (e.s ->> 'takes')::numeric else (e.s ->> 'units')::numeric end;
-      v_del  := least(floor(v_have), j.units);
-      if j.id is not null and v_del >= 1 then
-        v_bonus := ceil(j.per * v_del)::bigint;
-        if v_del < v_have then
-          if jsonb_typeof(e.s -> 'total') = 'number' then
-            e.s := e.s || jsonb_build_object('total', round((e.s ->> 'total')::numeric * v_del / v_have));
-          end if;
-          if jsonb_typeof(e.a -> 'cost') = 'number' then
-            e.a := e.a || jsonb_build_object('cost', (e.a ->> 'cost')::numeric * v_del / v_have);
-          end if;
-        end if;
-        e.s := e.s || jsonb_build_object('delivers', v_del);
-      end if;
-    end if;
+$h$  -- 0605: the sales IN THE PARTS THEY WILL RUN IN (public.plan_sales_split): a sale asked with `deliver` whose job takes fewer units than
+  -- it sells is two parts, the delivery and then the rest; every other sale is one part, as before
+  for e in select d.s, d.a, d.part from public.plan_sales_split(p_fleet, p_asks, p_sales) d order by d.ord, d.part loop
 $h$),
   ('public.plan_nets(uuid,uuid,jsonb,jsonb)', 3,
 $h$      v_net    := public.trip_net_of(v_profit, v_tax, v_due, v_dock, null, null);$h$,
-$h$      v_net    := public.trip_net_of(v_profit, v_tax, v_due, v_dock, null, v_bonus);   -- 0605: with the job's bonus, by the one definition$h$),
+$h$      v_bonus  := case when jsonb_typeof(e.s -> 'bonus') = 'number' then (e.s ->> 'bonus')::bigint end;   -- 0605: a part that delivers
+      v_net    := public.trip_net_of(v_profit, v_tax, v_due, v_dock, null, v_bonus);   -- 0605: with the job's bonus, by the one definition$h$),
   ('public.plan_nets(uuid,uuid,jsonb,jsonb)', 4,
 $h$    v_out := v_out || jsonb_build_array(e.s || jsonb_build_object('net', v_net));$h$,
-$h$    v_out := v_out || jsonb_build_array(e.s || jsonb_build_object('net', v_net)
-                                        || case when v_bonus is not null then jsonb_build_object('bonus', v_bonus) else '{}'::jsonb end);   -- 0605$h$);
+$h$    if e.part = 2 then
+      -- 0605: the rest of a delivering sale: its sale's ONE row is the whole lot's (`whole`), with the two parts' net together
+      v_out := jsonb_set(v_out, array[(jsonb_array_length(v_out) - 1)::text],
+                         (e.s -> 'whole') || jsonb_build_object('net', case when v_net is not null and jsonb_typeof(v_out -> -1 -> 'net') = 'number'
+                                                                            then (v_out -> -1 ->> 'net')::bigint + v_net end));
+    else
+      v_out := v_out || jsonb_build_array(e.s || jsonb_build_object('net', v_net));
+    end if;$h$);
 
   for v_h in select h.fn from hunks_0605 h group by h.fn order by h.fn loop
     v_def := replace(pg_get_functiondef(v_h.fn::regprocedure), E'\r', '');
@@ -360,35 +484,40 @@ $h$    v_out := v_out || jsonb_build_array(e.s || jsonb_build_object('net', v_ne
       raise exception '0605 self-assert FAIL: a plain SELL moved the job: %', v_r;
     end if;
 
-    -- THE LINE THAT DELIVERS: 20 of her 25 are delivered, the bonus once and in the sale's trip figure, 5 stay on board, the job is spent
+    -- THE LINE THAT DELIVERS: 20 of her 25 are delivered, the bonus once and in that sale's trip figure; the 5 left are sold plain in
+    -- the same line, and their event says what went before; the job is spent
     v_r := cmd.do_sell_answering(v_f, jsonb_build_object('good', v_good, 'qty_mode', 'ALL', 'deliver', true), null);
     select ev.payload into v_ev from public.ledger l join public.events ev on ev.id = l.ref_event_id and ev.kind = 'SOLD'
-     where l.player_id = v_me and l.kind = 'SELL' and (ev.payload ->> 'qty')::numeric = 20;
-    if (v_r ->> 'delivered')::boolean is distinct from true or (v_r ->> 'qty')::numeric <> 20
-       or (v_r ->> 'bonus')::bigint is distinct from ceil(round(v_mid * 0.15, 2) * 20)::bigint
+     where l.player_id = v_me and l.kind = 'SELL' and ev.payload ? 'bonus';
+    if (v_r ->> 'delivered')::numeric is distinct from 20 or (v_r ->> 'plain')::numeric is distinct from 5 or (v_r ->> 'qty')::numeric <> 25
+       or (v_r ->> 'bonus')::bigint is distinct from ceil(round(v_mid * 0.15, 2) * 20)::bigint or v_r ? 'plain_refused'
        or (select count(*) from public.ledger l where l.player_id = v_me and l.kind = 'PREMIUM' and l.ducats_delta = (v_r ->> 'bonus')::bigint) <> 1
-       or (v_ev ->> 'bonus')::bigint is distinct from (v_r ->> 'bonus')::bigint
+       or (v_ev ->> 'qty')::numeric <> 20 or (v_ev ->> 'bonus')::bigint is distinct from (v_r ->> 'bonus')::bigint
        or (v_ev ->> 'trip_net')::bigint is distinct from public.trip_net_of((v_ev ->> 'profit')::numeric, (v_ev ->> 'tax')::numeric, (v_ev ->> 'wages')::numeric,
                                                                             (v_ev ->> 'dock_fee')::numeric, (v_ev ->> 'sea')::numeric, (v_ev ->> 'bonus')::numeric)
-       or public.fleet_cargo_qty(v_f, v_code) <> 5
-       or (select t.status from public.trade_contracts t where t.id = v_job) <> 'spent' then
+       or (select count(*) from public.events e where e.player_id = v_me and e.kind = 'SOLD' and (e.payload ->> 'qty')::numeric = 5
+             and e.payload -> 'after_job' = jsonb_build_object('delivered', 20, 'bonus', (v_r ->> 'bonus')::bigint) and not e.payload ? 'bonus') <> 1
+       or public.fleet_cargo_qty(v_f, v_code) <> 0
+       or (select t.status from public.trade_contracts t where t.id = v_job) <> 'spent'
+       or coalesce(current_setting('byeharu.job_said', true), '') <> '' then
       raise exception '0605 self-assert FAIL: the delivering line: answer %, event %, % on board, the job %', v_r, v_ev,
         public.fleet_cargo_qty(v_f, v_code), (select t.status from public.trade_contracts t where t.id = v_job);
     end if;
-    v_note := format('a delivering line: 20 of 25 %s delivered, bonus %s once, in the sale''s trip_net %s, 5 on board, the job spent',
+    v_note := format('a delivering line: 20 of 25 %s delivered, bonus %s once, in that sale''s trip_net %s; the 5 left sold plain in the same line, their event says after_job; the job spent',
                      v_code, v_r ->> 'bonus', v_ev ->> 'trip_net');
 
-    -- THE JOB GONE: the same line sells the 5 plain, and its event says so
+    -- THE JOB GONE: the same line, 5 more on board, sells them plain, and its event says so
+    update public.ships s set cargo = jsonb_build_object(v_code, 5), cargo_basis = jsonb_build_object(v_code, round(v_mid * 0.5, 2)) where s.fleet_id = v_f;
     v_r := cmd.do_sell_answering(v_f, jsonb_build_object('good', v_good, 'qty_mode', 'ALL', 'deliver', true), null);
     select ev.payload into v_ev from public.ledger l join public.events ev on ev.id = l.ref_event_id and ev.kind = 'SOLD'
      where l.player_id = v_me and l.kind = 'SELL' and ev.payload ? 'job_missed';
     if v_r ->> 'job_missed' is distinct from 'E_NO_JOB' or v_r ? 'bonus' or (v_r ->> 'qty')::numeric <> 5
        or v_ev ->> 'job_missed' is distinct from 'E_NO_JOB' or v_ev ? 'bonus' or public.fleet_cargo_qty(v_f, v_code) <> 0
        or (select count(*) from public.ledger l where l.player_id = v_me and l.kind = 'PREMIUM') <> 1
-       or coalesce(current_setting('byeharu.job_missed', true), '') <> '' then
+       or coalesce(current_setting('byeharu.job_said', true), '') <> '' then
       raise exception '0605 self-assert FAIL: the job gone: answer %, event %', v_r, v_ev;
     end if;
-    v_note := v_note || '; the job gone: the same line sold the 5 plain, its event says job_missed E_NO_JOB, no second bonus; a plain SELL beside an open job sold plain and left it open';
+    v_note := v_note || '; the job gone: the same line sold 5 plain, its event says job_missed E_NO_JOB, no second bonus; a plain SELL beside an open job sold plain and left it open';
     raise exception sqlstate 'BV605';
   exception when sqlstate 'BV605' then null;
   end;
@@ -396,7 +525,7 @@ $h$    v_out := v_out || jsonb_build_array(e.s || jsonb_build_object('net', v_ne
   if clock_timestamp() - v_t0 > interval '30 seconds' then
     raise exception '0605 self-assert FAIL: the file took % (budget 30 s)', clock_timestamp() - v_t0;
   end if;
-  raise notice '0605 self-assert ok: DELIVER IS A CHOICE ON THE ROUTE. % hunks once each and reversing; grants and volatility unmoved; no other function moved; two functions new, server only. %; % ms.',
+  raise notice '0605 self-assert ok: DELIVER IS A CHOICE ON THE ROUTE. % hunks once each and reversing; grants and volatility unmoved; no other function moved; three functions new, server only. %; % ms.',
     (select count(*) from hunks_0605), v_note, round(extract(epoch from clock_timestamp() - v_t0) * 1000);
   drop table hunks_0605;
 end $m$;
