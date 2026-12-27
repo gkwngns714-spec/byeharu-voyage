@@ -151,7 +151,13 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
   )
   // WHAT EACH SALE PAYS IS THE SERVER'S (0589: a city pays less for a good the more of it was sold there this week): asked for the plan's
   // sales, answered in their order; an answer for other units is not this plan's and is not used
-  const sales = useMemo(() => planSales(codes, deals, into), [codes, deals, into])
+  // REPEAT SELLS PLAIN (0605): the job the server runs again (0481 `fixed`) does not deliver a city's ship job, so while Repeat is on
+  // no sale is asked with `deliver` and Planned is the plain sale. Her choice is kept: it counts again when Repeat is off.
+  const plainRepeat = jobsLit && repeatOn
+  const sales = useMemo(
+    () => planSales(codes, deals, into).map((s) => (plainRepeat && s.deliver ? { stop: s.stop, port: s.port, good: s.good, units: s.units } : s)),
+    [codes, deals, into, plainRepeat],
+  )
   // WHEN SHE ARRIVES AT EACH STOP, as the plan's judged legs say (0599): a world event's price is counted only for a sale she lands
   // while it runs. In whole minutes from now, so the question is the same from one second to the next; unknown until the legs are judged
   const arriveIn = useMemo(() => {
@@ -542,6 +548,7 @@ export function SendBody({ fleet, route, onPick, onClose }: { fleet: FleetView; 
             city={name(codes[open])}
             stamp={fleet.version}
             delivers={deals[open].deliver ?? []}
+            repeat={plainRepeat}
             bonus={(g) => bonusOf(open, g)}
             onDeliver={(g) => {
               // Deliver is a way of selling: choosing it sells the good here; pressed again, the sale is plain

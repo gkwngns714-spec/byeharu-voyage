@@ -83,7 +83,9 @@ a good she carries in is a chip, "Deliver Cardamom · 40 wanted"; with none for 
 chip chosen, the sale is asked with `deliver` and sent as `SELL <good> ALL DELIVER`; the line under it says the server's bonus
 ("Bonus +1,234 · the rest is sold"), or that the job ends before she lands. Planned has the bonus in it. Both lines hold their
 place before any read lands. On the arrival card (`src/live/planSaid.ts`): "Job gone: Salt sold without bonus", "Delivered, rest
-not sold: Salt · reason". `tests/send.deliver.spec.ts`, 390 and 1440, English and Korean.
+not sold: Salt · reason". **Repeat sells plain.** The repeated job (0481 `fixed`) does not deliver, so while Repeat is on no sale is asked with `deliver`:
+Planned is the plain sale, the chip is not lit and the line under it says "Repeat sells without the bonus". Her choice is kept and
+counts again when Repeat is off. `tests/send.deliver.spec.ts`, 390 and 1440; the Korean words are checked in the dictionary.
 
 ## Both files over the live-like world
 

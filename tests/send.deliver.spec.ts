@@ -164,6 +164,29 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       expect(Math.abs(plan - (plain + bonus)), `plain ${plain}, bonus ${bonus}, planned ${plan}`).toBeLessThanOrEqual(1)
       await shot(page, `send-deliver-planned-${viewport.width}`)
 
+      // ── REPEAT SELLS PLAIN: the repeated job never delivers, so Planned falls to the plain plan and says no bonus; her choice is kept ──
+      const repeat = tray.getByTestId('week-repeat')
+      const sailBox = await boxOf(tray.getByTestId('map-send-ratio-send'))
+      await repeat.click()
+      await expect(figures).not.toHaveAttribute('data-bonus', /\d/, { timeout: 120_000 })
+      await expect.poll(async () => num(figures, 'data-planned'), { timeout: 120_000, message: `Repeat on: Planned did not fall to the plain ${plain}` }).toBe(plain)
+      await tray.getByTestId('week-stop').last().click()
+      await expect(chip).toHaveAttribute('aria-pressed', 'false')
+      await expect(says).toHaveText('Repeat sells without the bonus')
+      await expect(says).not.toHaveAttribute('data-bonus', /\d/)
+      expect({ jobs: await boxOf(jobs), sell: await boxOf(sell), says: await boxOf(says), sail: await boxOf(tray.getByTestId('map-send-ratio-send')) }, 'the face moved under Repeat').toEqual(after)
+      await shot(page, `send-deliver-repeat-${viewport.width}`)
+      await tray.getByTestId('send-face-back').click()
+      await repeat.click()
+      await expect(figures).toHaveAttribute('data-bonus', String(bonus), { timeout: 120_000 })
+      await expect.poll(async () => num(figures, 'data-planned'), { timeout: 120_000 }).toBe(plan)
+      expect(await boxOf(tray.getByTestId('map-send-ratio-send')), 'Sail moved').toEqual(sailBox)
+      await tray.getByTestId('week-stop').last().click()
+      await expect(chip).toHaveAttribute('aria-pressed', 'true')
+      await expect(says).toHaveAttribute('data-bonus', String(bonus))
+      await tray.getByTestId('send-face-back').click()
+      expect(await planned(page, tray)).toBe(plan)
+
       // ── SAILED: Earned is what Send planned ──
       await sail(page)
       await page.getByTestId('nav-cell-/city').first().click()
@@ -186,7 +209,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 // Korean is not served yet (the game stays English until the language switch is drawn: docs/KOREAN_LATER.md), so its words are read
 // from the dictionary: every new line of this slice has its Korean entry.
 test('the choice and what it brings have their Korean words', () => {
-  for (const [dict, key] of [['jobs', 'deliver'], ['jobs', 'wants'], ['jobs', 'here'], ['jobs', 'planBonus'], ['jobs', 'planLate'], ['feed', 'jobMissed'], ['feed', 'jobRest']] as const) {
+  for (const [dict, key] of [['jobs', 'deliver'], ['jobs', 'wants'], ['jobs', 'here'], ['jobs', 'planBonus'], ['jobs', 'planLate'], ['jobs', 'planRepeat'], ['feed', 'jobMissed'], ['feed', 'jobRest']] as const) {
     const ko = translateMaybe('ko', dict, key)
     expect(ko, `${dict}.${key} has no Korean entry`).toMatch(/[가-힣]/)
   }

@@ -94,6 +94,7 @@ export function SendLines({
   city,
   stamp,
   delivers,
+  repeat,
   bonus,
   onDeliver,
   told,
@@ -114,6 +115,8 @@ export function SendLines({
   city: string
   stamp: number
   delivers: readonly string[]
+  /** Repeat is on: the repeated job sells plain, so no delivery is counted or shown as chosen; her choice is kept. */
+  repeat: boolean
   bonus: (good: string) => number | 'late' | null
   onDeliver: (good: string) => void
   /** What the server says this plan's sale of a good pays a unit here, and whether that is today's price; null: not told. The city's
@@ -140,6 +143,8 @@ export function SendLines({
   const mine = (jobs ?? []).filter((j) => sellable.includes(j.good))
   const told605 = delivers.map((g) => ({ g, b: bonus(g) }))
   const late = told605.find((x) => x.b === 'late')
+  // she chose a delivery here and Repeat is on: one plain line says why no bonus is counted
+  const plain = repeat && delivers.length > 0
   const sum = told605.reduce((n, x) => (typeof x.b === 'number' ? n + x.b : n), 0)
   return (
     <>
@@ -168,7 +173,7 @@ export function SendLines({
             ) : mine.length > 0 ? (
               // her choices stand alone on the line: a job for a good she does not carry is read on Trade's Jobs
               mine.map((j) => (
-                <Chip key={j.id} on={delivers.includes(j.good)} onClick={() => onDeliver(j.good)} data-testid={`week-deliver-${j.good}`}>
+                <Chip key={j.id} on={!repeat && delivers.includes(j.good)} onClick={() => onDeliver(j.good)} data-testid={`week-deliver-${j.good}`}>
                   {t('jobs.deliver')} {name(j.good)} · {t('jobs.wants', { n: formatInt(j.qty) })}
                 </Chip>
               ))
@@ -178,8 +183,8 @@ export function SendLines({
               </span>
             )}
           </div>
-          <p className={`min-h-[1lh] text-t-caption ${late ? 'text-warning' : 'text-ink-muted'}`} data-testid="week-deliver-says" data-bonus={sum > 0 ? sum : undefined} data-late={late ? late.g : undefined}>
-            {late ? t('jobs.planLate', { good: name(late.g) }) : sum > 0 ? t('jobs.planBonus', { n: formatInt(sum) }) : jobs && jobs.length > 0 ? t('jobs.rules') : ''}
+          <p className={`min-h-[1lh] text-t-caption ${late ? 'text-warning' : 'text-ink-muted'}`} data-testid="week-deliver-says" data-bonus={sum > 0 ? sum : undefined} data-late={late ? late.g : undefined} data-repeat={plain ? '' : undefined}>
+            {plain ? t('jobs.planRepeat') : late ? t('jobs.planLate', { good: name(late.g) }) : sum > 0 ? t('jobs.planBonus', { n: formatInt(sum) }) : jobs && jobs.length > 0 ? t('jobs.rules') : ''}
           </p>
         </div>
       )}

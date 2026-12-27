@@ -35,6 +35,7 @@ export const jobsDict = defineDict({
     // the Send tray's stop (0605): what her choice to deliver brings in her plan, and a job that ends before she lands
     planBonus: 'Bonus +{n} · the rest is sold',
     planLate: '{good}: job ends before arrival, sold without bonus',
+    planRepeat: 'Repeat sells without the bonus',
   },
   ko: {
     deliver: '납품',
@@ -45,5 +46,6 @@ export const jobsDict = defineDict({
     rules: '납품하면 지급. 일부만 가져와도 그만큼 지급. 늦으면 보너스 없음.',
     planBonus: '보너스 +{n} · 나머지는 판매',
     planLate: '{good}: 도착 전에 의뢰 종료, 보너스 없이 판매',
+    planRepeat: '반복은 보너스 없이 판매',
   },
 })
