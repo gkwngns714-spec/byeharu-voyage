@@ -6978,6 +6978,26 @@ export interface ReadyLine {
   hold_t?: number
 }
 
+/** `cmd.land_stores` (0612): one line a fleet of hers in port whose stores over the days she keeps take a twentieth of her hold or
+ *  more. `days`: the days she holds now; `keep`: the days she keeps (world_config make_ready_days, never under her Repeat's longest
+ *  leg); `tons`: what goes ashore; `hold`: her hold. A dry run answers the same lines and moves nothing. No coin is paid. */
+export interface LandStoresLine {
+  fleet_id: string
+  fleet: string
+  days: number
+  keep: number
+  tons: number
+  hold: number
+  water_t: number
+  food_t: number
+}
+export interface LandStores {
+  ok: true
+  dry: boolean
+  keep_days: number
+  lines: LandStoresLine[]
+}
+
 /** `world.away_done(since, until)` (0609): each of her fleets with coin moved in the window, by their founding: the sales she landed
  *  (`runs`) and the coin her ledger rows came to (`earned`); `coin`: the same sum over every row of hers. */
 export interface AwayDone {

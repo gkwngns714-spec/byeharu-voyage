@@ -1673,6 +1673,10 @@ test('one catalogue builds both backends, and only one backend is ever in use', 
       // Called by the Cargo tab (live/GoodPanel.tsx). And world.away_done(since, until) - no player id; what her fleets did in a
       // window she names. A READ: the While away card's Done lines and its records (live/useAwayReport.ts useAwayDone).
       'cmdMoveStored', 'worldAwayDone',
+      // Pin moved deliberately 2026-12-28 with migration 0612 (extra supplies go ashore): cmd.land_stores(fleet, dry) - no player id; the
+      // stores a fleet of hers in port holds over the days she needs go ashore, for nothing; dry answers the lines and moves nothing.
+      // Called by Make ready's bill (live/MakeReady.tsx).
+      'cmdLandStores', 'cmdPreviewLandStores',
       // Pin moved deliberately 2026-12-14 with migration 0576 (the week tells its news; owner row 413 R2): world.week_news() - no argument, no
       // player id; the weekly turn's WEEK_PRICE lines (at most two) in the news shape, dark {on: false, items: []}. A READ. HQ's My route and Trade.
       'worldWeekNews',

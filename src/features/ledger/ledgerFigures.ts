@@ -38,6 +38,7 @@ export const FACE_OF: Record<string, Exclude<Face, 'all'>> = {
   DEPARTED: 'voyage',
   VOYAGE_REPORT: 'voyage',
   PROVISIONED: 'voyage',
+  STORES_LANDED: 'voyage',
   PROVISION_REFUSED: 'voyage',
   REPAIRING: 'voyage',
   REPAIRED: 'voyage',

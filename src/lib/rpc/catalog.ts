@@ -1249,6 +1249,26 @@ const TABLE = {
       { name: 'p_expected_version', type: 'int' },
     ],
   },
+  // 0612: the stores a fleet in port holds over the days she needs go ashore, for nothing. ONE server door, two spellings here (as
+  // cmd.make_ready has): `p_dry` true answers the figures and moves nothing (a read: every fleet in port when `p_fleet` is null);
+  // false lands them for the one fleet named. No player id.
+  cmdLandStores: {
+    schema: 'cmd',
+    fn: 'land_stores',
+    mutates: true,
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_dry', type: 'boolean' },
+    ],
+  },
+  cmdPreviewLandStores: {
+    schema: 'cmd',
+    fn: 'land_stores',
+    args: [
+      { name: 'p_fleet', type: 'uuid' },
+      { name: 'p_dry', type: 'boolean' },
+    ],
+  },
   // 0609: what her fleets did in a window she names (the While away card: the same window as its Money line). A read; no player id.
   worldAwayDone: {
     schema: 'world',

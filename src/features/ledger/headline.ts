@@ -224,6 +224,9 @@ export function headline(
     // 0556: the starter fleet (payload {fleet, ship, class, port, ducats, crew})
     case 'FLEET_BOUGHT':
       return t('history.fleetBought', { fleet, amount: formatDucats(num(p, 'ducats') ?? 0) })
+    // 0612: extra supplies put ashore, for nothing (payload {fleet, water_t, food_t, tons, days, keep})
+    case 'STORES_LANDED':
+      return t('history.storesLanded', { fleet, tons: formatTons(num(p, 'tons') ?? 0, 0), days: formatInt(num(p, 'keep') ?? 0) })
     // 0609: a starter step paid (payload {step, code, ducats, reputation}): the reward the top bar said once, now a line of its own, so
     // History adds up to the purse. What it was for is the step's own word (the top bar's: dict/trade.ts `fvFor_<code>`).
     case 'STARTER_REWARD': {
