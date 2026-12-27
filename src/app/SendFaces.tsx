@@ -137,6 +137,7 @@ export function SendLines({
   // THE CITY'S SHIP JOBS (0598), read while this stop is open: a job for a good she carries in is a third choice beside Sell and keep
   const jobsOn = shown('shipJobs')
   const { jobs } = useShipJobs(portId, stamp)
+  const mine = (jobs ?? []).filter((j) => sellable.includes(j.good))
   const told605 = delivers.map((g) => ({ g, b: bonus(g) }))
   const late = told605.find((x) => x.b === 'late')
   const sum = told605.reduce((n, x) => (typeof x.b === 'number' ? n + x.b : n), 0)
@@ -164,18 +165,17 @@ export function SendLines({
               <span className="text-t-caption text-ink-faint">{t('jobs.loading')}</span>
             ) : jobs.length === 0 ? (
               <span className="text-t-caption text-ink-faint">{t('jobs.none')}</span>
+            ) : mine.length > 0 ? (
+              // her choices stand alone on the line: a job for a good she does not carry is read on Trade's Jobs
+              mine.map((j) => (
+                <Chip key={j.id} on={delivers.includes(j.good)} onClick={() => onDeliver(j.good)} data-testid={`week-deliver-${j.good}`}>
+                  {t('jobs.deliver')} {name(j.good)} · {t('jobs.wants', { n: formatInt(j.qty) })}
+                </Chip>
+              ))
             ) : (
-              jobs.map((j) =>
-                sellable.includes(j.good) ? (
-                  <Chip key={j.id} on={delivers.includes(j.good)} onClick={() => onDeliver(j.good)} data-testid={`week-deliver-${j.good}`}>
-                    {t('jobs.deliver')} {name(j.good)} · {t('jobs.wants', { n: formatInt(j.qty) })}
-                  </Chip>
-                ) : (
-                  <span key={j.id} className="text-t-caption text-ink-muted" data-testid={`week-job-${j.good}`}>
-                    {t('jobs.here', { city, n: formatInt(j.qty), good: name(j.good) })}
-                  </span>
-                ),
-              )
+              <span className="text-t-caption text-ink-muted" data-testid="week-job-other">
+                {jobs.map((j) => t('jobs.here', { city, n: formatInt(j.qty), good: name(j.good) })).join(' · ')}
+              </span>
             )}
           </div>
           <p className={`min-h-[1lh] text-t-caption ${late ? 'text-warning' : 'text-ink-muted'}`} data-testid="week-deliver-says" data-bonus={sum > 0 ? sum : undefined} data-late={late ? late.g : undefined}>

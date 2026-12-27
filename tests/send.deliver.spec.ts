@@ -5,7 +5,7 @@ import { answered, sail, sendTray } from './sendTray.fixture'
 import { patchedWorldImage, serveWorldImage } from './worldImage.fixture'
 import { planDeals, planSales, stopLines, SELL_ALL } from '../src/domain/route/weekPlan'
 import { planSaid } from '../src/live/planSaid'
-import { t } from '../src/lib/i18n'
+import { t, translateMaybe } from '../src/lib/i18n'
 
 // DELIVER IS A CHOICE ON THE ROUTE (0605). A city's ship job (0598) could be delivered only by a press where she lay: a route planned
 // in Send sold the job's good plain, and the bonus was lost unless she was there to press. Now a stop's face in Send has a third choice
@@ -14,7 +14,7 @@ import { t } from '../src/lib/i18n'
 //   D2         on a served build, 390 and 1440: she lies at Lisbon with 60 cardamom, Porto has a job for 40. Send, Porto, its face:
 //              "Deliver Cardamom · 40 wanted". Pressed, the face says the bonus the server told and Planned grows by exactly it; nothing
 //              on the face moves when that answer lands. Sailed, her week's Earned is what Send planned.
-//   D3         the same face in Korean, nothing cut.
+//   D3 (pure)  the new words have their Korean entries (Korean is not served yet).
 
 const WORLD = `
   update public.world_config set value = 'true'::jsonb
@@ -183,28 +183,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     })
   })
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }])
-  test.describe(`in Korean, ${viewport.width}`, () => {
-    test.use({ locale: 'ko-KR', viewport })
-
-    test('the choice and what it brings are said in Korean, nothing cut', async ({ page, request, baseURL }) => {
-      test.setTimeout(600_000)
-      test.skip(!(await reachable(request, baseURL ?? '')), `nothing served at ${baseURL}`)
-      await serveWorldImage(page, await world())
-      await page.goto('command')
-      await ready(page)
-      const tray = await toPorto(page, 'Porto')
-      await tray.getByTestId('week-stop').last().click()
-      const chip = tray.getByTestId('week-deliver-cardamom')
-      await expect(chip).toBeVisible({ timeout: 90_000 })
-      await expect(chip).toContainText('납품')
-      await expect(chip).toContainText('40개 필요')
-      await chip.click()
-      const says = tray.getByTestId('week-deliver-says')
-      await expect(says).toHaveAttribute('data-bonus', /^[1-9]/, { timeout: 120_000 })
-      await expect(says).toContainText('보너스 +')
-      expect(await cut(tray.getByTestId('week-stop-jobs')), 'a word of the job line is cut').toBe(false)
-      expect(await sideways(page), 'the page scrolls sideways').toBe(false)
-      await shot(page, `send-deliver-ko-${viewport.width}`)
-    })
-  })
+// Korean is not served yet (the game stays English until the language switch is drawn: docs/KOREAN_LATER.md), so its words are read
+// from the dictionary: every new line of this slice has its Korean entry.
+test('the choice and what it brings have their Korean words', () => {
+  for (const [dict, key] of [['jobs', 'deliver'], ['jobs', 'wants'], ['jobs', 'here'], ['jobs', 'planBonus'], ['jobs', 'planLate'], ['feed', 'jobMissed'], ['feed', 'jobRest']] as const) {
+    const ko = translateMaybe('ko', dict, key)
+    expect(ko, `${dict}.${key} has no Korean entry`).toMatch(/[가-힣]/)
+  }
+})

@@ -79,7 +79,7 @@ occur once in the bodies 0603 left and reverse (the file's own assert, run over 
 `world.sale_totals`: the split of a delivering sale is `public.plan_sales_split`, read by `public.plan_nets`.
 
 **The client.** A stop's face in Send has one line of the city's ship jobs (read while the face is open, `useShipJobs`): a job for
-a good she carries in is a chip, "Deliver Cardamom · 40 wanted"; a job for another good is said ("Porto wants 40 Cardamom"). The
+a good she carries in is a chip, "Deliver Cardamom · 40 wanted"; with none for her cargo the line says what the city wants ("Porto wants 140 Coriander"). The
 chip chosen, the sale is asked with `deliver` and sent as `SELL <good> ALL DELIVER`; the line under it says the server's bonus
 ("Bonus +1,234 · the rest is sold"), or that the job ends before she lands. Planned has the bonus in it. Both lines hold their
 place before any read lands. On the arrival card (`src/live/planSaid.ts`): "Job gone: Salt sold without bonus", "Delivered, rest
