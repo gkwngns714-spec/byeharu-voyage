@@ -27,6 +27,7 @@ import { askOfParams, hqHref } from '../src/app/hqPlace'
 import { stopsAhead } from '../src/domain/order'
 import { canSend } from '../src/features/fleets/fleetBerth'
 import { repeatIdleOfJob, repeatIdleOfWorker, repeatIdleWords } from '../src/domain/fleet'
+import { workerRows } from '../src/features/city/corp/workerRows'
 import { headline } from '../src/features/ledger/headline'
 import { t } from '../src/lib/i18n'
 import {
@@ -74,6 +75,13 @@ test('a Repeat that is not working says why, with Send beside it; one that works
   expect(repeatIdleOfWorker(row({ state: 'waiting', action, worker_state: 'sea' }))).toBeNull()
   expect(repeatIdleOfWorker(row({}))).toBeNull()
   expect(repeatIdleOfWorker(null)).toBeNull()
+})
+
+test("HQ's quay draws a fleet whose Repeat only waits as idle, one that works as loading, one that sails at sea", () => {
+  const berth = (over: Parameters<typeof row>[0]) => workerRows([row(over)], [], null)[0].berth
+  expect(berth({ state: 'waiting', action })).toBe('idle')
+  expect(berth({ state: 'working', action })).toBe('loading')
+  expect(berth({ state: 'waiting', action, worker_state: 'sea' })).toBe('sea')
 })
 
 test('HQ reads the same of her job in the away report', () => {

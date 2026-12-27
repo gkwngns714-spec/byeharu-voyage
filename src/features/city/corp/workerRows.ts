@@ -82,7 +82,8 @@ export interface WorkerRates {
 export interface WorkerRow {
   id: string
   /** 2026-12-03, HQ's quay: how her berth is drawn, read off her ONE served state (`worker_state`, public.fleet_state) and her row's:
-   *  at sea (her pennant left on the boards), working in port (loading under the derrick), or idle (moored, the one to act on). */
+   *  at sea (her pennant left on the boards), working in port (loading under the derrick), or idle (moored, the one to act on;
+   *  a standing job that only WAITS loads nothing, so she is drawn idle: 2026-12-28, "Loading" stood over "Repeat waits"). */
   berth: 'idle' | 'loading' | 'sea'
   kind: 'fleet' | 'party'
   /** A fleet's own name; null for the party (its word is the dictionary's). */
@@ -174,7 +175,7 @@ function rowOf(w: ServedRow, fleet: FleetView | null, job: FleetJobRow | null, l
             : 'idle'
   return {
     id: w.kind === 'fleet' ? (w.fleet ?? w.id.replace(/^fleet:/, '')) : PARTY,
-    berth: w.worker_state === 'sea' ? 'sea' : state === 'working' ? 'loading' : 'idle',
+    berth: w.worker_state === 'sea' ? 'sea' : state === 'working' && w.state !== 'waiting' ? 'loading' : 'idle',
     kind: w.kind,
     name: w.kind === 'fleet' ? w.name : null,
     state,
